@@ -210,7 +210,9 @@ public static class FighterBoxes
         {
             AttackDefinition attack = move.Attacks[i];
             if (elapsed < attack.FirstActiveFrame || elapsed > attack.LastActiveFrame ||
-                fighter.ReversedStrike?.Group == attack.ContactGroup)
+                attack.RetainedHitDef is null && fighter.ReversedStrike?.Group == attack.ContactGroup ||
+                attack.RetainedHitDef is { } execution &&
+                    (fighter.HitDefPayloads?.Find(execution.Identity) is not { } payload || payload.Disabled))
                 continue;
 
             FixedPoint centerX = fighter.PositionX + forwardSign * attack.OffsetForward;

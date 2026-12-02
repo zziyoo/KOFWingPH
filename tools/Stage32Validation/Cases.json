@@ -1,0 +1,381 @@
+{
+  "default-standing-heavy-kick-1210-latched-jump": {
+    "distance": 125,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": [
+      [
+        18,
+        18,
+        "U"
+      ]
+    ]
+  },
+  "default-standing-heavy-kick-1210-latched-late-contact": {
+    "distance": 125,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": [
+      [
+        21,
+        40,
+        "U"
+      ]
+    ]
+  },
+  "default-standing-heavy-kick-1210-latched-high-jump": {
+    "distance": 125,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": [
+      [
+        22,
+        40,
+        "U"
+      ]
+    ]
+  },
+  "default-standing-heavy-kick-1210-late-115": {
+    "distance": 115,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-kick-1210-late-125": {
+    "distance": 125,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-kick-1210-late-130": {
+    "distance": 130,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-kick-1210-late-135": {
+    "distance": 135,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-kick-1210-whiff": {
+    "distance": 240,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-kick-1210-hit": {
+    "distance": 55,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-kick-1210-guard": {
+    "distance": 55,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": [
+      [
+        8,
+        110,
+        "B"
+      ]
+    ]
+  },
+  "default-standing-heavy-kick-1210-air-held-back": {
+    "distance": 65,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": [
+      [
+        0,
+        0,
+        "U"
+      ],
+      [
+        8,
+        30,
+        "B"
+      ]
+    ]
+  },
+  "default-standing-heavy-kick-1210-reversal-310": {
+    "distance": 70,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": [
+      [
+        5,
+        5,
+        "D+F+y"
+      ]
+    ]
+  },
+  "mode2-standing-heavy-kick-1210-fallback": {
+    "distance": 240,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": []
+  }
+}

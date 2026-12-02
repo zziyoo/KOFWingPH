@@ -77,7 +77,8 @@ public MoveDefinition(
     bool deferCrouchOnNaturalExit = false,
     MoveAirMotion? airMotion = null,
     int invulnerableFrames = 0,
-    IReadOnlyList<MoveReversal>? reversals = null)
+    IReadOnlyList<MoveReversal>? reversals = null,
+    IReadOnlyList<int>? contactResetTicks = null)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -161,6 +162,25 @@ public MoveDefinition(
                     $"ActiveFrames={activeFrames}；范围须在 0..{activeFrames - 1} 内，或用默认哨兵表示至末帧）。", nameof(attacks));
         }
 
+        static object? Expression(DynamicAttackDamage? damage) => damage is null ? null
+            : (damage.NormalBase, damage.CounterBase, damage.UseContactDivisor, damage.UseVariance);
+        foreach (var group in attackCopy.Where(a => a.RetainedHitDef is not null).GroupBy(a => a.RetainedHitDef!.Identity))
+        {
+            var first = group.First();
+            var execution = first.RetainedHitDef!;
+            if (execution.Ticks.Any(t => t >= moveLength) || group.Any(a =>
+                !a.RetainedHitDef!.Ticks.SequenceEqual(execution.Ticks) || a.ContactGroup != first.ContactGroup ||
+                a.RetainedHitDef.OnlyWhileUnconfirmed != execution.OnlyWhileUnconfirmed ||
+                a.Damage != first.Damage || a.CounterDamage != first.CounterDamage || a.GuardDamage != first.GuardDamage ||
+                a.DamageAfterPriorContact.HasValue ||
+                !Equals(Expression(a.DynamicDamage), Expression(first.DynamicDamage)) ||
+                !Equals(Expression(a.DynamicGuardDamage), Expression(first.DynamicGuardDamage))))
+                throw new ArgumentException("HitDef identity requires consistent expressions, group and execution ticks within the move.", nameof(attacks));
+        }
+        int[] resets = (contactResetTicks ?? Array.Empty<int>()).ToArray();
+        if (resets.Any(t => t < 0 || t >= moveLength) || resets.Distinct().Count() != resets.Length)
+            throw new ArgumentException("Contact reset ticks must be unique and inside the move.", nameof(contactResetTicks));
+        ContactResetTicks = Array.AsReadOnly(resets.Order().ToArray());
         Attacks = Array.AsReadOnly(attackCopy);
         MoveReversal[] reversalCopy = (reversals ?? Array.Empty<MoveReversal>()).OrderBy(reversal => reversal.FirstFrame).ToArray();
         for (int i = 0; i < reversalCopy.Length; i++)
@@ -283,6 +303,7 @@ public MoveDefinition(
 
     /// <summary>攻击判定数据（阶段 06A，D76；只读，可为空列表 = 无攻击框的招式）。</summary>
     public IReadOnlyList<AttackDefinition> Attacks { get; }
+    public IReadOnlyList<int> ContactResetTicks { get; }
 
     /// <summary>取消规则（阶段 07B，D91；只读，可为空列表 = 不可取消）。</summary>
     public IReadOnlyList<CancelDefinition> Cancels { get; }

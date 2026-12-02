@@ -71,15 +71,20 @@ public sealed class DynamicDamageRules
     internal int Compute(DynamicAttackDamage attack, DamageScriptState script,
         DynamicDamageRules? defenderRules, bool defenderInHitReaction)
     {
+        return ApplyPayload(EvaluatePayload(attack, script), defenderRules, defenderInHitReaction);
+    }
+
+    internal long EvaluatePayload(DynamicAttackDamage attack, DamageScriptState script)
+    {
         int basis = script.CounterAge > 0 ? attack.CounterBase : attack.NormalBase;
         int divisor = attack.UseContactDivisor ? script.ContactDivisor : 1;
         int quotient = (basis - (attack.UseVariance ? script.Variance : 0)) / divisor;
-        Int128 raw = (Int128)quotient * BaseScale.Numerator / BaseScale.Denominator;
-        if (raw == 0 || AttackMultiplier.Numerator == 0)
-            return 0;
-
-        return RoundAppliedDamage(raw, AttackMultiplier, defenderRules, defenderInHitReaction);
+        return (long)((Int128)quotient * BaseScale.Numerator / BaseScale.Denominator);
     }
+
+    internal int ApplyPayload(long raw, DynamicDamageRules? defenderRules, bool defenderInHitReaction) =>
+        raw == 0 || AttackMultiplier.Numerator == 0 ? 0
+            : RoundAppliedDamage(raw, AttackMultiplier, defenderRules, defenderInHitReaction);
 
     internal int ComputeEntity(DynamicAttackDamage attack, DamageScriptState owner,
         DynamicDamageRules? defenderRules, bool defenderInHitReaction)

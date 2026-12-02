@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-01",
+  "status": "NOT PASS; dependency research only",
+  "baseCommit": "b565d5f294ffe36d69c24519016752100a27d709",
+  "hashes": {
+    "project.godot": "2f4d1c2c5c1b088ce2607698690f176e10e34e50101c95633fee26cf4e95859b",
+    ".godot/mono/temp/bin/Debug/NewKOF.dll": "3dc81b6e1657956ea21d8299ca0a0a90a59d88a20cc239da77744d7071d5985a",
+    ".godot/mono/temp/bin/Debug/NewKOF.BattleCore.dll": "d605df63df0f5628f1457c3b8fe0df775443a344db7e8dcb1547a72e911e7b07",
+    "tools/Stage32Validation/Cases.json": "efb0ddf77b4ce103e4906ecc100c167e3d504c8b10591d690e2b2774c6d04ac6",
+    "local-mugen/stage32-dependency-audit-r3.json": "2174e9468051cc2d2ecd2e65f50b0dc8a549b111ec888717f98d08146748f81f",
+    "local-mugen/stage32-core-build.log": "b49550ad4a5f27187e6958f3f4d26a0fe547197c3ed7e84ddc4e72271bb8a964",
+    "local-mugen/stage32-godot-build.log": "78dc37fa34a0bf163cce5a95533f9f56e5f29e38ecc65db26e4932c8697a261a",
+    "local-mugen/stage32-tests-build.log": "1a02a13b6b857164e032216c6f5d62419e5090169d8d36f09dce156bf4f1cb0b",
+    "local-mugen/stage32-csharp-full.log": "3ffe4c7647be351ed95b11e35303f591be93f809540672a751fe110f1156ce8a",
+    "local-mugen/stage32-python-full.log": "9aa36e111eac5cf8c53b9507f77158dbbc66735975dddd5832f8a44c1537a459",
+    "local-mugen/stage32-audit-tests.log": "c41bfa3c8a0b0f78bda8b07a96eb63ebd7d504b1a1c1efec4eba80e7f7ccc03d"
+  },
+  "parentSha256": {
+    "default.binding.json": "02b6ddd4d79c0400aed4c45140605ff3b03e0a5d2fe4eccebf008beb3b2e778e",
+    "default.fighter.json": "52a4b108a32ded9497d8f6384fc3fa6e03b382b178f8f00954a6c12729f61586",
+    "default.source.json": "7c5423bae2bb56d2545867a975710c14133d038ad8d61cef490ad6f0dc1d4e01",
+    "mode2.binding.json": "8b2bc58fc190dd50132f94ff48696635b7b956b33271ed9533fe8d823f8f7d84",
+    "mode2.fighter.json": "68719c71c4348dd13eacc679e2b5dce7e4922f63c3f8557ba3becdc4c60db7ff",
+    "mode2.source.json": "b8930405c49025db4a68a2cd752ae66cedd2de7e0a8c47c1892374c6b0b69b5b"
+  },
+  "originalSourceSha256": {
+    "Terry-S.cns": "60171bf640c7e8316d34e2b0ab001f663472bfd14dc66d174dcf5a8eebd8dc21",
+    "Terry.cmd": "ee57ffe1d6d4a2770b47590ab69177de79b24ccfc0153702dd3602f633507b59",
+    "Helper.cns": "b2d683f70a3c6dd76587edee1a54f0638f9c6e006d5c70af598ff9b0163dd62a",
+    "Terry-2-3.cns": "90b83cdacd33a3800a825ee42bdbd6502b7989f4dec358126587edeb4495fdc4",
+    "Terry.air": "252646cc2940f776e94df0b7b7fd3772e098d75fda6e9b781135eaa36e0fd851"
+  },
+  "originalTraceSha256": {
+    "default-standing-heavy-kick-1210-whiff": "c0fd3520de04b4eada7972ec7452acb762256fe7559bbfbf45f672eac096392c",
+    "default-standing-heavy-kick-1210-hit": "c06f757e3b0d493efff77e1b3899eff4c0ea7366600047bab5b615d572b7b3c9",
+    "default-standing-heavy-kick-1210-guard": "e61273199391a59c6f43ebb00bf785d990f3c3a0812d1ea2ba2b4544c00f965b",
+    "default-standing-heavy-kick-1210-air-held-back": "5b228b7d42afcae3c7af134ae199bc91a78984154f3f17d6d12da2842e1b09bd",
+    "default-standing-heavy-kick-1210-reversal-310": "41a041090404895eb04bfb6f5350f7414ca4c34bcdfede23ee2806e4b62f25fb",
+    "mode2-standing-heavy-kick-1210-fallback": "e22e08a40c7ea28681290c3d243ccc9517eac350dccfe1f4dde4aff31db5cbeb",
+    "default-standing-heavy-kick-1210-late-115": "d4345bf9a0cf0d4948c064136e90b507a7504cfa0499538bf71b7934902b6b5b",
+    "default-standing-heavy-kick-1210-late-125": "0fe2c88aad404c0a8fb40c506b260309d96b96caa34ba3303642b55bd71b6d1e",
+    "default-standing-heavy-kick-1210-late-130": "bd0e467021ecd5fe383367f9c5a2fc8bc0e4e9a04945387c4b1bf5de990ee949",
+    "default-standing-heavy-kick-1210-late-135": "882247a6ba3c21fa93d8b233348270098ed202289c1a8ee603ece97a05524914",
+    "default-standing-heavy-kick-1210-latched-jump": "71e0185af761ef741190e4ec9bcccc69cbc8124e6223576b0e7d5af6734a1f63",
+    "default-standing-heavy-kick-1210-latched-high-jump": "e58761c0807c5333ef0b71fe135086c8a91be0a58391a5e045aeb711d705d0e0",
+    "default-standing-heavy-kick-1210-latched-late-contact": "abad9fc5ca0dd83e77bb30a29cc63297dc1b4143207402e2b19f0c772ae3becb"
+  },
+  "results": {
+    "originalProbes": 13,
+    "csharpTests": 1607,
+    "importerPythonTests": 141,
+    "stage31ValidatorTests": 8,
+    "stage32AuditTests": 5,
+    "newKofVulkan": "not run",
+    "historicalFrozenReplay": "not run",
+    "sameSeedGameplayReplay": "not run",
+    "realtime30and60": "not run",
+    "jsonGameplayDeterminism": "not run"
+  }
+}

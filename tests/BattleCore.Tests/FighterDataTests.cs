@@ -32,6 +32,23 @@ public class FighterDataTests
 
     private static FrameInput F(int frame, InputBits p1, InputBits p2 = InputBits.None) => new(frame, p1, p2);
 
+    [Fact]
+    public void OptionalRetainedHitDefLoadsExecutionTicks()
+    {
+        string json = Mutate(Json("Kai"), fighter => {
+            fighter["moves"]![0]!["attacks"]![0]!["retainedHitDef"] =
+                JsonNode.Parse("""{"identity":"controller-1","ticks":[1,2],"onlyWhileUnconfirmed":true}""");
+            fighter["moves"]![0]!["contactResetTicks"] = JsonNode.Parse("[2]");
+        });
+        var loaded = FighterDataLoader.Load(json);
+        var execution = loaded.Moves[0].Attacks[0].RetainedHitDef;
+        Assert.NotNull(execution);
+        Assert.Equal("controller-1", execution.Identity);
+        Assert.True(execution.OnlyWhileUnconfirmed);
+        Assert.Equal(new[] { 2 }, loaded.Moves[0].ContactResetTicks);
+        Assert.Equal(new[] { 1, 2 }, execution.Ticks);
+    }
+
     [Theory]
     [InlineData(-1, false, false)]
     [InlineData(26, false, false)]

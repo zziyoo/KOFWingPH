@@ -1,5 +1,9 @@
 # MUGEN 视觉资源导入（13A）
 
+> 2026-12-02 接续WIP：持久HitDef已进入BattleCore权威状态及JSON加载，真实晚接触专项77/69修复；Core/StateVersion18，旧配置缺省兼容。阶段32仍未PASS，未生成强版本体。新阻塞为1210最终tick51到Y=0但仍StateType=A，现有AirMotion/角色校验拒绝，不能提前转1215。下一步先解决该运动/姿态合同，再接入1210/1215及强版动态输入取消证据；仅32A–32G全过才能正式推送，停止于阶段32。当前结果和命令见STAGE32_ACCEPTANCE.md顶部、STAGE32_REFERENCE.md末节及tools/Stage32Validation/continuation-p0-evidence.json；下方12-01数据为历史。
+
+> 2026-12-01 阶段32：只新增原版强Rising Tackle 1210→1215依赖审计与13场探针复现入口tools/Stage32Validation，未新增可用强版本体导入器或预设。父级固定为阶段31正式救援r2；已发现持久HitDef参数与命中资格生命周期缺口，详见STAGE32_REFERENCE.md。审计脚本复用既有ZIP/Manifest/AIR读取器，不把探索性轨迹当作验收通过。
+
 输入 ZIP 和转换结果均属本地第三方素材，不提交到 Git；使用者须自行确认素材授权。导入器只读取 ZIP 成员，不解压路径、不执行包内代码、不导入战斗规则或声音。Python 3.11 标准库即可运行：
 
 ```powershell

@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-02",
+  "status": "WIP; Stage32 NOT PASS; no1210 preset; no push",
+  "baseCommit": "b565d5f294ffe36d69c24519016752100a27d709",
+  "coreVersion": 18,
+  "snapshotVersion": 18,
+  "hashes": {
+    "project.godot": "2f4d1c2c5c1b088ce2607698690f176e10e34e50101c95633fee26cf4e95859b",
+    ".godot/mono/temp/bin/Debug/NewKOF.dll": "5eeb923928f863763e6cb381320d76fe38d7dd447a2d48a47894299abd195cb8",
+    ".godot/mono/temp/bin/Debug/NewKOF.BattleCore.dll": "911740b3377ceea5ece6c029c3e0d9b68ffb71cfc64cd2a7285f06dabec4793f",
+    "core/BattleCore/bin/Debug/net8.0/NewKOF.BattleCore.dll": "911740b3377ceea5ece6c029c3e0d9b68ffb71cfc64cd2a7285f06dabec4793f",
+    "tools/Stage32Validation/Cases.json": "efb0ddf77b4ce103e4906ecc100c167e3d504c8b10591d690e2b2774c6d04ac6",
+    "local-mugen/stage32-csharp-final-wip-20261202.log": "6110c5e16a57b0653ed0cd38a782f71c87e52690a481d460be4be2a3d6c6ca6f",
+    "local-mugen/stage32-python-full-p0-fixed-20261202.log": "7de78af97c72801ca0cb985ea368f85c2ac14c42cf2240e2e31736e37201e517",
+    "local-mugen/stage32-audit-p0-20261202.log": "aafa6514fea9bab9bb7b77bd7206a6a46dbd702fde27c50ccbfc839059e0097a",
+    "local-mugen/stage32-validator31-p0-20261202.log": "f501806b2029e36f20f74110e106b42627925d604361725ca0716afdfb30b776",
+    "local-mugen/stage32-godot-p0-build-20261202.log": "df949bf6a9cea6a2ab4f37ef05217e514e3a754f3897aa83b762a84fafb8d8bc",
+    "local-mugen/stage32-p0-stage31-direct-20261202.log": "cd21241bfc5cfb6f7d4ee84b4f6ad7325a41b68618df634362202092370d6476",
+    "local-mugen/stage32-persistent-red-runtime2-20261202.log": "c08ca4b1e8067260e994ae989d89a6652d6ab9d09dee2cf7bc258538182115b2",
+    "local-mugen/stage32-persistent-reset-red-20261202.log": "bb22599e7e705ba3a6cbb2a62a0d7d687889ebe03eedc1278cfbabe9b534afab",
+    "local-mugen/stage32-persistent-reexecute-red-20261202.log": "08d53a071f5ec29b2809f00470f4f2c1342c62733b7e7983f9126fd1479a7060",
+    "local-mugen/stage32-persistent-final-focused-20261202.log": "00bde417818e8486b79e8ad05d464b9fe64729a6ffd7fc44d6663bc51a8700a3",
+    "local-mugen/stage32-motion-dependency-20261202.log": "3cf23f0c8fbf98df9c8e41c52ce79a232709c7afb0a34849948f0bb50d7bb767",
+    "local-mugen/stage32-dependency-continuation-20261202.json": "2174e9468051cc2d2ecd2e65f50b0dc8a549b111ec888717f98d08146748f81f"
+  },
+  "parentSha256": {
+    "default.binding.json": "02b6ddd4d79c0400aed4c45140605ff3b03e0a5d2fe4eccebf008beb3b2e778e",
+    "default.fighter.json": "52a4b108a32ded9497d8f6384fc3fa6e03b382b178f8f00954a6c12729f61586",
+    "default.source.json": "7c5423bae2bb56d2545867a975710c14133d038ad8d61cef490ad6f0dc1d4e01",
+    "mode2.binding.json": "8b2bc58fc190dd50132f94ff48696635b7b956b33271ed9533fe8d823f8f7d84",
+    "mode2.fighter.json": "68719c71c4348dd13eacc679e2b5dce7e4922f63c3f8557ba3becdc4c60db7ff",
+    "mode2.source.json": "b8930405c49025db4a68a2cd752ae66cedd2de7e0a8c47c1892374c6b0b69b5b"
+  },
+  "probes": {
+    "default-standing-heavy-kick-1210-whiff": "c0fd3520de04b4eada7972ec7452acb762256fe7559bbfbf45f672eac096392c",
+    "default-standing-heavy-kick-1210-hit": "c06f757e3b0d493efff77e1b3899eff4c0ea7366600047bab5b615d572b7b3c9",
+    "default-standing-heavy-kick-1210-guard": "e61273199391a59c6f43ebb00bf785d990f3c3a0812d1ea2ba2b4544c00f965b",
+    "default-standing-heavy-kick-1210-air-held-back": "5b228b7d42afcae3c7af134ae199bc91a78984154f3f17d6d12da2842e1b09bd",
+    "default-standing-heavy-kick-1210-reversal-310": "41a041090404895eb04bfb6f5350f7414ca4c34bcdfede23ee2806e4b62f25fb",
+    "mode2-standing-heavy-kick-1210-fallback": "e22e08a40c7ea28681290c3d243ccc9517eac350dccfe1f4dde4aff31db5cbeb",
+    "default-standing-heavy-kick-1210-late-115": "d4345bf9a0cf0d4948c064136e90b507a7504cfa0499538bf71b7934902b6b5b",
+    "default-standing-heavy-kick-1210-late-125": "0fe2c88aad404c0a8fb40c506b260309d96b96caa34ba3303642b55bd71b6d1e",
+    "default-standing-heavy-kick-1210-late-130": "bd0e467021ecd5fe383367f9c5a2fc8bc0e4e9a04945387c4b1bf5de990ee949",
+    "default-standing-heavy-kick-1210-late-135": "882247a6ba3c21fa93d8b233348270098ed202289c1a8ee603ece97a05524914",
+    "default-standing-heavy-kick-1210-latched-jump": "71e0185af761ef741190e4ec9bcccc69cbc8124e6223576b0e7d5af6734a1f63",
+    "default-standing-heavy-kick-1210-latched-high-jump": "e58761c0807c5333ef0b71fe135086c8a91be0a58391a5e045aeb711d705d0e0",
+    "default-standing-heavy-kick-1210-latched-late-contact": "abad9fc5ca0dd83e77bb30a29cc63297dc1b4143207402e2b19f0c772ae3becb"
+  },
+  "freshResults": {
+    "csharp": {
+      "passed": 1639,
+      "failed": 0,
+      "skipped": 0
+    },
+    "focusedRuntimeAndLoader": 31,
+    "importerPython": 141,
+    "auditPython": 5,
+    "stage31Validator": 8,
+    "godotBuild": {
+      "warnings": 0,
+      "errors": 0
+    },
+    "vulkanStage31Direct": {
+      "scenes": [
+        "1200-205-window-23",
+        "1200-air-held-back"
+      ],
+      "variants": [
+        "sprite",
+        "plain"
+      ],
+      "authorityRows": [
+        2219,
+        2343
+      ]
+    },
+    "frozen542Pairs": "not run",
+    "strong1210Vulkan": "not run",
+    "realtime30and60": "not run",
+    "sameSeed": "not run",
+    "sixJsonDeterminism": "not run",
+    "pixelFixtures": "not run"
+  },
+  "blocker": {
+    "contract": "State1210 final airborne tick51 Y=0, StateType=A; transition1215 at52",
+    "source": "local-mugen/stage32-native-pilot-r1/results/default-standing-heavy-kick-1210-whiff.jsonl",
+    "traceSha256": "c0fd3520de04b4eada7972ec7452acb762256fe7559bbfbf45f672eac096392c",
+    "test": "Stage32DependencyTests.NativeStrongFlightGroundTouchRemainsAnExplicitDependency",
+    "meaning": "Current constructor and FighterState reject this source-valid boundary; diagnostic pass does not fix it."
+  },
+  "failedAttempt": "First importer run lacked PYTHONPATH and failed imports; preserved stage32-python-full-p0-20261202.log; corrected full run141 passes."
+}

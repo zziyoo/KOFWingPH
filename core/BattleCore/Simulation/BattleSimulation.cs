@@ -162,6 +162,22 @@ public sealed class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        for (int seat = 0; seat < state.Fighters.Count; seat++)
+        {
+            FighterState fighter = state.Fighters[seat];
+            if (fighter.HitDefPayloads is not { } retained)
+                continue;
+            MoveDefinition? move = _roster.Fighter(seat).FindMoveById(fighter.MoveId!);
+            foreach (var payload in retained.Payloads)
+            {
+                AttackDefinition? attack = move?.Attacks.FirstOrDefault(a => a.RetainedHitDef?.Identity == payload.Identity);
+                if (attack?.RetainedHitDef is not { } execution || !execution.Ticks.Contains(payload.ExecutedTick) ||
+                    payload.Damage is null || payload.GuardDamage is null ||
+                    attack.DynamicDamage is null && payload.Damage != (payload.Counter ? attack.CounterDamage ?? attack.Damage : attack.Damage) ||
+                    attack.DynamicGuardDamage is null && payload.GuardDamage != attack.GuardDamage)
+                    throw new InvalidOperationException("Retained HitDef snapshot does not match the configured controller.");
+            }
+        }
 
         if (input.Frame != state.Frame)
         {
@@ -612,6 +628,7 @@ public sealed class BattleSimulation
         }
 
         AdvanceDamageScripts(state, nextFighters);
+        AdvanceHitDefPayloads(nextFighters, frozenThisFrame);
 
         AttackActiveSnapshot[] attackActive = CollectAttackActive(nextFighters, _roster, frozenThisFrame);
         string? reversingMoveId = null;
@@ -707,6 +724,9 @@ public sealed class BattleSimulation
         {
             FighterState fighter = NormalizeLandingPlan(NormalizeSpawnMask(
                 nextFighters[i], state.Fighters[i].MoveStartedFrame));
+            if (fighter.HitDefPayloads is { } payloads && (!fighter.IsInMove ||
+                fighter.MoveId != payloads.MoveId || fighter.MoveStartedFrame != payloads.AttackStartFrame))
+                fighter = fighter with { HitDefPayloads = null };
             if (!fighter.IsInMove && fighter.ReversedStrike is not null)
                 fighter = fighter with { ReversedStrike = null };
             if (fighter.LogicState == FighterLogicState.AirHitstun && fighter.AuthoredAirMotion)
@@ -799,6 +819,8 @@ public sealed class BattleSimulation
             UpdateScriptedStateClocks(state, nextFighters);
 
         int snapshotVersion = reversed.HasValue ? Math.Max(state.StateVersion, BattleState.CurrentStateVersion) : state.StateVersion;
+        if (nextFighters.Any(f => f.HitDefPayloads is not null))
+            snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
                 : projectileStep.Projectiles,
@@ -855,6 +877,9 @@ public sealed class BattleSimulation
         MoveDefinition move = _roster.Fighter(target).FindMoveById(victim.MoveId!)!;
         int group = move.Attacks[reversal.TargetAttackIndex].ContactGroup;
         fighters[source] = ConfirmReversal(frame, fighters[source], reversal.SourceHitstop);
+        if (move.Attacks[reversal.TargetAttackIndex].RetainedHitDef is { } hitdef && victim.HitDefPayloads is { } retained)
+            victim = victim with { HitDefPayloads = new HitDefPayloadState(retained.MoveId, retained.AttackStartFrame,
+                retained.Payloads.Select(p => p.Identity == hitdef.Identity ? p with { Disabled = true } : p).ToArray()) };
         fighters[target] = victim with { ReversedStrike = new(frame, victim.MoveElapsedFrames, group),
             HitstopRemainingFrames = Math.Max(victim.HitstopRemainingFrames, reversal.TargetHitstop) };
     }
@@ -977,6 +1002,52 @@ public sealed class BattleSimulation
     /// <see cref="HitDetection.Detect"/> 固定）；体力边界由 max(0, …) 保证，
     /// 不允许负数或溢出；同一命中只扣一次（重复命中抑制属 06C）。</para>
     /// </summary>
+    private void AdvanceHitDefPayloads(FighterState[] fighters, bool[] frozen)
+    {
+        for (int seat = 0; seat < fighters.Length; seat++)
+        {
+            FighterState fighter = fighters[seat];
+            HitDefPayloadState? previous = fighter.HitDefPayloads;
+            if (previous is not null && (!fighter.IsInMove || previous.MoveId != fighter.MoveId ||
+                previous.AttackStartFrame != fighter.MoveStartedFrame))
+                previous = null;
+            if (!frozen[seat] && fighter.IsInMove &&
+                _roster.Fighter(seat).FindMoveById(fighter.MoveId!)?.ContactResetTicks.Contains(fighter.MoveElapsedFrames) == true)
+            {
+                fighter = fighter with { HitConfirmFrame = -1, BlockConfirmFrame = -1,
+                    LastContactMoveTick = null, ReversedStrike = null };
+            }
+            var payloads = previous?.Payloads.ToList() ?? [];
+            if (!frozen[seat] && fighter.IsInMove &&
+                _roster.Fighter(seat).FindMoveById(fighter.MoveId!) is { } move)
+            {
+                foreach (var attack in move.Attacks.DistinctBy(a => a.RetainedHitDef?.Identity))
+                {
+                    if (attack.RetainedHitDef is not { } execution || !execution.Ticks.Contains(fighter.MoveElapsedFrames))
+                        continue;
+                    FighterState target = fighters[1 - seat];
+                    if (execution.OnlyWhileUnconfirmed && (fighter.ReversedStrike is not null ||
+                        fighter.HitConfirmFrame >= fighter.MoveStartedFrame || fighter.BlockConfirmFrame >= fighter.MoveStartedFrame))
+                        continue;
+                    HitDefPayload? old = previous?.Find(execution.Identity);
+                    if (old?.ExecutedTick == fighter.MoveElapsedFrames)
+                        continue;
+                    var rules = _roster.Fighter(seat).DamageRules;
+                    payloads.RemoveAll(p => p.Identity == execution.Identity);
+                    bool counter = attack.DynamicDamage is not null
+                        ? fighter.DamageScript.CounterAge > 0 : IsAttacking(target.LogicState);
+                    payloads.Add(new HitDefPayload(execution.Identity, fighter.MoveElapsedFrames,
+                        attack.DynamicDamage is { } damage ? rules!.EvaluatePayload(damage, fighter.DamageScript)
+                            : counter ? attack.CounterDamage ?? attack.Damage : attack.Damage,
+                        attack.DynamicGuardDamage is { } guard ? rules!.EvaluatePayload(guard, fighter.DamageScript) : attack.GuardDamage,
+                        counter));
+                }
+            }
+            fighters[seat] = fighter with { HitDefPayloads = payloads.Count == 0 ? null
+                : new HitDefPayloadState(fighter.MoveId!, fighter.MoveStartedFrame, payloads) };
+        }
+    }
+
     private void AdvanceDamageScripts(BattleState state, FighterState[] nextFighters)
     {
         for (int i = 0; i < nextFighters.Length; i++)
@@ -2110,6 +2181,8 @@ public sealed class BattleSimulation
             if (contact.TargetId != defender || contact.MoveId != moveId || contact.AttackIndex >= move.Attacks.Count)
                 continue;
             AttackDefinition attack = move.Attacks[contact.AttackIndex];
+            if (attack.RetainedHitDef is { } execution && attackerState.HitDefPayloads?.Find(execution.Identity) is null)
+                continue;
             uint group = attack.ContactGroup == 0 ? 0 : 1u << (attack.ContactGroup - 1);
             if (sameInstance && (group == 0 || (priorGroups & group) != 0))
                 continue;
@@ -2145,10 +2218,14 @@ public sealed class BattleSimulation
             ? FixedPoint.Zero
             : attack.GroundKnockbackFriction;
 
+        HitDefPayload? payload = attack.RetainedHitDef is { } execution
+            ? attackerState.HitDefPayloads?.Find(execution.Identity) : null;
         if (guarding)
         {
             int chipDamage = attack.DynamicGuardDamage is { } dynamicGuard
-                ? attackerRules!.Compute(dynamicGuard, attackerState.DamageScript, defenderRules,
+                ? payload?.GuardDamage is { } rawGuard
+                    ? attackerRules!.ApplyPayload(rawGuard, defenderRules, HasHitMoveType(defenderState.LogicState))
+                    : attackerRules!.Compute(dynamicGuard, attackerState.DamageScript, defenderRules,
                     HasHitMoveType(defenderState.LogicState))
                 : attack.GuardDamage;
             return new CombatSettlement(
@@ -2165,10 +2242,13 @@ public sealed class BattleSimulation
 
         bool airborne = defenderState.IsAirborne;
         bool launches = attack.LaunchesAgainst(airborne);
-        bool counterHit = attack.DynamicDamage is not null ? attackerState.DamageScript.CounterAge > 0
-            : IsAttacking(defenderState.LogicState);
+        bool counterHit = attack.DynamicDamage is not null ? payload?.Counter ?? (attackerState.DamageScript.CounterAge > 0)
+            : payload?.Counter ?? IsAttacking(defenderState.LogicState);
         int damage = attack.DynamicDamage is { } dynamic
-            ? attackerRules!.Compute(dynamic, attackerState.DamageScript, defenderRules, HasHitMoveType(defenderState.LogicState))
+            ? payload?.Damage is { } rawDamage
+                ? attackerRules!.ApplyPayload(rawDamage, defenderRules, HasHitMoveType(defenderState.LogicState))
+                : attackerRules!.Compute(dynamic, attackerState.DamageScript, defenderRules, HasHitMoveType(defenderState.LogicState))
+            : payload?.Damage is { } fixedPayload ? checked((int)fixedPayload)
             : priorGroups != 0 && attack.DamageAfterPriorContact is { } afterContact ? afterContact
             : counterHit ? attack.CounterDamage ?? attack.Damage : attack.Damage;
         return new CombatSettlement(

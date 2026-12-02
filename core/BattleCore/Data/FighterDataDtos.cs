@@ -390,6 +390,8 @@ public sealed class MoveDto
 
     [JsonPropertyName("reversals")]
     public List<MoveReversalDto>? Reversals { get; set; }
+    [JsonPropertyName("contactResetTicks")]
+    public int[]? ContactResetTicks { get; set; }
 
     [JsonPropertyName("attacks")]
     public List<AttackDto>? Attacks { get; set; }
@@ -574,6 +576,9 @@ public sealed class AttackDto
 
     [JsonPropertyName("dynamicGuardDamage")]
     public DynamicAttackDamageDto? DynamicGuardDamage { get; set; }
+
+    [JsonPropertyName("retainedHitDef")]
+    public HitDefExecutionDto? RetainedHitDef { get; set; }
 }
 
 public sealed class HitstopByOutcomeDto
@@ -835,4 +840,14 @@ public sealed class GroundTechDto
 
     [JsonPropertyName("velocityRetention")]
     public FractionDto? VelocityRetention { get; set; }
+}
+
+public sealed class HitDefExecutionDto
+{
+    [JsonPropertyName("identity")]
+    public string? Identity { get; set; }
+    [JsonPropertyName("ticks")]
+    public int[]? Ticks { get; set; }
+    [JsonPropertyName("onlyWhileUnconfirmed")]
+    public bool OnlyWhileUnconfirmed { get; set; }
 }

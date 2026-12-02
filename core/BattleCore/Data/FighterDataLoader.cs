@@ -289,7 +289,8 @@ public static class FighterDataLoader
             deferCrouchOnNaturalExit: dto.DeferCrouchOnNaturalExit,
             airMotion: dto.AirMotion is { } motion ? BuildMoveAirMotion(motion, source, path + ".airMotion") : null,
             invulnerableFrames: dto.InvulnerableFrames,
-            reversals: dto.Reversals is { } reversals ? BuildArray(reversals, source, path + ".reversals", BuildMoveReversal) : null),
+            reversals: dto.Reversals is { } reversals ? BuildArray(reversals, source, path + ".reversals", BuildMoveReversal) : null,
+            contactResetTicks: dto.ContactResetTicks),
         source, path);
 
     private static MoveAirMotion BuildMoveAirMotion(MoveAirMotionDto dto, string source, string path) =>
@@ -358,7 +359,11 @@ public static class FighterDataLoader
             respectsAirFollowupRestriction: dto.RespectsAirFollowupRestriction,
             launchOnAirborneOnly: dto.LaunchOnAirborneOnly,
             guardDamage: dto.GuardDamage,
-            dynamicGuardDamage: BuildDynamicDamage(dto.DynamicGuardDamage, source, path + ".dynamicGuardDamage")),
+            dynamicGuardDamage: BuildDynamicDamage(dto.DynamicGuardDamage, source, path + ".dynamicGuardDamage"),
+            retainedHitDef: dto.RetainedHitDef is { } execution ? new HitDefExecution(
+                RequiredString(execution.Identity, source, path + ".retainedHitDef.identity"),
+                execution.Ticks ?? throw Fail(source, path + ".retainedHitDef.ticks", "Required execution ticks missing."),
+                execution.OnlyWhileUnconfirmed) : null),
         source, path);
 
     private static DynamicAttackDamage? BuildDynamicDamage(DynamicAttackDamageDto? damage, string source, string path) =>

@@ -1,4 +1,8 @@
-﻿# PROGRESS.md — NewKOF 开发进度
+# PROGRESS.md — NewKOF 开发进度
+
+> 2026-12-02 接续WIP：持久HitDef已进入BattleCore权威状态及JSON加载，真实晚接触专项77/69修复；Core/StateVersion18，旧配置缺省兼容。阶段32仍未PASS，未生成强版本体。新阻塞为1210最终tick51到Y=0但仍StateType=A，现有AirMotion/角色校验拒绝，不能提前转1215。下一步先解决该运动/姿态合同，再接入1210/1215及强版动态输入取消证据；仅32A–32G全过才能正式推送，停止于阶段32。当前结果和命令见STAGE32_ACCEPTANCE.md顶部、STAGE32_REFERENCE.md末节及tools/Stage32Validation/continuation-p0-evidence.json；下方12-01数据为历史。
+
+> 2026-12-01 阶段32进度：用户确认按原版强 Rising Tackle 1210→1215 继续。已完成静态依赖审计和13场新原版探针，发现末段依赖持久HitDef参数快照及独立命中资格生命周期。当前共享内核以接触操作数算69，原版保留HitDef实际扣77。**阶段32尚未PASS，0/7正式门禁**。未生成本体候选。本轮三个工程构建、C#1607/1607、导入器Python141/141、旧验证器8/8通过；图形/冻结/实时未跑。详见STAGE32_REFERENCE.md、STAGE32_ACCEPTANCE.md。以下阶段31正式PASS及历史记录保持有效。
 
 > 2026-11-23 当前正式状态：阶段31 PASS，31A–31G 7/7。69/69 Vulkan、完整审计30/60、最终542对/65069帧/538586行及全部相关门禁通过；阶段32未开始。代码修复83d7066，最终交付SHA见main HEAD。详见 STAGE31_ACCEPTANCE.md 顶部；以下旧阶段条目按历史记录保留。
 

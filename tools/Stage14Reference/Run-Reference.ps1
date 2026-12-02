@@ -10,6 +10,7 @@ param(
     [int]$LastFrame = 75,
     [string[]]$Cases,
     [string]$PreparedEngineDirectory,
+    [string]$PhysicalCasesPath,
     [switch]$Stage25GuardControls,
     [switch]$Stage25MotionControls
 )
@@ -356,7 +357,8 @@ if ($traceProfile -in @('Stage25', 'Stage26', 'Stage27', 'Stage28')) {
     $caseFile = if ($Stage25GuardControls) { 'GuardControls.json' }
         elseif ($Stage25MotionControls) { 'MotionControls.json' } else { 'Cases.json' }
     $physicalCases = [ordered]@{}
-    foreach ($property in (Get-Content -LiteralPath (Join-Path $root "tools/${CaptureProfile}Reference/$caseFile") -Raw |
+    $physicalCaseFile = if ($PhysicalCasesPath) { Join-Path $root $PhysicalCasesPath } else { Join-Path $root "tools/${CaptureProfile}Reference/$caseFile" }
+    foreach ($property in (Get-Content -LiteralPath $physicalCaseFile -Raw |
             ConvertFrom-Json).PSObject.Properties) {
         $physicalCases[$property.Name] = $property.Value
     }

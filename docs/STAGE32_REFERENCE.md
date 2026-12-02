@@ -1,0 +1,80 @@
+# 阶段 32：强 Rising Tackle 依赖审计
+
+2026-12-01，基线 `b565d5f294ffe36d69c24519016752100a27d709`。阶段 31 正式 PASS 保持不变。阶段 32 尚未 PASS，本轮没有生成或安装强版本体配置。
+
+## 编号与来源
+
+用户确认按固定原包的实际编号 **1210 → 1215** 继续。原包没有 State 1201；AIR 中的 Action 1201 是另一动作资源，不能据此虚构对应强版 State。
+
+ZIP SHA-256 `299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698`；IKEMEN GO 源提交 `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0`；本轮复用阶段 31 只读探针 EXE `cc101cd82e6cb3c31b37b15ae7ba1104e5758fe835d6ce6c31da4bb4c62a7c9b`，种子 1337。每场均运行至 F155，保留 stdout、stderr、JSONL 和元数据，不修改原角色或探针。
+
+父配置核验为 `data/imported-characters/terry98-stage31-recovery-r2`。六份 SHA-256 固定在 `tools/Stage32Validation/strong_tackle_audit.py:PARENT`，与阶段 31 救援生成记录一致。默认 fighter 为 `52a4b108a32ded9497d8f6384fc3fa6e03b382b178f8f00954a6c12729f61586`。没有使用阶段 30 或阶段 31 旧失败候选。
+
+## 静态事实
+
+源行号通过既有 `script_sections` 读取，保留 CRLF 源行，避免 Latin-1 注释中的 NEL 字节制造错行。机器可读完整审计为 `local-mugen/stage32-dependency-audit-r3.json`，包括控制器的全部重复触发项、三个 Action 的时长和碰撞框、Manifest 素材索引、CMD 和 Helper 条件。
+
+- `Terry.cmd:151–154`：默认强版物理指令 `~F,D,DF,y`，time=14。默认入口 `1097–1110` 指向 1210，需 var(10)=0、非空中及实际权限。弱版入口在其前；两者均早于默认 Wave 入口。强版接受根命令或 Helper 99999 的 var(15)>0。
+- `Helper.cns:2091–2099`：独立 var(15)=12，持 y 每 tick 减 1，松开减 4；控制器没有 ignorehitpause。不可与弱版 var(14) 共用锁存。全局 Pause 和根/Helper 相位沿用既有机制，但本轮未做强版专项动态验收。
+- `Terry-S.cns:1323`：State 1210 默认 Action 1210，var(10)=1 时改用 1211；二者各 52 tick。1210 元素时长为 `2,3,4,1,2,2,2,2,2,2,2,2,2,2,5,6,11`；1211 末三元素为 `4,5,13`，前面相同。1211 在第二元素没有默认 1210 的反制框，ReversalDef 也显式要求 Anim=1210。
+- `1354–1365`：全身 NotHitBy 为有效 tick 0–4，反制为 2–4，二者重叠；不是弱版仅 0–1 无敌。反制要求对方 MoveType 非 H，属性 SCA/AA/AP、numhits=0，停顿 11/11。
+- `1380–1405`：tick 0/2/5 各前移 8；tick 9 腾空，前速 6、上速 10.5；随后前速乘 0.9、重力 0.5。弱版为前速 1、上速 8。tick 30 起 MoveType=I，52 tick 后按 AnimTime 转 1215，不按物理落地触发迁移。
+- `1599`：1215 独立 Action 1215，时长 2+14=16；入口归零 Y 和速度，AnimTime=0 回 0/ctrl=1。弱版为 41+14=55 tick，强版自然总长 52+16=68 tick。
+- `1407–1498`：七次 MoveHitReset，元素 3/4/6/8/10/12/14；两个活动 HitDef 共用 ID=50。首段可配置窗口 5–8，后段正常控制器窗口 9、12–13、16–17、20–21、24–25。首段 M，后段 MA。首段 HitPause 11/13、格挡 11/11，后段 3/5、格挡 3/3；反应速度和 fall/recover 600 沿用弱版相应参数。
+- 强版伤害为 `floor(((10-var(21))/var(23))*fvar(7))`，削血为 `floor(fvar(7))`，没有弱版 4/7 的普通/反击基数切换。非反击接触使 var(23) 按原版时钟增长；格挡也属于 MoveContact。已有 ContactDivisor 可表达除数本身，但不能独立表达下述 HitDef 参数保留。
+
+默认与模式 2 不共享入口。模式 2 为 var(10)=2，不满足上述两条强版入口；另有 var(10)=1 的裏模式指令、Helper var(17) 和 Action 1211 分支，仅做静态记录。模式 2 原有 1050 输入候选不因此放开。没有发现默认强版本体新增必须先实现的 MAX、晕眩或独有击飞系统；源代码中的共同系统计数仍遵循此前阶段的支持边界，不能把它们当作本次已新增支持。
+
+## 入边与出边
+
+State −2 共用权限及 CMD 对强版的实际引用独立核对：200/205 为旧 tick 4–6，215 为 4–12，235 为 5–8，245 为 4–8，250 为 24–25，400 为 4，410 为 6–12，440 为 11–17；430 没有中途 special 取消许可。300 要求第六元素内的接触/反制确认，310 接受 MoveContact=1 或 MoveReversed=1。CMD 另有 1500/1510 的特定窗口，属于当前未支持招式的依赖边界，不谎称已验证这些本体。
+
+1210 没有 var(1)=1/2 的接触后 special 出边授权；1215 在 AnimTime=0 才取得 var(2)=2 的自然恢复许可。反制成功本身不能虚构 1210 的提前取消。此处为静态许可审计，全部入边边界、命中/格挡/冻结及攻击实例重建尚未进行 NewKOF 验收。
+
+## 必须先解决的共享内核依赖
+
+源 `Terry-S.cns:1465` 保留恒假条件 `AnimElemTime(14)>=0 && AnimElemTime(14)<0`。不能修正原脚本，也不能简单删掉元素 14 的攻击资格：该元素仍有 Clsn1，且先前的 HitDef 可以继续生效。反过来，已经接触过的 HitDef 也不能仅因 MoveHitReset 就被视作新 HitDef 重新发放一次命中。原引擎 `bytecode.go` 的 MoveHitReset 调用 clearMoveHit；HitDef/目标去重资格是另一个生命周期。
+
+**最小可观察复现**：`default-standing-heavy-kick-1210-latched-late-contact`，距离 125；P1 F2 前、F3 下、F4 前下、F5 y；P2 F21–40 持上。
+
+- F29 的第 12 元素窗口建立 raw HitDef=96，当时 var21=0、var23=1。
+- F33 在第 14 元素首次命中。此时 var21=1、var23=1，但 HitDef 仍是 96，没有重新运行恒假分支；F34 实扣 77。
+- 当前 `BattleSimulation.ResolveAttack` 在接触时把当前 DamageScript 交给 `DynamicDamageRules.Compute`。以同一原版接触时操作数实际调用该 C# API，得到 69；使用激活时操作数得到 77。新增 `Stage32DependencyTests` 固定这个差异。此测试是依赖诊断，通过不代表强版本体接入通过。
+
+因此，既有静态攻击窗 + contactGroup + 当前帧 DynamicDamage 的组合不能完整表达强版。需要一个通用的持久 HitDef 激活、参数快照、重置确认与目标去重生命周期，快照纳入权威状态并经过冻结、反制、新实例、序列化及历史合同验证；不能在 BattleSimulation/FighterStateMachine 内以 Terry/1210 分支代替。单独增加固定伤害、把最后框删掉、把它算成第七个新 HitDef 或套弱版五组均会改原版规则。
+
+本轮没有证明这需要完整 MUGEN 解释器，也没有将其伪称 MAX 等大型系统缺失。已证明的是现有配置能力不足、需要共享权威行为扩展；扩展的最小安全设计及完整实现尚未完成。阶段 32 停留在依赖审计进度，不能正式封版。
+
+## 本轮动态样本与边界
+
+共 13 场新原版运行，全部通过哈希、种子、物理输入、完成标记及 F0–155 连续轨迹校验：首批空挥、地面命中、站防、持后小跳、310 交互和模式 2；距离 115/125/130/135 四个空挥对照；小跳晚接触负例、高跳 F22 负例及高跳 F21 正例。具体输入在 `tools/Stage32Validation/Cases.json`。
+
+默认命中接触 F10/25/31/38/45/52，次帧扣血 69/29/15/15/15/7。站防在 F10 接触、F11 扣 7。持后小跳五次 Hit，未出现 Blocked。空挥 F5 进入 1210，F57 转 1215，F73 回 0。模式 2 的相同 y 输入进 210，不进 1210。310 交互探针出现额外 11 tick 的推进延迟，旧只读探针没有为 1210 开启强版反制字段，不能把推测的反制事件当完整强版反制取证。
+
+本轮没有 NewKOF 强版 Vulkan、实时 30/60 FPS、同种子图形复跑、完整取消矩阵或 14–26 冻结回放结果。原版探针不是 NewKOF Vulkan 门禁。复现及证据索引见 [验证入口](../tools/Stage32Validation/README.md)。
+
+## 2026-12-02 接续实施顺序
+
+保留当前工作区直接接续，不建立会丢失既有修改的新工作树。先以真实 BattleSimulation 晚接触用例暴露缺口，再拆分 DynamicDamageRules 的表达式原始载荷求值和接触倍率结算；AttackDefinition 可选执行时刻/显式 HitDef 身份，FighterState 携带不可变、结构相等的实例载荷。旧配置不启用。专项覆盖刷新、共框、身份隔离、反击、削血、冻结、退出、恢复及版本拒绝后，才能开始 1210/1215 配置与强版输入许可。随后依次直接阶段31回归、构建/小规模Vulkan、最终32A–32G，冻结回放仅在候选稳定后集中运行。
+
+重点审查：执行时刻采用 MoveElapsedFrames，不能由全局帧推算；重复框不能造成重复执行；载荷更新不能隐式重置 contactGroup；动作打断后必须清理；缺少有效载荷时不能回落接触时求值。保留当前分席RNG推进，不复制整个 DamageScriptState。
+
+## 2026-12-02：持久载荷 WIP 与下一底层阻塞
+
+本次已经在真实 BattleSimulation 路径实现可选 `retainedHitDef`（identity/ticks/onlyWhileUnconfirmed）及 `contactResetTicks`，不是验证器缓存。动态普通伤害、动态削血分别求值为原始整数载荷；固定伤害可在执行时按目标攻击状态选择普通/反击基数。当前实现不缓存 DamageScriptState，不修改分席随机数推进。旧配置缺省仍走原接触时伤害路径。
+
+同一攻击实例的载荷以 MoveId/MoveStartedFrame/显式 identity 归属；相同 identity 的多个框共享求值，配置冲突拒绝。identity 表示配置中的控制器/资格区段身份，不能直接使用原版 ID=50 代替；同源控制器的不同区段可显式使用不同 identity 和 contactGroup，末段持续窗口必须沿用第六组，不能创建第七组。刷新载荷本身不改目标已消耗 contactGroup。
+
+执行用有效 MoveElapsedFrames；冻结不重复执行；全局Pause直接保留状态。contactResetTicks 独立清除命中、防御和被反制确认，不清除命中资格与载荷；反制将载荷标记 Disabled，重置确认不会复活它，控制器重新执行才能重新启用。onlyWhileUnconfirmed 读取当前实例的招式级确认，与目标去重独立。取消、打断和自然退出统一清理失效载荷；实例内运动与阶段变换保留载荷。快照/CoreVersion为18，载荷防御复制且结构相等，旧版本不能携带新载荷；恢复时拒绝未知identity、非法执行tick、缺失表达式或与固定伤害不符的载荷。目前沿用项目的内存快照API，没有新增磁盘序列化器。
+
+### 原版 77／69 的精确复算
+
+固定探针在 F29 控制器 tick24（after-collision time25）写出96；源触发窗口24–25且未接触，F30 tick25仍执行并写出相同96。原版旧采集没有控制器专用事件钩子，重复执行依据原脚本触发条件与 before/after 轨迹共同判定，不把仅有数值未变冒充独立事件记录。F33 controller tick28 为第14元素（JSON elem=13，零起始），恒假分支不执行；仍沿用第12元素窗口的 HitDef。F34才扣血77。
+
+生成/最后执行时 var(6)=0、var(21)=0、var(23)=1、fvar(7)=9.615，普通/反击基数均为10。表达式 floor(((10−0)/1)×9.615)=96，削血 floor(1×9.615)=9。接触时 var(21)=1，其余上述参与值不变；重新求值得 floor(9×9.615)=86。这是第一处分歧。目标首次受击前不是受击状态，防御倍率1；攻击倍率0.8，原版按最近整数结算 round(96×0.8)=77，接触时重算则 round(86×0.8)=69。受击倍率0.97不参与这次首击。专项以真实结算事件断言77/69，NewKOF一般对局仍按自身分席RNG产生载荷，未强制两种随机流HP相等。
+
+### 尚未解决的 1210 飞行终点合同
+
+本次复读签名空挥 `stage32-native-pilot-r1/results/default-standing-heavy-kick-1210-whiff.jsonl`：F55 State1210/time51，高度10.5；F56 State1210/time52，高度0、StateType=A、下落速度10.5；F57才进1215并将速度清零。对应有效tick50/51/52。当前 MoveAirMotion(9,52,6,10.5,0.5,0.9) 因 `2*upward <= gravity*freeTicks` 拒绝合法终点等号；FighterState 也拒绝 IsInMove/Y=0/AuthoredAirMotion=true，IsAirborne 尚按高度判断。仅放宽构造器会留下空中资格和校验矛盾，不能提前一tick落地或缩短1210。
+
+新增 `NativeStrongFlightGroundTouchRemainsAnExplicitDependency` 固定这两个拒绝边界，是依赖诊断通过，**不是运动已修复或1210已接入**。下一步须通用表达“脚本空中状态在地面坐标的最后tick”，验证受击/防御/落地/打断与阶段31兼容，再生成强版本体。当前没有生成1210/1215配置，没有完成强版Helper专用动态取证、取消矩阵或32A–32G。

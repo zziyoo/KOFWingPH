@@ -82,7 +82,8 @@ public readonly record struct FighterState(
     bool? GroundGuardCrouching = null,
     int? LastContactMoveTick = null,
     ReversalConfirmation? ReversedStrike = null,
-    bool AuthoredAirMotion = false)
+    bool AuthoredAirMotion = false,
+    HitDefPayloadState? HitDefPayloads = null)
 {
     public int LightGroundReactionTick => GroundReaction.Kind == GroundHitReaction.Light ? GroundReaction.Tick : 0;
     public static FighterState Create(int id, int maxHealth, int positionX, Facing facing) =>
@@ -169,6 +170,10 @@ public readonly record struct FighterState(
             throw new InvalidOperationException($"角色 {Id} 的 MaxHealth 必须为正：{MaxHealth}。");
         if (Health < 0 || Health > MaxHealth)
             throw new InvalidOperationException($"角色 {Id} 的 Health 越界：{Health}/{MaxHealth}。");
+        int payloadMoveTick = MoveElapsedFrames;
+        if (HitDefPayloads is { } payloads && (!IsInMove || payloads.MoveId != MoveId ||
+            payloads.AttackStartFrame != MoveStartedFrame || payloads.Payloads.Any(p => p.ExecutedTick > payloadMoveTick)))
+            throw new InvalidOperationException("Retained HitDef does not belong to the current move instance.");
         if (!DamageScript.IsValid(IsInMove))
             throw new InvalidOperationException($"角色 {Id} 的动态伤害快照非法：{DamageScript}。");
 

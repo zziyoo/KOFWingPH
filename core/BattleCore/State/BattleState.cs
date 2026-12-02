@@ -12,7 +12,7 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 17;
+    public const int CurrentStateVersion = 18;
     private const int ReversalStateVersion = 16;
     /// <summary>下一个待模拟的逻辑帧号。初始为 0。</summary>
     public int Frame { get; }
@@ -114,6 +114,8 @@ public sealed record BattleState
         foreach (FighterState fighter in Fighters)
         {
             fighter.Validate();
+            if (fighter.HitDefPayloads is not null && stateVersion < 18)
+                throw new ArgumentException("Retained HitDef requires snapshot version 18.", nameof(stateVersion));
             if (fighter.ReversedStrike is { } reversal && (stateVersion < ReversalStateVersion || reversal.Frame >= frame))
                 throw new ArgumentException("Reversal confirmation requires snapshot version 16 and an already committed frame.",
                     nameof(stateVersion));

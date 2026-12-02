@@ -1,5 +1,9 @@
 # ARCHITECTURE.md — NewKOF 架构说明
 
+> 2026-12-02 阶段32 WIP：CoreVersion/CurrentStateVersion=18。AttackDefinition.RetainedHitDef 是可选执行时刻合同，旧数据不启用时继续在接触求值。FighterState.HitDefPayloads 持有实例归属、显式HitDef身份、执行tick、普通伤害/削血原始表达式载荷、Counter与Disabled；不是整个DamageScript或最终HP缓存。DynamicDamageRules.EvaluatePayload 与 ApplyPayload 分离，目标防御/受击倍率及攻击倍率留在接触。多个框共享identity；冲突配置拒绝。MoveDefinition.ContactResetTicks独立重置招式确认，不重置去重资格；反制Disabled由重新执行解除。冻结不执行，换实例/退出清理，结构相等/防御复制及v18恢复校验进入权威快照。当前仅完成底层WIP，强版末tick Y=0但仍A的运动合同仍缺失；详情见STAGE32_REFERENCE.md末节。以下2026-12-01缺口描述为历史。
+
+> 2026-12-01 依赖边界：近战AttackDefinition/ContactGroup描述静态攻击窗和已结算组，DynamicDamage在接触时采样当前DamageScript；尚无独立的持久HitDef激活参数快照与目标命中资格生命周期。阶段32原版1210的第14元素保留前一HitDef，晚接触实扣77、当前计算API69的证据见STAGE32_REFERENCE.md；这不是已实现的新内核能力。
+
 > 最后更新：2026-11-08（阶段12确定性AI；Debug/Release各1172项通过；StateVersion15/CoreVersion16保持）
 > 本文描述**已确定**的架构与**未决定**的问题。修改代码前请先读本文件。
 
