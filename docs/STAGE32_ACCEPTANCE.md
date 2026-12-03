@@ -6,7 +6,7 @@
 
 ### 本轮实际通过
 
-- C# 全量 **1654/1654**（上一轮 1639 + 新增 10 项边界专项 + 5 项强版本体专项，另有 1 项依赖诊断转为正向断言），失败 0、跳过 0。`dotnet test` 实测输出 `通过: 1654`。
+- C# 全量 **1655/1655**（上一轮 1639 + 新增 10 项边界专项 + 6 项强版本体专项，另有 1 项依赖诊断转为正向断言），失败 0、跳过 0。`dotnet test` 实测输出 `通过: 1655`。
 - 导入器 Python **141/141**（`python -m unittest discover -s tests`，输出 `OK (skipped=41)`；41 项为既有的本地素材条件跳过，本轮未改导入器）。
 - 阶段 32 原版审计 **5/5**（`NEWKOF_TERRY_AUDIT` 指向仓库根，`Ran 5 tests ... OK`）。
 - 构建：`BattleCore` Debug 0 警告 0 错误；`NewKOF.csproj`（Godot 宿主）Debug 0 警告 0 错误。
@@ -22,13 +22,13 @@
 ### P1：强版 1210/1215 本体
 
 - `tools/Stage32Validation/build_strong_tackle.py` 由签名空挥/命中轨迹、固定 AIR 与父级配置生成 `data/imported-characters/terry98-stage32-tackle-r1`（默认 `default.fighter.json` `05ac9ae2…120e`、`default.binding.json` `22ca0df7…793d`；模式 2 `eca6f3ac…8c7`、`2985848a…a853`）。生成期断言原版 State/Action 时长、tick 51 高度与速度、7 个攻击窗口、Clsn1 区间、接触伤害序列 69/29/15/15/15/7。
-- 5 项强版本体专项（`Stage32StrongTackleTests`）：配置合同、模式 2 隔离、原生指令进入 1210、飞行边界逐 tick、末段窗口晚接触使用 `strongAir5` 的生成期载荷（`ExecutedTick=25`，接触时波动已变化）。
+- 6 项强版本体专项（`Stage32StrongTackleTests`）：配置合同、模式 2 隔离、原生指令进入 1210、飞行边界逐 tick、边界 tick 与 1215 首帧都不消费地面指令（缓冲保留）、末段窗口晚接触使用 `strongAir5` 的生成期载荷（`ExecutedTick=25`，接触时波动已变化）。
 
 ### 仍未通过
 
 - 32A：强版 Helper（var(15)）与反制的专用动态字段未取证；本轮只有静态审计与既有通用快照字段。
 - 32B：未做 NewKOF Vulkan 强版对照；晚接触只在 C# 真实模拟中证明，没有图形/实时证据。
-- 32C：输入矩阵只验证“原生指令序列可进入 1210”与模式 2 隔离；强弱竞争、Power Wave/普通技/310 竞争、Helper 缓冲、输入过期、双席/镜像/换边、边界帧与 1215 首帧指令资格差异均未逐项验收。
+- 32C：输入矩阵只验证“原生指令序列可进入 1210”、“边界 tick 与 1215 首帧都不提前消费地面指令（缓冲未消费）”与模式 2 隔离；强弱竞争、Power Wave/普通技/310 竞争、Helper 缓冲、输入过期、双席/镜像/换边均未逐项验收。
 - 32D：运动边界与持久载荷有 C# 专项，但没有 Vulkan 级取消/反制/KO 生命周期。
 - 32E/32F/32G：阶段 31 共存、真实 Vulkan、同种子、快照恢复图形夹具、六 JSON 确定性、像素夹具、完整审计实时 30/60 FPS、13C、14–26 冻结回放（542 对／65,069 逻辑帧／538,586 条权威记录）**全部未运行**。不得用旧日志或 verify-only 冒充。
 
