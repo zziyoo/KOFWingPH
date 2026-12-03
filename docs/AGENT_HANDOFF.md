@@ -1711,3 +1711,10 @@ HUD 全部只读权威状态且与注入日志的推演时间线逐帧吻合。
 - 2026-11-16/17 第二轮交接：构建哈希与上轮一致，全量 1602/1602、Python 141；14–26 冻结回放全部匹配（542 对／65,069 逻辑帧／538,586 条权威记录），13C、阶段 28／29 定向回归、同种子复跑、Vulkan 像素夹具均通过；69 个原版场景 67 个固定 Vulkan 对照通过，`205-window-23`（接触早 1 帧）与 `air-held-back`（早段空中防御）两个差异待修。实时 30／60 FPS 仍未通过，已定位为本机持续负载帧预算不足叠加逐帧精灵审计开销（阶段 30 封存配置同样复现，非阶段 31 内容回归），临时高性能电源方案无效。命令、证据和剩余步骤见 [阶段 31 交接](STAGE31_HANDOFF.md)。
 
 - 2026-11-23 救援轮：原始 WIP 已存本地 `9bc743c`（`wip/stage31-recovery`）。两个规则失败已在新配置固定 Vulkan 通过；实际根因为站姿轻受击框缺失及原版小跳 ctrl=0，另恢复普通 Airborne 防御状态资格。审计计时确认 GD.Print 同步逐行开销，等价批处理后完整审计实时 30/60 两档通过，逐行内容和顺序保持。最终全矩阵/历史门禁仍在补齐，尚不宣告阶段 PASS；旧性能硬件归因以本轮实测为准。详见 STAGE31_ACCEPTANCE.md 救援轮记录。
+
+### 阶段 32（进行中，未 PASS）
+
+- 2026-12-03：P0 修复“1210 最后一个空中 tick 恰好 Y=0”。共享内核三处：MoveAirMotion 穿地判据收紧为严格小于；FighterState.IsAirborne/Validate() 增加招式内脚本空中资格（允许 Y=0 与负垂直速度、禁止负高度）；BattleSimulation 的推挤、投技与待决投技改用逻辑空中资格，帧末统一清理标记。原版 F57（State1210/time52/tick51）高度 0、StateType=A、下降速度 10.5 保留，F58 才进 1215。project.godot 与阶段 31 父配置未改。
+- P1 生成 `data/imported-characters/terry98-stage32-tackle-r1`（继承 `terry98-stage31-recovery-r2`，父级未覆写）。默认模式新增 `TerryRisingTackle1210`：68 tick（5/25/38）、`airMotion(9,52,6,10.5,1/2,9/10)`、7 条攻击框覆盖原版 7 个 HitDef 窗口、接触组 1–6、`contactResetTicks` 7 项、每条窗口一个保留载荷 identity（末段 28–29 沿用 `strongAir5`）。生成器 `tools/Stage32Validation/build_strong_tackle.py`，命令 `~F,D,DF,y`（time 14、priority 9、Helper 12/1/4）。模式 2 不获得该命令/招式。
+- 实测：C# **1654/1654**、导入器 Python 141（`OK (skipped=41)`，既有素材跳过）、阶段 32 审计 5/5、BattleCore/宿主 Debug 构建 0 警告 0 错误。强版本体专项证明原生指令可进入 1210、tick 51 边界与 tick 52 落地，以及末段晚接触使用 tick 25 的生成期载荷。
+- 未运行：Vulkan（强版/阶段 31 定向）、实时 30/60 FPS、同种子、快照图形夹具、六 JSON 确定性、13C、14–26 冻结回放、完整输入/取消矩阵与 Helper 专用取证。阶段 32 仍未 PASS，32A–32G 计 0/7；不开启阶段 33。

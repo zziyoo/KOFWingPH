@@ -1,6 +1,40 @@
 # 阶段 32 验收状态
 
-## 2026-12-02 接续 WIP：持久载荷已接入，强版运动仍阻塞
+## 2026-12-03 接续：空中边界已修复，强版本体已接入，正式门禁仍未跑完
+
+**阶段32尚未PASS，32A–32G 正式通过 0/7；未推送，未开启阶段33。** 本轮完成 P0 共享运动边界修复与 P1 强版本体生成，并有真实 `BattleSimulation` 证据；仍未运行 Vulkan、实时 30/60 FPS、14–26 冻结回放与完整强版输入矩阵。
+
+### 本轮实际通过
+
+- C# 全量 **1654/1654**（上一轮 1639 + 新增 10 项边界专项 + 5 项强版本体专项，另有 1 项依赖诊断转为正向断言），失败 0、跳过 0。`dotnet test` 实测输出 `通过: 1654`。
+- 导入器 Python **141/141**（`python -m unittest discover -s tests`，输出 `OK (skipped=41)`；41 项为既有的本地素材条件跳过，本轮未改导入器）。
+- 阶段 32 原版审计 **5/5**（`NEWKOF_TERRY_AUDIT` 指向仓库根，`Ran 5 tests ... OK`）。
+- 构建：`BattleCore` Debug 0 警告 0 错误；`NewKOF.csproj`（Godot 宿主）Debug 0 警告 0 错误。
+- `git diff --check` 通过；`project.godot` 仍为 `2f4d1c2c5c1b088ce2607698690f176e10e34e50101c95633fee26cf4e95859b`；父级 `terry98-stage31-recovery-r2/default.fighter.json` 仍为 `52a4b108…f61586`（未覆写）。
+
+### P0：1210 最后一个空中 tick
+
+- `MoveAirMotion` 构造校验由 `2u̇ ≤ g·n` 改为 `2u̇ < g·n`：等号即最后一个空中 tick 恰好 Y=0（原版 F57 / tick 51），只有严格小于才是提前穿地。负高度、提前触地、零上速、零重力、倒置窗口仍逐项拒绝（专项 `AuthoredFlightContractAcceptsExactGroundTouchOnly`）。
+- `FighterState.IsAirborne` 改为逻辑资格判定（空中/空中受击/空中防御，或招式内脚本空中运动）；`Validate()` 新增招式内脚本空中分支，并把空中受击在地面坐标的拒绝条件收紧为“垂直速度为 0”。
+- `BattleSimulation.ApplySeparation` 的空中判定加入 `AuthoredAirMotion`；投技资格与待决投技检查改用逻辑空中资格；帧末统一清除离开招式的脚本空中标记。
+- 10 项边界专项（`Stage32AirBoundaryTests`）覆盖：合法等号/非法穿地、完整 68 tick 轨迹与 tick 51/52 合同、边界 HitPause 不提前落地、全局 Pause 保持运动与时钟、近战与击飞两种受击反应、边界不推挤且不可投、边界快照重放逐帧一致、KO 冻结合法、普通跳跃/小跳不变式不变。
+
+### P1：强版 1210/1215 本体
+
+- `tools/Stage32Validation/build_strong_tackle.py` 由签名空挥/命中轨迹、固定 AIR 与父级配置生成 `data/imported-characters/terry98-stage32-tackle-r1`（默认 `default.fighter.json` `05ac9ae2…120e`、`default.binding.json` `22ca0df7…793d`；模式 2 `eca6f3ac…8c7`、`2985848a…a853`）。生成期断言原版 State/Action 时长、tick 51 高度与速度、7 个攻击窗口、Clsn1 区间、接触伤害序列 69/29/15/15/15/7。
+- 5 项强版本体专项（`Stage32StrongTackleTests`）：配置合同、模式 2 隔离、原生指令进入 1210、飞行边界逐 tick、末段窗口晚接触使用 `strongAir5` 的生成期载荷（`ExecutedTick=25`，接触时波动已变化）。
+
+### 仍未通过
+
+- 32A：强版 Helper（var(15)）与反制的专用动态字段未取证；本轮只有静态审计与既有通用快照字段。
+- 32B：未做 NewKOF Vulkan 强版对照；晚接触只在 C# 真实模拟中证明，没有图形/实时证据。
+- 32C：输入矩阵只验证“原生指令序列可进入 1210”与模式 2 隔离；强弱竞争、Power Wave/普通技/310 竞争、Helper 缓冲、输入过期、双席/镜像/换边、边界帧与 1215 首帧指令资格差异均未逐项验收。
+- 32D：运动边界与持久载荷有 C# 专项，但没有 Vulkan 级取消/反制/KO 生命周期。
+- 32E/32F/32G：阶段 31 共存、真实 Vulkan、同种子、快照恢复图形夹具、六 JSON 确定性、像素夹具、完整审计实时 30/60 FPS、13C、14–26 冻结回放（542 对／65,069 逻辑帧／538,586 条权威记录）**全部未运行**。不得用旧日志或 verify-only 冒充。
+
+本轮 DLL：`NewKOF.BattleCore.dll` `1382f508…025b`（Debug）。本地 WIP 提交在 `codex/stage32-hitdef-wip`，上一轮 `5091f1a` 保留为回滚点。
+
+以下为上一轮历史记录，不计本轮通过数。
 
 **阶段32尚未PASS，32A–32G正式通过0/7；未生成1210/1215预设，未推送，未开启阶段33。** 已在BattleCore真实接触路径修复执行时载荷，合成晚接触事件得到77，未启用配置仍得69；普通/削血分别锁存原始表达式，攻防和目标受击倍率在接触应用。Core/快照版本18。独立审查发现的确认/去重混用、固定反击上下文、恢复校验和反制后重执行问题均已修复并有回归测试。
 

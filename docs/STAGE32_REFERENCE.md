@@ -78,3 +78,46 @@ State −2 共用权限及 CMD 对强版的实际引用独立核对：200/205 �
 本次复读签名空挥 `stage32-native-pilot-r1/results/default-standing-heavy-kick-1210-whiff.jsonl`：F55 State1210/time51，高度10.5；F56 State1210/time52，高度0、StateType=A、下落速度10.5；F57才进1215并将速度清零。对应有效tick50/51/52。当前 MoveAirMotion(9,52,6,10.5,0.5,0.9) 因 `2*upward <= gravity*freeTicks` 拒绝合法终点等号；FighterState 也拒绝 IsInMove/Y=0/AuthoredAirMotion=true，IsAirborne 尚按高度判断。仅放宽构造器会留下空中资格和校验矛盾，不能提前一tick落地或缩短1210。
 
 新增 `NativeStrongFlightGroundTouchRemainsAnExplicitDependency` 固定这两个拒绝边界，是依赖诊断通过，**不是运动已修复或1210已接入**。下一步须通用表达“脚本空中状态在地面坐标的最后tick”，验证受击/防御/落地/打断与阶段31兼容，再生成强版本体。当前没有生成1210/1215配置，没有完成强版Helper专用动态取证、取消矩阵或32A–32G。
+
+## 2026-12-03：1210 空中终点合同（已修复）与强版本体
+
+### 原版最后三个空中 tick 的精确复读
+
+帧号修正：`default-standing-heavy-kick-1210-whiff` 的 State1210 首帧是 **F6**（`time=1`、`animTime=-51`），因此 0 起始有效 tick = `F − 6`。上一节把 F56/F57 与 time51/time52 对应错了一帧，物理结论不变，下表以实际采样为准。
+
+| 帧 | State | time | animTime | tick | posY | velY | 下降速度 | StateType | MoveType | ctrl | Clsn1 | Clsn2 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F55 | 1210 | 50 | -2 | 49 | -20.5 | 9.5 | 是 | A | I | false | 无 | [-20,-100,19,-37] |
+| F56 | 1210 | 51 | -1 | 50 | -10.5 | 10 | 是 | A | I | false | 无 | 同上 |
+| F57 | 1210 | 52 | **0** | **51** | **0** | **10.5** | **是** | **A** | I | false | 无 | 同上 |
+| F58 | 1215 | 1 | -15 | 52（落地动作首 tick） | 0 | 0 | 否 | S | I | false | 无 | [-20,-80,19,-1],[-8,-92,15,-69] |
+
+结论（逐项对应任务要求）：
+
+- 原版**只允许**最后一个空中 tick 恰好 Y=0；更早的空中 tick 高度严格为正（抛物线顶点在 tick 30 附近，高度 115.5）。不存在负高度样本。
+- 该 tick **保留下降速度 10.5**，StateType 仍为 A、ctrl=false、MoveType=I，Clsn1 为空（元素 16 无攻击框），受击框仍为脚底 [-20,-100,19,-37]。
+- 落地转换**由脚本完成**：`State 1210` 的 `ChangeState 1215` 触发条件是 `AnimTime = 0`（`Terry-S.cns:1593–1597`），1215 首帧 `PosSet y=0` + `VelSet 0,0`。因此“到达 Y=0”本身不触发落地，只有在 Y=0 的那个 tick 结束、AnimTime 归零后才进入 1215。
+- HitPause / 全局 Pause：命中停顿冻结动作时钟与积分，边界 tick 不会被跳过（本轮专项以冻结 2 帧实测保持 Y=0/vy=-10.5）；全局 Pause 同理保持运动与动作时钟。
+- 1111 分支（`var(10)=1`）改用 Action 1211，末三元素 `4,5,13`；1211 的末尾同样在 1210 之后，不属于本轮默认模式范围。
+
+### 共享运动合同的三处修正（P0）
+
+1. `MoveAirMotion` 构造校验：`2u̇ ≤ g·n` → `2u̇ < g·n`。起飞后第 n 个自由 tick 的位移总和为 `(n+1)·u − g·n(n+1)/2`，只有严格小于才是“落地帧前穿地”；等号即最后一个空中 tick 恰好 Y=0。等号序列在定点整数下精确为 0，不需要钳制或人造正高度。
+2. `FighterState`：`IsAirborne` 改为 `IsAirborneLike() || (IsInMove && (PositionY > 0 || AuthoredAirMotion))`；`Validate()` 新增“招式内脚本空中运动”分支（允许 Y=0、允许负垂直速度，禁止负高度、跳跃类型与地面摩擦），并把 `AirHitstun` 的地面坐标拒绝条件从 `VelocityY ≤ 0` 收紧为 `VelocityY == 0`（仍在下降表示已到地面坐标，下一帧空中积分立即落地；零垂直速度仍是“地面受击误入空中受击”的唯一特征）。
+3. `BattleSimulation`：`ApplySeparation` 的候选空中判定加入 `AuthoredAirMotion`（Y=0 的边界 tick 不参与地面推挤、允许越身）；`IsWithinThrowReach` 与 `BattleState` 的待决投技检查改用逻辑空中资格（边界 tick 不可投）；帧末归一化统一清除离开招式的脚本空中标记。
+
+没有放宽普通跳跃的不变式：`AuthoredAirMotion` 只在招式实例内由配置的 `airMotion` 写入，普通跳跃/小跳/击飞不携带该标记，仍要求 `Airborne`/`AirBlockstun` 的 `Y > 0`；边界 tick 的越身与不推挤只对带标记的招式生效。
+
+### 强版 1210/1215 本体（P1）
+
+生成器 `tools/Stage32Validation/build_strong_tackle.py` 从签名空挥/命中轨迹、固定 AIR 和父级 `terry98-stage31-recovery-r2` 生成 `data/imported-characters/terry98-stage32-tackle-r1`（默认与模式 2）。默认模式新增招式 `TerryRisingTackle1210`：
+
+- 时间线：`startup 5 / active 25 / recovery 38 = 68`，`airMotion(9, 52, 6, 10.5, 1/2, 9/10)`，位移步进 tick 0/2/5 各 +8，`guardThreatFrames 30`，`invulnerableFrames 5`（NotHitBy tick 0–4），反制窗 tick 2–4（框 `[8,-72,55,-25]`，11/11）。
+- 受击框：Action 1210 的 17 个元素 + Action 1215 的 2 个元素，共 68 tick。
+- 攻击：7 条 `AttackDefinition` 覆盖原版两个 HitDef 的 7 个窗口 `5–8 / 9 / 12–13 / 16–17 / 20–21 / 24–25 / 28–29`，接触组 1–6（末段持续窗口沿用第 6 组）；伤害为 `floor(((10−var(21))/var(23))×fvar(7))`（`dynamicDamage 10/10 + useContactDivisor + useVariance`），削血 `floor(1×fvar(7))`；首段 HitPause 11/13、格挡 11/11，后段 3/5、格挡 3/3。
+- 持久 HitDef：每个窗口一条 identity（`strongGround`、`strongAir1..5`），执行 tick 为窗口本身；`contactResetTicks` = 原版七次 MoveHitReset（5/9/12/16/20/24/28）；`onlyWhileUnconfirmed` 对应 `triggerall = !MoveContact && !MoveReversed`。元素 14 的恒假分支不重新执行 HitDef，配置为 28–29 的持续窗口并沿用 `strongAir5` 的载荷。
+- 输入：默认模式命令 `TerryRisingTackle1210` = `~F, D, DF, y`（time 14，priority 9，`reserveGroundInput`，Helper 12/1/4 独立时钟），由 `Terry.cmd:1092–1106`（var(10)=0、非空中、ctrl/40/[100,101]/var(2)≥1、var(1)=1/2）派生；模式 2 不获得该命令与招式。
+- 入边：所有原本指向弱版 1200 的取消/保留取消规则克隆一份指向 1210；310 的保留取消同步增加强版命令（`requiresReversalConfirm`）。
+
+实测（C# 真实 `BattleSimulation`）：生成配置加载后从原生指令序列进入 1210，tick 9 起飞（Y=10.5、vy=+10.5），tick 51 `Y=0`、`vy=-10.5` 且 `IsAirborne=true`，tick 52 归零并清除标记，tick 67 自然回到 0；在 tick 26 之后把空中的对手放进末段窗口，contact 发生在 tick 28，伤害等于 `ApplyPayload(strongAir5 生成期载荷)`（`ExecutedTick=25`），而接触时的 `DamageScript.Variance` 已经变化。这就是 77/69 差异在真实强版路径上的复现。
+

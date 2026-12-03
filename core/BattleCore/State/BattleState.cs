@@ -125,7 +125,7 @@ public sealed record BattleState
              Fighters[grab.Thrower].MoveStartedFrame != grab.AttackStartFrame ||
              Fighters[grab.Thrower].MoveId != grab.MoveId ||
              Fighters[grab.Target].LastThrowStartFrame != grab.AttackStartFrame ||
-             Fighters.Any(f => f.PositionY != Numerics.FixedPoint.Zero || f.LogicState.IsAirborneLike())))
+             Fighters.Any(f => f.IsAirborne)))
             throw new ArgumentException("Pending throw does not match the locked ground fighters.", nameof(pendingThrow));
     }
 

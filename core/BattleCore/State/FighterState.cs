@@ -141,7 +141,17 @@ public readonly record struct FighterState(
             or FighterLogicState.Active
             or FighterLogicState.Recovery;
 
-    public bool IsAirborne => LogicState.IsAirborneLike() || (IsInMove && PositionY > FixedPoint.Zero);
+    /// <summary>
+    /// <b>逻辑空中资格</b>（原版 StateType = A）：空中/空中受击/空中防御状态，或招式内的
+    /// 脚本空中运动（<see cref="AuthoredAirMotion"/>，阶段 32）。
+    ///
+    /// <para>脚本空中运动的最后一个 tick 可以恰好位于地面坐标 Y=0 而仍保持空中资格与下落速度
+    /// （原版 1210 的 F57），落地动作由脚本在下一个 tick 显式转换。<b>几何高度不能替代本判定</b>：
+    /// 需要逻辑空中资格的调用点（身体宽度、受击/防御反应、投技资格、地面推挤排除等）一律读取
+    /// 本属性；只有真正需要几何高度的计算才读 <see cref="PositionY"/>。</para>
+    /// </summary>
+    public bool IsAirborne => LogicState.IsAirborneLike() ||
+        (IsInMove && (PositionY > FixedPoint.Zero || AuthoredAirMotion));
 
     /// <summary>校验基础不变式。用于尽早暴露非法初态，而不是让错误无声传播。</summary>
     public void Validate()
@@ -223,12 +233,18 @@ public readonly record struct FighterState(
         // 空中 / 地面几何与速度不变式（阶段 05B D68/D69；阶段 07C D92/D93 扩展）：
         // - Airborne：必须在空中（Y > 0）且携带跳跃类型（顶点垂直速度可为 0）；
         // - AirHitstun：<b>击飞当帧 Y 仍为 0</b>（位置由下一帧的空中积分推进），
-        //   因此允许 Y == 0 但要求垂直速度为正；不携带跳跃类型（击飞不是跳跃）；
+        //   因此允许 Y == 0 但垂直速度不得为 0；不携带跳跃类型（击飞不是跳跃）；
+        // - 招式内的脚本空中运动（阶段 32）：逻辑空中资格由 AuthoredAirMotion 表达，
+        //   高度与垂直速度由脚本给定，最后一个 tick 可以恰好 Y == 0；
         // - 地面状态一律 Y == 0、VelocityY == 0；除受击/防御硬直的击退外速度必须为零。
         // 新增枚举值不能绕过校验：Enum.IsDefined 通过后仍按状态逐项检查（D62 的延伸）。
-        if (AuthoredAirMotion && !(IsInMove && PositionY > FixedPoint.Zero ||
-            LogicState is FighterLogicState.Airborne or FighterLogicState.AirBlockstun))
+        // 脚本空中运动（阶段 32）：招式内的空中资格由 AuthoredAirMotion 表达，与几何高度解耦——
+        // 原版脚本允许最后一个空中 tick 恰好位于 Y=0（仍为 StateType=A、仍保留下落速度），
+        // 下一个 tick 才由脚本转换到落地动作；负高度仍然非法。
+        if (AuthoredAirMotion && !(IsInMove || LogicState is FighterLogicState.Airborne or FighterLogicState.AirBlockstun))
             throw new InvalidOperationException($"角色 {Id} 的脚本空中运动标记与当前状态不匹配。");
+        if (AuthoredAirMotion && PositionY < FixedPoint.Zero)
+            throw new InvalidOperationException($"角色 {Id} 的脚本空中运动高度为负：{PositionY}。");
         if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirHitstun or FighterLogicState.AirBlockstun)
         {
             if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirBlockstun)
@@ -244,9 +260,13 @@ public readonly record struct FighterState(
                 if (PositionY < FixedPoint.Zero)
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于空中受击但高度为负：{PositionY}。");
-                if (PositionY == FixedPoint.Zero && VelocityY <= FixedPoint.Zero && LaunchReaction is not { GroundCrossed: true })
+                // Y=0 且垂直速度为 0 是「地面受击误入空中受击」的唯一特征（D93），继续拒绝；
+                // 仍在下降（vy < 0）表示击飞已到达地面坐标（含脚本空中运动的最后一个 tick 被
+                // 判定为空中目标），由下一帧的空中积分立即落地。
+                if (PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
+                    LaunchReaction is not { GroundCrossed: true })
                     throw new InvalidOperationException(
-                        $"角色 {Id} 处于空中受击且高度为 0，但垂直速度 {VelocityY} 不为正" +
+                        $"角色 {Id} 处于空中受击且高度为 0，但垂直速度为 0" +
                         "（击飞首帧之后必须由空中积分抬升；地面受击不应进入该状态）。");
                 if (JumpKind != Combat.JumpKind.None)
                     throw new InvalidOperationException(
@@ -257,9 +277,11 @@ public readonly record struct FighterState(
                 throw new InvalidOperationException(
                     $"角色 {Id} 处于空中状态 {LogicState} 但携带地面击退摩擦 {KnockbackFriction}。");
         }
-        else if (IsInMove && PositionY > FixedPoint.Zero)
+        else if (IsInMove && AuthoredAirMotion)
         {
-            if (JumpKind != Combat.JumpKind.None || KnockbackFriction != FixedPoint.Zero || !AuthoredAirMotion)
+            // 脚本空中运动期间垂直速度由脚本给定（顶点可为 0、下落为负），高度不得为负；
+            // 只禁止跳跃类型与地面摩擦——它们与脚本轨迹互斥。
+            if (JumpKind != Combat.JumpKind.None || KnockbackFriction != FixedPoint.Zero)
                 throw new InvalidOperationException($"角色 {Id} 的招式空中运动携带跳跃或地面摩擦。");
         }
         else

@@ -439,3 +439,14 @@ if ($LASTEXITCODE) { throw 'Stage 30 conversion failed' }
 ### 阶段 31 救援轮
 
 生成器核对 common_kof.cns State 55 的 ctrl=0，并导入 AIR 5000 作为站姿轻受击时间线。新输出位于 `terry98-stage31-recovery-r2/r3`，不覆写阶段 30 或旧 final。首帧包含接触提交，然后播放源 AIR 时长，恢复框沿用已签名父级。小跳空防资格为可选数据字段，旧配置缺省值保持兼容。两轮六份 JSON 的哈希见 `local-mugen/stage31-recovery-determinism.log`。
+
+## 阶段 32 强 Rising Tackle（State 1210／1215，进行中）
+
+`tools/Stage32Validation/build_strong_tackle.py` 从签名空挥/命中轨迹（`local-mugen/stage32-native-pilot-r1/results`）、固定 AIR（`local-mugen/stage31-native-audit/engine/chars/terry/Terry.air`）和父级 `terry98-stage31-recovery-r2` 生成强版候选。生成期断言原版 State 1210/1215 的 52/16 tick、tick 51 恰好 Y=0 且保留下降速度、7 个攻击窗口、Clsn1 区间和接触伤害序列。
+
+```powershell
+py -3.11 tools/Stage32Validation/build_strong_tackle.py `
+  --output data/imported-characters/terry98-stage32-tackle-r1
+```
+
+输出六份文件（默认与模式 2 的 fighter/binding/source），父级六份 JSON 只读。默认模式新增 `TerryRisingTackle1210`（68 tick，`airMotion(9,52,6,10.5,1/2,9/10)`，7 条攻击框、接触组 1–6、七次接触重置、每窗口一条保留 HitDef 载荷），模式 2 不获得该命令与招式。强版 Vulkan、实时帧率和冻结回放尚未验收，见 [阶段 32 验收](STAGE32_ACCEPTANCE.md)。

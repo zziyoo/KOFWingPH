@@ -7,21 +7,24 @@ namespace NewKOF.BattleCore.Tests;
 public sealed class Stage32DependencyTests
 {
     [Fact]
-    public void NativeStrongFlightGroundTouchRemainsAnExplicitDependency()
+    public void NativeStrongFlightGroundTouchIsNowRepresentable()
     {
         // Signed whiff F56: State1210, time52 (controller tick51), Y=0, StateType=A,
         // velocityY=10.5 downward. F57 is the independent State1215 entry.
-        Assert.Throws<ArgumentException>(() => new MoveAirMotion(9, 52, 6,
+        var flight = new MoveAirMotion(9, 52, 6,
             NewKOF.BattleCore.Numerics.FixedPoint.FromFraction(21, 2),
             NewKOF.BattleCore.Numerics.FixedPoint.FromFraction(1, 2),
-            NewKOF.BattleCore.Numerics.FixedPoint.FromFraction(9, 10)));
+            NewKOF.BattleCore.Numerics.FixedPoint.FromFraction(9, 10));
+        Assert.True(flight.InFlight(51));
+        Assert.False(flight.InFlight(52));
         var nativeBoundary = NewKOF.BattleCore.State.FighterState.Create(0, 1000, 0,
             NewKOF.BattleCore.State.Facing.Right) with {
             LogicState = FighterLogicState.Recovery, MoveId = "NativeStrongBoundary",
             MoveStartedFrame = 0, MoveElapsedFrames = 51, PhaseRemainingFrames = 17,
             PositionY = 0, VelocityY = NewKOF.BattleCore.Numerics.FixedPoint.FromFraction(-21, 2),
             AuthoredAirMotion = true };
-        Assert.Throws<InvalidOperationException>(() => nativeBoundary.Validate());
+        nativeBoundary.Validate();
+        Assert.True(nativeBoundary.IsAirborne);
     }
 
     [Fact]

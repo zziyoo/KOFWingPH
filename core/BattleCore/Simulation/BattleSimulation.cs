@@ -729,7 +729,10 @@ public sealed class BattleSimulation
                 fighter = fighter with { HitDefPayloads = null };
             if (!fighter.IsInMove && fighter.ReversedStrike is not null)
                 fighter = fighter with { ReversedStrike = null };
-            if (fighter.LogicState == FighterLogicState.AirHitstun && fighter.AuthoredAirMotion)
+            // 脚本空中运动标记只属于「招式中的空中段」：被打击/投技/反制改写状态后统一清除，
+            // 空中受击保留原有落地计划语义（D93）。
+            if (fighter.AuthoredAirMotion && !fighter.IsInMove &&
+                fighter.LogicState is not (FighterLogicState.Airborne or FighterLogicState.AirBlockstun))
                 fighter = fighter with { AuthoredAirMotion = false };
             if (fighter.LastContactMoveTick.HasValue)
                 fighter = NormalizeConfirms(fighter);
@@ -1350,8 +1353,9 @@ public sealed class BattleSimulation
     private static bool IsWithinThrowReach(
         FighterState attacker, FighterState defender, FixedPoint range)
     {
-        // 只有地面目标可投（状态由 ThrowDefinition.AllowsTarget 先筛过），高度必须贴地。
-        if (defender.PositionY != FixedPoint.Zero)
+        // 只有地面目标可投（状态由 ThrowDefinition.AllowsTarget 先筛过），且必须同时满足
+        // 逻辑地面资格与贴地高度——脚本空中运动的最后一个 tick 虽然 Y=0，原版仍是 StateType=A。
+        if (defender.PositionY != FixedPoint.Zero || defender.IsAirborne)
             return false;
 
         FixedPoint dx = defender.PositionX - attacker.PositionX;
@@ -2639,8 +2643,10 @@ public sealed class BattleSimulation
         bool[] frozenThisFrame)
     {
         // 仅双方候选都非空中时强制（有一方在空中 → 不推挤，允许越身）。
-        // D94：空中状态 = Airborne | AirHitstun（击飞当帧 Y 可能为 0，不能靠高度判断）。
+        // D94：空中状态 = Airborne | AirHitstun（击飞当帧 Y 可能为 0，不能靠高度判断）；
+        // 阶段 32：脚本空中运动的最后一个 tick 位于 Y=0，仍按逻辑空中处理，不参与地面推挤。
         if (candidates[0].LogicState.IsAirborneLike() || candidates[1].LogicState.IsAirborneLike() ||
+            candidates[0].AuthoredAirMotion || candidates[1].AuthoredAirMotion ||
             candidates[0].PositionY > FixedPoint.Zero || candidates[1].PositionY > FixedPoint.Zero ||
             candidates[0].LaunchReaction?.Phase == LaunchReactionPhase.Tech ||
             candidates[1].LaunchReaction?.Phase == LaunchReactionPhase.Tech)
