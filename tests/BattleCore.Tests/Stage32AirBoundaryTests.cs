@@ -394,4 +394,146 @@ public sealed class Stage32AirBoundaryTests
         Assert.False(state.Fighter(0).IsAirborne);
         Assert.False(state.Fighter(0).AuthoredAirMotion);
     }
+
+    [Fact]
+    public void AuthoredMarkerIsRederivedFromTheRunningMove()
+    {
+        // 标记属于「当前招式实例的空中段」，不是角色本身：注入到非空中招式的陈旧标记
+        // 必须在下一有效 tick 被清除，否则地面招式会被误判为空中资格。
+        BattleSimulation sim = Sim(Definition(FlightMove(), new MoveDefinition("Strike", "Strike", 1, 3, 2)));
+        FighterState stale = FighterState.Create(0, 1000, -200, Facing.Right) with
+        {
+            LogicState = FighterLogicState.Startup,
+            MoveId = "Strike",
+            MoveStartedFrame = 0,
+            MoveElapsedFrames = 1,
+            PhaseRemainingFrames = 1,
+            AuthoredAirMotion = true,
+        };
+        Assert.True(stale.IsAirborne);              // 陈旧标记当前仍被当作逻辑空中
+        stale.Validate();                           // 标记本身与招式内状态自洽
+
+        BattleState state = Step(sim, Scene(stale));
+        FighterState after = state.Fighter(0);
+        Assert.Equal("Strike", after.MoveId);       // 未被换招，仍由同一实例驱动
+        Assert.False(after.AuthoredAirMotion);
+        Assert.False(after.IsAirborne);
+        after.Validate();
+    }
+
+    [Fact]
+    public void IllegalAirHitstunStatesRemainRejected()
+    {
+        // 地面坐标 + 垂直速度 0：地面受击误入空中受击的唯一特征，继续拒绝。
+        Assert.Throws<InvalidOperationException>(() =>
+            (FighterState.Create(0, 1000, 0, Facing.Right) with
+            {
+                LogicState = FighterLogicState.AirHitstun,
+                PositionY = FixedPoint.Zero,
+                VelocityY = FixedPoint.Zero,
+            }).Validate());
+
+        // 负高度一律非法（空中受击也必须贴地修正）。
+        Assert.Throws<InvalidOperationException>(() =>
+            (FighterState.Create(0, 1000, 0, Facing.Right) with
+            {
+                LogicState = FighterLogicState.AirHitstun,
+                PositionY = -FixedPoint.One,
+                VelocityY = -FixedPoint.One,
+            }).Validate());
+
+        // 下降的地面坐标状态只能出现在空中受击：地面状态不得携带垂直速度。
+        Assert.Throws<InvalidOperationException>(() =>
+            (FighterState.Create(0, 1000, 0, Facing.Right) with
+            {
+                LogicState = FighterLogicState.Standing,
+                VelocityY = -FixedPoint.One,
+            }).Validate());
+
+        // 空中受击不得携带跳跃类型、地面摩擦或脚本空中标记。
+        Assert.Throws<InvalidOperationException>(() =>
+            (FighterState.Create(0, 1000, 0, Facing.Right) with
+            {
+                LogicState = FighterLogicState.AirHitstun,
+                VelocityY = -FixedPoint.One,
+                JumpKind = JumpKind.HighJump,
+            }).Validate());
+        Assert.Throws<InvalidOperationException>(() =>
+            (FighterState.Create(0, 1000, 0, Facing.Right) with
+            {
+                LogicState = FighterLogicState.AirHitstun,
+                VelocityY = -FixedPoint.One,
+                KnockbackFriction = FixedPoint.One,
+            }).Validate());
+        Assert.Throws<InvalidOperationException>(() =>
+            (FighterState.Create(0, 1000, 0, Facing.Right) with
+            {
+                LogicState = FighterLogicState.AirHitstun,
+                VelocityY = -FixedPoint.One,
+                AuthoredAirMotion = true,
+            }).Validate());
+
+        // 带脚本击飞反应时，「已越过地面」由反应状态显式表达：显式越界后贴地下降合法，
+        // 但仍不允许「越界」与几何高度不一致。
+        var profile = new LaunchReactionProfile(2, FixedPoint.One, FixedPoint.FromInt(4),
+            FixedPoint.One, lieDownFrames: 6, wakeupFrames: 3, riseFrames: 4, lieImpactFrames: 2,
+            transitionGravitySteps: 1);
+        (FighterState.Create(0, 1000, 0, Facing.Right) with
+        {
+            LogicState = FighterLogicState.AirHitstun,
+            VelocityY = -FixedPoint.One,
+            HitLaunchGravity = FixedPoint.One,
+            LaunchReaction = new LaunchReactionState(profile, LaunchReactionPhase.Fall, 1, GroundCrossed: true),
+        }).Validate();
+        Assert.Throws<InvalidOperationException>(() =>
+            (FighterState.Create(0, 1000, 0, Facing.Right) with
+            {
+                LogicState = FighterLogicState.AirHitstun,
+                PositionY = FixedPoint.One,
+                VelocityY = -FixedPoint.One,
+                HitLaunchGravity = FixedPoint.One,
+                LaunchReaction = new LaunchReactionState(profile, LaunchReactionPhase.Fall, 1, GroundCrossed: true),
+            }).Validate());
+    }
+
+    [Fact]
+    public void BoundaryAirHitstunSnapshotRestoresAndReplaysIdentically()
+    {
+        var strike = new MoveDefinition("Strike", "Strike", 1, 3, 2, attacks:
+        [
+            new AttackDefinition(offsetForward: FixedPoint.FromInt(30), offsetUp: FixedPoint.FromInt(60),
+                halfWidth: FixedPoint.FromInt(60), halfHeight: FixedPoint.FromInt(80),
+                damage: 10, hitstunFrames: 10, blockstunFrames: 10),
+        ]);
+        BattleSimulation sim = Sim(Definition(strike), Definition(FlightMove()));
+        FighterState striker = FighterState.Create(0, 1000, 0, Facing.Right) with
+        {
+            LogicState = FighterLogicState.Active,
+            MoveId = "Strike",
+            MoveStartedFrame = 0,
+            MoveElapsedFrames = 1,
+            PhaseRemainingFrames = 3,
+        };
+        BattleState hit = sim.Step(new BattleState(0, [
+            striker, InFlight(FixedPoint.FromInt(30), Landing - 2, Up, -(Up - Gravity), id: 1)],
+            BattleState.CurrentStateVersion), FrameInput.Empty(0)).State;
+        Assert.Equal(FighterLogicState.AirHitstun, hit.Fighter(1).LogicState);
+        Assert.Equal(FixedPoint.Zero, hit.Fighter(1).PositionY);
+        Assert.Equal(-Up, hit.Fighter(1).VelocityY);
+
+        // 快照往返：从该边界受击状态新建权威状态必须通过校验，且后续逐帧一致。
+        BattleState restored = new(hit.Frame, [hit.Fighter(0), hit.Fighter(1)], hit.StateVersion);
+        BattleState original = hit;
+        for (int i = 0; i < 8; i++)
+        {
+            original = Step(sim, original);
+            restored = Step(sim, restored);
+            Assert.Equal(original.Fighter(0), restored.Fighter(0));
+            Assert.Equal(original.Fighter(1), restored.Fighter(1));
+        }
+
+        Assert.Equal(FixedPoint.Zero, restored.Fighter(1).PositionY);
+        Assert.False(restored.Fighter(1).AuthoredAirMotion);
+        restored.Fighter(1).Validate();
+    }
 }

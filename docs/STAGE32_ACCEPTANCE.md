@@ -1,5 +1,42 @@
 # 阶段 32 验收状态
 
+## 2026-12-03 续轮：边界校验复核、输入矩阵、确定性与弱版 Vulkan 共存
+
+**阶段 32 仍未 PASS，32A–32G 正式通过 0/7；未合并、未推送、未开启阶段 33。** 本轮完成 P0 边界许可复核与标记生命周期修正、P2 强版输入/取消矩阵、六 JSON 确定性与 Python 跳过项恢复，并在强版候选上通过两场弱版真实 Vulkan 回归；强版 Vulkan 本体、实时帧率、13C 与 14–26 冻结回放仍未运行。
+
+### 本轮实际通过（全部为本轮重新执行）
+
+- C# 全量 **1675/1675**，失败 0、跳过 0（上一轮 1655 + 3 项边界反向/快照专项 + 17 项强版输入矩阵）。专项：`Stage32AirBoundaryTests` 13、`Stage32StrongTackleTests` 6、`Stage32DependencyTests` 2、`Stage32StrongInputTests` 17。
+- 导入器 Python **141/141、0 跳过**。上一轮记录的 `skipped=41` 是因为未设置跳过的唯一判据 `NEWKOF_TERRY_AUDIT`；本地 `local-mugen/terry.zip` 与 `terry98/manifest.json` 均在，设置后实际执行全部 41 项。未修改跳过条件、未伪造素材。
+- 阶段 32 审计 **5/5**（`NEWKOF_TERRY_AUDIT` 指向仓库根）。
+- 构建：`BattleCore`/测试工程 Debug 仅既有 CS8600、xUnit2029；宿主 `NewKOF.csproj` Debug **0 警告 0 错误**。`git diff --check` 通过。
+- `project.godot` 仍为 `2f4d1c2c5c1b088ce2607698690f176e10e34e50101c95633fee26cf4e95859b`；父级 `terry98-stage31-recovery-r2` 六份 JSON 未变（`default.fighter` `52a4b108a32d`）。
+- 确定性：生成器两次独立输出与已提交候选的六份 JSON 字节及 SHA-256 完全一致。
+- 真实 Vulkan（新内核 + 强版候选配置）：`1200-whiff` 2215 条、`1200-hit` 2355 条权威行，sprite/plain 双通道通过 → `local-mugen/stage32-legacy-coexist-r1`。这是 32E 的共存子项，不是 32B。
+
+### P0 复核结论
+
+- `AirHitstun` 的 `Y=0` 许可收紧为仅允许“仍在下落”（`vy<0`）的一帧过渡；零垂直速度、负高度、跳跃类型、地面摩擦、脚本空中标记错配、`GroundCrossed` 与几何不一致继续拒绝。该状态必然在下一有效 tick 落地，无持久化路径，无需新字段或 Terry 特判。
+- `AuthoredAirMotion` 改为每帧由当前招式实例重新推导，不再沿用上一帧值；注入陈旧标记后下一有效 tick 清除（`AuthoredMarkerIsRederivedFromTheRunningMove`）。
+- 边界受击快照往返后逐帧一致（`BoundaryAirHitstunSnapshotRestoresAndReplaysIdentically`），持久 HitDef 的生命周期测试未受影响。
+
+### P2 输入/取消矩阵结论
+
+强版命令合同、同帧双键竞争、14 帧完成窗口、Helper 12/1/4（松开/全局暂停/HitPause/解冻提交）、模式 2 隔离、九个普通技/特殊技出边窗口、300 命中或格挡确认、310 被反制后的保留取消、205 与 300 的窗口首末边界、tick 51/52 不消费地面指令全部由 C# 实测固定。430/210/230/240/310 与两个 Tackle 本体没有强版普通出边，未新增原版不存在的路线。
+
+### 仍未通过（阻塞）
+
+- 32A：强版 Helper（var(15)）与反制的专用动态字段仍未在原版引擎取证；目前是静态规则 + 通用审计字段。
+- 32B：强版 1210/1215 没有 NewKOF Vulkan 场景与逐帧原版对照；晚接触只在 C# 真实模拟中证明。
+- 32C：双席/镜像/换边、强弱与 Power Wave/310 的真实对战竞争、输入过期的图形证据未做。
+- 32D：Vulkan 级持久 HitDef、运动边界、取消/反制生命周期未做。
+- 32E：仅通过两场弱版 Vulkan 共存；`1200-205-window-23`、`1200-air-held-back`、普通高跳空防与小跳限制等定向回归未在本构建重跑。
+- 32F/32G：实时 30/60 FPS、同种子复跑、像素夹具、13C、14–26 冻结回放（542 对／65,069 逻辑帧／538,586 条权威记录）全部未运行；不得以旧日志或 `--verify-only` 代替。
+
+本轮 DLL：`NewKOF.BattleCore.dll` `49f6c20d…`、`NewKOF.dll` `5c8a9917…`（Debug，含本轮内核改动）。WIP 保存在 `codex/stage32-hitdef-wip`，`5091f1a`/`61b8e0e`/`000380d`/`ea31a12` 保留为回滚点。
+
+以下为上一轮历史记录，不计本轮通过数（其中“41 项为既有素材跳过”的表述已由本轮更正）。
+
 ## 2026-12-03 接续：空中边界已修复，强版本体已接入，正式门禁仍未跑完
 
 **阶段32尚未PASS，32A–32G 正式通过 0/7；未推送，未开启阶段33。** 本轮完成 P0 共享运动边界修复与 P1 强版本体生成，并有真实 `BattleSimulation` 证据；仍未运行 Vulkan、实时 30/60 FPS、14–26 冻结回放与完整强版输入矩阵。

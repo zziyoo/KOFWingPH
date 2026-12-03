@@ -2736,3 +2736,10 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
 
 
 - 2026-11-23 救援轮：原始 WIP 已存本地 `9bc743c`（`wip/stage31-recovery`）。两个规则失败已在新配置固定 Vulkan 通过；实际根因为站姿轻受击框缺失及原版小跳 ctrl=0，另恢复普通 Airborne 防御状态资格。审计计时确认 GD.Print 同步逐行开销，等价批处理后完整审计实时 30/60 两档通过，逐行内容和顺序保持。最终全矩阵/历史门禁仍在补齐，尚不宣告阶段 PASS；旧性能硬件归因以本轮实测为准。详见 STAGE31_ACCEPTANCE.md 救援轮记录。
+
+### 阶段 32 强 Rising Tackle（进行中，未 PASS）
+
+- 共享运动合同修复 1210 最后一个空中 tick 恰好 Y=0：`MoveAirMotion` 穿地判据收紧为严格小于；`FighterState.IsAirborne` 采用逻辑空中资格；`Validate()` 允许招式内脚本空中段在 Y=0 保留下落速度；推挤、投技、待决投技改用逻辑资格，帧末清理标记。`AirHitstun` 的 Y=0 许可只放开“仍在下落”的一帧过渡，反向样本继续拒绝；`AuthoredAirMotion` 每帧按当前实例重新推导。
+- 生成 `terry98-stage32-tackle-r1`（继承阶段 31 父级，父级与 `project.godot` 未改）：默认模式真实 1210/1215 共 68 tick、7 个攻击窗口、6 个接触组、7 个 `contactResetTicks` 与每条窗口一个持久 HitDef 载荷；模式 2 不获得该命令/招式。命令 `~F,D,DF,y`（time 14、priority 9、Helper 12/1/4）。
+- 本轮通过：C# 全量 1675/1675（含边界 13、强版本体 6、输入矩阵 17）、导入器 Python 141/141（0 跳过，41 项跳过已因设置 `NEWKOF_TERRY_AUDIT` 恢复）、阶段 32 审计 5/5、宿主构建 0 警告 0 错误、六 JSON 两轮生成逐字节一致、强版候选下弱版 1200-whiff/hit 真实 Vulkan 通过（2215/2355 行）。
+- 未通过：强版 Vulkan 本体与逐帧原版对照、实时 30/60 FPS、同种子、像素夹具、13C、14–26 冻结回放（542 对／65,069 帧／538,586 行）。阶段 32 仍未 PASS，32A–32G 计 0/7；不开启阶段 33。

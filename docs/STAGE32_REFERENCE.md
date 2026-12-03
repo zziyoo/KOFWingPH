@@ -121,3 +121,39 @@ State −2 共用权限及 CMD 对强版的实际引用独立核对：200/205 �
 
 实测（C# 真实 `BattleSimulation`）：生成配置加载后从原生指令序列进入 1210，tick 9 起飞（Y=10.5、vy=+10.5），tick 51 `Y=0`、`vy=-10.5` 且 `IsAirborne=true`，tick 52 归零并清除标记，tick 67 自然回到 0；在 tick 26 之后把空中的对手放进末段窗口，contact 发生在 tick 28，伤害等于 `ApplyPayload(strongAir5 生成期载荷)`（`ExecutedTick=25`），而接触时的 `DamageScript.Variance` 已经变化。这就是 77/69 差异在真实强版路径上的复现。
 
+## 2026-12-03 续：AirHitstun 边界收紧复核与输入/取消矩阵
+
+### AirHitstun 在 Y=0 的许可范围（复核结论）
+
+上一轮把 `FighterState.Validate()` 的空中受击地面坐标条件由 `VelocityY ≤ 0` 改为 `VelocityY == 0`，本轮逐条核对结算路径后确认这正是必要且最小的许可：
+
+- 产生路径只有三条：近战 `settled.Launch`、近战 `settled.AirHit`、投掷物 `defenderAirborne` / 击飞分支。地面受击不会进入 AirHitstun。
+- 生产者在 Y=0 且 vy<0 的合法样本只有一种：目标在脚本空中运动的最后一个 tick（Y=0、vy<0、逻辑空中资格）被 `settled.AirHit` 命中。这条状态保留原版“仍在下落、下一 tick 才落地”的事实；改为 `== 0` 才能提交它。
+- 该状态是**一帧过渡**：下一有效 tick `AirborneMovement.Integrate` 必然得到 `y' ≤ 0` 并当帧钳制到 0、转换 Knockdown/Wakeup/Standing。Hitstop 与全局 Pause 冻结整帧，不会让它跨越积分；KO 冻结属于既有终局语义。
+- 其余非法方向继续拒绝：负高度；`Y=0` 且 `vy=0`（地面受击误入空中受击的唯一特征）；地面状态携带垂直速度；空中受击携带跳跃类型、地面摩擦或脚本空中标记；`LaunchReaction.GroundCrossed` 与几何高度/速度不一致。
+- 没有新增 Terry 专属字段或特判，也没有把许可扩展到普通跳跃/空中防御：`Airborne`/`AirBlockstun` 仍要求 `Y > 0`。
+- 反向证据见 `Stage32AirBoundaryTests.IllegalAirHitstunStatesRemainRejected`（6 个拒绝样本 + 1 个显式 `GroundCrossed` 合法样本），正向证据见 `BoundaryTickSelectsTheAirHitReaction` 与 `BoundaryAirHitstunSnapshotRestoresAndReplaysIdentically`（边界受击快照往返后逐帧一致）。
+
+### `AuthoredAirMotion` 生命周期（本轮修正）
+
+`BattleSimulation` 的逐角色运动阶段原先以 `fighter.AuthoredAirMotion` 为初值，仅在 `flight.InFlight` 分支内部改写。这会让“取消/换招到非空中招式”沿用上一帧的标记，把地面招式误判为逻辑空中。现改为每帧从当前实例重新推导：初值 `false`，只有本帧执行中的脚本空中段（`InFlight`）才置 `true`；落地帧归零并清除；招式结束/被打击/被投/被反制后由帧末归一化清除。冻结帧仍原样携带（停顿不改变事实）。注入陈旧标记的专项 `AuthoredMarkerIsRederivedFromTheRunningMove` 证明下一有效 tick 会清除它。
+
+### 强版输入与取消矩阵（C# 实测，`Stage32StrongInputTests`）
+
+命令合同（来自生成配置，与 Vulkan 加载同一份 JSON）：`~F, D, DF, y`，`maxSequenceFrames=14`、`buttonTolerance=0`、`priority=9`、`bufferLifetime=0`、`matchHeldMotion/matchCompletedMotion/matchInitialCardinalRelease`、`reserveGroundInput`、Helper `12/1/4` 且 `preserveDuringHitPause`、`helperRunsDuringGlobalPause=false`。
+
+- 竞争：轻拳→1200、重拳→1210；同帧 `LP+HP` 两个候选同优先级，按 CMD 顺序取先定义的弱版，且只发动一次；随后无新输入不会重复发动。
+- 完成边沿：末方向按住时按键成立；手势完成后的独立按键步仍属同一手势（`matchCompletedMotion`）；以首方向释放帧为原点，14 帧内成立（实测按键落点帧 15 仍成立、帧 16 拒绝）；DF 之前按键不成立。
+- Helper 时钟：松开每帧衰减 4（寿命 2–4 帧）；全局暂停期间该 Helper 被挂起（20 帧内不失效），解冻后按 4 衰减；HitPause 期间根时钟保留（20 帧停顿内输入不丢失）；停顿中输入在解冻首帧提交并发动。
+- 模式 2：无 1210 命令与招式，同一手势不会进入强版；1050 保留候选语义不变。
+- 取消入边：205／200（4–6）、215（4–12）、235（5–8）、245（4–8）、400（4–4）、410（6–12）、440（11–17）为空挥窗口；250（24–25）空挥；300（18–19）需命中或格挡确认；430、210、230、240、310 与两个 Tackle 本体没有普通出边。310 只有“被反制后”的**保留取消**（tick 4–9、`maximumContactAge=1`、`requiresReversalConfirm`），与弱版并列；`ReversedRisingUpperCanCancelIntoTheStrongTackle` 逐项验证窗口内成立、未反制/接触年龄过期/窗口外拒绝。
+- 窗口边界：205 的 4–6 与 300 的 18–19 用 `FighterStateMachine.Tick` 逐帧验证首末包含、窗口外拒绝；300 未确认时拒绝。
+- 边界 tick：tick 51/52 都不消费地面指令（`5A` 保持未消费）；整个剩余恢复期（53–67）同一招式实例保持不变，没有补发，tick 68 正常回到待机。
+
+### 确定性与环境
+
+- `tools/Stage32Validation/build_strong_tackle.py` 连续两次输出到新目录，与已提交候选比较：六份 JSON 大小与 SHA-256 全部一致（`default.fighter` `05ac9ae2…`、`default.binding` `22ca0df7…`、`default.source` `ac014eeb…`、`mode2.fighter` `eca6f3ac…`、`mode2.binding` `2985848a…`、`mode2.source` `971847f7…`）。
+- 导入器 41 项跳过仅因未设置 `NEWKOF_TERRY_AUDIT`（跳过的判据就是该环境变量，非素材缺失）。本地 `local-mugen/terry.zip` 与 `data/imported-characters/terry98/manifest.json` 均存在；设置环境变量后全量 **141/141、0 跳过**。
+- 强版候选下的弱版真实 Vulkan 回归（32E 部分）：`1200-whiff` 2215 条、`1200-hit` 2355 条权威行，sprite/plain 双通道通过，输出 `local-mugen/stage32-legacy-coexist-r1`。该运行同时固定了 `NewKOF.dll` `5c8a9917…`、`NewKOF.BattleCore.dll` `49f6c20d…`。
+- 仍未接入：强版 1210/1215 的 Vulkan 场景与其原版逐帧对照、实时 30/60 FPS、同种子、快照图形夹具、13C 与 14–26 冻结回放。这些缺口在 STAGE32_ACCEPTANCE 中保持未通过。
+

@@ -196,6 +196,18 @@ public sealed class Stage32StrongTackleTests
         Assert.Equal(52, landing.State.Fighter(0).MoveElapsedFrames);
         Assert.Equal(started, landing.State.Fighter(0).MoveStartedFrame);
         Assert.Equal(FixedPoint.Zero, landing.State.Fighter(0).VelocityY);
+
+        // 缓冲不会在恢复期内补发：整个剩余招式实例保持不变，恢复结束回到待机。
+        BattleState later = landing.State;
+        while (later.Fighter(0).MoveId is not null)
+        {
+            later = Step(sim, later);
+            if (later.Fighter(0).MoveId is not null)
+                Assert.Equal(started, later.Fighter(0).MoveStartedFrame);
+        }
+        Assert.Equal(FighterLogicState.Standing, later.Fighter(0).LogicState);
+        Assert.Null(later.Fighter(0).MoveId);
+        Assert.Equal(-1, later.Fighter(0).MoveStartedFrame);
     }
 
     [Fact]

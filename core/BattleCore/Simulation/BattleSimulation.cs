@@ -360,7 +360,9 @@ public sealed class BattleSimulation
             FixedPoint vy = FixedPoint.Zero;
             FighterLogicState logic = tick.State;
             JumpKind jumpKind = JumpKind.None;
-            bool authoredAirMotion = fighter.AuthoredAirMotion;
+            // 脚本空中运动资格由<b>本帧实际执行的招式与经过帧</b>重新推导（见下方 flight 分支），
+            // 不沿用上一帧的标记：取消/换招到非空中招式时，旧标记不得把地面招式误当成空中。
+            bool authoredAirMotion = false;
             Facing facing = fighter.Facing;
 
             if (tick.MoveId is { } runningMove && definition.FindMoveById(runningMove) is { } authoredMove)

@@ -1718,3 +1718,6 @@ HUD 全部只读权威状态且与注入日志的推演时间线逐帧吻合。
 - P1 生成 `data/imported-characters/terry98-stage32-tackle-r1`（继承 `terry98-stage31-recovery-r2`，父级未覆写）。默认模式新增 `TerryRisingTackle1210`：68 tick（5/25/38）、`airMotion(9,52,6,10.5,1/2,9/10)`、7 条攻击框覆盖原版 7 个 HitDef 窗口、接触组 1–6、`contactResetTicks` 7 项、每条窗口一个保留载荷 identity（末段 28–29 沿用 `strongAir5`）。生成器 `tools/Stage32Validation/build_strong_tackle.py`，命令 `~F,D,DF,y`（time 14、priority 9、Helper 12/1/4）。模式 2 不获得该命令/招式。
 - 实测：C# **1654/1654**、导入器 Python 141（`OK (skipped=41)`，既有素材跳过）、阶段 32 审计 5/5、BattleCore/宿主 Debug 构建 0 警告 0 错误。强版本体专项证明原生指令可进入 1210、tick 51 边界与 tick 52 落地，以及末段晚接触使用 tick 25 的生成期载荷。
 - 未运行：Vulkan（强版/阶段 31 定向）、实时 30/60 FPS、同种子、快照图形夹具、六 JSON 确定性、13C、14–26 冻结回放、完整输入/取消矩阵与 Helper 专用取证。阶段 32 仍未 PASS，32A–32G 计 0/7；不开启阶段 33。
+- 2026-12-03 续轮：复核 `AirHitstun` 的 `Y=0` 许可，确认只放开“仍在下落”的一帧过渡并补齐 6 个反向拒绝样本与快照往返；`AuthoredAirMotion` 改为每帧按当前招式实例推导（不再沿用上一帧，注入陈旧标记的专项验证会清除）。新增 `Stage32StrongInputTests` 17 项：命令合同、同帧强弱双键竞争、14 帧完成窗口、Helper 12/1/4（松开/全局暂停/HitPause/解冻）、模式 2 隔离、九个普通技出边窗口、300 确认、310 被反制后的保留取消、205/300 窗口首末边界。C# 全量 **1675/1675**。
+- 导入器 41 项跳过已恢复：判据只是 `NEWKOF_TERRY_AUDIT` 未设置，素材并未缺失；设置后 **141/141、0 跳过**。生成器两次输出与已提交候选六份 JSON 字节一致。强版候选下弱版 `1200-whiff`/`1200-hit` 真实 Vulkan（sprite/plain）通过，输出 `local-mugen/stage32-legacy-coexist-r1`（2215/2355 行）。
+- 下一轮仍必须先补强版 Vulkan 本体与原版逐帧对照，再做实时 30/60、同种子、像素夹具、13C 与 14–26 冻结回放；32A–32G 全部通过前不得合并或推送。

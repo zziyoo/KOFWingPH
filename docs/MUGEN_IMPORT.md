@@ -450,3 +450,5 @@ py -3.11 tools/Stage32Validation/build_strong_tackle.py `
 ```
 
 输出六份文件（默认与模式 2 的 fighter/binding/source），父级六份 JSON 只读。默认模式新增 `TerryRisingTackle1210`（68 tick，`airMotion(9,52,6,10.5,1/2,9/10)`，7 条攻击框、接触组 1–6、七次接触重置、每窗口一条保留 HitDef 载荷），模式 2 不获得该命令与招式。强版 Vulkan、实时帧率和冻结回放尚未验收，见 [阶段 32 验收](STAGE32_ACCEPTANCE.md)。
+
+生成器对同一输入是确定的：两次独立输出到新目录后，六份 JSON 与已提交候选逐字节一致（`default.fighter` `05ac9ae2…`、`default.binding` `22ca0df7…`、`default.source` `ac014eeb…`、`mode2.fighter` `eca6f3ac…`、`mode2.binding` `2985848a…`、`mode2.source` `971847f7…`）。导入器的 41 项原版素材测试以 `NEWKOF_TERRY_AUDIT` 为唯一判据，未设置时跳过；审计前须把它指向仓库根，否则会得到 `skipped=41` 而非真实通过数。
