@@ -175,6 +175,30 @@ public sealed class Stage32StrongTackleTests
     }
 
     [Fact]
+    public void BoundaryTickDoesNotConsumeTheGroundCommand()
+    {
+        FighterDefinition definition = Load();
+        BattleState state = IntoMove(definition, out BattleSimulation sim);
+        while (state.Fighter(0).MoveElapsedFrames < 50)
+            state = sim.Step(state, FrameInput.Empty(state.Frame)).State;
+
+        int started = state.Fighter(0).MoveStartedFrame;
+        BattleStepResult boundary = sim.Step(state, new FrameInput(state.Frame, InputBits.LightPunch, InputBits.None));
+        Assert.Equal(51, boundary.State.Fighter(0).MoveElapsedFrames);
+        Assert.Equal(FixedPoint.Zero, boundary.State.Fighter(0).PositionY);
+        Assert.Equal(MoveId, boundary.State.Fighter(0).MoveId);
+        Assert.Equal(started, boundary.State.Fighter(0).MoveStartedFrame);
+        Assert.Contains(boundary.State.Fighter(0).RecognitionState.Buffer,
+            result => result.Match.CommandId == "5A" && !result.Consumed);
+
+        // 落地首帧（1215）同样只由脚本转换，不消费地面指令。
+        BattleStepResult landing = sim.Step(boundary.State, FrameInput.Empty(boundary.State.Frame));
+        Assert.Equal(52, landing.State.Fighter(0).MoveElapsedFrames);
+        Assert.Equal(started, landing.State.Fighter(0).MoveStartedFrame);
+        Assert.Equal(FixedPoint.Zero, landing.State.Fighter(0).VelocityY);
+    }
+
+    [Fact]
     public void LateContactSettlesTheRetainedGenerationPayload()
     {
         FighterDefinition definition = Load();
