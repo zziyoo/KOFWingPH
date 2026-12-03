@@ -12,7 +12,7 @@
 - 构建：`BattleCore`/测试工程 Debug 仅既有 CS8600、xUnit2029；宿主 `NewKOF.csproj` Debug **0 警告 0 错误**。`git diff --check` 通过。
 - `project.godot` 仍为 `2f4d1c2c5c1b088ce2607698690f176e10e34e50101c95633fee26cf4e95859b`；父级 `terry98-stage31-recovery-r2` 六份 JSON 未变（`default.fighter` `52a4b108a32d`）。
 - 确定性：生成器两次独立输出与已提交候选的六份 JSON 字节及 SHA-256 完全一致。
-- 真实 Vulkan（新内核 + 强版候选配置）：`1200-whiff` 2215 条、`1200-hit` 2355 条权威行，sprite/plain 双通道通过 → `local-mugen/stage32-legacy-coexist-r1`。这是 32E 的共存子项，不是 32B。
+- 真实 Vulkan（新内核 + 强版候选配置）：`1200-whiff` 2215 条、`1200-hit` 2355 条（`local-mugen/stage32-legacy-coexist-r1`）；受保护场景 `1200-205-window-23` 2219 条、`1200-air-held-back` 2343 条（`local-mugen/stage32-legacy-guarded-r1`）；反制/道具场景 `1200-reversal-cancel` 2359 条、`1200-reversal-miss` 2220 条、`1200-projectile-140-20` 2434 条（`local-mugen/stage32-legacy-reversal-r1`）。全部 sprite/plain 双通道通过，共 7 场。这是 32E 的共存子项，不是 32B。
 
 ### P0 复核结论
 

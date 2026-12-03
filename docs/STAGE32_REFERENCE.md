@@ -154,6 +154,6 @@ State −2 共用权限及 CMD 对强版的实际引用独立核对：200/205 �
 
 - `tools/Stage32Validation/build_strong_tackle.py` 连续两次输出到新目录，与已提交候选比较：六份 JSON 大小与 SHA-256 全部一致（`default.fighter` `05ac9ae2…`、`default.binding` `22ca0df7…`、`default.source` `ac014eeb…`、`mode2.fighter` `eca6f3ac…`、`mode2.binding` `2985848a…`、`mode2.source` `971847f7…`）。
 - 导入器 41 项跳过仅因未设置 `NEWKOF_TERRY_AUDIT`（跳过的判据就是该环境变量，非素材缺失）。本地 `local-mugen/terry.zip` 与 `data/imported-characters/terry98/manifest.json` 均存在；设置环境变量后全量 **141/141、0 跳过**。
-- 强版候选下的弱版真实 Vulkan 回归（32E 部分）：`1200-whiff` 2215 条、`1200-hit` 2355 条权威行，sprite/plain 双通道通过，输出 `local-mugen/stage32-legacy-coexist-r1`。该运行同时固定了 `NewKOF.dll` `5c8a9917…`、`NewKOF.BattleCore.dll` `49f6c20d…`。
+- 强版候选下的弱版真实 Vulkan 回归（32E 部分）：`1200-whiff` 2215 条、`1200-hit` 2355 条（`local-mugen/stage32-legacy-coexist-r1`）；受保护场景 `1200-205-window-23` 2219 条、`1200-air-held-back` 2343 条（`local-mugen/stage32-legacy-guarded-r1`）；反制/道具 `1200-reversal-cancel` 2359 条、`1200-reversal-miss` 2220 条、`1200-projectile-140-20` 2434 条（`local-mugen/stage32-legacy-reversal-r1`）。全部 sprite/plain 通过，固定同一 `NewKOF.dll` `5c8a9917…` 与 `NewKOF.BattleCore.dll` `49f6c20d…`。
 - 仍未接入：强版 1210/1215 的 Vulkan 场景与其原版逐帧对照、实时 30/60 FPS、同种子、快照图形夹具、13C 与 14–26 冻结回放。这些缺口在 STAGE32_ACCEPTANCE 中保持未通过。
 
