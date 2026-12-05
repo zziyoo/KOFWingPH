@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 32A 原版动态 | 通过 | Helper var(15) 写入/衰减/按住/过期/HitPause（`stage32-native-helper-probe-r1`，扩展引擎 `f461cff3…`）；反制成功（`-1200-` 签名 `moveReversed`）与两次晚 310 失败（`stage32-native-reversal-miss-probe-r1`）；300/310 竞争、镜像/双席、换边均有原版 trace |
 | 32B 强版 Vulkan | 通过 | 13/13 场、sprite+plain 严格通过（`stage32-vulkan-strong-r13`）：whiff 2537、hit 2754、guard 2548、crouch-guard 2548、latched 2660、reversal-310 2748、air-held-back 2733、competition-1200 2436、wave 2759、normal 2747、300 2759、310 2748、side-switch 2701 条 |
-| 32C 竞争/双席/换边 | 通过 | 同帧轻重拳弱版 1200（2215）、镜像 1210 两场（2537/2754）、模式 2 隔离（2213）、强/弱同帧交易 2436、波 2759、普通技 2747（含 F8 反制）、300 2759、310 2748（含 F8 反制）、换边 2701 |
+| 32C 竞争/双席/换边 | 通过 | 同帧轻重拳弱版 1200（2215）、镜像 1210 两场（2537/2754，`stage32-vulkan-strong-mirror-r2`）、模式 2 隔离（2213，`stage32-vulkan-strong-mode2-r2`）、强/弱同帧交易 2436、波 2759、普通技 2747（含 F8 反制）、300 2759、310 2748（含 F8 反制）、换边 2701 |
 | 32D 生命周期/图形 | 通过 | 持久载荷 77、边界 tick、反制成功/失败、竞争打断；新增 KO 图形夹具 `stage32-ko-probe-r1`：L24 目标 HP=0、`Knockout`、`RoundEnded`，之后状态固定 25、80 帧 PNG 与 `end.png` |
 | 32E 旧规则共存 | 通过 | 新配置下弱版 8/8（`stage32-legacy-r2-r4`，2215/2355/2215/2343/2219/2359/2220/2434）；阶段 14–26 冻结回放 542 对全匹配（`stage32-frozen-542-r1`） |
 | 32F 复现性/图形 | 通过 | 同种子 `1210-hit` 2754 与 `latched` 2660 逐条相同（`r14` vs `r13`）；13C 323 角色/实体帧 + 69 取消；像素夹具 `MUGEN_GPU_PIXELS_PASS`；实时 60 FPS `[60,59,60]`、30 FPS `[30,30,30]`；13 场帧捕获与 `end.png` 全部校验 |

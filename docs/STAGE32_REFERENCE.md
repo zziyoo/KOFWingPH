@@ -253,4 +253,4 @@ State −2 共用权限及 CMD 对强版的实际引用独立核对：200/205 �
 - 竞争场景可能在 52 tick 前被打断；强版边界断言仅对完整实例要求 tick 51/52，被打断实例由原生轨迹/接触/路由证明。
 - KO 图形夹具：`local-mugen/stage32-ko-probe-r1`。`--hp=1` 的 `1210-hit` 在 L24 令目标 HP=0，产生 `Hit(1)`、`Knockout`、`RoundEnded`，随后逻辑状态固定在 25，`FrameCapture` 连续输出 80 帧 PNG，`FeedbackAudit` 生成 Knockout 反馈。
 - 冻结回放：`local-mugen/stage32-frozen-542-r1`，Stage 14–26 全部 `Matched`，总计 542 对 / 65,069 逻辑帧 / 538,586 权威行。
-- 最终强版输出：`local-mugen/stage32-vulkan-strong-r13`（13 场）；同种子 `-r14`；弱版 `local-mugen/stage32-legacy-r2-r4`；实时 `stage32-realtime{60,30}-r{3,2}`；像素 `stage32-vulkan-pixels-r1.log`。
+- 最终强版输出：`local-mugen/stage32-vulkan-strong-r13`（13 场）；镜像 `stage32-vulkan-strong-mirror-r2`；模式 2 `stage32-vulkan-strong-mode2-r2`；同种子 `-r14`；弱版 `local-mugen/stage32-legacy-r2-r4`；实时 `stage32-realtime{60,30}-r{3,2}`；像素 `stage32-vulkan-pixels-r1.log`。
