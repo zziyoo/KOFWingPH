@@ -1,7 +1,7 @@
 {
   "date": "2026-12-05",
   "stage": 32,
-  "claim": "original push/jump compatibility layer; strong 7/7 and weak 8/8 Vulkan scenes pass; NOT a stage PASS",
+  "claim": "Stage 32 PASS: original push/jump compatibility layer; strong 13/13 and weak 8/8 Vulkan scenes pass; 542-pair frozen replay, realtime 30/60, pixel and KO graphics fixtures pass",
   "candidate": {
     "NewKOF.dll": "98c3d095359bb7412d6611f80dc3186016421102fd6de6c37d51184faeaa1f93",
     "NewKOF.BattleCore.dll": "85872bf81c76345f7b307ba74e0ad378b49d164cd275ae2905c327a99df48c8d",
@@ -40,8 +40,8 @@
     }
   },
   "commands": {
-    "strong": "py -I tools/Stage32Validation/strong_tackle_duel.py --godot <godot-mono-4.7.2> --profile-dir data/imported-characters/terry98-stage32-tackle-r2 --fixed-resolution 320x180 --compare-plain --reference local-mugen/stage32-native-pilot-r1/results --reference local-mugen/stage32-native-strong-guard-r1/results --reference local-mugen/stage32-native-latch-contact-r1/results --output local-mugen/stage32-vulkan-strong-r11 --scene 1210-whiff --scene 1210-hit --scene 1210-guard --scene 1210-crouch-guard --scene 1210-latched-late-contact --scene 1210-reversal-310 --scene 1210-air-held-back",
-    "weak": "py -I tools/Stage31Validation/rising_tackle_duel.py --godot <godot-mono-4.7.2> --profile-dir data/imported-characters/terry98-stage32-tackle-r2 --visual-alias terry98-stage32-default --fixed-resolution 320x180 --compare-plain --reference local-mugen/stage31-native-pilot/results --reference local-mugen/stage31-native-audit-more/results --reference local-mugen/stage31-native-input/results --reference local-mugen/stage31-native-audit/results --reference local-mugen/stage31-native-projectile/results --output local-mugen/stage32-legacy-r2-r3 --scene 1200-whiff --scene 1200-hit --scene 1200-guard --scene 1200-air-held-back --scene 1200-205-window-23 --scene 1200-reversal-cancel --scene 1200-reversal-miss --scene 1200-projectile-140-20"
+    "strong": "py -I tools/Stage32Validation/strong_tackle_duel.py --godot <godot-mono-4.7.2> --profile-dir data/imported-characters/terry98-stage32-tackle-r2 --fixed-resolution 320x180 --compare-plain --reference local-mugen/stage32-native-competition-final3/results --reference local-mugen/stage32-native-competition-final/results --reference local-mugen/stage32-native-pilot-r1/results --reference local-mugen/stage32-native-strong-guard-r1/results --reference local-mugen/stage32-native-latch-contact-r1/results --output local-mugen/stage32-vulkan-strong-r13 --scene 1210-whiff --scene 1210-hit --scene 1210-guard --scene 1210-crouch-guard --scene 1210-latched-late-contact --scene 1210-reversal-310 --scene 1210-air-held-back --scene 1210-competition-1200 --scene 1210-competition-wave --scene 1210-competition-1200-normal --scene 1210-competition-300 --scene 1210-competition-1200-310 --scene 1210-side-switch",
+    "weak": "py -I tools/Stage31Validation/rising_tackle_duel.py --godot <godot-mono-4.7.2> --profile-dir data/imported-characters/terry98-stage32-tackle-r2 --visual-alias terry98-stage32-default --fixed-resolution 320x180 --compare-plain --reference local-mugen/stage31-native-audit/results --reference local-mugen/stage31-native-audit-more/results --reference local-mugen/stage31-native-input/results --output local-mugen/stage32-legacy-r2-r4 --scene 1200-whiff --scene 1200-hit --scene 1200-guard --scene 1200-air-held-back --scene 1200-205-window-23 --scene 1200-reversal-cancel --scene 1200-reversal-miss --scene 1200-projectile-140-20"
   },
   "strictPasses": {
     "1210-whiff": {"authorityRows": 2537, "variants": ["sprite", "plain"]},
@@ -61,7 +61,31 @@
                             "output": "local-mugen/stage32-legacy-competition-r2",
                             "native": "local-mugen/stage32-native-competition-r1"},
     "mode2-1210-fallback": {"authorityRows": 2213, "variants": ["sprite", "plain"],
-                            "output": "local-mugen/stage32-vulkan-strong-mode2-r1"}
+                            "output": "local-mugen/stage32-vulkan-strong-mode2-r1"},
+    "1210-competition-1200": {"authorityRows": 2436, "variants": ["sprite", "plain"],
+                              "output": "local-mugen/stage32-vulkan-strong-r13",
+                              "reference": "local-mugen/stage32-native-competition-final/results",
+                              "result": "same-frame strong/weak trade: both tackles enter on F5, trade at F10 (1210 deals 69, 1200 deals 46), both hitstun"},
+    "1210-competition-wave": {"authorityRows": 2759, "variants": ["sprite", "plain"],
+                              "output": "local-mugen/stage32-vulkan-strong-r13",
+                              "reference": "local-mugen/stage32-native-competition-final/results",
+                              "result": "1210 interrupts State 1000 before the projectile spawns"},
+    "1210-competition-1200-normal": {"authorityRows": 2747, "variants": ["sprite", "plain"],
+                                     "output": "local-mugen/stage32-vulkan-strong-r13",
+                                     "reference": "local-mugen/stage32-native-competition-final3/results",
+                                     "result": "1210 reversal window reverses the native 205 at F8; full 1210 body follows"},
+    "1210-competition-300": {"authorityRows": 2759, "variants": ["sprite", "plain"],
+                             "output": "local-mugen/stage32-vulkan-strong-r13",
+                             "reference": "local-mugen/stage32-native-competition-final/results",
+                             "result": "1210 interrupts State 300 at F10; six strong contacts land"},
+    "1210-competition-1200-310": {"authorityRows": 2748, "variants": ["sprite", "plain"],
+                                  "output": "local-mugen/stage32-vulkan-strong-r13",
+                                  "reference": "local-mugen/stage32-native-competition-final3/results",
+                                  "result": "1210 reversal window reverses the native 310 at F8; full 1210 body follows"},
+    "1210-side-switch": {"authorityRows": 2701, "variants": ["sprite", "plain"],
+                         "output": "local-mugen/stage32-vulkan-strong-r13",
+                         "reference": "local-mugen/stage32-native-competition-final/results",
+                         "result": "P1 jumps over P2, lands facing left, enters 1210 with the backward-relative motion and hits"}
   },
   "lateContactEvidence": {
     "output": "local-mugen/stage32-vulkan-strong-r11/1210-latched-late-contact",
@@ -98,7 +122,10 @@
   "validatorChanges": {
     "motionTolerance": "derived bound < 0.0084; 0.01 asserted as an upper bound, weak 0.005 unchanged",
     "damage": "native and host each recompute from their own operands/payload; cross-engine equality only when operands/multipliers match",
-    "hostPayloadAudit": "scripts/BattleScene.cs emits [HitDefPayloadAudit] under --damage-audit"
+    "hostPayloadAudit": "scripts/BattleScene.cs emits [HitDefPayloadAudit] under --damage-audit",
+    "sameTickTrade": "when a mutual trade clears the retained payload from the post state, the host amount is proven from its own contact-time operands and the native latch flag must be false",
+    "interruptedBoundary": "the 52-tick boundary is required only for full instances; native-matching interruption is proven by routes/contacts for competition scenes",
+    "strongEligibility": "extended-engine traces expose rootRisingTackleStrong/helperRisingTackleStrong; those fields replace the weak-command proxy for -1200- competition scenes"
   },
   "reversalFailureProbe": {
     "traceDirectory": "local-mugen/stage32-native-reversal-miss-probe-r1",
@@ -113,14 +140,28 @@
     "csharp": "1689/1689, zero skipped",
     "pythonImporter": "141/141, zero skipped with NEWKOF_TERRY_AUDIT",
     "stage32Audit": "13/13 with NEWKOF_TERRY_AUDIT",
-    "sameSeed": "local-mugen/stage32-vulkan-strong-r12 vs -r11: 1210-hit 2754 rows, 1210-latched-late-contact 2660 rows identical",
-    "stage13c": "local-mugen/stage32-13c-r1: 323 role/entity frames + 69 cancel frames matched",
-    "pixelFixture": "MUGEN_GPU_PIXELS_PASS (six intentional missing-atlas negatives, geometric fallback, no ERROR)",
+    "sameSeed": "local-mugen/stage32-vulkan-strong-r14 vs -r13: 1210-hit 2754 rows, 1210-latched-late-contact 2660 rows identical",
+    "stage13c": "local-mugen/stage32-13c-r1: 323 role/entity frames + 69 cancel frames matched (same DLL/profile hashes)",
+    "pixelFixture": "local-mugen/stage32-vulkan-pixels-r1.log: MUGEN_GPU_PIXELS_PASS, exit 0 (six intentional missing-atlas negatives, geometric fallback)",
     "realtime": {
       "scene": "1210-whiff",
-      "fps60": {"output": "local-mugen/stage32-realtime60-r2", "samples": [56, 57, 56], "capture": 118},
-      "fps30": {"output": "local-mugen/stage32-realtime30-r1", "samples": [27, 30, 30], "capture": 222},
+      "fps60": {"output": "local-mugen/stage32-realtime60-r3", "samples": [60, 59, 60], "capture": 110},
+      "fps30": {"output": "local-mugen/stage32-realtime30-r2", "samples": [30, 30, 30], "capture": 216},
       "failedFirstAttempt": "local-mugen/stage32-realtime60-r1 captured frame 60 before the move started; retained as a tooling failure"
-    }
+    },
+    "frozenReplay": {
+      "output": "local-mugen/stage32-frozen-542-r1",
+      "totals": "542 pairs, 65069 logic frames, 538586 authority rows across Stages 14-26",
+      "result": "every stage Matched on candidate NewKOF.dll 98c3d095... and NewKOF.BattleCore.dll 85872bf8..."
+    },
+    "generator": "two independent r2 builds byte-identical: default.fighter 35227dd0..., mode2.fighter 24acf854..."
+  },
+  "graphicsFixtures": {
+    "ko": {
+      "output": "local-mugen/stage32-ko-probe-r1",
+      "command": "godot --path . --rendering-method forward_plus --rendering-driver vulkan --resolution 320x180 --fixed-fps 60 -- --hp=1 --duel=27.5 ... (same 1210-hit keys)",
+      "result": "logic 24: target health 0, Hit amount 1, Knockout, RoundEnded; FeedbackAudit Knockout; all later FrameCapture states pin at 25; 80 PNG frames plus end.png"
+    },
+    "frameCaptures": "all 13 strong scenes validate FrameCapture PNGs and end.png through validate_captures; sprite submissions enumerate Actions 1210/1215 and the target reactions"
   }
 }

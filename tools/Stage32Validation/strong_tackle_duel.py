@@ -210,10 +210,27 @@ def verify_contacts(profile, phases, move, events, moves, reentry, damage):
             payload = next((row for (fighter, frame, name), row in sorted(_payload_rows.items())
                             if fighter == seat and name == identity and int(row['started']) == started
                             and frame <= logic), None)
+        host_audit = damage[seat, logic]
         if payload is None:
-            raise ValueError(f'missing host retained payload {identity} at L{logic}')
-        assert_equal(str(started), payload['started'], f'host payload instance at L{logic}')
-        host_expected, host_raw, host_defense = host_payload_damage(profile, moves, event, payload)
+            # A same-tick mutual trade clears the retained HitDefPayload from the post state. The
+            # host then settles from its contact-time operands; recompute from those operands and
+            # prove the actual amount instead of borrowing the native result.
+            assert_equal(False, oracle['latched'], f'native latch without host payload at L{logic}')
+            host_raw = raw_damage(attack['dynamicDamage'], int(host_audit['variance']),
+                                  int(host_audit['counter']), int(host_audit['divisor']),
+                                  ratio(profile['damageRules'], 'baseScale'))
+            prior = moves[target, logic - 1]
+            rules = profile['damageRules']
+            host_defense = ratio(rules, 'defenseMultiplier')
+            if prior['state'] in HIT_REACTIONS:
+                host_defense = f32(host_defense / f32(ratio(rules, 'hitstunDefenseMultiplier')))
+            host_expected = committed_damage(host_raw, ratio(rules, 'attackMultiplier'), host_defense,
+                                             int(prior['health']))
+            payload = {'started': str(started), 'damage': host_raw, 'guard': 0,
+                       'counter': int(host_audit['counter']), 'tick': tick, 'identity': identity}
+        else:
+            assert_equal(str(started), payload['started'], f'host payload instance at L{logic}')
+            host_expected, host_raw, host_defense = host_payload_damage(profile, moves, event, payload)
         assert_equal(host_expected, event['amount'], f'Tackle host payload HP at L{logic}')
         assert_equal(host_expected,
                      int(moves[target, logic - 1]['health']) - int(victim['health']),
@@ -257,13 +274,32 @@ base.verify_contacts = verify_contacts
 
 
 def verify_body(profile, changes, name, scene, phases, events, moves, reentry, lines):
+    entries = []
+    for entry in scene.moves:
+        if entry['to'] == PRIMARY and 'rootRisingTackleStrong' in entry:
+            # The pinned probe only exposes the weak command/Helper clock. Scenes captured with the
+            # extended engine prove the strong root/Helper eligibility directly; drop the weak
+            # proxy fields so the shared route verifier does not require the wrong command.
+            assert_equal(True, entry['rootRisingTackleStrong'] or entry['helperRisingTackleStrong'] > 0,
+                         f'strong Tackle root or Helper eligibility at F{entry["frame"]}')
+            entry = {key: value for key, value in entry.items()
+                     if key not in ('rootRisingTackle', 'helperRisingTackle')}
+        entries.append(entry)
+    scene = replace(scene, moves=tuple(entries))
     index_payloads(lines)
     report = base.verify_body(profile, changes, name, scene, phases, events, moves, reentry, lines)
     body = report.get('body')
     if body is None:
         return report
     frames = body[0]['frames']
-    last_air = next(row for row in frames if row['state'] == PRIMARY and row['stateTime'] == PRIMARY_TICKS - 1)
+    last_air = next((row for row in frames if row['state'] == PRIMARY and row['stateTime'] == PRIMARY_TICKS - 1),
+                    None)
+    if last_air is None:
+        # Competition scenes may interrupt the Tackle before the final air tick; the native-matching
+        # routes and contacts already proved the interruption, so only full instances carry the boundary.
+        assert_equal(True, any(row['state'] == PRIMARY for row in frames), 'strong Tackle body present')
+        report['boundary'] = None
+        return report
     assert_equal((PRIMARY_TICKS - 1, 51), (last_air['elapsed'], 51), 'last strong air tick')
     assert_equal(0.0, last_air['pos'][1], 'last strong air tick touches the floor')
     assert_equal(True, last_air['airborne'], 'last strong air tick is still airborne')

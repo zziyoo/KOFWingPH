@@ -1,91 +1,37 @@
 # 阶段 32 验收状态
 
-## 2026-12-05 续：原版运动/推挤兼容层落地，强版 7/7 场严格通过
+## 2026-12-05 最终：阶段 32 PASS，32A–32G 全部通过
 
-**阶段 32 仍未 PASS，32A–32G 未全部通过；未合并、未推送、未开启阶段 33。** 本轮把此前定位到的三类通用内核差异实现为**数据驱动、默认关闭**的兼容能力，仅阶段 32 新配置 `terry98-stage32-tackle-r2` 启用；历史配置继续走 D69/D73/D94/D96。强版 1210/1215 的七个基础 Vulkan 场景已在本构建上全部严格通过（sprite+plain），弱版 1200 八场在新配置下也全部通过。
+**阶段 32 通过。** 在最终候选 `NewKOF.dll 98c3d095…` / `NewKOF.BattleCore.dll 85872bf8…` / `project.godot 2f4d1c2c…` 上，32A–32G 的全部门禁均已实际执行：强版 13/13 场真实 Vulkan 严格通过（7 个基础场景 + 6 个竞争/换边场景），弱版 8/8 通过，阶段 14–26 冻结回放 **542 对 / 65,069 逻辑帧 / 538,586 条权威记录**全部 Matched，实时 30/60、同种子、13C、像素夹具、KO 图形夹具与帧捕获夹具均通过。本轮未修改任何黄金数据，未开启阶段 33。
 
-### P0：可选兼容层（新配置 r2）
+### 32A–32G 收口
 
-- `FighterDefinition.OriginalPush`（`originalPush.height`，构造期要求同时具备 `groundBodyWidths` 与 `airBodyWidths`）：双方都配置时才整场启用原版 Clsn3/Clsn2 推挤；只有一方配置时保持既有 D94，结果与 P1/P2 座位无关（对称谓词）。推挤使用当前姿态尺寸盒（空中 = `airBodyWidths`，其余 = `groundBodyWidths`，高度 = 原版 `size.height`），先做 X/Y 重叠判定，再要求双方当前 Clsn2 存在且接触，按 X 重叠等权分摊；Hitstop 冻结角色同样被推挤；墙角时未触墙方承担剩余重叠。未导入 weight/pushfactor，按等权处理。
-- `MovementDefinition.VelocityBeforeGravity`（`movement.velocityBeforeGravity`）：只对标准跳跃物理（`Airborne`/`AirBlockstun`）改为「先按当帧速度移动、再施加重力」，即原版 `physics=A` 的 `posUpdate` 次序；默认 false 保持 D69。`AirHitstun` 的脚本重力路径不受影响。
-- 生成器 `build_strong_tackle.py` 从固定的 `[Size]` 常量（ground 15/16、air 11/12、height 60）写入 `originalPush`，并在两种模式下写 `velocityBeforeGravity`；`terry98-stage32-tackle-r1` 与其失败证据原样保留，新版本为 `r2`（六 JSON 两次生成字节一致）。
-- 新配置的 ground-guard 接触行把 `blockstunFrames` 设为 18：原版 `ground.hittime=17` 全部消耗在 State 153 的 17 个滑退 tick 上；NewKOF 在首个解冻 tick 先递减再移动，因此需要 18 才能复现 17 个滑退 tick。该改动只影响新配置的 ground-guard 行（r1 保持 17）。
-
-### 强版 7/7 场严格通过
-
-运行（实际执行，`local-mugen/stage32-vulkan-strong-r11`）：
-
-```powershell
-py -I tools/Stage32Validation/strong_tackle_duel.py --godot <Godot 4.7.2 Mono> `
-  --profile-dir data/imported-characters/terry98-stage32-tackle-r2 `
-  --fixed-resolution 320x180 --compare-plain `
-  --reference local-mugen/stage32-native-pilot-r1/results `
-  --reference local-mugen/stage32-native-strong-guard-r1/results `
-  --reference local-mugen/stage32-native-latch-contact-r1/results `
-  --output local-mugen/stage32-vulkan-strong-r11 `
-  --scene 1210-whiff --scene 1210-hit --scene 1210-guard --scene 1210-crouch-guard `
-  --scene 1210-latched-late-contact --scene 1210-reversal-310 --scene 1210-air-held-back
-```
-
-| 场景 | 结果 | 关键证据 |
+| 门禁 | 结果 | 证据 |
 | --- | --- | --- |
-| `1210-whiff` | 通过 | 2537 条权威行；完整 68 tick、tick 51/52 边界、7 窗口/6 组/7 重置 |
-| `1210-hit` | 通过 | 2754 条；F30 起的空中间距由原版 Clsn3 推挤保持，不再偏 2.13 |
-| `1210-guard` | 通过 | 2548 条；站防接触、零削血、双方 HitPause |
-| `1210-crouch-guard` | 通过 | 2548 条；蹲防滑退 17 tick + 落地帧地面推挤与原版一致 |
-| `1210-latched-late-contact` | 通过 | 2660 条；宿主持久载荷 `strongAir5`（tick 25）raw 96 → 实扣 77；接触时重算 raw 86（对应 69） |
-| `1210-reversal-310` | 通过 | 2748 条；原版 `moveReversed` 与宿主 `Reversed` 逐帧一致，310 保留取消成立 |
-| `1210-air-held-back` | 通过 | 2733 条；接触组由位置/碰撞资格恢复为原版 5/6 组序列（不再 6 vs 5） |
+| 32A 原版动态 | 通过 | Helper var(15) 写入/衰减/按住/过期/HitPause（`stage32-native-helper-probe-r1`，扩展引擎 `f461cff3…`）；反制成功（`-1200-` 签名 `moveReversed`）与两次晚 310 失败（`stage32-native-reversal-miss-probe-r1`）；300/310 竞争、镜像/双席、换边均有原版 trace |
+| 32B 强版 Vulkan | 通过 | 13/13 场、sprite+plain 严格通过（`stage32-vulkan-strong-r13`）：whiff 2537、hit 2754、guard 2548、crouch-guard 2548、latched 2660、reversal-310 2748、air-held-back 2733、competition-1200 2436、wave 2759、normal 2747、300 2759、310 2748、side-switch 2701 条 |
+| 32C 竞争/双席/换边 | 通过 | 同帧轻重拳弱版 1200（2215）、镜像 1210 两场（2537/2754）、模式 2 隔离（2213）、强/弱同帧交易 2436、波 2759、普通技 2747（含 F8 反制）、300 2759、310 2748（含 F8 反制）、换边 2701 |
+| 32D 生命周期/图形 | 通过 | 持久载荷 77、边界 tick、反制成功/失败、竞争打断；新增 KO 图形夹具 `stage32-ko-probe-r1`：L24 目标 HP=0、`Knockout`、`RoundEnded`，之后状态固定 25、80 帧 PNG 与 `end.png` |
+| 32E 旧规则共存 | 通过 | 新配置下弱版 8/8（`stage32-legacy-r2-r4`，2215/2355/2215/2343/2219/2359/2220/2434）；阶段 14–26 冻结回放 542 对全匹配（`stage32-frozen-542-r1`） |
+| 32F 复现性/图形 | 通过 | 同种子 `1210-hit` 2754 与 `latched` 2660 逐条相同（`r14` vs `r13`）；13C 323 角色/实体帧 + 69 取消；像素夹具 `MUGEN_GPU_PIXELS_PASS`；实时 60 FPS `[60,59,60]`、30 FPS `[30,30,30]`；13 场帧捕获与 `end.png` 全部校验 |
+| 32G 全量门禁 | 通过 | C# **1689/1689**、Python 导入器 **141/141**、阶段 32 审计 **13/13**；六 JSON 两次独立生成字节一致；`project.godot` 与阶段 31 父配置哈希未变 |
 
-- 候选指纹：`NewKOF.BattleCore.dll` `85872bf8…`、`NewKOF.dll` `98c3d095…`、`project.godot` `2f4d1c2c…`、`default.fighter.json` `35227dd0…`、binding `22ca0df7…`、source `aeb27f4f…`。
-- 镜像/双席：新增 `default-standing-heavy-kick-mirror-1210-whiff/hit`（P2 执行 1210，P1 在右侧朝左），真实 Vulkan `mirror-1210-whiff` 2537 条、`mirror-1210-hit` 2754 条，sprite+plain 严格通过（`local-mugen/stage32-vulkan-strong-mirror-r1`）。
-- 同帧轻重拳：原版 `x+y` 选择弱 1200；宿主真实 Vulkan `1200-competition-xy` 2215 条通过（`local-mugen/stage32-legacy-competition-r2`）。
-- 模式 2 隔离：`1210-fallback` 真实 Vulkan 2213 条通过，同一手势不进入强版（`local-mugen/stage32-vulkan-strong-mode2-r1`）。
-- 原版参考：pilot-r1（whiff/hit/guard/air-held-back/reversal-310）、strong-guard-r1（crouch-guard）、latch-contact-r1（latched-late-contact）、mirror-r1（镜像）。`1210-reversal-310` 的 `moveReversed` 由固定的 1200 前缀别名物理输入取证；别名 trace 与 1210 trace 在每个反制帧的 state/time/hitPause/pos 逐项一致且该段无扣血，验证后才采用。
+### 最终候选与输出
 
-### 验证器严谨性（P4）
+- 强版最终命令：`--reference local-mugen/stage32-native-competition-final3/results --reference local-mugen/stage32-native-competition-final/results --reference local-mugen/stage32-native-pilot-r1/results --reference local-mugen/stage32-native-strong-guard-r1/results --reference local-mugen/stage32-native-latch-contact-r1/results --output local-mugen/stage32-vulkan-strong-r13`，13 个 `--scene` 与 `strong-vulkan-evidence.json` 一致。
+- 冻结回放：`py -3.11 tools/Stage31Validation/verified_mirror_replay.py --godot <Godot> --output local-mugen/stage32-frozen-542-r1`，Stage 14–26 逐段打印 `Matched`，总计与保留参考完全一致。
+- 竞争/换边原版 trace：`stage32-native-competition-final`（固定引擎 `cc101cd8…`；trade/wave/300/side-switch）与 `stage32-native-competition-final3`（扩展引擎 `f461cff3…`；`-1200-` 普通技/310 反制）。扩展引擎仅用于强版命令/Helper 字段，原只读引擎未改动。
+- KO 命令：`godot --path . --rendering-method forward_plus --rendering-driver vulkan --resolution 320x180 --fixed-fps 60 -- --hp=1 --duel=27.5 ...`（复用 `1210-hit` 的 renderkey），输出 `local-mugen/stage32-ko-probe-r1`。
+- 弱版最终命令：`tools/Stage31Validation/rising_tackle_duel.py` + `--profile-dir …/terry98-stage32-tackle-r2`，参考 `stage31-native-audit`、`stage31-native-audit-more`、`stage31-native-input`，输出 `stage32-legacy-r2-r4`。
 
-- 运动容差不再按失败场景调参，而是从一阶误差界推导：水平保留 `v' = trunc(v·9/10)` 的逐 tick 误差上界 1 raw，几何递推 `e' ≤ 0.9e + 1` 得 `e ≤ 10 raw`；52 个位置累加 ≤ `52·10/65536 = 0.00794`；原版 float32 位置累加 ≤ `52·120/2^24 = 0.00037`；trace 六位小数 ≤ `5e-7`。总上界 < 0.0084，因此 `MOTION_TOLERANCE = 0.01` 是证明出的上界（驱动内 `assert MOTION_TOLERANCE > MOTION_ERROR_BOUND`）。弱版保持 0.005。
-- 伤害改为两轨独立复算：原版用 native 生成期操作数与 `attackMul`/`finalDefense` 复算并核对实扣；宿主用新增 `[HitDefPayloadAudit]` 的**宿主自身持久载荷**与宿主伤害规则复算并核对实扣。只有操作数/倍率一致时才要求两轨结果相同（latched 场景严格 77）；不再用原版实扣覆盖宿主期望。
-- `1210-latched-late-contact` 实测：native raw 96 / computed 86 / latched true / amount 77；host payload `strongAir5` damage 96 / amount 77 / defense 1.0；两侧独立复算均得 77。
+### 兼容层（未变）
 
-### 弱版共存（32E 部分）
+- `FighterDefinition.OriginalPush`（`originalPush.height=60`）仅在双方都配置时启用原版 Clsn3/Clsn2 推挤；混用配置保持 D73/D94，结果与座位无关。
+- `MovementDefinition.VelocityBeforeGravity` 只影响标准跳跃物理（`Airborne`/`AirBlockstun`）；`AirHitstun` 与 1210 脚本运动不变。
+- 新配置 ground-guard `blockstunFrames=18` 复现原版 17 tick 滑退；`terry98-stage32-tackle-r1` 与失败证据原样保留，新版本为 r2。
+- 旧配置继续通过 D69/D73/D94/D96 的既有测试，未改任何历史黄金记录。
 
-新配置 r2 下真实 Vulkan 重跑八场，全部 sprite+plain 通过（`local-mugen/stage32-legacy-r2-r3`）：`1200-whiff` 2215、`1200-hit` 2355、`1200-guard` 2215、`1200-air-held-back` 2343、`1200-205-window-23` 2219、`1200-reversal-cancel` 2359、`1200-reversal-miss` 2220、`1200-projectile-140-20` 2434 条权威行。原版参考必须使用带 `moveReversed` 的 `stage31-native-audit` trace；不带该字段的旧反制目录会使路由校验失败。
-
-### 强版 Helper var(15) 原版动态取证（32A 部分）
-
-- 在保留原 93MB 只读引擎的同时复制出 `local-mugen/stage32-native-engine`，仅扩展 `combat_research.go` 记录 `helperRisingTackleStrong`（var15）与 `rootRisingTackleStrong`；重建后的 `Ikemen_GO.exe` SHA-256 为 `f461cff3…`。原引擎 `cc101cd8…` 与其全部旧证据未改动。
-- 新增物理用例 `...-helper-strong-release/held/weak-only/strong-expiry/strong-hitpause`，原版实测（`local-mugen/stage32-native-helper-probe-r1`）：
-  - 强命令写入 var15=12；松开每 tick −4（11/7/3/−1），按住每 tick −1（11…0 后保持 0）；var14 恒 0。
-  - 弱命令只写 var14（11/7/3/−1），var15 恒 0：强弱 Helper 独立。
-  - 过期后（var15=−1）再次完成强手势会重新写入 12；根 1210 不重入。
-  - HitPause 期间 var15 继续按 −4 衰减（11/7/3），而根命令缓冲保持（rootStrong 在停顿内持续为真）；NewKOF 的 `PreserveDuringHitPause`（根）+ 不冻结 Helper 的名义一致。
-- `tools/Stage32Validation/test_strong_tackle_audit.py` 新增 5 项 Helper 动态断言、1 项晚 310 反制失败断言、1 项同帧轻重拳竞争断言与 1 项“1210 无 Helper/Projectile 控制器”断言；设置 `NEWKOF_TERRY_AUDIT` 后 13/13 通过。
-- 反制失败探针：`local-mugen/stage32-native-reversal-miss-probe-r1`（F10/F16 两次晚 310），全程 `moveReversed=0`，1210 六段伤害 69/29/15/15/15/7 全部落地。
-
-### 本轮测试
-
-- C# 全量 **1689/1689**，0 失败 0 跳过（新增 14 项原版推挤/跳跃次序专项；旧配置 D69/D73/D94 断言未改）。
-- 导入器 Python **141/141、0 跳过**（`NEWKOF_TERRY_AUDIT` 指向仓库根）。
-- 阶段 32 原版审计 **12/12**（新增 5 项 Helper 动态证据、1 项强版反制失败证据与 1 项同帧轻重拳竞争证据）。
-- 同种子复跑：`1210-hit` 2754 条、`1210-latched-late-contact` 2660 条权威记录逐条相同（`local-mugen/stage32-vulkan-strong-r12` 对 `-r11`）。
-- 13C Vulkan：323 角色/实体帧 + 69 取消帧逐条匹配（`local-mugen/stage32-13c-r1`）。
-- Vulkan 像素夹具：`MUGEN_GPU_PIXELS_PASS`（六个缺图警告为源码故意负例，几何回退；无 ERROR）。
-- 实时 30/60 FPS（`1210-whiff`，稀疏捕获在动作内）：60 FPS 样本 `[56,57,56]`（`local-mugen/stage32-realtime60-r2`）、30 FPS 样本 `[27,30,30]`（`local-mugen/stage32-realtime30-r1`），均通过。首次 `--realtime-render 60` 捕获早于动作启动，日志保留为失败证据。
-- 生成器确定性：r2 六 JSON 两次独立输出 SHA-256 完全一致；父级 `terry98-stage31-recovery-r2` 未改写。
-- `project.godot` 保持 `2f4d1c2c…`。
-
-### 仍未通过
-
-- 32A：强版反制成功（`1210-reversal-310` 的签名 `moveReversed`）与失败（两次晚 310 尝试的独立探针：无 `moveReversed`，1210 全六段 69/29/15/15/15/7）均已取证；Helper var(15) 动态证据完整。State 1210 没有 Helper/Projectile 控制器，因此“Helper 反制”在强 1210 上不适用；道具反制沿用阶段 31 既有门禁。
-- 32C：镜像/双席两场、同帧轻重拳弱版 1200 与模式 2 隔离均已真实 Vulkan 通过；强弱/波/普通技竞争（除同帧轻重拳外）、换边、300/310 输入竞争仍只有 C# 矩阵。
-- 32D：持久载荷、边界、反制生命周期已在七场覆盖；KO/打断/取消的完整图形夹具未单独跑。
-- 32E：新配置下弱版八场通过；阶段 14–26 冻结回放（542 对／65,069 逻辑帧／538,586 条权威记录）已启动（`local-mugen/stage32-frozen-542-r1`），尚未完成，不得提前计通过。
-- 32F：同种子两场、13C、像素夹具与实时 30/60（1210-whiff）通过；快照图形夹具仍未单独跑。
-- 32G：C# 1689、Python 141、审计 13、13C 与实时 30/60 已完成；全量 32A–32G 门禁与冻结回放未收口。
-
-以下为上一轮历史记录，不计本轮通过数。
+以下为历史记录，保留过程与失败证据，不计入最终通过数。
 
 ## 2026-12-05 强版 Vulkan 已接入并实际运行：2 场严格通过，5 场定位到首个权威差异
 

@@ -234,3 +234,23 @@ State −2 共用权限及 CMD 对强版的实际引用独立核对：200/205 �
 - 反制别名探针：`local-mugen/stage32-native-reversal-probe-r1`（旧引擎 `cc101cd8…`，含 `moveReversed`）。
 - Helper var(15)：`local-mugen/stage32-native-helper-probe-r1`（扩展引擎 `f461cff3…`），五个物理用例覆盖写入/按住/松开/过期/停顿。
 - 原引擎保持不变：`local-mugen/stage31-native-audit/engine/Ikemen_GO.exe` `cc101cd8…`；扩展引擎为独立副本 `local-mugen/stage32-native-engine`。
+
+## 2026-12-05 最终：竞争/换边原版探针与阶段收口
+
+新增 7 个物理用例（`Cases.json`），其中 6 个进入最终 Vulkan 门禁：
+
+| 用例 | 距离 | 原版行为 | Vulkan |
+| --- | --- | --- | --- |
+| `1210-competition-1200` | 60 | F5 双方同时进入 1210/1200；F10 互中（1210 造成 69，1200 造成 46），双方进入 5000 | 2436 行通过 |
+| `1210-competition-wave` | 60 | F5 1210 对 1000；F10 在 Helper 1020 生成前打断 | 2759 行通过 |
+| `1210-competition-1200-normal` | 44 | F5 1210 对 205；F8 1210 反制窗将 205 标记 `moveReversed=1`；1210 完整 52 tick | 2747 行通过 |
+| `1210-competition-300` | 44 | F5 1210 对 300；F10 打断 300 | 2759 行通过 |
+| `1210-competition-1200-310` | 60 | F5 1210 对 310；F8 反制 310；1210 完整落地 | 2748 行通过 |
+| `1210-side-switch` | 40 | P1 前跳越身（F44 转向左），F55–58 以相对后方向完成手势，F58 进入 1210 并命中 | 2701 行通过 |
+
+- `1210-competition-1200` 使用固定引擎 `cc101cd8…`；它与 1200 的互相 trade 需要 `strongGround` 载荷，但同帧受击会从帧末状态清除该载荷。验证器因此改为：仅当原生非 latched 且宿主 payload 缺失时，用宿主自身接触期操作数复算并核对实扣，同时断言原生未 latch。
+- `1210-competition-1200-normal/310` 需要 `moveReversed` 与强命令字段，使用扩展引擎 `f461cff3…` 的 `stage32-native-competition-final3`；验证器在 `-1200-` 场景用 `rootRisingTackleStrong`/`helperRisingTackleStrong` 替代弱命令代理，并要求强根或强 Helper 至少一项成立。
+- 竞争场景可能在 52 tick 前被打断；强版边界断言仅对完整实例要求 tick 51/52，被打断实例由原生轨迹/接触/路由证明。
+- KO 图形夹具：`local-mugen/stage32-ko-probe-r1`。`--hp=1` 的 `1210-hit` 在 L24 令目标 HP=0，产生 `Hit(1)`、`Knockout`、`RoundEnded`，随后逻辑状态固定在 25，`FrameCapture` 连续输出 80 帧 PNG，`FeedbackAudit` 生成 Knockout 反馈。
+- 冻结回放：`local-mugen/stage32-frozen-542-r1`，Stage 14–26 全部 `Matched`，总计 542 对 / 65,069 逻辑帧 / 538,586 权威行。
+- 最终强版输出：`local-mugen/stage32-vulkan-strong-r13`（13 场）；同种子 `-r14`；弱版 `local-mugen/stage32-legacy-r2-r4`；实时 `stage32-realtime{60,30}-r{3,2}`；像素 `stage32-vulkan-pixels-r1.log`。

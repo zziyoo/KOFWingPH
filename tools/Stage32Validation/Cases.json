@@ -553,5 +553,97 @@
       [5, 5, "x+y"]
     ],
     "p2": []
+  },
+  "default-standing-heavy-kick-1210-competition-1200": {
+    "distance": 60,
+    "p1": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 5, "y"]
+    ],
+    "p2": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 5, "x"]
+    ]
+  },
+  "default-standing-heavy-kick-1210-competition-wave": {
+    "distance": 60,
+    "p1": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 5, "y"]
+    ],
+    "p2": [
+      [2, 2, "D"],
+      [3, 3, "D+F"],
+      [4, 4, "F"],
+      [5, 5, "x"]
+    ]
+  },
+  "default-standing-heavy-kick-1210-competition-wave-late": {
+    "distance": 100,
+    "p1": [
+      [25, 25, "F"],
+      [26, 26, "D"],
+      [27, 27, "D+F"],
+      [28, 28, "y"]
+    ],
+    "p2": [
+      [2, 2, "D"],
+      [3, 3, "D+F"],
+      [4, 4, "F"],
+      [5, 5, "x"]
+    ]
+  },
+  "default-standing-heavy-kick-1210-competition-1200-normal": {
+    "distance": 44,
+    "p1": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 5, "y"]
+    ],
+    "p2": [
+      [5, 5, "x"]
+    ]
+  },
+  "default-standing-heavy-kick-1210-competition-300": {
+    "distance": 44,
+    "p1": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 5, "y"]
+    ],
+    "p2": [
+      [5, 5, "F+x"]
+    ]
+  },
+  "default-standing-heavy-kick-1210-competition-1200-310": {
+    "distance": 60,
+    "p1": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 5, "y"]
+    ],
+    "p2": [
+      [5, 5, "D+F+y+b"]
+    ]
+  },
+  "default-standing-heavy-kick-1210-side-switch": {
+    "distance": 40,
+    "p1": [
+      [2, 12, "F+U"],
+      [55, 55, "B"],
+      [56, 56, "D"],
+      [57, 57, "D+B"],
+      [58, 58, "y"]
+    ],
+    "p2": []
   }
 }
