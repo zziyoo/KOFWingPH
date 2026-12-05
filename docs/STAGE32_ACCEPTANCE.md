@@ -72,7 +72,7 @@ py -I tools/Stage32Validation/strong_tackle_duel.py --godot <Godot 4.7.2 Mono> `
 - 同种子复跑：`1210-hit` 2754 条、`1210-latched-late-contact` 2660 条权威记录逐条相同（`local-mugen/stage32-vulkan-strong-r12` 对 `-r11`）。
 - 13C Vulkan：323 角色/实体帧 + 69 取消帧逐条匹配（`local-mugen/stage32-13c-r1`）。
 - Vulkan 像素夹具：`MUGEN_GPU_PIXELS_PASS`（六个缺图警告为源码故意负例，几何回退；无 ERROR）。
-- 实时 60 FPS 定向尝试失败并保留日志：`local-mugen/stage32-realtime60-r1`，错误 `native entry order: expected [(0, 'TerryRisingTackle1210')], got []`（稀疏捕获未记录 MoveStarted；未计通过）。
+- 实时 30/60 FPS（`1210-whiff`，稀疏捕获在动作内）：60 FPS 样本 `[56,57,56]`（`local-mugen/stage32-realtime60-r2`）、30 FPS 样本 `[27,30,30]`（`local-mugen/stage32-realtime30-r1`），均通过。首次 `--realtime-render 60` 捕获早于动作启动，日志保留为失败证据。
 - 生成器确定性：r2 六 JSON 两次独立输出 SHA-256 完全一致；父级 `terry98-stage31-recovery-r2` 未改写。
 - `project.godot` 保持 `2f4d1c2c…`。
 
@@ -82,8 +82,8 @@ py -I tools/Stage32Validation/strong_tackle_duel.py --godot <Godot 4.7.2 Mono> `
 - 32C：镜像/双席两场、同帧轻重拳弱版 1200 与模式 2 隔离均已真实 Vulkan 通过；强弱/波/普通技竞争（除同帧轻重拳外）、换边、300/310 输入竞争仍只有 C# 矩阵。
 - 32D：持久载荷、边界、反制生命周期已在七场覆盖；KO/打断/取消的完整图形夹具未单独跑。
 - 32E：新配置下弱版八场通过；阶段 14–26 冻结回放（542 对／65,069 逻辑帧／538,586 条权威记录）已启动（`local-mugen/stage32-frozen-542-r1`），尚未完成，不得提前计通过。
-- 32F：同种子两场、13C 与像素夹具通过；实时 60 定向失败（稀疏捕获无 MoveStarted），30/60 未通过；快照图形夹具仍未单独跑。
-- 32G：C# 1689、Python 141、审计 12、13C 已完成；全量 32A–32G 门禁与冻结回放未收口。
+- 32F：同种子两场、13C、像素夹具与实时 30/60（1210-whiff）通过；快照图形夹具仍未单独跑。
+- 32G：C# 1689、Python 141、审计 13、13C 与实时 30/60 已完成；全量 32A–32G 门禁与冻结回放未收口。
 
 以下为上一轮历史记录，不计本轮通过数。
 

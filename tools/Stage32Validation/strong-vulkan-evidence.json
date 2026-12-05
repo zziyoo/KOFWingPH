@@ -116,6 +116,11 @@
     "sameSeed": "local-mugen/stage32-vulkan-strong-r12 vs -r11: 1210-hit 2754 rows, 1210-latched-late-contact 2660 rows identical",
     "stage13c": "local-mugen/stage32-13c-r1: 323 role/entity frames + 69 cancel frames matched",
     "pixelFixture": "MUGEN_GPU_PIXELS_PASS (six intentional missing-atlas negatives, geometric fallback, no ERROR)",
-    "realtime60": "not passed: local-mugen/stage32-realtime60-r1 failed with 'native entry order: expected [(0, TerryRisingTackle1210)], got []'"
+    "realtime": {
+      "scene": "1210-whiff",
+      "fps60": {"output": "local-mugen/stage32-realtime60-r2", "samples": [56, 57, 56], "capture": 118},
+      "fps30": {"output": "local-mugen/stage32-realtime30-r1", "samples": [27, 30, 30], "capture": 222},
+      "failedFirstAttempt": "local-mugen/stage32-realtime60-r1 captured frame 60 before the move started; retained as a tooling failure"
+    }
   }
 }
