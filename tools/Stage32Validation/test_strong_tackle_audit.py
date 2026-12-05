@@ -86,6 +86,17 @@ class StrongTackleAuditTests(unittest.TestCase):
         self.assertEqual([11, 7, 3], [clock[f][2] for f in range(20, 23)])
         self.assertEqual([2, 1, 0], [clock[f][4] for f in range(20, 23)])
 
+    def test_same_frame_light_and_heavy_pick_the_weak_tackle(self):
+        path = self.root / ('local-mugen/stage32-native-competition-r1/results/'
+                            'default-standing-heavy-kick-1200-competition-xy.jsonl')
+        if not path.exists():
+            self.skipTest('requires the same-frame light+heavy probe; see README')
+        rows = read_helper_trace(path)
+        states = {row['frame']: row['chars'][0] for row in rows if row['phase'] == 'after-command'}
+        self.assertEqual(1200, states[6]['state'])
+        self.assertEqual([11, 7, 3], [states[f]['helperRisingTackle'] for f in range(6, 9)])
+        self.assertEqual([11, 7, 3], [states[f]['helperRisingTackleStrong'] for f in range(6, 9)])
+
     def test_late_310_attempt_fails_to_reverse_the_strong_tackle(self):
         for name in ('late10', 'late16'):
             path = self.root / ('local-mugen/stage32-native-reversal-miss-probe-r1/results/'

@@ -100,8 +100,13 @@
     "cases": ["late10", "late16"],
     "result": "moveReversed is zero on every row; the full 1210 damage sequence 69/29/15/15/15/7 lands"
   },
+  "competitionProbe": {
+    "trace": "local-mugen/stage32-native-competition-r1/results/default-standing-heavy-kick-1200-competition-xy.jsonl",
+    "result": "same-frame x+y selects State 1200; helper var14 and var15 both write 12 and decay by 4 (11/7/3)"
+  },
   "tests": {
     "csharp": "1689/1689, zero skipped",
-    "stage32Audit": "11/11 with NEWKOF_TERRY_AUDIT"
+    "pythonImporter": "141/141, zero skipped with NEWKOF_TERRY_AUDIT",
+    "stage32Audit": "12/12 with NEWKOF_TERRY_AUDIT"
   }
 }
