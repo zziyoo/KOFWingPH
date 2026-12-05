@@ -38,7 +38,8 @@ py -I tools/Stage32Validation/strong_tackle_duel.py --godot <Godot 4.7.2 Mono> `
 | `1210-air-held-back` | 通过 | 2733 条；接触组由位置/碰撞资格恢复为原版 5/6 组序列（不再 6 vs 5） |
 
 - 候选指纹：`NewKOF.BattleCore.dll` `85872bf8…`、`NewKOF.dll` `98c3d095…`、`project.godot` `2f4d1c2c…`、`default.fighter.json` `35227dd0…`、binding `22ca0df7…`、source `aeb27f4f…`。
-- 原版参考：pilot-r1（whiff/hit/guard/air-held-back/reversal-310）、strong-guard-r1（crouch-guard）、latch-contact-r1（latched-late-contact）。`1210-reversal-310` 的 `moveReversed` 由固定的 1200 前缀别名物理输入取证；别名 trace 与 1210 trace 在每个反制帧的 state/time/hitPause/pos 逐项一致且该段无扣血，验证后才采用。
+- 镜像/双席：新增 `default-standing-heavy-kick-mirror-1210-whiff/hit`（P2 执行 1210，P1 在右侧朝左），真实 Vulkan `mirror-1210-whiff` 2537 条、`mirror-1210-hit` 2754 条，sprite+plain 严格通过（`local-mugen/stage32-vulkan-strong-mirror-r1`）。
+- 原版参考：pilot-r1（whiff/hit/guard/air-held-back/reversal-310）、strong-guard-r1（crouch-guard）、latch-contact-r1（latched-late-contact）、mirror-r1（镜像）。`1210-reversal-310` 的 `moveReversed` 由固定的 1200 前缀别名物理输入取证；别名 trace 与 1210 trace 在每个反制帧的 state/time/hitPause/pos 逐项一致且该段无扣血，验证后才采用。
 
 ### 验证器严谨性（P4）
 
@@ -58,19 +59,20 @@ py -I tools/Stage32Validation/strong_tackle_duel.py --godot <Godot 4.7.2 Mono> `
   - 弱命令只写 var14（11/7/3/−1），var15 恒 0：强弱 Helper 独立。
   - 过期后（var15=−1）再次完成强手势会重新写入 12；根 1210 不重入。
   - HitPause 期间 var15 继续按 −4 衰减（11/7/3），而根命令缓冲保持（rootStrong 在停顿内持续为真）；NewKOF 的 `PreserveDuringHitPause`（根）+ 不冻结 Helper 的名义一致。
-- `tools/Stage32Validation/test_strong_tackle_audit.py` 新增 5 项 Helper 动态断言；设置 `NEWKOF_TERRY_AUDIT` 后 10/10 通过。
+- `tools/Stage32Validation/test_strong_tackle_audit.py` 新增 5 项 Helper 动态断言与 1 项晚 310 反制失败断言；设置 `NEWKOF_TERRY_AUDIT` 后 11/11 通过。
+- 反制失败探针：`local-mugen/stage32-native-reversal-miss-probe-r1`（F10/F16 两次晚 310），全程 `moveReversed=0`，1210 六段伤害 69/29/15/15/15/7 全部落地。
 
 ### 本轮测试
 
 - C# 全量 **1689/1689**，0 失败 0 跳过（新增 14 项原版推挤/跳跃次序专项；旧配置 D69/D73/D94 断言未改）。
-- 阶段 32 原版审计 **10/10**（新增 5 项 Helper 动态证据）。
+- 阶段 32 原版审计 **11/11**（新增 5 项 Helper 动态证据与 1 项强版反制失败证据）。
 - 生成器确定性：r2 六 JSON 两次独立输出 SHA-256 完全一致；父级 `terry98-stage31-recovery-r2` 未改写。
 - `project.godot` 保持 `2f4d1c2c…`。
 
 ### 仍未通过
 
-- 32A：强版反制的**失败**轨迹与 Helper 反制尚无独立强版原版用例；成功反制已有签名 `moveReversed` 证据。
-- 32C：真实对战的强弱/波/普通技竞争、同帧轻重拳、双席/镜像/换边、300/310 取消资格仍只有 C# 矩阵；镜像强版 Vulkan 未做。
+- 32A：强版反制成功（`1210-reversal-310` 的签名 `moveReversed`）与失败（两次晚 310 尝试的独立探针：无 `moveReversed`，1210 全六段 69/29/15/15/15/7）均已取证；Helper var(15) 动态证据完整。仍缺“Helper 反制”的强版专属用例（强 1210 无道具；道具反制沿用阶段 31 既有门禁）。
+- 32C：真实对战镜像/双席已通过两场（`mirror-1210-whiff/hit`）；强弱/波/普通技竞争、同帧轻重拳、换边、300/310 取消资格仍只有 C# 矩阵。
 - 32D：持久载荷、边界、反制生命周期已在七场覆盖；KO/打断/取消的完整图形夹具未单独跑。
 - 32E：新配置下弱版八场通过；阶段 14–26 冻结回放（542 对／65,069 逻辑帧／538,586 条权威记录）与 13C 未在本构建重跑。
 - 32F/32G：同种子、快照恢复、像素夹具、实时 30/60 FPS、全量门禁未运行。不得以旧日志冒充。

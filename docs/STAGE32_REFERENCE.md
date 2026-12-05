@@ -228,6 +228,8 @@ State −2 共用权限及 CMD 对强版的实际引用独立核对：200/205 �
 ### 证据索引（本轮）
 
 - 强版 7/7：`local-mugen/stage32-vulkan-strong-r11`（2537/2754/2548/2548/2660/2748/2733 条）。
+- 强版镜像：`local-mugen/stage32-vulkan-strong-mirror-r1`（`mirror-1210-whiff` 2537、`mirror-1210-hit` 2754 条；原版 `local-mugen/stage32-native-mirror-r1`）。
+- 反制失败：`local-mugen/stage32-native-reversal-miss-probe-r1`（晚 310 两次，`moveReversed=0`，1210 全六段伤害落地）。
 - 弱版 8/8：`local-mugen/stage32-legacy-r2-r3`（2215/2355/2215/2343/2219/2359/2220/2434 条）。
 - 反制别名探针：`local-mugen/stage32-native-reversal-probe-r1`（旧引擎 `cc101cd8…`，含 `moveReversed`）。
 - Helper var(15)：`local-mugen/stage32-native-helper-probe-r1`（扩展引擎 `f461cff3…`），五个物理用例覆盖写入/按住/松开/过期/停顿。

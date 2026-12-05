@@ -50,7 +50,13 @@
     "1210-crouch-guard": {"authorityRows": 2548, "variants": ["sprite", "plain"]},
     "1210-latched-late-contact": {"authorityRows": 2660, "variants": ["sprite", "plain"]},
     "1210-reversal-310": {"authorityRows": 2748, "variants": ["sprite", "plain"]},
-    "1210-air-held-back": {"authorityRows": 2733, "variants": ["sprite", "plain"]}
+    "1210-air-held-back": {"authorityRows": 2733, "variants": ["sprite", "plain"]},
+    "mirror-1210-whiff": {"authorityRows": 2537, "variants": ["sprite", "plain"],
+                          "reference": "local-mugen/stage32-native-mirror-r1/results",
+                          "output": "local-mugen/stage32-vulkan-strong-mirror-r1"},
+    "mirror-1210-hit": {"authorityRows": 2754, "variants": ["sprite", "plain"],
+                        "reference": "local-mugen/stage32-native-mirror-r1/results",
+                        "output": "local-mugen/stage32-vulkan-strong-mirror-r1"}
   },
   "lateContactEvidence": {
     "output": "local-mugen/stage32-vulkan-strong-r11/1210-latched-late-contact",
@@ -89,8 +95,13 @@
     "damage": "native and host each recompute from their own operands/payload; cross-engine equality only when operands/multipliers match",
     "hostPayloadAudit": "scripts/BattleScene.cs emits [HitDefPayloadAudit] under --damage-audit"
   },
+  "reversalFailureProbe": {
+    "traceDirectory": "local-mugen/stage32-native-reversal-miss-probe-r1",
+    "cases": ["late10", "late16"],
+    "result": "moveReversed is zero on every row; the full 1210 damage sequence 69/29/15/15/15/7 lands"
+  },
   "tests": {
     "csharp": "1689/1689, zero skipped",
-    "stage32Audit": "10/10 with NEWKOF_TERRY_AUDIT"
+    "stage32Audit": "11/11 with NEWKOF_TERRY_AUDIT"
   }
 }

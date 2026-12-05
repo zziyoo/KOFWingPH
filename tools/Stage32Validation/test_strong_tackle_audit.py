@@ -86,6 +86,27 @@ class StrongTackleAuditTests(unittest.TestCase):
         self.assertEqual([11, 7, 3], [clock[f][2] for f in range(20, 23)])
         self.assertEqual([2, 1, 0], [clock[f][4] for f in range(20, 23)])
 
+    def test_late_310_attempt_fails_to_reverse_the_strong_tackle(self):
+        for name in ('late10', 'late16'):
+            path = self.root / ('local-mugen/stage32-native-reversal-miss-probe-r1/results/'
+                                f'default-standing-heavy-kick-1200-reversal-miss-310-{name}.jsonl')
+            if not path.exists():
+                self.skipTest('requires the late 310 reversal-miss probe; see README')
+            rows = read_helper_trace(path)
+            reversible = [char for row in rows if row['phase'] in ('after-command', 'end')
+                          for char in row['chars'] if char.get('moveReversed', 0) > 0]
+            self.assertEqual([], reversible, f'{name}: late 310 must not reverse 1210')
+            drops = []
+            previous = 1000
+            for row in rows:
+                if row['phase'] != 'end':
+                    continue
+                life = row['chars'][1]['life']
+                if life != previous:
+                    drops.append(previous - life)
+                    previous = life
+            self.assertEqual([69, 29, 15, 15, 15, 7], drops, f'{name}: full 1210 damage sequence')
+
 
 if __name__ == '__main__':
     unittest.main()
