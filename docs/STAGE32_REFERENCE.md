@@ -157,3 +157,32 @@ State −2 共用权限及 CMD 对强版的实际引用独立核对：200/205 �
 - 强版候选下的弱版真实 Vulkan 回归（32E 部分）：`1200-whiff` 2215 条、`1200-hit` 2355 条（`local-mugen/stage32-legacy-coexist-r1`）；受保护场景 `1200-205-window-23` 2219 条、`1200-air-held-back` 2343 条（`local-mugen/stage32-legacy-guarded-r1`）；反制/道具 `1200-reversal-cancel` 2359 条、`1200-reversal-miss` 2220 条、`1200-projectile-140-20` 2434 条（`local-mugen/stage32-legacy-reversal-r1`）。全部 sprite/plain 通过，固定同一 `NewKOF.dll` `5c8a9917…` 与 `NewKOF.BattleCore.dll` `49f6c20d…`。
 - 仍未接入：强版 1210/1215 的 Vulkan 场景与其原版逐帧对照、实时 30/60 FPS、同种子、快照图形夹具、13C 与 14–26 冻结回放。这些缺口在 STAGE32_ACCEPTANCE 中保持未通过。
 
+## 2026-12-05 强版 Vulkan 接入与原版差异定位
+
+### 驱动参数化
+
+`tools/Stage32Validation/strong_tackle_duel.py` 导入阶段 31 驱动并只覆盖模块级参数：`PRIMARY=1210`、`LAND=1215`、`TACKLE=TerryRisingTackle1210`、`PRIMARY_TICKS=52`、`LAND_TICKS=16`、`FLIGHT_TICK=9`、`REVERSAL_TICKS=2..4`、`NATIVE_MOVES`、`RESERVATIONS`。`body_frames`/`verify_routes`/`pose_windows`/`verify_reversals`/`verify_helper_reversals` 按模块全局解析，因此全部复用，不复制框架。接触预言替换为 `verify_contacts`：
+
+- 原版侧 `strong_damage` 优先读取原版截获的 `hitDef.damage`；若该值不等于按当前操作数重算的 raw，则记为 latched，并仍用命中当帧开始前的 `finalDefense` 与 `attackMul` 计算实扣（首次命中必须用 pre-hit 倍率，否则 96→74 与原版 77 不符）。
+- 宿主侧：Guarded 用原版无方差削血；latched 用原版保留载荷实扣；普通命中用宿主自身 DamageAudit 的 `normal_damage`。这与阶段 31 的合同一致，不做跨引擎 RNG 对齐。
+- 迟滞：`MOTION_TOLERANCE` 参数化，弱版默认 0.005，强版 0.01（52 个空中 tick 的 Q16.16 截断累积实测 0.00507）。
+
+### 强版 Action/图集
+
+生成器把 1210/1215 映射到 manifest 中已有的 Action 1210/1215，`terry98-stage32-default/mode2` 图集别名由 `stage_assets.py` 从同一 manifest 复制 8 页图集并通过 Godot `--import` 导入；`default.binding.json` 的 `moveTimelines` 为 1210 tick0、1215 tick52，与生成期断言一致。
+
+### 原版推挤证据（首个差异 1）
+
+`1210-hit` 在 F30 起宿主 X 比原版多 2.13。原版 F29-F31 的双方 x 间距恒为 22.0 = `size.air.front(11) + size.air.front(11)`；引擎 `CharList.pushDetection` 使用 Clsn3（`getClsnWorld(3)`）并按 Clsn2 重叠判定（`!ASF_sizepushonly && !getter.clsnCheck(c,2,2,false)` 才跳过）。即原版对空中双方也做玩家推挤。NewKOF 自 D94 起规定任一方空中即不推挤（`AirSeparationTests.BothAirHitstun_AreNotPushedTogether` 等三条断言的既有契约），因此本阶段不修改内核；否则会改变 14–26 冻结回放黄金记录。
+
+### 原版接触 tick 减停次序（首个差异 2）
+
+`1210-latched-late-contact` 在 F33（state time 29）native 已 `hitPause=4` 且位置与 F33 帧开始相同（未推进该 tick 运动），F34 才出现 gethit/HP 变化；宿主在 L48（对应 tick 29）先推进一个 vx（0.726）再于 L49 冻结，导致此后 X 恒差 0.726。原版的减停覆盖接触 tick 本身，NewKOF 的 Hitstop 语义是「冻结后续 N 帧」（阶段 08 契约）。`1210-reversal-310`、`1210-crouch-guard` 的同族差异由此产生；`1210-air-held-back` 的 6 vs 5 次接触是位置差导致第 6 组窗口是否再次接触。
+
+### 已取得的强版 Vulkan 证据
+
+- `1210-whiff` / `1210-guard`：严格通过，2215 条权威行/场，sprite+plain；完整 68 tick、tick 51/52 边界、7 窗口/6 组/7 重置、AIR 姿态。
+- `1210-latched-late-contact`：L48 实扣 77，原版保留 raw 96，按接触操作数重算 raw 86（对应 69），证明真实 Vulkan 使用生成期载荷。
+- 新增原版蹲防探针 `default-standing-heavy-kick-1210-crouch-guard`（固定只读引擎，`local-mugen/stage32-native-strong-guard-r1`）。
+- 证据索引：`tools/Stage32Validation/strong-vulkan-evidence.json`。
+

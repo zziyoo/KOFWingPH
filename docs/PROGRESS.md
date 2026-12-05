@@ -2743,3 +2743,4 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
 - 生成 `terry98-stage32-tackle-r1`（继承阶段 31 父级，父级与 `project.godot` 未改）：默认模式真实 1210/1215 共 68 tick、7 个攻击窗口、6 个接触组、7 个 `contactResetTicks` 与每条窗口一个持久 HitDef 载荷；模式 2 不获得该命令/招式。命令 `~F,D,DF,y`（time 14、priority 9、Helper 12/1/4）。
 - 本轮通过：C# 全量 1675/1675（含边界 13、强版本体 6、输入矩阵 17）、导入器 Python 141/141（0 跳过，41 项跳过已因设置 `NEWKOF_TERRY_AUDIT` 恢复）、阶段 32 审计 5/5、宿主构建 0 警告 0 错误、六 JSON 两轮生成逐字节一致、强版候选下弱版真实 Vulkan 7 场通过（含 `1200-205-window-23` 与 `1200-air-held-back`）。
 - 未通过：强版 Vulkan 本体与逐帧原版对照、实时 30/60 FPS、同种子、像素夹具、13C、14–26 冻结回放（542 对／65,069 帧／538,586 行）。阶段 32 仍未 PASS，32A–32G 计 0/7；不开启阶段 33。
+- 2026-12-05：强版 Vulkan 已接入并实际运行。`strong_tackle_duel.py` 复用阶段 31 框架；`1210-whiff`、`1210-guard` 严格通过（2215 行/场，sprite+plain），`1210-latched-late-contact` 在 L48 实扣 77（保留 raw 96，接触重算 86/69）。其余五场定位到既有内核差异：原版 Clsn3/Clsn2 空中推挤（22 = 11+11）与接触 tick 立即减停；修这两条会改阶段 08 Hitstop 语义及 14–26 黄金冻结记录，需独立内核阶段。证据见 `tools/Stage32Validation/strong-vulkan-evidence.json`，仍未 PASS。

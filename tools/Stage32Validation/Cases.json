@@ -283,6 +283,38 @@
       ]
     ]
   },
+  "default-standing-heavy-kick-1210-crouch-guard": {
+    "distance": 55,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": [
+      [
+        8,
+        110,
+        "D+B"
+      ]
+    ]
+  },
   "default-standing-heavy-kick-1210-air-held-back": {
     "distance": 65,
     "p1": [

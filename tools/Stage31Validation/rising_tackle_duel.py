@@ -32,6 +32,9 @@ FLIGHT_TICK = 9
 PRIMARY_TICKS = 41
 LAND_TICKS = 14
 REVERSAL_TICKS = range(2, 5)
+# Fixed-point (Q16.16) truncation of the horizontal retention accumulates over the flight.
+# The weak Tackle keeps the audited 0.005; the longer 1210 flight declares its own bound.
+MOTION_TOLERANCE = 0.005
 NATIVE_MOVES = {**STAGE30_MOVES, PRIMARY: TACKLE}
 RESERVATIONS = {state: command for state, command in STAGE30_RESERVATIONS.items() if state != PRIMARY}
 CONTACTS = {'Hit', 'Blocked', 'ProjectileHit', 'ProjectileBlocked'}
@@ -104,7 +107,7 @@ def body_frames(scene, phases, moves, reentry, phase_audit, limit):
             velocity = tuple(int(host[axis]) / Q16 for axis in ('vx', 'vy'))
             expected_v = (native['vel'][0] * native_facing, -native['vel'][1])
             for actual, want in (*zip(position, expected, strict=True), *zip(velocity, expected_v, strict=True)):
-                if abs(actual - want) > 0.005:
+                if abs(actual - want) > MOTION_TOLERANCE:
                     raise ValueError(f'Tackle motion at F{frame}: position {position} != {expected}, '
                                      f'velocity {velocity} != {expected_v}')
             assert_equal(after['hitPause'], int(host['stop']), f'Tackle attacker HitPause at F{frame}')

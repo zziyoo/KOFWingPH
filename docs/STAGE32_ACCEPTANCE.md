@@ -1,5 +1,62 @@
 # 阶段 32 验收状态
 
+## 2026-12-05 强版 Vulkan 已接入并实际运行：2 场严格通过，5 场定位到首个权威差异
+
+**阶段 32 仍未 PASS，32A–32G 计 0/7；未合并、未推送、未开启阶段 33。** 本轮把强版 1210/1215 接入阶段 31 的 Vulkan 驱动（参数化而非复制框架），实际运行 Godot 4.7.2 Mono Forward+ Vulkan，取得精灵提交、逻辑/接触记录与 sprite/plain 双通道。空挥与站防两场严格通过；其余五场定位到具体首个差异帧，均为既有内核契约与原版的差异，不是强版本体错误。
+
+### 新增入口与运行
+
+```powershell
+$godot = 'C:/Users/32360/Desktop/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe'
+py -I tools/Stage32Validation/strong_tackle_duel.py --godot $godot `
+  --profile-dir data/imported-characters/terry98-stage32-tackle-r1 `
+  --fixed-resolution 320x180 --compare-plain `
+  --reference local-mugen/stage32-native-pilot-r1/results `
+  --output local-mugen/stage32-vulkan-strong-r5 --scene 1210-whiff --scene 1210-guard
+```
+
+- 驱动只参数化 State/Action/招式 ID/动作时钟/接触预言，复用 `fixture`、`run_case`、`capture/pose/route/reversal/helper` 合同；弱版 `rising_tackle_duel.py` 的 0.005 容差保持默认，强版因 52 tick 定点截断显式声明 0.01（1/100 像素），未改动弱版比较。
+- 新图集别名 `terry98-stage32-default/mode2` 由 `stage_assets.py` 生成并通过 `--import` 导入；输出 `local-mugen/stage32-vulkan-strong-r{1..5}`。
+- 新增原版蹲防探针 `default-standing-heavy-kick-1210-crouch-guard`（`Cases.json` + `local-mugen/stage32-native-strong-guard-r1`），由固定只读引擎生成。
+
+### 严格通过（sprite+plain，2215 条权威行/场）
+
+- `1210-whiff`：完整 68 tick 本体、1210→1215→Standing、tick 51（Y=0、保留下降速度、逻辑空中）、tick 52 落地归零、7 个 HitDef 窗口/6 个接触组/7 个 MoveHitReset、AIR 姿态与提交精灵。
+- `1210-guard`：站防接触、零削血、双方 HitPause、完整本体与落地。
+
+### 真实晚接触（Vulkan 证据）
+
+`1210-latched-late-contact` 在 L48（原版 F34）命中：宿主实扣 **77**，原版截获的 HitDef raw = **96**，接触时重算操作数 = **86**（对应 69）。即真实 Vulkan 路径使用的是生成期载荷，不是接触期重算，符合 77/69 专项。该场因下方时序差异未计严格通过。
+
+### 首个权威差异（按帧）
+
+| 场景 | 首个差异 | 现象 | 根因 |
+| --- | --- | --- | --- |
+| `1210-hit` | F30 | 宿主 X 比原版多 2.13 | 原版 Clsn3/Clsn2 玩家推挤把双方空中间距钳在 `air.front+air.front = 11+11 = 22`；NewKOF D94 规定任一方空中即不推挤（`AirSeparationTests` 明确断言） |
+| `1210-latched-late-contact` | F34 | 宿主 X 多 0.726（= 该 tick 的 vx） | 原版在接触 tick 立即开始 HitPause，该 tick 不推进运动；NewKOF 先积分运动、再对后续 tick 施加减停 |
+| `1210-reversal-310` | F47 | 宿主 X 多 0.64 并累积 | 同上：反制冻结后的接触 tick 运动/减停次序 |
+| `1210-crouch-guard` | F68 | 宿主 X 少 0.224，落地后保持 | 落地帧推挤/间距与原版 Clsn3 推挤不同族 |
+| `1210-air-held-back` | 接触计数 | 宿主 6 次 vs 原版 5 次 | 上面的位置差改变了 tick 28 MoveHitReset 后共享第 6 组窗口是否再次接触 |
+
+这两类根因都是**既有内核契约**：无空中推挤（D94，含专门测试）与「停顿冻结后续帧」的 Hitstop 语义。修正它们会改变阶段 08 以来所有命中时序与 14–26 冻结回放的黄金记录（542 对／65,069 帧／538,586 行），属于独立的内核等价性阶段，不能在阶段 32 内以牺牲既有黄金数据为代价完成。因此本轮不修改内核、不把上述五场计为通过。
+
+### 本轮复跑的弱版共存（仍有效）
+
+强版候选 + 同一 DLL 下，弱版 7 场 Vulkan 全部通过（2215/2355/2219/2343/2359/2220/2434 行），证明 1210 的加入没有破坏 1200/1205 与阶段 27–31 行为。
+
+### 32A–32G 状态
+
+- 32A：未通过（强版 Helper var(15) 与反制的原版专用动态字段仍未取证）。
+- 32B：**部分**（2/7 场严格通过；5 场有逐帧证据的既有差异）。
+- 32C：C# 矩阵通过；真实对战的强弱/波/普通技竞争与镜像未做。
+- 32D：持久载荷与边界有 C# + Vulkan 接触证据；取消/反制/KO 的 Vulkan 生命周期受上述时序差异阻塞。
+- 32E：7 场弱版 Vulkan 通过；本构建未重跑 13C/冻结回放。
+- 32F/32G：未运行（实时 30/60、同种子、像素夹具、13C、14–26）。
+
+本轮 DLL：`NewKOF.BattleCore.dll` `49f6c20d…`、`NewKOF.dll` `5c8a9917…`；项目与父级哈希未变。WIP 保存在 `codex/stage32-hitdef-wip`。
+
+以下为上一轮历史记录，不计本轮通过数。
+
 ## 2026-12-03 续轮：边界校验复核、输入矩阵、确定性与弱版 Vulkan 共存
 
 **阶段 32 仍未 PASS，32A–32G 正式通过 0/7；未合并、未推送、未开启阶段 33。** 本轮完成 P0 边界许可复核与标记生命周期修正、P2 强版输入/取消矩阵、六 JSON 确定性与 Python 跳过项恢复，并在强版候选上通过两场弱版真实 Vulkan 回归；强版 Vulkan 本体、实时帧率、13C 与 14–26 冻结回放仍未运行。
