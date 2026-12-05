@@ -1441,6 +1441,11 @@ public partial class BattleScene
                     if (script.RandomState != 0)
                         GD.Print($"[DamageAudit] logic={frame.LogicFrame} fighter={seat} rng={script.RandomState} " +
                             $"variance={script.Variance} counter={script.CounterAge} divisor={script.ContactDivisor} pause={script.Pause}");
+                    if (frame.StateAfter.Fighter(seat).HitDefPayloads is { } retained)
+                        foreach (HitDefPayload payload in retained.Payloads)
+                            GD.Print($"[HitDefPayloadAudit] logic={frame.LogicFrame} fighter={seat} move={retained.MoveId} " +
+                                $"started={retained.AttackStartFrame} identity={payload.Identity} tick={payload.ExecutedTick} " +
+                                $"damage={payload.Damage} guard={payload.GuardDamage} counter={payload.Counter} disabled={payload.Disabled}");
                 }
             if (HasArg("--scripted-pause-audit"))
             {

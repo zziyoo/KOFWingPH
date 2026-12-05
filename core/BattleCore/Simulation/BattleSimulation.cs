@@ -61,6 +61,9 @@ public sealed class BattleSimulation
     private readonly StageDefinition _stage;
     private readonly bool _useFighterSeparation;
     private readonly bool _hasScriptedPause;
+    // 原版推挤是双方交互规则：只有两名角色都显式配置时才整场启用，
+    // 混用配置保持既有 D73/D94，且与 P1/P2 座位无关（对称谓词）。
+    private readonly bool _useOriginalPush;
 
     /// <param name="roster">双方角色配置；null 表示空配置（双方无指令无招式，
     /// 等价于阶段 01–03 的默认行为——识别状态仍随帧推进，只是没有可匹配指令）。</param>
@@ -70,6 +73,7 @@ public sealed class BattleSimulation
     {
         _roster = roster ?? FightRoster.CreateEmpty();
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
+        _useOriginalPush = _roster.Player1.OriginalPush is not null && _roster.Player2.OriginalPush is not null;
         _hasScriptedPause = new[] { _roster.Player1, _roster.Player2 }.Any(fighter => fighter.Moves.Any(move =>
             move.Projectiles.Any(projectile => projectile.Timeline?.RequestPauseOnHit == true)));
         _stage = stage ?? StageDefinition.CreateDefault(_roster.FacingGroundSeparation);
@@ -408,7 +412,8 @@ public sealed class BattleSimulation
                     fighter.PositionY,
                     launch?.VelocityX ?? fighter.VelocityX,
                     launch?.VelocityY ?? fighter.VelocityY,
-                    definition.Movement.JumpGravity);
+                    definition.Movement.JumpGravity,
+                    velocityBeforeGravity: definition.Movement.VelocityBeforeGravity);
 
                 x = air.PositionX;
                 y = air.PositionY;
@@ -574,8 +579,11 @@ public sealed class BattleSimulation
         // 「双方都在地面」= 双方都不是空中状态（D94 统一判定：Airborne | AirHitstun）。
         bool bothGroundAtFrameStart =
             !state.Fighters[0].IsAirborne && !state.Fighters[1].IsAirborne;
-        ApplySeparation(candidates, bothGroundAtFrameStart,
-            state.Fighters[0].PositionX, state.Fighters[1].PositionX, frozenThisFrame);
+        if (_useOriginalPush)
+            ApplyOriginalPush(state, candidates);
+        else
+            ApplySeparation(candidates, bothGroundAtFrameStart,
+                state.Fighters[0].PositionX, state.Fighters[1].PositionX, frozenThisFrame);
 
         // ── 第 5 阶段：候选 → FighterState（结算前视图；原状态不受影响）。
         var nextFighters = new FighterState[candidates.Length];
@@ -2599,6 +2607,130 @@ public sealed class BattleSimulation
         LaunchReactionProfile? LaunchReaction = null,
         bool? FollowupGuardCrouching = null,
         bool CounterHit = false);
+
+    /// <summary>
+    /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置
+    /// <see cref="FighterDefinition.OriginalPush"/> 时启用）。
+    ///
+    /// <para><b>与原版一致的部分</b>：双方候选完成运动与场地钳制后，用当前姿态的尺寸盒
+    /// （站/蹲/倒地 = <see cref="FighterDefinition.GroundBodyWidths"/>，空中 =
+    /// <see cref="FighterDefinition.AirBodyWidths"/>，高度 = <see cref="OriginalPushDefinition.Height"/>）
+    /// 做 X/Y 重叠判定；空中角色因此可以参与推挤，高跳越过对手时因垂直范围不重叠而不推挤。
+    /// 只有双方当前 Clsn2（受击框）存在且相互接触时才推挤；推挤量等于 X 重叠宽度，
+    /// 等权双方各承担一半，墙角时未被墙限制的一方承担剩余重叠（与原版等 pushfactor 行为一致）。
+    /// 推挤对 Hitstop 冻结角色同样生效（原版推挤在碰撞检测阶段、停顿之外执行）。</para>
+    ///
+    /// <para><b>刻意保留的差异</b>：NewKOF 未导入 weight/pushfactor，按等权处理；X 重叠的
+    /// 奇数定点余数给右侧角色（镜像一致）。位置完全相同的平局按 P1 朝向决定左右，
+    /// 与 P1 座位绑定但镜像对称。</para>
+    /// </summary>
+    private void ApplyOriginalPush(BattleState state, Span<FighterCandidate> candidates)
+    {
+        // 原版投技状态关闭 PlayerPush（State 5605 等）；NewKOF 的待决投技同样把双方绑定，
+        // 本帧不进行玩家推挤。
+        if (state.PendingThrow is not null)
+            return;
+
+        FighterDefinition firstDefinition = _roster.Fighter(0);
+        FighterDefinition secondDefinition = _roster.Fighter(1);
+        PushSizeBox first = OriginalPushBox(candidates[0], firstDefinition);
+        PushSizeBox second = OriginalPushBox(candidates[1], secondDefinition);
+
+        FixedPoint overlapX = (first.Right < second.Right ? first.Right : second.Right)
+            - (first.Left > second.Left ? first.Left : second.Left);
+        if (overlapX <= FixedPoint.Zero)
+            return;
+        FixedPoint overlapY = (first.Top < second.Top ? first.Top : second.Top)
+            - (first.Bottom > second.Bottom ? first.Bottom : second.Bottom);
+        if (overlapY < FixedPoint.Zero)
+            return;
+
+        // Clsn2：双方都必须有受击框且实际接触（原版 !ASF_sizepushonly 的
+        // !getter.clsnCheck(c, 2, 2, false) 条件）。
+        IReadOnlyList<FixedRect> firstHurt = FighterBoxes.GetHurtboxes(
+            OriginalPushPreview(state.Fighters[0], candidates[0]), firstDefinition, state.Fighters[0].LogicState);
+        IReadOnlyList<FixedRect> secondHurt = FighterBoxes.GetHurtboxes(
+            OriginalPushPreview(state.Fighters[1], candidates[1]), secondDefinition, state.Fighters[1].LogicState);
+        if (firstHurt.Count == 0 || secondHurt.Count == 0 ||
+            !firstHurt.Any(a => secondHurt.Any(b => a.IntersectsOrTouches(b))))
+            return;
+
+        bool firstLeft = candidates[0].PositionX != candidates[1].PositionX
+            ? candidates[0].PositionX < candidates[1].PositionX
+            : candidates[0].Facing == Facing.Right;
+        int lo = firstLeft ? 0 : 1;
+        int hi = 1 - lo;
+        FixedPoint loX = candidates[lo].PositionX;
+        FixedPoint hiX = candidates[hi].PositionX;
+        FixedPoint loShare = overlapX / FixedPoint.FromInt(2);
+        FixedPoint hiShare = overlapX - loShare; // 奇数原始单位给右侧，镜像一致。
+
+        FixedPoint loFinal = _stage.ClampX(loX - loShare);
+        FixedPoint hiFinal = _stage.ClampX(hiX + hiShare);
+
+        // 墙角：一方被场地边界挡住时，未触墙方承担剩余重叠（原版等权 corner redistribution）。
+        FixedPoint residual = overlapX - ((loX - loFinal) + (hiFinal - hiX));
+        if (residual > FixedPoint.Zero)
+        {
+            FixedPoint roomLo = loFinal - _stage.MinX;
+            FixedPoint roomHi = _stage.MaxX - hiFinal;
+            FixedPoint takeLo = residual < roomLo ? residual : roomLo;
+            FixedPoint takeHi = residual - takeLo < roomHi ? residual - takeLo : roomHi;
+            FixedPoint leftover = residual - takeLo - takeHi;
+            if (leftover > FixedPoint.Zero)
+            {
+                if (roomLo > takeLo)
+                    loFinal -= leftover;
+                else
+                    hiFinal += leftover;
+            }
+            loFinal = _stage.ClampX(loFinal - takeLo);
+            hiFinal = _stage.ClampX(hiFinal + takeHi);
+        }
+
+        candidates[lo].PositionX = loFinal;
+        candidates[hi].PositionX = hiFinal;
+    }
+
+    private readonly record struct PushSizeBox(
+        FixedPoint Left, FixedPoint Right, FixedPoint Bottom, FixedPoint Top);
+
+    private static PushSizeBox OriginalPushBox(in FighterCandidate candidate, FighterDefinition definition)
+    {
+        bool airborne = candidate.LogicState.IsAirborneLike() || candidate.AuthoredAirMotion;
+        GroundBodyWidths widths = airborne ? definition.AirBodyWidths! : definition.GroundBodyWidths!;
+        bool right = candidate.Facing == Facing.Right;
+        FixedPoint left = candidate.PositionX - (right ? widths.Back : widths.Front);
+        FixedPoint rightEdge = candidate.PositionX + (right ? widths.Front : widths.Back);
+        return new PushSizeBox(left, rightEdge, candidate.PositionY,
+            candidate.PositionY + definition.OriginalPush!.Height);
+    }
+
+    /// <summary>
+    /// 由本帧候选构造仅用于 Clsn2 查询的预览状态：只覆盖受击框解析读取的字段，
+    /// 其余字段保持帧开始值（本帧结算尚未发生）。
+    /// </summary>
+    private static FighterState OriginalPushPreview(FighterState start, in FighterCandidate candidate) =>
+        start with
+        {
+            LogicState = candidate.LogicState,
+            MoveId = candidate.MoveId,
+            PhaseRemainingFrames = candidate.PhaseRemainingFrames,
+            Recognition = candidate.Recognition,
+            PositionX = candidate.PositionX,
+            PositionY = candidate.PositionY,
+            VelocityX = candidate.VelocityX,
+            VelocityY = candidate.VelocityY,
+            Facing = candidate.Facing,
+            MoveElapsedFrames = candidate.MoveElapsedFrames,
+            CrouchReturnTicks = candidate.CrouchReturnTicks,
+            GroundReaction = candidate.GroundReaction,
+            HitstopRemainingFrames = candidate.HitstopRemainingFrames,
+            StunRemainingFrames = candidate.StunRemainingFrames,
+            LaunchReaction = candidate.LaunchReaction,
+            AuthoredAirMotion = candidate.AuthoredAirMotion,
+            JumpKind = candidate.JumpKind,
+        };
 
     /// <summary>
     /// 双人最小间距统一求解（D71 修订，05 专项补修 P1）。

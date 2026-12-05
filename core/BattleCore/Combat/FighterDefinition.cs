@@ -175,7 +175,8 @@ public sealed class FighterDefinition
         bool useOrderedGroundHitstunExit = false,
         bool protectGroundBlockstunExit = false,
         bool holdGroundBlockstunExitPosition = false,
-        bool resetPauseClockOnCrouchEntry = false)
+        bool resetPauseClockOnCrouchEntry = false,
+        OriginalPushDefinition? originalPush = null)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -286,6 +287,10 @@ public sealed class FighterDefinition
         DamageRules = damageRules;
         if (airBodyWidths is not null && groundBodyWidths is null)
             throw new ArgumentException("airBodyWidths 需要配置 groundBodyWidths。", nameof(airBodyWidths));
+        if (originalPush is not null && (groundBodyWidths is null || airBodyWidths is null))
+            throw new ArgumentException("原版推挤需要同时配置 groundBodyWidths 与 airBodyWidths。",
+                nameof(originalPush));
+        OriginalPush = originalPush;
         if (neutralAirHurtboxes is not null)
         {
             if (neutralAirHurtboxes.Count == 0)
@@ -348,6 +353,9 @@ public sealed class FighterDefinition
     public GroundHurtboxes? GroundHurtboxes { get; }
     public GroundBodyWidths? GroundBodyWidths { get; }
     public GroundBodyWidths? AirBodyWidths { get; }
+
+    /// <summary>原版 Clsn3/Clsn2 推挤兼容配置；null = 保持 D73/D94。</summary>
+    public OriginalPushDefinition? OriginalPush { get; }
     public IReadOnlyList<FixedRect>? NeutralAirHurtboxes { get; }
     public DynamicDamageRules? DamageRules { get; }
 

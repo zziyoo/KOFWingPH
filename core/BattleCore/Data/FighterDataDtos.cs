@@ -27,6 +27,9 @@ public sealed class FighterDocumentDto
     [JsonPropertyName("movement")]
     public MovementDto? Movement { get; set; }
 
+    [JsonPropertyName("originalPush")]
+    public OriginalPushDto? OriginalPush { get; set; }
+
     [JsonPropertyName("commands")]
     public List<CommandDto>? Commands { get; set; }
 
@@ -209,9 +212,19 @@ public sealed class FractionDto
     public long? Denominator { get; set; }
 }
 
+/// <summary>原版 Clsn3/Clsn2 推挤兼容配置（可选；双方都配置时整场启用）。</summary>
+public sealed class OriginalPushDto
+{
+    [JsonPropertyName("height")]
+    public FractionDto? Height { get; set; }
+}
+
 /// <summary>运动配置（7 个定点分数，全部必填）。</summary>
 public sealed class MovementDto
 {
+    [JsonPropertyName("velocityBeforeGravity")]
+    public bool VelocityBeforeGravity { get; set; }
+
     [JsonPropertyName("shortHopCanGuard")]
     public bool ShortHopCanGuard { get; set; } = true;
 

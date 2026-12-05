@@ -1,5 +1,7 @@
 # AGENT_HANDOFF.md — Agent 交接说明
 
+> 2026-12-05 阶段32续：原版运动/推挤兼容层已落地，只在新配置 `terry98-stage32-tackle-r2` 启用；旧配置保持 D69/D73/D94/D96。强版 7/7 真实 Vulkan 严格通过，弱版 8/8 在新配置下通过；Helper var(15) 已动态取证（扩展引擎 `f461cff3…`，原引擎 `cc101cd8…` 未动）。C# 1689/1689、审计 10/10。阶段32仍未PASS：反制失败/Helper 反制、镜像/双席真实对战、13C、14–26 冻结回放、实时30/60、32A–32G 门禁未跑；未合并、未推送、未开启阶段33。先读 STAGE32_ACCEPTANCE.md 顶部、STAGE32_REFERENCE.md 末节与 `tools/Stage32Validation/strong-vulkan-evidence.json`。
+
 > 2026-12-02 接续WIP：持久HitDef已进入BattleCore权威状态及JSON加载，真实晚接触专项77/69修复；Core/StateVersion18，旧配置缺省兼容。阶段32仍未PASS，未生成强版本体。新阻塞为1210最终tick51到Y=0但仍StateType=A，现有AirMotion/角色校验拒绝，不能提前转1215。下一步先解决该运动/姿态合同，再接入1210/1215及强版动态输入取消证据；仅32A–32G全过才能正式推送，停止于阶段32。当前结果和命令见STAGE32_ACCEPTANCE.md顶部、STAGE32_REFERENCE.md末节及tools/Stage32Validation/continuation-p0-evidence.json；下方12-01数据为历史。
 
 > 2026-12-01 阶段32交接：用户确认真实强版编号1210→1215；原包无State1201。目前为依赖审计，**尚未PASS，未提交/未推送**。先读STAGE32_REFERENCE.md、STAGE32_ACCEPTANCE.md。13场新原版探针及索引见tools/Stage32Validation；latched-late-contact在F33首次碰撞、F34扣77，现有接触时计算API得69。须先设计并验证通用持久HitDef快照与目标去重生命周期；不能删除第14元素、修正原脚本恒假条件或虚构第七个独立HitDef。救援父级terry98-stage31-recovery-r2已核验且未覆写。本轮三个工程构建、C#1607/1607、导入器Python141/141、旧验证器8/8通过；未跑本轮NewKOF强版Vulkan、历史冻结及实时门禁。不要把诊断测试或旧日志计成阶段32通过。

@@ -80,6 +80,18 @@ def flight_positions():
     return positions
 
 
+def inspect_size(path):
+    """Read the pinned [Size] constants used by the native Clsn3 player push."""
+    sections = state200.read_sections(path.read_text(encoding='latin-1'))
+    size = state200.unique((section for section in sections if section.title == 'size'),
+                           'Size constants')
+    values = {key: int(size.one(key)) for key in
+              ('ground.front', 'ground.back', 'air.front', 'air.back', 'height')}
+    require(values == {'ground.front': 15, 'ground.back': 16, 'air.front': 11,
+                       'air.back': 12, 'height': 60}, f'Size constants changed: {values}')
+    return values
+
+
 def inspect_native(directory):
     whiff = rows(directory, WHIFF)
     by_frame = {row['frame']: row['chars'][0] for row in whiff}
@@ -218,6 +230,11 @@ def strong_attacks(launch_reaction):
             'hitstopByOutcome': {'hit': {'attackerFrames': hit[0], 'defenderFrames': hit[1]},
                                  'block': {'attackerFrames': guard[0], 'defenderFrames': guard[1]}},
         }
+        # Native `ground.hittime = 17` is spent entirely in State 153 (guard slide) after
+        # `guard.pausetime = 11`; NewKOF counts the first post-hitpause tick down before it
+        # moves, so the ground-guard row needs 18 to reproduce the 17 native slide ticks.
+        if row['groundGuardOnly']:
+            row['blockstunFrames'] = 18
         attacks.append(row)
 
     # Identity per HitDef controller segment; the final retention window reuses the sixth group.
@@ -238,11 +255,23 @@ def strong_attacks(launch_reaction):
     return attacks
 
 
-def build_profile(native, air, base_fighter, base_binding, mode):
+def build_profile(native, air, base_fighter, base_binding, mode, size):
     require(mode in PRESETS, f'unknown Stage 32 preset {mode}')
     fighter, binding = deepcopy((base_fighter, base_binding))
     fighter['fighterId'], binding['visualId'] = PRESETS[mode]
     fighter['displayName'] = f'Terry Strong Rising Tackle ({mode})'
+    # Stage 32 opt-in compatibility: native physics=A integration order and
+    # Clsn3/Clsn2 player push. Only configs that opt in change behaviour.
+    fighter['movement']['velocityBeforeGravity'] = True
+    fighter['originalPush'] = {'height': fraction(size['height'])}
+    expected_widths = {
+        'groundBodyWidths': {'front': fraction(size['ground.front']),
+                             'back': fraction(size['ground.back'])},
+        'airBodyWidths': {'front': fraction(size['air.front']),
+                          'back': fraction(size['air.back'])},
+    }
+    for key, expected in expected_widths.items():
+        require(fighter[key] == expected, f'{key} does not match the audited size constants')
     require(not any(move['moveId'] == MOVE_ID for move in fighter['moves']),
             'strong tackle already exists in the parent profile')
     if mode == 'mode2':
@@ -318,6 +347,9 @@ def main():
     parser.add_argument('--air', type=Path,
                         default=ROOT / 'local-mugen' / 'stage31-native-audit' / 'engine' / 'chars'
                         / 'terry' / 'Terry.air')
+    parser.add_argument('--constants', type=Path,
+                        default=ROOT / 'local-mugen' / 'stage31-native-audit' / 'engine' / 'chars'
+                        / 'terry' / 'Constants.cns')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     try:
@@ -328,6 +360,7 @@ def main():
                     {key: native[0][key] for key in ('attackWindows', 'contactDamage')},
                     'native references disagree on the strong tackle windows')
         air = inspect_air(args.air, native[0])
+        size = inspect_size(args.constants)
         documents = {}
         parent_hashes = {}
         for mode in PRESETS:
@@ -336,12 +369,13 @@ def main():
                 path = args.parent / f'{mode}.{kind}.json'
                 base[kind] = json.loads(path.read_text(encoding='utf-8'))
                 parent_hashes[f'{mode}.{kind}'] = digest(path)
-            fighter, binding = build_profile(native[0], air, base['fighter'], base['binding'], mode)
+            fighter, binding = build_profile(native[0], air, base['fighter'], base['binding'], mode, size)
             documents[f'{mode}.fighter.json'] = fighter
             documents[f'{mode}.binding.json'] = binding
             documents[f'{mode}.source.json'] = {
                 'parentDirectory': PARENT, 'parentSha256': parent_hashes,
                 'mode': mode, 'native': native, 'airSha256': digest(args.air),
+                'constantsSha256': digest(args.constants), 'size': size,
                 'stateContract': {'startupFrames': WINDOWS[0][0], 'landingFrame': LANDING,
                                   'totalFrames': TOTAL, 'contactResetTicks': RESET_TICKS,
                                   'attackWindows': [list(window) for window in WINDOWS]},

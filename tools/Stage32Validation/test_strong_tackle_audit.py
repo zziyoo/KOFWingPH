@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 import unittest
 
-from strong_tackle_audit import inspect_source, read_trace
+from strong_tackle_audit import helper_clock, inspect_source, read_helper_trace, read_trace
 
 
 @unittest.skipUnless(os.environ.get('NEWKOF_TERRY_AUDIT'), 'requires pinned local original assets')
@@ -51,6 +51,40 @@ class StrongTackleAuditTests(unittest.TestCase):
             path.with_name('case-metadata.json').write_text(json.dumps({'trace_sha256': sha256(data).hexdigest()}))
             with self.assertRaisesRegex(ValueError, 'completion'):
                 read_trace(path)
+
+    def probe_clock(self, name, start, end):
+        path = self.root / ('local-mugen/stage32-native-helper-probe-r1/results/' + name + '.jsonl')
+        if not path.exists():
+            self.skipTest('requires the extended Helper-clock probe; see README')
+        return helper_clock(read_helper_trace(path), start, end)
+
+    def test_strong_helper_var15_writes_decays_and_expires(self):
+        clock = self.probe_clock('default-standing-heavy-kick-1200-helper-strong-release', 5, 9)
+        self.assertEqual([0, 11, 7, 3, -1], [clock[f][2] for f in range(5, 10)])
+        self.assertEqual([0] * 5, [clock[f][1] for f in range(5, 10)])
+        self.assertEqual((10, 1210), (clock[5][0], clock[6][0]))
+
+    def test_held_strong_helper_decays_by_one_and_stops_at_zero(self):
+        clock = self.probe_clock('default-standing-heavy-kick-1200-helper-strong-held', 6, 24)
+        self.assertEqual(list(range(11, -1, -1)), [clock[f][2] for f in range(6, 18)])
+        self.assertEqual([0] * 7, [clock[f][2] for f in range(18, 25)])
+
+    def test_weak_helper_clock_is_independent_of_the_strong_one(self):
+        clock = self.probe_clock('default-standing-heavy-kick-1200-helper-weak-only', 5, 10)
+        self.assertEqual([11, 7, 3, -1], [clock[f][1] for f in range(6, 10)])
+        self.assertEqual([0] * 5, [clock[f][2] for f in range(6, 11)])
+        self.assertEqual(1200, clock[6][0])
+
+    def test_expired_strong_motion_can_be_rewritten(self):
+        clock = self.probe_clock('default-standing-heavy-kick-1200-helper-strong-expiry', 19, 24)
+        self.assertTrue(clock[20][3])
+        self.assertEqual([11, 7, 3, -1], [clock[f][2] for f in range(21, 25)])
+
+    def test_strong_helper_decays_during_hitpause_while_root_command_is_kept(self):
+        clock = self.probe_clock('default-standing-heavy-kick-1200-helper-strong-hitpause', 19, 23)
+        self.assertEqual([True] * 4, [clock[f][3] for f in range(19, 23)])
+        self.assertEqual([11, 7, 3], [clock[f][2] for f in range(20, 23)])
+        self.assertEqual([2, 1, 0], [clock[f][4] for f in range(20, 23)])
 
 
 if __name__ == '__main__':

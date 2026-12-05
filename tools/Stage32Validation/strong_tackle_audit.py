@@ -22,6 +22,9 @@ PARENT = {
     'mode2.source.json': 'b8930405c49025db4a68a2cd752ae66cedd2de7e0a8c47c1892374c6b0b69b5b',
 }
 ENGINE = 'cc101cd82e6cb3c31b37b15ae7ba1104e5758fe835d6ce6c31da4bb4c62a7c9b'
+# Same pinned source with two extra probe fields (`helperRisingTackleStrong`,
+# `rootRisingTackleStrong`) used only for the Stage 32 Helper clock evidence.
+HELPER_ENGINE = 'f461cff3463e31eebef0a42146822b7919be4288611ead838594beef564bf6f7'
 CONFIG = '7732670d10806157c548420949df3e65b906e2cbe6e1a0f456e467b0d7be256c'
 
 
@@ -79,6 +82,35 @@ def inspect_source(root):
         'permissions': [record(s) for s in permissions if s.values('var(1)') or s.values('var(2)')],
         'ordinaryWindows': prior['normalWindows'],
     }
+
+
+def read_helper_trace(path):
+    """Read a Helper-clock probe produced by the extended (same-source) native engine."""
+    metadata = json.loads(path.with_name(path.stem + '-metadata.json').read_bytes())
+    data = path.read_bytes()
+    require(sha256(data).hexdigest() == metadata['trace_sha256'], f'{path}: trace digest mismatch')
+    stderr = path.with_name(path.stem + '-stderr.txt')
+    require(stderr.is_file() and 'COMBAT_RESEARCH_DONE ' + path.stem in stderr.read_text(),
+            f'{path}: missing completion')
+    require(metadata['executable_sha256'] == HELPER_ENGINE, f'{path}: unpinned helper-probe engine')
+    require(metadata['config_sha256'] == CONFIG, f'{path}: unpinned config')
+    require(metadata['rng_seed'] == 1337, f'{path}: seed mismatch')
+    rows = [json.loads(line) for line in data.splitlines()]
+    require([r['frame'] for r in rows if r['phase'] == 'end'] == list(range(156)),
+            f'{path}: incomplete 155-frame probe')
+    return rows
+
+
+def helper_clock(rows, start, end):
+    """Per-frame (state, helper var14, helper var15, root command, hitPause) for P1."""
+    result = {}
+    for row in rows:
+        if row['phase'] == 'after-command' and start <= row['frame'] <= end:
+            char = row['chars'][0]
+            result[row['frame']] = (char['state'], char.get('helperRisingTackle'),
+                                    char.get('helperRisingTackleStrong'),
+                                    char.get('rootRisingTackleStrong'), char['hitPause'])
+    return result
 
 
 def read_trace(path):

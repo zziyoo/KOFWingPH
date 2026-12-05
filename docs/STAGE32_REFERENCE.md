@@ -186,3 +186,49 @@ State −2 共用权限及 CMD 对强版的实际引用独立核对：200/205 �
 - 新增原版蹲防探针 `default-standing-heavy-kick-1210-crouch-guard`（固定只读引擎，`local-mugen/stage32-native-strong-guard-r1`）。
 - 证据索引：`tools/Stage32Validation/strong-vulkan-evidence.json`。
 
+## 2026-12-05 续：可选兼容层（r2）与原版推挤/跳跃积分
+
+### 配置契约（默认关闭）
+
+`terry98-stage32-tackle-r2` 相对于 `r1` 只增加两个可选字段与一个 ground-guard 数值：
+
+```json
+"originalPush": { "height": { "numerator": 60, "denominator": 1 } },
+"movement": { "velocityBeforeGravity": true },
+"attacks[0].blockstunFrames": 18
+```
+
+- `originalPush`：`FighterDefinition` 构造期要求同时存在 `groundBodyWidths` 与 `airBodyWidths`；**只有双方都配置**时 `BattleSimulation` 才整场改用原版推挤。混用配置保持 D73/D94，且判定是对称谓词，不因 P1/P2 次序产生不同结果。
+- `velocityBeforeGravity`：`MovementDefinition` 的逐角色开关；只影响 `Airborne`/`AirBlockstun` 的标准跳跃物理。`AirHitstun` 继续使用脚本重力路径（`velocityBeforeGravity: scriptedGravity.HasValue`）。
+- `blockstunFrames = 18`：原版 `ground.hittime = 17` 全部在 State 153 滑退中消耗；NewKOF 在首个解冻 tick 先递减再移动，需要 18 才能得到 17 个滑退 tick。只对新配置的 ground-guard 接触行生效。
+
+### 原版推挤实现（`BattleSimulation.ApplyOriginalPush`）
+
+1. 双方候选完成运动与场地钳制后，按候选逻辑姿态选尺寸盒：`AirborneLike || AuthoredAirMotion` → `airBodyWidths`，否则 `groundBodyWidths`；垂直范围 `[PositionY, PositionY + size.height]`。
+2. X/Y 重叠：`overlapX > 0` 且 `overlapY ≥ 0`（原版 `RectIntersectAABB` 的 `>= 0` 与 `pushDetection` 的 `overlapX==0 && overlapZ==0` 跳过顺序）。
+3. Clsn2 门槛：用候选预览状态调用 `FighterBoxes.GetHurtboxes`，双方都必须有受击框且至少一对 `IntersectsOrTouches`（对应 `!ASF_sizepushonly && getter.clsnCheck(c,2,2,false)`）。
+4. 等权分摊 X 重叠（未导入 weight/pushfactor）；奇数 raw 余数给右侧，位置完全相同的平局按 P1 朝向决定左右（镜像对称）。墙角时按原版等 pushfactor 行为，由未触墙方承担剩余重叠。
+5. 推挤在 Hitstop 冻结之外执行：冻结角色坐标不前进，但会被对手挤开；待决投技保持双方绑定，不做玩家推挤。
+6. 该分支与原 D94 同时存在；旧配置不配置 `originalPush` 时逐位保持原行为（`AirSeparationTests` 全部断言未改）。
+
+### 原版跳跃积分（`MovementDefinition.VelocityBeforeGravity`）
+
+原版 `posUpdate` 在 `ST_A` 中先 `pos += vel`，再 `vel += yaccel`。开关开启后 `AirborneMovement.Integrate(..., velocityBeforeGravity: true)`：起跳首帧位移为完整初速（大跳 10.0、小跳 8.0），随后每帧使用上一帧结算后的速度。原版连续轨迹证据：
+
+- 大跳 `local-mugen/stage32-native-latch-high-r1`：F28 起跳 10.0/-9.44，18 tick 后顶点 94.32，落地 tick 归零；
+- 小跳 `local-mugen/stage32-native-latch-r1`：首帧 8.0/-7.44；
+- 空中防御与普通跳跃共用同一 `AirborneMovement.Integrate` 调用；C# 专项断言首 tick 先移动后重力。
+- 1210 脚本空中运动（`MoveAirMotion`）与 F57/F58 触地合同未改。
+
+### 验证器
+
+- 运动容差从误差上界推导（见 `docs/STAGE32_ACCEPTANCE.md` 与驱动内 `MOTION_ERROR_BOUND`），`0.01` 为证明上界；弱版 0.005 不变。
+- 伤害两轨独立复算；宿主新增 `[HitDefPayloadAudit]`（`scripts/BattleScene.cs`），输出 move/started/identity/tick/damage/guard/counter/disabled。验证器用宿主自身载荷复算，不再用原版实扣覆盖宿主期望。
+
+### 证据索引（本轮）
+
+- 强版 7/7：`local-mugen/stage32-vulkan-strong-r11`（2537/2754/2548/2548/2660/2748/2733 条）。
+- 弱版 8/8：`local-mugen/stage32-legacy-r2-r3`（2215/2355/2215/2343/2219/2359/2220/2434 条）。
+- 反制别名探针：`local-mugen/stage32-native-reversal-probe-r1`（旧引擎 `cc101cd8…`，含 `moveReversed`）。
+- Helper var(15)：`local-mugen/stage32-native-helper-probe-r1`（扩展引擎 `f461cff3…`），五个物理用例覆盖写入/按住/松开/过期/停顿。
+- 原引擎保持不变：`local-mugen/stage31-native-audit/engine/Ikemen_GO.exe` `cc101cd8…`；扩展引擎为独立副本 `local-mugen/stage32-native-engine`。

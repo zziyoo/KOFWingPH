@@ -1,83 +1,96 @@
 {
   "date": "2026-12-05",
   "stage": 32,
-  "claim": "strong Tackle Vulkan integration; NOT a stage PASS",
+  "claim": "original push/jump compatibility layer; strong 7/7 and weak 8/8 Vulkan scenes pass; NOT a stage PASS",
   "candidate": {
-    "NewKOF.dll": "5c8a99175b00580d0aa6d133712227020dc832d5afa40deb6576ddeb9b5eef56",
-    "NewKOF.BattleCore.dll": "49f6c20d4fc4b23f1024f74c78dc676007f176224c25800f32e7848674d525f8",
+    "NewKOF.dll": "98c3d095359bb7412d6611f80dc3186016421102fd6de6c37d51184faeaa1f93",
+    "NewKOF.BattleCore.dll": "85872bf81c76345f7b307ba74e0ad378b49d164cd275ae2905c327a99df48c8d",
     "project.godot": "2f4d1c2c5c1b088ce2607698690f176e10e34e50101c95633fee26cf4e95859b",
-    "default.fighter.json": "05ac9ae280dcd376fa647ecce6b2f02e4517f054caf5af4feb1f5499fd07120e",
+    "profile": "data/imported-characters/terry98-stage32-tackle-r2",
+    "default.fighter.json": "35227dd0c11a521ba2904a926e75bc663a01db4ab95582f781b4ee87c5b9fa2b",
     "default.binding.json": "22ca0df7d042d504a3745d756e71ed7994e7f24e3d4d01e86e3e438f67e8793d",
-    "default.source.json": "ac014eeb3f6281065fb9a27c99dffd135f06833258bbc86ac8f5a0a86d7748ce"
+    "default.source.json": "aeb27f4fe6b25aac836a9c8adc493c25a3204ce98c835f4d66636a43bb46cbfa",
+    "mode2.fighter.json": "24acf8547f036d3233fa9c0a8c1261afc6fd4a9c685cb0370afc52d19d8f6a63",
+    "mode2.binding.json": "2985848a4ba8fb3e4997b0b9acd0c00f836ad6954aebb250684ee722e784a853",
+    "mode2.source.json": "e84cedbde8eef6c8b501826599e61449900aa5d3938b803b967d2a287515b36c"
   },
-  "command": "py -I tools/Stage32Validation/strong_tackle_duel.py --godot <godot-mono-4.7.2> --profile-dir data/imported-characters/terry98-stage32-tackle-r1 --fixed-resolution 320x180 --compare-plain --reference local-mugen/stage32-native-pilot-r1/results --output local-mugen/stage32-vulkan-strong-r5 --scene 1210-whiff --scene 1210-guard",
+  "compatibility": {
+    "originalPush": {
+      "config": "FighterDefinition.OriginalPush / JSON originalPush.height = 60",
+      "activation": "both fighters must configure it; mixed rosters keep D73/D94",
+      "rules": [
+        "candidate posture selects airBodyWidths (AirborneLike or authored air motion) or groundBodyWidths",
+        "vertical box [PositionY, PositionY + size.height], X overlap > 0, Y overlap >= 0",
+        "both current Clsn2 sets must exist and touch",
+        "equal-weight split of X overlap; odd raw unit to the right; corner residual to the free side",
+        "Hitstop-frozen fighters are still pushed; pending throws skip player push"
+      ]
+    },
+    "velocityBeforeGravity": {
+      "config": "MovementDefinition.VelocityBeforeGravity / JSON movement.velocityBeforeGravity = true",
+      "rules": [
+        "standard Airborne/AirBlockstun use pos += velocity then velocity += gravity",
+        "takeoff tick moves the full initial velocity (high 10.0, short 8.0)",
+        "AirHitstun scripted gravity path unchanged; authored 1210 motion unchanged"
+      ]
+    },
+    "groundGuardBlockstun": {
+      "config": "strong 1210 ground-guard attack blockstunFrames = 18",
+      "reason": "native ground.hittime=17 is spent in State 153 after guard.pausetime=11; NewKOF decrements the stun count before the movement tick"
+    }
+  },
+  "commands": {
+    "strong": "py -I tools/Stage32Validation/strong_tackle_duel.py --godot <godot-mono-4.7.2> --profile-dir data/imported-characters/terry98-stage32-tackle-r2 --fixed-resolution 320x180 --compare-plain --reference local-mugen/stage32-native-pilot-r1/results --reference local-mugen/stage32-native-strong-guard-r1/results --reference local-mugen/stage32-native-latch-contact-r1/results --output local-mugen/stage32-vulkan-strong-r11 --scene 1210-whiff --scene 1210-hit --scene 1210-guard --scene 1210-crouch-guard --scene 1210-latched-late-contact --scene 1210-reversal-310 --scene 1210-air-held-back",
+    "weak": "py -I tools/Stage31Validation/rising_tackle_duel.py --godot <godot-mono-4.7.2> --profile-dir data/imported-characters/terry98-stage32-tackle-r2 --visual-alias terry98-stage32-default --fixed-resolution 320x180 --compare-plain --reference local-mugen/stage31-native-pilot/results --reference local-mugen/stage31-native-audit-more/results --reference local-mugen/stage31-native-input/results --reference local-mugen/stage31-native-audit/results --reference local-mugen/stage31-native-projectile/results --output local-mugen/stage32-legacy-r2-r3 --scene 1200-whiff --scene 1200-hit --scene 1200-guard --scene 1200-air-held-back --scene 1200-205-window-23 --scene 1200-reversal-cancel --scene 1200-reversal-miss --scene 1200-projectile-140-20"
+  },
   "strictPasses": {
-    "1210-whiff": {
-      "output": "local-mugen/stage32-vulkan-strong-r5/1210-whiff",
-      "authorityRows": 2215,
-      "variants": ["sprite", "plain"],
-      "checks": [
-        "full 1210->1215->Standing body over 68 host ticks",
-        "tick 51 Y=0 with descending velocity and logical air qualification",
-        "tick 52 1215 first tick grounded with zero velocities",
-        "seven HitDef windows, six contact groups, seven MoveHitReset ticks",
-        "AIR pose and sprite frames committed against the native signature"
-      ]
-    },
-    "1210-guard": {
-      "output": "local-mugen/stage32-vulkan-strong-r5/1210-guard",
-      "authorityRows": 2215,
-      "variants": ["sprite", "plain"],
-      "checks": [
-        "standing guard contact with variance-free chip",
-        "attacker/defender HitPause values",
-        "full body, pose and landing sequence"
-      ]
-    }
+    "1210-whiff": {"authorityRows": 2537, "variants": ["sprite", "plain"]},
+    "1210-hit": {"authorityRows": 2754, "variants": ["sprite", "plain"]},
+    "1210-guard": {"authorityRows": 2548, "variants": ["sprite", "plain"]},
+    "1210-crouch-guard": {"authorityRows": 2548, "variants": ["sprite", "plain"]},
+    "1210-latched-late-contact": {"authorityRows": 2660, "variants": ["sprite", "plain"]},
+    "1210-reversal-310": {"authorityRows": 2748, "variants": ["sprite", "plain"]},
+    "1210-air-held-back": {"authorityRows": 2733, "variants": ["sprite", "plain"]}
   },
-  "contactEvidence": {
-    "1210-latched-late-contact": {
-      "output": "local-mugen/stage32-vulkan-strong-r4/1210-latched-late-contact",
-      "contactFrame": 48,
-      "hostApplied": 77,
-      "nativeRetainedRaw": 96,
-      "contactOperandRecompute": 86,
-      "conclusion": "real Vulkan late contact commits the generation-time payload (77), not the 69 the current operands would produce"
-    }
+  "lateContactEvidence": {
+    "output": "local-mugen/stage32-vulkan-strong-r11/1210-latched-late-contact",
+    "logicalFrame": 48,
+    "native": {"raw": 96, "computed": 86, "latched": true, "amount": 77, "defense": 1, "attackMultiplier": 0.8},
+    "host": {"identity": "strongAir5", "generationTick": 25, "raw": 96, "amount": 77, "defense": 1.0},
+    "conclusion": "both engines independently recompute 77 from their own generation-time payload; the contact-time operands would produce 69"
   },
-  "firstDivergences": {
-    "1210-hit": {
-      "frame": 30,
-      "hostMinusNativeX": 2.13,
-      "cause": "native Clsn3/Clsn2 player push keeps an airborne pair at airFront+airFront (11+11=22); NewKOF D94 intentionally skips separation whenever either fighter is airborne"
-    },
-    "1210-latched-late-contact": {
-      "frame": 34,
-      "hostMinusNativeX": 0.726,
-      "cause": "native starts HitPause on the contact tick and does not advance that tick's motion; NewKOF integrates motion then applies HitPause to following ticks"
-    },
-    "1210-reversal-310": {
-      "frame": 47,
-      "hostMinusNativeX": 0.64,
-      "cause": "same contact-tick motion/pause ordering difference after the reversal freeze"
-    },
-    "1210-crouch-guard": {
-      "frame": 68,
-      "hostMinusNativeX": -0.224,
-      "cause": "landing-frame separation/push difference, same family as the air push above"
-    },
-    "1210-air-held-back": {
-      "contactCount": {"host": 6, "native": 5},
-      "cause": "position divergence above changes whether the shared group-6 window (frames 28-29) reconnects after the tick-28 MoveHitReset"
-    }
+  "resolvedDivergences": {
+    "1210-hit": "air push now keeps the native Clsn3 contact gap; 1210-hit passes",
+    "1210-latched-late-contact": "short-hop takes the native physics=A trajectory; contact tick and damage now agree",
+    "1210-reversal-310": "native signed moveReversed frames and the host Reversed events agree",
+    "1210-crouch-guard": "target guard slide lasts 17 native ticks (blockstunFrames 18); landing tick ground push matches",
+    "1210-air-held-back": "correct positions restore the native 5/6 contact-group sequence"
   },
-  "newInputs": [
-    "tools/Stage32Validation/Cases.json: default-standing-heavy-kick-1210-crouch-guard",
-    "local-mugen/stage32-native-strong-guard-r1: pinned-engine trace for the crouch-guard case"
-  ],
-  "toolingChanges": [
-    "tools/Stage32Validation/strong_tackle_duel.py: strong re-parameterisation of the Stage 31 driver",
-    "tools/Stage14Validation/stage_assets.py: whitelist terry98-stage32-default/mode2",
-    "tools/Stage31Validation/rising_tackle_duel.py: MOTION_TOLERANCE parameter (weak default 0.005 unchanged)"
-  ]
+  "reversalProbe": {
+    "trace": "local-mugen/stage32-native-reversal-probe-r1/results/default-standing-heavy-kick-1200-reversal-310.jsonl",
+    "engine": "cc101cd82e6cb3c31b37b15ae7ba1104e5758fe835d6ce6c31da4bb4c62a7c9b",
+    "reason": "the pinned probe records moveReversed only for -1200- scenarios; the alias uses byte-identical physical inputs and its core rows match the 1210 trace at every reversal frame before it is trusted"
+  },
+  "helperProbe": {
+    "traceDirectory": "local-mugen/stage32-native-helper-probe-r1",
+    "engine": "f461cff3463e31eebef0a42146822b7919be4288611ead838594beef564bf6f7",
+    "engineDirectory": "local-mugen/stage32-native-engine",
+    "originalEngine": "local-mugen/stage31-native-audit/engine/Ikemen_GO.exe (cc101cd8..., unchanged)",
+    "cases": [
+      "strong-release: var15 12 -> 11/7/3/-1 (decay 4), var14 0",
+      "strong-held: var15 11..0 (decay 1), stays 0 after expiry",
+      "weak-only: var14 11/7/3/-1, var15 0",
+      "strong-expiry: re-completing the motion after expiry resets var15 to 12; root 1210 does not re-enter",
+      "strong-hitpause: var15 keeps decaying 11/7/3 during hitpause while the root command buffer is retained"
+    ]
+  },
+  "validatorChanges": {
+    "motionTolerance": "derived bound < 0.0084; 0.01 asserted as an upper bound, weak 0.005 unchanged",
+    "damage": "native and host each recompute from their own operands/payload; cross-engine equality only when operands/multipliers match",
+    "hostPayloadAudit": "scripts/BattleScene.cs emits [HitDefPayloadAudit] under --damage-audit"
+  },
+  "tests": {
+    "csharp": "1689/1689, zero skipped",
+    "stage32Audit": "10/10 with NEWKOF_TERRY_AUDIT"
+  }
 }

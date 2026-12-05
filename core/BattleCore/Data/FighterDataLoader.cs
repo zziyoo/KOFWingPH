@@ -139,6 +139,10 @@ public static class FighterDataLoader
             ? BuildArray(airBoxes, sourceName, "neutralAirHurtboxes", BuildHurtbox) : null;
         DynamicDamageRules? damageRules = dto.DamageRules is { } rules
             ? BuildDamageRules(rules, sourceName) : null;
+        OriginalPushDefinition? originalPush = dto.OriginalPush is { } push
+            ? Guard(() => new OriginalPushDefinition(
+                Fraction(push.Height, sourceName, "originalPush.height")), sourceName, "originalPush")
+            : null;
 
         FighterDefinition definition = Guard(
             () => new FighterDefinition(fighterId, commands, moves, movement, groundHurtboxes, groundBodyWidths,
@@ -146,7 +150,8 @@ public static class FighterDataLoader
                 dto.ForwardGuardDistance is { } guard ? Fraction(guard, sourceName, "forwardGuardDistance") : null,
                 dto.RetainProjectileGuard, dto.PreserveGuardEntryMomentum, dto.ProjectileGuardRecoveryFrames,
                 dto.ProtectGroundHitstunExit, dto.UseOrderedGroundHitstunExit, dto.ProtectGroundBlockstunExit,
-                dto.HoldGroundBlockstunExitPosition, dto.ResetPauseClockOnCrouchEntry),
+                dto.HoldGroundBlockstunExitPosition, dto.ResetPauseClockOnCrouchEntry,
+                originalPush),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
     }
@@ -227,7 +232,8 @@ public static class FighterDataLoader
                     reaction.CrouchHitVelocityRetention is { } crouchHit
                         ? Fraction(crouchHit, source, "movement.groundReaction.crouchHitVelocityRetention") : null),
                     source, "movement.groundReaction")
-                : null, shortHopCanGuard: dto.ShortHopCanGuard),
+                : null, shortHopCanGuard: dto.ShortHopCanGuard,
+            velocityBeforeGravity: dto.VelocityBeforeGravity),
         source, "movement");
 
     private static CommandDefinition BuildCommand(CommandDto dto, string source, string path) => Guard(

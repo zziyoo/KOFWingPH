@@ -409,5 +409,95 @@
       ]
     ],
     "p2": []
+  },
+  "default-standing-heavy-kick-1200-reversal-310": {
+    "distance": 70,
+    "p1": [
+      [
+        2,
+        2,
+        "F"
+      ],
+      [
+        3,
+        3,
+        "D"
+      ],
+      [
+        4,
+        4,
+        "D+F"
+      ],
+      [
+        5,
+        5,
+        "y"
+      ]
+    ],
+    "p2": [
+      [
+        5,
+        5,
+        "D+F+y"
+      ]
+    ]
+  },
+  "default-standing-heavy-kick-1200-helper-strong-release": {
+    "distance": 240,
+    "p1": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 5, "y"]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-kick-1200-helper-strong-held": {
+    "distance": 240,
+    "p1": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 20, "y"]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-kick-1200-helper-weak-only": {
+    "distance": 240,
+    "p1": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 5, "x"]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-kick-1200-helper-strong-expiry": {
+    "distance": 240,
+    "p1": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 5, "y"],
+      [17, 17, "F"],
+      [18, 18, "D"],
+      [19, 19, "D+F"],
+      [20, 20, "y"]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-kick-1200-helper-strong-hitpause": {
+    "distance": 55,
+    "p1": [
+      [2, 2, "F"],
+      [3, 3, "D"],
+      [4, 4, "D+F"],
+      [5, 5, "y"],
+      [16, 16, "F"],
+      [17, 17, "D"],
+      [18, 18, "D+F"],
+      [19, 19, "y"]
+    ],
+    "p2": []
   }
 }

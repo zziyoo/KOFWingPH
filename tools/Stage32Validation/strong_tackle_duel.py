@@ -23,10 +23,10 @@ from power_wave_duel import (
     AUTHORITY, POSE_KEYS, battle_events, fighter_poses, run_case, run_godot, runtime_capture,
     validate_captures, verify_grounded_wave_recovery, verify_move_instances,
 )
-from compare_damage import committed_damage, damage_roll, raw_damage
+from compare_damage import HIT_REACTIONS, committed_damage, damage_roll, f32, ratio, raw_damage
 
 
-PROFILE = 'data/imported-characters/terry98-stage32-tackle-r1'
+PROFILE = 'data/imported-characters/terry98-stage32-tackle-r2'
 FAMILY = 'standing-heavy-kick'
 TACKLE = 'TerryRisingTackle1210'
 PRIMARY = 1210
@@ -51,13 +51,77 @@ base.LAND_TICKS = LAND_TICKS
 base.REVERSAL_TICKS = REVERSAL_TICKS
 base.NATIVE_MOVES = NATIVE_MOVES
 base.RESERVATIONS = RESERVATIONS
-# 52 air ticks accumulate more Q16.16 truncation than the 41-tick weak Tackle; 0.01 world units
-# (1/100 pixel) still catches any real retention or velocity difference.
-base.MOTION_TOLERANCE = 0.01
+# 52 air ticks accumulate more Q16.16 truncation than the 41-tick weak Tackle. Bound from
+# first principles instead of tuning to a failing scene:
+#   * horizontal retention v' = trunc(v * 9/10): per-tick raw error <= 1, geometric recurrence
+#     e' <= 0.9e + 1 gives e <= 10 raw; 52 position additions add <= 52 * 10 / 65536 = 0.00794;
+#   * the native trace accumulates float32 position error <= 52 * 120 / 2^24 = 0.00037;
+#   * the trace prints six decimals (<= 5e-7).
+# Total bound < 0.0084, so 0.01 (1/100 pixel) is a proven upper bound, not a fitted threshold.
+MOTION_ERROR_BOUND = 52 * 10 / 65536 + 52 * 120 / 2 ** 24 + 1e-6
+MOTION_TOLERANCE = 0.01
+assert MOTION_TOLERANCE > MOTION_ERROR_BOUND
+base.MOTION_TOLERANCE = MOTION_TOLERANCE
+
+# The pinned native probe only records `moveReversed` for scenarios containing "-1200-".
+# A duplicate physical case with that prefix records the signed reversal field for the same
+# inputs; the duplicate's simulation rows are checked against the primary 1210 trace at every
+# reversal frame before the oracle is trusted.
+REVERSAL_PROBE = (ROOT / 'local-mugen' / 'stage32-native-reversal-probe-r1' / 'results'
+                  / 'default-standing-heavy-kick-1200-reversal-310.jsonl')
+_NATIVE_REVERSALS = base.native_reversals
+_probe_phases = None
+_active_scene = ''
+
+
+def probe_phases():
+    global _probe_phases
+    if _probe_phases is None:
+        phases = {}
+        for line in REVERSAL_PROBE.read_text(encoding='utf-8').splitlines():
+            row = json.loads(line)
+            if row['phase'] in ('before-command', 'after-command', 'after-collision', 'end'):
+                phases.setdefault(row['phase'], {})[row['frame']] = row
+        _probe_phases = phases
+    return _probe_phases
+
+
+def native_reversals_with_probe(phases):
+    if 'reversal' not in _active_scene:
+        return _NATIVE_REVERSALS(phases)
+    if any('moveReversed' in fighter for row in phases['end'].values() for fighter in row['chars']):
+        return _NATIVE_REVERSALS(phases)
+    if not REVERSAL_PROBE.is_file():
+        return _NATIVE_REVERSALS(phases)
+    probe = probe_phases()
+    expected = _NATIVE_REVERSALS(probe)
+    if expected is None:
+        return None
+    for entry in expected:
+        frame = entry['frame']
+        for phase in ('before-command', 'end'):
+            primary_rows = phases[phase][frame]['chars']
+            probe_rows = probe[phase][frame]['chars']
+            for seat in range(2):
+                for key in ('state', 'time', 'hitPause', 'pos'):
+                    assert_equal(primary_rows[seat][key], probe_rows[seat][key],
+                                 f'reversal probe {phase} F{frame} seat {seat} {key}')
+        for seat in range(2):
+            assert_equal(probe['before-command'][frame]['chars'][seat]['life'],
+                         probe['end'][frame]['chars'][seat]['life'],
+                         f'reversal probe is non-damaging at F{frame}')
+    return expected
+
+
+base.native_reversals = native_reversals_with_probe
 
 
 def strong_damage(profile, phases, attack, frame, owner, guarded):
-    """Native contact oracle: prefer the executed HitDef payload over re-evaluating operands."""
+    """Native contact oracle: re-evaluate the native operands, then apply the native multipliers.
+
+    The latched raw value is still taken from the native HitDef snapshot; `computed` records what
+    the same native operands would produce at contact time. The host side is evaluated separately
+    from its own retained payload (see `host_payload_damage`)."""
     source = phases['after-collision'][frame]['chars'][owner]
     operands = source['vars']
     latched = source['hitDef']['damage']
@@ -81,11 +145,36 @@ def strong_damage(profile, phases, attack, frame, owner, guarded):
     assert_equal(dealt, before - phases['end'][frame + 1]['chars'][victim]['life'],
                  f'Tackle native reaction-phase HP change at F{frame + 1}')
     return {'amount': dealt, 'raw': raw, 'computed': computed, 'latched': is_latched,
-            'guardBase': chip, 'defense': defense}
+            'guardBase': chip, 'defense': defense, 'attackMultiplier': source['attackMul'],
+            'variance': operands['var21'], 'counter': operands['var6'],
+            'divisor': max(1, operands['var23'])}
+
+
+def host_payload_damage(profile, moves, event, payload):
+    """Recompute the host committed damage from the host's own retained generation payload."""
+    seat, target, logic = (event[key] for key in ('source', 'target', 'frame'))
+    guarded = event['kind'] == 'Blocked'
+    prior = moves[target, logic - 1]
+    rules = profile['damageRules']
+    defense = ratio(rules, 'defenseMultiplier')
+    if prior['state'] in HIT_REACTIONS:
+        defense = f32(defense / f32(ratio(rules, 'hitstunDefenseMultiplier')))
+    raw = int(payload['guard'] if guarded else payload['damage'])
+    return committed_damage(raw, ratio(rules, 'attackMultiplier'), defense, int(prior['health'])), raw, defense
+
+
+_payload_rows = {}
+
+
+def index_payloads(lines):
+    global _payload_rows
+    _payload_rows = {}
+    for row in audit_rows(lines, 'HitDefPayloadAudit'):
+        _payload_rows[int(row['fighter']), int(row['logic']), row['identity']] = row
 
 
 def verify_contacts(profile, phases, move, events, moves, reentry, damage):
-    """Contact oracle for 1210: HP delta is authoritative; a latched payload must stay latched."""
+    """Contact oracle for 1210: each engine recomputes from its own operands/payload first."""
     mirror = phases['before-command'][0]['chars'][0]['facing'] < 0
     samples = []
     seen = {}
@@ -114,17 +203,50 @@ def verify_contacts(profile, phases, move, events, moves, reentry, damage):
         if acting:
             assert_equal(stop['attackerFrames'], int(landed['stop']), f'Tackle attacker HitPause at L{logic}')
         oracle = strong_damage(profile, phases, attack, logic - 14, seat ^ mirror, guarded)
-        # Same contract as Stage 31: guarded chip is variance-free and must equal the native value.
-        # A normal hit is committed by the host's own seeded stream, so compare it with the
-        # host-derived amount; a latched (late-contact) hit must reproduce the retained
-        # generation payload, which the native trace proves differs from the current operands.
-        expected = oracle['amount'] if guarded or oracle['latched'] else normal_damage(profile, damage, moves, event, attack)
-        assert_equal(expected, event['amount'], f'Tackle committed HP at L{logic}')
-        assert_equal(expected,
+
+        identity = attack['retainedHitDef']['identity']
+        payload = _payload_rows.get((seat, logic, identity))
+        if payload is None:
+            payload = next((row for (fighter, frame, name), row in sorted(_payload_rows.items())
+                            if fighter == seat and name == identity and int(row['started']) == started
+                            and frame <= logic), None)
+        if payload is None:
+            raise ValueError(f'missing host retained payload {identity} at L{logic}')
+        assert_equal(str(started), payload['started'], f'host payload instance at L{logic}')
+        host_expected, host_raw, host_defense = host_payload_damage(profile, moves, event, payload)
+        assert_equal(host_expected, event['amount'], f'Tackle host payload HP at L{logic}')
+        assert_equal(host_expected,
                      int(moves[target, logic - 1]['health']) - int(victim['health']),
-                     f'Tackle atomic HP at L{logic}')
+                     f'Tackle host payload atomic HP at L{logic}')
+
+        if not guarded:
+            host_audit = damage[seat, logic]
+            current = raw_damage(attack['dynamicDamage'], int(host_audit['variance']),
+                                 int(host_audit['counter']), int(host_audit['divisor']),
+                                 ratio(profile['damageRules'], 'baseScale'))
+            if not oracle['latched']:
+                assert_equal(current, host_raw, f'host payload equals contact-time operands at L{logic}')
+                assert_equal(host_expected, normal_damage(profile, damage, moves, event, attack),
+                             f'host contact-time recompute at L{logic}')
+            else:
+                assert_equal(True, current != host_raw or oracle['computed'] != oracle['raw'],
+                             f'latched payload differs from contact-time operands at L{logic}')
+
+        same_operands = guarded or (
+            oracle['variance'] == int(damage[seat, logic]['variance']) and
+            oracle['counter'] == int(damage[seat, logic]['counter']) and
+            oracle['divisor'] == int(damage[seat, logic]['divisor']))
+        same_multipliers = (f32(oracle['attackMultiplier']) ==
+                            f32(ratio(profile['damageRules'], 'attackMultiplier')) and
+                            f32(oracle['defense']) == f32(host_defense))
+        if guarded or (same_operands and same_multipliers and oracle['raw'] == host_raw):
+            assert_equal(oracle['amount'], host_expected, f'native/host damage agreement at L{logic}')
+
         samples.append({**event, 'instance': started, 'effectiveTick': tick,
-                        'group': attack['contactGroup'], 'native': oracle})
+                        'group': attack['contactGroup'], 'native': oracle,
+                        'host': {'raw': host_raw, 'amount': host_expected, 'defense': host_defense,
+                                 'payload': {key: payload[key] for key in
+                                             ('damage', 'guard', 'counter', 'tick', 'identity')}}})
     if any(sample['native']['latched'] for sample in samples):
         assert_equal(True, any(sample['native']['latched'] and sample['native']['raw'] != sample['native']['computed']
                                for sample in samples), 'latched Tackle payload differs from re-evaluated operands')
@@ -135,6 +257,7 @@ base.verify_contacts = verify_contacts
 
 
 def verify_body(profile, changes, name, scene, phases, events, moves, reentry, lines):
+    index_payloads(lines)
     report = base.verify_body(profile, changes, name, scene, phases, events, moves, reentry, lines)
     body = report.get('body')
     if body is None:
@@ -218,6 +341,8 @@ def main():
     timelines = {key: visual_timeline(manifest, key) for key in {*actions.values(), 210, 211, 1000, 1020, LAND}}
     failures = []
     for name in options.scene:
+        global _active_scene
+        _active_scene = name
         try:
             native = locate(options.reference, options.mode, name, FAMILY)
             scene, phases, changes = fixture(native, name, capture_profile='Stage31', native_moves=NATIVE_MOVES,

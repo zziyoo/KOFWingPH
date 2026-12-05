@@ -76,7 +76,8 @@ public sealed class MovementDefinition
         FixedPoint highJumpInitialVelocity,
         FixedPoint jumpGravity,
         FixedPoint horizontalJumpSpeed,
-        GroundReactionMovement? groundReaction = null, bool shortHopCanGuard = true)
+        GroundReactionMovement? groundReaction = null, bool shortHopCanGuard = true,
+        bool velocityBeforeGravity = false)
     {
         ValidateSpeed(walkForwardSpeed, nameof(walkForwardSpeed), MaxWalkSpeedPerFrameUnits);
         ValidateSpeed(walkBackwardSpeed, nameof(walkBackwardSpeed), MaxWalkSpeedPerFrameUnits);
@@ -109,6 +110,7 @@ public sealed class MovementDefinition
         HorizontalJumpSpeed = horizontalJumpSpeed;
         GroundReaction = groundReaction;
         ShortHopCanGuard = shortHopCanGuard;
+        VelocityBeforeGravity = velocityBeforeGravity;
     }
 
     /// <summary>前向步行速度（大小，世界单位/帧）。</summary>
@@ -132,6 +134,15 @@ public sealed class MovementDefinition
 
     /// <summary>前/后跳水平初速度大小（世界单位/帧；起跳帧锁定，空中无控制，D68）。</summary>
     public FixedPoint HorizontalJumpSpeed { get; }
+
+    /// <summary>
+    /// 标准跳跃物理（原版 <c>physics = A</c>）的积分次序是否先按当帧速度移动、再施加重力。
+    ///
+    /// <para>原版 <c>posUpdate</c> 在 <c>ST_A</c> 分支中先执行 <c>pos += vel</c>，再执行
+    /// <c>vel += yaccel</c>；因此起跳首帧位移等于完整起跳初速（10.0），随后每帧使用
+    /// 上一帧结算后的速度。默认 <c>false</c> 保持 D69 的「先重力、后移动」次序。</para>
+    /// </summary>
+    public bool VelocityBeforeGravity { get; }
 
     public GroundReactionMovement? GroundReaction { get; }
 
