@@ -107,6 +107,10 @@
   "tests": {
     "csharp": "1689/1689, zero skipped",
     "pythonImporter": "141/141, zero skipped with NEWKOF_TERRY_AUDIT",
-    "stage32Audit": "12/12 with NEWKOF_TERRY_AUDIT"
+    "stage32Audit": "12/12 with NEWKOF_TERRY_AUDIT",
+    "sameSeed": "local-mugen/stage32-vulkan-strong-r12 vs -r11: 1210-hit 2754 rows, 1210-latched-late-contact 2660 rows identical",
+    "stage13c": "local-mugen/stage32-13c-r1: 323 role/entity frames + 69 cancel frames matched",
+    "pixelFixture": "MUGEN_GPU_PIXELS_PASS (six intentional missing-atlas negatives, geometric fallback, no ERROR)",
+    "realtime60": "not passed: local-mugen/stage32-realtime60-r1 failed with 'native entry order: expected [(0, TerryRisingTackle1210)], got []'"
   }
 }
