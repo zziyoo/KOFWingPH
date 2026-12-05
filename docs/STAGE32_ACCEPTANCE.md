@@ -39,6 +39,8 @@ py -I tools/Stage32Validation/strong_tackle_duel.py --godot <Godot 4.7.2 Mono> `
 
 - 候选指纹：`NewKOF.BattleCore.dll` `85872bf8…`、`NewKOF.dll` `98c3d095…`、`project.godot` `2f4d1c2c…`、`default.fighter.json` `35227dd0…`、binding `22ca0df7…`、source `aeb27f4f…`。
 - 镜像/双席：新增 `default-standing-heavy-kick-mirror-1210-whiff/hit`（P2 执行 1210，P1 在右侧朝左），真实 Vulkan `mirror-1210-whiff` 2537 条、`mirror-1210-hit` 2754 条，sprite+plain 严格通过（`local-mugen/stage32-vulkan-strong-mirror-r1`）。
+- 同帧轻重拳：原版 `x+y` 选择弱 1200；宿主真实 Vulkan `1200-competition-xy` 2215 条通过（`local-mugen/stage32-legacy-competition-r2`）。
+- 模式 2 隔离：`1210-fallback` 真实 Vulkan 2213 条通过，同一手势不进入强版（`local-mugen/stage32-vulkan-strong-mode2-r1`）。
 - 原版参考：pilot-r1（whiff/hit/guard/air-held-back/reversal-310）、strong-guard-r1（crouch-guard）、latch-contact-r1（latched-late-contact）、mirror-r1（镜像）。`1210-reversal-310` 的 `moveReversed` 由固定的 1200 前缀别名物理输入取证；别名 trace 与 1210 trace 在每个反制帧的 state/time/hitPause/pos 逐项一致且该段无扣血，验证后才采用。
 
 ### 验证器严谨性（P4）
@@ -77,7 +79,7 @@ py -I tools/Stage32Validation/strong_tackle_duel.py --godot <Godot 4.7.2 Mono> `
 ### 仍未通过
 
 - 32A：强版反制成功（`1210-reversal-310` 的签名 `moveReversed`）与失败（两次晚 310 尝试的独立探针：无 `moveReversed`，1210 全六段 69/29/15/15/15/7）均已取证；Helper var(15) 动态证据完整。仍缺“Helper 反制”的强版专属用例（强 1210 无道具；道具反制沿用阶段 31 既有门禁）。
-- 32C：真实对战镜像/双席两场通过；同帧 `x+y` 原版证据（`local-mugen/stage32-native-competition-r1`）选择弱 1200，且强弱 Helper 时钟同时写入 12 后按 4 衰减。强弱/波/普通技竞争、换边、300/310 输入竞争仍只有 C# 矩阵。
+- 32C：镜像/双席两场、同帧轻重拳弱版 1200 与模式 2 隔离均已真实 Vulkan 通过；强弱/波/普通技竞争（除同帧轻重拳外）、换边、300/310 输入竞争仍只有 C# 矩阵。
 - 32D：持久载荷、边界、反制生命周期已在七场覆盖；KO/打断/取消的完整图形夹具未单独跑。
 - 32E：新配置下弱版八场通过；阶段 14–26 冻结回放（542 对／65,069 逻辑帧／538,586 条权威记录）已启动（`local-mugen/stage32-frozen-542-r1`），尚未完成，不得提前计通过。
 - 32F：同种子两场、13C 与像素夹具通过；实时 60 定向失败（稀疏捕获无 MoveStarted），30/60 未通过；快照图形夹具仍未单独跑。

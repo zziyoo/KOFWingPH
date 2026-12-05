@@ -56,7 +56,12 @@
                           "output": "local-mugen/stage32-vulkan-strong-mirror-r1"},
     "mirror-1210-hit": {"authorityRows": 2754, "variants": ["sprite", "plain"],
                         "reference": "local-mugen/stage32-native-mirror-r1/results",
-                        "output": "local-mugen/stage32-vulkan-strong-mirror-r1"}
+                        "output": "local-mugen/stage32-vulkan-strong-mirror-r1"},
+    "1200-competition-xy": {"authorityRows": 2215, "variants": ["sprite", "plain"],
+                            "output": "local-mugen/stage32-legacy-competition-r2",
+                            "native": "local-mugen/stage32-native-competition-r1"},
+    "mode2-1210-fallback": {"authorityRows": 2213, "variants": ["sprite", "plain"],
+                            "output": "local-mugen/stage32-vulkan-strong-mode2-r1"}
   },
   "lateContactEvidence": {
     "output": "local-mugen/stage32-vulkan-strong-r11/1210-latched-late-contact",
