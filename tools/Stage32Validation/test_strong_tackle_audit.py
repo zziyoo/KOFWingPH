@@ -26,6 +26,11 @@ class StrongTackleAuditTests(unittest.TestCase):
         self.assertEqual('50', hitdefs[1]['id'][0])
         self.assertEqual('floor(((10-var(21))/var(23))*fvar(7)),floor(1*fvar(7))', hitdefs[1]['damage'][0])
 
+    def test_strong_tackle_has_no_helper_or_projectile_to_reverse(self):
+        types = {row['type'] for row in self.audit['controllers']}
+        self.assertNotIn('Helper', types)
+        self.assertNotIn('Projectile', types)
+
     def test_parent_is_the_rescued_profile(self):
         self.assertEqual('52a4b108a32ded9497d8f6384fc3fa6e03b382b178f8f00954a6c12729f61586',
                          self.audit['parentSha256']['default.fighter.json'])
