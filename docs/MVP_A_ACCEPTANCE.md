@@ -6,13 +6,17 @@ MVP-A1–A8 功能已完成，2026-12-06 封版。历史冻结全量门禁因原
 
 正常入口为 `res://scenes/Boot.tscn`：无研究参数时自动进入 `Game.tscn`；带 `--shot/--p1-fighter-file/...` 等历史研究参数时自动进入 `Battle.tscn` 并禁止启动游戏外壳，阶段 14–26 冻结工具无需修改调用方式。
 
+## Git 与构建指纹
+
+- 代码提交：`704636b`（本地 main，未推送）。
+
 ## 构建与资源指纹
 
 - Debug（历史/冻结门禁）：`NewKOF.dll c370e588…`、`NewKOF.BattleCore.dll cfb06332…`
 - Release（导出包）：`NewKOF.dll 59f63155…`、`NewKOF.BattleCore.dll 0d7a1ec6…`
 - `project.godot 4fb6b4d7…`、`data/roster.json 5a375807…`
 - Windows 包：`build/windows/NewKOF.exe 3536f30b…`（105 MB）、`NewKOF.pck ef8f603c…`（8.9 MB）、`data_NewKOF_windows_x86_64/`；总 191 MB。
-- UI 证据索引：`docs/mvp-a/ui-evidence.json 3d25f5c2…`；截图 `docs/mvp-a/screenshots/01-title…13-key-config`。
+- UI 证据索引：`docs/mvp-a/ui-evidence.json 8355ed30…`；截图 `docs/mvp-a/screenshots/01-title…13-key-config`。
 
 ## 门禁表
 
