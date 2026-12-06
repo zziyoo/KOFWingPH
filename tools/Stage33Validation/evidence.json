@@ -13,9 +13,7 @@
   },
   "date": "2026-12-06",
   "knownPartial": [
-    "frozen replay on the locked build is running in controlled batches; final 13 Matched totals not yet complete",
-    "the candidate mode2 profile has no 1210 move (same as the Stage32 parent), so the native 1210-vs-1070 contract is documented from the probe and the default-mode reversal contract; no Vulkan 1210 scene exists to run",
-    "cancel205 awaits its final-build rerun after the current replay batch"
+    "1210 has no candidate move; the native attr contract and probe conclusion are authoritative and the default-mode reversal gate is covered by the frozen replay"
   ],
   "nativeProbes": {
     "cancel205": "6230a74e1241cee24da4ca9e1727399500c508ab9f01275782669e754bf596b9",
@@ -66,15 +64,9 @@
   },
   "stage": 33,
   "stage32Rerun": {
-    "mirror2": {
-      "result": "PASS",
-      "rows": [
-        2537,
-        2754
-      ]
-    },
     "strong13": {
       "result": "PASS",
+      "folder": "stage32-vulkan-strong-r14",
       "rows": [
         2537,
         2754,
@@ -89,10 +81,12 @@
         2759,
         2748,
         2701
-      ]
+      ],
+      "log": "484b4603055ab62c7c4e46611e1715601e7f86e2e87c9c86e8df330f4cdb85b6"
     },
     "weak8": {
       "result": "PASS",
+      "folder": "stage32-legacy-r2-r5",
       "rows": [
         2215,
         2355,
@@ -102,22 +96,37 @@
         2359,
         2220,
         2434
-      ]
+      ],
+      "log": "8a93578f740180c82b02d35dfcb9c60d9f2544a332697ee8a7ef2d9bab62371b"
+    },
+    "mirror2": {
+      "result": "PASS",
+      "folder": "stage32-vulkan-strong-mirror-r3",
+      "rows": [
+        2537,
+        2754
+      ],
+      "log": "063b16d6b3aa768d5d1697c6b9d4ccc9fa49a12cc28dafdae1984d9e8701efe1"
+    },
+    "build": {
+      "NewKOF.dll": "f97145d7fecb0277d42f6639a25c76aa254c408e7ac0f6f38a88576ab9cd64b3",
+      "NewKOF.BattleCore.dll": "ed1f27fb4ce0ce70e6746225882f015153eb2ef44bca06e1f09791564260d2e7"
     }
   },
   "tests": {
     "csharp": "1701/1701",
     "pythonImporter": "141/141",
-    "stage13c": "323 role/entity + 69 cancel",
-    "stage33Audit": "pass",
+    "stage13c": "323 role/entity + 69 cancel (stage33-13c-r3)",
+    "stage33Audit": "exit 0 after regenerate",
     "twoBuilds": "stage33-mode2-rebuild-r1/r2 six JSON byte-identical"
   },
   "vulkan": {
     "cancel205": {
-      "authorityRows": 596,
-      "folder": "stage33-vulkan-cancel",
-      "trace": "a53b31ad4ae5d2e420cdb9f7eb214a95d6dd508e4b45eeec69cc89e0f7af5649",
-      "result": "PASS (old build; final-build rerun pending)"
+      "folder": "stage33-vulkan-cancel-r2",
+      "authorityRows": 1198,
+      "log": "c6f1f04029bc2873f1b1ae2a6ed3c47113bc111f33fa8245bba2df3985abdd68",
+      "result": "PASS",
+      "detail": "final-build rerun; sprite+plain; 2 instances, 1 wave"
     },
     "crouch-guard-100": {
       "folder": "stage33-vulkan-final-r2",
@@ -278,13 +287,83 @@
   },
   "frozenReplay": {
     "reference": "542 pairs / 65,069 logic frames / 538,586 authority rows",
-    "output": "local-mugen/stage33-frozen-542-r4",
+    "output": "local-mugen/stage33-frozen-542-r7",
     "build": {
       "NewKOF.dll": "f97145d7fecb0277d42f6639a25c76aa254c408e7ac0f6f38a88576ab9cd64b3",
       "NewKOF.BattleCore.dll": "ed1f27fb4ce0ce70e6746225882f015153eb2ef44bca06e1f09791564260d2e7"
     },
-    "status": "running in controlled batches; all 1,084 variants rerun from Stage14 because the build identity changed",
-    "command": "py -3.11 -u tools/Stage31Validation/verified_mirror_replay.py --godot <godot> --output local-mugen/stage33-frozen-542-r4"
+    "status": "PASS: all 13 stages Matched on the locked build",
+    "newBuildVariants": 1084,
+    "reusedInFinalBatch": 997,
+    "newInFinalBatch": 87,
+    "note": "old r1/r2/r3 runs are a different build and were not reused; r4 ran 114, r5 ran the next 883, r7 completed the remaining 87; r6 reran 16 Stage14 variants before the resume chain was corrected and is excluded from new counts",
+    "matched": {
+      "14": [
+        8,
+        640,
+        2560
+      ],
+      "15": [
+        28,
+        2710,
+        10840
+      ],
+      "16": [
+        58,
+        5676,
+        22704
+      ],
+      "17": [
+        45,
+        4247,
+        25482
+      ],
+      "18": [
+        53,
+        4972,
+        39776
+      ],
+      "19": [
+        10,
+        1207,
+        11812
+      ],
+      "20": [
+        41,
+        4623,
+        43202
+      ],
+      "21": [
+        47,
+        6062,
+        56315
+      ],
+      "22": [
+        29,
+        5249,
+        48260
+      ],
+      "23": [
+        47,
+        7898,
+        73151
+      ],
+      "24": [
+        63,
+        8192,
+        79058
+      ],
+      "25": [
+        58,
+        6116,
+        56271
+      ],
+      "26": [
+        55,
+        7477,
+        69155
+      ]
+    }
   },
   "damageLatch": {
     "optIn": "latchesDynamicDamageAtSpawn on ProjectileTimeline; only Stage33 1070 sets it",
