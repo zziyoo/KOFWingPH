@@ -107,7 +107,8 @@ public static class FighterStateMachine
         bool crouchingHitReaction = false,
         bool opponentGroundedNonHitstun = true,
         int? lastContactMoveTick = null,
-        ReversalConfirmation? reversed = null)
+        ReversalConfirmation? reversed = null,
+        int activeProjectiles = 0)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -140,7 +141,8 @@ public static class FighterStateMachine
             FighterActionTick? cancel = move.AirMotion?.InFlight(moveElapsedFrames - 1) == true ? null : TryCancel(
                 state, move, definition, ref recognition, resolvedInput, frame,
                 moveStartedFrame, moveElapsedFrames, hitConfirmFrame, blockConfirmFrame,
-                opponentDistance, opponentBodyDistance, opponentGroundedNonHitstun, lastContactMoveTick, reversed);
+                opponentDistance, opponentBodyDistance, opponentGroundedNonHitstun, lastContactMoveTick, reversed,
+                activeProjectiles);
             if (cancel is FighterActionTick cancelled)
                 return cancelled;
 
@@ -285,6 +287,9 @@ public static class FighterStateMachine
             {
                 if ((move.AllowedFrom & required) == 0)
                     continue;
+                // Native `!NumProj`: keep the buffered input unconsumed while an entity is live.
+                if (move.RequiresNoActiveProjectiles && activeProjectiles > 0)
+                    continue;
                 eligiblePosture = true;
                 if (!move.CanStartAtDistance(opponentDistance, opponentBodyDistance))
                     continue;
@@ -387,7 +392,8 @@ public static class FighterStateMachine
         FixedPoint opponentBodyDistance,
         bool opponentGroundedNonHitstun,
         int? lastContactMoveTick,
-        ReversalConfirmation? reversed)
+        ReversalConfirmation? reversed,
+        int activeProjectiles)
     {
         if ((move.Cancels.Count == 0 && move.ReservedCancels.Count == 0) || moveStartedFrame < 0)
             return null;
@@ -400,7 +406,7 @@ public static class FighterStateMachine
         if (definition.UseCommandPriority)
             return TryPriorityCancel(state, move, definition, ref recognition, input, frame, moveStartedFrame,
                 elapsed, hitConfirmFrame, blockConfirmFrame, opponentDistance, opponentBodyDistance,
-                opponentGroundedNonHitstun, lastContactMoveTick, reversed);
+                opponentGroundedNonHitstun, lastContactMoveTick, reversed, activeProjectiles);
 
         HashSet<int>? rejectedStandingInputs = null;
         foreach (CancelDefinition cancel in move.Cancels)
@@ -412,7 +418,8 @@ public static class FighterStateMachine
                 continue;
 
             MoveDefinition? target = definition.FindMoveById(cancel.TargetMoveId);
-            if (target is null || !target.CanStartAtDistance(opponentDistance, opponentBodyDistance))
+            if (target is null || (target.RequiresNoActiveProjectiles && activeProjectiles > 0) ||
+                !target.CanStartAtDistance(opponentDistance, opponentBodyDistance))
                 continue;
             if (target.AllowedFrom == MoveAllowedStates.Crouching && !input.Down)
                 continue;
@@ -465,7 +472,7 @@ public static class FighterStateMachine
         FighterDefinition definition, ref RecognitionState recognition, RelativeInput input, int frame,
         int moveStartedFrame, int elapsed, int hitConfirmFrame, int blockConfirmFrame,
         FixedPoint opponentDistance, FixedPoint opponentBodyDistance, bool opponentGroundedNonHitstun,
-        int? lastContactMoveTick, ReversalConfirmation? reversed)
+        int? lastContactMoveTick, ReversalConfirmation? reversed, int activeProjectiles)
     {
         HashSet<int>? rejectedStandingInputs = null;
         foreach (BufferedResult result in CommandCandidates(recognition, definition))
@@ -490,6 +497,9 @@ public static class FighterStateMachine
                 }
                 // 阶段 28：真实保留目标（State 300）作为新的独立攻击实例发动——
                 // 旧实例当帧尚未提交的接触与位移步进不再结算，已结算结果不重复。
+                // Native `!NumProj` keeps the buffered command pending while an entity is live.
+                if (reservedTargets[0].RequiresNoActiveProjectiles && activeProjectiles > 0)
+                    continue;
                 if (rejectedStandingInputs is not null)
                     ConsumeRejected(ref recognition, rejectedStandingInputs, match.RecognizedFrame);
                 return new FighterActionTick(FighterLogicState.Startup, reservedTargets[0].MoveId,
@@ -504,6 +514,7 @@ public static class FighterStateMachine
                     continue;
                 MoveDefinition? target = definition.FindMoveById(cancel.TargetMoveId);
                 if (target is null || !string.Equals(match.CommandId, target.CommandId, StringComparison.Ordinal) ||
+                    (target.RequiresNoActiveProjectiles && activeProjectiles > 0) ||
                     !target.CanStartAtDistance(opponentDistance, opponentBodyDistance))
                     continue;
                 if (target.AllowedFrom == MoveAllowedStates.Crouching && !input.Down)

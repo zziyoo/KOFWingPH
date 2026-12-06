@@ -78,7 +78,8 @@ public MoveDefinition(
     MoveAirMotion? airMotion = null,
     int invulnerableFrames = 0,
     IReadOnlyList<MoveReversal>? reversals = null,
-    IReadOnlyList<int>? contactResetTicks = null)
+    IReadOnlyList<int>? contactResetTicks = null,
+    bool requiresNoActiveProjectiles = false)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -122,6 +123,7 @@ public MoveDefinition(
         MinimumStartDistance = minimumStartDistance;
         MaximumStartBodyDistance = maximumStartBodyDistance;
         GuardThreatFrames = guardThreatFrames;
+        RequiresNoActiveProjectiles = requiresNoActiveProjectiles;
         long moveLength = (long)startupFrames + activeFrames + recoveryFrames;
         if (airMotion is not null && airMotion.LandingFrame >= moveLength)
             throw new ArgumentException("The landing must precede the natural action exit.", nameof(airMotion));
@@ -269,6 +271,13 @@ public MoveDefinition(
 
     /// <summary>Optional exclusive end of the action's forward proximity-guard threat.</summary>
     public int? GuardThreatFrames { get; }
+
+    /// <summary>
+    /// Native CMD `!NumProj`: the move may not start (or be cancel-entered) while the fighter
+    /// still owns a live projectile. The buffered input is left unconsumed so a later tick can
+    /// start it once the entity is gone; unrelated commands keep competing normally.
+    /// </summary>
+    public bool RequiresNoActiveProjectiles { get; }
 
     internal bool CanStartAtDistance(FixedPoint centerDistance, FixedPoint bodyDistance) =>
         centerDistance >= MinimumStartDistance &&

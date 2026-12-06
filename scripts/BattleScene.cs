@@ -170,6 +170,18 @@ public partial class BattleScene : Node2D
 
     private void CreateDuelSession()
     {
+        Func<FightRoster, StageDefinition>? stageFactory = null;
+        if (ArgValue("--stage-bounds") is { } boundsText)
+        {
+            string[] parts = boundsText.Split(',');
+            if (parts.Length != 2 ||
+                !int.TryParse(parts[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int minX) ||
+                !int.TryParse(parts[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int maxX))
+                throw new ArgumentException("--stage-bounds 需要 minX,maxX（整数世界单位）。");
+            stageFactory = roster => new StageDefinition(
+                FixedPoint.FromInt(minX), FixedPoint.FromInt(maxX), FixedPoint.Zero,
+                roster.FacingGroundSeparation ?? FixedPoint.FromInt(60));
+        }
         _match = new MatchSession(
             _rules,
             (p1, p2) => BuildDuelRoster(
@@ -177,7 +189,8 @@ public partial class BattleScene : Node2D
                 p2 ?? _catalog.Entries[^1].FighterId),
             initialStateFactory: CreateDuelInitialState,
             maxStepsPerAdvance: MaxStepsPerAdvance,
-            framePresented: _frameBuffer.Enqueue);
+            framePresented: _frameBuffer.Enqueue,
+            stageFactory: stageFactory);
         RebindInput(_match.RoundInputBuffer);
     }
 

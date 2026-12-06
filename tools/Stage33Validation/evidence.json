@@ -1,0 +1,152 @@
+{
+  "candidate": {
+    "NewKOF.BattleCore.dll": "67c2de5fb9cb780439d4aeb40787441db3596d2e0d3ddfd41bea0c677b9c38cc",
+    "NewKOF.dll": "268780fbd29de40b7af062c7697e9933eac34755f2b33ff65fa0b45cf3c280b9",
+    "default.binding.json": "22ca0df7d042d504a3745d756e71ed7994e7f24e3d4d01e86e3e438f67e8793d",
+    "default.fighter.json": "35227dd0c11a521ba2904a926e75bc663a01db4ab95582f781b4ee87c5b9fa2b",
+    "default.source.json": "aeb27f4fe6b25aac836a9c8adc493c25a3204ce98c835f4d66636a43bb46cbfa",
+    "mode2.binding.json": "cd508322ef722f6062a40384a78e3e1ed013a0868ad1173a7886452a364d8758",
+    "mode2.fighter.json": "868d8fee393d95b0de5cf7df2c6ecee26b402c76ded5da58e6ad717bad1ac3ab",
+    "mode2.source.json": "ebfe63d192348fb142a8fdc144808d0106188a2c878e83bd5acad8973ac074a5",
+    "profile": "data/imported-characters/terry98-stage33-wave-r1",
+    "project.godot": "2f4d1c2c5c1b088ce2607698690f176e10e34e50101c95633fee26cf4e95859b"
+  },
+  "date": "2026-12-06",
+  "knownPartial": [
+    "dual/mirror mode2 native probes require both-seat Grant injection; C# verifies mirror direction and 1070 clash",
+    "300/310 Vulkan cancel and 1210 reversal interaction not run; config/C# routes are loaded",
+    "frozen replay rerun stopped at stage17 on the final build (local-mugen/stage33-frozen-542-r1 is partial)",
+    "GPU pixel fixture timed out waiting for 15 rendered frames; only non-GPU MUGEN_SMOKE_PASS"
+  ],
+  "nativeProbes": {
+    "cancel205": "6230a74e1241cee24da4ca9e1727399500c508ab9f01275782669e754bf596b9",
+    "crouch-guard-100": "dd24f08d94bab7a488f96a28043b8a5fad53d4d286ea455d70f37ec962eaeb4e",
+    "dual-200": "c78ebaa07d7980cd2c9c0288f015064ca9dfe38ed41def8323493a8dfddc2c95",
+    "guard-100": "8c5fec7495d2ac720c322e85b2c528f6069892d798e2b79065e37bc96488da1b",
+    "hit-100": "0ded87b26fe05865e1aac71f5d069c17a97fd27742277a95a9af50d69937dd2f",
+    "hit-150": "c7e62943ff3fb1ba1d3c3c27b08e0e06e212cfc14a7c4c0f172bafa830d8edb2",
+    "hit-160": "9fe49844a3a2a70b4df89258d8212113075cf56bdd1eaa960c3aa5738d9b3028",
+    "interrupt36k": "057b937111cee59790e40bb0f528f5e7cdd60efaff6c39b9d70d2af68f71936e",
+    "jump-120": "77ff7dfbc99b9814980f3ce7ac98d7763a2c2a4205c56f5f4e74185e28029a4a",
+    "mirror-hit-100": "af7c4e869754a370dd1e716b197bdf882c1e333d7764bda396f406b563c6d60f",
+    "refire2-120": "41852fca7a83bd47d61020e32da56f3498e069d815eeb3e3f218bef4bea40d83",
+    "refire3-120": "b09480ec90cd903e28197fa5963a2626c3c539554da42564645d4080d1cd7492",
+    "refire4-120": "4b526e5628c7a9d4e537861224feaabedff018a382e95d98415a78759f80578d",
+    "refire5-120": "54252ed292c0d1771c2650096e88c33b894e4f6d05cf102f30182f96046fb59a"
+  },
+  "realtime": {
+    "30": {
+      "backlog": [],
+      "captures": 0,
+      "entities": 647,
+      "fps": 30,
+      "samples": [
+        30,
+        30,
+        30
+      ],
+      "scene": "hit-100"
+    },
+    "60": {
+      "backlog": [],
+      "captures": 0,
+      "entities": 337,
+      "fps": 60,
+      "samples": [
+        48,
+        59,
+        60
+      ],
+      "scene": "hit-100"
+    }
+  },
+  "stage": 33,
+  "stage32Rerun": {
+    "mirror2": {
+      "result": "PASS",
+      "rows": [
+        2537,
+        2754
+      ]
+    },
+    "strong13": {
+      "result": "PASS",
+      "rows": [
+        2537,
+        2754,
+        2548,
+        2548,
+        2660,
+        2748,
+        2733,
+        2436,
+        2759,
+        2747,
+        2759,
+        2748,
+        2701
+      ]
+    },
+    "weak8": {
+      "result": "PASS",
+      "rows": [
+        2215,
+        2355,
+        2215,
+        2343,
+        2219,
+        2359,
+        2220,
+        2434
+      ]
+    }
+  },
+  "tests": {
+    "csharp": "1701/1701",
+    "pythonImporter": "141/141",
+    "stage13c": "323 role/entity + 69 cancel",
+    "stage33Audit": "pass"
+  },
+  "vulkan": {
+    "cancel205": {
+      "authorityRows": 596,
+      "folder": "stage33-vulkan-cancel",
+      "trace": "a53b31ad4ae5d2e420cdb9f7eb214a95d6dd508e4b45eeec69cc89e0f7af5649"
+    },
+    "crouch-guard-100": {
+      "authorityRows": 596,
+      "folder": "stage33-vulkan-final",
+      "trace": "da73ac8a198765324720fc6eb8ae2e64be8f415f4ed5d7659555ec34dbf9d4ea"
+    },
+    "guard-100": {
+      "authorityRows": 596,
+      "folder": "stage33-vulkan-final",
+      "trace": "a8d88f4c4ae6db8743733ef6499166d868794f92eef10c29b8e5ed215ed5109b"
+    },
+    "hit-100": {
+      "authorityRows": 596,
+      "folder": "stage33-vulkan-final",
+      "trace": "0bd4fe8ffb6d415fe4539ff4ed6e68ca2af65b3dac0abc04872dedd219f13397"
+    },
+    "hit-150": {
+      "authorityRows": 609,
+      "folder": "stage33-vulkan-final",
+      "trace": "ba2d2a4ed8b71376ff7b0c63bbce48f0f08c72a5d00e4d4b2c69a4de19e27de4"
+    },
+    "hit-160": {
+      "authorityRows": 611,
+      "folder": "stage33-vulkan-final",
+      "trace": "0a69cc7d0363ce75b978d89820482567a4e6adcce7d5dbaffbd620bbeae9512d"
+    },
+    "interrupt36k": {
+      "authorityRows": 633,
+      "folder": "stage33-vulkan-final",
+      "trace": "d961c88e9b267027cba50819083ce616d2f3c65917996a1dc4a5ed2843796c7b"
+    },
+    "jump-120": {
+      "authorityRows": 644,
+      "folder": "stage33-vulkan-final",
+      "trace": "6f671529075366660ca041dbc4f0ffb1a80c32ef53a2dc1bdbc8f412b31d9442"
+    }
+  }
+}

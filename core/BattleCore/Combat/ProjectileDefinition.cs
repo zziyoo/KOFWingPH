@@ -39,7 +39,8 @@ public sealed class ProjectileDefinition
         int lifetimeFrames = 120,
         int maxAlive = 1,
         int spawnAtActiveFrame = 0,
-        ProjectileTimeline? timeline = null)
+        ProjectileTimeline? timeline = null,
+        FixedPoint? edgeBound = null)
     {
         ArgumentNullException.ThrowIfNull(hit);
 
@@ -83,6 +84,9 @@ public sealed class ProjectileDefinition
         if (timeline is not null && (timeline.MovementFrames > lifetimeFrames ||
             timeline.HitSpans[^1].LastFrame >= lifetimeFrames || timeline.GuardThreatFrames > lifetimeFrames))
             throw new ArgumentException("Entity movement, hit spans and guard threat must fit its lifetime.", nameof(timeline));
+        if (edgeBound is { } bound && (bound < FixedPoint.Zero || bound > FixedPoint.FromInt(MaxEdgeBoundUnits)))
+            throw new ArgumentOutOfRangeException(nameof(edgeBound), bound,
+                $"Entity edge bound must be within 0..{MaxEdgeBoundUnits} world units.");
 
         ProjectileTypeId = projectileTypeId;
         Hit = hit;
@@ -92,6 +96,7 @@ public sealed class ProjectileDefinition
         MaxAlive = maxAlive;
         SpawnAtActiveFrame = spawnAtActiveFrame;
         Timeline = timeline;
+        EdgeBound = edgeBound;
     }
 
     /// <summary>投掷物类型 ID（同一招式内唯一；事件 MoveId 用它）。</summary>
@@ -117,8 +122,18 @@ public sealed class ProjectileDefinition
 
     public ProjectileTimeline? Timeline { get; }
 
+    /// <summary>
+    /// Optional world-unit padding beyond the stage bounds at which a timeline entity is removed.
+    /// Native Projectile uses `edgebound` (40) beyond the camera/stage bound; null keeps the
+    /// legacy lifetime-only behaviour used by the frozen State-1020 helper.
+    /// </summary>
+    public FixedPoint? EdgeBound { get; }
+
     /// <summary>单帧速度上限（健全性边界）。</summary>
     public const int MaxSpeedUnits = 64;
+
+    /// <summary>实体边缘补偿上限（世界单位）。</summary>
+    public const int MaxEdgeBoundUnits = 160;
 
     /// <summary>存活帧数上限（20 秒）。</summary>
     public const int MaxLifetimeFrames = 1200;

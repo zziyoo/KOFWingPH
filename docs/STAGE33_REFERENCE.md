@@ -1,0 +1,66 @@
+# 阶段 33：模式 2 Power Wave（State 1050／1070）
+
+基线：阶段 32 正式 PASS，父配置 `data/imported-characters/terry98-stage32-tackle-r2`（提交 `005a8a24…`）。本阶段生成独立候选 `data/imported-characters/terry98-stage33-wave-r1`，默认模式逐字节继承父级，只有模式 2 增加真实 1050 根动作与 1070 实体。
+
+## 原版事实（固定 Terry 包 / IKEMEN GO `5dac5caf…`）
+
+- `Terry.cmd:1174–1186`：弱 Power Wave（模式 2）入口 `value = 1050`，条件包含 `var(10)=1||var(10)=2`、`statetype != A`、`!NumProj`，以及根命令或 Helper 99999 的 `var(10)>0`。`Terry.cmd:1188–1202` 的 1060 为强版，使用 `var(11)>0` 与相同 `!NumProj`。
+- `Terry-S.cns:471–522`：State 1050 为根动作，`type=S, movetype=A, physics=N, anim=1050, ctrl=0, facep2=1`；`AnimElem=7` 创建 Helper `stateno=1070, id=1000, pos=64,0`；`AnimElem=8` 后 `MoveType=I`；`AnimTime=0` 回 0 并 `ctrl=1`。Action 1050 元素时长 `2,2,4,2,2,2,3,22,6,7 = 52`。
+- `Terry-S.cns:582–727`：State 1070 是 Helper，不是原生 Projectile。它在 `Time=0` 设置 `var(1)=1`（弱，x=4）或 `2`（强，x=7），并执行标准 `Projectile` 控制器：`projID=1000`、`projanim=1071`、`velocity=Vel X,Vel Y`、`projremove=1`、`projremovetime=1`、`projmisstime=1`、`projpriority=10`、`attr=S,SP`、`guardflag=MA`、`hitflag=MAF`、`ground.type=Low`、`ground.velocity=-10.5`、`air.velocity=-4.5,-6.5`、`air.fall=1`、`fall.recovertime=600`、`pausetime=0,13`、`guard.pausetime=0,11`。伤害 `floor(((ifelse(root,var(6),13,11)-root,var(21))*root,fvar(7))*root,fvar(0))`，削血 `floor(1*root,fvar(7))`；强版基数为 15/13。
+- `Terry-S.cns:718–762`：Helper 在 `time>=300` 或 `frontedgedist<=-80` 销毁；根 `NumProjID(1000)=0` 且 `time>0` 时进入 1075，播放 Explod 1075 两帧后销毁。
+- `Terry.air`：Action 1071 是单帧 `-1,0` 的**不可见** projectile 判定（Clsn1 `-12,-56,11,-1`，Clsn2 `-20,-64,19,-1`）；可见的飞行体是 Helper 1070 的循环 Action（6 帧 `1020,0..5`），销毁时 Action 1075（`1021,0..7`）。
+- `Terry-2-3.cns:52–78`：State −1 的 `var(1)=1` 覆盖 200/205/215/235/245/400/410/440/250；`var(1)=2` 覆盖 300（第六元素内接触/反制）与 310（任意接触/反制）。CMD 1050 接受这两类许可，因此模式 2 的取消来源与默认 1000 相同。
+- IKEMEN `char.go`：Helper 默认 `ownProjectile=false`，其 Projectile 的 `ownerId` 回落到根角色，因此 `!NumProj`/`Root,NumProjID(1000)` 看到的是 1070 生成的实体；Helper 本身不占 `numproj`。
+
+## 原版动态探针（本次生成，固定引擎 `cc101cd8…`）
+
+探针位于 `local-mugen/stage33-native-probe-r1`，使用 `mode2-standing-heavy-kick-*` 物理输入与调色板 7 的 Grant 开场。
+
+| 场景 | 原版行为 |
+| --- | --- |
+| 空挥 120 | 1050 于 F5 进入，Helper 于 F19 生成（根 time 15），实体 x = 根 +68，速度 4；越过角色后于 x≈203 仍存在，下一 tick 在 x≈207 时 `numproj` 归零，F69 进入 1075 |
+| 命中 150 / 160 | 实体在生成后 13 tick 命中；命中 76、目标 Shake 13、地面滑退 -10.5 |
+| 站防 / 蹲防 100 | 生成帧接触（接触即 gen 当期），削血 9、Shake 11、站/蹲防硬直；无全局 Pause |
+| 空挥 100 | 生成位置越过近身目标，近距离反而打空 |
+| 打断 36k | 根被 235 命中后 1050 中断，已生成实体继续飞行，直到自然销毁 |
+| 重复输入 120 | 实体的 `!NumProj` 期间第二次 1050 不发动；实体消失后的第二次 QCF 重新发动 |
+| 命中后的 Pause | 实体命中触发根 var(31) 的脚本全局 Pause；格挡不触发 |
+| 双发 / 镜像 | 需要双方 Grant；本阶段额外引擎副本用于取证（见下） |
+
+关键映射：原版 `end` 帧 `F` 对应 NewKOF 逻辑帧 `F+14`；实体在 1050 根动作 elapsed 14 生成（原版根 time 15 的同一行）。因此候选 `startupFrames = 14`，Entity 在 `move start + 14` 生成。
+
+## 候选配置
+
+`tools/Stage33Validation/build_mode2_wave.py`：
+
+- 默认三份 JSON 从父级逐字节复制，SHA-256 与 r2 完全一致。
+- 模式 2 新增 `TerryPowerWave1050`（52 tick，hurtbox 来自 AIR Action 1050）与命令 `TerryPowerWave1050`，替换占位命令 `ReservedMode2Wave`；所有既有 reserved 取消同步改指真实命令。
+- 实体 `TerryPowerWave1070`：标准 Projectile 语义，`offsetForward=64`、`speedX=4`、`lifetimeFrames=301`、`edgeBound=40`；timeline `contactOnSpawnFrame=true`、`removeAfterFirstContact=true`、`projectileClash=true`、`requestPauseOnHit=true`；命中窗口 1–300，LocalHitbox = Action 1071 的 Clsn1；伤害 11/13（普通/反击）、削血 9；地面 Mid（原版 Low + guardflag MA 的等价高度）、空中限定击飞。
+- 取消：200/205/215/400/410/440/300 克隆默认 1000 的规则；235/245/250/310 沿用模式 2 既有 reserved 规则并接入真实目标。
+- 表现：`state1050` 绑定 Action 1050；`projectile_TerryPowerWave1070` 绑定 Action 1070（原版可见 Helper 动画），1080 图集别名 `terry98-stage33-mode2` 从阶段 32 模式 2 资源复制，只替换 binding。
+
+## 共享内核扩展（全部 opt-in）
+
+- `MoveDefinition.RequiresNoActiveProjectiles`：CMD `!NumProj` 的通用表达。在待机消费、普通取消与保留取消三处按帧开始实体数求值；失败时保留缓冲，不吞掉其他候选（例如同输入仍可回落 300）。
+- `ProjectileDefinition.EdgeBound`：时间线实体在原版 stage/camera 边界 + edgebound 销毁；在移动前判定，越界那一 tick 仍保留审计行，下一 tick 消失。
+- `ProjectileTimeline.ContactOnSpawnFrame`：1070 在生成 tick 即做 HitDef 检测（原版生成帧可命中）。
+- `ProjectileTimeline.RemoveAfterFirstContact`：命中后下一 tick 消失（`projremovetime=1`）。
+- `ProjectileTimeline.ProjectileClash`：标准 Projectile 参与投射物相杀；State 1020（Helper）保持不参与。
+- `BattleSimulation` 在状态机前把该席位的活实体数传入；不新增快照字段，CoreVersion 仍为 18。
+- `MatchSession`/`BattleScene` 新增可选 `--stage-bounds=minX,maxX`，只改变证据场景的 `StageDefinition`（默认仍为 ±640）；Stage 14–26 黄金记录不变。
+
+## 验证入口
+
+```powershell
+py -3.11 tools/Stage33Validation/build_mode2_wave.py --output data/imported-characters/terry98-stage33-wave-r1
+$env:NEWKOF_TERRY_AUDIT = (Get-Location).Path
+py -3.11 tools/Stage33Validation/audit_mode2_wave.py
+py -3.11 tools/Stage33Validation/mode2_wave_duel.py `
+  --godot $godot --profile-dir data/imported-characters/terry98-stage33-wave-r1 `
+  --reference local-mugen/stage33-native-probe-r1 --output local-mugen/stage33-vulkan-final `
+  --fixed-resolution 320x180 --compare-plain `
+  --scene hit-100 --scene guard-100 --scene crouch-guard-100 `
+  --scene hit-150 --scene hit-160 --scene jump-120 --scene interrupt36k
+```
+
+驱动复用阶段 19 的 `run_case`、sprite/plain 权威、FramePostDraw 截图与阶段 31 的选项；只替换 1050/1070 的实体、接触与渲染谓词。

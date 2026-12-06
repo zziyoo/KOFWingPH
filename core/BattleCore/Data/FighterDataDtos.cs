@@ -420,6 +420,9 @@ public sealed class MoveDto
 
     [JsonPropertyName("projectiles")]
     public List<ProjectileDto>? Projectiles { get; set; }
+
+    [JsonPropertyName("requiresNoActiveProjectiles")]
+    public bool RequiresNoActiveProjectiles { get; set; }
 }
 
 public sealed class MoveAirMotionDto
@@ -745,6 +748,9 @@ public sealed class ProjectileDto
 
     [JsonPropertyName("timeline")]
     public ProjectileTimelineDto? Timeline { get; set; }
+
+    [JsonPropertyName("edgeBound")]
+    public FractionDto? EdgeBound { get; set; }
 }
 
 public sealed class ProjectileTimelineDto
@@ -763,6 +769,15 @@ public sealed class ProjectileTimelineDto
 
     [JsonPropertyName("guardThreatFrames")]
     public int? GuardThreatFrames { get; set; }
+
+    [JsonPropertyName("contactOnSpawnFrame")]
+    public bool ContactOnSpawnFrame { get; set; }
+
+    [JsonPropertyName("removeAfterFirstContact")]
+    public bool RemoveAfterFirstContact { get; set; }
+
+    [JsonPropertyName("projectileClash")]
+    public bool ProjectileClash { get; set; }
 }
 
 public sealed class ProjectileHitSpanDto

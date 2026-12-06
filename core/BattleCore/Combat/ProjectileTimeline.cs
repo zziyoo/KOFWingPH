@@ -53,7 +53,8 @@ public sealed class ProjectileHitSpan
 public sealed class ProjectileTimeline
 {
     public ProjectileTimeline(int movementFrames, IReadOnlyList<ProjectileHitSpan> hitSpans,
-        bool requestPauseOnHit = false, int? guardThreatFrames = null, bool respectsAirFollowupRestriction = false)
+        bool requestPauseOnHit = false, int? guardThreatFrames = null, bool respectsAirFollowupRestriction = false,
+        bool contactOnSpawnFrame = false, bool removeAfterFirstContact = false, bool projectileClash = false)
     {
         ArgumentNullException.ThrowIfNull(hitSpans);
         if (movementFrames < 1)
@@ -76,6 +77,9 @@ public sealed class ProjectileTimeline
         RequestPauseOnHit = requestPauseOnHit;
         GuardThreatFrames = guardThreatFrames;
         RespectsAirFollowupRestriction = respectsAirFollowupRestriction;
+        ContactOnSpawnFrame = contactOnSpawnFrame;
+        RemoveAfterFirstContact = removeAfterFirstContact;
+        ProjectileClash = projectileClash;
     }
 
     public int MovementFrames { get; }
@@ -83,6 +87,19 @@ public sealed class ProjectileTimeline
     public bool RequestPauseOnHit { get; }
     public int? GuardThreatFrames { get; }
     public bool RespectsAirFollowupRestriction { get; }
+
+    /// <summary>
+    /// Native projectiles created and hit-checked in the same tick (State 1070). Opt-in so the
+    /// frozen State-1020 helpers keep their next-tick contact contract.
+    /// </summary>
+    public bool ContactOnSpawnFrame { get; }
+
+    /// <summary>Remove the entity on the tick after its first contact (native projremovetime=1).</summary>
+    public bool RemoveAfterFirstContact { get; }
+
+    /// <summary>Native Projectile controllers participate in projectile-vs-projectile priority.
+    /// State 1020 is a Helper and leaves this off.</summary>
+    public bool ProjectileClash { get; }
 
     internal ProjectileHitSpan? HitAt(int age)
     {

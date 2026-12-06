@@ -296,7 +296,8 @@ public static class FighterDataLoader
             airMotion: dto.AirMotion is { } motion ? BuildMoveAirMotion(motion, source, path + ".airMotion") : null,
             invulnerableFrames: dto.InvulnerableFrames,
             reversals: dto.Reversals is { } reversals ? BuildArray(reversals, source, path + ".reversals", BuildMoveReversal) : null,
-            contactResetTicks: dto.ContactResetTicks),
+            contactResetTicks: dto.ContactResetTicks,
+            requiresNoActiveProjectiles: dto.RequiresNoActiveProjectiles),
         source, path);
 
     private static MoveAirMotion BuildMoveAirMotion(MoveAirMotionDto dto, string source, string path) =>
@@ -461,7 +462,10 @@ public static class FighterDataLoader
             timeline: dto.Timeline is { } timeline ? new ProjectileTimeline(
                 RequiredInt(timeline.MovementFrames, source, path + ".timeline.movementFrames"),
                 BuildArray(timeline.HitSpans, source, path + ".timeline.hitSpans", BuildProjectileHitSpan),
-                timeline.RequestPauseOnHit, timeline.GuardThreatFrames, timeline.RespectsAirFollowupRestriction) : null),
+                timeline.RequestPauseOnHit, timeline.GuardThreatFrames, timeline.RespectsAirFollowupRestriction,
+                timeline.ContactOnSpawnFrame, timeline.RemoveAfterFirstContact,
+                timeline.ProjectileClash) : null,
+            edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null),
         source, path);
 
     private static ProjectileHitSpan BuildProjectileHitSpan(ProjectileHitSpanDto dto, string source, string path) => Guard(

@@ -354,7 +354,8 @@ public sealed class BattleSimulation
                 !opponent.IsAirborne && (!HasHitMoveType(opponent.LogicState) ||
                     opponent.LaunchReaction?.Phase == LaunchReactionPhase.Wakeup),
                 fighter.LastContactMoveTick,
-                fighter.ReversedStrike);
+                fighter.ReversedStrike,
+                CountOwnedProjectiles(state.Projectiles, i));
 
             // 3) 运动（D65 地面步行 / D69 空中积分）。
             FixedPoint x = fighter.PositionX;
@@ -1629,15 +1630,25 @@ public sealed class BattleSimulation
                 ProjectileDefinition definition = ResolveProjectile(projectile);
                 ProjectileTimeline timeline = definition.Timeline ??
                     throw new InvalidOperationException($"实体 {projectile.ProjectileId} 携带时间线状态但缺少时间线定义。");
+                // Native projremovetime=1: a contacted entity survives its contact tick, then leaves.
+                if (projectile.HasContact && timeline.RemoveAfterFirstContact)
+                    continue;
                 if (projectile.RemainingLifetime > definition.LifetimeFrames)
                     throw new InvalidOperationException($"实体 {projectile.ProjectileId} 的剩余寿命超过定义。");
                 int age = definition.LifetimeFrames - life;
                 FixedPoint speedX = age < timeline.MovementFrames ? projectile.VelocityX : FixedPoint.Zero;
                 FixedPoint speedY = age < timeline.MovementFrames ? projectile.VelocityY : FixedPoint.Zero;
+                FixedPoint movedX = projectile.PositionX + speedX;
+                FixedPoint movedY = projectile.PositionY + speedY;
+                // Native Projectile `edgebound`: the entity is checked before this tick's move,
+                // so a projectile that crosses the bound still exists for one audit tick.
+                if (definition.EdgeBound is { } bound &&
+                    (projectile.PositionX > _stage.MaxX + bound || projectile.PositionX < _stage.MinX - bound))
+                    continue;
                 alive.Add(projectile with
                 {
-                    PositionX = projectile.PositionX + speedX,
-                    PositionY = projectile.PositionY + speedY,
+                    PositionX = movedX,
+                    PositionY = movedY,
                     VelocityX = speedX,
                     VelocityY = speedY,
                     RemainingLifetime = life,
@@ -1669,10 +1680,10 @@ public sealed class BattleSimulation
                     continue;
                 if (alive[i].OwnerFighterId == alive[j].OwnerFighterId)
                     continue;
-                if (definitions[i].Timeline is not null || definitions[j].Timeline is not null)
+                if (!ClashEligible(definitions[i]) || !ClashEligible(definitions[j]))
                     continue;
 
-                if (!ProjectileBox(alive[i], definitions[i]).Overlaps(ProjectileBox(alive[j], definitions[j])))
+                if (!ClashBox(alive[i], definitions[i]).Overlaps(ClashBox(alive[j], definitions[j])))
                     continue;
 
                 destroyed[i] = true;
@@ -1747,8 +1758,7 @@ public sealed class BattleSimulation
         var survivors = new List<ProjectileState>(alive.Count);
         var alreadyHit = new bool[fighters.Length];
         // Wave HitDefs read the owner and defender before any other projectile settles this tick.
-        FighterState[]? waveInputs = definitions.Any(definition => definition.Timeline is not null)
-            ? (FighterState[])fighters.Clone() : null;
+        FighterState[] waveInputs = (FighterState[])fighters.Clone();
         for (int i = 0; i < alive.Count; i++)
         {
             if (destroyed[i])
@@ -1796,6 +1806,7 @@ public sealed class BattleSimulation
         }
 
         // ④ 本帧新生成的实体：时间线可在出生帧推进位置，碰撞从下一帧开始。
+        int spawnedStart = survivors.Count;
         for (int i = 0; i < fighters.Length; i++)
         {
             FighterState fighter = fighters[i];
@@ -1852,7 +1863,47 @@ public sealed class BattleSimulation
             fighters[i] = fighter with { ProjectileSpawnMask = mask };
         }
 
+        // ④b Opt-in native spawn-tick contact: State 1070's Projectile is hit-checked on the
+        // same tick it is created (and already advanced by its velocity).
+        for (int i = spawnedStart; i < survivors.Count; i++)
+        {
+            ProjectileState projectile = survivors[i];
+            ProjectileDefinition definition = ResolveProjectile(projectile);
+            ProjectileTimeline? timeline = definition.Timeline;
+            if (timeline is null || !timeline.ContactOnSpawnFrame)
+                continue;
+            int target = 1 - projectile.OwnerFighterId;
+            if (projectile.Reversed || projectile.EntityHitstopRemainingFrames > 0 ||
+                alreadyHit[target] || candidates[target].ProtectStrike || IsMoveInvulnerable(target, fighters[target]))
+                continue;
+            if (timeline.RespectsAirFollowupRestriction &&
+                before.Fighter(target).LaunchReaction?.RestrictsAirFollowupFrom(projectile.OwnerFighterId) == true)
+                continue;
+
+            ProjectileHitSpan span = timeline.HitSpans[0];
+            FixedRect box = EntityHitbox(projectile, span);
+            FighterState defender = waveInputs[target];
+            if (!HitDetection.CanHitTarget(span.Hit, defender) ||
+                !FighterBoxes.GetHurtboxes(defender, _roster.Fighter(target)).Any(
+                    span.ContactOnEdge ? box.IntersectsOrTouches : box.Overlaps))
+                continue;
+
+            alreadyHit[target] = true;
+            ApplyProjectileHit(fighters, projectile, definition, candidates[target].BackHeld, events, span, waveInputs);
+            survivors[i] = projectile with { HasContact = true };
+        }
+
         return new ProjectileStep(survivors, events, nextProjectileId);
+    }
+
+    /// <summary>场上属于该发射者的实体数量（原版 `NumProj` / CMD `!NumProj` 的求值相位）。</summary>
+    private static int CountOwnedProjectiles(IReadOnlyList<ProjectileState> projectiles, int owner)
+    {
+        int count = 0;
+        for (int i = 0; i < projectiles.Count; i++)
+            if (projectiles[i].OwnerFighterId == owner)
+                count++;
+        return count;
     }
 
     /// <summary>场上（含本帧新生成）属于该发射者、该类型的实体数量（数量上限判定用）。</summary>
@@ -1875,6 +1926,24 @@ public sealed class BattleSimulation
             projectile.PositionX + definition.Hit.HalfWidth,
             projectile.PositionY - definition.Hit.HalfHeight,
             projectile.PositionY + definition.Hit.HalfHeight);
+
+    private static bool ClashEligible(ProjectileDefinition definition) =>
+        definition.Timeline is null || definition.Timeline.ProjectileClash;
+
+    private static FixedRect ClashBox(ProjectileState projectile, ProjectileDefinition definition)
+    {
+        if (definition.Timeline is { } timeline)
+        {
+            int age = definition.LifetimeFrames - projectile.RemainingLifetime;
+            ProjectileHitSpan? span = timeline.HitAt(age) ??
+                (timeline.ContactOnSpawnFrame && age == 0 ? timeline.HitSpans[0] : null);
+            if (span is null)
+                return new FixedRect(projectile.PositionX, projectile.PositionX + FixedPoint.One,
+                    projectile.PositionY, projectile.PositionY + FixedPoint.One);
+            return EntityHitbox(projectile, span);
+        }
+        return ProjectileBox(projectile, definition);
+    }
 
     private static FixedRect EntityHitbox(ProjectileState projectile, ProjectileHitSpan span)
     {
