@@ -85,6 +85,7 @@ MVP-A1–A8 功能已完成，2026-12-06 封版。历史冻结全量门禁因原
 | `11-team-hud.png` | 3v3 队伍 HUD |
 | `12-settings.png` | 设置 |
 | `13-key-config.png` | 键位设置（跨进程持久化） |
+| `14-exported-battle.png` | 独立导出包实际战斗（包内 Terry/KMF 资源） |
 
 ## 已知限制
 
