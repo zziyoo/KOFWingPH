@@ -109,7 +109,8 @@
     "csharp": "1701/1701",
     "pythonImporter": "141/141",
     "stage13c": "323 role/entity + 69 cancel",
-    "stage33Audit": "pass"
+    "stage33Audit": "pass",
+    "twoBuilds": "stage33-mode2-rebuild-r1/r2 six JSON byte-identical"
   },
   "vulkan": {
     "cancel205": {
