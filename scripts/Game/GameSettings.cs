@@ -1,0 +1,80 @@
+using System.Text.Json;
+using Godot;
+
+namespace NewKOF.Game;
+
+/// <summary>Persisted player-facing settings (user://settings.json).</summary>
+public sealed class GameSettings
+{
+    public const string Path = "user://settings.json";
+    private static GameSettings? _current;
+    public static GameSettings Current => _current ??= Load();
+
+    public int MasterVolume { get; set; } = 80;   // 0..100
+    public int BgmVolume { get; set; } = 65;
+    public int SfxVolume { get; set; } = 80;
+    public int RoundsToWin { get; set; } = 2;
+    public int MaxRounds { get; set; } = 5;
+    public int RoundTimeSeconds { get; set; } = 99;
+    public int AiDifficulty { get; set; } = 1;    // matches AiDifficulty enum order
+
+    public void Save()
+    {
+        var document = new
+        {
+            schemaVersion = 1,
+            masterVolume = Math.Clamp(MasterVolume, 0, 100),
+            bgmVolume = Math.Clamp(BgmVolume, 0, 100),
+            sfxVolume = Math.Clamp(SfxVolume, 0, 100),
+            roundsToWin = Math.Clamp(RoundsToWin, 1, 5),
+            maxRounds = Math.Clamp(MaxRounds, 1, 9),
+            roundTimeSeconds = Math.Clamp(RoundTimeSeconds, 30, 99),
+            aiDifficulty = Math.Clamp(AiDifficulty, 0, 3),
+        };
+        using var file = Godot.FileAccess.Open(Path, Godot.FileAccess.ModeFlags.Write);
+        file?.StoreString(JsonSerializer.Serialize(document, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    public static GameSettings Load()
+    {
+        var settings = new GameSettings();
+        if (!Godot.FileAccess.FileExists(Path))
+            return settings;
+        try
+        {
+            using var file = Godot.FileAccess.Open(Path, Godot.FileAccess.ModeFlags.Read);
+            if (file is null)
+                return settings;
+            using var document = JsonDocument.Parse(file.GetAsText());
+            JsonElement root = document.RootElement;
+            settings.MasterVolume = ClampInt(root, "masterVolume", settings.MasterVolume, 0, 100);
+            settings.BgmVolume = ClampInt(root, "bgmVolume", settings.BgmVolume, 0, 100);
+            settings.SfxVolume = ClampInt(root, "sfxVolume", settings.SfxVolume, 0, 100);
+            settings.RoundsToWin = ClampInt(root, "roundsToWin", settings.RoundsToWin, 1, 5);
+            settings.MaxRounds = ClampInt(root, "maxRounds", settings.MaxRounds, 1, 9);
+            settings.RoundTimeSeconds = ClampInt(root, "roundTimeSeconds", settings.RoundTimeSeconds, 30, 99);
+            settings.AiDifficulty = ClampInt(root, "aiDifficulty", settings.AiDifficulty, 0, 3);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+        {
+            GD.PushWarning($"[GameSettings] ignoring invalid {Path}: {ex.Message}");
+        }
+        return settings;
+    }
+
+    private static int ClampInt(JsonElement root, string name, int fallback, int min, int max) =>
+        root.TryGetProperty(name, out var value) && value.TryGetInt32(out int parsed)
+            ? Math.Clamp(parsed, min, max)
+            : fallback;
+
+    public void ResetDefaults()
+    {
+        MasterVolume = 80;
+        BgmVolume = 65;
+        SfxVolume = 80;
+        RoundsToWin = 2;
+        MaxRounds = 5;
+        RoundTimeSeconds = 99;
+        AiDifficulty = 1;
+    }
+}

@@ -106,14 +106,29 @@ internal sealed class MugenSpriteVisual
             if (required) GD.PushWarning("MUGEN: invalid visual ID; geometric fallback.");
             return null;
         }
-        string directory = $"{baseDirectory}{fighterId}/";
-        string bindingPath = directory + "binding.json";
-        string manifestPath = directory + "manifest.json";
-        if (!Godot.FileAccess.FileExists(bindingPath) || !Godot.FileAccess.FileExists(manifestPath))
+        // MVP-A packages only data/characters; research profiles still live under
+        // data/imported-characters. Prefer the packaged tree, then the legacy tree.
+        string[] roots = baseDirectory == "res://data/imported-characters/"
+            ? new[] { "res://data/characters/", "res://data/imported-characters/" }
+            : new[] { baseDirectory };
+        string? directory = null;
+        foreach (string baseRoot in roots)
+        {
+            string candidate = $"{baseRoot}{fighterId}/";
+            if (Godot.FileAccess.FileExists(candidate + "binding.json") &&
+                Godot.FileAccess.FileExists(candidate + "manifest.json"))
+            {
+                directory = candidate;
+                break;
+            }
+        }
+        if (directory is null)
         {
             if (required) GD.PushWarning($"MUGEN {fighterId}: missing manifest or binding; geometric fallback.");
             return null;
         }
+        string bindingPath = directory + "binding.json";
+        string manifestPath = directory + "manifest.json";
         try
         {
             var binding = SpriteBinding.Parse(Godot.FileAccess.GetFileAsString(bindingPath), fighterId);

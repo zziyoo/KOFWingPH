@@ -2748,3 +2748,9 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
 - 本轮通过：C# 全量 1675/1675（含边界 13、强版本体 6、输入矩阵 17）、导入器 Python 141/141（0 跳过，41 项跳过已因设置 `NEWKOF_TERRY_AUDIT` 恢复）、阶段 32 审计 5/5、宿主构建 0 警告 0 错误、六 JSON 两轮生成逐字节一致、强版候选下弱版真实 Vulkan 7 场通过（含 `1200-205-window-23` 与 `1200-air-held-back`）。
 - 未通过：强版 Vulkan 本体与逐帧原版对照、实时 30/60 FPS、同种子、像素夹具、13C、14–26 冻结回放（542 对／65,069 帧／538,586 行）。阶段 32 仍未 PASS，32A–32G 计 0/7；不开启阶段 33。
 - 2026-12-05：强版 Vulkan 已接入并实际运行。`strong_tackle_duel.py` 复用阶段 31 框架；`1210-whiff`、`1210-guard` 严格通过（2215 行/场，sprite+plain），`1210-latched-late-contact` 在 L48 实扣 77（保留 raw 96，接触重算 86/69）。其余五场定位到既有内核差异：原版 Clsn3/Clsn2 空中推挤（22 = 11+11）与接触 tick 立即减停；修这两条会改阶段 08 Hitstop 语义及 14–26 黄金冻结记录，需独立内核阶段。证据见 `tools/Stage32Validation/strong-vulkan-evidence.json`，仍未 PASS。
+
+### MVP-A 游戏产品化（进行中，2026-12-06）
+
+- 暂缓阶段 34，新增正常游戏入口 `scenes/Game.tscn`：标题、主菜单（PvP/PvC/3v3/设置/退出，练习占位不可用）、数据驱动选人（Terry 默认/模式2、镜像/CPU）、3v3 选队、3 张导入地图、VS、正式 HUD、Round/FIGHT/KO/结算、暂停与重开。
+- 新增 `data/roster.json`、`data/characters/*`（本地导入素材）、`data/stages/*` + 导入器、`data/ui`、`data/audio`；新增 Camera2D/StageVisualLayer、输入持久化/重绑、Master/BGM/SFX 总线。
+- 阶段 33 基线 `a0137f0…` 保留；正常入口不再要求 `--p1-fighter-file`。最终门禁、导出包与全部截图在 MVP_A_ACCEPTANCE.md 回填。

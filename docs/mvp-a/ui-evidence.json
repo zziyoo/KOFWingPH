@@ -1,0 +1,291 @@
+{
+  "engine": "Godot_v4.7.2-stable_mono_win64_console.exe",
+  "build": {
+    "NewKOF.dll": "c370e5889f46e3678caf7053f711a304343c34aae4dcf7ea27907c99a2e4ffb1",
+    "NewKOF.BattleCore.dll": "cfb063327d393f6f1d494abdb715b0b5e8cab26166ba9213d9934a70e3337eae"
+  },
+  "flow": {
+    "screens": [
+      "Title",
+      "MainMenu",
+      "CharacterSelect",
+      "StageSelect",
+      "Versus",
+      "Battle"
+    ],
+    "images": [
+      {
+        "frame": 30,
+        "file": "ui-00030.png",
+        "sha256": "52d52934cc35e69fd34cd99415df46bd92afcdb1a819f0c1d3596fccd758649d",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 18121
+      },
+      {
+        "frame": 70,
+        "file": "ui-00070.png",
+        "sha256": "59c7fb5ef313bfdcf8f3b85a68d74fbc9c1ae781bca211e3aae8dbd8a8fded70",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 20057
+      },
+      {
+        "frame": 140,
+        "file": "ui-00140.png",
+        "sha256": "ef341e0426ebfe42ffea72a30e93acb27ff01d1d0342cf6c0db164910c9ef660",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 25895
+      },
+      {
+        "frame": 175,
+        "file": "ui-00175.png",
+        "sha256": "aa91847cf0bc3b51487c64ded6c00d72be4c378d7ec8b103032cdfd430d1dcc5",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 18473
+      },
+      {
+        "frame": 300,
+        "file": "ui-00300.png",
+        "sha256": "2430ab564a074ff5b179a7e1c4beac8faf81ce63969c8789dac442733eed8f9c",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 7797
+      },
+      {
+        "frame": 390,
+        "file": "ui-00390.png",
+        "sha256": "08f1c37461b51180d4d50836978c52a0d91980679a5ec9a8741bbb1d9eace9dd",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 2789
+      }
+    ]
+  },
+  "cpuResults": {
+    "screens": [
+      "Title",
+      "MainMenu",
+      "CharacterSelect",
+      "StageSelect",
+      "Versus",
+      "Battle",
+      "Results"
+    ],
+    "images": [
+      {
+        "frame": 700,
+        "file": "ui-00700.png",
+        "sha256": "dd4706c08856eee5fc9318021d95bdea1a4f12f35523cb4a099ac00fa0a24eb9",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 5886
+      },
+      {
+        "frame": 2000,
+        "file": "ui-02000.png",
+        "sha256": "c75e3c78e997eebb1845712d20821e101c88ac9d6cc7e42845050b14d5cd1fd8",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 4347
+      },
+      {
+        "frame": 2350,
+        "file": "ui-02350.png",
+        "sha256": "5dd15763048b4074014fcf5df16dda2907c8ab5c832556b45064d67b83c30904",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 4318
+      }
+    ]
+  },
+  "team": {
+    "screens": [
+      "Title",
+      "MainMenu",
+      "TeamSelect",
+      "StageSelect",
+      "Versus",
+      "Battle"
+    ],
+    "images": [
+      {
+        "frame": 60,
+        "file": "ui-00060.png",
+        "sha256": "b49d50bd11b13aae19b5b2ecf4270bf4ba7ea1e216164261cea6fd0d014a56c9",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 9789
+      },
+      {
+        "frame": 175,
+        "file": "ui-00175.png",
+        "sha256": "702dc7e01b7abb44acfbdf8770633f3c0fd6c15ca2f35e33dd52411ad841b4bb",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 19169
+      },
+      {
+        "frame": 300,
+        "file": "ui-00300.png",
+        "sha256": "3347ace4331daae02eb3734c80299c4487988eb4b5f4b417b47253f0132935a0",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 8589
+      },
+      {
+        "frame": 350,
+        "file": "ui-00350.png",
+        "sha256": "1cf5cba9b1d221c4d0a49f43d7cb1c8202025c309cd2b294800c3fdab7fea9e4",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 7912
+      }
+    ]
+  },
+  "keyBindings": {
+    "persisted": [
+      "P"
+    ],
+    "restored": [
+      "W"
+    ],
+    "image": [
+      {
+        "frame": 160,
+        "file": "ui-00160.png",
+        "sha256": "b870175f3f248ea670048733b5446e5a660c677dae9eea5ccaf2f18413899b8e",
+        "size": [
+          1280,
+          720
+        ],
+        "colors": 7793
+      }
+    ]
+  },
+  "realtime": {
+    "60": {
+      "attempts": [
+        {
+          "samples": [
+            37,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60,
+            60
+          ],
+          "backlog": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "contract": {
+        "samples": [
+          37,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60
+        ],
+        "backlog": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "attempt": 1
+      }
+    },
+    "30": {
+      "attempts": [
+        {
+          "samples": [
+            23,
+            30,
+            30,
+            30,
+            30,
+            30,
+            30
+          ],
+          "backlog": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "contract": {
+        "samples": [
+          23,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30
+        ],
+        "backlog": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "attempt": 1
+      }
+    }
+  },
+  "userData": "C:\\Users\\32360\\AppData\\Roaming\\Godot\\app_userdata\\NewKOF"
+}

@@ -1,0 +1,847 @@
+using Godot;
+using NewKOF.BattleCore.Match;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.Team;
+
+namespace NewKOF.Game;
+
+/// <summary>
+/// MVP-A game shell: title -> main menu -> character/stage select -> battle -> results.
+/// The shell owns menus and settings; BattleCore still owns every combat decision.
+/// </summary>
+public sealed partial class GameRoot : Control
+{
+    private enum Screen
+    {
+        Title,
+        MainMenu,
+        CharacterSelect,
+        TeamSelect,
+        StageSelect,
+        Versus,
+        Battle,
+        Results,
+        Settings,
+        KeyConfig,
+    }
+
+    private enum MatchMode { Duel, Cpu, Team }
+
+    private sealed record MenuItem(string Label, bool Enabled, Action? Action);
+
+    private RosterDatabase _roster = null!;
+    private IReadOnlyList<StageRuntime> _stages = null!;
+    private GameSettings _settings = null!;
+    private InputBindings _bindings = null!;
+    private GameAudio _audio = null!;
+    private Font _regular = null!;
+    private Font _bold = null!;
+    private Font _extra = null!;
+    private GameBackdrop _backdrop = null!;
+    private Control _ui = null!;
+    private CanvasLayer _hudLayer = null!;
+    private GameHud _hud = null!;
+    private BattleScene? _battle;
+
+    private Screen _screen;
+    private MatchMode _mode;
+    private int _mainIndex;
+    private int _p1Index;
+    private int _p2Index;
+    private bool _p1Ready;
+    private bool _p2Ready;
+    private int _stageIndex;
+    private int _pauseIndex;
+    private int _resultIndex;
+    private int _settingsIndex;
+    private int _keyIndex;
+    private bool _keyListening;
+    private string _keyStatus = "";
+    private readonly int[] _p1Team = { 0, 1, 0 };
+    private readonly int[] _p2Team = { 1, 0, 1 };
+    private int _p1TeamCursor;
+    private int _p2TeamCursor;
+    private bool _pauseOpen;
+    private Key _navKey = Key.None;
+    private float _navTimer;
+
+    private double _versusTimer;
+    private double _battleSeconds;
+    private double _phaseSeconds;
+    private MatchPhase _lastDuelPhase = MatchPhase.NotStarted;
+    private TeamMatchPhase _lastTeamPhase = TeamMatchPhase.NotStarted;
+    private int _lastRoundNumber;
+    private int _lastBoutNumber;
+    private bool _introPlayed;
+    private bool _fightPlayed;
+    private bool _roundEnded;
+    private bool _resultsShown;
+    private readonly HashSet<string> _playedEvents = new(StringComparer.Ordinal);
+
+    private IReadOnlyList<RosterEntry> Selectable => _roster.Selectable;
+    private RosterEntry P1Entry => Selectable[Math.Clamp(_p1Index, 0, Selectable.Count - 1)];
+    private RosterEntry P2Entry => Selectable[Math.Clamp(_p2Index, 0, Selectable.Count - 1)];
+    private StageRuntime Stage => _stages[Math.Clamp(_stageIndex, 0, _stages.Count - 1)];
+
+    public override void _Ready()
+    {
+        SetAnchorsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Ignore;
+        GetTree().AutoAcceptQuit = false;
+        ProcessMode = ProcessModeEnum.Always;
+        _roster = RosterDatabase.Load();
+        _stages = StageCatalog.Load();
+        _settings = GameSettings.Current;
+        _bindings = InputBindings.Current;
+        BattleScene.InjectedCatalog = _roster.Catalog;
+
+        _regular = LoadFont("res://data/ui/fonts/OpenSans-Regular.ttf");
+        _bold = LoadFont("res://data/ui/fonts/OpenSans-Bold.ttf");
+        _extra = LoadFont("res://data/ui/fonts/OpenSans-ExtraBold.ttf");
+        var theme = new Theme { DefaultFont = _regular, DefaultFontSize = 20 };
+        Theme = theme;
+
+        var backgroundLayer = new CanvasLayer { Name = "BackdropLayer", Layer = 4 };
+        AddChild(backgroundLayer);
+        _backdrop = new GameBackdrop { Name = "Backdrop", Size = new Vector2(1280, 720) };
+        backgroundLayer.AddChild(_backdrop);
+        var screenLayer = new CanvasLayer { Name = "ScreenLayer", Layer = 5 };
+        AddChild(screenLayer);
+        _ui = new Control { Name = "Screens", MouseFilter = MouseFilterEnum.Ignore,
+            Position = Vector2.Zero, Size = new Vector2(1280, 720) };
+        screenLayer.AddChild(_ui);
+
+        _audio = new GameAudio { Name = "Audio" };
+        AddChild(_audio);
+        _audio.Initialize();
+        _audio.ApplyVolumes();
+
+        _hudLayer = new CanvasLayer { Name = "HudLayer", Layer = 10 };
+        AddChild(_hudLayer);
+        _hud = new GameHud(_roster, _regular, _bold, _extra) { Visible = false };
+        _hudLayer.AddChild(_hud);
+
+        if (OS.GetCmdlineUserArgs().Any(arg =>
+                arg.StartsWith("--ui-shot-dir=") || arg.StartsWith("--ui-key=") ||
+                arg.StartsWith("--ui-quit-frame=")))
+            AddChild(new UiCapture { Name = "UiCapture" });
+        if (ArgInt("--ui-maxfps", 0) is int maxFps and > 0)
+            Engine.MaxFps = maxFps;
+
+        ShowTitle();
+    }
+
+    public override void _ExitTree()
+    {
+        _audio?.Shutdown();
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest)
+        {
+            _quitRequested = true;
+            _quitFrames = 30;
+            PrepareQuit();
+        }
+    }
+
+    public void PrepareQuit()
+    {
+        _audio?.Shutdown();
+        FreeBattle();
+    }
+
+    private static Font LoadFont(string path)
+    {
+        if (ResourceLoader.Exists(path))
+            return ResourceLoader.Load<Font>(path);
+        return ThemeDB.FallbackFont;
+    }
+
+    // ── input routing ──────────────────────────────────────────────
+
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventJoypadButton pad)
+        {
+            if (pad.Pressed)
+                HandlePadButton(pad.ButtonIndex);
+            return;
+        }
+        if (@event is not InputEventKey key)
+            return;
+        if (key.Echo)
+        {
+            if (_screen is not (Screen.Battle or Screen.KeyConfig or Screen.Versus))
+                ApplyNav(key.Keycode);
+            return;
+        }
+
+        if (_screen == Screen.KeyConfig && _keyListening)
+        {
+            if (key.Pressed && key.Keycode != Key.None)
+            {
+                BindCapturedKey(key.Keycode);
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
+
+        if (_screen == Screen.Battle)
+        {
+            HandleBattleKey(key);
+            return;
+        }
+
+        if (!key.Pressed)
+        {
+            if (key.Keycode == _navKey)
+                _navKey = Key.None;
+            return;
+        }
+
+        if (IsDirection(key.Keycode))
+        {
+            _navKey = key.Keycode;
+            _navTimer = 0.32f;
+            ApplyNav(key.Keycode);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_screen is Screen.CharacterSelect or Screen.TeamSelect && TrySeatConfirm(key.Keycode))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (IsConfirm(key.Keycode))
+        {
+            Confirm();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (IsBack(key.Keycode))
+        {
+            Back();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_screen == Screen.KeyConfig && key.Keycode == Key.R && !_keyListening)
+        {
+            _bindings.ResetDefaults();
+            _bindings.Save();
+            _keyStatus = "Defaults restored.";
+            _audio.Confirm();
+            Rebuild();
+        }
+    }
+
+    private void HandlePadButton(JoyButton button)
+    {
+        Key? mapped = button switch
+        {
+            JoyButton.DpadUp => Key.Up,
+            JoyButton.DpadDown => Key.Down,
+            JoyButton.DpadLeft => Key.Left,
+            JoyButton.DpadRight => Key.Right,
+            JoyButton.A => Key.Enter,
+            JoyButton.B => Key.Escape,
+            JoyButton.Start => Key.F1,
+            _ => null,
+        };
+        if (mapped is null)
+            return;
+        if (_screen == Screen.Battle)
+        {
+            if (button == JoyButton.Start)
+                HandleBattleKey(new InputEventKey { Keycode = Key.Escape, Pressed = true });
+            return;
+        }
+        _Input(new InputEventKey { Keycode = mapped.Value, PhysicalKeycode = mapped.Value, Pressed = true });
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_navKey != Key.None && _screen is not (Screen.Battle or Screen.KeyConfig or Screen.Versus))
+        {
+            if (!Input.IsKeyPressed(_navKey))
+            {
+                _navKey = Key.None;
+            }
+            else
+            {
+                _navTimer -= (float)delta;
+                if (_navTimer <= 0)
+                {
+                    ApplyNav(_navKey);
+                    _navTimer = 0.11f;
+                }
+            }
+        }
+        if (_screen == Screen.Versus)
+        {
+            _versusTimer -= delta;
+            if (_versusTimer <= 0)
+                StartBattle();
+        }
+        if (_screen == Screen.Battle)
+            TickBattle(delta);
+        if (_quitRequested && --_quitFrames <= 0)
+            GetTree().Quit();
+        if (_battle is not null && OS.GetCmdlineUserArgs().Contains("--ui-fps-audit"))
+        {
+            _fpsSeconds += delta;
+            if (_fpsSeconds >= 1.0)
+            {
+                _fpsSeconds = 0;
+                GD.Print($"Project FPS: {Engine.GetFramesPerSecond()}");
+                GD.Print($"[MvpRealtime] backlog={_battle.DroppedSteps} phase={_battle.ManagedPaused} logic={_battle.CurrentBattleState?.Frame ?? -1}");
+            }
+        }
+    }
+
+    private double _fpsSeconds;
+    private bool _quitRequested;
+    private int _quitFrames;
+
+    private bool IsDirection(Key key) =>
+        IsUp(key) || IsDown(key) || IsLeft(key) || IsRight(key);
+
+    private bool IsUp(Key key) => MatchesFight(key, FightAction.Up);
+    private bool IsDown(Key key) => MatchesFight(key, FightAction.Down);
+    private bool IsLeft(Key key) => MatchesFight(key, FightAction.Left);
+    private bool IsRight(Key key) => MatchesFight(key, FightAction.Right);
+
+    private bool MatchesFight(Key key, FightAction action)
+    {
+        for (int seat = 0; seat < 2; seat++)
+            if (_bindings.Keys(seat, action).Contains(key))
+                return true;
+        return false;
+    }
+
+    private bool IsConfirm(Key key) =>
+        _bindings.Matches(MenuAction.Confirm, key) ||
+        _bindings.Keys(0, FightAction.LightPunch).Contains(key) ||
+        _bindings.Keys(1, FightAction.LightPunch).Contains(key) ||
+        key == Key.Space;
+
+    private bool IsBack(Key key) =>
+        _bindings.Matches(MenuAction.Back, key) || key == Key.Backspace;
+
+    private bool IsPause(Key key) =>
+        _bindings.Matches(MenuAction.Pause, key) || key == Key.Escape;
+
+    // ── screen flow ────────────────────────────────────────────────
+
+    private void Rebuild()
+    {
+        foreach (Node child in _ui.GetChildren())
+        {
+            _ui.RemoveChild(child);
+            child.QueueFree();
+        }
+        switch (_screen)
+        {
+            case Screen.Title: BuildTitle(); break;
+            case Screen.MainMenu: BuildMainMenu(); break;
+            case Screen.CharacterSelect: BuildCharacterSelect(); break;
+            case Screen.TeamSelect: BuildTeamSelect(); break;
+            case Screen.StageSelect: BuildStageSelect(); break;
+            case Screen.Versus: BuildVersus(); break;
+            case Screen.Results: BuildResults(); break;
+            case Screen.Settings: BuildSettings(); break;
+            case Screen.KeyConfig: BuildKeyConfig(); break;
+        }
+    }
+
+    private void Go(Screen screen)
+    {
+        _screen = screen;
+        GD.Print($"[MvpScreen] {screen}");
+        _pauseOpen = false;
+        _hud.ShowPause(false);
+        _navKey = Key.None;
+        _ui.Visible = screen != Screen.Battle;
+        Rebuild();
+    }
+
+    private void ShowTitle()
+    {
+        _mode = MatchMode.Duel;
+        _p1Index = 0;
+        _p2Index = Math.Min(1, Selectable.Count - 1);
+        _p1Ready = _p2Ready = false;
+        _stageIndex = 0;
+        _backdrop.Art = LoadTex(Stage.ThumbnailPath);
+        _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
+        _backdrop.Dimmed = false;
+        _audio.PlayBgm("res://data/audio/bgm/menu.wav");
+        Go(Screen.Title);
+    }
+
+    private void ShowMainMenu()
+    {
+        _mainIndex = 0;
+        _backdrop.Art = LoadTex(Stage.ThumbnailPath);
+        _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
+        _backdrop.Dimmed = false;
+        _audio.PlayBgm("res://data/audio/bgm/menu.wav");
+        Go(Screen.MainMenu);
+    }
+
+    private void Confirm()
+    {
+        switch (_screen)
+        {
+            case Screen.Title:
+                _audio.Confirm();
+                ShowMainMenu();
+                break;
+            case Screen.MainMenu:
+                ConfirmMain();
+                break;
+            case Screen.CharacterSelect:
+                ConfirmCharacter();
+                break;
+            case Screen.TeamSelect:
+                if (_p1Ready && _p2Ready)
+                {
+                    _audio.Confirm();
+                    Go(Screen.StageSelect);
+                }
+                else
+                {
+                    _audio.Back();
+                }
+                break;
+            case Screen.StageSelect:
+                _audio.Confirm();
+                StartVersus();
+                break;
+            case Screen.Settings:
+                ConfirmSettings();
+                break;
+            case Screen.KeyConfig:
+                ConfirmKeyRow();
+                break;
+            case Screen.Results:
+                ConfirmResult();
+                break;
+        }
+    }
+
+    private void Back()
+    {
+        switch (_screen)
+        {
+            case Screen.Title:
+                GetTree().Quit();
+                break;
+            case Screen.MainMenu:
+                _audio.Back();
+                ShowTitle();
+                break;
+            case Screen.CharacterSelect:
+                _audio.Back();
+                ShowMainMenu();
+                break;
+            case Screen.TeamSelect:
+                _audio.Back();
+                ShowMainMenu();
+                break;
+            case Screen.StageSelect:
+                _audio.Back();
+                Go(Screen.CharacterSelect);
+                break;
+            case Screen.Settings:
+                _audio.Back();
+                _settings.Save();
+                ShowMainMenu();
+                break;
+            case Screen.KeyConfig:
+                _audio.Back();
+                _bindings.Save();
+                Go(Screen.Settings);
+                break;
+            case Screen.Results:
+                _audio.Back();
+                LeaveResultsToMain();
+                break;
+        }
+    }
+
+    private void ApplyNav(Key key)
+    {
+        int vertical = IsUp(key) ? -1 : IsDown(key) ? 1 : 0;
+        int horizontal = IsLeft(key) ? -1 : IsRight(key) ? 1 : 0;
+        switch (_screen)
+        {
+            case Screen.MainMenu:
+                if (vertical != 0) MoveMain(vertical);
+                break;
+            case Screen.CharacterSelect:
+                HandleSelectNav(key, vertical, horizontal);
+                break;
+            case Screen.TeamSelect:
+                HandleTeamNav(key, vertical, horizontal);
+                break;
+            case Screen.StageSelect:
+                if (horizontal != 0) MoveStage(horizontal);
+                break;
+            case Screen.Settings:
+                if (vertical != 0) MoveSettings(vertical);
+                else if (horizontal != 0) AdjustSetting(horizontal);
+                break;
+            case Screen.KeyConfig:
+                if (vertical != 0) MoveKeyRow(vertical);
+                break;
+            case Screen.Results:
+                if (vertical != 0) MoveResult(vertical);
+                break;
+        }
+    }
+
+    private static Texture2D? LoadTex(string path) =>
+        !string.IsNullOrEmpty(path) && ResourceLoader.Exists(path, "Texture2D")
+            ? ResourceLoader.Load<Texture2D>(path)
+            : null;
+
+    // ── main menu ─────────────────────────────────────────────────
+
+    private List<MenuItem> MainItems() => new()
+    {
+        new("PLAYER VS PLAYER", true, () => BeginSelection(MatchMode.Duel)),
+        new("PLAYER VS CPU", true, () => BeginSelection(MatchMode.Cpu)),
+        new("3 VS 3 TEAM", true, () => BeginTeamSelection()),
+        new("PRACTICE", false, null),
+        new("GAME SETTINGS", true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
+        new("QUIT GAME", true, () => GetTree().Quit()),
+    };
+
+    private void ConfirmMain()
+    {
+        List<MenuItem> items = MainItems();
+        if (_mainIndex < 0 || _mainIndex >= items.Count || !items[_mainIndex].Enabled)
+        {
+            _audio.Back();
+            return;
+        }
+        _audio.Confirm();
+        items[_mainIndex].Action?.Invoke();
+    }
+
+    private void MoveMain(int delta)
+    {
+        List<MenuItem> items = MainItems();
+        int next = _mainIndex;
+        for (int i = 0; i < items.Count; i++)
+        {
+            next = (next + delta + items.Count) % items.Count;
+            if (items[next].Enabled)
+                break;
+        }
+        if (next != _mainIndex)
+        {
+            _mainIndex = next;
+            _navTimer = 0.24f;
+            _audio.Move();
+            Rebuild();
+        }
+    }
+
+    private void BeginSelection(MatchMode mode)
+    {
+        _mode = mode;
+        _p1Ready = false;
+        _p2Ready = false;
+        if (mode == MatchMode.Cpu)
+        {
+            _p2Index = (_p1Index + 1) % Selectable.Count;
+        }
+        _backdrop.Art = LoadTex(Stage.ThumbnailPath);
+        _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
+        _backdrop.Dimmed = true;
+        _audio.PlayBgm("res://data/audio/bgm/select.wav");
+        Go(Screen.CharacterSelect);
+    }
+
+    private void BeginTeamSelection()
+    {
+        _mode = MatchMode.Team;
+        _p1Ready = _p2Ready = false;
+        _p1TeamCursor = _p2TeamCursor = 0;
+        _backdrop.Art = LoadTex(Stage.ThumbnailPath);
+        _backdrop.Dimmed = true;
+        _audio.PlayBgm("res://data/audio/bgm/select.wav");
+        Go(Screen.TeamSelect);
+    }
+
+    // ── character select ──────────────────────────────────────────
+
+    private void HandleSelectNav(Key key, int vertical, int horizontal)
+    {
+        bool p1Keys = MatchesFight(key, FightAction.Left) && _bindings.Keys(0, FightAction.Left).Contains(key) ||
+                      MatchesFight(key, FightAction.Right) && _bindings.Keys(0, FightAction.Right).Contains(key);
+        bool p2Keys = MatchesFight(key, FightAction.Left) && _bindings.Keys(1, FightAction.Left).Contains(key) ||
+                      MatchesFight(key, FightAction.Right) && _bindings.Keys(1, FightAction.Right).Contains(key);
+        if (p1Keys && horizontal != 0)
+        {
+            _p1Index = Wrap(_p1Index + horizontal, Selectable.Count);
+            _p1Ready = false;
+            _audio.Move();
+            Rebuild();
+        }
+        else if (p2Keys && horizontal != 0 && _mode != MatchMode.Cpu)
+        {
+            _p2Index = Wrap(_p2Index + horizontal, Selectable.Count);
+            _p2Ready = false;
+            _audio.Move();
+            Rebuild();
+        }
+        else if (horizontal != 0)
+        {
+            _p1Index = Wrap(_p1Index + horizontal, Selectable.Count);
+            _p1Ready = false;
+            _audio.Move();
+            Rebuild();
+        }
+    }
+
+    private bool TrySeatConfirm(Key key)
+    {
+        if (_bindings.Keys(0, FightAction.LightPunch).Contains(key))
+        {
+            if (_screen == Screen.CharacterSelect) ConfirmSeat(0);
+            else ConfirmTeamSlot(0);
+            return true;
+        }
+        if (_bindings.Keys(1, FightAction.LightPunch).Contains(key))
+        {
+            if (_screen == Screen.CharacterSelect) ConfirmSeat(1);
+            else ConfirmTeamSlot(1);
+            return true;
+        }
+        return false;
+    }
+
+    private void ConfirmCharacter()
+    {
+        if (_mode == MatchMode.Cpu && !_p1Ready)
+        {
+            ConfirmSeat(0);
+            return;
+        }
+        if (_p1Ready && _p2Ready)
+        {
+            _audio.Confirm();
+            Go(Screen.StageSelect);
+        }
+        else
+        {
+            _audio.Back();
+        }
+    }
+
+    // Called by J/comma: confirm the matching seat independently.
+    private void ConfirmSeat(int seat)
+    {
+        if (seat == 0)
+            _p1Ready = true;
+        else if (_mode != MatchMode.Cpu)
+            _p2Ready = true;
+        _audio.Confirm();
+        if (_mode == MatchMode.Cpu && _p1Ready)
+        {
+            _p2Index = (_p1Index + 1) % Selectable.Count;
+            _p2Ready = true;
+        }
+        Rebuild();
+    }
+
+    // ── team select ───────────────────────────────────────────────
+
+    private void HandleTeamNav(Key key, int vertical, int horizontal)
+    {
+        bool p1key = _bindings.Keys(0, FightAction.Up).Contains(key) || _bindings.Keys(0, FightAction.Down).Contains(key) ||
+                     _bindings.Keys(0, FightAction.Left).Contains(key) || _bindings.Keys(0, FightAction.Right).Contains(key);
+        bool p2key = _bindings.Keys(1, FightAction.Up).Contains(key) || _bindings.Keys(1, FightAction.Down).Contains(key) ||
+                     _bindings.Keys(1, FightAction.Left).Contains(key) || _bindings.Keys(1, FightAction.Right).Contains(key);
+        int seat = p2key && !p1key ? 1 : 0;
+        if (vertical != 0)
+        {
+            if (seat == 0) _p1TeamCursor = (_p1TeamCursor + vertical + 3) % 3;
+            else _p2TeamCursor = (_p2TeamCursor + vertical + 3) % 3;
+            _audio.Move();
+        }
+        else if (horizontal != 0)
+        {
+            if (seat == 0) _p1Team[_p1TeamCursor] = Wrap(_p1Team[_p1TeamCursor] + horizontal, Selectable.Count);
+            else _p2Team[_p2TeamCursor] = Wrap(_p2Team[_p2TeamCursor] + horizontal, Selectable.Count);
+            if (seat == 0) _p1Ready = false; else _p2Ready = false;
+            _audio.Move();
+        }
+        Rebuild();
+    }
+
+    private void ConfirmTeamSlot(int seat)
+    {
+        if (seat == 0)
+        {
+            _p1Ready = true;
+            _audio.Confirm();
+        }
+        else
+        {
+            _p2Ready = true;
+            _audio.Confirm();
+        }
+        Rebuild();
+    }
+
+    // ── stage select ──────────────────────────────────────────────
+
+    private void MoveStage(int delta)
+    {
+        int next = Wrap(_stageIndex + delta, _stages.Count);
+        if (next == _stageIndex)
+            return;
+        _stageIndex = next;
+        _navTimer = 0.24f;
+        _audio.Move();
+        _backdrop.Art = LoadTex(Stage.ThumbnailPath);
+        Rebuild();
+    }
+
+    // ── versus / battle ───────────────────────────────────────────
+
+    private void StartVersus()
+    {
+        _screen = Screen.Versus;
+        GD.Print("[MvpScreen] Versus");
+        _ui.Visible = true;
+        _versusTimer = 1.7;
+        _audio.Sfx("res://data/audio/ui/confirm.wav");
+        Rebuild();
+    }
+
+    private void StartBattle()
+    {
+        FreeBattle();
+        GameSettings current = _settings;
+        int rounds = ArgInt("--ui-rounds", current.RoundsToWin);
+        int roundSeconds = ArgInt("--ui-round-time", current.RoundTimeSeconds);
+        int ai = ArgInt("--ui-ai", current.AiDifficulty);
+        int maxRounds = Math.Max(current.MaxRounds, rounds * 2 - 1);
+        MatchRules rules = new(roundsToWin: rounds, maxRounds: maxRounds,
+            roundTimeSeconds: roundSeconds);
+        var scene = GD.Load<PackedScene>("res://scenes/Battle.tscn").Instantiate<BattleScene>();
+        scene.Name = "Battle";
+        AddChild(scene);
+        BattleScene.InjectedCatalog = _roster.Catalog;
+        scene.SetManagedAiDifficulty(ai);
+        if (_mode == MatchMode.Team)
+        {
+            string[] p1 = _p1Team.Select(i => Selectable[i].FighterId).ToArray();
+            string[] p2 = _p2Team.Select(i => Selectable[i].FighterId).ToArray();
+            scene.StartManagedTeam(p1, p2, Stage, false,
+                new TeamMatchRules(roundSeconds));
+            _hud.BindFighters(Selectable[_p1Team[0]], Selectable[_p2Team[0]]);
+        }
+        else
+        {
+            scene.StartManagedDuel(P1Entry.FighterId, P2Entry.FighterId, Stage,
+                _mode == MatchMode.Cpu, rules);
+            _hud.BindFighters(P1Entry, P2Entry);
+        }
+        scene.SetSeatTint(1, new Color(0.74f, 0.84f, 1f));
+        scene.SetManagedPaused(true);
+        _battle = scene;
+        _introActive = true;
+        _screen = Screen.Battle;
+        GD.Print("[MvpScreen] Battle");
+        _ui.Visible = false;
+        _backdrop.Visible = false;
+        _hud.Visible = true;
+        _hud.ShowPause(false);
+        _hud.HideBanner();
+        _pauseOpen = false;
+        _battleSeconds = 0;
+        _phaseSeconds = 0;
+        _introPlayed = false;
+        _fightPlayed = false;
+        _roundEnded = false;
+        _resultsShown = false;
+        _lastDuelPhase = MatchPhase.NotStarted;
+        _lastTeamPhase = TeamMatchPhase.NotStarted;
+        _lastRoundNumber = 0;
+        _lastBoutNumber = 0;
+        _playedEvents.Clear();
+        _audio.PlayBgm(Stage.BgmPath);
+    }
+
+    private void FreeBattle()
+    {
+        if (_battle is null)
+            return;
+        _battle.StopManagedBattle();
+        RemoveChild(_battle);
+        _battle.QueueFree();
+        _battle = null;
+        _hud.Visible = false;
+        _hud.ShowPause(false);
+        _hud.HideBanner();
+        _pauseOpen = false;
+        _backdrop.Visible = true;
+    }
+
+    private void LeaveResultsToMain()
+    {
+        FreeBattle();
+        _screen = Screen.MainMenu;
+        ShowMainMenu();
+    }
+
+    private void ConfirmResult()
+    {
+        switch (_resultIndex)
+        {
+            case 0:
+                _audio.Confirm();
+                FreeBattle();
+                _screen = Screen.Versus;
+                _versusTimer = 1.2;
+                Rebuild();
+                break;
+            case 1:
+                _audio.Confirm();
+                FreeBattle();
+                BeginSelection(_mode);
+                break;
+            case 2:
+                _audio.Confirm();
+                LeaveResultsToMain();
+                break;
+        }
+    }
+
+    private void MoveResult(int delta)
+    {
+        _resultIndex = Wrap(_resultIndex + delta, 3);
+        _audio.Move();
+        Rebuild();
+    }
+
+    private static int Wrap(int value, int count) => (value % count + count) % count;
+
+    private static int ArgInt(string name, int fallback)
+    {
+        foreach (string arg in OS.GetCmdlineUserArgs())
+            if (arg.StartsWith(name + "=", StringComparison.Ordinal) &&
+                int.TryParse(arg[(name.Length + 1)..], out int value))
+                return value;
+        return fallback;
+    }
+}

@@ -1,5 +1,6 @@
 using Godot;
 using NewKOF.BattleCore.Input;
+using NewKOF.Game;
 
 namespace NewKOF;
 
@@ -30,6 +31,8 @@ public sealed class KeyboardInputMap
 {
     private readonly InputBuffer _buffer;
     private readonly HashSet<Key> _down = new();
+    private readonly HashSet<(int Device, JoyButton Button)> _padButtons = new();
+    private readonly HashSet<(int Device, InputBits Bit)> _padAxes = new();
 
     public KeyboardInputMap(InputBuffer buffer)
     {
@@ -43,6 +46,36 @@ public sealed class KeyboardInputMap
     /// <returns>是否为被本类消费的键盘事件（非键盘或回显事件返回 false）。</returns>
     public bool Handle(InputEvent @event)
     {
+        if (@event is InputEventJoypadButton pad)
+        {
+            var padKey = (pad.Device, pad.ButtonIndex);
+            if (pad.Pressed) _padButtons.Add(padKey);
+            else _padButtons.Remove(padKey);
+            Publish();
+            return true;
+        }
+        if (@event is InputEventJoypadMotion axis)
+        {
+            (int Device, InputBits Bit)[] mapped = axis.Axis switch
+            {
+                JoyAxis.LeftX when axis.AxisValue < -0.55f => new[] { (axis.Device, InputBits.Left) },
+                JoyAxis.LeftX when axis.AxisValue > 0.55f => new[] { (axis.Device, InputBits.Right) },
+                JoyAxis.LeftY when axis.AxisValue < -0.55f => new[] { (axis.Device, InputBits.Up) },
+                JoyAxis.LeftY when axis.AxisValue > 0.55f => new[] { (axis.Device, InputBits.Down) },
+                _ => Array.Empty<(int, InputBits)>(),
+            };
+            foreach (var entry in mapped)
+                _padAxes.Add(entry);
+            if (mapped.Length == 0)
+            {
+                _padAxes.Remove((axis.Device, InputBits.Left));
+                _padAxes.Remove((axis.Device, InputBits.Right));
+                _padAxes.Remove((axis.Device, InputBits.Up));
+                _padAxes.Remove((axis.Device, InputBits.Down));
+            }
+            Publish();
+            return true;
+        }
         if (@event is not InputEventKey key || key.Echo)
             return false;
 
@@ -61,9 +94,11 @@ public sealed class KeyboardInputMap
     /// </summary>
     public void ReleaseAll()
     {
-        if (_down.Count == 0)
+        if (_down.Count == 0 && _padButtons.Count == 0 && _padAxes.Count == 0)
             return;
         _down.Clear();
+        _padButtons.Clear();
+        _padAxes.Clear();
         Publish();
     }
 
@@ -83,42 +118,47 @@ public sealed class KeyboardInputMap
             if (TryMap(key, out int owner, out InputBits bit) && owner == player)
                 bits |= bit;
         }
+        foreach ((int device, JoyButton button) in _padButtons)
+        {
+            if (PadOwner(device) != player)
+                continue;
+            bits |= button switch
+            {
+                JoyButton.DpadUp => InputBits.Up,
+                JoyButton.DpadDown => InputBits.Down,
+                JoyButton.DpadLeft => InputBits.Left,
+                JoyButton.DpadRight => InputBits.Right,
+                JoyButton.A => InputBits.LightPunch,
+                JoyButton.B => InputBits.HeavyPunch,
+                JoyButton.X => InputBits.LightKick,
+                JoyButton.Y => InputBits.HeavyKick,
+                _ => InputBits.None,
+            };
+        }
+        foreach ((int device, InputBits bit) in _padAxes)
+            if (PadOwner(device) == player)
+                bits |= bit;
 
         return bits;
     }
 
+    /// <summary>Controller 0 drives P1; every other connected controller drives P2.</summary>
+    public static int PadOwner(int device) => device == 0 ? 0 : 1;
+
     /// <summary>物理键 → (玩家索引, 输入位)。未映射的键返回 false。</summary>
     public static bool TryMap(Key key, out int player, out InputBits bit)
     {
-        switch (key)
+        for (int seat = 0; seat < 2; seat++)
         {
-            // ── P1：WASD + J K U I ─────────────────────────────
-            case Key.W: player = 0; bit = InputBits.Up; return true;
-            case Key.S: player = 0; bit = InputBits.Down; return true;
-            case Key.A: player = 0; bit = InputBits.Left; return true;
-            case Key.D: player = 0; bit = InputBits.Right; return true;
-            case Key.J: player = 0; bit = InputBits.LightPunch; return true;
-            case Key.K: player = 0; bit = InputBits.HeavyPunch; return true;
-            case Key.U: player = 0; bit = InputBits.LightKick; return true;
-            case Key.I: player = 0; bit = InputBits.HeavyKick; return true;
-
-            // ── P2：方向键 + 小键盘（或标点键） ──────────────────
-            case Key.Up: player = 1; bit = InputBits.Up; return true;
-            case Key.Down: player = 1; bit = InputBits.Down; return true;
-            case Key.Left: player = 1; bit = InputBits.Left; return true;
-            case Key.Right: player = 1; bit = InputBits.Right; return true;
-            case Key.Kp1: player = 1; bit = InputBits.LightPunch; return true;
-            case Key.Kp2: player = 1; bit = InputBits.HeavyPunch; return true;
-            case Key.Kp4: player = 1; bit = InputBits.LightKick; return true;
-            case Key.Kp5: player = 1; bit = InputBits.HeavyKick; return true;
-
-            // 笔记本没有小键盘时的等价键位（同一输入位绑定第二个键）
-            case Key.Comma: player = 1; bit = InputBits.LightPunch; return true;
-            case Key.Period: player = 1; bit = InputBits.HeavyPunch; return true;
-            case Key.Slash: player = 1; bit = InputBits.LightKick; return true;
-            case Key.Semicolon: player = 1; bit = InputBits.HeavyKick; return true;
-
-            default: player = -1; bit = InputBits.None; return false;
+            if (InputBindings.Current.TryAction(seat, key, out FightAction action))
+            {
+                player = seat;
+                bit = InputBindings.ToBits(action);
+                return true;
+            }
         }
+        player = -1;
+        bit = InputBits.None;
+        return false;
     }
 }

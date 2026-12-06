@@ -800,3 +800,14 @@ CurrentState.Frame - 初始帧号  ==  Scheduler.TotalSteps
 `movement.shortHopCanGuard` 为可选角色规则，缺省 true 保留冻结配置；原版 State 55 ctrl=0 的新配置写 false。空防结算要求普通 Airborne，不能仅凭几何腾空状态为受击、动作中或 AirBlockstun 赋予防御资格。近战和 Helper 共用防御表。`groundHurtboxes.standingLightHitstun` 为 CrouchingLight 攻击命中站姿目标时的可选源 AIR 时间线，缺省保持旧行为。接触帧原子提交与原版碰撞后 ChangeState 的相位须计入首元素。
 
 精灵审计只合并相邻的文本行；在 Observe 的其他审计前及 Render 返回引擎前刷新，保留每帧每字段和行顺序。诊断开关不改变战斗规则。性能对照和字节等价记录见 STAGE31_ACCEPTANCE.md。
+
+### MVP-A 游戏产品化层（2026-12-06）
+
+- **场景职责**：`Game.tscn`/`GameRoot` 是新的正常入口，负责标题、主菜单、选人/选队、选图、设置、键位、暂停与结算。`Battle.tscn` 仍是战斗视图，`BattleScene.ManagedMode` 由游戏外壳直接启动一局；未托管路径保持阶段 14–33 的文本菜单与 1280x720 屏幕空间。
+- **权威边界不放宽**：HUD 只读 MatchState/TeamMatchState/BattleState 与已提交事件；血量/计时/胜场/回合结果/连击全部来自 BattleCore。UI 只做延迟血条、ROUND/FIGHT 演出、暂停菜单和自动进入下一回合的会话控制。
+- **选人数据**：`data/roster.json` + `FighterDataLoader` 生成 `FighterCatalog`，注入 `BattleScene.InjectedCatalog`；`AnimationSet.visualId` 让表现图集目录与战斗 FighterId 解耦，历史 `--p1-visual` 覆盖仍优先。
+- **地图**：`tools/MvpAImport/import_stage.py` 读取 Stage DEF/SFFv2/AIR action，生成 `data/stages/<id>.json + assets + thumb`。`StageRuntime` 将地图归一化到 320x180 逻辑视野；`StageDefinition` 使用 `playBounds`，原始 bounds 保留审计。`StageVisualLayer` 支持 normal/parallax/anim、tile、add/alpha/sub。
+- **摄像机**：Camera2D(zoom=4) 位于 (160,90)，世界坐标 1 单位 = 320x180 逻辑像素；水平跟随双方中点并 clamp 到地图 Camera bounds，垂直按最高角色与 boundHigh/Low 平滑。HUD/菜单在 CanvasLayer，不受相机影响；非托管战斗不启用该相机。
+- **输入**：`InputBindings` 持久化 P1/P2/菜单键位，`KeyboardInputMap` 同时消费键盘、手柄按钮与左摇杆，默认键位保持历史布局。菜单输入由 GameRoot 拦截，战斗输入才进入 InputBuffer。窗口失焦清空按住集合。
+- **音频**：GameAudio 管理 Master/BGM/SFX 总线；战斗音效按已提交事件身份去重。占位 WAV 由脚本原创合成，退出时停止并释放播放器。
+- **验证**：`tools/MvpAValidation/ui_smoke.py` 以渲染帧驱动真实 Vulkan 窗口，截图并检查流程、键位持久化与 30/60 FPS backlog；战斗历史仍由阶段 33 工具独立验证。

@@ -106,6 +106,8 @@ public static class PresentationDataLoader
                 $"不支持的版本 {version}（当前只支持 {SupportedSchemaVersion}）。");
         if (string.IsNullOrWhiteSpace(dto.FighterId))
             throw Fail(sourceName, "fighterId", "必填字段缺失或为空。");
+        if (dto.VisualId is { Length: > 80 } || (dto.VisualId is not null && !SpriteBinding.ValidId(dto.VisualId)))
+            throw Fail(sourceName, "visualId", "可选表现资源 ID 非法。");
         if (dto.Animations is null || dto.Animations.Count == 0)
             throw Fail(sourceName, "animations", "必填字段缺失或为空。");
         if (dto.States is null || dto.States.Count == 0)
@@ -187,7 +189,7 @@ public static class PresentationDataLoader
             }
         }
 
-        return new AnimationSet(dto.FighterId, clips, states, moves);
+        return new AnimationSet(dto.FighterId, clips, states, moves, dto.VisualId);
     }
 
     /// <summary>从流加载。</summary>
@@ -249,6 +251,7 @@ public static class PresentationDataLoader
     {
         [JsonPropertyName("schemaVersion")] public int? SchemaVersion { get; set; }
         [JsonPropertyName("fighterId")] public string? FighterId { get; set; }
+        [JsonPropertyName("visualId")] public string? VisualId { get; set; }
         [JsonPropertyName("animations")] public List<AnimationDto?>? Animations { get; set; }
         [JsonPropertyName("states")] public Dictionary<string, string>? States { get; set; }
         [JsonPropertyName("moves")] public Dictionary<string, MoveDto?>? Moves { get; set; }

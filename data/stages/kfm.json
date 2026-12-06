@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 1,
+  "stageId": "kfm",
+  "displayName": "Mountainside Temple",
+  "name": "Mountainside Temple",
+  "author": "Elecbyte",
+  "source": "local-mugen/stage32-native-engine/stages/kfm.def",
+  "sourceSha256": "00da2b49c600acc685f7c4f7f2c4d468323cc4620ebcdf76a098e40f1696608c",
+  "sffSha256": "58fde3f451f38c1d1f7b9699afecd94862c3f0467afc360253cd62ccda06492b",
+  "localCoord": [
+    320,
+    240
+  ],
+  "worldScale": 1.0,
+  "zOffset": 200,
+  "startZoom": 1,
+  "camera": {
+    "startX": 0,
+    "startY": 0,
+    "boundLeft": -150,
+    "boundRight": 150,
+    "boundHigh": -22,
+    "boundLow": 0,
+    "verticalFollow": 0.2,
+    "floorTension": 0,
+    "tension": 60
+  },
+  "player": {
+    "p1StartX": -70,
+    "p1StartY": 0,
+    "p1Facing": 1,
+    "p2StartX": 70,
+    "p2StartY": 0,
+    "p2Facing": -1
+  },
+  "bounds": {
+    "left": -1000,
+    "right": 1000,
+    "screenLeft": 15,
+    "screenRight": 15
+  },
+  "playBounds": {
+    "left": -135,
+    "right": 135
+  },
+  "layers": [
+    {
+      "name": "BG 0",
+      "layer": 0,
+      "start": [
+        0,
+        0
+      ],
+      "delta": [
+        0.5,
+        0.5
+      ],
+      "tile": [
+        0,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/kfm/0_0.png"
+    },
+    {
+      "name": "BG Floor",
+      "layer": 0,
+      "start": [
+        0,
+        181
+      ],
+      "delta": [
+        0.78,
+        0.75
+      ],
+      "tile": [
+        0,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "parallax",
+      "sprite": "res://data/stages/assets/kfm/10_0.png"
+    },
+    {
+      "name": "BG Ceiling",
+      "layer": 0,
+      "start": [
+        0,
+        10
+      ],
+      "delta": [
+        1.1115,
+        0.75
+      ],
+      "tile": [
+        0,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "parallax",
+      "sprite": "res://data/stages/assets/kfm/11_0.png"
+    },
+    {
+      "name": "BG Wall reflection on floor",
+      "layer": 0,
+      "start": [
+        0,
+        239
+      ],
+      "delta": [
+        0.8,
+        0.75
+      ],
+      "tile": [
+        1,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "addalpha",
+      "alpha": [
+        128,
+        128
+      ],
+      "mask": 1,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/kfm/1_1.png"
+    },
+    {
+      "name": "BG Wall",
+      "layer": 0,
+      "start": [
+        0,
+        11
+      ],
+      "delta": [
+        0.8,
+        0.75
+      ],
+      "tile": [
+        1,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 1,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/kfm/1_0.png"
+    },
+    {
+      "name": "BG Pillar Bottom",
+      "layer": 0,
+      "start": [
+        0,
+        180
+      ],
+      "delta": [
+        0.8,
+        0.75
+      ],
+      "tile": [
+        1,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 1,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/kfm/15_0.png"
+    },
+    {
+      "name": "BG Pillar Top",
+      "layer": 0,
+      "start": [
+        0,
+        11
+      ],
+      "delta": [
+        0.8,
+        0.75
+      ],
+      "tile": [
+        1,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 1,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/kfm/15_1.png"
+    }
+  ],
+  "unsupported": [],
+  "bgm": "",
+  "thumbnail": "res://data/stages/thumbs/kfm.png"
+}

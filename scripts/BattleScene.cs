@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Godot;
 using NewKOF.BattleCore;
+using NewKOF.BattleCore.AI;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Data;
@@ -12,6 +13,7 @@ using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 using NewKOF.BattleCore.Team;
+using NewKOF.Game;
 
 namespace NewKOF;
 
@@ -91,6 +93,27 @@ public partial class BattleScene : Node2D
     private bool _showDebugBoxes = true;
     private bool _backlogWarningIssued;
 
+    // MVP-A managed presentation: the game shell starts a match directly instead of
+    // walking through the legacy text menu. Legacy tests leave this false and keep the
+    // original 1280x720 screen-space origin.
+    private bool _managed;
+    private bool _inputLocked;
+    private float _originX = 640f;
+    private float _groundY = 560f;
+    private Camera2D? _camera;
+    private StageVisualLayer? _stageVisual;
+    private StageRuntime? _stageRuntime;
+    private float _managedStartX = 120f;
+    private bool _managedP2Ai;
+
+    /// <summary>Optional roster supplied by the game shell; null keeps the legacy data/fighters catalog.</summary>
+    public static FighterCatalog? InjectedCatalog { get; set; }
+
+    public bool ManagedMode => _managed;
+    public bool ManagedPaused => _paused;
+    public bool IsTeamBattle => TeamActive;
+    public StageRuntime? StageRuntime => _stageRuntime;
+
     /// <summary>单次渲染最多补的逻辑帧数。</summary>
     private const int MaxStepsPerAdvance = 5;
 
@@ -140,6 +163,9 @@ public partial class BattleScene : Node2D
     /// <summary>从 <c>res://data/fighters/*.json</c> 一次性加载全部角色配置（D115）。</summary>
     private static FighterCatalog LoadFighterCatalog()
     {
+        if (InjectedCatalog is not null)
+            return InjectedCatalog;
+
         const string directory = "res://data/fighters";
         DirAccess? dir = DirAccess.Open(directory);
         if (dir is null)
@@ -168,10 +194,10 @@ public partial class BattleScene : Node2D
         return FighterDataLoader.LoadCatalog(documents);
     }
 
-    private void CreateDuelSession()
+    private void CreateDuelSession(StageDefinition? managedStage = null)
     {
-        Func<FightRoster, StageDefinition>? stageFactory = null;
-        if (ArgValue("--stage-bounds") is { } boundsText)
+        Func<FightRoster, StageDefinition>? stageFactory = managedStage is null ? null : _ => managedStage;
+        if (stageFactory is null && ArgValue("--stage-bounds") is { } boundsText)
         {
             string[] parts = boundsText.Split(',');
             if (parts.Length != 2 ||
@@ -194,14 +220,15 @@ public partial class BattleScene : Node2D
         RebindInput(_match.RoundInputBuffer);
     }
 
-    private void CreateTeamSession()
+    private void CreateTeamSession(StageDefinition? managedStage = null)
     {
         _team = new TeamMatchSession(
             _teamRules,
             BuildRoster,
             CreateBoutInitialState,
             maxStepsPerAdvance: MaxStepsPerAdvance,
-            framePresented: _frameBuffer.Enqueue);
+            framePresented: _frameBuffer.Enqueue,
+            stageFactory: managedStage is null ? null : _ => managedStage);
     }
 
     private FightRoster BuildRoster(string p1FighterId, string p2FighterId) =>
@@ -270,7 +297,9 @@ public partial class BattleScene : Node2D
     {
         int health = CapByDebugHealth(1000);
         FightRoster roster = BuildDuelRoster(_match.State.P1FighterId!, _match.State.P2FighterId!);
-        FixedPoint distance = DuelDistanceFromArgs(roster.FacingGroundSeparation);
+        FixedPoint distance = _managed
+            ? FixedPoint.FromRaw((long)(_managedStartX * FixedPoint.Scale))
+            : DuelDistanceFromArgs(roster.FacingGroundSeparation);
         FighterState[] fighters =
         {
             FighterState.Create(0, 1000, 0, Facing.Right) with { Health = health, PositionX = -distance },
@@ -293,10 +322,10 @@ public partial class BattleScene : Node2D
     /// 3v3 每场交锋初态：我方队员的满血值与继承体力来自队伍状态；
     /// <c>--hp</c> 只在该值更小时生效（调试快速 KO）。
     /// </summary>
-    private static BattleState CreateBoutInitialState(
+    private BattleState CreateBoutInitialState(
         TeamMatchRules rules, TeamSideState p1, TeamSideState p2)
     {
-        int distance = InitialDistanceFromArgs();
+        int distance = _managed ? (int)MathF.Round(_managedStartX) : InitialDistanceFromArgs();
         FighterState f1 = FighterState.Create(0, p1.ActiveMaxHealth, -distance, Facing.Right) with
         {
             Health = Math.Min(p1.ActiveHealth, CapByDebugHealth(p1.ActiveHealth)),
@@ -411,6 +440,217 @@ public partial class BattleScene : Node2D
     /// <summary>当前界面阶段名（只读；测试注入工具读取）。</summary>
     public string CurrentStageName => _stage.ToString();
 
+    public BattleState? CurrentBattleState =>
+        TeamActive ? _team.CurrentBattleState : _match.CurrentBattleState;
+
+    public IReadOnlyList<MatchEvent> LastDuelEvents => _match.LastEvents;
+    public IReadOnlyList<TeamMatchEvent> LastTeamEvents => _team.LastEvents;
+
+    public long DroppedSteps => TeamActive
+        ? _team.CurrentBout?.Scheduler.DroppedStepCount ?? 0
+        : _match.CurrentRound?.Scheduler.DroppedStepCount ?? 0;
+
+    public void SetInputLocked(bool locked)
+    {
+        if (_inputLocked == locked)
+            return;
+        _inputLocked = locked;
+        if (locked)
+            _inputMap?.ReleaseAll();
+    }
+
+    public void SetSeatTint(int seat, Color color)
+    {
+        Node2D? node = seat == 0 ? _fighter1Node : _fighter2Node;
+        if (node is not null)
+            node.Modulate = color;
+    }
+
+    public void SetManagedAiDifficulty(int value) =>
+        _aiDifficulty = (AiDifficulty)Math.Clamp(value, 0, 3);
+
+    public void StartManagedDuel(string p1FighterId, string p2FighterId, StageRuntime stage,
+        bool p2Ai, MatchRules rules)
+    {
+        _managed = true;
+        _managedP2Ai = p2Ai;
+        _aiP1 = false;
+        _aiP2 = p2Ai;
+        _rules = rules;
+        _managedStartX = stage.StartHalfDistance;
+        SetupManagedPresentation(stage);
+        CreateDuelSession(stage.Definition);
+        _match.SelectFighters(p1FighterId, p2FighterId);
+        _match.StartMatch();
+        _stage = Stage.DuelBattle;
+        BindDuelRound();
+        SyncViewFromState();
+        UpdateManagedCamera(1);
+        _stageVisual?.Advance(0, paused: true);
+    }
+
+    public void StartManagedTeam(IReadOnlyList<string> p1Ids, IReadOnlyList<string> p2Ids,
+        StageRuntime stage, bool p2Ai, TeamMatchRules rules)
+    {
+        _managed = true;
+        _managedP2Ai = p2Ai;
+        _aiP1 = false;
+        _aiP2 = p2Ai;
+        _teamRules = rules;
+        _managedStartX = stage.StartHalfDistance;
+        SetupManagedPresentation(stage);
+        CreateTeamSession(stage.Definition);
+        _team.SelectTeams(_catalog.CreateTeam("P1", p1Ids), _catalog.CreateTeam("P2", p2Ids));
+        _team.StartMatch();
+        _stage = Stage.TeamBattle;
+        BindTeamBout();
+        SyncViewFromState();
+        UpdateManagedCamera(1);
+        _stageVisual?.Advance(0, paused: true);
+    }
+
+    public void SetManagedPaused(bool paused)
+    {
+        if (!_managed)
+            return;
+        BattleSession? session = TeamActive ? _team.CurrentBout : _match.CurrentRound;
+        if (session is null)
+            return;
+        if (paused == _paused)
+            return;
+        _paused = paused;
+        if (paused)
+        {
+            session.Scheduler.Pause();
+            SetInputLocked(true);
+        }
+        else
+        {
+            session.Scheduler.Resume();
+            SetInputLocked(false);
+        }
+        SyncViewFromState();
+    }
+
+    public void StartNextManagedRound()
+    {
+        if (TeamActive)
+        {
+            if (_team.State.Phase == TeamMatchPhase.BetweenBouts && !_paused)
+            {
+                _team.StartNextBout();
+                BindTeamBout();
+                SyncViewFromState();
+            }
+        }
+        else if (_match.State.Phase == MatchPhase.BetweenRounds && !_paused)
+        {
+            _match.StartNextRound();
+            BindDuelRound();
+            SyncViewFromState();
+        }
+    }
+
+    public void RestartManagedMatch()
+    {
+        if (!_managed)
+            return;
+        _paused = false;
+        _feedback.Reset();
+        ResetFeedbackLayer();
+        if (TeamActive)
+        {
+            _team.RestartMatch();
+            BindTeamBout();
+        }
+        else
+        {
+            _match.RestartMatch();
+            BindDuelRound();
+        }
+        SyncViewFromState();
+    }
+
+    public void StopManagedBattle()
+    {
+        _managed = false;
+        _paused = false;
+        _inputLocked = true;
+        if (_camera is not null)
+            _camera.Enabled = false;
+        SetInputLocked(true);
+    }
+
+    private void SetupManagedPresentation(StageRuntime stage)
+    {
+        _stageRuntime = stage;
+        _originX = StageRuntime.WorldCenterX;
+        _groundY = StageRuntime.WorldGroundY;
+        _showDebugBoxes = false;
+        _debugBoxes.Enabled = false;
+        foreach (string nodeName in new[] { "Background", "Sky", "Ground", "GroundLine", "Hud", "Result" })
+            if (GetNodeOrNull<CanvasItem>(nodeName) is { } legacy)
+                legacy.Visible = false;
+        _hudLabel = null;
+        _resultLabel = null;
+        _debugBoxes.OriginX = _originX;
+        _debugBoxes.GroundY = _groundY;
+
+        if (_camera is null)
+        {
+            _camera = new Camera2D
+            {
+                Name = "ManagedCamera",
+                Position = new Vector2(StageRuntime.WorldCenterX, StageRuntime.WorldCenterY),
+                Zoom = new Vector2(4f, 4f),
+                Enabled = true,
+            };
+            AddChild(_camera);
+        }
+        else
+        {
+            _camera.Position = new Vector2(StageRuntime.WorldCenterX, StageRuntime.WorldCenterY);
+            _camera.Zoom = new Vector2(4f, 4f);
+            _camera.Enabled = true;
+        }
+
+        if (_stageVisual is null)
+        {
+            _stageVisual = new StageVisualLayer { Name = "StageVisual" };
+            AddChild(_stageVisual);
+            MoveChild(_stageVisual, 0);
+        }
+        _stageVisual.Initialize(stage);
+        _stageVisual.SetCamera(_camera.Position);
+    }
+
+    private void UpdateManagedCamera(double delta)
+    {
+        if (!_managed || _stageRuntime is null || _camera is null || CurrentBattleState is null)
+            return;
+        BattleState state = CurrentBattleState;
+        FighterState p1 = state.Fighter(0);
+        FighterState p2 = state.Fighter(1);
+        float mid = (float)((p1.PositionX + p2.PositionX).ToDouble()) * 0.5f;
+        var stage = _stageRuntime;
+        float targetX = Math.Clamp(StageRuntime.WorldCenterX + mid * stage.WorldScale,
+            stage.CameraMinX, stage.CameraMaxX);
+        float highest = MathF.Max((float)p1.PositionY.ToDouble(), (float)p2.PositionY.ToDouble());
+        float lift = Math.Clamp((highest - stage.Camera.FloorTension) * 0.12f, 0f, 45f);
+        float targetY = StageRuntime.WorldCenterY - lift;
+        float minY = StageRuntime.WorldCenterY + stage.Camera.BoundHigh * stage.WorldScale;
+        float maxY = StageRuntime.WorldCenterY + stage.Camera.BoundLow * stage.WorldScale;
+        targetY = Math.Clamp(targetY, MathF.Min(minY, maxY), MathF.Max(minY, maxY));
+
+        float alpha = (float)(1.0 - Math.Exp(-Math.Max(0.0001, delta) * 10.0));
+        Vector2 current = _camera.Position;
+        Vector2 next = current.Lerp(new Vector2(targetX, targetY), Math.Clamp(alpha, 0f, 1f));
+        if ((next - current).LengthSquared() < 0.0001f)
+            next = new Vector2(targetX, targetY);
+        _camera.Position = next;
+        _stageVisual?.SetCamera(next);
+    }
+
     // ── 输入 ────────────────────────────────────────────────────────
 
     public override void _Input(InputEvent @event)
@@ -427,6 +667,8 @@ public partial class BattleScene : Node2D
 
     private void HandleInput(InputEvent @event)
     {
+        if (_inputLocked)
+            return;
         if (@event is InputEventKey key && _diagnostics)
         {
             Trace("key",
@@ -466,6 +708,20 @@ public partial class BattleScene : Node2D
             _debugBoxes.Refresh();
             return;
         }
+
+        if (_managed)
+        {
+            if (pressed.Keycode is Key.Escape or Key.F1 or Key.F5)
+                return; // The game shell owns pause/restart/return.
+            if (_stage is Stage.DuelBattle or Stage.TeamBattle)
+            {
+                HandleBattleKeyPress(pressed.Keycode);
+                if (_diagnostics) Trace("sample", DescribeHeldMasks());
+                SyncViewFromState();
+            }
+            return;
+        }
+
         if (pressed.Keycode == Key.F1)
         {
             TogglePause();
@@ -853,6 +1109,12 @@ public partial class BattleScene : Node2D
                 $"[BattleScene] 帧积压超过上限 {MaxStepsPerAdvance}，已丢弃 {dropped} 个逻辑帧。" +
                 "请检查渲染性能。");
         }
+
+        if (_managed)
+        {
+            UpdateManagedCamera(delta);
+            _stageVisual?.Advance(delta, _paused);
+        }
     }
 
     private string DescribeFrameState()
@@ -919,7 +1181,7 @@ public partial class BattleScene : Node2D
         PlaceFighters(p1, p2, state?.Frame ?? 0);
         _fx.Present(state?.Frame ?? 0, new Vector2(_shakeOffset.X, _shakeOffset.Y));
         if (state is not null && !state.Round.IsFinished)
-            _projectileVisuals.Apply(state, _visual1, _visual2, new Vector2(640f, 560f) +
+            _projectileVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
                 new Vector2(_shakeOffset.X, _shakeOffset.Y));
         else
             _projectileVisuals.Clear();
@@ -937,8 +1199,8 @@ public partial class BattleScene : Node2D
 
     private void PlaceFighters(FighterState p1, FighterState p2, int logicFrame = 0)
     {
-        const float originX = 640f;
-        const float groundY = 560f;
+        float originX = _originX;
+        float groundY = _groundY;
 
         // 抖动只是节点偏移（表现），渲染同一权威坐标时会被重新覆盖。
         var shake = new Vector2(_shakeOffset.X, _shakeOffset.Y);
@@ -1586,7 +1848,7 @@ public partial class BattleScene
         {
             // 位置来自事件帧的权威状态（不是当前渲染帧的最终位置）。
             (double x, double y) = FeedbackGeometry.Anchor(cue, frame);
-            var position = new Vector2(640f + (float)x, 560f - (float)y);
+            var position = new Vector2(_originX + (float)x, _groundY - (float)y);
 
             _fx.Spawn(cue, position, color, size, frame.StateAfter.Frame);
             if (HasArg("--sprite-frame-audit"))

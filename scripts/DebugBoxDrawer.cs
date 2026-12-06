@@ -21,6 +21,9 @@ public partial class DebugBoxDrawer : Node2D
     /// <summary>调试显示开关（F2 切换）。</summary>
     public bool Enabled { get; set; } = true;
 
+    public float OriginX { get; set; } = 640f;
+    public float GroundY { get; set; } = 560f;
+
     /// <summary>绑定会话与配置（只读消费权威状态）。</summary>
     public void Bind(BattleSession session, FightRoster roster)
     {
@@ -94,12 +97,10 @@ public partial class DebugBoxDrawer : Node2D
     }
 
     /// <summary>世界坐标（Y 向上、地面 0）→ 屏幕矩形（Godot Y 向下）。</summary>
-    private static Rect2 ToScreenRect(FixedRect rect)
+    private Rect2 ToScreenRect(FixedRect rect)
     {
-        const float originX = 640f;
-        const float groundY = 560f;
-        float left = originX + (float)rect.MinX.ToDouble();
-        float top = groundY - (float)rect.MaxY.ToDouble();
+        float left = OriginX + (float)rect.MinX.ToDouble();
+        float top = GroundY - (float)rect.MaxY.ToDouble();
         float width = (float)(rect.MaxX - rect.MinX).ToDouble();
         float height = (float)(rect.MaxY - rect.MinY).ToDouble();
         return new Rect2(left, top, width, height);

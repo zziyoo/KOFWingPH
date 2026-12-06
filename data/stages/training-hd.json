@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "stageId": "training-hd",
+  "displayName": "Training Room HD",
+  "name": "Training Room 720",
+  "author": "Elecbyte",
+  "source": "local-mugen/stage32-native-engine/stages/stage0-720.def",
+  "sourceSha256": "ef7e2d84dafd4df365214669d4da47ee510255a748c734ce306a817d37dde222",
+  "sffSha256": "8e9ed27b47923d0e9edce2e22096ae9deeb7c578fea6815b92a184e158ad8102",
+  "localCoord": [
+    1280,
+    720
+  ],
+  "worldScale": 0.25,
+  "zOffset": 660,
+  "startZoom": 1,
+  "camera": {
+    "startX": 0,
+    "startY": 0,
+    "boundLeft": -500,
+    "boundRight": 500,
+    "boundHigh": -450,
+    "boundLow": 0,
+    "verticalFollow": 0.85,
+    "floorTension": 200,
+    "tension": 200
+  },
+  "player": {
+    "p1StartX": -280,
+    "p1StartY": 0,
+    "p1Facing": 1,
+    "p2StartX": 280,
+    "p2StartY": 0,
+    "p2Facing": -1
+  },
+  "bounds": {
+    "left": -1000,
+    "right": 1000,
+    "screenLeft": 60,
+    "screenRight": 60
+  },
+  "playBounds": {
+    "left": -110,
+    "right": 110
+  },
+  "layers": [
+    {
+      "name": "BG 0",
+      "layer": 0,
+      "start": [
+        0,
+        0
+      ],
+      "delta": [
+        0.75,
+        0.75
+      ],
+      "tile": [
+        0,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/training-hd/0_0.png"
+    },
+    {
+      "name": "BG 1",
+      "layer": 0,
+      "start": [
+        0,
+        612
+      ],
+      "delta": [
+        0.78,
+        0.75
+      ],
+      "tile": [
+        0,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "parallax",
+      "sprite": "res://data/stages/assets/training-hd/1_0.png"
+    }
+  ],
+  "unsupported": [],
+  "bgm": "",
+  "thumbnail": "res://data/stages/thumbs/training-hd.png"
+}

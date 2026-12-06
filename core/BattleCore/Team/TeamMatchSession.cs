@@ -36,6 +36,7 @@ public sealed class TeamMatchSession
     private readonly Action<TeamMatchEvent>? _eventsCommitted;
     private readonly Action<PresentationFrame>? _framePresented;
     private readonly int _maxStepsPerAdvance;
+    private readonly Func<FightRoster, StageDefinition>? _stageFactory;
 
     private BattleSession? _boutSession;
     private IReadOnlyList<TeamMatchEvent> _lastEvents = Array.Empty<TeamMatchEvent>();
@@ -49,7 +50,8 @@ public sealed class TeamMatchSession
         TeamBoutStateFactory? initialStateFactory = null,
         Action<TeamMatchEvent>? eventsCommitted = null,
         int maxStepsPerAdvance = 5,
-        Action<PresentationFrame>? framePresented = null)
+        Action<PresentationFrame>? framePresented = null,
+        Func<FightRoster, StageDefinition>? stageFactory = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(rosterFactory);
@@ -63,6 +65,7 @@ public sealed class TeamMatchSession
         _eventsCommitted = eventsCommitted;
         _framePresented = framePresented;
         _maxStepsPerAdvance = maxStepsPerAdvance;
+        _stageFactory = stageFactory;
         State = TeamMatchState.NotStarted(rules);
         State.Validate();
     }
@@ -209,7 +212,7 @@ public sealed class TeamMatchSession
         _boutSession = new BattleSession(
             initialState: initialState,
             scheduler: new FixedStepScheduler(_maxStepsPerAdvance),
-            simulation: new BattleSimulation(roster),
+            simulation: new BattleSimulation(roster, _stageFactory?.Invoke(roster)),
             eventsCommitted: OnFrameCommitted);
     }
 

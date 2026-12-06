@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "stageId": "stage1",
+  "displayName": "Training Stage",
+  "name": "Training Stage",
+  "author": "Gacel",
+  "source": "local-mugen/stage32-native-engine/stages/stage1.def",
+  "sourceSha256": "73ddd3b3287de1dfc9ed29064a408f71b87b710818e938344d31c08c35f584cf",
+  "sffSha256": "6dfc3077cc2234e4f6096bcfc3e5d769654dca0d26589d74cf070ba5f9571b04",
+  "localCoord": [
+    320,
+    240
+  ],
+  "worldScale": 1.0,
+  "zOffset": 204,
+  "startZoom": 1,
+  "camera": {
+    "startX": 0,
+    "startY": 0,
+    "boundLeft": -125,
+    "boundRight": 125,
+    "boundHigh": -76,
+    "boundLow": 0,
+    "verticalFollow": 0.2,
+    "floorTension": 0,
+    "tension": 50
+  },
+  "player": {
+    "p1StartX": -70,
+    "p1StartY": 0,
+    "p1Facing": 1,
+    "p2StartX": 70,
+    "p2StartY": 0,
+    "p2Facing": -1
+  },
+  "bounds": {
+    "left": -1000,
+    "right": 1000,
+    "screenLeft": 15,
+    "screenRight": 15
+  },
+  "playBounds": {
+    "left": -110,
+    "right": 110
+  },
+  "layers": [
+    {
+      "name": "BG 1",
+      "layer": 0,
+      "start": [
+        0,
+        0
+      ],
+      "delta": [
+        1,
+        1
+      ],
+      "tile": [
+        1,
+        1
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/stage1/1_1.png"
+    },
+    {
+      "name": "BG 1",
+      "layer": 0,
+      "start": [
+        0,
+        -46
+      ],
+      "delta": [
+        1,
+        1
+      ],
+      "tile": [
+        1,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/stage1/1_0.png"
+    },
+    {
+      "name": "BG 0",
+      "layer": 0,
+      "start": [
+        12,
+        190
+      ],
+      "delta": [
+        1,
+        1
+      ],
+      "tile": [
+        1,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/stage1/0_0.png"
+    }
+  ],
+  "unsupported": [],
+  "bgm": "",
+  "thumbnail": "res://data/stages/thumbs/stage1.png"
+}

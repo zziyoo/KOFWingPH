@@ -27,5 +27,15 @@ TestResults/
 # Third-party MUGEN material: local input and generated output only.
 local-mugen/
 data/imported-characters/
+data/characters/
 __pycache__/
 *.pyc
+
+# Windows export output
+build/
+
+# Local validation screenshots
+.screenshots/
+
+# Documentation screenshots are not Godot resources
+docs/mvp-a/screenshots/*.import

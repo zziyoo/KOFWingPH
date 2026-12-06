@@ -1728,3 +1728,10 @@ HUD 全部只读权威状态且与注入日志的推演时间线逐帧吻合。
 - 2026-12-05：强版 Vulkan 已接入并实际运行。`tools/Stage32Validation/strong_tackle_duel.py` 参数化阶段 31 驱动；`terry98-stage32-default/mode2` 图集别名已生成导入；新增原版蹲防探针。`1210-whiff`/`1210-guard` 严格通过（2215 行/场，sprite+plain）；`1210-latched-late-contact` 在 L48 实扣 77（保留 raw 96，接触重算 86/69）。
 - 阻塞已定位到既有内核契约而非强版本体：原版用 Clsn3/Clsn2 对空中双方做推挤（air 11+11=22），NewKOF D94 不做空中推挤；原版在接触 tick 立即减停且不推进该 tick 运动，NewKOF 先积分再冻结后续帧。由此 `1210-hit`（F30，+2.13）、`1210-latched-late-contact`（F34，+0.726）、`1210-reversal-310`（F47，+0.64）、`1210-crouch-guard`（F68，−0.224）与 `1210-air-held-back`（6 vs 5 次接触）未严格通过。修这两条会改阶段 08 以来的 Hitstop 语义和 14–26 冻结黄金记录，需独立内核阶段；本轮未改内核。
 - 证据：`tools/Stage32Validation/strong-vulkan-evidence.json`；输出 `local-mugen/stage32-vulkan-strong-r{1..5}`、`stage32-native-strong-guard-r1`。DLL 指纹 `NewKOF.dll` `5c8a9917…`、`NewKOF.BattleCore.dll` `49f6c20d…`。
+
+### MVP-A 交接（2026-12-06）
+
+- 正常入口改为 `res://scenes/Game.tscn`（`GameRoot`）；`Battle.tscn` 仍保留给阶段验证与非托管调试。GameRoot 用 `BattleScene.InjectedCatalog` 注入 `data/roster.json` 构建的目录，避免影响历史 `--p1-fighter-file` 冲突检查。
+- 角色战斗 JSON 位于本地忽略目录 `data/characters/`（从 terry98-stage32-default / stage33-mode2 复制，导出时打包；仓库不追踪第三方位图）。地图 `data/stages` 与 `tools/MvpAImport` 已纳入仓库；修改地图后需重新 `--headless --editor --import`。
+- 输入默认键位与阶段 33 自动化一致；`user://input_bindings.json` 与 `user://settings.json` 持久化。测试用 UI 驱动参数 `--ui-shot-dir/--ui-shot-frames/--ui-key/--ui-quit-frame/--ui-maxfps/--ui-fps-audit/--audio-audit`，不得用于正常玩家流程。
+- 已知限制：Terry 素材授权未确认（内部测试）、3v3 允许重复角色、无 BG 动画验收地图、手柄无实机验收、能量槽仅占位、ROUND/FIGHT/KO 为合成音。导出模板已在 `%APPDATA%/Godot/export_templates/4.7.2.stable.mono` 安装。

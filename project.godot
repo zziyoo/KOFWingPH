@@ -12,7 +12,7 @@ config_version=5
 
 config/name="NewKOF"
 config/description="拳皇式 2D 格斗游戏（Godot 4 .NET + C#）"
-run/main_scene="res://scenes/Battle.tscn"
+run/main_scene="res://scenes/Boot.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 

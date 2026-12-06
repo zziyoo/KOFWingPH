@@ -68,7 +68,8 @@ public sealed class FighterVisual
         Reset();
     }
 
-    private string VisualId(AnimationSet set) => SpriteBinding.SelectVisualId(set.FighterId, _visualOverride, _overrideFighter);
+    private string VisualId(AnimationSet set) =>
+        _visualOverride is not null && OverrideApplies(set) ? _visualOverride : set.VisualId;
     private bool OverrideApplies(AnimationSet set) => _visualOverride is not null &&
         (_overrideFighter is null || _overrideFighter == set.FighterId);
     private (string Clip, int? Tick) SpriteClip(FighterState fighter, string clip)

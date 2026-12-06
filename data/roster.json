@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "characters": [
+    {
+      "fighterId": "TerryStrongRisingTackle",
+      "displayName": "TERRY",
+      "subtitle": "KOF '98 · DEFAULT",
+      "mode": "Default",
+      "fighterPath": "res://data/characters/terry98-stage32-default/default.fighter.json",
+      "portrait": "res://data/ui/terry-portrait.png",
+      "fullBody": "res://data/ui/terry-full.png",
+      "visualId": "terry98-stage32-default",
+      "hidden": false
+    },
+    {
+      "fighterId": "TerryStrongRisingTackleMode2",
+      "displayName": "TERRY",
+      "subtitle": "KOF '98 · MODE 2",
+      "mode": "Mode 2",
+      "fighterPath": "res://data/characters/terry98-stage33-mode2/mode2.fighter.json",
+      "portrait": "res://data/ui/terry-portrait.png",
+      "fullBody": "res://data/ui/terry-full.png",
+      "visualId": "terry98-stage33-mode2",
+      "hidden": false
+    }
+  ]
+}

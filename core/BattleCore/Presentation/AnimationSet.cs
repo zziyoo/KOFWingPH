@@ -83,14 +83,19 @@ public sealed class AnimationSet
         string fighterId,
         IEnumerable<AnimationClip> clips,
         IReadOnlyDictionary<string, string> states,
-        IReadOnlyDictionary<string, MoveAnimation>? moves = null)
+        IReadOnlyDictionary<string, MoveAnimation>? moves = null,
+        string? visualId = null)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
         ArgumentNullException.ThrowIfNull(clips);
         ArgumentNullException.ThrowIfNull(states);
 
+        if (visualId is not null && !SpriteBinding.ValidId(visualId))
+            throw new ArgumentException("表现资源 ID 非法。", nameof(visualId));
+
         FighterId = fighterId;
+        VisualId = visualId ?? fighterId;
         _clips = new Dictionary<string, AnimationClip>(StringComparer.Ordinal);
         foreach (AnimationClip clip in clips)
         {
@@ -130,6 +135,9 @@ public sealed class AnimationSet
 
     /// <summary>角色 ID（与权威 FighterId 对应）。</summary>
     public string FighterId { get; }
+
+    /// <summary>可选贴图资源 ID；未配置时与 <see cref="FighterId"/> 相同。</summary>
+    public string VisualId { get; }
 
     /// <summary>全部动画（只读；顺序按插入）。</summary>
     public IReadOnlyList<AnimationClip> Clips { get; }
