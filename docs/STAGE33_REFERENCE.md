@@ -85,9 +85,21 @@ py -3.11 tools/Stage33Validation/mode2_wave_duel.py `
 | `c310-reject-60` | 窗口后 frame 30 的命令不进入 1050 |
 | `r1210-wave-160` | P2 在 frame 34 进入 1210，但 1070 标准 Projectile 不被反制；P2 被命中（1000→916），P1 未受反制 |
 
+## 双席 5 单位与 300 格挡 3 tick 的首因（2026-12-06）
+
+原版 probe 在首个 fight tick 会把双方从 ±150 钳制到 ±145：KFM 舞台 `screenleft/screenright=15`，320px 视口下摄像机屏幕边界为 ±145，位置直接钳制而速度仍为 0。Vulkan 夹具用 `--stage-bounds=-160,160` 不模拟这层屏幕边缘，因此实体 X 差 5。验证器改用原版 `after-globalTick[0]` 的有效起点（该场景 ±145），物理输入帧、请求距离与后续黄金轨迹均不变，也未增加位置容差。
+
+300 格挡链同理：原版相机跟随 P2 滑退到 168.689（随后继续到 232.575），Vulkan 固定 ±160 边界把 P2 截在 160，导致 1070 提前 3 tick 接触。验证器按参考场景根位置的最大范围给出静态边界（该场 ±233），并新增格挡接触位置断言（固定点 0.01 口径）。修复后接触 tick 89、格挡位置 168.684 对原生 168.689。
+
+## 1070 标准 Projectile 的生成时伤害锁存
+
+原版 1070 的 Projectile 控制器在生成时求值 `damage = floor(((ifelse(root,var(6),13,11)-root,var(21))*root,fvar(7))*root,fvar(0))`，此后只应用攻击/防御/受击倍率。NewKOF 之前用命中帧的 DamageScript 重算，导致 c300-cancel2 用命中帧 variance=1 得到 74；原版生成帧 variance=2 锁存 raw 86，防御 97/100 后实扣 67。
+
+新增 opt-in `latchesDynamicDamageAtSpawn`（仅 Stage33 1070 设置）：生成 tick 用 `EvaluatePayload` 锁存 raw 与反击标记，接触时用 `ApplyPayload` 只应用 4/5 攻击与 97/100 受击倍率。阶段 14–26 的 1020 Helper 不设置该标志，继续命中帧求值，历史冻结结果不变。验证器的期望同样改为生成 tick 操作数 + 整数 payload 取整顺序。
+
 ## 1210 与标准 Projectile
 
-`Terry-S.cns` 的 1210 ReversalDef 为 `reversal.attr = SCA,AA,AP`；1070 生成的标准 Projectile HitDef 为 `attr = S,SP`。`SP` 不属于 `AA/AP`，原版反制只覆盖空中攻击/空中投射物，不匹配地面特殊投射物。原版 probe 也确认 1210 期间 P2 仍被 1070 命中，P1 没有进入受反制状态。不能因为外层是 Helper 1070 就推断其标准 Projectile 可被 1210 反制。
+`Terry-S.cns` 的 1210 ReversalDef 为 `reversal.attr = SCA,AA,AP`；1070 生成的标准 Projectile HitDef 为 `attr = S,SP`。`SP` 不属于 `AA/AP`，原版反制只覆盖空中攻击/空中投射物，不匹配地面特殊投射物。原版 probe 也确认 1210 期间 P2 仍被 1070 命中，P1 没有进入受反制状态。不能因为外层是 Helper 1070 就推断其标准 Projectile 可被 1210 反制。candidate mode2 profile 与 Stage32 父级一样不含 1210 move，因此不存在 1070 被 1210 反制的 Vulkan 场景；默认模式 reversal 合约由阶段 14–26 冻结回放覆盖。
 
 ## GPU 像素与实时合同
 
@@ -96,6 +108,6 @@ $godot --path . --rendering-method forward_plus --rendering-driver vulkan `
   res://tests/fixtures/mugen/SpriteSmoke.tscn -- --gpu-pixels
 ```
 
-2026-12-06 该命令在当前构建上 exit 0、无 ERROR、输出 `MUGEN_GPU_PIXELS_PASS`（`local-mugen/stage33-vulkan-pixels-r6.log`）。此前超时来自错误的启动参数/隐藏窗口路径，不是夹具断言问题。
+2026-12-06 该命令在最终构建上 exit 0、无 ERROR、输出 `MUGEN_GPU_PIXELS_PASS`（`local-mugen/stage33-vulkan-pixels-r7.log`，SHA-256 `4ac18355…`）。此前超时来自错误的启动参数/隐藏窗口路径，不是夹具断言问题。
 
-实时 60 FPS 采用阶段 31 合同：采集前最后一个样本与采集后最后一个样本均 ≥ 请求 FPS−5，禁止采样窗口内逻辑丢帧。隔离 whiff 场景（warmup 240、windowing 300）得到 `[56,56,60]`、backlog `[]`、captures 1、entities 333（`local-mugen/stage33-realtime60-r13`）。
+实时 60 FPS 采用阶段 31 合同：采集前最后一个样本与采集后最后一个样本均 ≥ 请求 FPS−5，禁止采样窗口内逻辑丢帧。隔离 whiff 场景（warmup 240、windowing 300）在最终构建上得到合同样本 `[60,48,60]`（最后采集前/后均为 60）、backlog `[]`、captures 1、entities 221（`local-mugen/stage33-realtime60-r17`）；30 FPS 为 `[25,31,30]`（≥25，`stage33-realtime30-r14`）。

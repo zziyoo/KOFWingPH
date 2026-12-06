@@ -135,8 +135,8 @@ public sealed class Stage33Mode2WaveTests
         BattleStepResult hitStep = simulation.Step(state, FrameInput.Empty(state.Frame));
         state = hitStep.State;
         BattleEvent hit = Assert.Single(hitStep.Events, item => item.Type == BattleEventType.ProjectileHit);
-        Assert.Equal(76, hit.Amount);
-        Assert.Equal(924, state.Fighter(1).Health);
+        Assert.Equal(84, hit.Amount);
+        Assert.Equal(916, state.Fighter(1).Health);
         Assert.Equal(FighterLogicState.Hitstun, state.Fighter(1).LogicState);
         Assert.Equal(FixedPoint.FromFraction(21, 2), state.Fighter(1).VelocityX);
         Assert.Equal(13, state.Fighter(1).HitstopRemainingFrames);

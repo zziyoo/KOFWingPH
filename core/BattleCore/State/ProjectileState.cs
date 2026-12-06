@@ -11,6 +11,10 @@ namespace NewKOF.BattleCore.State;
 /// （随快照携带、溢出显式失败），不使用 GUID / 时钟 / 随机数 / Godot Node ID；
 /// 同一快照重放必得同一串 ID。发射者进入收招、被击中、被投中都不会删除已有实体——
 /// 实体只认自己的 <see cref="SourceMoveId"/> 与寿命，不依赖发射者当前的动作。</para>
+///
+/// <para><b>锁存伤害</b>：原版 Projectile 控制器在生成时求值 damage 表达式；
+/// <see cref="DynamicDamagePayload"/> 保存该载荷，接触时只应用攻击/防御/受击倍率，
+/// 不再读取命中帧的随机状态。</para>
 /// </summary>
 public readonly record struct ProjectileState(
     int ProjectileId,
@@ -25,7 +29,9 @@ public readonly record struct ProjectileState(
     Facing? SpawnFacing = null,
     bool HasContact = false,
     bool Reversed = false,
-    int EntityHitstopRemainingFrames = 0)
+    int EntityHitstopRemainingFrames = 0,
+    long? DynamicDamagePayload = null,
+    bool DynamicCounterHit = false)
 {
     /// <summary>校验基本不变式（非法实体不允许进入快照）。</summary>
     public void Validate()
@@ -44,6 +50,8 @@ public readonly record struct ProjectileState(
                 $"投掷物 {ProjectileId} 的剩余寿命为 {RemainingLifetime}（存活实体必须 ≥ 1，寿命归零应被移除）。");
         if (EntityHitstopRemainingFrames < 0 || (Reversed && SpawnFacing is null))
             throw new InvalidOperationException($"投掷物 {ProjectileId} 的反制或实体 HitPause 状态非法。");
+        if (DynamicDamagePayload is < 0 || (DynamicCounterHit && DynamicDamagePayload is null))
+            throw new InvalidOperationException($"投掷物 {ProjectileId} 的锁存伤害状态非法。");
         if ((SpawnFacing is { } facing && facing is not (Facing.Left or Facing.Right)) ||
             (HasContact && SpawnFacing is null))
             throw new InvalidOperationException($"投掷物 {ProjectileId} 的实体朝向或接触历史非法。");

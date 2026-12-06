@@ -130,6 +130,7 @@ def build_projectile(air_actions, parent_span):
             'contactOnSpawnFrame': True,
             'removeAfterFirstContact': True,
             'projectileClash': True,
+            'latchesDynamicDamageAtSpawn': True,
             'hitSpans': [
                 {'firstFrame': 1, 'lastFrame': LAST_HIT_FRAME, 'contactOnEdge': True,
                  'guardDamage': 9,
@@ -264,6 +265,7 @@ def main():
                     'spawnOffsetForward': SPAWN_OFFSET, 'speedX': SPEED_X,
                     'lifetimeFrames': LIFETIME, 'edgeBound': EDGE_BOUND,
                     'contactOnSpawnFrame': True, 'removeAfterFirstContact': True,
+                    'latchesDynamicDamageAtSpawn': True,
                     'damage': {'weakNormal': 11, 'weakCounter': 13, 'guard': 9},
                     'entityKind': 'standard-projectile-created-by-helper-1070',
                 },

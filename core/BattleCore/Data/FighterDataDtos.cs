@@ -778,6 +778,9 @@ public sealed class ProjectileTimelineDto
 
     [JsonPropertyName("projectileClash")]
     public bool ProjectileClash { get; set; }
+
+    [JsonPropertyName("latchesDynamicDamageAtSpawn")]
+    public bool LatchesDynamicDamageAtSpawn { get; set; }
 }
 
 public sealed class ProjectileHitSpanDto

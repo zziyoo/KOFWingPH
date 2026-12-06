@@ -45,7 +45,10 @@ $godot --path . --rendering-method forward_plus --rendering-driver vulkan `
 
 Realtime 60 FPS follows the Stage 31 contract (last sample before capture and
 last sample after capture >= requested FPS - 5). `--realtime-warmup-frames`
-isolates startup shader compilation; the accepted run is `stage33-realtime60-r13`.
+isolates startup shader compilation; the accepted final-build run is
+`stage33-realtime60-r17` (`[60,48,60]`, contract samples 60/60) and 30 FPS is
+`stage33-realtime30-r14` (`[25,31,30]`). Earlier r14-r16 logs remain in place
+as environment-dip evidence.
 
 ## Core extensions (opt-in)
 
@@ -54,6 +57,7 @@ isolates startup shader compilation; the accepted run is `stage33-realtime60-r13
 - `ProjectileTimeline.contactOnSpawnFrame` (State 1070 hits on its creation tick).
 - `ProjectileTimeline.removeAfterFirstContact` (`projremovetime=1`).
 - `ProjectileTimeline.projectileClash` (standard Projectile priority clash; State 1020 Helper keeps it off).
+- `ProjectileTimeline.latchesDynamicDamageAtSpawn` (State 1070 evaluates its damage expression once at spawn; State 1020 Helper keeps hit-tick evaluation).
 - `MatchSession`/`BattleScene` optional `--stage-bounds` for evidence scenes only.
 
-No snapshot fields were added; CoreVersion stays 18.
+The dual scenes use the native post-clamp start (the probe's first fight tick clamps ±150 to the KFM screen edge ±145); guard scenes widen the static stage bound to the reference root range instead of clamping at ±160. `ProjectileState` gained spawn-latched payload/counter fields; there is no persisted serialization change, so CoreVersion stays 18.

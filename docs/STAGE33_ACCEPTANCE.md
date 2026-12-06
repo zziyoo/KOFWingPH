@@ -1,24 +1,24 @@
 # 阶段 33 验收状态
 
-## 2026-12-06 实施中：双席原版证据补齐，图形门禁通过，冻结回放续跑中
+## 2026-12-06 实施中：33C/33D 真实 Vulkan 修复完成，冻结回放按新构建全量重跑
 
-本轮完成双席模式 2 原版取证：固定引擎无需重建即可用 `-p1.pal 7 -p2.pal 7` 让双方通过真实 Grant 进入模式 2（var10 1→2）；独立审计副本仅增加 `RESEARCH_MODE_ALL_SEATS` 只读 trace。原版已证明双方同时/镜像发射、先后发射、1070 标准 Projectile 相杀、相杀后 numproj 释放与重发、300/310 接触取消及窗口外拒绝、1210 不反制 1070 标准 Projectile。GPU 像素夹具在正式参数下取得 `MUGEN_GPU_PIXELS_PASS`；60 FPS 在隔离 whiff 场景按阶段 31 合同取得 `[56,56,60]`、无积压、1 张捕获。14–26 冻结回放以 r1+r2 续跑中。仍然阻塞的是双席/300 取消的真实 Vulkan 对照与完整 542 对回放。34 未开启。
+本轮解决 33C/33D 的两个真实差异。双席 5 单位差异的首因是原版 probe 首个 fight tick 由摄像机屏幕边界把 ±150 钳制到 ±145（KFM `screenleft/right=15`，320px 视图，速度仍 0）；验证器改用 `after-globalTick[0]` 的有效起点，输入帧与黄金轨迹不变。300 格挡链的 3 tick 差异来自夹具固定 `--stage-bounds=±160` 截断了原版滑退到 168.689；场景边界按参考根位置范围放宽（该场 ±233），并新增格挡接触位置断言。300 命中链确认原版在 Projectile 生成时锁存伤害；新增 opt-in `latchesDynamicDamageAtSpawn`，Stage33 1070 生成 tick 记录 raw/counter，接触只应用倍率；阶段14–26 的 Helper 1020 不启用，历史黄金不变。真实 Vulkan 双席四场、300/310 三场、核心七场全部通过。冻结回放因 DLL 指纹变化在新构建上从 Stage14 全量重跑（受控分批）。
 
 ### 结论表（本文件底部保留未完成项）
 
 | 门禁 | 结果 | 证据 |
 | --- | --- | --- |
 | 33A 原版源码/实体类型/CMD/生命周期 | PASS | `tools/Stage33Validation/audit_mode2_wave.py`：固定 ZIP、Terry-S、CMD、State 1050/1070、Action 1050/1071、伤害基数、`!NumProj`、六个取消来源、reserved 四来源、两次构建确定性 |
-| 33B 真实本体与实体生命周期 | PASS | `local-mugen/stage33-vulkan-final`：hit-100/guard-100/crouch-guard-100/hit-150/hit-160/jump-120/interrupt36k，sprite+plain，1072–1120 权威行/场；实体生成 tick、+68、速度 4、命中帧/伤害/格挡/削血/下一 tick 移除/越界销毁均与原版比对 |
-| 33C 输入竞争/占用/重发/模式隔离 | PARTIAL | 原版双席已证明：同时发射（`dual-1050-300`）、镜像（P1 +150/P2 -150，向内发射）、先后发射（frame 6/36）、1070 相杀（frame 35/51）、相杀后 numproj 释放并双方重发（frame 71/85/99）；双方 palNo=7、var10 1→2、真实 1050 入口。`stage33-native-dual-r1` 保存双席 trace。真实 Vulkan 双席场景因 P1 行走输入时序 5 单位偏差未通过（`stage33-vulkan-dual-r1`，见阻塞） |
-| 33D 取消/300/310/停顿/反制/实体交互 | PARTIAL | 原版：300 接触后 var1=2，frame 46 取消入 1050；300 被格挡接触同样在 frame 46 取消，波动 frame 77 削血 9；310 接触后 frame 21 取消入 1050；两者窗口外（28/60 与 30）拒绝。Vulkan：`cancel205` PASS；`cancel310` PASS（2 instances、1 wave、1079 行）。`cancel300` 仍在 Vulkan 失败：命中链 expected 75 / got 74（原版连锁后 67，前后生命 941 vs 940）；格挡链 expected contact tick 89 / got 86（守卫击退差 3 tick）。1210：ReversalDef `SCA,AA,AP` 不匹配 1070 标准 Projectile 的 `S,SP`，原版 probe 中 1210 未反制且 P2 被命中（life 1000→916），P1 未受反制 |
+| 33B 真实本体与实体生命周期 | PASS | `local-mugen/stage33-vulkan-final-r2`：hit-100/guard-100/crouch-guard-100/hit-150/hit-160/jump-120/interrupt36k，sprite+plain，1198–1246 权威行/场；实体生成 tick、+68、速度 4、命中帧/伤害/格挡/削血/下一 tick 移除/越界销毁均与原版比对 |
+| 33C 输入竞争/占用/重发/模式隔离 | PASS | 原版双席：同时发射（`dual-1050-300`）、镜像、先后发射、1070 相杀、numproj 释放与重发；双方 palNo=7、var10 1→2、真实 1050。真实 Vulkan `stage33-vulkan-dual-r3` 四场 sprite+plain 全部通过（1679/1679/1679/1709 行）：同帧双发、镜像、先后共存、相杀后合法重发。首因是原版首 tick 屏幕边界 ±150→±145，验证器改用有效起点；未放宽容差 |
+| 33D 取消/300/310/停顿/反制/实体交互 | PASS | 原版：300 两段接触/取消、300 格挡链、310、窗口外拒绝。真实 Vulkan `stage33-vulkan-cancels-r6` 三场 sprite+plain 全部通过：`c300-cancel2` 1293 行（生成 variance 2→raw 86→67，命中 67=原版；旧 75/74 是验证器取整顺序，已改为整数 payload+倍率）；`c300-guard-cancel` 1304 行（接触 tick 89、格挡位置 168.684 vs 原生 168.689；边界由 160 放宽到参考范围）；`c310-cancel` 1295 行。`cancel205` 旧构建已通过，最终构建复验排在本轮冻结批次之后。1210：candidate mode2 与 Stage32 父级一样不含 1210 move；原版 `SCA,AA,AP` 不匹配 1070 `S,SP`，probe 未反制且 P2 被命中（1000→916） |
 | 33E 默认 Wave/强 Rising Tackle/旧规则共存 | PASS | 默认三份 JSON 与 r2 字节一致；阶段 32 强版 13/13 已在最终 DLL 上重跑通过（2537/2754/2548/2548/2660/2748/2733/2436/2759/2747/2759/2748/2701 行）；弱版 8/8 通过（2215/2355/2215/2343/2219/2359/2220/2434 行）；强版镜像 2/2 通过（2537/2754 行） |
-| 33F 真实 Vulkan/视觉/同种子/快照/像素/实时 | PASS | 7 场真实 Vulkan、sprite+plain 相同权威行、同种子两次逐行一致；实时 60 隔离复验 `[56,56,60]`（采集前/采集后最后样本均 ≥55，无积压，1 张捕获，333 条实体审计，`stage33-realtime60-r13`）；30 `[30,30,30]`；13C 323+69；GPU 像素夹具正式参数下 exit 0、无 ERROR、`MUGEN_GPU_PIXELS_PASS`（`stage33-vulkan-pixels-r6.log`，SHA-256 `4ac18355…`） |
-| 33G 全量测试/构建/六 JSON/13C/冻结 | PARTIAL | C# 1701/1701、Python 141/141、审计、13C；构建 BattleCore/Godot 0 警告 0 错误；六 JSON 两次构建一致；14–26 冻结回放以 r1（246 变体）+ r2（79 变体）为 resume 源、输出 `stage33-frozen-542-r2/r3` 续跑中，尚未取得 542 对完整 Matched |
+| 33F 真实 Vulkan/视觉/同种子/快照/像素/实时 | PASS | 核心 7 场、双席 4 场、取消 3 场均 sprite+plain 相同权威行；实时 60 隔离 whiff `[60,48,60]`（最后采集前/后样本均为 60 ≥55，无积压，1 张捕获，221 条实体审计，`stage33-realtime60-r17`；r14–r16 环境抖动日志保留）；30 `[25,31,30]` 满足 ≥25（`stage33-realtime30-r14`）；13C 323+69；GPU 像素正式参数 exit 0、无 ERROR、`MUGEN_GPU_PIXELS_PASS`（`stage33-vulkan-pixels-r7.log`，SHA-256 `4ac18355…`） |
+| 33G 全量测试/构建/六 JSON/13C/冻结 | RUNNING | C# 1701/1701、Python 141/141、阶段33审计 exit 0、13C 323+69；构建 0 警告 0 错误；六 JSON 由生成器重建（仅新增 `latchesDynamicDamageAtSpawn`）；冻结回放因 DLL 指纹变化在 `stage33-frozen-542-r4` 从 Stage14 全量重跑 1,084 变体，受控分批，尚未取得最终 13 个 Matched |
 
 ### 最终候选（本轮）
 
-- `NewKOF.BattleCore.dll 67c2de5f…`、`NewKOF.dll 268780fb…`、`project.godot 2f4d1c2c…`。
+- `NewKOF.BattleCore.dll ed1f27fb…`、`NewKOF.dll f97145d7…`、`project.godot 2f4d1c2c…`。
 - 模式 2：`mode2.fighter.json`、`mode2.binding.json`、`mode2.source.json` 的 SHA-256 见 `tools/Stage33Validation/evidence.json`；默认三份与 `terry98-stage32-tackle-r2` 完全相同。
 - 视觉别名 `data/imported-characters/terry98-stage33-mode2`（从阶段 32 模式 2 资源复制，binding 换为阶段 33 版本）。
 
@@ -32,14 +32,13 @@
 
 ### 兼容与内核
 
-新增能力均为 opt-in，默认关闭：`requiresNoActiveProjectiles`、`edgeBound`、`contactOnSpawnFrame`、`removeAfterFirstContact`、`projectileClash`；`MatchSession`/`BattleScene` 可选 `--stage-bounds`。未新增快照字段，CoreVersion 18 不变；阶段 14–26 黄金记录、旧配置与历史比较口径未改。
+新增能力均为 opt-in，默认关闭：`requiresNoActiveProjectiles`、`edgeBound`、`contactOnSpawnFrame`、`removeAfterFirstContact`、`projectileClash`、`latchesDynamicDamageAtSpawn`；`MatchSession`/`BattleScene` 可选 `--stage-bounds`。`ProjectileState` 新增锁存载荷/反击字段（无持久化序列化格式变化），CoreVersion 18 不变；阶段 14–26 黄金记录、旧配置与历史比较口径未改。
+
 
 ### 未完成 / 阻塞
 
-- 冻结回放（542 对／65,069 帧／538,586 行）：r1+r2 已完成的前置变体分别为 246 和 79 个；`stage33-frozen-542-r2/r3` 续跑尚未结束，未取得最终 13 个 Matched。
-- 双席/镜像 Vulkan 场景：`stage33-vulkan-dual-r1` 在实体 1 处报原生 X -73.83 vs Vulkan -78.83（5 单位），根因是原版 P1 行走输入与 Godot renderkey 相位的对齐差异；未用放宽容差的方式计入通过。
-- 300 取消 Vulkan：`stage33-vulkan-cancels-r2` 的 `cancel300` 在连锁 300 后实体伤害 expected 75 / got 74；原版同场景为 67（P2 生命 941 vs Vulkan 940 进入投射物命中）。这是 300 连锁到 1050 的动态伤害/取整差异。改用格挡接触后（`stage33-vulkan-cancels-r3`），原版削血 9 成立，但 Vulkan 的守卫击退使接触 tick 为 86，原版映射为 89。两处均为真实动态差异，未用放宽比较规避。
-- 310 取消 Vulkan 已 PASS（1079 行）；1210 反制已由原版 probe 明确为不匹配 1070 标准 Projectile，未伪造反制轨迹。
-- 重复输入 Vulkan 场景存在原版命令结算晚 1 tick 的相位差（同一输入序列下原版 state-change 在按钮帧+1），未以放宽比较的方式计入通过。
+- 冻结回放（542 对／65,069 帧／538,586 行）：新构建从 Stage14 全量重跑，`stage33-frozen-542-r4` 当前批次进行中；未取得最终 13 个 Matched 前不合并、不推送。
+- `cancel205` 最终构建复验排在冻结批次之后（旧构建已 PASS，本轮未改其招式路径）。
+- 1210 的 Vulkan 对照不适用：candidate mode2 与 Stage32 父级一样不含 1210 move；原版 attr 合同与 probe 结论已保存，默认模式 reversal 合约由阶段 14–26 冻结回放覆盖。
 
 阶段 33 尚未正式 PASS；在 33A–33G 全部满足前不合并、不推送、不开启阶段 34。

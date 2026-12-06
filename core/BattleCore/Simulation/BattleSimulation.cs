@@ -1847,6 +1847,22 @@ public sealed class BattleSimulation
                 FixedPoint spawnY = fighter.PositionY + definition.Hit.OffsetUp;
                 FixedPoint velocityX = forwardSign * definition.SpeedX;
 
+                // The native Projectile controller evaluates its damage expression at spawn and
+                // keeps that payload; later contact only applies attack/defense/reaction multipliers.
+                long? dynamicPayload = null;
+                bool dynamicCounter = false;
+                if (definition.Timeline is { LatchesDynamicDamageAtSpawn: true } spawnTimeline &&
+                    _roster.Fighter(i).DamageRules is { } spawnRules)
+                {
+                    ProjectileHitSpan? dynamicSpan = spawnTimeline.HitSpans
+                        .FirstOrDefault(span => span.DynamicDamage is not null);
+                    if (dynamicSpan?.DynamicDamage is { } dynamicDamage)
+                    {
+                        dynamicPayload = spawnRules.EvaluatePayload(dynamicDamage, fighter.DamageScript);
+                        dynamicCounter = fighter.DamageScript.CounterAge > 0;
+                    }
+                }
+
                 survivors.Add(new ProjectileState(
                     ProjectileId: nextProjectileId++,
                     OwnerFighterId: i,
@@ -1857,7 +1873,9 @@ public sealed class BattleSimulation
                     VelocityX: velocityX,
                     VelocityY: definition.SpeedY,
                     RemainingLifetime: definition.LifetimeFrames,
-                    SpawnFacing: usesTimeline ? fighter.Facing : null));
+                    SpawnFacing: usesTimeline ? fighter.Facing : null,
+                    DynamicDamagePayload: dynamicPayload,
+                    DynamicCounterHit: dynamicCounter));
             }
 
             fighters[i] = fighter with { ProjectileSpawnMask = mask };
@@ -2061,9 +2079,20 @@ public sealed class BattleSimulation
         if (span?.DynamicDamage is { } dynamic)
         {
             int owner = projectile.OwnerFighterId;
-            counterHit = waveInputs![owner].DamageScript.CounterAge > 0;
-            damage = _roster.Fighter(owner).DamageRules!.ComputeEntity(dynamic, waveInputs![owner].DamageScript,
-                _roster.Fighter(target).DamageRules, HasHitMoveType(waveInputs[target].LogicState));
+            DynamicDamageRules rules = _roster.Fighter(owner).DamageRules!;
+            if (projectile.DynamicDamagePayload is { } latched)
+            {
+                counterHit = projectile.DynamicCounterHit;
+                damage = rules.ApplyPayload(latched, _roster.Fighter(target).DamageRules,
+                    HasHitMoveType(waveInputs![target].LogicState));
+            }
+            else
+            {
+                // Legacy snapshots/tests predating the spawn-time latch.
+                counterHit = waveInputs![owner].DamageScript.CounterAge > 0;
+                damage = rules.ComputeEntity(dynamic, waveInputs![owner].DamageScript,
+                    _roster.Fighter(target).DamageRules, HasHitMoveType(waveInputs[target].LogicState));
+            }
         }
         int healthAfter = defender.Health - damage;
         if (healthAfter < 0)

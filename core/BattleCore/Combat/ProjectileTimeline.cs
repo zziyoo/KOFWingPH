@@ -54,7 +54,8 @@ public sealed class ProjectileTimeline
 {
     public ProjectileTimeline(int movementFrames, IReadOnlyList<ProjectileHitSpan> hitSpans,
         bool requestPauseOnHit = false, int? guardThreatFrames = null, bool respectsAirFollowupRestriction = false,
-        bool contactOnSpawnFrame = false, bool removeAfterFirstContact = false, bool projectileClash = false)
+        bool contactOnSpawnFrame = false, bool removeAfterFirstContact = false, bool projectileClash = false,
+        bool latchesDynamicDamageAtSpawn = false)
     {
         ArgumentNullException.ThrowIfNull(hitSpans);
         if (movementFrames < 1)
@@ -72,6 +73,8 @@ public sealed class ProjectileTimeline
                 throw new ArgumentException("Entity hit spans must be ordered and cannot overlap.", nameof(hitSpans));
             previousEnd = span.LastFrame;
         }
+        if (latchesDynamicDamageAtSpawn && !spans.Any(span => span.DynamicDamage is not null))
+            throw new ArgumentException("Spawn-time damage latch requires a dynamic damage span.", nameof(hitSpans));
         MovementFrames = movementFrames;
         HitSpans = Array.AsReadOnly(spans);
         RequestPauseOnHit = requestPauseOnHit;
@@ -80,6 +83,7 @@ public sealed class ProjectileTimeline
         ContactOnSpawnFrame = contactOnSpawnFrame;
         RemoveAfterFirstContact = removeAfterFirstContact;
         ProjectileClash = projectileClash;
+        LatchesDynamicDamageAtSpawn = latchesDynamicDamageAtSpawn;
     }
 
     public int MovementFrames { get; }
@@ -100,6 +104,10 @@ public sealed class ProjectileTimeline
     /// <summary>Native Projectile controllers participate in projectile-vs-projectile priority.
     /// State 1020 is a Helper and leaves this off.</summary>
     public bool ProjectileClash { get; }
+
+    /// <summary>Native standard Projectile evaluates its damage expression once at spawn (State
+    /// 1070). Helper HitDefs (State 1020) keep the hit-tick evaluation and leave this off.</summary>
+    public bool LatchesDynamicDamageAtSpawn { get; }
 
     internal ProjectileHitSpan? HitAt(int age)
     {

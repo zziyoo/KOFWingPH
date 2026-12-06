@@ -5,6 +5,7 @@ authority, realtime helpers); only the entity, contact and render predicates dif
 """
 
 import json
+import math
 from collections import defaultdict
 from functools import partial
 from pathlib import Path
@@ -123,15 +124,32 @@ def verify_contacts(scene, events, moves, damage, profile, *, known_second_light
         before, after = int(moves[target, logic - 1]['health']), int(moves[target, logic]['health'])
         if actual['kind'] == 'ProjectileBlocked':
             wave.assert_equal(native['damage'], before - after, 'native chip damage')
+            actual_x = int(moves[target, logic]['x']) / Q16
+            if abs(native['targetX'] - actual_x) > MOTION_TOLERANCE:
+                raise ValueError(f'native guard position: expected {native["targetX"]}, got {actual_x}')
             continue
         operands = damage[0, logic]
+        if actual['kind'] == 'ProjectileHit':
+            # Native evaluates the Projectile damage expression at spawn and keeps that
+            # payload; the contact only applies attack/defense/reaction. Use the owner's
+            # spawn-tick script, not the hit-tick script.
+            starts = [event['frame'] for event in events
+                      if event['kind'] == 'MoveStarted' and event['source'] == actual['source']
+                      and event['move'] == MOVE and event['frame'] + 14 <= logic]
+            operands = damage[actual['source'], max(starts) + 14] if starts else operands
         counter, variance = int(operands['counter']), int(operands['variance'])
         basis = (13 if counter else 11) - variance
-        expected = wave.f32(wave.f32(wave.f32(basis) * wave.f32(wave.ratio(rules, 'baseScale'))) *
-                            wave.f32(wave.ratio(rules, 'attackMultiplier')))
-        if moves[target, logic - 1]['state'] in wave.HIT_REACTIONS:
-            expected = wave.f32(expected * wave.ratio(rules, 'hitstunDefenseMultiplier') + 0.5)
-        wave.assert_equal(min(before, int(expected)), actual['amount'], 'Mode 2 entity damage')
+        raw = basis * int(rules['baseScale']['numerator']) // int(rules['baseScale']['denominator'])
+        if raw <= 0:
+            expected = 0
+        else:
+            numerator = raw * int(rules['attackMultiplier']['numerator']) * int(rules['defenseMultiplier']['numerator'])
+            denominator = int(rules['attackMultiplier']['denominator']) * int(rules['defenseMultiplier']['denominator'])
+            if moves[target, logic - 1]['state'] in wave.HIT_REACTIONS:
+                numerator *= int(rules['hitstunDefenseMultiplier']['numerator'])
+                denominator *= int(rules['hitstunDefenseMultiplier']['denominator'])
+            expected = max(1, (2 * numerator + denominator) // (2 * denominator))
+        wave.assert_equal(min(before, expected), actual['amount'], 'Mode 2 entity damage')
         wave.assert_equal(actual['amount'], before - after, 'atomic HP commit')
     return []
 
@@ -280,14 +298,38 @@ def main():
                 run_realtime(options, name)
                 continue
             scene, phases, changes = native_scene(options.reference, name)
-            scene = wave.replace(scene, captures=options.fixed_window or (30, min(110, max(phases['end']))))
+            last_start = max((move['frame'] + 14 + 54 for move in scene.moves if move['move'] == MOVE), default=0)
+            capture_end = min(max(phases['end']), max(110, last_start))
+            capture_start = max(30, capture_end - 89)
+            scene = wave.replace(scene, captures=options.fixed_window or (capture_start, capture_end))
+            # Keep the fixture running through the last native row so ScriptedPauseAudit
+            # covers every global Pause tick the reference expects.
+            run_frames = max(phases['end']) + 32
+            bounds = (-160, 160)
+            before = [c['pos'][0] for c in phases['before-command'][0]['chars']]
+            start = [c['pos'][0] for c in phases['end'][0]['chars']]
+            screen_clamped = (all(int(c['raw']) == 0 for c in phases['before-command'][0]['chars']) and
+                              all(abs(s) <= abs(b) + 1e-6 for b, s in zip(before, start)) and
+                              any(abs(s) < abs(b) - 1e-6 for b, s in zip(before, start)))
+            if screen_clamped:
+                # The probe's first fight tick clamps to the native screen edge (KFM
+                # screenleft/right=15 in a 320px view); use that effective bound so the
+                # fixture reproduces the same first-tick positions instead of ±150.
+                bounds = (int(math.floor(min(start))), int(math.ceil(max(start))))
+            else:
+                # The native camera follows guard slide past the nominal ±160 view, so the
+                # static fixture bound must cover the reference's actual root range.
+                reach = max(abs(c['pos'][0]) for row in phases['end'].values() for c in row['chars'])
+                radius = max(160, int(math.ceil(reach)))
+                bounds = (-radius, radius)
             wave.run_case(
                 options, name, None, timelines, profile, mode='mode2', alias=ALIAS,
                 prepared_scene=(scene, phases, changes), partial_capture=True,
                 contact_check=verify_contacts,
                 recovery_check=verify_recovery,
                 pose_check=partial(wave.fighter_poses, actions=ACTIONS) if options.fps == 'fixed' else (lambda *args, **kwargs: []),
-                extra_arguments=('--stage-bounds=-160,160', '--command-audit'),
+                minimum_render_frames=run_frames,
+                extra_arguments=(f'--stage-bounds={bounds[0]},{bounds[1]}', '--command-audit'),
                 extra_authority=())
             trace = json.loads((options.output / name / 'sprite' / 'trace.json').read_text(encoding='utf-8'))
             present = {row['action'] for image in trace['captures'] for row in image['fighters']}

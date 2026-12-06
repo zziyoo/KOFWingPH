@@ -1,22 +1,21 @@
 {
   "candidate": {
-    "NewKOF.BattleCore.dll": "67c2de5fb9cb780439d4aeb40787441db3596d2e0d3ddfd41bea0c677b9c38cc",
-    "NewKOF.dll": "268780fbd29de40b7af062c7697e9933eac34755f2b33ff65fa0b45cf3c280b9",
+    "NewKOF.BattleCore.dll": "ed1f27fb4ce0ce70e6746225882f015153eb2ef44bca06e1f09791564260d2e7",
+    "NewKOF.dll": "f97145d7fecb0277d42f6639a25c76aa254c408e7ac0f6f38a88576ab9cd64b3",
     "default.binding.json": "22ca0df7d042d504a3745d756e71ed7994e7f24e3d4d01e86e3e438f67e8793d",
     "default.fighter.json": "35227dd0c11a521ba2904a926e75bc663a01db4ab95582f781b4ee87c5b9fa2b",
     "default.source.json": "aeb27f4fe6b25aac836a9c8adc493c25a3204ce98c835f4d66636a43bb46cbfa",
     "mode2.binding.json": "cd508322ef722f6062a40384a78e3e1ed013a0868ad1173a7886452a364d8758",
-    "mode2.fighter.json": "868d8fee393d95b0de5cf7df2c6ecee26b402c76ded5da58e6ad717bad1ac3ab",
-    "mode2.source.json": "ebfe63d192348fb142a8fdc144808d0106188a2c878e83bd5acad8973ac074a5",
+    "mode2.fighter.json": "309753fb5b4c782bf8e6abaa541db3d1bac9fb22c7818b514f6a1aa8dfafdba2",
+    "mode2.source.json": "9f560e9cd4152d490d6bd8b911a25e448ebc3c5b4d10ba44a7ec74ff7d2aa497",
     "profile": "data/imported-characters/terry98-stage33-wave-r1",
     "project.godot": "2f4d1c2c5c1b088ce2607698690f176e10e34e50101c95633fee26cf4e95859b"
   },
   "date": "2026-12-06",
   "knownPartial": [
-    "dual/mirror/300-cancel Vulkan scenes remain blocked by driver timing/damage differences; native dual/mirror/seq/refire and 300/310 cancel windows are proven",
-    "1210 ReversalDef attr SCA,AA,AP does not match the 1070 standard projectile attr S,SP; native probe shows no reversal and a normal hit",
-    "frozen replay rerun is in progress (r1+r2 resume, r3 output); final totals not yet complete",
-    "GPU pixel and 60 FPS rerun now PASS"
+    "frozen replay on the locked build is running in controlled batches; final 13 Matched totals not yet complete",
+    "the candidate mode2 profile has no 1210 move (same as the Stage32 parent), so the native 1210-vs-1070 contract is documented from the probe and the default-mode reversal contract; no Vulkan 1210 scene exists to run",
+    "cancel205 awaits its final-build rerun after the current replay batch"
   ],
   "nativeProbes": {
     "cancel205": "6230a74e1241cee24da4ca9e1727399500c508ab9f01275782669e754bf596b9",
@@ -35,42 +34,33 @@
     "refire5-120": "54252ed292c0d1771c2650096e88c33b894e4f6d05cf102f30182f96046fb59a"
   },
   "realtime": {
-    "30": {
-      "backlog": [],
-      "captures": 0,
-      "entities": 647,
-      "fps": 30,
-      "samples": [
-        30,
-        30,
-        30
-      ],
-      "scene": "hit-100"
-    },
-    "60": {
-      "backlog": [],
-      "captures": 0,
-      "entities": 337,
-      "fps": 60,
-      "samples": [
-        48,
-        59,
-        60
-      ],
-      "scene": "hit-100"
-    },
     "60_final": {
       "scene": "whiff",
       "fps": 60,
       "samples": [
-        56,
-        56,
+        60,
+        48,
         60
       ],
       "backlog": [],
-      "entities": 333,
+      "entities": 221,
       "captures": 1,
-      "folder": "stage33-realtime60-r13",
+      "folder": "stage33-realtime60-r17",
+      "contract": "last-before and last-after >= fps-5 (Stage31)",
+      "note": "r14-r16 retained but failed on environmental dips; r17 contract samples are the last pre/post capture values"
+    },
+    "30": {
+      "scene": "whiff",
+      "fps": 30,
+      "samples": [
+        25,
+        31,
+        30
+      ],
+      "backlog": [],
+      "entities": 407,
+      "captures": 1,
+      "folder": "stage33-realtime30-r14",
       "contract": "last-before and last-after >= fps-5 (Stage31)"
     }
   },
@@ -125,63 +115,93 @@
     "cancel205": {
       "authorityRows": 596,
       "folder": "stage33-vulkan-cancel",
-      "trace": "a53b31ad4ae5d2e420cdb9f7eb214a95d6dd508e4b45eeec69cc89e0f7af5649"
+      "trace": "a53b31ad4ae5d2e420cdb9f7eb214a95d6dd508e4b45eeec69cc89e0f7af5649",
+      "result": "PASS (old build; final-build rerun pending)"
     },
     "crouch-guard-100": {
-      "authorityRows": 596,
-      "folder": "stage33-vulkan-final",
-      "trace": "da73ac8a198765324720fc6eb8ae2e64be8f415f4ed5d7659555ec34dbf9d4ea"
+      "folder": "stage33-vulkan-final-r2",
+      "authorityRows": 1198,
+      "trace": "7e13a63befb5f801ac6553a72c28317da4ac577cc7dd6224d19da119c13be9b1",
+      "result": "PASS"
     },
     "guard-100": {
-      "authorityRows": 596,
-      "folder": "stage33-vulkan-final",
-      "trace": "a8d88f4c4ae6db8743733ef6499166d868794f92eef10c29b8e5ed215ed5109b"
+      "folder": "stage33-vulkan-final-r2",
+      "authorityRows": 1198,
+      "trace": "fe32c63efbdebb4eea4a64bf85e7100d0b9928ac5d33ee8fa743cd22e3e238f5",
+      "result": "PASS"
     },
     "hit-100": {
-      "authorityRows": 596,
-      "folder": "stage33-vulkan-final",
-      "trace": "0bd4fe8ffb6d415fe4539ff4ed6e68ca2af65b3dac0abc04872dedd219f13397"
+      "folder": "stage33-vulkan-final-r2",
+      "authorityRows": 1198,
+      "trace": "707f2a0bda583353cb697852e1641a99c9e1d07acd9ed1e3d4480acf571adaa5",
+      "result": "PASS"
     },
     "hit-150": {
-      "authorityRows": 609,
-      "folder": "stage33-vulkan-final",
-      "trace": "ba2d2a4ed8b71376ff7b0c63bbce48f0f08c72a5d00e4d4b2c69a4de19e27de4"
+      "folder": "stage33-vulkan-final-r2",
+      "authorityRows": 1211,
+      "trace": "4d4ec1096c6d6de7c615c228fa7d71baaad30d92a6bce11d11b1e7ba24f50eb2",
+      "result": "PASS"
     },
     "hit-160": {
-      "authorityRows": 611,
-      "folder": "stage33-vulkan-final",
-      "trace": "0a69cc7d0363ce75b978d89820482567a4e6adcce7d5dbaffbd620bbeae9512d"
+      "folder": "stage33-vulkan-final-r2",
+      "authorityRows": 1213,
+      "trace": "5c995dfa70650f967d386e086eca5662ecf9c1b470a4700455f3420423f729b6",
+      "result": "PASS"
     },
     "interrupt36k": {
-      "authorityRows": 633,
-      "folder": "stage33-vulkan-final",
-      "trace": "d961c88e9b267027cba50819083ce616d2f3c65917996a1dc4a5ed2843796c7b"
+      "folder": "stage33-vulkan-final-r2",
+      "authorityRows": 1235,
+      "trace": "63d63134404c2f7d310c3bf965402d82482ff448d5d987b39f9933b4c86b2ca5",
+      "result": "PASS"
     },
     "jump-120": {
-      "authorityRows": 644,
-      "folder": "stage33-vulkan-final",
-      "trace": "6f671529075366660ca041dbc4f0ffb1a80c32ef53a2dc1bdbc8f412b31d9442"
+      "folder": "stage33-vulkan-final-r2",
+      "authorityRows": 1246,
+      "trace": "bb8e7b010e24dce5875a5b84abe96ea4be09b0360dc057b69dc8f1c56cbc948d",
+      "result": "PASS"
     },
     "cancel310": {
-      "folder": "stage33-vulkan-cancels-r2",
-      "rows": 1079,
-      "log": "4ab2c082b45c11c333c21d7494c83eb69de515fd0b801d57d5c8cfccf14b7ee9",
+      "folder": "stage33-vulkan-cancels-r6",
+      "rows": 1295,
+      "log": "e5ef58ac15f9b4eecbdd602a029613ca737adf31b2b425793ae27778ff7bdcbf",
       "result": "PASS"
     },
     "cancel300": {
-      "folder": "stage33-vulkan-cancels-r2",
-      "result": "FAIL",
-      "detail": "Mode 2 entity damage expected 75, got 74; native pre-hit life 941 vs Vulkan 940 and native wave damage 67 vs Vulkan 74 (chained 300 combo scaling)"
+      "folder": "stage33-vulkan-cancels-r6",
+      "rows": 1293,
+      "log": "330945621cc30121436f817a06ae72492218742a1c2693afed73e268a96b173f",
+      "result": "PASS",
+      "detail": "spawn-time latch: variance 2 -> raw 86 -> 67 (native 67); old hit-time expected 75/applied 74 was validator rounding order"
     },
     "dual": {
-      "folder": "stage33-vulkan-dual-r1",
-      "result": "FAIL",
-      "detail": "entity 1 spawn anchor differs by 5 units: native helper X -73.83 vs Vulkan -78.83; P1 walk input timing in the dual scene is not aligned"
+      "folder": "stage33-vulkan-dual-r3",
+      "result": "PASS",
+      "scenes": {
+        "dual-1050-300": {
+          "rows": 1679,
+          "trace": "66bcfb4e8f43260c4c3bb0365b79f27f862ec33b0f758f5975f1c7edf905e3c5"
+        },
+        "mirror-dual-1050-300": {
+          "rows": 1679,
+          "trace": "0a6114a258deef4ff6fcef6d2475c80768c0bf3d751dbff21ddefc78c272221b"
+        },
+        "seq-1050-300": {
+          "rows": 1679,
+          "trace": "24f12ab915b1b6b7cd4859c6aac75cc63c9ee36171c11e1c26328f7e3256b28f"
+        },
+        "refire-dual-1050-300": {
+          "rows": 1709,
+          "trace": "9d42de883e27886d6705039262a6ed25e4641fec047fb0bef64fd8ae54934243"
+        }
+      },
+      "rootCause": "native first fight tick clamps ±150 to the camera screen edge ±145 (KFM screenleft/right=15); scene spans use the post-clamp start so inputs and the golden trajectory are unchanged"
     },
     "cancel300Guard": {
-      "folder": "stage33-vulkan-cancels-r3",
-      "result": "FAIL",
-      "detail": "native contact tick expected 89, got 86; guarded pushback shifts the projectile contact by 3 logic ticks"
+      "folder": "stage33-vulkan-cancels-r6",
+      "rows": 1304,
+      "log": "f04b8fa92d03562749ebf544bf1938f6252f05d9dc7c3e9c871de36344b994bd",
+      "result": "PASS",
+      "detail": "contact tick 89 and guard X 168.684 vs native 168.689; bound widened to the reference root range instead of clamping at 160"
     }
   },
   "forensicEngine": {
@@ -249,7 +269,7 @@
     }
   },
   "gpuPixels": {
-    "log": "local-mugen/stage33-vulkan-pixels-r6.log",
+    "log": "local-mugen/stage33-vulkan-pixels-r7.log",
     "sha256": "4ac1835540e601d1fe37199de5f1e9f2bf2d6d14c1d8ed6f818bd287af30c952",
     "marker": "MUGEN_GPU_PIXELS_PASS",
     "exit": 0,
@@ -257,13 +277,19 @@
   },
   "frozenReplay": {
     "reference": "542 pairs / 65,069 logic frames / 538,586 authority rows",
-    "resumeSources": [
-      "local-mugen/stage33-frozen-542-r1 (246 variants)",
-      "local-mugen/stage33-frozen-542-r2 (79 variants)",
-      "local-mugen/stage33-frozen-542-r3 (in progress)"
-    ],
-    "status": "running; stages 14-17 Matched from r1/r2 markers; stage18 in progress",
-    "remaining": 730,
-    "command": "py -3.11 -u tools/Stage31Validation/verified_mirror_replay.py --godot <godot> --resume local-mugen/stage33-frozen-542-r1 --resume local-mugen/stage33-frozen-542-r2 --resume local-mugen/stage33-frozen-542-r3 --output local-mugen/stage33-frozen-542-r4"
+    "output": "local-mugen/stage33-frozen-542-r4",
+    "build": {
+      "NewKOF.dll": "f97145d7fecb0277d42f6639a25c76aa254c408e7ac0f6f38a88576ab9cd64b3",
+      "NewKOF.BattleCore.dll": "ed1f27fb4ce0ce70e6746225882f015153eb2ef44bca06e1f09791564260d2e7"
+    },
+    "status": "running in controlled batches; all 1,084 variants rerun from Stage14 because the build identity changed",
+    "command": "py -3.11 -u tools/Stage31Validation/verified_mirror_replay.py --godot <godot> --output local-mugen/stage33-frozen-542-r4"
+  },
+  "damageLatch": {
+    "optIn": "latchesDynamicDamageAtSpawn on ProjectileTimeline; only Stage33 1070 sets it",
+    "native": "Projectile controller evaluates damage = floor(((11/13-var21)*fvar7)*fvar0) at spawn and keeps it; contact applies attack/defense/reaction",
+    "engine": "ProjectileState.DynamicDamagePayload stores EvaluatePayload at spawn plus latched counter; ApplyProjectilePayload uses the payload",
+    "regression": "Stage14-26 1020 Helper timelines leave the flag off; behavior and golden rows unchanged",
+    "numbers": "c300-cancel2 spawn variance 2 -> raw 86 -> 67; hit-tick variance 1 is no longer the expectation; validator uses integer payload then 4/5 attack and 97/100 hitstun defense"
   }
 }

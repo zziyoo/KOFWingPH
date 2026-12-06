@@ -464,7 +464,7 @@ public static class FighterDataLoader
                 BuildArray(timeline.HitSpans, source, path + ".timeline.hitSpans", BuildProjectileHitSpan),
                 timeline.RequestPauseOnHit, timeline.GuardThreatFrames, timeline.RespectsAirFollowupRestriction,
                 timeline.ContactOnSpawnFrame, timeline.RemoveAfterFirstContact,
-                timeline.ProjectileClash) : null,
+                timeline.ProjectileClash, timeline.LatchesDynamicDamageAtSpawn) : null,
             edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null),
         source, path);
 
