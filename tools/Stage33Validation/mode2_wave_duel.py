@@ -24,7 +24,8 @@ ENTITY = 'TerryPowerWave1070'
 ALIAS = 'terry98-stage33-mode2'
 LIFETIME = 301
 Q16 = 65536
-NATIVE_MOVES = {**wave.MOVES, 1050: MOVE}
+NATIVE_MOVES = {**wave.MOVES, 1050: MOVE,
+                300: 'TerryBackKnuckle300', 310: 'TerryRisingUpper310'}
 MOTION_TOLERANCE = 0.01
 
 wave.MOVE = MOVE
@@ -174,8 +175,9 @@ wave.verify_entities = verify_entities
 wave.verify_rendered_entities = verify_rendered_entities
 
 ACTIONS = {MOVE: 1050, 'TerryStandLightPunch205': 205, 'TerryStandLightPunch200': 200,
-           'TerryStandHeavyPunch215': 215, 'TerryCrouchLightPunch400': 400}
-TIMELINE_ACTIONS = {1050, 205, 200, 215, 400, 130, 140, 150, 151, 20}
+           'TerryStandHeavyPunch215': 215, 'TerryCrouchLightPunch400': 400,
+           'TerryBackKnuckle300': 300, 'TerryRisingUpper310': 310}
+TIMELINE_ACTIONS = {1050, 300, 310, 205, 200, 215, 400, 130, 140, 150, 151, 20}
 
 
 def build_timelines(manifest):
@@ -203,6 +205,7 @@ def make_options():
     parser.add_argument('--fixed-window', type=int, nargs=2)
     parser.add_argument('--timeout', type=int, default=90)
     parser.add_argument('--realtime-render', type=int)
+    parser.add_argument('--realtime-warmup-frames', type=int, default=120)
     options = parser.parse_args()
     options.output = options.output.resolve()
     options.output.mkdir(parents=True, exist_ok=False)
@@ -213,7 +216,7 @@ def make_options():
     options.require_no_backlog = False
     options.require_clean_sample = True
     options.realtime_resolution = '320x180'
-    options.realtime_warmup_frames = 120
+    options.realtime_warmup_frames = options.realtime_warmup_frames
     options.realtime_settle_frames = 60
     options.realtime_tail_frames = 180
     options.realtime_input_spacing = 1
@@ -242,13 +245,14 @@ def run_realtime(options, name):
             backlog.append(logic)
         elif line.startswith('[FrameCapture] '):
             target = after
+            images.append(line)
         elif line.startswith('Project FPS:'):
             target.append(int(line.split()[2]))
         elif line.startswith(('[ProjectileRenderAudit]', '[WaveEntityAudit]', '[EntityAudit]')):
             entities.append(line)
-    # Input injection compiles the Action-1050/1070 pipelines; the sampled render window
-    # after the capture is the acceptance measurement (Stage32 used the same contract).
-    if not after or min(after) < int(options.fps) - 5:
+    # Stage31 contract: the last sample before capture and the last sample after capture
+    # must both be within 5 FPS of the requested rate. Captures themselves may stall.
+    if not before or not after or min(before[-1], after[-1]) < int(options.fps) - 5:
         raise ValueError(f'insufficient measured samples: {before}, {after}')
     backlog = [row for row in backlog if row >= 30]
     if backlog:

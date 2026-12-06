@@ -1,6 +1,6 @@
 # AGENT_HANDOFF.md — Agent 交接说明
 
-> 2026-12-06 阶段33实施中：**尚未 PASS**。模式 2 State 1050/1070 已实现（1050 根动作 52 tick、1070 Helper 生成标准 Projectile、`!NumProj` 占用、生成帧命中、命中后下一 tick 移除、越界 40 销毁、双实体相杀 opt-in）。C# 1701/1701、Python 141/141、阶段33审计、13C 通过；真实 Vulkan 7 场（命中/站防/蹲防/远距×2/空挥越身/打断）与 205→1050 取消、同种子、实时 30/60 通过。14–26 冻结回放重跑至 stage17 未完成、GPU 像素夹具未通过、双席模式2原版探针与 300/310 Vulkan 未完成；33A PASS，33B PASS，33E PASS，33C/33D/33F/33G 部分。详见 STAGE33_ACCEPTANCE.md / STAGE33_REFERENCE.md。
+> 2026-12-06 阶段33实施中：**尚未 PASS**。模式 2 State 1050/1070 已实现（1050 根动作 52 tick、1070 Helper 生成标准 Projectile、`!NumProj` 占用、生成帧命中、命中后下一 tick 移除、越界 40 销毁、双实体相杀 opt-in）。C# 1701/1701、Python 141/141、阶段33审计、13C 通过；真实 Vulkan 7 场、205→1050 取消、同种子、310→1050 取消、GPU 像素夹具 `MUGEN_GPU_PIXELS_PASS`、60 FPS 隔离复验 `[56,56,60]` 通过。双席原版取证已完成（双方 palNo=7、var10 1→2、同时/镜像/先后发射、1070 相杀、相杀后重发、300/310 取消与拒绝、1210 不反制标准 Projectile）；仍未完成双席/300 取消的真实 Vulkan 对照（位置 5 单位与连锁伤害 75/74）和 542 对冻结回放。33A/33B/33E/33F PASS，33C/33D/33G 部分。详见 STAGE33_ACCEPTANCE.md / STAGE33_REFERENCE.md。
 
 > 2026-12-05 阶段32最终：**阶段32 PASS，32A–32G 7/7 全部通过**。最终候选 `NewKOF.dll 98c3d095…` / `NewKOF.BattleCore.dll 85872bf8…` / `project.godot 2f4d1c2c…`。强版 13/13 Vulkan（7 基础 + 弱/波/普通技/300/310 竞争 + 换边）、弱版 8/8、14–26 冻结回放 542 对/65,069 帧/538,586 行、实时 30/60、同种子、13C、像素夹具与 KO 图形夹具全部通过；C# 1689/1689、Python 141/141、审计 13/13。旧配置保持 D69/D73/D94/D96，黄金数据未改；未开启阶段33。先读 STAGE32_ACCEPTANCE.md 顶部、STAGE32_REFERENCE.md 末节与 `tools/Stage32Validation/strong-vulkan-evidence.json`。
 

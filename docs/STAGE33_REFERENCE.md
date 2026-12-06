@@ -64,3 +64,38 @@ py -3.11 tools/Stage33Validation/mode2_wave_duel.py `
 ```
 
 驱动复用阶段 19 的 `run_case`、sprite/plain 权威、FramePostDraw 截图与阶段 31 的选项；只替换 1050/1070 的实体、接触与渲染谓词。
+
+## 双席原版取证（2026-12-06）
+
+固定 Stage31 引擎无需重建即可让双方进入模式 2：`-p1.pal 7 -p2.pal 7`，研究 harness 在 intro 帧 1/3/5/7/9/11 向两席注入 Grant 动作（U,U,D,D,U,D）。两端 `palNo=7`，`var10` 在 introFrame 11 由 1 变为 2；随后双方用真实 `弱パワーウェイブ`（`~D,DF,F,x`）进入 State 1050。
+
+独立审计副本 `local-mugen/stage33-dual-engine`（exe `e90a5f60…`）只给 `combat_research.go` 的 mode trace 增加 `RESEARCH_MODE_ALL_SEATS=1`，逐席记录 `pn/palNo/var10/grantBuffer`；战斗规则未改。构建时在 MSYS2 shell 内导出 `GOPROXY=off`、`GOMODCACHE=C:/Users/32360/go/pkg/mod`、`GOTOOLCHAIN=local`，复用缓存模块离线完成。固定引擎 `cc101cd8…` 未覆盖。
+
+新增探针（`tools/Stage33Validation/native_dual_probe.py`，输出 `local-mugen/stage33-native-dual-r1`）：
+
+| 场景 | 结果 |
+| --- | --- |
+| `dual-1050-300` | 双方同帧 1050；1070 Helper 在 frame 20 生成；frame 35 双双转入 1075，标准 Projectile 相杀并释放 `numproj` |
+| `mirror-dual-1050-300` | P1 +150 面向左、P2 -150 面向右；双方朝内生成（±73.8）并在 frame 35 相杀 |
+| `seq-1050-300` | P1 frame 6、P2 frame 36；双方实体在 frame 50 共存，frame 51 相杀释放 |
+| `refire-dual-1050-300` | frame 35 相杀释放后，双方 frame 71 重新 1050，第二发 frame 85 生成、frame 99 再次相杀 |
+| `c300-cancel2-60` | State 300 接触后 `var1=2`；button 在 frame 45、frame 46 取消入 1050；1070 在 60 生成、66 命中 |
+| `c300-reject-60` / `c300-reject2-60` | 接触前 frame 28 / 接触窗口后 frame 60 的波动命令均不进入 1050 |
+| `c310-cancel-60` | State 310 接触后 frame 21 取消入 1050；1070 在 35 生成、43 命中 |
+| `c310-reject-60` | 窗口后 frame 30 的命令不进入 1050 |
+| `r1210-wave-160` | P2 在 frame 34 进入 1210，但 1070 标准 Projectile 不被反制；P2 被命中（1000→916），P1 未受反制 |
+
+## 1210 与标准 Projectile
+
+`Terry-S.cns` 的 1210 ReversalDef 为 `reversal.attr = SCA,AA,AP`；1070 生成的标准 Projectile HitDef 为 `attr = S,SP`。`SP` 不属于 `AA/AP`，原版反制只覆盖空中攻击/空中投射物，不匹配地面特殊投射物。原版 probe 也确认 1210 期间 P2 仍被 1070 命中，P1 没有进入受反制状态。不能因为外层是 Helper 1070 就推断其标准 Projectile 可被 1210 反制。
+
+## GPU 像素与实时合同
+
+```powershell
+$godot --path . --rendering-method forward_plus --rendering-driver vulkan `
+  res://tests/fixtures/mugen/SpriteSmoke.tscn -- --gpu-pixels
+```
+
+2026-12-06 该命令在当前构建上 exit 0、无 ERROR、输出 `MUGEN_GPU_PIXELS_PASS`（`local-mugen/stage33-vulkan-pixels-r6.log`）。此前超时来自错误的启动参数/隐藏窗口路径，不是夹具断言问题。
+
+实时 60 FPS 采用阶段 31 合同：采集前最后一个样本与采集后最后一个样本均 ≥ 请求 FPS−5，禁止采样窗口内逻辑丢帧。隔离 whiff 场景（warmup 240、windowing 300）得到 `[56,56,60]`、backlog `[]`、captures 1、entities 333（`local-mugen/stage33-realtime60-r13`）。

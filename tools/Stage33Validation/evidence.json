@@ -13,10 +13,10 @@
   },
   "date": "2026-12-06",
   "knownPartial": [
-    "dual/mirror mode2 native probes require both-seat Grant injection; C# verifies mirror direction and 1070 clash",
-    "300/310 Vulkan cancel and 1210 reversal interaction not run; config/C# routes are loaded",
-    "frozen replay rerun stopped at stage17 on the final build (local-mugen/stage33-frozen-542-r1 is partial)",
-    "GPU pixel fixture timed out waiting for 15 rendered frames; only non-GPU MUGEN_SMOKE_PASS"
+    "dual/mirror/300-cancel Vulkan scenes remain blocked by driver timing/damage differences; native dual/mirror/seq/refire and 300/310 cancel windows are proven",
+    "1210 ReversalDef attr SCA,AA,AP does not match the 1070 standard projectile attr S,SP; native probe shows no reversal and a normal hit",
+    "frozen replay rerun is in progress (r1+r2 resume, r3 output); final totals not yet complete",
+    "GPU pixel and 60 FPS rerun now PASS"
   ],
   "nativeProbes": {
     "cancel205": "6230a74e1241cee24da4ca9e1727399500c508ab9f01275782669e754bf596b9",
@@ -58,6 +58,20 @@
         60
       ],
       "scene": "hit-100"
+    },
+    "60_final": {
+      "scene": "whiff",
+      "fps": 60,
+      "samples": [
+        56,
+        56,
+        60
+      ],
+      "backlog": [],
+      "entities": 333,
+      "captures": 1,
+      "folder": "stage33-realtime60-r13",
+      "contract": "last-before and last-after >= fps-5 (Stage31)"
     }
   },
   "stage": 33,
@@ -147,6 +161,89 @@
       "authorityRows": 644,
       "folder": "stage33-vulkan-final",
       "trace": "6f671529075366660ca041dbc4f0ffb1a80c32ef53a2dc1bdbc8f412b31d9442"
+    },
+    "cancel310": {
+      "folder": "stage33-vulkan-cancels-r2",
+      "rows": 1079,
+      "log": "4ab2c082b45c11c333c21d7494c83eb69de515fd0b801d57d5c8cfccf14b7ee9",
+      "result": "PASS"
+    },
+    "cancel300": {
+      "folder": "stage33-vulkan-cancels-r2",
+      "result": "FAIL",
+      "detail": "Mode 2 entity damage expected 75, got 74; native pre-hit life 941 vs Vulkan 940 and native wave damage 67 vs Vulkan 74 (chained 300 combo scaling)"
+    },
+    "dual": {
+      "folder": "stage33-vulkan-dual-r1",
+      "result": "FAIL",
+      "detail": "entity 1 spawn anchor differs by 5 units: native helper X -73.83 vs Vulkan -78.83; P1 walk input timing in the dual scene is not aligned"
     }
+  },
+  "forensicEngine": {
+    "pinned": {
+      "exe": "cc101cd82e6cb3c31b37b15ae7ba1104e5758fe835d6ce6c31da4bb4c62a7c9b",
+      "path": "local-mugen/stage33-native-engine"
+    },
+    "audit": {
+      "exe": "e90a5f60e8e5e05722d94e4551b1572f0b0ed862665f0bdc8c20d545e9e2b4b3",
+      "path": "local-mugen/stage33-dual-engine",
+      "extension": "RESEARCH_MODE_ALL_SEATS=1 only; mode trace records palNo/var10/Grant for both seats; combat rules unchanged"
+    },
+    "grant": {
+      "bothSeats": true,
+      "palette": 7,
+      "var10": "1->2 at introFrame 11",
+      "evidence": "dual-1050-300-mode.jsonl"
+    },
+    "build": "offline GOPROXY=off with cached modules; MSYS2 env exported inside the shell"
+  },
+  "nativeDual": {
+    "dual-1050-300": {
+      "trace": "737c49c91bf6bf431438548917265b592079ab1a1ade04951f652949d5501e84",
+      "summary": "both seats fire 1050; 1070 helpers spawn frame 20; clash at 35; projectiles released"
+    },
+    "mirror-dual-1050-300": {
+      "trace": "a524202ccec5ee742d8591c6873440e4ff33b642c32a44c3c6b16a2691a0c198",
+      "summary": "P1 +150 facing left, P2 -150 facing right; both spawn inward and clash at 35"
+    },
+    "seq-1050-300": {
+      "trace": "dc63b45b7ba2780d3a8c6723fd64ad3f2b40cd0c1702785974c3f18ea913bc16",
+      "summary": "P1 frame 6, P2 frame 36; both projectiles present and released together at 51"
+    },
+    "refire-dual-1050-300": {
+      "trace": "4f0a9ef7fab70ff895f210010239bf8343b7ac5cf097c16200339d51dd699846",
+      "summary": "clash at 35 releases numproj; both refire at 71; second projectiles spawn at 85 and clash at 99"
+    },
+    "c300-cancel2-60": {
+      "trace": "9ba4b85cbfd9a4de8199bcce1784ec5858f772bdb8f1ec2b71f9badc491c7825",
+      "summary": "State 300 contact sets var1=2; 1050 at frame 46; 1070 spawn 60; hit 66"
+    },
+    "c300-reject-60": {
+      "trace": "6142daccaf7274bdee30852db455d8580324b58117c0cfeb8db48c0a4db277d5",
+      "summary": "wave command at frame 28 before contact; no 1050"
+    },
+    "c300-reject2-60": {
+      "trace": "c75161b692371c4e2fec8eed9a1976f3f46d37a6242f9cae886fafb64689b05d",
+      "summary": "wave command at frame 60 after contact window; no 1050"
+    },
+    "c310-cancel-60": {
+      "trace": "83e1dfafce02dcb7c52a2ac43d3581f50a1630f51142935c7ec65a8f1b908c16",
+      "summary": "State 310 contact; 1050 at frame 21; 1070 spawn 35; hit 43"
+    },
+    "c310-reject-60": {
+      "trace": "9f2daa80d7d7e1b3f9e363a2bea39b6b7ba0a217f3c053875669a4d00961d879",
+      "summary": "wave command at frame 30 after window; no 1050"
+    },
+    "r1210-wave-160": {
+      "trace": "0a184b80c3f2a3d7400fd8f5059f8bae9777e6564eec58dfad8a17e94a3d8ede",
+      "summary": "P2 1210 does not reverse the 1070 standard Projectile; P2 is hit (life 1000->916); P1 unchanged"
+    }
+  },
+  "gpuPixels": {
+    "log": "local-mugen/stage33-vulkan-pixels-r6.log",
+    "sha256": "4ac1835540e601d1fe37199de5f1e9f2bf2d6d14c1d8ed6f818bd287af30c952",
+    "marker": "MUGEN_GPU_PIXELS_PASS",
+    "exit": 0,
+    "command": "--path . --rendering-method forward_plus --rendering-driver vulkan res://tests/fixtures/mugen/SpriteSmoke.tscn -- --gpu-pixels"
   }
 }

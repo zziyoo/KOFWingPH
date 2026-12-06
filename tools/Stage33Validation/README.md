@@ -29,6 +29,24 @@ The driver reuses Stage 19 `run_case`, sprite/plain authority, FramePostDraw cap
 
 Native probes live in `local-mugen/stage33-native-probe-r1` and were produced with the pinned Stage 31 engine (`cc101cd8…`) and palette 7 Grant intro. `tools/Stage33Validation/evidence.json` records the candidate DLL/profile hashes, probe trace hashes, Vulkan row counts and realtime samples.
 
+Both-seat probes use `native_dual_probe.py` against `local-mugen/stage33-dual-engine`
+(exe `e90a5f60…`), an independent copy of the pinned source with one read-only
+extension: `RESEARCH_MODE_ALL_SEATS=1` records `pn/palNo/var10/grantBuffer` for
+both seats. The exact diff is `forensic_engine_all_seats.patch`; combat rules are
+unchanged. Launch with `-p1.pal 7 -p2.pal 7`; both seats receive the real Grant
+intro and reach `var10=2`. New traces are under `local-mugen/stage33-native-dual-r1`.
+
+GPU pixels use the documented fixture command:
+
+```powershell
+$godot --path . --rendering-method forward_plus --rendering-driver vulkan `
+  res://tests/fixtures/mugen/SpriteSmoke.tscn -- --gpu-pixels
+```
+
+Realtime 60 FPS follows the Stage 31 contract (last sample before capture and
+last sample after capture >= requested FPS - 5). `--realtime-warmup-frames`
+isolates startup shader compilation; the accepted run is `stage33-realtime60-r13`.
+
 ## Core extensions (opt-in)
 
 - `MoveDefinition.requiresNoActiveProjectiles` (CMD `!NumProj`).

@@ -1,0 +1,50 @@
+--- local-mugen/stage33-native-engine/src/combat_research.go	2026-12-06 13:54:20.207525100 +0800
++++ local-mugen/stage33-dual-engine/src/combat_research.go	2026-12-06 15:00:56.344603200 +0800
+@@ -965,22 +965,33 @@
+ func researchTraceWithOwner(phase string, owner int) {
+ 	if researchEncoder == nil {
+ 		if researchModeEncoder != nil && (phase == "after-command" || phase == "end") {
+-			c := sys.chars[0][0]
+-			command := c.cmd[c.playerNo]
+-			var grantBuffer int32
+-			if grant, ok := command.Names["Grant"]; ok {
+-				for _, entry := range command.Commands[grant] {
+-					if entry.curbuftime > grantBuffer {
+-						grantBuffer = entry.curbuftime
++			seats := []int{0}
++			allSeats := os.Getenv("RESEARCH_MODE_ALL_SEATS") == "1"
++			if allSeats && len(sys.chars) > 1 {
++				seats = []int{0, 1}
++			}
++			for _, seat := range seats {
++				c := sys.chars[seat][0]
++				command := c.cmd[c.playerNo]
++				var grantBuffer int32
++				if grant, ok := command.Names["Grant"]; ok {
++					for _, entry := range command.Commands[grant] {
++						if entry.curbuftime > grantBuffer {
++							grantBuffer = entry.curbuftime
++						}
+ 					}
+ 				}
+-			}
+-			if err := researchModeEncoder.Encode(map[string]interface{}{
+-				"case": researchCase, "introFrame": researchIntroFrame, "phase": phase,
+-				"tick": sys.tickCount, "roundState": sys.roundState(), "raw": researchBits(0),
+-				"var10": c.varGet(10).ToI(), "palNo": c.gi().palno, "grantBuffer": grantBuffer,
+-			}); err != nil {
+-				panic(err)
++				row := map[string]interface{}{
++					"case": researchCase, "introFrame": researchIntroFrame, "phase": phase,
++					"tick": sys.tickCount, "roundState": sys.roundState(), "raw": researchBits(seat),
++					"var10": c.varGet(10).ToI(), "palNo": c.gi().palno, "grantBuffer": grantBuffer,
++				}
++				if allSeats {
++					row["pn"] = seat + 1
++				}
++				if err := researchModeEncoder.Encode(row); err != nil {
++					panic(err)
++				}
+ 			}
+ 		}
+ 		return
