@@ -177,6 +177,11 @@
       "folder": "stage33-vulkan-dual-r1",
       "result": "FAIL",
       "detail": "entity 1 spawn anchor differs by 5 units: native helper X -73.83 vs Vulkan -78.83; P1 walk input timing in the dual scene is not aligned"
+    },
+    "cancel300Guard": {
+      "folder": "stage33-vulkan-cancels-r3",
+      "result": "FAIL",
+      "detail": "native contact tick expected 89, got 86; guarded pushback shifts the projectile contact by 3 logic ticks"
     }
   },
   "forensicEngine": {
@@ -237,6 +242,10 @@
     "r1210-wave-160": {
       "trace": "0a184b80c3f2a3d7400fd8f5059f8bae9777e6564eec58dfad8a17e94a3d8ede",
       "summary": "P2 1210 does not reverse the 1070 standard Projectile; P2 is hit (life 1000->916); P1 unchanged"
+    },
+    "c300-guard-cancel-60": {
+      "trace": "8849b353dfd537397d5fe0e42b8c237465df006a088325a6dadb9b04e1a993c3",
+      "summary": "P2 guards the 300 contact; var1=2; 1050 at frame 46; 1070 spawn 60; guarded chip 9 at frame 77 (life 1000->991)"
     }
   },
   "gpuPixels": {
@@ -245,5 +254,16 @@
     "marker": "MUGEN_GPU_PIXELS_PASS",
     "exit": 0,
     "command": "--path . --rendering-method forward_plus --rendering-driver vulkan res://tests/fixtures/mugen/SpriteSmoke.tscn -- --gpu-pixels"
+  },
+  "frozenReplay": {
+    "reference": "542 pairs / 65,069 logic frames / 538,586 authority rows",
+    "resumeSources": [
+      "local-mugen/stage33-frozen-542-r1 (246 variants)",
+      "local-mugen/stage33-frozen-542-r2 (79 variants)",
+      "local-mugen/stage33-frozen-542-r3 (in progress)"
+    ],
+    "status": "running; stages 14-17 Matched from r1/r2 markers; stage18 in progress",
+    "remaining": 730,
+    "command": "py -3.11 -u tools/Stage31Validation/verified_mirror_replay.py --godot <godot> --resume local-mugen/stage33-frozen-542-r1 --resume local-mugen/stage33-frozen-542-r2 --resume local-mugen/stage33-frozen-542-r3 --output local-mugen/stage33-frozen-542-r4"
   }
 }
