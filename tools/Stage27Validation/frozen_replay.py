@@ -215,7 +215,9 @@ def run_logged(command, log):
         # was already written; one bounded retry separates that transient from real mismatches.
         transient = (b'Leaked unsafe reference to Object: InputEventKey:' in data or
                      b'godotsharp_internal_refcounted_disposed' in data or
-                     b'godotsharp_internal_object_get_associated_gchandle' in data)
+                     b'godotsharp_internal_object_get_associated_gchandle' in data or
+                     b'were leaked at exit' in data or
+                     b'Leaked unsafe reference to object: ():<Shader#' in data)
         if attempt == 0 and transient:
             log.rename(log.with_name('duel-first-shutdown.log'))
             print(f'Retrying one Godot Mono shutdown error: {log}', flush=True)
