@@ -129,3 +129,8 @@ MVP-B1–B5 功能已完成并通过真实窗口专项验收；MVP-A 收口的�
 | `16-exported-practice.png` | 独立导出包中的练习战斗 |
 | `17-pvp-results.png` | PvP 完整比赛结算 |
 | `18-team-results.png` | 3v3 完整比赛结算 |
+
+## 推送状态
+
+- 本轮门禁全部通过；本地 main 在功能/证据提交 `a6acffb`（其后仅追加本说明），领先 `origin/main` 5 个提交。
+- 2026-12-07 两次 `git push origin main` 均因本机 Git credential helper/网络未返回而中止；未 force push、未改写历史。候选保持本地，阻塞原因为推送认证/网络环境，不是门禁失败。
