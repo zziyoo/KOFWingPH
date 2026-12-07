@@ -181,6 +181,16 @@
         "file": "16-exported-practice.png",
         "sha256": "78f2d29aa693f1dce9f2221f142e80028c5aef7ef84ab3d019489bad1e07945b",
         "size": 73019
+      },
+      {
+        "file": "17-pvp-results.png",
+        "sha256": "dc827f1920185b54186204d1cf05d2223eb28526410531dc09644933e5ddab40",
+        "size": 52228
+      },
+      {
+        "file": "18-team-results.png",
+        "sha256": "1778db0a75daa1174f45daa27a6ecd2ce993124b1a260525ca13c8c2aafc021f",
+        "size": 56472
       }
     ]
   },

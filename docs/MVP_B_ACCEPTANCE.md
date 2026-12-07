@@ -39,7 +39,7 @@ MVP-B1–B5 功能已完成并通过真实窗口专项验收；MVP-A 收口的�
 | B4 分辨率 | PASS | 960×540、1280×720、1600×900、1920×1080 预设；视口截图 960/1600 |
 | B4 音频 | PASS（素材来源见限制） | 真实命中/格挡/KO/Terry 语音；ROUND/FIGHT/BGM 仍合成 |
 | B4 暂停/重战/返回 | PASS | 训练菜单、RESET STATE、角色选择、主菜单；普通模式结果/再战未回归 |
-| B5 内部包 | PASS（内部） | 独立目录运行；包内练习与 PvC 结算实测；PvP/3v3 在源构建实测；返回/退出正常 |
+| B5 内部包 | PASS（内部） | 独立目录运行；包内练习与 PvC 结算实测；源构建 PvP、3v3 均完整打到 Results；返回/退出正常 |
 | C# 全量 | PASS | 1705/1705 |
 | Python | PASS | 141/141（41 skipped by fixture availability） |
 | 阶段 33 审计 | PASS | `audit_mode2_wave.py` exit 0 |
@@ -127,3 +127,5 @@ MVP-B1–B5 功能已完成并通过真实窗口专项验收；MVP-A 收口的�
 | `14-cat-animation-a/b.png` | 同一静止战斗的动画图层两帧 |
 | `15-move-list.png` | 当前角色/模式真实出招表 |
 | `16-exported-practice.png` | 独立导出包中的练习战斗 |
+| `17-pvp-results.png` | PvP 完整比赛结算 |
+| `18-team-results.png` | 3v3 完整比赛结算 |
