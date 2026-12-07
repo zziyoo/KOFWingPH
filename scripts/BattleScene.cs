@@ -106,6 +106,17 @@ public partial class BattleScene : Node2D
     private float _managedStartX = 120f;
     private bool _managedP2Ai;
 
+    private float _deviceRefreshSeconds;
+    private bool _trainingMode;
+    private bool _trainingAudit;
+    private int _auditFrame = -1;
+    private TrainingRules? _trainingRules;
+    private TrainingDirector? _trainingDirector;
+    private TrainingInputSource? _trainingInput;
+    private int _trainingSpot = 1;
+    private FixedPoint _trainingP1X = FixedPoint.FromInt(-40);
+    private FixedPoint _trainingP2X = FixedPoint.FromInt(40);
+
     /// <summary>Optional roster supplied by the game shell; null keeps the legacy data/fighters catalog.</summary>
     public static FighterCatalog? InjectedCatalog { get; set; }
 
@@ -113,9 +124,18 @@ public partial class BattleScene : Node2D
     public bool ManagedPaused => _paused;
     public bool IsTeamBattle => TeamActive;
     public StageRuntime? StageRuntime => _stageRuntime;
+    public bool TrainingMode => _trainingMode;
+    public TrainingDirector? TrainingDirector => _trainingDirector;
+    public TrainingRules? TrainingRules => _trainingRules;
+    public FrameInput? CurrentEffectiveInput => _trainingInput?.LastEffective ??
+        (TeamActive ? _team.BoutInputBuffer.LastInput : _match.RoundInputBuffer.LastInput);
+    public IReadOnlyList<FrameInput> TrainingInputHistory => _trainingInput?.History ??
+        Array.Empty<FrameInput>();
+    public FightRoster? CurrentDuelRoster => _duelRoster;
 
     /// <summary>单次渲染最多补的逻辑帧数。</summary>
     private const int MaxStepsPerAdvance = 5;
+    private int CatchUpSteps => _managed ? 10 : MaxStepsPerAdvance;
 
     public override void _Ready()
     {
@@ -140,6 +160,7 @@ public partial class BattleScene : Node2D
         _moveAudit = HasArg("--move-audit");
         _commandAudit = HasArg("--command-audit");
         _reversalAudit = HasArg("--reversal-audit");
+        _trainingAudit = HasArg("--training-audit");
         CaptureInputOnly = HasArg("--capture-input-only") && ArgValue("--shot") is not null;
         _trace.Enabled = _diagnostics;
 
@@ -194,7 +215,7 @@ public partial class BattleScene : Node2D
         return FighterDataLoader.LoadCatalog(documents);
     }
 
-    private void CreateDuelSession(StageDefinition? managedStage = null)
+    private void CreateDuelSession(StageDefinition? managedStage = null, TrainingRules? trainingRules = null)
     {
         Func<FightRoster, StageDefinition>? stageFactory = managedStage is null ? null : _ => managedStage;
         if (stageFactory is null && ArgValue("--stage-bounds") is { } boundsText)
@@ -214,9 +235,10 @@ public partial class BattleScene : Node2D
                 p1 ?? _catalog.Entries[0].FighterId,
                 p2 ?? _catalog.Entries[^1].FighterId),
             initialStateFactory: CreateDuelInitialState,
-            maxStepsPerAdvance: MaxStepsPerAdvance,
+            maxStepsPerAdvance: CatchUpSteps,
             framePresented: _frameBuffer.Enqueue,
-            stageFactory: stageFactory);
+            stageFactory: stageFactory,
+            trainingRules: trainingRules);
         RebindInput(_match.RoundInputBuffer);
     }
 
@@ -226,7 +248,7 @@ public partial class BattleScene : Node2D
             _teamRules,
             BuildRoster,
             CreateBoutInitialState,
-            maxStepsPerAdvance: MaxStepsPerAdvance,
+            maxStepsPerAdvance: CatchUpSteps,
             framePresented: _frameBuffer.Enqueue,
             stageFactory: managedStage is null ? null : _ => managedStage);
     }
@@ -300,10 +322,14 @@ public partial class BattleScene : Node2D
         FixedPoint distance = _managed
             ? FixedPoint.FromRaw((long)(_managedStartX * FixedPoint.Scale))
             : DuelDistanceFromArgs(roster.FacingGroundSeparation);
+        FixedPoint p1X = _trainingMode ? _trainingP1X : -distance;
+        FixedPoint p2X = _trainingMode ? _trainingP2X : distance;
+        if (_trainingMode)
+            health = 1000;
         FighterState[] fighters =
         {
-            FighterState.Create(0, 1000, 0, Facing.Right) with { Health = health, PositionX = -distance },
-            FighterState.Create(1, 1000, 0, Facing.Left) with { Health = health, PositionX = distance },
+            FighterState.Create(0, 1000, 0, Facing.Right) with { Health = health, PositionX = p1X },
+            FighterState.Create(1, 1000, 0, Facing.Left) with { Health = health, PositionX = p2X },
         };
         uint seed = DamageScriptState.DefaultSeed;
         if (ArgValue("--damage-seed") is { } seedText &&
@@ -315,7 +341,8 @@ public partial class BattleScene : Node2D
 
         return new BattleState(0, fighters, BattleState.CreateDefault().StateVersion,
             round: null, projectiles: null, nextProjectileId: 1,
-            roundTimerRemainingFrames: rules.EnableTimeout ? rules.RoundTimerFrames : null);
+            roundTimerRemainingFrames: _trainingMode ? null :
+                rules.EnableTimeout ? rules.RoundTimerFrames : null);
     }
 
     /// <summary>
@@ -473,6 +500,10 @@ public partial class BattleScene : Node2D
         bool p2Ai, MatchRules rules)
     {
         _managed = true;
+        _trainingMode = false;
+        _trainingRules = null;
+        _trainingDirector = null;
+        _trainingInput = null;
         _managedP2Ai = p2Ai;
         _aiP1 = false;
         _aiP2 = p2Ai;
@@ -489,10 +520,129 @@ public partial class BattleScene : Node2D
         _stageVisual?.Advance(0, paused: true);
     }
 
+    public void StartManagedTraining(string p1FighterId, string p2FighterId, StageRuntime stage)
+    {
+        _managed = true;
+        _trainingMode = true;
+        _managedP2Ai = false;
+        _aiP1 = false;
+        _aiP2 = false;
+        _rules = new MatchRules(roundsToWin: 1, maxRounds: 1, roundTimeSeconds: 99,
+            enableTimeout: false);
+        _trainingRules = new TrainingRules { PreventKnockout = true, HealthRecoveryPerFrame = 0 };
+        _trainingDirector = new TrainingDirector();
+        _trainingSpot = 1;
+        ApplyTrainingSpot(_trainingSpot, stage.Definition);
+        _managedStartX = stage.StartHalfDistance;
+        SetupManagedPresentation(stage);
+        CreateDuelSession(stage.Definition, _trainingRules);
+        _match.SelectFighters(p1FighterId, p2FighterId);
+        _match.StartMatch();
+        _stage = Stage.DuelBattle;
+        BindDuelRound();
+        ConfigureTrainingInput();
+        SyncViewFromState();
+        UpdateManagedCamera(1);
+        _stageVisual?.Advance(0, paused: true);
+    }
+
+    public void ConfigureTrainingInput()
+    {
+        if (!_trainingMode || _trainingDirector is null)
+            return;
+        _trainingInput = new TrainingInputSource(_match.RoundInputBuffer, _trainingDirector,
+            () => _match.CurrentBattleState);
+        _tracedSource = _trainingInput;
+    }
+
+    public void SetTrainingDummy(DummyStance stance, DummyGuard guard)
+    {
+        if (_trainingDirector is null)
+            return;
+        _trainingDirector.Stance = stance;
+        _trainingDirector.Guard = guard;
+    }
+
+    public void SetTrainingRecovery(int recoveryPerFrame)
+    {
+        if (_trainingRules is null)
+            return;
+        _trainingRules.HealthRecoveryPerFrame = Math.Clamp(recoveryPerFrame, 0, 100);
+    }
+
+    public void ResetTrainingPositions(int spot)
+    {
+        if (!_trainingMode || _stageRuntime is null || _trainingDirector is null)
+            return;
+        _trainingSpot = Math.Clamp(spot, 0, 2);
+        ApplyTrainingSpot(_trainingSpot, _stageRuntime.Definition);
+        ResetTrainingState();
+    }
+
+    public void ResetTrainingState()
+    {
+        if (!_trainingMode || _trainingDirector is null)
+            return;
+        _trainingDirector.Reset();
+        _trainingRules!.ResetStats();
+        _match.RestartMatch();
+        BindDuelRound();
+        ConfigureTrainingInput();
+        SyncViewFromState();
+    }
+
+    private void ApplyTrainingSpot(int spot, StageDefinition definition)
+    {
+        double min = definition.MinX.ToDouble();
+        double max = definition.MaxX.ToDouble();
+        double width = Math.Max(1, max - min);
+        double separation = Math.Clamp(width * 0.22, 60, 110);
+        separation = Math.Min(separation, width);
+        double p1, p2;
+        switch (spot)
+        {
+            case 0:
+                p1 = min + 2;
+                p2 = p1 + separation;
+                break;
+            case 2:
+                p2 = max - 2;
+                p1 = p2 - separation;
+                break;
+            default:
+                p1 = -separation / 2;
+                p2 = separation / 2;
+                break;
+        }
+        if (p2 > max)
+        {
+            p2 = max;
+            p1 = max - separation;
+        }
+        if (p1 < min)
+        {
+            p1 = min;
+            p2 = min + separation;
+        }
+        _trainingP1X = FixedPoint.FromRaw((long)Math.Round(p1 * FixedPoint.Scale));
+        _trainingP2X = FixedPoint.FromRaw((long)Math.Round(p2 * FixedPoint.Scale));
+    }
+
+    public void SetDebugBoxes(bool enabled)
+    {
+        _showDebugBoxes = enabled;
+        _debugBoxes.Enabled = enabled;
+        _debugBoxes.Refresh();
+    }
+
     public void StartManagedTeam(IReadOnlyList<string> p1Ids, IReadOnlyList<string> p2Ids,
         StageRuntime stage, bool p2Ai, TeamMatchRules rules)
     {
         _managed = true;
+        _trainingMode = false;
+        _trainingRules = null;
+        _trainingDirector = null;
+        _trainingInput = null;
         _managedP2Ai = p2Ai;
         _aiP1 = false;
         _aiP2 = p2Ai;
@@ -563,6 +713,10 @@ public partial class BattleScene : Node2D
             _team.RestartMatch();
             BindTeamBout();
         }
+        else if (_trainingMode)
+        {
+            ResetTrainingState();
+        }
         else
         {
             _match.RestartMatch();
@@ -574,6 +728,10 @@ public partial class BattleScene : Node2D
     public void StopManagedBattle()
     {
         _managed = false;
+        _trainingMode = false;
+        _trainingDirector = null;
+        _trainingInput = null;
+        _trainingRules = null;
         _paused = false;
         _inputLocked = true;
         if (_camera is not null)
@@ -1065,6 +1223,15 @@ public partial class BattleScene : Node2D
 
     public override void _Process(double delta)
     {
+        if (_managed)
+        {
+            _deviceRefreshSeconds += (float)delta;
+            if (_deviceRefreshSeconds >= 0.5f)
+            {
+                _deviceRefreshSeconds = 0f;
+                _inputMap.RefreshDevices();
+            }
+        }
         AdvanceAiBoutIfRequested();
         int steps = TeamActive
             ? _team.Advance(delta, _tracedSource)
@@ -1106,7 +1273,7 @@ public partial class BattleScene : Node2D
         {
             _backlogWarningIssued = true;
             GD.PushWarning(
-                $"[BattleScene] 帧积压超过上限 {MaxStepsPerAdvance}，已丢弃 {dropped} 个逻辑帧。" +
+                $"[BattleScene] 帧积压超过上限 {CatchUpSteps}，已丢弃 {dropped} 个逻辑帧。" +
                 "请检查渲染性能。");
         }
 
@@ -1114,6 +1281,19 @@ public partial class BattleScene : Node2D
         {
             UpdateManagedCamera(delta);
             _stageVisual?.Advance(delta, _paused);
+        }
+
+        if (_trainingAudit && _trainingMode && CurrentBattleState is { } auditState &&
+            auditState.Frame != _auditFrame && auditState.Frame % 30 == 0)
+        {
+            _auditFrame = auditState.Frame;
+            FrameInput effective = CurrentEffectiveInput ?? FrameInput.Empty(auditState.Frame);
+            FighterState dummy = auditState.Fighter(1);
+            FighterState player = auditState.Fighter(0);
+            GD.Print($"[TrainingAudit] f={auditState.Frame} stance={_trainingDirector?.Stance} " +
+                $"guard={_trainingDirector?.Guard} p1facing={player.Facing} p1pos={player.PositionXUnits} " +
+                $"p1bits={effective.Player1} p2facing={dummy.Facing} p2pos={dummy.PositionXUnits} " +
+                $"p2bits={effective.Player2}");
         }
     }
 

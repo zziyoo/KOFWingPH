@@ -1,0 +1,196 @@
+{
+  "date": "2026-12-07",
+  "debugBuild": {
+    "NewKOF.dll": "da32274304e5530bd7bdb90cbcb92b4665d9b907cfca384d1a5d9c8f3030d972",
+    "NewKOF.BattleCore.dll": "69de6e36ceac752ee9ff16469f5ac52886d1d276c9952b6d1d442fff39fcfea7"
+  },
+  "releaseBuild": {
+    "NewKOF.dll": "41b27a81f8d3cc2ad64ed630c6840c5f623d09f6a083f14e9ec946dc119dd97c",
+    "NewKOF.BattleCore.dll": "64594d79f20e5c28ed5395d7ccd89db3d63fcfc919d0c47d1bc0205fca7dee48"
+  },
+  "package": {
+    "exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "pck": "0712a5552f4a62bacf5075711afec5f79b031672984e28b60b41c57e78b29d49",
+    "sizeBytes": 199987431
+  },
+  "frozen": {
+    "stage13c": {
+      "roleEntityFrames": 323,
+      "cancelFrames": 69
+    },
+    "stages": {
+      "14": {
+        "pairs": 8,
+        "logicFrames": 640,
+        "authorityRows": 2560
+      },
+      "15": {
+        "pairs": 28,
+        "logicFrames": 2710,
+        "authorityRows": 10840
+      },
+      "16": {
+        "pairs": 58,
+        "logicFrames": 5676,
+        "authorityRows": 22704
+      },
+      "17": {
+        "pairs": 45,
+        "logicFrames": 4247,
+        "authorityRows": 25482
+      },
+      "18": {
+        "pairs": 53,
+        "logicFrames": 4972,
+        "authorityRows": 39776
+      },
+      "19": {
+        "pairs": 10,
+        "logicFrames": 1207,
+        "authorityRows": 11812
+      },
+      "20": {
+        "pairs": 41,
+        "logicFrames": 4623,
+        "authorityRows": 43202
+      },
+      "21": {
+        "pairs": 47,
+        "logicFrames": 6062,
+        "authorityRows": 56315
+      },
+      "22": {
+        "pairs": 29,
+        "logicFrames": 5249,
+        "authorityRows": 48260
+      },
+      "23": {
+        "pairs": 47,
+        "logicFrames": 7898,
+        "authorityRows": 73151
+      },
+      "24": {
+        "pairs": 63,
+        "logicFrames": 8192,
+        "authorityRows": 79058
+      },
+      "25": {
+        "pairs": 58,
+        "logicFrames": 6116,
+        "authorityRows": 56271
+      },
+      "26": {
+        "pairs": 55,
+        "logicFrames": 7477,
+        "authorityRows": 69155
+      }
+    },
+    "total": {
+      "pairs": 542,
+      "logicFrames": 65069,
+      "authorityRows": 538586
+    },
+    "archive": "local-mugen\\mvp-a-frozen-archive",
+    "toolSha256": "c20201884fe7316abbd5a663e834961d0fa60e7161d597ea9a1e4b37e3a05955",
+    "archiveOnlyLog": "06f1c9f147c8874ba1263a915f88323a1eeb1232f953b83ab4c458d0fb6d5d2e"
+  },
+  "ui": {
+    "evidence": "6d3be73646c69ad0d89ae076659403dc645d5f4dc88f7407ce31bf418f1e3cbc",
+    "screenshots": [
+      {
+        "file": "01-practice-hud.png",
+        "sha256": "475a35655b941db868333d9658dc30a29de05b00d30e06c6daba7be530d93840",
+        "size": 73163
+      },
+      {
+        "file": "02-training-menu.png",
+        "sha256": "3b9469bdd89d0c5342344393883a7eb64ec2f29a1a2576f223ec0902d026bf8a",
+        "size": 79789
+      },
+      {
+        "file": "03-training-hit.png",
+        "sha256": "70cf3777a8e3522d5ec449a0bd4e1749dffa57605f992a4b7ed247830db5559a",
+        "size": 78214
+      },
+      {
+        "file": "04-guard-after-first-hit.png",
+        "sha256": "921f198953902f12e08573f8e20112546397a0f9f58604bc6719be8610b15bd0",
+        "size": 82892
+      },
+      {
+        "file": "05-sim-gamepad-hit.png",
+        "sha256": "72356c945964ee05741eda54795c85a1c6a071158c71d3fa86cbcc6b05b85cda",
+        "size": 83363
+      },
+      {
+        "file": "06-camera-edge.png",
+        "sha256": "d92fe83ef8a40829b42f8cd7838f59610e67bee659f6c2a387e0a34078acd21c",
+        "size": 78710
+      },
+      {
+        "file": "07-camera-jump.png",
+        "sha256": "168b9fe01d855ef630875f7c123da885ee83f16edc3a053a28ef69cfcad4ac41",
+        "size": 80115
+      },
+      {
+        "file": "08-cpu-results.png",
+        "sha256": "ffd4ec9f89c97fa7632b7a079bef69a0bf23eb09b284a4a9902aee85c879854e",
+        "size": 53211
+      },
+      {
+        "file": "09-team-hud.png",
+        "sha256": "df15e00fa9405319e8be20304138196c5e9702dca817e4bb185bb5873d314b7d",
+        "size": 47277
+      },
+      {
+        "file": "10-settings.png",
+        "sha256": "7acd25bbd671844986e48d52ed113b85775ca6ba0505251534857d9ae17e5768",
+        "size": 118506
+      },
+      {
+        "file": "11-input-test.png",
+        "sha256": "2c7f94ccdd4250ab2b2e219c288e8a1b8c164d692c7744bbacea4cce0b48d83c",
+        "size": 93642
+      },
+      {
+        "file": "12-resolution-960x540.png",
+        "sha256": "14923a8a3c59aa08b88533e205f67134b4e703d4c33cc65227609c74cdb1d052",
+        "size": 101981
+      },
+      {
+        "file": "13-resolution-1600x900.png",
+        "sha256": "c15cf7fe195a466e2236e1edecc9b3f1e47a06fd10017f8aaf92ac8d54495ed3",
+        "size": 210349
+      },
+      {
+        "file": "14-cat-animation-a.png",
+        "sha256": "90206b160dace2d199dc491fc019f3813dcc7e88b3d8748e025c859b41d96fd2",
+        "size": 72290
+      },
+      {
+        "file": "14-cat-animation-b.png",
+        "sha256": "35756e58d9cf33b72cf15d65df7f8d20d33dd7370d211d6b08591c982e71783e",
+        "size": 71722
+      },
+      {
+        "file": "15-move-list.png",
+        "sha256": "808540f525684deaffa30edb95c1a9c1e9ea26fad9b551fda289c28f0636f084",
+        "size": 204344
+      },
+      {
+        "file": "16-exported-practice.png",
+        "sha256": "78f2d29aa693f1dce9f2221f142e80028c5aef7ef84ab3d019489bad1e07945b",
+        "size": 73019
+      }
+    ]
+  },
+  "stage33": {
+    "auditLog": "350e0d9b6793d80547160fbc01c6ff81ae3d3d784c55281d884e33f8d33b39d2",
+    "cancel205Log": "cc29e8a37c67873dd39b4475a8ae0123e8fd54bc020089bf891015daf9871319"
+  },
+  "source": {
+    "project.godot": "4fb6b4d75e35811c039d4ebaa8920e1ee1f5f48f0cfb68b19f7c54686b073d6d",
+    "roster": "5a375807c80d2f8310d78edf4afd047c35e84c08826cea6ba620ba67d5c57ef3",
+    "stageSha256": "cbe91926376e88cded0e0c29abe287963ecf64f83c091ad50e62b22c71913a3e"
+  }
+}

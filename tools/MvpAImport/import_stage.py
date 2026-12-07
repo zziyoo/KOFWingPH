@@ -28,6 +28,13 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _relative_source(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT)).replace('\\', '/')
+    except ValueError:
+        return str(path).replace('\\', '/')
+
+
 def parse_sections(text: str):
     """Ordered INI sections; MUGEN allows repeated section names."""
     sections = []
@@ -175,7 +182,8 @@ def section_dict(lines):
     return values
 
 
-def import_stage(def_path: Path, out_dir: Path, stage_id: str, display_name: str | None):
+def import_stage(def_path: Path, out_dir: Path, stage_id: str, display_name: str | None,
+                 overlay: dict | None = None):
     text = def_path.read_text(encoding='latin-1')
     sections = parse_sections(text)
     info = next((section_dict(lines) for name, lines in sections if name.lower() == 'info'), {})
@@ -272,6 +280,50 @@ def import_stage(def_path: Path, out_dir: Path, stage_id: str, display_name: str
         else:
             unsupported.append(f'{name}: unsupported type {kind}')
 
+    if overlay:
+        air_path = Path(overlay['air']).resolve()
+        sff_path = Path(overlay['sff']).resolve()
+        air_actions = parse_actions(parse_sections(air_path.read_text(encoding='latin-1')))
+        action = int(overlay['action'])
+        if action not in air_actions or not air_actions[action]:
+            raise ValueError(f'overlay AIR action {action} missing or empty: {air_path}')
+        overlay_sff = SffV2(sff_path.read_bytes())
+
+        def export_overlay(group: int, image: int) -> str:
+            key = f'ov_{group}_{image}'
+            if key in exported:
+                return exported[key]
+            img = overlay_sff.sprite_png(group, image)
+            name = f'{key}.png'
+            img.save(assets_dir / name)
+            exported[key] = f'res://{assets_dir.relative_to(ROOT).as_posix()}/{name}'
+            return exported[key]
+
+        frames = [{
+            'sprite': export_overlay(frame['group'], frame['image']),
+            'x': frame['x'] + int(overlay.get('x', 0)),
+            'y': frame['y'] + int(overlay.get('y', 0)),
+            'time': frame['time'],
+            'flip': frame['flip'],
+            'blend': frame['blend'],
+        } for frame in air_actions[action]]
+        layers.append({
+            'name': overlay.get('name') or f'overlay action {action}',
+            'layer': int(overlay.get('layer', 0)),
+            'start': [0, 0],
+            'delta': [1, 1],
+            'tile': [0, 0],
+            'tileSpacing': [0, 0],
+            'trans': 'none',
+            'alpha': [256, 0],
+            'mask': 1,
+            'type': 'anim',
+            'action': action,
+            'frames': frames,
+            'overlaySource': _relative_source(air_path),
+        })
+        layers.sort(key=lambda item: (item['layer'], item['name']))
+
     if not layers:
         raise ValueError(f'no supported BG layers in {def_path}')
 
@@ -296,7 +348,9 @@ def import_stage(def_path: Path, out_dir: Path, stage_id: str, display_name: str
     }
     # MVP playfield: keep both fighters inside the camera view instead of the original
     # +-1000 walking bound. The original bound is retained below for reference.
-    play_extent = max(abs(camera_out['boundLeft']), abs(camera_out['boundRight'])) * world_scale
+    camera_extent = max(abs(camera_out['boundLeft']), abs(camera_out['boundRight']))
+    local_half = localcoord[0] / 2.0
+    play_extent = max(camera_extent, local_half) * world_scale
     play_bounds = {
         'left': -int(round(play_extent - int(number(bound.get('screenleft', 15))) * world_scale)),
         'right': int(round(play_extent - int(number(bound.get('screenright', 15))) * world_scale)),
@@ -384,8 +438,29 @@ def main():
     parser.add_argument('--out', type=Path, default=ROOT / 'data' / 'stages')
     parser.add_argument('--id', required=True)
     parser.add_argument('--display-name')
+    parser.add_argument('--overlay-air', type=Path)
+    parser.add_argument('--overlay-sff', type=Path)
+    parser.add_argument('--overlay-action', type=int)
+    parser.add_argument('--overlay-x', type=int, default=0)
+    parser.add_argument('--overlay-y', type=int, default=0)
+    parser.add_argument('--overlay-layer', type=int, default=0)
+    parser.add_argument('--overlay-name')
     args = parser.parse_args()
-    document, unsupported = import_stage(args.def_path.resolve(), args.out.resolve(), args.id, args.display_name)
+    overlay = None
+    if args.overlay_air or args.overlay_sff or args.overlay_action is not None:
+        if not (args.overlay_air and args.overlay_sff and args.overlay_action is not None):
+            parser.error('--overlay-air, --overlay-sff and --overlay-action are required together')
+        overlay = {
+            'air': str(args.overlay_air),
+            'sff': str(args.overlay_sff),
+            'action': args.overlay_action,
+            'x': args.overlay_x,
+            'y': args.overlay_y,
+            'layer': args.overlay_layer,
+            'name': args.overlay_name,
+        }
+    document, unsupported = import_stage(args.def_path.resolve(), args.out.resolve(), args.id,
+                                         args.display_name, overlay)
     print(json.dumps({'stage': document['stageId'], 'layers': len(document['layers']),
                       'unsupported': unsupported}, indent=2, ensure_ascii=False))
 

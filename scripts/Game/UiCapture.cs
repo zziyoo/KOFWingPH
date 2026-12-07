@@ -1,3 +1,4 @@
+using System.Globalization;
 using Godot;
 
 namespace NewKOF.Game;
@@ -9,7 +10,11 @@ namespace NewKOF.Game;
 public sealed partial class UiCapture : Node
 {
     private readonly record struct KeyStep(int Frame, bool Down, Key Key);
+    private readonly record struct PadStep(int Frame, bool Down, JoyButton Button, int Device);
+    private readonly record struct AxisStep(int Frame, JoyAxis Axis, float Value, int Device);
     private readonly List<KeyStep> _keys = new();
+    private readonly List<PadStep> _pads = new();
+    private readonly List<AxisStep> _axes = new();
     private readonly HashSet<int> _shots = new();
     private readonly List<(int Frame, Image Image)> _captured = new();
     private string? _directory;
@@ -38,8 +43,25 @@ public sealed partial class UiCapture : Node
                     Enum.TryParse(parts[2], ignoreCase: true, out Key key))
                     _keys.Add(new KeyStep(frame, parts[1].Equals("down", StringComparison.OrdinalIgnoreCase), key));
             }
+            else if (arg.StartsWith("--ui-pad="))
+            {
+                string[] parts = arg["--ui-pad=".Length..].Split(':');
+                if (parts.Length >= 3 && int.TryParse(parts[0], out int frame) &&
+                    Enum.TryParse(parts[2], ignoreCase: true, out JoyButton button))
+                    _pads.Add(new PadStep(frame, parts[1].Equals("down", StringComparison.OrdinalIgnoreCase),
+                        button, parts.Length > 3 && int.TryParse(parts[3], out int device) ? device : 0));
+            }
+            else if (arg.StartsWith("--ui-axis="))
+            {
+                string[] parts = arg["--ui-axis=".Length..].Split(':');
+                if (parts.Length >= 3 && int.TryParse(parts[0], out int frame) &&
+                    float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float value) &&
+                    Enum.TryParse(parts[2], ignoreCase: true, out JoyAxis axis))
+                    _axes.Add(new AxisStep(frame, axis, value,
+                        parts.Length > 3 && int.TryParse(parts[3], out int device) ? device : 0));
+            }
         }
-        if (_directory is null && _keys.Count == 0 && _quitFrame <= 0)
+        if (_directory is null && _keys.Count == 0 && _pads.Count == 0 && _axes.Count == 0 && _quitFrame <= 0)
         {
             SetProcess(false);
             return;
@@ -74,6 +96,33 @@ public sealed partial class UiCapture : Node
             };
             Input.ParseInputEvent(key);
             GD.Print($"[UiCapture] frame={_frame} key={step.Key} {(step.Down ? "down" : "up")}");
+        }
+        foreach (PadStep step in _pads)
+        {
+            if (step.Frame != _frame)
+                continue;
+            using var pad = new InputEventJoypadButton
+            {
+                Device = step.Device,
+                ButtonIndex = step.Button,
+                Pressed = step.Down,
+            };
+            Input.ParseInputEvent(pad);
+            GD.Print($"[UiCapture] frame={_frame} pad={step.Button} dev={step.Device} " +
+                $"{(step.Down ? "down" : "up")}");
+        }
+        foreach (AxisStep step in _axes)
+        {
+            if (step.Frame != _frame)
+                continue;
+            using var axis = new InputEventJoypadMotion
+            {
+                Device = step.Device,
+                Axis = step.Axis,
+                AxisValue = step.Value,
+            };
+            Input.ParseInputEvent(axis);
+            GD.Print($"[UiCapture] frame={_frame} axis={step.Axis} dev={step.Device} value={step.Value}");
         }
         if (_quitFrame > 0 && _frame >= _quitFrame)
         {

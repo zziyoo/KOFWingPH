@@ -48,6 +48,11 @@ public sealed partial class GameAudio : Node
         }
         if (_bgmPath == path && _bgm?.Playing == true)
             return;
+        if (_bgm is null)
+        {
+            _bgm = new AudioStreamPlayer { Bus = "BGM", ProcessMode = ProcessModeEnum.Always };
+            AddChild(_bgm);
+        }
         AudioStream? stream = ResourceLoader.Load<AudioStream>(path);
         if (stream is AudioStreamWav wav && loop)
         {
@@ -67,13 +72,16 @@ public sealed partial class GameAudio : Node
             return;
         _bgm.Stop();
         _bgm.Stream = null;
-        _bgm.Free();
-        _bgm = null;
     }
 
     public void Shutdown()
     {
         StopBgm();
+        if (_bgm is not null)
+        {
+            _bgm.Free();
+            _bgm = null;
+        }
         foreach (AudioStreamPlayer player in _sfx)
         {
             player.Stop();
@@ -111,4 +119,5 @@ public sealed partial class GameAudio : Node
     public void Ko() => Sfx("res://data/audio/battle/ko.wav");
     public void Round() => Sfx("res://data/audio/battle/round.wav");
     public void Fight() => Sfx("res://data/audio/battle/fight.wav");
+    public void Voice() => Sfx("res://data/audio/voice/terry-attack.wav");
 }

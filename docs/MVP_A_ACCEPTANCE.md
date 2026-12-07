@@ -2,20 +2,28 @@
 
 ## 结论
 
-MVP-A1–A8 功能已完成，2026-12-06 封版。历史冻结全量门禁因原始外部归档缺失未重跑，作为**明确限制**保留，不以未运行代替通过；最终构建的定向回放与阶段 33 基线证据见下。
+MVP-A1–A8 功能已完成，2026-12-06 首版封版；2026-12-07 完成收口：恢复只读归档，并在最终构建上跑通完整 542 对历史冻结回放。原“归档缺失未重跑”限制已解除；最终指纹与证据见下。
 
 正常入口为 `res://scenes/Boot.tscn`：无研究参数时自动进入 `Game.tscn`；带 `--shot/--p1-fighter-file/...` 等历史研究参数时自动进入 `Battle.tscn` 并禁止启动游戏外壳，阶段 14–26 冻结工具无需修改调用方式。
 
+## 2026-12-07 MVP-A 收口
+
+- 缺失的原始 `D:/NewKOF-stage26-*` 归档已由本机原始冻结日志/输入重建为只读 `local-mugen/mvp-a-frozen-archive`；归档只读校验覆盖 13C 与 542 对，未用当前实现重新生成黄金。
+- 最终构建 `NewKOF.dll da322743…` / `BattleCore.dll 69de6e36…` 上完成 **542 对 / 65,069 帧 / 538,586 行** 历史回放（Stage14–26 全部 Matched；13C 323+69）。Stage 独立 lane 证据见 `local-mugen/mvp-b-final-*.log`。
+- 冻结工具只按归档来源修正无头退出帧（本地 Vulkan 日志 `count+1`，重建 headless 归档 `count`），黄金日志/输入/断言未改。
+- 共享内核源码差异仅有：`TrainingRules` opt-in（正常战斗传 null）、`MatchSession`/`BattleSimulation` 可选训练参数、presentation `visualId`、可选 stageFactory。Step 的伤害/硬直/碰撞/取消/KO/计时路径在 null 路径未改；完整 542 对是直接证据。
+- MVP-B 已启用 PRACTICE，并补齐 4 张地图、动画 AIR、真实命中/格挡/KO/语音采样、键盘/手柄 GUID 分配与输入测试；详见 `MVP_B_ACCEPTANCE.md`。
+
 ## Git 与构建指纹
 
-- 代码提交：`704636b`（本地 main，未推送）。
+- 代码提交：MVP-A 实现 `704636b`；MVP-B 收口提交见 `MVP_B_ACCEPTANCE.md`。
 
 ## 构建与资源指纹
 
-- Debug（历史/冻结门禁）：`NewKOF.dll c370e588…`、`NewKOF.BattleCore.dll cfb06332…`
-- Release（导出包）：`NewKOF.dll 59f63155…`、`NewKOF.BattleCore.dll 0d7a1ec6…`
+- Debug（MVP-A 时点）：`NewKOF.dll c370e588…`、`NewKOF.BattleCore.dll cfb06332…`；MVP-B 收口最终 Debug 为 `da322743…` / `69de6e36…`
+- Release（MVP-B 收口导出包）：`NewKOF.dll 41b27a81…`、`NewKOF.BattleCore.dll 64594d79…`
 - `project.godot 4fb6b4d7…`、`data/roster.json 5a375807…`
-- Windows 包：`build/windows/NewKOF.exe 3536f30b…`（105 MB）、`NewKOF.pck ef8f603c…`（8.9 MB）、`data_NewKOF_windows_x86_64/`；总 191 MB。
+- Windows 包：`build/windows/NewKOF.exe 3536f30b…`（105 MB）、`NewKOF.pck 0712a555…`（9.1 MB）、`data_NewKOF_windows_x86_64/`；总 192 MB。
 - UI 证据索引：`docs/mvp-a/ui-evidence.json 8355ed30…`；截图 `docs/mvp-a/screenshots/01-title…13-key-config`。
 
 ## 门禁表
@@ -34,7 +42,7 @@ MVP-A1–A8 功能已完成，2026-12-06 封版。历史冻结全量门禁因原
 | Python 导入器 | PASS | 141/141（0 跳过；`NEWKOF_TERRY_AUDIT=.`） |
 | 阶段 33 审计 | PASS | `audit_mode2_wave.py` exit 0 |
 | 阶段 33 Vulkan 定向 | PASS | `local-mugen/mvp-a-stage33-cancel205`：cancel205 2 实例/1 wave/1198 权威行，sprite+plain |
-| 历史冻结 14–26 | PARTIAL（14/19 子集 PASS；全量未跑完） | 见下节 |
+| 历史冻结 14–26 | PASS（2026-12-07 收口） | 542 对 / 65,069 帧 / 538,586 行；Stage14–26 全部 Matched |
 
 ## UI/输入/实时证据
 
@@ -56,12 +64,12 @@ MVP-A1–A8 功能已完成，2026-12-06 封版。历史冻结全量门禁因原
 - 最终构建已跑通的子集：
   - Stage14 `local-mugen/mvp-a-frozen-vis14`：8 对 / 640 帧 / 2,560 行，sprite+plain，Matched。
   - Stage19 `local-mugen/mvp-a-frozen-test19`：10 对 / 1,207 帧 / 11,812 行，sprite+plain，Matched。
-- **未完成**：原始 `D:/NewKOF-stage26-*` 归档缺失，重建归档的 19–26 全量 headless 重放按本机速率约需数小时，本轮未跑完。没有把未运行当作通过，也没有修改黄金日志/输入。
+- **2026-12-07 收口**：完整 19–26 与 14–18 已在最终构建全部跑通；此前的“未跑完”记录保留为历史，不再是当前限制。
 - 兼容性判断：本轮共享内核改动只有 `TeamMatchSession` 可选 stageFactory（不传时零行为变化）与 presentation `visualId`；战斗规则、输入解释、伤害/碰撞/取消路径未改。阶段 33 锁定构建的完整冻结证据（542 对/65,069 帧/538,586 行）仍作为战斗基线保留；最终构建另有 Stage33 `cancel205` 1198 行 Vulkan 定向通过。
 
 ## Windows 独立运行包
 
-- 生成位置：`C:/Users/32360/Desktop/NewKOF/build/windows`（191 MB）。
+- 生成位置：`C:/Users/32360/Desktop/NewKOF/build/windows`（MVP-B 最终 192 MB）。
 - 内容：`NewKOF.exe`、`NewKOF.pck`、`data_NewKOF_windows_x86_64/`（含 `NewKOF.dll`、`NewKOF.runtimeconfig.json`、CoreCLR）、`THIRD_PARTY_NOTICES.txt`、`OPEN_SANS_LICENSE.txt`、`README.txt`。
 - 导出模板：`%APPDATA%/Godot/export_templates/4.7.2.stable.mono`（官方 `mono_export_templates.tpz`，1,202,598,411 字节）。
 - 独立目录测试：复制到 `C:/Users/32360/Desktop/NewKOF-export-test` 后直接运行 `NewKOF.exe`，标题/选人/选图/VS/战斗完整加载；战斗截图确认 Terry 图集与 KMF 地图来自包内，不依赖 `local-mugen` 或开发项目绝对路径。
@@ -90,9 +98,9 @@ MVP-A1–A8 功能已完成，2026-12-06 封版。历史冻结全量门禁因原
 ## 已知限制
 
 - 角色库只有 Terry 默认/模式 2 两套真实战斗配置；3v3 允许重复槽位，未制作无战斗能力假角色。
-- 练习模式仅占位 NOT AVAILABLE。
-- Stage 导入不支持 BGCtrl/Video/EnvShake/EnvColor/Zoom/高级 parallax；随包 3 张地图均为静态/多层/视差，无 BG 动画图层（动画播放代码已实现但未选入验收地图）。
-- 无真实手柄/Hitbox 外设；只完成统一设备映射与代码路径，未宣称实机兼容。
+- MVP-A 时点练习模式为占位；现已由 MVP-B1 正式练习模式取代。
+- MVP-A 时点随包 3 张地图无动画；MVP-B 新增 Interactive Training Stage 的真实 attached-character AIR 图层。BGCtrl/Video/EnvShake/EnvColor/Zoom/高级 parallax 仍不支持。
+- 无真实手柄/Hitbox 外设；MVP-B 只完成 GUID 分配、重绑、热插拔代码与模拟事件，未宣称实机兼容。
 - 能量槽/MAX 仅有 HUD RESERVED 文案，未建立权威能量系统。
-- BGM/SFX 为原创合成占位；ROUND/FIGHT/KO 不是语音。
+- BGM/ROUND/FIGHT 仍为合成占位；MVP-B 已将命中/格挡/KO/Terry 语音替换为本地真实采样（授权未确认）。
 - Terry/KOF 素材授权未确认，Windows 包为内部测试包，不得公开分发。

@@ -162,7 +162,7 @@ def archived_variant(roots, scene, variant):
     raise ValueError(f'missing verified archive variant: {scene}/{variant}')
 
 
-def replay_headless(options, saved, archived, folder):
+def replay_headless(options, stage, saved, archived, folder):
     """Keep the same fixed-cycle input schedule without requesting a dummy image."""
     folder.mkdir(parents=True, exist_ok=False)
     log = folder / 'duel.log'
@@ -193,7 +193,9 @@ def replay_headless(options, saved, archived, folder):
     args[shot_arg] = f'--shot={shot.as_posix()}'
     args[count_arg] = f'--shotframes={count + 1}'
     marker = args.index('--')
-    args[marker:marker] = ['--headless', '--quit-after', str(count), '--log-file',
+    local_freeze = (ROOT / 'local-mugen/stage26-freeze') in saved.parents
+    quit_after = count + 1 if local_freeze else count
+    args[marker:marker] = ['--headless', '--quit-after', str(quit_after), '--log-file',
                            (options.output / 'godot-engine.log').as_posix()]
     command = [str(options.godot), *args]
     log.with_suffix('.args.txt').write_text(subprocess.list2cmdline(command) + '\n', encoding='utf-8')
@@ -278,7 +280,7 @@ def replay_stage(options, stage, output):
                 elif options.headless_authority:
                     resumed = resume_headless_log(options, stage, scene, variant, saved, archived)
                     if resumed is None:
-                        log, data = replay_headless(options, saved, archived, output / scene / variant)
+                        log, data = replay_headless(options, stage, saved, archived, output / scene / variant)
                     else:
                         log, data = resumed
                         print(f'Reused verified replay: {log}', flush=True)

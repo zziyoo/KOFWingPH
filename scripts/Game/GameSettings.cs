@@ -17,6 +17,8 @@ public sealed class GameSettings
     public int MaxRounds { get; set; } = 5;
     public int RoundTimeSeconds { get; set; } = 99;
     public int AiDifficulty { get; set; } = 1;    // matches AiDifficulty enum order
+    public int WindowWidth { get; set; } = 1280;
+    public int WindowHeight { get; set; } = 720;
 
     public void Save()
     {
@@ -30,6 +32,8 @@ public sealed class GameSettings
             maxRounds = Math.Clamp(MaxRounds, 1, 9),
             roundTimeSeconds = Math.Clamp(RoundTimeSeconds, 30, 99),
             aiDifficulty = Math.Clamp(AiDifficulty, 0, 3),
+            windowWidth = Math.Clamp(WindowWidth, 640, 3840),
+            windowHeight = Math.Clamp(WindowHeight, 360, 2160),
         };
         using var file = Godot.FileAccess.Open(Path, Godot.FileAccess.ModeFlags.Write);
         file?.StoreString(JsonSerializer.Serialize(document, new JsonSerializerOptions { WriteIndented = true }));
@@ -54,6 +58,8 @@ public sealed class GameSettings
             settings.MaxRounds = ClampInt(root, "maxRounds", settings.MaxRounds, 1, 9);
             settings.RoundTimeSeconds = ClampInt(root, "roundTimeSeconds", settings.RoundTimeSeconds, 30, 99);
             settings.AiDifficulty = ClampInt(root, "aiDifficulty", settings.AiDifficulty, 0, 3);
+            settings.WindowWidth = ClampInt(root, "windowWidth", settings.WindowWidth, 640, 3840);
+            settings.WindowHeight = ClampInt(root, "windowHeight", settings.WindowHeight, 360, 2160);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
         {
@@ -76,5 +82,7 @@ public sealed class GameSettings
         MaxRounds = 5;
         RoundTimeSeconds = 99;
         AiDifficulty = 1;
+        WindowWidth = 1280;
+        WindowHeight = 720;
     }
 }

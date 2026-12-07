@@ -146,7 +146,7 @@ public sealed class StageRuntime
         string stageId = root.GetProperty("stageId").GetString() ?? Path.GetFileNameWithoutExtension(path);
         string bgm = root.TryGetProperty("bgm", out var bgmJson) ? bgmJson.GetString() ?? string.Empty : string.Empty;
         string guessed = $"res://data/audio/bgm/{stageId}.wav";
-        if (string.IsNullOrEmpty(bgm) && Godot.FileAccess.FileExists(guessed))
+        if (string.IsNullOrEmpty(bgm) && ResourceLoader.Exists(guessed))
             bgm = guessed;
         return new StageRuntime
         {

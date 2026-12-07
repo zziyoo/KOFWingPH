@@ -811,3 +811,13 @@ CurrentState.Frame - 初始帧号  ==  Scheduler.TotalSteps
 - **输入**：`InputBindings` 持久化 P1/P2/菜单键位，`KeyboardInputMap` 同时消费键盘、手柄按钮与左摇杆，默认键位保持历史布局。菜单输入由 GameRoot 拦截，战斗输入才进入 InputBuffer。窗口失焦清空按住集合。
 - **音频**：GameAudio 管理 Master/BGM/SFX 总线；战斗音效按已提交事件身份去重。占位 WAV 由脚本原创合成，退出时停止并释放播放器。
 - **验证**：`tools/MvpAValidation/ui_smoke.py` 以渲染帧驱动真实 Vulkan 窗口，截图并检查流程、键位持久化与 30/60 FPS backlog；战斗历史仍由阶段 33 工具独立验证。
+
+### MVP-B 训练、输入与表现（2026-12-07）
+
+- **训练 opt-in**：`TrainingRules` 只由练习模式传入 `MatchSession`/`BattleSimulation`。正常战斗传入 `null`，Step 流水线、伤害、KO、计时与事件顺序不变。规则在正常结算之后、`RoundState.FromFinalHealth` 之前执行：可禁止 KO（体力下限 1）与按帧恢复非硬直体力。
+- **训练输入**：`TrainingDirector` 生成普通 `InputBits`（站立/蹲/跳/走/手动、三种防御、首次受击标记）；`TrainingInputSource` 实现两阶段 `IInputSource`，只替换 P2 并保留 base `InputBuffer` 的 Prepare/Commit 契约。UI 不直接写 FighterState。
+- **训练信息**：只读 BattleState、FighterDefinition、已提交 FrameInput 历史。招式阶段和 S/A/R 来自当前角色配置；连段来自权威 ComboState；伤害来自已提交 Hit/ThrowHit/ProjectileHit 事件。
+- **输入设备**：`InputBindings` schema 2 增加 P1/P2 Keyboard/Gamepad 选择、GUID、手柄按钮、菜单手柄、死区。`KeyboardInputMap` 每座位只读取分配给自己的设备；断开清空、GUID 重连、菜单/战斗上下文分离。模拟 Joypad 工具 `--sim-pad*`/`--ui-pad`/`--ui-axis` 只用于自动化。
+- **动画地图**：`import_stage.py` 支持可选 `--overlay-air/--overlay-sff/--overlay-action`，把真实 AIR 帧作为 stage layer；Interactive Training Stage 使用 attached-character AIR 1006（猫）。BGCtrl/Video 仍未实现。
+- **分辨率**：GameSettings 持久化窗口尺寸，Godot `canvas_items` 拉伸统一缩放 1280x720 逻辑 UI/舞台；HUD/菜单继续在 CanvasLayer。
+- **历史冻结工具**：`frozen_replay.py` 仅修正无头退出帧 `count → count+1`，让最后一个已提交逻辑帧的审计完整写出；黄金日志、输入和断言未改。

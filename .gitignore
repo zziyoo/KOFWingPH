@@ -39,3 +39,4 @@ build/
 
 # Documentation screenshots are not Godot resources
 docs/mvp-a/screenshots/*.import
+docs/mvp-b/screenshots/*.import

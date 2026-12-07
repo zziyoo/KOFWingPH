@@ -23,9 +23,11 @@ public sealed partial class GameRoot : Control
         Results,
         Settings,
         KeyConfig,
+        PadConfig,
+        InputTest,
     }
 
-    private enum MatchMode { Duel, Cpu, Team }
+    private enum MatchMode { Duel, Cpu, Team, Training }
 
     private sealed record MenuItem(string Label, bool Enabled, Action? Action);
 
@@ -57,6 +59,17 @@ public sealed partial class GameRoot : Control
     private int _keyIndex;
     private bool _keyListening;
     private string _keyStatus = "";
+    private int _padIndex;
+    private bool _padListening;
+    private string _padStatus = "";
+    private Label? _inputTestBody;
+    private Label? _inputTestBindsP1;
+    private Label? _inputTestBindsP2;
+    private float _padStickX;
+    private float _padStickY;
+    private float _padDirTimer;
+    private Key _padDirKey = Key.None;
+    private float _devicePoll = 0.5f;
     private readonly int[] _p1Team = { 0, 1, 0 };
     private readonly int[] _p2Team = { 1, 0, 1 };
     private int _p1TeamCursor;
@@ -64,6 +77,16 @@ public sealed partial class GameRoot : Control
     private bool _pauseOpen;
     private Key _navKey = Key.None;
     private float _navTimer;
+
+    private bool _trainingMenu;
+    private bool _trainingMoveList;
+    private int _trainingIndex;
+    private int _trainingSpot = 1;
+    private int _trainingRegen;
+    private bool _trainingInfoVisible = true;
+    private bool _trainingHitboxes;
+    private readonly int[] _trainingLastDamage = new int[2];
+    private readonly int[] _trainingComboDamage = new int[2];
 
     private double _versusTimer;
     private double _battleSeconds;
@@ -93,7 +116,23 @@ public sealed partial class GameRoot : Control
         _stages = StageCatalog.Load();
         _settings = GameSettings.Current;
         _bindings = InputBindings.Current;
+        string[] args = OS.GetCmdlineUserArgs();
+        if (args.Contains("--sim-pad-p1"))
+        {
+            _bindings.P1Device = PlayerDevice.Gamepad;
+            _bindings.P1PadGuid = "sim-pad-1";
+            _bindings.P1PadName = "SIMULATED PAD 1";
+        }
+        if (args.Contains("--sim-pad-p2"))
+        {
+            _bindings.P2Device = PlayerDevice.Gamepad;
+            _bindings.P2PadGuid = "sim-pad-2";
+            _bindings.P2PadName = "SIMULATED PAD 2";
+        }
+        _bindings.RefreshDevices();
         BattleScene.InjectedCatalog = _roster.Catalog;
+        if (DisplayServer.GetName() != "headless")
+            DisplayServer.WindowSetSize(new Vector2I(_settings.WindowWidth, _settings.WindowHeight));
 
         _regular = LoadFont("res://data/ui/fonts/OpenSans-Regular.ttf");
         _bold = LoadFont("res://data/ui/fonts/OpenSans-Bold.ttf");
@@ -165,15 +204,30 @@ public sealed partial class GameRoot : Control
     {
         if (@event is InputEventJoypadButton pad)
         {
+            if (_screen == Screen.PadConfig && _padListening && pad.Pressed)
+            {
+                BindCapturedPad(pad.ButtonIndex);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             if (pad.Pressed)
                 HandlePadButton(pad.ButtonIndex);
+            return;
+        }
+        if (@event is InputEventJoypadMotion motion)
+        {
+            if (motion.Axis == JoyAxis.LeftX)
+                _padStickX = motion.AxisValue;
+            else if (motion.Axis == JoyAxis.LeftY)
+                _padStickY = motion.AxisValue;
+            UpdatePadStick(motion.Device, force: true);
             return;
         }
         if (@event is not InputEventKey key)
             return;
         if (key.Echo)
         {
-            if (_screen is not (Screen.Battle or Screen.KeyConfig or Screen.Versus))
+            if (_screen is not (Screen.Battle or Screen.KeyConfig or Screen.PadConfig or Screen.Versus))
                 ApplyNav(key.Keycode);
             return;
         }
@@ -236,6 +290,19 @@ public sealed partial class GameRoot : Control
             _audio.Confirm();
             Rebuild();
         }
+        if (_screen == Screen.PadConfig && key.Keycode == Key.R && !_padListening)
+        {
+            _bindings.ResetDefaults();
+            _bindings.Save();
+            _padStatus = "Defaults restored.";
+            _audio.Confirm();
+            Rebuild();
+        }
+        if (_screen == Screen.InputTest && IsConfirm(key.Keycode))
+        {
+            _audio.Back();
+            Go(Screen.Settings);
+        }
     }
 
     private void HandlePadButton(JoyButton button)
@@ -246,20 +313,65 @@ public sealed partial class GameRoot : Control
             JoyButton.DpadDown => Key.Down,
             JoyButton.DpadLeft => Key.Left,
             JoyButton.DpadRight => Key.Right,
-            JoyButton.A => Key.Enter,
-            JoyButton.B => Key.Escape,
-            JoyButton.Start => Key.F1,
             _ => null,
         };
         if (mapped is null)
+        {
+            if (_bindings.TryGetPadMenu(button, out MenuAction menu))
+            {
+                mapped = menu switch
+                {
+                    MenuAction.Confirm => Key.Enter,
+                    MenuAction.Back => Key.Escape,
+                    MenuAction.Pause => Key.F1,
+                    _ => null,
+                };
+            }
+        }
+        if (mapped is null)
             return;
+
         if (_screen == Screen.Battle)
         {
-            if (button == JoyButton.Start)
-                HandleBattleKey(new InputEventKey { Keycode = Key.Escape, Pressed = true });
+            bool menuActive = _pauseOpen || _trainingMenu || _trainingMoveList;
+            if (mapped == Key.F1 || menuActive)
+                HandleBattleKey(new InputEventKey { Keycode = mapped.Value, Pressed = true });
             return;
         }
         _Input(new InputEventKey { Keycode = mapped.Value, PhysicalKeycode = mapped.Value, Pressed = true });
+    }
+
+    private void UpdatePadStick(int device, bool force)
+    {
+        if (_screen is Screen.InputTest or Screen.PadConfig or Screen.KeyConfig)
+            return;
+        bool menuOnly = _screen != Screen.Battle || _pauseOpen || _trainingMenu || _trainingMoveList;
+        if (!menuOnly)
+            return;
+        float deadzone = _bindings.PadDeadzone;
+        Key dir = Key.None;
+        if (_padStickX <= -deadzone) dir = Key.Left;
+        else if (_padStickX >= deadzone) dir = Key.Right;
+        if (_padStickY <= -deadzone) dir = Key.Up;
+        else if (_padStickY >= deadzone) dir = Key.Down;
+        if (dir == Key.None)
+        {
+            _padDirKey = Key.None;
+            _padDirTimer = 0;
+            return;
+        }
+        if (!force && (dir != _padDirKey || _padDirTimer > 0))
+            return;
+        _padDirKey = dir;
+        _padDirTimer = 0.22f;
+        if (_screen == Screen.Battle)
+            HandleBattleKey(new InputEventKey { Keycode = dir, Pressed = true });
+        else
+        {
+            _navKey = dir;
+            _navTimer = 0.24f;
+            ApplyNav(dir);
+        }
     }
 
     public override void _Process(double delta)
@@ -280,12 +392,26 @@ public sealed partial class GameRoot : Control
                 }
             }
         }
+        _devicePoll -= (float)delta;
+        if (_devicePoll <= 0)
+        {
+            _devicePoll = 0.5f;
+            _bindings.RefreshDevices();
+        }
+        if (_padDirTimer > 0)
+        {
+            _padDirTimer -= (float)delta;
+            if (_padDirTimer <= 0)
+                UpdatePadStick(0, force: false);
+        }
         if (_screen == Screen.Versus)
         {
             _versusTimer -= delta;
             if (_versusTimer <= 0)
                 StartBattle();
         }
+        if (_screen == Screen.InputTest)
+            UpdateInputTest();
         if (_screen == Screen.Battle)
             TickBattle(delta);
         if (_quitRequested && --_quitFrames <= 0)
@@ -354,6 +480,8 @@ public sealed partial class GameRoot : Control
             case Screen.Results: BuildResults(); break;
             case Screen.Settings: BuildSettings(); break;
             case Screen.KeyConfig: BuildKeyConfig(); break;
+            case Screen.PadConfig: BuildPadConfig(); break;
+            case Screen.InputTest: BuildInputTest(); break;
         }
     }
 
@@ -427,6 +555,13 @@ public sealed partial class GameRoot : Control
             case Screen.KeyConfig:
                 ConfirmKeyRow();
                 break;
+            case Screen.PadConfig:
+                ConfirmPadRow();
+                break;
+            case Screen.InputTest:
+                _audio.Back();
+                Go(Screen.Settings);
+                break;
             case Screen.Results:
                 ConfirmResult();
                 break;
@@ -462,6 +597,8 @@ public sealed partial class GameRoot : Control
                 ShowMainMenu();
                 break;
             case Screen.KeyConfig:
+            case Screen.PadConfig:
+            case Screen.InputTest:
                 _audio.Back();
                 _bindings.Save();
                 Go(Screen.Settings);
@@ -498,6 +635,10 @@ public sealed partial class GameRoot : Control
             case Screen.KeyConfig:
                 if (vertical != 0) MoveKeyRow(vertical);
                 break;
+            case Screen.PadConfig:
+                if (vertical != 0) MovePadRow(vertical);
+                else if (horizontal != 0) AdjustPadRow(horizontal);
+                break;
             case Screen.Results:
                 if (vertical != 0) MoveResult(vertical);
                 break;
@@ -516,7 +657,7 @@ public sealed partial class GameRoot : Control
         new("PLAYER VS PLAYER", true, () => BeginSelection(MatchMode.Duel)),
         new("PLAYER VS CPU", true, () => BeginSelection(MatchMode.Cpu)),
         new("3 VS 3 TEAM", true, () => BeginTeamSelection()),
-        new("PRACTICE", false, null),
+        new("PRACTICE", true, () => BeginSelection(MatchMode.Training)),
         new("GAME SETTINGS", true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
         new("QUIT GAME", true, () => GetTree().Quit()),
     };
@@ -742,6 +883,8 @@ public sealed partial class GameRoot : Control
         AddChild(scene);
         BattleScene.InjectedCatalog = _roster.Catalog;
         scene.SetManagedAiDifficulty(ai);
+        _hud.TrainingMode = _mode == MatchMode.Training;
+        _hud.SetTrainingVisible(_mode == MatchMode.Training && _trainingInfoVisible);
         if (_mode == MatchMode.Team)
         {
             string[] p1 = _p1Team.Select(i => Selectable[i].FighterId).ToArray();
@@ -749,6 +892,21 @@ public sealed partial class GameRoot : Control
             scene.StartManagedTeam(p1, p2, Stage, false,
                 new TeamMatchRules(roundSeconds));
             _hud.BindFighters(Selectable[_p1Team[0]], Selectable[_p2Team[0]]);
+        }
+        else if (_mode == MatchMode.Training)
+        {
+            GD.Print($"[MvpTraining] start p1={P1Entry.FighterId} dummy={P2Entry.FighterId} " +
+                $"stage={Stage.StageId}");
+            scene.StartManagedTraining(P1Entry.FighterId, P2Entry.FighterId, Stage);
+            _hud.BindFighters(P1Entry, P2Entry);
+            _trainingSpot = 1;
+            _trainingRegen = 0;
+            _trainingHitboxes = false;
+            scene.SetTrainingDummy(DummyStance.Stand, DummyGuard.Never);
+            scene.SetTrainingRecovery(0);
+            scene.SetDebugBoxes(false);
+            _trainingLastDamage[0] = _trainingLastDamage[1] = 0;
+            _trainingComboDamage[0] = _trainingComboDamage[1] = 0;
         }
         else
         {
@@ -793,7 +951,12 @@ public sealed partial class GameRoot : Control
         _hud.Visible = false;
         _hud.ShowPause(false);
         _hud.HideBanner();
+        _hud.SetTrainingVisible(false);
+        _hud.TrainingMode = false;
         _pauseOpen = false;
+        _trainingMenu = false;
+        _trainingMoveList = false;
+        _ui.Visible = true;
         _backdrop.Visible = true;
     }
 

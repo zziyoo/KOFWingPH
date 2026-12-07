@@ -64,12 +64,15 @@ public sealed class BattleSimulation
     // 原版推挤是双方交互规则：只有两名角色都显式配置时才整场启用，
     // 混用配置保持既有 D73/D94，且与 P1/P2 座位无关（对称谓词）。
     private readonly bool _useOriginalPush;
+    private readonly TrainingRules? _training;
 
     /// <param name="roster">双方角色配置；null 表示空配置（双方无指令无招式，
     /// 等价于阶段 01–03 的默认行为——识别状态仍随帧推进，只是没有可匹配指令）。</param>
     /// <param name="stage">场地配置（D70）；null 表示默认演示场地
     /// （X ∈ [-640, 640]、地面 0、最小间距 60）。</param>
-    public BattleSimulation(FightRoster? roster = null, StageDefinition? stage = null)
+    /// <param name="training">可选训练规则；null 保持所有历史战斗路径逐位不变。</param>
+    public BattleSimulation(FightRoster? roster = null, StageDefinition? stage = null,
+        TrainingRules? training = null)
     {
         _roster = roster ?? FightRoster.CreateEmpty();
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
@@ -77,6 +80,8 @@ public sealed class BattleSimulation
         _hasScriptedPause = new[] { _roster.Player1, _roster.Player2 }.Any(fighter => fighter.Moves.Any(move =>
             move.Projectiles.Any(projectile => projectile.Timeline?.RequestPauseOnHit == true)));
         _stage = stage ?? StageDefinition.CreateDefault(_roster.FacingGroundSeparation);
+        training?.Validate();
+        _training = training;
     }
 
     /// <summary>对局双方的角色配置。</summary>
@@ -765,6 +770,31 @@ public sealed class BattleSimulation
 
         // 连段收尾（D90）：恢复自由行动的角色清空旧记录（命中帧本身不会到这里——命中后必为受击状态）。
         UpdateCombos(nextFighters);
+
+        // Optional practice rules run after every normal settlement and before round
+        // adjudication. The UI never writes FighterState; recovery and anti-KO live here.
+        if (_training is not null)
+        {
+            for (int i = 0; i < nextFighters.Length; i++)
+            {
+                FighterState fighter = nextFighters[i];
+                if (_training.HealthRecoveryPerFrame > 0 && fighter.Health < fighter.MaxHealth &&
+                    fighter.LogicState is not (FighterLogicState.Hitstun or FighterLogicState.Blockstun or
+                        FighterLogicState.AirHitstun or FighterLogicState.AirBlockstun))
+                {
+                    int recovered = Math.Min(_training.HealthRecoveryPerFrame,
+                        fighter.MaxHealth - fighter.Health);
+                    if (recovered > 0)
+                    {
+                        fighter = fighter with { Health = fighter.Health + recovered };
+                        _training.RecordRecovery(recovered);
+                    }
+                }
+                if (_training.PreventKnockout && fighter.Health <= 0)
+                    fighter = fighter with { Health = 1 };
+                nextFighters[i] = fighter;
+            }
+        }
 
         // ── 第 7 阶段：KO 裁决（D89）——只依据<b>全部结算完成之后</b>的双方体力，
         //    双方同帧归零即 DoubleKO（不存在先手优势）；已结束的回合原样保留。

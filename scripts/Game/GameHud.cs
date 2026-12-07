@@ -70,6 +70,11 @@ public sealed partial class GameHud : Control
     private Control _pauseOverlay = null!;
     private Label _pauseItems = null!;
     private Label _pauseTitle = null!;
+    private Control _trainingPanel = null!;
+    private Label _trainingP1 = null!;
+    private Label _trainingP2 = null!;
+    private Label _trainingStatus = null!;
+    public bool TrainingMode { get; set; }
 
     private float _p1Trail = 1f, _p2Trail = 1f;
     private float _p1Hold, _p2Hold;
@@ -145,19 +150,49 @@ public sealed partial class GameHud : Control
         _p2TeamLabels = new Label[3];
         for (int i = 0; i < 3; i++)
         {
-            Label p1 = GameUi.Label("", 14, _bold, new Color(0.86f, 0.88f, 0.95f),
+            Label p1 = GameUi.Label("", 12, _bold, new Color(0.86f, 0.88f, 0.95f),
                 HorizontalAlignment.Left);
             p1.Position = new Vector2(i * 158, 0);
-            p1.Size = new Vector2(150, 24);
+            p1.Size = new Vector2(154, 24);
             _p1Team.AddChild(p1);
             _p1TeamLabels[i] = p1;
-            Label p2 = GameUi.Label("", 14, _bold, new Color(0.86f, 0.88f, 0.95f),
+            Label p2 = GameUi.Label("", 12, _bold, new Color(0.86f, 0.88f, 0.95f),
                 HorizontalAlignment.Right);
             p2.Position = new Vector2(i * 158, 0);
-            p2.Size = new Vector2(150, 24);
+            p2.Size = new Vector2(154, 24);
             _p2Team.AddChild(p2);
             _p2TeamLabels[i] = p2;
         }
+
+        _trainingPanel = new Control
+        {
+            Name = "TrainingData",
+            Position = Vector2.Zero,
+            Size = new Vector2(1280, 720),
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        AddChild(_trainingPanel);
+        var trainShadeLeft = new ColorRect
+        {
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.48f),
+            Position = new Vector2(26, 170),
+            Size = new Vector2(390, 258),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        var trainShadeRight = new ColorRect
+        {
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.48f),
+            Position = new Vector2(864, 170),
+            Size = new Vector2(390, 258),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _trainingPanel.AddChild(trainShadeLeft);
+        _trainingPanel.AddChild(trainShadeRight);
+        _trainingP1 = TrainingText(new Rect2(38, 178, 366, 244), 14);
+        _trainingP2 = TrainingText(new Rect2(876, 178, 366, 244), 14);
+        _trainingStatus = TrainingText(new Rect2(360, 648, 560, 26), 15,
+            HorizontalAlignment.Center, Color.FromHtml("#F4C542"));
 
         _pauseOverlay = new ColorRect
         {
@@ -234,6 +269,37 @@ public sealed partial class GameHud : Control
         return label;
     }
 
+    private Label TrainingText(Rect2 rect, int size,
+        HorizontalAlignment align = HorizontalAlignment.Left, Color? color = null)
+    {
+        var label = new Label
+        {
+            Position = rect.Position,
+            Size = rect.Size,
+            HorizontalAlignment = align,
+            VerticalAlignment = VerticalAlignment.Top,
+            MouseFilter = MouseFilterEnum.Ignore,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        label.AddThemeFontOverride("font", _regular);
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", color ?? Colors.White);
+        label.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.8f));
+        label.AddThemeConstantOverride("shadow_offset_x", 1);
+        label.AddThemeConstantOverride("shadow_offset_y", 1);
+        _trainingPanel.AddChild(label);
+        return label;
+    }
+
+    public void SetTrainingVisible(bool visible) => _trainingPanel.Visible = visible;
+
+    public void UpdateTraining(string p1, string p2, string status)
+    {
+        _trainingP1.Text = p1;
+        _trainingP2.Text = p2;
+        _trainingStatus.Text = status;
+    }
+
     public void BindFighters(RosterEntry p1, RosterEntry p2)
     {
         _p1EntryId = p1.FighterId;
@@ -298,9 +364,8 @@ public sealed partial class GameHud : Control
                 continue;
             }
             string name = roster.Get(side.Team.MemberAt(i).FighterId).DisplayName;
-            int max = Math.Max(1, side.Team.MemberAt(i).MaxHealth);
-            string state = side.Eliminated[i] ? "KO" : i == side.ActiveSlot ? "ACTIVE" : "WAIT";
-            labels[i].Text = $"{name}  {side.Health[i]}/{max}  {state}";
+            string state = side.Eliminated[i] ? "KO" : i == side.ActiveSlot ? "ACT" : "WAIT";
+            labels[i].Text = $"{name} {side.Health[i]} {state}";
             labels[i].AddThemeColorOverride("font_color", side.Eliminated[i]
                 ? new Color(0.55f, 0.55f, 0.6f)
                 : i == side.ActiveSlot ? Color.FromHtml("#F4C542") : new Color(0.86f, 0.88f, 0.95f));
@@ -310,7 +375,14 @@ public sealed partial class GameHud : Control
     private void UpdateCommon(BattleState? state, int p1Wins, int p2Wins, int winsToTake,
         int remainingFrames, string roundText)
     {
-        _round.Text = roundText;
+        _round.Text = TrainingMode ? "TRAINING" : roundText;
+        if (TrainingMode)
+        {
+            _timer.Text = "∞";
+            _p1Pips.Text = "";
+            _p2Pips.Text = "";
+            return;
+        }
         _timer.Text = Math.Max(0, (remainingFrames + 59) / 60).ToString("00");
         _p1Pips.Text = winsToTake > 0
             ? string.Concat(Enumerable.Range(0, winsToTake).Select(i => i < p1Wins ? "◆ " : "◇ "))

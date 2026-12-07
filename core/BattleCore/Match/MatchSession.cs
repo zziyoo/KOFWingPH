@@ -35,6 +35,7 @@ public sealed class MatchSession
     private readonly Action<PresentationFrame>? _framePresented;
     private readonly int _maxStepsPerAdvance;
     private readonly Func<FightRoster, StageDefinition>? _stageFactory;
+    private readonly TrainingRules? _trainingRules;
 
     private BattleSession? _roundSession;
     private IReadOnlyList<MatchEvent> _lastEvents = Array.Empty<MatchEvent>();
@@ -67,7 +68,8 @@ public sealed class MatchSession
         Action<MatchEvent>? eventsCommitted = null,
         int maxStepsPerAdvance = 5,
         Action<PresentationFrame>? framePresented = null,
-        Func<FightRoster, StageDefinition>? stageFactory = null)
+        Func<FightRoster, StageDefinition>? stageFactory = null,
+        TrainingRules? trainingRules = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(rosterFactory);
@@ -82,9 +84,14 @@ public sealed class MatchSession
         _framePresented = framePresented;
         _maxStepsPerAdvance = maxStepsPerAdvance;
         _stageFactory = stageFactory;
+        trainingRules?.Validate();
+        _trainingRules = trainingRules;
         State = MatchState.NotStarted(rules);
         State.Validate();
     }
+
+    /// <summary>Optional practice rules supplied at construction; null in every historical path.</summary>
+    public TrainingRules? Training => _trainingRules;
 
     /// <summary>本场比赛的规则。</summary>
     public MatchRules Rules { get; }
@@ -235,7 +242,7 @@ public sealed class MatchSession
         _roundSession = new BattleSession(
             initialState: initialState,
             scheduler: new FixedStepScheduler(_maxStepsPerAdvance),
-            simulation: new BattleSimulation(roster, _stageFactory?.Invoke(roster)),
+            simulation: new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules),
             eventsCommitted: OnFrameCommitted);
     }
 
