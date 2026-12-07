@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "stageId": "wing-gears",
+  "displayName": "Violet Gear City",
+  "name": "Violet Gear City",
+  "author": "KOF Wing asset (internal) / NewKOF",
+  "source": "local KOF Wing UI background (internal test)",
+  "sourceSha256": "19451b6f09a9ba08ad98bf8ee332203711e5bd569b51e0834de9693d28eb8638",
+  "sffSha256": "19451b6f09a9ba08ad98bf8ee332203711e5bd569b51e0834de9693d28eb8638",
+  "localCoord": [
+    320,
+    240
+  ],
+  "worldScale": 1.0,
+  "zOffset": 204,
+  "startZoom": 1,
+  "camera": {
+    "startX": 0,
+    "startY": 0,
+    "boundLeft": -180,
+    "boundRight": 180,
+    "boundHigh": -76,
+    "boundLow": 0,
+    "verticalFollow": 0.2,
+    "floorTension": 0,
+    "tension": 50
+  },
+  "player": {
+    "p1StartX": -70,
+    "p1StartY": 0,
+    "p1Facing": 1,
+    "p2StartX": 70,
+    "p2StartY": 0,
+    "p2Facing": -1
+  },
+  "bounds": {
+    "left": -1000,
+    "right": 1000,
+    "screenLeft": 15,
+    "screenRight": 15
+  },
+  "playBounds": {
+    "left": -325,
+    "right": 325
+  },
+  "layers": [
+    {
+      "name": "BG",
+      "layer": 0,
+      "start": [
+        -600,
+        -120
+      ],
+      "delta": [
+        0.92,
+        0.92
+      ],
+      "tile": [
+        0,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/wing-gears/bg.png"
+    },
+    {
+      "name": "Floor",
+      "layer": 1,
+      "start": [
+        -600,
+        204
+      ],
+      "delta": [
+        1,
+        1
+      ],
+      "tile": [
+        0,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/wing-gears/floor.png"
+    }
+  ],
+  "thumbnail": "res://data/stages/thumbs/wing-gears.png",
+  "bgm": "res://data/audio/bgm/wing-gears.mp3",
+  "unsupported": []
+}

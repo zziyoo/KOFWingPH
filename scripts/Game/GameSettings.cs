@@ -19,6 +19,7 @@ public sealed class GameSettings
     public int AiDifficulty { get; set; } = 1;    // matches AiDifficulty enum order
     public int WindowWidth { get; set; } = 1280;
     public int WindowHeight { get; set; } = 720;
+    public string Language { get; set; } = "zh_CN";
 
     public void Save()
     {
@@ -34,6 +35,7 @@ public sealed class GameSettings
             aiDifficulty = Math.Clamp(AiDifficulty, 0, 3),
             windowWidth = Math.Clamp(WindowWidth, 640, 3840),
             windowHeight = Math.Clamp(WindowHeight, 360, 2160),
+            language = Language,
         };
         using var file = Godot.FileAccess.Open(Path, Godot.FileAccess.ModeFlags.Write);
         file?.StoreString(JsonSerializer.Serialize(document, new JsonSerializerOptions { WriteIndented = true }));
@@ -60,6 +62,9 @@ public sealed class GameSettings
             settings.AiDifficulty = ClampInt(root, "aiDifficulty", settings.AiDifficulty, 0, 3);
             settings.WindowWidth = ClampInt(root, "windowWidth", settings.WindowWidth, 640, 3840);
             settings.WindowHeight = ClampInt(root, "windowHeight", settings.WindowHeight, 360, 2160);
+            if (root.TryGetProperty("language", out var language) && language.GetString() is { } lang &&
+                lang is "zh_CN" or "en")
+                settings.Language = lang;
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
         {
@@ -84,5 +89,6 @@ public sealed class GameSettings
         AiDifficulty = 1;
         WindowWidth = 1280;
         WindowHeight = 720;
+        Language = "zh_CN";
     }
 }

@@ -98,9 +98,9 @@ public sealed partial class GameHud : Control
     {
         var topShade = new ColorRect
         {
-            Color = new Color(0.01f, 0.015f, 0.03f, 0.62f),
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.52f),
             Position = new Vector2(0, 0),
-            Size = new Vector2(1280, 150),
+            Size = new Vector2(1280, 122),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         AddChild(topShade);
@@ -133,12 +133,6 @@ public sealed partial class GameHud : Control
         _subBanner.Visible = false;
         _reversal = Text(new Rect2(440, 210, 400, 38), 24, _bold, HorizontalAlignment.Center, Color.FromHtml("#6FE3FF"));
         _reversal.Visible = false;
-        Label powerLeft = Text(new Rect2(114, 640, 240, 20), 12, _bold, HorizontalAlignment.Left,
-            new Color(0.5f, 0.55f, 0.68f));
-        powerLeft.Text = "POWER · MAX  [RESERVED]";
-        Label powerRight = Text(new Rect2(926, 640, 240, 20), 12, _bold, HorizontalAlignment.Right,
-            new Color(0.5f, 0.55f, 0.68f));
-        powerRight.Text = "POWER · MAX  [RESERVED]";
 
         _p1Team = new Control { Position = new Vector2(114, 124), Size = new Vector2(478, 54) };
         _p2Team = new Control { Position = new Vector2(688, 124), Size = new Vector2(478, 54) };
@@ -212,7 +206,7 @@ public sealed partial class GameHud : Control
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 18);
         panel.AddChild(box);
-        _pauseTitle = new Label { Text = "PAUSE", HorizontalAlignment = HorizontalAlignment.Center };
+        _pauseTitle = new Label { Text = L10n.T("pause.title"), HorizontalAlignment = HorizontalAlignment.Center };
         _pauseTitle.AddThemeFontOverride("font", _extra);
         _pauseTitle.AddThemeFontSizeOverride("font_size", 44);
         _pauseTitle.AddThemeColorOverride("font_color", Color.FromHtml("#F4C542"));
@@ -304,10 +298,10 @@ public sealed partial class GameHud : Control
     {
         _p1EntryId = p1.FighterId;
         _p2EntryId = p2.FighterId;
-        _p1Name.Text = p1.DisplayName;
-        _p2Name.Text = p2.DisplayName;
-        _p1Mode.Text = p1.Subtitle;
-        _p2Mode.Text = p2.Subtitle;
+        _p1Name.Text = p1.LocalName;
+        _p2Name.Text = p2.LocalName;
+        _p1Mode.Text = p1.LocalSubtitle;
+        _p2Mode.Text = p2.LocalSubtitle;
         _p1Portrait.Texture = Load(p1.PortraitPath);
         _p2Portrait.Texture = Load(p2.PortraitPath);
         _p1Portrait.FlipH = false;
@@ -324,7 +318,7 @@ public sealed partial class GameHud : Control
         _p1Team.Visible = false;
         _p2Team.Visible = false;
         UpdateCommon(state, match.P1Wins, match.P2Wins, match.Rules.RoundsToWin,
-            match.RemainingTimeFrames, $"ROUND {match.RoundNumber}");
+            match.RemainingTimeFrames, string.Format(L10n.T("hud.round"), match.RoundNumber));
         if (state is not null)
         {
             int max1 = Math.Max(1, state.Fighter(0).MaxHealth);
@@ -338,7 +332,7 @@ public sealed partial class GameHud : Control
     {
         _p1Team.Visible = true;
         _p2Team.Visible = true;
-        UpdateCommon(state, 0, 0, 0, match.RemainingTimeFrames, $"BOUT {match.BoutNumber}");
+        UpdateCommon(state, 0, 0, 0, match.RemainingTimeFrames, string.Format(L10n.T("hud.bout"), match.BoutNumber));
         _p1Pips.Text = "";
         _p2Pips.Text = "";
         if (match.P1 is { } p1)
@@ -363,8 +357,8 @@ public sealed partial class GameHud : Control
                 labels[i].Text = "";
                 continue;
             }
-            string name = roster.Get(side.Team.MemberAt(i).FighterId).DisplayName;
-            string state = side.Eliminated[i] ? "KO" : i == side.ActiveSlot ? "ACT" : "WAIT";
+            string name = roster.Get(side.Team.MemberAt(i).FighterId).LocalName;
+            string state = side.Eliminated[i] ? L10n.T("hud.ko") : i == side.ActiveSlot ? L10n.T("hud.act") : L10n.T("hud.wait");
             labels[i].Text = $"{name} {side.Health[i]} {state}";
             labels[i].AddThemeColorOverride("font_color", side.Eliminated[i]
                 ? new Color(0.55f, 0.55f, 0.6f)
@@ -375,7 +369,7 @@ public sealed partial class GameHud : Control
     private void UpdateCommon(BattleState? state, int p1Wins, int p2Wins, int winsToTake,
         int remainingFrames, string roundText)
     {
-        _round.Text = TrainingMode ? "TRAINING" : roundText;
+        _round.Text = TrainingMode ? L10n.T("hud.training") : roundText;
         if (TrainingMode)
         {
             _timer.Text = "∞";
@@ -405,8 +399,8 @@ public sealed partial class GameHud : Control
         bool p2 = defender1.Count >= 2 && defender1.AttackerId == 1;
         _p1Combo.Visible = p1;
         _p2Combo.Visible = p2;
-        _p1Combo.Text = p1 ? $"{defender2.Count} HIT COMBO" : "";
-        _p2Combo.Text = p2 ? $"{defender1.Count} HIT COMBO" : "";
+        _p1Combo.Text = p1 ? string.Format(L10n.T("hud.combo"), defender2.Count) : "";
+        _p2Combo.Text = p2 ? string.Format(L10n.T("hud.combo"), defender1.Count) : "";
     }
 
     public void ShowBanner(string text, string? sub = null, Color? color = null)

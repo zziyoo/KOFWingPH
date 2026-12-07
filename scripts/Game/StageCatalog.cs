@@ -85,8 +85,24 @@ public sealed class StageRuntime
         float worldScale = (float)root.GetProperty("worldScale").GetDouble();
         JsonElement camera = root.GetProperty("camera");
         JsonElement play = root.GetProperty("playBounds");
-        int left = play.GetProperty("left").GetInt32();
-        int right = play.GetProperty("right").GetInt32();
+        int jsonLeft = play.GetProperty("left").GetInt32();
+        int jsonRight = play.GetProperty("right").GetInt32();
+        int localWidth = root.GetProperty("localCoord")[0].GetInt32();
+        JsonElement bounds = root.GetProperty("bounds");
+        float screenLeft = (float)bounds.GetProperty("screenLeft").GetDouble() * worldScale;
+        float screenRight = (float)bounds.GetProperty("screenRight").GetDouble() * worldScale;
+        float halfWidth = localWidth * worldScale * 0.5f;
+        float cameraLeft = (float)camera.GetProperty("boundLeft").GetDouble() * worldScale;
+        float cameraRight = (float)camera.GetProperty("boundRight").GetDouble() * worldScale;
+        // MUGEN 的 [Bound] 是「摄像机停住后画面边缘还能走多远」：
+        // 玩家边界 = 摄像机边界 ∓ (画面半宽 − screenLeft/right)，不能用 camera bound 本身。
+        int left = (int)MathF.Round(cameraLeft - (halfWidth - screenLeft));
+        int right = (int)MathF.Round(cameraRight + (halfWidth - screenRight));
+        if (left >= right)
+        {
+            left = jsonLeft;
+            right = jsonRight;
+        }
         if (left >= right)
             throw new InvalidOperationException($"{path}: invalid playBounds");
         var definition = new StageDefinition(

@@ -94,16 +94,19 @@ public sealed class TrainingDirector
 
     public static string StanceName(DummyStance stance) => stance switch
     {
-        DummyStance.WalkToward => "WALK TOWARD",
-        DummyStance.WalkAway => "WALK AWAY",
-        _ => stance.ToString().ToUpperInvariant(),
+        DummyStance.Stand => L10n.T("stance.stand"),
+        DummyStance.Crouch => L10n.T("stance.crouch"),
+        DummyStance.Jump => L10n.T("stance.jump"),
+        DummyStance.WalkToward => L10n.T("stance.walkToward"),
+        DummyStance.WalkAway => L10n.T("stance.walkAway"),
+        _ => L10n.T("stance.manual"),
     };
 
     public static string GuardName(DummyGuard guard) => guard switch
     {
-        DummyGuard.AfterFirstHit => "AFTER FIRST HIT",
-        DummyGuard.Always => "ALWAYS",
-        _ => "NEVER",
+        DummyGuard.AfterFirstHit => L10n.T("guard.afterFirstHit"),
+        DummyGuard.Always => L10n.T("guard.always"),
+        _ => L10n.T("guard.never"),
     };
 }
 

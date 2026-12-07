@@ -11,6 +11,8 @@ public sealed class RosterEntry
     public required string FighterId { get; init; }
     public required string DisplayName { get; init; }
     public required string Subtitle { get; init; }
+    public required string DisplayNameZh { get; init; }
+    public required string SubtitleZh { get; init; }
     public required string Mode { get; init; }
     public required string FighterPath { get; init; }
     public required string PortraitPath { get; init; }
@@ -18,6 +20,10 @@ public sealed class RosterEntry
     public required string VisualId { get; init; }
     public required bool Hidden { get; init; }
     public required FighterCatalogEntry CatalogEntry { get; init; }
+
+    public string LocalName => L10n.Chinese ? DisplayNameZh : DisplayName;
+
+    public string LocalSubtitle => L10n.Chinese && SubtitleZh.Length > 0 ? SubtitleZh : Subtitle;
 }
 
 /// <summary>Data-driven player roster loaded from res://data/roster.json.</summary>
@@ -71,6 +77,8 @@ public sealed class RosterDatabase
                 FighterId = fighterId,
                 DisplayName = display,
                 Subtitle = item.GetProperty("subtitle").GetString() ?? string.Empty,
+                DisplayNameZh = item.TryGetProperty("displayNameZh", out var zh) ? zh.GetString() ?? display : display,
+                SubtitleZh = item.TryGetProperty("subtitleZh", out var subZh) ? subZh.GetString() ?? string.Empty : string.Empty,
                 Mode = item.GetProperty("mode").GetString() ?? string.Empty,
                 FighterPath = fighterPath,
                 PortraitPath = item.GetProperty("portrait").GetString() ?? string.Empty,

@@ -771,6 +771,7 @@ public partial class BattleScene : Node2D
             _camera.Zoom = new Vector2(4f, 4f);
             _camera.Enabled = true;
         }
+        ApplyManagedCameraZoom();
 
         if (_stageVisual is null)
         {
@@ -786,6 +787,7 @@ public partial class BattleScene : Node2D
     {
         if (!_managed || _stageRuntime is null || _camera is null || CurrentBattleState is null)
             return;
+        ApplyManagedCameraZoom();
         BattleState state = CurrentBattleState;
         FighterState p1 = state.Fighter(0);
         FighterState p2 = state.Fighter(1);
@@ -807,6 +809,18 @@ public partial class BattleScene : Node2D
             next = new Vector2(targetX, targetY);
         _camera.Position = next;
         _stageVisual?.SetCamera(next);
+    }
+
+    // 战斗画面固定约 270 世界单位高：站立角色约 100 单位 = 37% 画面高（拳皇 Wing 实测比例）。
+    private const float ManagedWorldViewHeight = 290f;
+
+    private void ApplyManagedCameraZoom()
+    {
+        if (_camera is null)
+            return;
+        float height = MathF.Max(1f, GetViewportRect().Size.Y);
+        float zoom = height / ManagedWorldViewHeight;
+        _camera.Zoom = new Vector2(zoom, zoom);
     }
 
     // ── 输入 ────────────────────────────────────────────────────────

@@ -15,8 +15,10 @@ public sealed partial class GameRoot
         string? Special = null);
 
     private string[] PauseItems() => _mode == MatchMode.Training
-        ? new[] { "RESUME", "TRAINING OPTIONS", "RESET STATE", "CHARACTER SELECT", "MAIN MENU" }
-        : new[] { "RESUME", "RESTART", "CHARACTER SELECT", "MAIN MENU" };
+        ? new[] { L10n.T("pause.resume"), L10n.T("pause.training"), L10n.T("pause.reset"),
+            L10n.T("pause.charSelect"), L10n.T("pause.mainMenu") }
+        : new[] { L10n.T("pause.resume"), L10n.T("pause.restart"), L10n.T("pause.charSelect"),
+            L10n.T("pause.mainMenu") };
 
     private Panel AddPanel(Rect2 rect, Color? fill = null, Color? border = null, int radius = 10)
     {
@@ -57,61 +59,71 @@ public sealed partial class GameRoot
     private void BuildTitle()
     {
         _backdrop.Dimmed = false;
-        var title = GameUi.Label("NEWKOF", 132, _extra, Colors.White);
-        title.Position = new Vector2(96, 120);
-        title.Size = new Vector2(760, 160);
+        _backdrop.Art = LoadTex("res://data/ui/wing/title-galaxy.png");
+        _backdrop.Standee = null;
+        _backdrop.ArtOpacity = 0.92f;
+        _backdrop.ShowGrid = false;
+        _ui.AddChild(new ColorRect
+        {
+            Color = new Color(0.01f, 0.01f, 0.04f, 0.36f),
+            Position = new Vector2(0, 0),
+            Size = new Vector2(930, 470),
+            MouseFilter = MouseFilterEnum.Ignore,
+        });
+        var title = GameUi.Label(L10n.T("app.title"), 118, _extra, Colors.White);
+        title.Position = new Vector2(96, 116);
+        title.Size = new Vector2(900, 150);
         _ui.AddChild(title);
-        var line = new ColorRect { Color = GameUi.Accent, Position = new Vector2(102, 278),
+        var line = new ColorRect { Color = GameUi.Accent, Position = new Vector2(102, 272),
             Size = new Vector2(520, 6) };
         _ui.AddChild(line);
-        var sub = GameUi.Label("A KOF-STYLE FIGHTING GAME", 28, _bold, GameUi.Muted);
-        sub.Position = new Vector2(102, 296);
+        var sub = GameUi.Label(L10n.T("app.subtitle"), 28, _bold, GameUi.Gold);
+        sub.Position = new Vector2(102, 290);
         sub.Size = new Vector2(760, 40);
         _ui.AddChild(sub);
-        var build = GameUi.Label("MVP-A/B  ·  STAGE 33 COMBAT CORE  ·  GODOT 4.7 MONO", 16, _regular,
-            new Color(0.64f, 0.69f, 0.8f));
-        build.Position = new Vector2(102, 344);
+        var build = GameUi.Label("KOF '98 · TERRY BOGARD", 16, _regular,
+            new Color(0.72f, 0.76f, 0.88f));
+        build.Position = new Vector2(102, 338);
         build.Size = new Vector2(760, 28);
         _ui.AddChild(build);
-        var prompt = GameUi.Label("PRESS ENTER / J", 32, _extra, GameUi.Gold,
+        var prompt = GameUi.Label(L10n.T("title.prompt"), 32, _extra, GameUi.Gold,
             HorizontalAlignment.Left);
         prompt.Position = new Vector2(102, 448);
-        prompt.Size = new Vector2(520, 48);
+        prompt.Size = new Vector2(620, 48);
         _ui.AddChild(prompt);
-        var foot = GameUi.Label("FAN PROJECT · INTERNAL TEST BUILD", 15, _regular, GameUi.Muted);
+        var foot = GameUi.Label(L10n.T("title.footer"), 15, _regular, GameUi.Muted);
         foot.Position = new Vector2(28, 682);
         foot.Size = new Vector2(700, 24);
         _ui.AddChild(foot);
 
-        var card = AddPanel(new Rect2(872, 128, 310, 470), GameUi.PanelSoft,
-            new Color(1, 1, 1, 0.18f), 14);
-        AddLabel(card, "ROSTER", new Vector2(20, 18), new Vector2(260, 28), 18, _bold, GameUi.Gold);
-        AddLabel(card, "2 FIGHTER CONFIGS", new Vector2(20, 44), new Vector2(260, 24), 14, _regular,
-            GameUi.Muted);
-        AddLabel(card, "4 STAGES", new Vector2(20, 70), new Vector2(260, 24), 14, _regular,
-            GameUi.Muted);
-        var image = GameUi.Image(P1Entry.PortraitPath, new Rect2(65, 112, 180, 216));
-        card.AddChild(image);
-        AddLabel(card, "TERRY", new Vector2(20, 344), new Vector2(270, 40), 32, _extra, Colors.White,
-            HorizontalAlignment.Center);
-        AddLabel(card, "DEFAULT / MODE 2", new Vector2(20, 384), new Vector2(270, 24), 15, _bold,
-            GameUi.Muted, HorizontalAlignment.Center);
-        AddLabel(card, "VERSUS · CPU · 3V3", new Vector2(20, 416), new Vector2(270, 24), 14, _regular,
-            GameUi.Muted, HorizontalAlignment.Center);
+        var portrait = GameUi.Image(P1Entry.PortraitPath, new Rect2(884, 356, 260, 300));
+        _ui.AddChild(portrait);
+        AddLabel(_ui, "TERRY", new Vector2(884, 662), new Vector2(260, 34), 28, _extra,
+            GameUi.Gold, HorizontalAlignment.Center);
     }
 
     private void BuildMainMenu()
     {
         _backdrop.Dimmed = false;
-        var logo = GameUi.Label("NEWKOF", 64, _extra, Colors.White);
-        logo.Position = new Vector2(88, 54);
-        logo.Size = new Vector2(520, 78);
+        _backdrop.Art = LoadTex("res://data/ui/wing/title-galaxy.png");
+        _backdrop.ArtOpacity = 0.62f;
+        _backdrop.ShowGrid = false;
+        var logo = GameUi.Label(L10n.T("app.title"), 58, _extra, Colors.White);
+        logo.Position = new Vector2(88, 48);
+        logo.Size = new Vector2(700, 74);
         _ui.AddChild(logo);
-        var line = new ColorRect { Color = GameUi.Accent, Position = new Vector2(94, 132),
+        var line = new ColorRect { Color = GameUi.Accent, Position = new Vector2(94, 124),
             Size = new Vector2(390, 4) };
         _ui.AddChild(line);
-        var menuPanel = AddPanel(new Rect2(88, 178, 540, 390), GameUi.Panel,
-            new Color(1, 1, 1, 0.14f), 12);
+
+        var shade = new ColorRect
+        {
+            Color = new Color(0.01f, 0.01f, 0.03f, 0.52f),
+            Position = new Vector2(60, 164),
+            Size = new Vector2(620, 454),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _ui.AddChild(shade);
         List<MenuItem> items = MainItems();
         for (int i = 0; i < items.Count; i++)
         {
@@ -120,60 +132,52 @@ public sealed partial class GameRoot
             Color color = !item.Enabled ? new Color(0.42f, 0.45f, 0.54f)
                 : selected ? GameUi.Gold : GameUi.Text;
             string prefix = selected ? "▶  " : "    ";
-            string suffix = !item.Enabled ? "   (NOT AVAILABLE)" : "";
-            AddLabel(menuPanel, prefix + item.Label + suffix, new Vector2(28, 18 + i * 58),
-                new Vector2(480, 50), selected ? 30 : 27, selected ? _extra : _bold, color);
+            string suffix = item.Enabled ? "" : L10n.T("menu.notAvailable");
+            AddLabel(_ui, prefix + item.Label + suffix, new Vector2(92, 184 + i * 62),
+                new Vector2(560, 52), selected ? 34 : 29, selected ? _extra : _bold, color);
             if (selected)
-            {
-                var bar = new ColorRect { Color = GameUi.Accent, Position = new Vector2(0, 18 + i * 58),
-                    Size = new Vector2(6, 50) };
-                menuPanel.AddChild(bar);
-            }
+                _ui.AddChild(new ColorRect
+                {
+                    Color = GameUi.Accent,
+                    Position = new Vector2(68, 184 + i * 62),
+                    Size = new Vector2(7, 52),
+                });
         }
 
-        var info = AddPanel(new Rect2(812, 176, 370, 392), GameUi.PanelSoft,
-            new Color(1, 1, 1, 0.14f), 12);
-        AddLabel(info, "BATTLE CORE", new Vector2(24, 20), new Vector2(320, 26), 16, _bold, GameUi.Gold);
-        AddLabel(info, "STAGE 33 LOCKED BUILD", new Vector2(24, 50), new Vector2(320, 24), 14,
-            _regular, GameUi.Muted);
-        AddLabel(info, "TERRY · DEFAULT / MODE 2", new Vector2(24, 92), new Vector2(320, 24), 17,
-            _bold, GameUi.Text);
-        AddLabel(info, "MAPS: 4 IMPORTED STAGES", new Vector2(24, 122), new Vector2(320, 24), 17,
-            _bold, GameUi.Text);
-        AddLabel(info, "CAMERA · HUD · INPUT · AUDIO", new Vector2(24, 152), new Vector2(320, 24), 17,
-            _bold, GameUi.Text);
-        var rule = new ColorRect { Color = new Color(1, 1, 1, 0.12f), Position = new Vector2(24, 194),
-            Size = new Vector2(320, 2) };
-        info.AddChild(rule);
-        AddLabel(info, "CURRENT RULES", new Vector2(24, 210), new Vector2(320, 26), 16, _bold, GameUi.Gold);
-        AddLabel(info, $"FIRST TO {_settings.RoundsToWin}  ·  {_settings.RoundTimeSeconds}s",
-            new Vector2(24, 242), new Vector2(320, 26), 18, _bold, GameUi.Text);
-        AddLabel(info, $"AI: {AiName(_settings.AiDifficulty)}", new Vector2(24, 274),
-            new Vector2(320, 24), 16, _regular, GameUi.Muted);
-        AddLabel(info, "Settings are saved automatically.", new Vector2(24, 330), new Vector2(320, 24),
-            14, _regular, GameUi.Muted);
+        var info = AddPanel(new Rect2(884, 168, 330, 420), new Color(0.02f, 0.03f, 0.08f, 0.66f),
+            new Color(0.85f, 0.68f, 0.25f, 0.35f), 8);
+        info.AddChild(GameUi.Image(P1Entry.PortraitPath, new Rect2(50, 20, 230, 268)));
+        AddLabel(info, "TERRY", new Vector2(20, 288), new Vector2(290, 40), 34, _extra, Colors.White,
+            HorizontalAlignment.Center);
+        AddLabel(info, L10n.ModeName(P1Entry.Mode), new Vector2(20, 326), new Vector2(290, 24), 16,
+            _bold, GameUi.Gold, HorizontalAlignment.Center);
+        AddLabel(info, string.Format(L10n.T("menu.firstTo"), _settings.RoundsToWin, _settings.RoundTimeSeconds),
+            new Vector2(20, 360), new Vector2(290, 24), 15, _bold, GameUi.Text,
+            HorizontalAlignment.Center);
 
-        var foot = GameUi.Label("UP / DOWN  SELECT      ENTER  CONFIRM      ESC  BACK", 17,
-            _regular, new Color(0.72f, 0.76f, 0.86f));
-        foot.Position = new Vector2(92, 620);
-        foot.Size = new Vector2(800, 26);
+        var foot = GameUi.Label(L10n.T("menu.help"), 17, _regular,
+            new Color(0.82f, 0.85f, 0.92f));
+        foot.Position = new Vector2(72, 660);
+        foot.Size = new Vector2(900, 26);
         _ui.AddChild(foot);
-        AddLabel(_ui, "STAGE 33 FORMAL PASS  ·  a0137f0", new Vector2(880, 620),
-            new Vector2(310, 24), 14, _regular, GameUi.Muted, HorizontalAlignment.Right);
     }
 
     private void BuildCharacterSelect()
     {
         _backdrop.Dimmed = true;
-        AddCentered("SELECT YOUR FIGHTER", 44, 46, _extra, Colors.White);
-        AddCentered(_mode == MatchMode.Training ? "PRACTICE · FIGHTER AND DUMMY"
-                : "PLAYER VS PLAYER" + (_mode == MatchMode.Cpu ? "  ·  CPU OPPONENT" : ""),
-            96, 18, _bold, GameUi.Gold);
+        _backdrop.Art = LoadTex("res://data/ui/wing/select-brush.png");
+        _backdrop.ArtOpacity = 0.55f;
+        AddCentered(L10n.T("select.fighter"), 40, 46, _extra, Colors.White);
+        string modeLine = _mode == MatchMode.Training ? L10n.T("select.practice")
+            : _mode == MatchMode.Cpu ? L10n.T("select.cpu") : L10n.T("select.pvp");
+        AddCentered(modeLine, 94, 18, _bold, GameUi.Gold);
 
         BuildSelectPanel(0, new Rect2(36, 146, 430, 356), P1Entry, _p1Ready, "P1", "P1");
         BuildSelectPanel(1, new Rect2(814, 146, 430, 356), P2Entry, _p2Ready,
-            _mode == MatchMode.Cpu ? "CPU" : _mode == MatchMode.Training ? "DUMMY" : "P2",
-            _mode == MatchMode.Cpu ? "CPU" : _mode == MatchMode.Training ? "DUMMY" : "P2");
+            _mode == MatchMode.Cpu ? L10n.T("versus.cpu") :
+            _mode == MatchMode.Training ? L10n.T("versus.dummy") : L10n.T("versus.p2"),
+            _mode == MatchMode.Cpu ? L10n.T("versus.cpu") :
+            _mode == MatchMode.Training ? L10n.T("versus.dummy") : L10n.T("versus.p2"));
 
         Texture2D? full1 = LoadTex(P1Entry.FullBodyPath);
         Texture2D? full2 = LoadTex(P2Entry.FullBodyPath);
@@ -186,23 +190,21 @@ public sealed partial class GameRoot
         AddLabel(_ui, "VS", new Vector2(580, 286), new Vector2(120, 60), 48, _extra,
             GameUi.Accent, HorizontalAlignment.Center);
 
-        var foot = AddPanel(new Rect2(36, 558, 1208, 118), GameUi.PanelSoft,
-            new Color(1, 1, 1, 0.12f), 10);
+        var foot = AddPanel(new Rect2(36, 558, 1208, 118), new Color(0.02f, 0.02f, 0.06f, 0.72f),
+            new Color(1, 1, 1, 0.12f), 8);
         AddLabel(foot, "P1  " + KeyList(_bindings.Keys(0, FightAction.Left)) + " / " +
-            KeyList(_bindings.Keys(0, FightAction.Right)) + "  CHANGE    " +
-            KeyList(_bindings.Keys(0, FightAction.LightPunch)) + "  CONFIRM",
+            KeyList(_bindings.Keys(0, FightAction.Right)) + "  " + L10n.T("select.change") + "    " +
+            KeyList(_bindings.Keys(0, FightAction.LightPunch)) + "  " + L10n.T("select.confirm"),
             new Vector2(24, 18), new Vector2(540, 26), 16, _bold, GameUi.Text);
         AddLabel(foot, "P2  " + KeyList(_bindings.Keys(1, FightAction.Left)) + " / " +
-            KeyList(_bindings.Keys(1, FightAction.Right)) + "  CHANGE    " +
-            KeyList(_bindings.Keys(1, FightAction.LightPunch)) + "  CONFIRM",
+            KeyList(_bindings.Keys(1, FightAction.Right)) + "  " + L10n.T("select.change") + "    " +
+            KeyList(_bindings.Keys(1, FightAction.LightPunch)) + "  " + L10n.T("select.confirm"),
             new Vector2(24, 50), new Vector2(540, 26), 16, _bold, GameUi.Text);
-        AddLabel(foot, _p1Ready && _p2Ready
-                ? "PRESS ENTER / SPACE TO CHOOSE A STAGE"
-                : "BOTH PLAYERS MUST CONFIRM · MIRROR MATCH ALLOWED",
+        AddLabel(foot, _p1Ready && _p2Ready ? L10n.T("select.confirmStage") : L10n.T("select.bothConfirm"),
             new Vector2(560, 18), new Vector2(620, 26), 17, _extra,
             _p1Ready && _p2Ready ? GameUi.Gold : GameUi.Muted, HorizontalAlignment.Right);
-        AddLabel(foot, "ESC  BACK", new Vector2(560, 52), new Vector2(620, 24), 15, _regular,
-            GameUi.Muted, HorizontalAlignment.Right);
+        AddLabel(foot, L10n.T("select.back"), new Vector2(560, 52), new Vector2(620, 24), 15,
+            _regular, GameUi.Muted, HorizontalAlignment.Right);
     }
 
     private void BuildSelectPanel(int seat, Rect2 rect, RosterEntry entry, bool ready, string title,
@@ -212,18 +214,19 @@ public sealed partial class GameRoot
         var panel = AddPanel(rect, GameUi.Panel, border, 12);
         AddLabel(panel, title, new Vector2(22, 14), new Vector2(170, 30), 18, _bold,
             ready ? GameUi.Gold : GameUi.Muted);
-        AddLabel(panel, ready ? "READY" : "CHOOSING", new Vector2(240, 14), new Vector2(168, 30), 18,
-            _extra, ready ? GameUi.Gold : GameUi.Muted, HorizontalAlignment.Right);
+        AddLabel(panel, ready ? L10n.T("select.ready") : L10n.T("select.choosing"), new Vector2(240, 14),
+            new Vector2(168, 30), 18, _extra, ready ? GameUi.Gold : GameUi.Muted,
+            HorizontalAlignment.Right);
         panel.AddChild(GameUi.Image(entry.PortraitPath, new Rect2(22, 52, 180, 216)));
-        AddLabel(panel, entry.DisplayName, new Vector2(218, 58), new Vector2(188, 44), 34, _extra,
+        AddLabel(panel, entry.LocalName, new Vector2(218, 58), new Vector2(188, 44), 34, _extra,
             Colors.White);
-        AddLabel(panel, entry.Subtitle, new Vector2(218, 102), new Vector2(188, 24), 15, _bold,
+        AddLabel(panel, entry.LocalSubtitle, new Vector2(218, 102), new Vector2(188, 24), 15, _bold,
             GameUi.Gold);
-        AddLabel(panel, "SLOT " + (Selectable.ToList().IndexOf(entry) + 1),
+        AddLabel(panel, string.Format(L10n.T("select.slot"), Selectable.ToList().IndexOf(entry) + 1),
             new Vector2(218, 132), new Vector2(188, 24), 15, _regular, GameUi.Muted);
-        AddLabel(panel, "◀  " + entry.Mode.ToUpperInvariant() + "  ▶",
+        AddLabel(panel, "◀  " + L10n.ModeName(entry.Mode) + "  ▶",
             new Vector2(218, 172), new Vector2(188, 30), 18, _bold, GameUi.Text);
-        AddLabel(panel, ready ? "COLOR LOCKED" : "COLOR AUTO (MIRROR = BLUE)",
+        AddLabel(panel, ready ? L10n.T("select.colorLocked") : L10n.T("select.colorAuto"),
             new Vector2(218, 208), new Vector2(188, 24), 13, _regular, GameUi.Muted);
         int count = Selectable.Count;
         for (int i = 0; i < count; i++)
@@ -238,7 +241,7 @@ public sealed partial class GameRoot
                 selected ? new Color(0.26f, 0.10f, 0.10f, 0.95f) : new Color(0.05f, 0.06f, 0.09f, 0.8f),
                 selected ? GameUi.Accent : new Color(1, 1, 1, 0.10f), 8, 2, 8));
             panel.AddChild(card);
-            AddLabel(card, (i + 1) + "  " + Selectable[i].Mode.ToUpperInvariant(),
+            AddLabel(card, (i + 1) + "  " + L10n.ModeName(Selectable[i].Mode),
                 new Vector2(10, 6), new Vector2(156, 32), 17, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Muted);
         }
@@ -247,18 +250,28 @@ public sealed partial class GameRoot
     private void BuildTeamSelect()
     {
         _backdrop.Dimmed = true;
-        AddCentered("3 VS 3 TEAM SELECT", 38, 46, _extra, Colors.White);
-        AddCentered("PICK THREE SLOTS · DUPLICATES ARE ALLOWED WITH THE CURRENT ROSTER", 88, 17,
+        AddCentered(L10n.T("team.title"), 38, 46, _extra, Colors.White);
+        AddCentered(L10n.T("team.subtitle"), 88, 17,
             _bold, GameUi.Muted);
         BuildTeamPanel(0, new Rect2(48, 150, 540, 420), _p1Team, _p1TeamCursor, _p1Ready, "P1");
         BuildTeamPanel(1, new Rect2(692, 150, 540, 420), _p2Team, _p2TeamCursor, _p2Ready, "P2");
         var foot = AddPanel(new Rect2(48, 590, 1184, 86), GameUi.PanelSoft,
             new Color(1, 1, 1, 0.12f), 10);
-        AddLabel(foot, "P1  W/S SLOT   A/D FIGHTER   J READY        P2  UP/DOWN SLOT   LEFT/RIGHT FIGHTER   , READY",
-            new Vector2(24, 14), new Vector2(1130, 24), 16, _bold, GameUi.Text);
+        AddLabel(foot,
+            "P1  " + KeyList(_bindings.Keys(0, FightAction.Up)) + "/" +
+            KeyList(_bindings.Keys(0, FightAction.Down)) + " " + L10n.T("select.slot") + "   " +
+            KeyList(_bindings.Keys(0, FightAction.Left)) + "/" +
+            KeyList(_bindings.Keys(0, FightAction.Right)) + " " + L10n.T("select.change") + "   " +
+            KeyList(_bindings.Keys(0, FightAction.LightPunch)) + " " + L10n.T("select.confirm") +
+            "        P2  " + KeyList(_bindings.Keys(1, FightAction.Up)) + "/" +
+            KeyList(_bindings.Keys(1, FightAction.Down)) + " " + L10n.T("select.slot") + "   " +
+            KeyList(_bindings.Keys(1, FightAction.Left)) + "/" +
+            KeyList(_bindings.Keys(1, FightAction.Right)) + " " + L10n.T("select.change") + "   " +
+            KeyList(_bindings.Keys(1, FightAction.LightPunch)) + " " + L10n.T("select.confirm"),
+            new Vector2(24, 14), new Vector2(1130, 24), 15, _bold, GameUi.Text);
         AddLabel(foot, _p1Ready && _p2Ready
-                ? "PRESS ENTER / SPACE TO CHOOSE A STAGE"
-                : "BOTH TEAMS MUST BE READY      ESC BACK",
+                ? L10n.T("team.ready")
+                : L10n.T("team.notReady"),
             new Vector2(24, 46), new Vector2(1130, 24), 16, _extra,
             _p1Ready && _p2Ready ? GameUi.Gold : GameUi.Muted);
     }
@@ -266,9 +279,9 @@ public sealed partial class GameRoot
     private void BuildTeamPanel(int seat, Rect2 rect, int[] team, int cursor, bool ready, string title)
     {
         var panel = AddPanel(rect, GameUi.Panel, ready ? GameUi.Gold : new Color(1, 1, 1, 0.16f), 12);
-        AddLabel(panel, title + " TEAM", new Vector2(22, 14), new Vector2(260, 30), 20, _bold,
+        AddLabel(panel, title + " " + L10n.T("team.suffix"), new Vector2(22, 14), new Vector2(260, 30), 20, _bold,
             ready ? GameUi.Gold : GameUi.Muted);
-        AddLabel(panel, ready ? "READY" : "EDITING", new Vector2(360, 14), new Vector2(158, 30), 18,
+        AddLabel(panel, ready ? L10n.T("select.ready") : L10n.T("team.edit"), new Vector2(360, 14), new Vector2(158, 30), 18,
             _extra, ready ? GameUi.Gold : GameUi.Muted, HorizontalAlignment.Right);
         for (int i = 0; i < 3; i++)
         {
@@ -284,69 +297,90 @@ public sealed partial class GameRoot
             panel.AddChild(row);
             RosterEntry entry = Selectable[team[i]];
             row.AddChild(GameUi.Image(entry.PortraitPath, new Rect2(8, 8, 52, 60)));
-            AddLabel(row, (i + 1) + "  " + entry.DisplayName, new Vector2(72, 8),
+            AddLabel(row, (i + 1) + "  " + entry.LocalName, new Vector2(72, 8),
                 new Vector2(250, 28), 22, active ? _extra : _bold, active ? GameUi.Gold : GameUi.Text);
-            AddLabel(row, entry.Subtitle, new Vector2(72, 38), new Vector2(250, 22), 14, _regular,
+            AddLabel(row, entry.LocalSubtitle, new Vector2(72, 38), new Vector2(250, 22), 14, _regular,
                 GameUi.Muted);
             AddLabel(row, "◀  ▶", new Vector2(380, 16), new Vector2(100, 30), 20, _bold,
                 active ? GameUi.Gold : GameUi.Muted, HorizontalAlignment.Right);
         }
-        AddLabel(panel, "ORDER IS THE ENTRY ORDER", new Vector2(22, 352), new Vector2(496, 24), 14,
+        AddLabel(panel, L10n.T("team.order"), new Vector2(22, 352), new Vector2(496, 24), 14,
             _regular, GameUi.Muted);
     }
 
     private void BuildStageSelect()
     {
         _backdrop.Dimmed = true;
-        AddCentered("SELECT STAGE", 38, 46, _extra, Colors.White);
-        AddCentered("IMPORTED FROM THE LOCAL IKEMEN / MUGEN STAGE SET", 88, 17, _bold, GameUi.Muted);
-        for (int i = 0; i < _stages.Count; i++)
+        _backdrop.Art = LoadTex("res://data/ui/wing/title-galaxy.png");
+        _backdrop.ArtOpacity = 0.55f;
+        AddCentered(L10n.T("stage.title"), 30, 46, _extra, Colors.White);
+        AddCentered(L10n.T("stage.subtitle"), 80, 16, _bold, GameUi.Muted);
+
+        var viewport = new Control
         {
+            Name = "StageCarousel",
+            Position = new Vector2(60, 150),
+            Size = new Vector2(1160, 350),
+            ClipContents = true,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _ui.AddChild(viewport);
+        int count = _stages.Count;
+        for (int i = 0; i < count; i++)
+        {
+            int delta = (i - _stageIndex + count) % count;
+            if (delta > count / 2)
+                delta -= count;
+            if (Math.Abs(delta) > 2)
+                continue;
             StageRuntime stage = _stages[i];
             bool selected = i == _stageIndex;
-            var panel = AddPanel(new Rect2(96 + i * 370, 184, 340, 300),
-                selected ? new Color(0.20f, 0.08f, 0.08f, 0.95f) : GameUi.Panel,
-                selected ? GameUi.Accent : new Color(1, 1, 1, 0.12f), 12);
-            var image = GameUi.Image(stage.ThumbnailPath, new Rect2(20, 20, 300, 169));
-            panel.AddChild(image);
-            AddLabel(panel, stage.DisplayName.ToUpperInvariant(), new Vector2(20, 202),
-                new Vector2(300, 32), 22, selected ? _extra : _bold,
+            float x = 430 + delta * 340;
+            var card = new Panel { Position = new Vector2(x, 18), Size = new Vector2(300, 300) };
+            card.AddThemeStyleboxOverride("panel", GameUi.PanelStyle(
+                selected ? new Color(0.18f, 0.05f, 0.06f, 0.96f) : new Color(0.03f, 0.04f, 0.08f, 0.88f),
+                selected ? GameUi.Gold : new Color(1, 1, 1, 0.14f), 8, selected ? 4 : 2, 10));
+            viewport.AddChild(card);
+            card.AddChild(GameUi.Image(stage.ThumbnailPath, new Rect2(10, 10, 280, 158)));
+            AddLabel(card, L10n.StageName(stage.StageId, stage.DisplayName), new Vector2(12, 178),
+                new Vector2(276, 36), selected ? 24 : 21, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Text, HorizontalAlignment.Center);
-            AddLabel(panel, string.IsNullOrEmpty(stage.Author) ? stage.SourcePath : "BY " + stage.Author,
-                new Vector2(20, 236), new Vector2(300, 22), 13, _regular, GameUi.Muted,
+            AddLabel(card, string.IsNullOrEmpty(stage.Author) ? "" : L10n.T("stage.author") + " " + stage.Author,
+                new Vector2(12, 220), new Vector2(276, 24), 13, _regular, GameUi.Muted,
                 HorizontalAlignment.Center);
-            AddLabel(panel, $"{stage.Definition.MinX.ToIntTruncated()}..{stage.Definition.MaxX.ToIntTruncated()}",
-                new Vector2(20, 260), new Vector2(300, 20), 12, _regular, GameUi.Muted,
-                HorizontalAlignment.Center);
+            if (selected)
+                AddLabel(card, "◆", new Vector2(12, 250), new Vector2(276, 30), 20, _extra,
+                    GameUi.Accent, HorizontalAlignment.Center);
         }
+        AddLabel(_ui, "‹", new Vector2(20, 300), new Vector2(60, 70), 52, _extra, GameUi.Gold,
+            HorizontalAlignment.Center);
+        AddLabel(_ui, "›", new Vector2(1200, 300), new Vector2(60, 70), 52, _extra, GameUi.Gold,
+            HorizontalAlignment.Center);
+
         StageRuntime sel = Stage;
-        var detail = AddPanel(new Rect2(96, 510, 1088, 132), GameUi.PanelSoft,
-            new Color(1, 1, 1, 0.12f), 10);
-        AddLabel(detail, sel.DisplayName, new Vector2(24, 14), new Vector2(600, 38), 30, _extra,
-            Colors.White);
-        AddLabel(detail, "SOURCE  " + sel.SourcePath, new Vector2(24, 54), new Vector2(700, 22), 13,
+        var detail = AddPanel(new Rect2(170, 520, 940, 150), new Color(0.02f, 0.02f, 0.06f, 0.74f),
+            new Color(0.85f, 0.68f, 0.25f, 0.30f), 8);
+        AddLabel(detail, L10n.StageName(sel.StageId, sel.DisplayName), new Vector2(24, 12),
+            new Vector2(650, 42), 30, _extra, Colors.White);
+        AddLabel(detail, L10n.T("stage.preview"), new Vector2(24, 58), new Vector2(400, 24), 14,
             _regular, GameUi.Muted);
-        AddLabel(detail, $"CAMERA  {sel.Camera.BoundLeft:0}..{sel.Camera.BoundRight:0}   " +
-            $"PLAYABLE  {sel.Definition.MinX.ToIntTruncated()}..{sel.Definition.MaxX.ToIntTruncated()}   " +
-            $"LAYERS  {sel.Layers.Count}   SCALE  {sel.WorldScale:0.###}",
-            new Vector2(24, 80), new Vector2(900, 22), 14, _bold, GameUi.Text);
-        if (sel.Unsupported.Count > 0)
-            AddLabel(detail, "UNSUPPORTED: " + string.Join("; ", sel.Unsupported),
-                new Vector2(24, 104), new Vector2(1040, 20), 12, _regular, GameUi.Gold);
-        AddLabel(detail, "LEFT/RIGHT  CHOOSE      ENTER  FIGHT      ESC  BACK",
-            new Vector2(700, 54), new Vector2(360, 22), 14, _bold, GameUi.Gold,
-            HorizontalAlignment.Right);
+        AddLabel(detail, string.IsNullOrEmpty(sel.Author) ? "" : L10n.T("stage.author") + "  " + sel.Author,
+            new Vector2(24, 86), new Vector2(600, 24), 14, _bold, GameUi.Text);
+        AddLabel(detail, L10n.T("stage.choose"), new Vector2(560, 112), new Vector2(356, 24), 14,
+            _bold, GameUi.Gold, HorizontalAlignment.Right);
     }
 
     private void BuildVersus()
     {
         _backdrop.Dimmed = true;
+        _backdrop.Art = LoadTex("res://data/ui/wing/title-galaxy.png");
+        _backdrop.ArtOpacity = 0.68f;
         var left = AddPanel(new Rect2(70, 96, 470, 530), GameUi.Panel,
             new Color(1, 1, 1, 0.14f), 14);
         left.AddChild(GameUi.Image(P1Entry.PortraitPath, new Rect2(28, 24, 200, 240)));
-        AddLabel(left, P1Entry.DisplayName, new Vector2(244, 40), new Vector2(200, 46), 36, _extra,
+        AddLabel(left, P1Entry.LocalName, new Vector2(244, 40), new Vector2(200, 46), 36, _extra,
             Colors.White);
-        AddLabel(left, P1Entry.Subtitle, new Vector2(244, 88), new Vector2(200, 24), 90 > 0 ? 15 : 15,
+        AddLabel(left, P1Entry.LocalSubtitle, new Vector2(244, 88), new Vector2(200, 24), 90 > 0 ? 15 : 15,
             _bold, GameUi.Gold);
         left.AddChild(GameUi.Image(P1Entry.FullBodyPath, new Rect2(28, 284, 250, 210)));
         AddLabel(left, "P1", new Vector2(300, 300), new Vector2(140, 40), 38, _extra, GameUi.Accent,
@@ -358,14 +392,14 @@ public sealed partial class GameRoot
         var right = AddPanel(new Rect2(740, 96, 470, 530), GameUi.Panel,
             new Color(1, 1, 1, 0.14f), 14);
         right.AddChild(GameUi.Image(P2Entry.PortraitPath, new Rect2(242, 24, 200, 240), flipH: true));
-        AddLabel(right, P2Entry.DisplayName, new Vector2(26, 40), new Vector2(200, 46), 36, _extra,
+        AddLabel(right, P2Entry.LocalName, new Vector2(26, 40), new Vector2(200, 46), 36, _extra,
             Colors.White, HorizontalAlignment.Right);
-        AddLabel(right, P2Entry.Subtitle, new Vector2(26, 88), new Vector2(200, 24), 15, _bold,
+        AddLabel(right, P2Entry.LocalSubtitle, new Vector2(26, 88), new Vector2(200, 24), 15, _bold,
             GameUi.Gold, HorizontalAlignment.Right);
         var img = GameUi.Image(P2Entry.FullBodyPath, new Rect2(192, 284, 250, 210), flipH: true);
         img.Modulate = new Color(0.74f, 0.84f, 1f);
         right.AddChild(img);
-        AddLabel(right, _mode == MatchMode.Cpu ? "CPU" : _mode == MatchMode.Training ? "DUMMY" : "P2",
+        AddLabel(right, _mode == MatchMode.Cpu ? L10n.T("versus.cpu") : _mode == MatchMode.Training ? L10n.T("versus.dummy") : L10n.T("versus.p2"),
             new Vector2(10, 300), new Vector2(180, 40), 32, _extra, GameUi.Accent,
             _mode == MatchMode.Training ? HorizontalAlignment.Left : HorizontalAlignment.Left);
         if (_mode == MatchMode.Team)
@@ -374,22 +408,22 @@ public sealed partial class GameRoot
 
         AddLabel(_ui, "VS", new Vector2(540, 270), new Vector2(200, 120), 82, _extra,
             GameUi.Accent, HorizontalAlignment.Center);
-        AddLabel(_ui, Stage.DisplayName.ToUpperInvariant(), new Vector2(340, 630), new Vector2(600, 40),
+        AddLabel(_ui, L10n.StageName(Stage.StageId, Stage.DisplayName), new Vector2(340, 630), new Vector2(600, 40),
             26, _bold, GameUi.Gold, HorizontalAlignment.Center);
-        AddLabel(_ui, "GET READY", new Vector2(340, 666), new Vector2(600, 28), 16, _regular,
+        AddLabel(_ui, L10n.T("versus.ready"), new Vector2(340, 666), new Vector2(600, 28), 16, _regular,
             GameUi.Muted, HorizontalAlignment.Center);
     }
 
     private string TeamLine(int[] team) =>
-        string.Join(" · ", team.Select(i => Selectable[i].DisplayName + " " +
-            Selectable[i].Mode.ToUpperInvariant()));
+        string.Join(" · ", team.Select(i => Selectable[i].LocalName + " " +
+            L10n.ModeName(Selectable[i].Mode)));
 
     private void BuildResults()
     {
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = null;
         _backdrop.Dimmed = true;
-        string title = "MATCH OVER";
+        string title = L10n.T("result.title");
         string sub = "";
         if (_battle is not null)
         {
@@ -398,24 +432,24 @@ public sealed partial class GameRoot
                 TeamMatchState state = _battle.CurrentTeamState;
                 title = state.Outcome switch
                 {
-                    TeamMatchOutcome.P1TeamWin => "P1 TEAM WINS",
-                    TeamMatchOutcome.P2TeamWin => "P2 TEAM WINS",
-                    TeamMatchOutcome.TeamDraw => "TEAM DRAW",
-                    _ => "MATCH OVER",
+                    TeamMatchOutcome.P1TeamWin => L10n.T("result.teamP1"),
+                    TeamMatchOutcome.P2TeamWin => L10n.T("result.teamP2"),
+                    TeamMatchOutcome.TeamDraw => L10n.T("result.teamDraw"),
+                    _ => L10n.T("result.title"),
                 };
-                sub = state.Outcome == TeamMatchOutcome.None ? "" : "LAST FIGHTER STANDING";
+                sub = state.Outcome == TeamMatchOutcome.None ? "" : L10n.T("result.lastStanding");
             }
             else
             {
                 MatchState state = _battle.CurrentMatchState;
                 title = state.Outcome switch
                 {
-                    MatchOutcome.P1Win => "P1 WINS",
-                    MatchOutcome.P2Win => "P2 WINS",
-                    MatchOutcome.Draw => "DRAW GAME",
-                    _ => "MATCH OVER",
+                    MatchOutcome.P1Win => L10n.T("result.p1win"),
+                    MatchOutcome.P2Win => L10n.T("result.p2win"),
+                    MatchOutcome.Draw => L10n.T("result.draw"),
+                    _ => L10n.T("result.title"),
                 };
-                sub = $"SCORE  P1 {state.P1Wins} : {state.P2Wins} P2";
+                sub = string.Format(L10n.T("result.score"), state.P1Wins, state.P2Wins);
             }
         }
         var panel = AddPanel(new Rect2(270, 120, 740, 500), GameUi.Panel,
@@ -424,9 +458,9 @@ public sealed partial class GameRoot
             GameUi.Gold, HorizontalAlignment.Center);
         AddLabel(panel, sub, new Vector2(30, 108), new Vector2(680, 30), 20, _bold,
             GameUi.Text, HorizontalAlignment.Center);
-        AddLabel(panel, Stage.DisplayName.ToUpperInvariant(), new Vector2(30, 148),
+        AddLabel(panel, L10n.StageName(Stage.StageId, Stage.DisplayName), new Vector2(30, 148),
             new Vector2(680, 26), 15, _regular, GameUi.Muted, HorizontalAlignment.Center);
-        string[] items = { "REMATCH", "CHARACTER SELECT", "MAIN MENU" };
+        string[] items = { L10n.T("result.rematch"), L10n.T("result.charSelect"), L10n.T("result.mainMenu") };
         for (int i = 0; i < items.Length; i++)
         {
             bool selected = i == _resultIndex;
@@ -434,45 +468,50 @@ public sealed partial class GameRoot
                 new Vector2(360, 46), selected ? 30 : 26, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Text, HorizontalAlignment.Left);
         }
-        AddLabel(panel, "UP/DOWN + ENTER", new Vector2(30, 440), new Vector2(680, 24), 14,
+        AddLabel(panel, L10n.T("result.help"), new Vector2(30, 440), new Vector2(680, 24), 14,
             _regular, GameUi.Muted, HorizontalAlignment.Center);
     }
 
     private void BuildSettings()
     {
         _backdrop.Dimmed = true;
-        AddCentered("GAME SETTINGS", 28, 42, _extra, Colors.White);
-        var panel = AddPanel(new Rect2(190, 92, 900, 568), GameUi.Panel,
-            new Color(1, 1, 1, 0.16f), 14);
+        _backdrop.Art = LoadTex("res://data/ui/wing/menu-gears.png");
+        _backdrop.ArtOpacity = 0.42f;
+        AddCentered(L10n.T("settings.title"), 22, 40, _extra, Colors.White);
+        var panel = AddPanel(new Rect2(170, 78, 940, 584), new Color(0.02f, 0.02f, 0.06f, 0.82f),
+            new Color(0.85f, 0.68f, 0.25f, 0.28f), 12);
         string[] labels =
         {
-            "MASTER VOLUME", "BGM VOLUME", "SFX VOLUME", "ROUNDS TO WIN",
-            "ROUND TIME", "AI DIFFICULTY", "P1 DEVICE", "P2 DEVICE",
-            "STICK DEADZONE", "WINDOW SIZE", "KEYBOARD BINDINGS",
-            "CONTROLLER BINDINGS", "INPUT TEST", "RESET DEFAULTS", "BACK",
+            L10n.T("settings.language"), L10n.T("settings.master"), L10n.T("settings.bgm"),
+            L10n.T("settings.sfx"), L10n.T("settings.rounds"), L10n.T("settings.roundTime"),
+            L10n.T("settings.ai"), L10n.T("settings.p1device"), L10n.T("settings.p2device"),
+            L10n.T("settings.deadzone"), L10n.T("settings.window"), L10n.T("settings.keybind"),
+            L10n.T("settings.padbind"), L10n.T("settings.inputTest"), L10n.T("settings.reset"),
+            L10n.T("settings.back"),
         };
         string[] values =
         {
+            L10n.Chinese ? L10n.T("language.zh") : L10n.T("language.en"),
             $"{_settings.MasterVolume}%", $"{_settings.BgmVolume}%", $"{_settings.SfxVolume}%",
             _settings.RoundsToWin.ToString(), $"{_settings.RoundTimeSeconds}s",
             AiName(_settings.AiDifficulty), _bindings.PadLabel(0), _bindings.PadLabel(1),
             $"{_bindings.PadDeadzonePercent}%", $"{_settings.WindowWidth}x{_settings.WindowHeight}",
-            "EDIT", "EDIT", "OPEN", "", "",
+            L10n.T("settings.edit"), L10n.T("settings.edit"), L10n.T("settings.open"), "", "",
         };
         for (int i = 0; i < labels.Length; i++)
         {
             bool selected = i == _settingsIndex;
-            float y = 18 + i * 34;
+            float y = 12 + i * 33;
             AddLabel(panel, (selected ? "▶  " : "    ") + labels[i],
-                new Vector2(28, y), new Vector2(460, 30), selected ? 22 : 19,
+                new Vector2(28, y), new Vector2(470, 30), selected ? 22 : 19,
                 selected ? _extra : _bold, selected ? GameUi.Gold : GameUi.Text);
             if (!string.IsNullOrEmpty(values[i]))
-                AddLabel(panel, values[i], new Vector2(500, y), new Vector2(360, 30),
+                AddLabel(panel, values[i], new Vector2(500, y), new Vector2(400, 30),
                     selected ? 21 : 18, selected ? _extra : _bold,
                     selected ? Colors.White : GameUi.Muted, HorizontalAlignment.Right);
         }
-        AddLabel(panel, "UP/DOWN  SELECT    LEFT/RIGHT  CHANGE    ENTER  ACTIVATE    R  RESET KEYS    ESC  BACK",
-            new Vector2(28, 532), new Vector2(844, 22), 13, _regular, GameUi.Muted,
+        AddLabel(panel, L10n.T("settings.help"),
+            new Vector2(28, 546), new Vector2(884, 22), 13, _regular, GameUi.Muted,
             HorizontalAlignment.Center);
     }
 
@@ -484,29 +523,44 @@ public sealed partial class GameRoot
         foreach (FightAction action in Enum.GetValues<FightAction>())
             rows.Add(new KeyRow("P2  " + ActionName(action), 1, action, null));
         foreach (MenuAction action in Enum.GetValues<MenuAction>())
-            rows.Add(new KeyRow("MENU  " + action.ToString().ToUpperInvariant(), -1, null, action));
-        rows.Add(new KeyRow("RESET DEFAULTS", -2, null, null, "reset"));
-        rows.Add(new KeyRow("BACK", -2, null, null, "back"));
+            rows.Add(new KeyRow("MENU  " + MenuName(action), -1, null, action));
+        rows.Add(new KeyRow(L10n.T("keys.reset"), -2, null, null, "reset"));
+        rows.Add(new KeyRow(L10n.T("keys.back"), -2, null, null, "back"));
         return rows;
     }
 
     private static string ActionName(FightAction action) => action switch
     {
-        FightAction.LightPunch => "LIGHT PUNCH",
-        FightAction.HeavyPunch => "HEAVY PUNCH",
-        FightAction.LightKick => "LIGHT KICK",
-        FightAction.HeavyKick => "HEAVY KICK",
+        FightAction.Up => L10n.T("action.up"),
+        FightAction.Down => L10n.T("action.down"),
+        FightAction.Left => L10n.T("action.left"),
+        FightAction.Right => L10n.T("action.right"),
+        FightAction.LightPunch => L10n.T("action.lightPunch"),
+        FightAction.LightKick => L10n.T("action.lightKick"),
+        FightAction.HeavyPunch => L10n.T("action.heavyPunch"),
+        FightAction.HeavyKick => L10n.T("action.heavyKick"),
+        FightAction.Avoid => L10n.T("action.avoid"),
+        FightAction.Blowback => L10n.T("action.blowback"),
         _ => action.ToString().ToUpperInvariant(),
+    };
+
+    private static string MenuName(MenuAction action) => action switch
+    {
+        MenuAction.Confirm => L10n.T("menu.confirm"),
+        MenuAction.Back => L10n.T("menu.back"),
+        MenuAction.Pause => L10n.T("menu.pause"),
+        _ => action.ToString(),
     };
 
     private void BuildKeyConfig()
     {
         _backdrop.Dimmed = true;
-        AddCentered("KEY CONFIGURATION", 30, 42, _extra, Colors.White);
-        AddCentered("KEYBOARD ONLY IN THIS BUILD · GAMEPAD MAPPING INTERFACE IS RESERVED", 76, 15,
-            _bold, GameUi.Muted);
-        var panel = AddPanel(new Rect2(180, 100, 920, 560), GameUi.Panel,
-            new Color(1, 1, 1, 0.16f), 12);
+        _backdrop.Art = LoadTex("res://data/ui/wing/menu-gears.png");
+        _backdrop.ArtOpacity = 0.30f;
+        AddCentered(L10n.T("keys.title"), 20, 38, _extra, Colors.White);
+        AddCentered(L10n.T("keys.subtitle"), 60, 14, _bold, GameUi.Muted);
+        var panel = AddPanel(new Rect2(96, 92, 1088, 566), new Color(0.02f, 0.02f, 0.06f, 0.84f),
+            new Color(0.85f, 0.68f, 0.25f, 0.26f), 10);
         List<KeyRow> rows = KeyRows();
         for (int i = 0; i < rows.Count; i++)
         {
@@ -516,25 +570,32 @@ public sealed partial class GameRoot
             if (row.Special == "reset" || row.Special == "back")
                 value = "";
             else if (selected && _keyListening)
-                value = "PRESS A KEY...";
+                value = L10n.T("keys.press");
             else if (row.Player >= 0 && row.Fight is { } fight)
                 value = KeyList(_bindings.Keys(row.Player, fight));
             else if (row.Menu is { } menu)
                 value = KeyList(_bindings.Menu[menu]);
             else
                 value = "";
-            AddLabel(panel, (selected ? "▶  " : "    ") + row.Label, new Vector2(28, 16 + i * 25),
-                new Vector2(540, 24), selected ? 19 : 17, selected ? _extra : _bold,
+
+            float x = i < 10 ? 24 : i < 20 ? 552 : i < 23 ? 24 : 552;
+            float y = i < 10 ? 14 + i * 37 : i < 20 ? 14 + (i - 10) * 37
+                : i < 23 ? 370 + (i - 20) * 34 : 370 + (i - 23) * 34;
+            float labelWidth = i < 20 ? 290 : 500;
+            AddLabel(panel, (selected ? "▶  " : "    ") + row.Label, new Vector2(x, y),
+                new Vector2(labelWidth, 30), selected ? 18 : 16, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Text);
             if (value.Length > 0)
-                AddLabel(panel, value, new Vector2(560, 16 + i * 25), new Vector2(320, 24),
-                    selected ? 19 : 17, selected ? _extra : _bold,
+                AddLabel(panel, value, new Vector2(x + labelWidth, y), new Vector2(i < 20 ? 210 : 520, 30),
+                    selected ? 17 : 15, selected ? _extra : _bold,
                     selected ? Colors.White : GameUi.Muted, HorizontalAlignment.Right);
         }
-        AddLabel(panel, _keyStatus, new Vector2(28, 500), new Vector2(860, 22), 14, _bold,
-            _keyStatus.Contains("already", StringComparison.OrdinalIgnoreCase) ? GameUi.Accent : GameUi.Gold,
+        AddLabel(panel, _keyStatus, new Vector2(24, 470), new Vector2(1040, 22), 14, _bold,
+            _keyStatus.Contains(L10n.T("keys.already"), StringComparison.OrdinalIgnoreCase)
+                ? GameUi.Accent : GameUi.Gold,
             HorizontalAlignment.Center);
-        AddCentered("UP/DOWN SELECT   ENTER REBIND   R RESET DEFAULTS   ESC BACK", 672, 16, _regular, GameUi.Muted);
+        AddLabel(panel, L10n.T("keys.help"), new Vector2(24, 534), new Vector2(1040, 22), 14,
+            _regular, GameUi.Muted, HorizontalAlignment.Center);
     }
 
     private sealed record PadRow(string Label, int Player, FightAction? Fight, MenuAction? Menu,
@@ -548,20 +609,22 @@ public sealed partial class GameRoot
         foreach (FightAction action in Enum.GetValues<FightAction>())
             rows.Add(new PadRow("P2  " + ActionName(action), 1, action, null));
         foreach (MenuAction action in Enum.GetValues<MenuAction>())
-            rows.Add(new PadRow("MENU  " + action.ToString().ToUpperInvariant(), -1, null, action));
-        rows.Add(new PadRow("RESET DEFAULTS", -2, null, null, "reset"));
-        rows.Add(new PadRow("BACK", -2, null, null, "back"));
+            rows.Add(new PadRow("MENU  " + MenuName(action), -1, null, action));
+        rows.Add(new PadRow(L10n.T("keys.reset"), -2, null, null, "reset"));
+        rows.Add(new PadRow(L10n.T("keys.back"), -2, null, null, "back"));
         return rows;
     }
 
     private void BuildPadConfig()
     {
         _backdrop.Dimmed = true;
-        AddCentered("CONTROLLER BINDINGS", 24, 38, _extra, Colors.White);
+        _backdrop.Art = LoadTex("res://data/ui/wing/menu-gears.png");
+        _backdrop.ArtOpacity = 0.30f;
+        AddCentered(L10n.T("pad.title"), 20, 38, _extra, Colors.White);
         AddCentered($"P1  {_bindings.PadLabel(0)}      P2  {_bindings.PadLabel(1)}      " +
-            $"DEADZONE {_bindings.PadDeadzonePercent}%", 66, 15, _bold, GameUi.Gold);
-        var panel = AddPanel(new Rect2(240, 96, 800, 566), GameUi.Panel,
-            new Color(1, 1, 1, 0.16f), 12);
+            $"{L10n.T("settings.deadzone")} {_bindings.PadDeadzonePercent}%", 60, 14, _bold, GameUi.Gold);
+        var panel = AddPanel(new Rect2(96, 92, 1088, 566), new Color(0.02f, 0.02f, 0.06f, 0.84f),
+            new Color(0.85f, 0.68f, 0.25f, 0.26f), 10);
         List<PadRow> rows = PadRows();
         for (int i = 0; i < rows.Count; i++)
         {
@@ -571,25 +634,31 @@ public sealed partial class GameRoot
             if (row.Special is not null)
                 value = "";
             else if (selected && _padListening)
-                value = "PRESS A BUTTON...";
+                value = L10n.T("pad.press");
             else if (row.Player >= 0 && row.Fight is { } fight)
                 value = string.Join(" / ", _bindings.PadButtons(row.Player, fight));
             else if (row.Menu is { } menu)
                 value = string.Join(" / ", _bindings.MenuPad[menu]);
             else
                 value = "";
-            AddLabel(panel, (selected ? "▶  " : "    ") + row.Label, new Vector2(28, 8 + i * 25),
-                new Vector2(460, 24), selected ? 18 : 16, selected ? _extra : _bold,
+            float x = i < 10 ? 24 : i < 20 ? 552 : i < 23 ? 24 : 552;
+            float y = i < 10 ? 14 + i * 37 : i < 20 ? 14 + (i - 10) * 37
+                : i < 23 ? 370 + (i - 20) * 34 : 370 + (i - 23) * 34;
+            float labelWidth = i < 20 ? 290 : 500;
+            AddLabel(panel, (selected ? "▶  " : "    ") + row.Label, new Vector2(x, y),
+                new Vector2(labelWidth, 30), selected ? 18 : 16, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Text);
             if (value.Length > 0)
-                AddLabel(panel, value, new Vector2(500, 8 + i * 25), new Vector2(260, 24),
-                    selected ? 18 : 16, selected ? _extra : _bold,
+                AddLabel(panel, value, new Vector2(x + labelWidth, y), new Vector2(i < 20 ? 210 : 520, 30),
+                    selected ? 17 : 15, selected ? _extra : _bold,
                     selected ? Colors.White : GameUi.Muted, HorizontalAlignment.Right);
         }
-        AddLabel(panel, _padStatus, new Vector2(28, 532), new Vector2(740, 22), 13, _bold,
-            _padStatus.Contains("already", StringComparison.OrdinalIgnoreCase) ? GameUi.Accent : GameUi.Gold,
+        AddLabel(panel, _padStatus, new Vector2(24, 470), new Vector2(1040, 22), 14, _bold,
+            _padStatus.Contains(L10n.T("keys.already"), StringComparison.OrdinalIgnoreCase)
+                ? GameUi.Accent : GameUi.Gold,
             HorizontalAlignment.Center);
-        AddCentered("UP/DOWN SELECT   ENTER REBIND   R RESET   ESC BACK", 674, 15, _regular, GameUi.Muted);
+        AddLabel(panel, L10n.T("pad.help"), new Vector2(24, 534), new Vector2(1040, 22), 14,
+            _regular, GameUi.Muted, HorizontalAlignment.Center);
     }
 
     private void MovePadRow(int delta)
@@ -612,7 +681,7 @@ public sealed partial class GameRoot
         {
             _bindings.ResetDefaults();
             _bindings.Save();
-            _padStatus = "Defaults restored.";
+            _padStatus = L10n.T("pad.defaults");
             _audio.Confirm();
             Rebuild();
             return;
@@ -625,7 +694,7 @@ public sealed partial class GameRoot
             return;
         }
         _padListening = true;
-        _padStatus = $"Press a controller button for {row.Label.Trim()}.";
+        _padStatus = L10n.T("pad.pressHint");
         _audio.Confirm();
         Rebuild();
     }
@@ -663,8 +732,8 @@ public sealed partial class GameRoot
     private void BuildInputTest()
     {
         _backdrop.Dimmed = true;
-        AddCentered("INPUT TEST", 42, 44, _extra, Colors.White);
-        AddCentered("LIVE DEVICE STATE · THIS SCREEN DOES NOT FEED THE FIGHT", 88, 15,
+        AddCentered(L10n.T("input.title"), 42, 44, _extra, Colors.White);
+        AddCentered(L10n.T("input.subtitle"), 88, 15,
             _bold, GameUi.Muted);
         var panel = AddPanel(new Rect2(140, 124, 1000, 520), GameUi.Panel,
             new Color(1, 1, 1, 0.14f), 12);
@@ -683,7 +752,7 @@ public sealed partial class GameRoot
             13, _regular, GameUi.Text);
         _inputTestBindsP1.AddThemeConstantOverride("line_spacing", -5);
         _inputTestBindsP2.AddThemeConstantOverride("line_spacing", -5);
-        AddCentered("ESC / B  BACK", 674, 14, _regular, GameUi.Muted);
+        AddCentered(L10n.T("input.back"), 674, 14, _regular, GameUi.Muted);
         UpdateInputTest();
     }
 
@@ -694,7 +763,7 @@ public sealed partial class GameRoot
         _bindings.RefreshDevices();
         var text = new System.Text.StringBuilder();
         var pads = Input.GetConnectedJoypads();
-        text.AppendLine($"CONNECTED CONTROLLERS: {pads.Count}");
+        text.AppendLine(string.Format(L10n.T("input.connected"), pads.Count));
         foreach (int pad in pads)
         {
             text.AppendLine($"  #{pad}  {Input.GetJoyName(pad)}   GUID {Input.GetJoyGuid(pad)}");
@@ -702,20 +771,20 @@ public sealed partial class GameRoot
             foreach (JoyButton button in Enum.GetValues<JoyButton>())
                 if (Input.IsJoyButtonPressed(pad, button))
                     pressed.Add(button.ToString());
-            text.AppendLine($"      BUTTONS  {(pressed.Count == 0 ? "-" : string.Join(", ", pressed))}");
-            text.AppendLine($"      LEFT     X {Input.GetJoyAxis(pad, JoyAxis.LeftX):0.00}  " +
+            text.AppendLine($"      {L10n.T("input.buttons")}  {(pressed.Count == 0 ? "-" : string.Join(", ", pressed))}");
+            text.AppendLine($"      {L10n.T("input.left")}  X {Input.GetJoyAxis(pad, JoyAxis.LeftX):0.00}  " +
                 $"Y {Input.GetJoyAxis(pad, JoyAxis.LeftY):0.00}");
         }
-        text.AppendLine($"P1 ({_bindings.Device(0)})  HELD: {HeldKeys(0)}");
-        text.AppendLine($"P2 ({_bindings.Device(1)})  HELD: {HeldKeys(1)}");
+        text.AppendLine($"P1  {L10n.T("input.held")}: {HeldKeys(0)}");
+        text.AppendLine($"P2  {L10n.T("input.held")}: {HeldKeys(1)}");
         _inputTestBody.Text = text.ToString();
 
         var p1 = new System.Text.StringBuilder();
         var p2 = new System.Text.StringBuilder();
         foreach (FightAction action in Enum.GetValues<FightAction>())
         {
-            p1.AppendLine($"{action,-12} {KeyList(_bindings.Keys(0, action))}");
-            p2.AppendLine($"{action,-12} {KeyList(_bindings.Keys(1, action))}");
+            p1.AppendLine($"{ActionName(action),-24} {KeyList(_bindings.Keys(0, action))}");
+            p2.AppendLine($"{ActionName(action),-24} {KeyList(_bindings.Keys(1, action))}");
         }
         if (_inputTestBindsP1 is not null)
             _inputTestBindsP1.Text = p1.ToString();
@@ -737,7 +806,7 @@ public sealed partial class GameRoot
 
     private void MoveSettings(int delta)
     {
-        const int count = 15;
+        const int count = 16;
         _settingsIndex = (_settingsIndex + delta + count) % count;
         _audio.Move();
         Rebuild();
@@ -745,7 +814,7 @@ public sealed partial class GameRoot
 
     private static string AiName(int value) => value switch
     {
-        0 => "EASY", 1 => "NORMAL", 2 => "HARD", _ => "EXPERT",
+        0 => L10n.T("ai.easy"), 1 => L10n.T("ai.normal"), 2 => L10n.T("ai.hard"), _ => L10n.T("ai.expert"),
     };
 
     private static readonly (int Width, int Height)[] WindowSizes =
@@ -757,16 +826,26 @@ public sealed partial class GameRoot
     {
         switch (_settingsIndex)
         {
-            case 0: _settings.MasterVolume = Math.Clamp(_settings.MasterVolume + delta * 5, 0, 100); break;
-            case 1: _settings.BgmVolume = Math.Clamp(_settings.BgmVolume + delta * 5, 0, 100); break;
-            case 2: _settings.SfxVolume = Math.Clamp(_settings.SfxVolume + delta * 5, 0, 100); break;
-            case 3: _settings.RoundsToWin = Math.Clamp(_settings.RoundsToWin + delta, 1, 3); break;
-            case 4: _settings.RoundTimeSeconds = Math.Clamp(_settings.RoundTimeSeconds + delta * 5, 30, 99); break;
-            case 5: _settings.AiDifficulty = Math.Clamp(_settings.AiDifficulty + delta, 0, 3); break;
-            case 6: CycleDevice(0, delta); break;
-            case 7: CycleDevice(1, delta); break;
-            case 8: _bindings.PadDeadzonePercent = Math.Clamp(_bindings.PadDeadzonePercent + delta * 5, 5, 95); _bindings.Save(); break;
-            case 9: CycleWindow(delta); break;
+            case 0:
+                _settings.Language = _settings.Language == "zh_CN" ? "en" : "zh_CN";
+                _regular = LoadUiFont();
+                _bold = Variation(_regular, 650);
+                _extra = Variation(_regular, 850);
+                Theme = new Theme { DefaultFont = _regular, DefaultFontSize = 20 };
+                _hud.QueueFree();
+                _hud = new GameHud(_roster, _regular, _bold, _extra) { Visible = false };
+                _hudLayer.AddChild(_hud);
+                break;
+            case 1: _settings.MasterVolume = Math.Clamp(_settings.MasterVolume + delta * 5, 0, 100); break;
+            case 2: _settings.BgmVolume = Math.Clamp(_settings.BgmVolume + delta * 5, 0, 100); break;
+            case 3: _settings.SfxVolume = Math.Clamp(_settings.SfxVolume + delta * 5, 0, 100); break;
+            case 4: _settings.RoundsToWin = Math.Clamp(_settings.RoundsToWin + delta, 1, 3); break;
+            case 5: _settings.RoundTimeSeconds = Math.Clamp(_settings.RoundTimeSeconds + delta * 5, 30, 99); break;
+            case 6: _settings.AiDifficulty = Math.Clamp(_settings.AiDifficulty + delta, 0, 3); break;
+            case 7: CycleDevice(0, delta); break;
+            case 8: CycleDevice(1, delta); break;
+            case 9: _bindings.PadDeadzonePercent = Math.Clamp(_bindings.PadDeadzonePercent + delta * 5, 5, 95); _bindings.Save(); break;
+            case 10: CycleWindow(delta); break;
             default: return;
         }
         _settings.Save();
@@ -807,25 +886,25 @@ public sealed partial class GameRoot
     {
         switch (_settingsIndex)
         {
-            case 10:
+            case 11:
                 _audio.Confirm();
                 _keyIndex = 0;
                 _keyListening = false;
                 _keyStatus = "";
                 Go(Screen.KeyConfig);
                 break;
-            case 11:
+            case 12:
                 _audio.Confirm();
                 _padIndex = 0;
                 _padListening = false;
                 _padStatus = "";
                 Go(Screen.PadConfig);
                 break;
-            case 12:
+            case 13:
                 _audio.Confirm();
                 Go(Screen.InputTest);
                 break;
-            case 13:
+            case 14:
                 _settings.ResetDefaults();
                 _settings.Save();
                 _audio.ApplyVolumes();
@@ -834,7 +913,7 @@ public sealed partial class GameRoot
                 _audio.Confirm();
                 Rebuild();
                 break;
-            case 14:
+            case 15:
                 _audio.Back();
                 _settings.Save();
                 ShowMainMenu();
@@ -861,7 +940,7 @@ public sealed partial class GameRoot
         {
             _bindings.ResetDefaults();
             _bindings.Save();
-            _keyStatus = "Defaults restored.";
+            _keyStatus = L10n.T("keys.defaults");
             _audio.Confirm();
             Rebuild();
             return;
@@ -874,7 +953,7 @@ public sealed partial class GameRoot
             return;
         }
         _keyListening = true;
-        _keyStatus = "Press a key, or Esc to cancel.";
+        _keyStatus = L10n.T("keys.pressHint");
         _audio.Confirm();
         Rebuild();
     }
@@ -884,7 +963,7 @@ public sealed partial class GameRoot
         if (key is Key.Escape)
         {
             _keyListening = false;
-            _keyStatus = "Cancelled.";
+            _keyStatus = L10n.T("keys.cancelled");
             _audio.Back();
             Rebuild();
             return;
@@ -1069,8 +1148,8 @@ public sealed partial class GameRoot
             _trainingComboDamage[0] = _trainingComboDamage[1] = 0;
         }
         _hud.HideBanner();
-        _hud.ShowBanner(_mode == MatchMode.Training ? "TRAINING" : "ROUND 1",
-            Stage.DisplayName, GameUi.Gold);
+        _hud.ShowBanner(_mode == MatchMode.Training ? L10n.T("hud.training") : string.Format(L10n.T("hud.round"), 1),
+            L10n.StageName(Stage.StageId, Stage.DisplayName), GameUi.Gold);
         _audio.Round();
     }
 
@@ -1115,7 +1194,7 @@ public sealed partial class GameRoot
                 _fightPlayed = false;
                 _roundEnded = false;
                 _phaseSeconds = 0;
-                _hud.ShowBanner($"ROUND {state.RoundNumber}", Stage.DisplayName, GameUi.Gold);
+                _hud.ShowBanner(string.Format(L10n.T("hud.round"), state.RoundNumber), L10n.StageName(Stage.StageId, Stage.DisplayName), GameUi.Gold);
                 _audio.Round();
                 battle.SetManagedPaused(true);
                 _introActive = true;
@@ -1176,10 +1255,10 @@ public sealed partial class GameRoot
             if (_phaseSeconds > 1.2)
                 _hud.ShowBanner(state.Outcome switch
                 {
-                    MatchOutcome.P1Win => "P1 WINS",
-                    MatchOutcome.P2Win => "P2 WINS",
-                    MatchOutcome.Draw => "DRAW GAME",
-                    _ => "MATCH OVER",
+                    MatchOutcome.P1Win => L10n.T("result.p1win"),
+                    MatchOutcome.P2Win => L10n.T("result.p2win"),
+                    MatchOutcome.Draw => L10n.T("result.draw"),
+                    _ => L10n.T("result.title"),
                 }, $"FINAL SCORE  {state.P1Wins} : {state.P2Wins}", GameUi.Gold);
             if (_phaseSeconds > 2.4)
                 ShowResults();
@@ -1272,11 +1351,11 @@ public sealed partial class GameRoot
             if (_phaseSeconds > 1.2)
                 _hud.ShowBanner(state.Outcome switch
                 {
-                    TeamMatchOutcome.P1TeamWin => "P1 TEAM WINS",
-                    TeamMatchOutcome.P2TeamWin => "P2 TEAM WINS",
-                    TeamMatchOutcome.TeamDraw => "TEAM DRAW",
-                    _ => "MATCH OVER",
-                }, "LAST FIGHTER STANDING", GameUi.Gold);
+                    TeamMatchOutcome.P1TeamWin => L10n.T("result.teamP1"),
+                    TeamMatchOutcome.P2TeamWin => L10n.T("result.teamP2"),
+                    TeamMatchOutcome.TeamDraw => L10n.T("result.teamDraw"),
+                    _ => L10n.T("result.title"),
+                }, L10n.T("result.lastStanding"), GameUi.Gold);
             if (_phaseSeconds > 2.4)
                 ShowResults();
         }
@@ -1295,7 +1374,7 @@ public sealed partial class GameRoot
         _resultIndex = 0;
         _hud.Visible = false;
         _ui.Visible = true;
-        _audio.PlayBgm("res://data/audio/bgm/menu.wav");
+        _audio.PlayBgm("res://data/audio/bgm/menu.mp3");
         Rebuild();
     }
 
@@ -1332,7 +1411,7 @@ public sealed partial class GameRoot
             _introDone = false;
             _fightPlayed = false;
             _phaseSeconds = 0;
-            _hud.ShowBanner("TRAINING", Stage.DisplayName, GameUi.Gold);
+            _hud.ShowBanner(L10n.T("hud.training"), L10n.StageName(Stage.StageId, Stage.DisplayName), GameUi.Gold);
             _audio.Round();
             battle.SetManagedPaused(true);
             _introActive = true;
@@ -1368,9 +1447,9 @@ public sealed partial class GameRoot
         _hud.SetTrainingVisible(true);
         TrainingDirector? director = battle.TrainingDirector;
         string status = director is null ? ""
-            : $"DUMMY {TrainingDirector.StanceName(director.Stance)}  ·  GUARD " +
-              $"{TrainingDirector.GuardName(director.Guard)}  ·  REGEN {_trainingRegen}/F  ·  " +
-              $"SPOT {SpotName(_trainingSpot)}";
+            : $"{L10n.T("versus.dummy")} {TrainingDirector.StanceName(director.Stance)}  ·  " +
+              $"{L10n.T("train.guard")} {TrainingDirector.GuardName(director.Guard)}  ·  " +
+              $"{L10n.T("train.regen")} {_trainingRegen}  ·  {SpotName(_trainingSpot)}";
         _hud.UpdateTraining(BuildTrainingInfo(battle, 0), BuildTrainingInfo(battle, 1), status);
     }
 
@@ -1379,7 +1458,7 @@ public sealed partial class GameRoot
         BattleState? state = battle.CurrentBattleState;
         FightRoster? roster = battle.CurrentDuelRoster;
         if (state is null)
-            return "NO BATTLE STATE";
+            return L10n.T("train.noState");
         FighterState fighter = state.Fighter(seat);
         FighterDefinition? definition = roster?.Fighter(seat);
         FrameInput? input = battle.CurrentEffectiveInput;
@@ -1389,32 +1468,23 @@ public sealed partial class GameRoot
             string.Join(" ", history.Skip(Math.Max(0, history.Count - 8))
                 .Select(frame => BitsToken(frame.ForPlayer(seat))));
         MoveDefinition? move = fighter.MoveId is null ? null : definition?.FindMoveById(fighter.MoveId);
-        string moveName = move is null ? "IDLE" : FriendlyMove(move.MoveId);
-        string phase = fighter.LogicState switch
-        {
-            FighterLogicState.Startup => "STARTUP",
-            FighterLogicState.Active => "ACTIVE",
-            FighterLogicState.Recovery => "RECOVERY",
-            FighterLogicState.Hitstun => "HITSTUN",
-            FighterLogicState.Blockstun => "BLOCKSTUN",
-            FighterLogicState.AirHitstun => "AIR HITSTUN",
-            FighterLogicState.AirBlockstun => "AIR BLOCKSTUN",
-            _ => fighter.LogicState.ToString().ToUpperInvariant(),
-        };
+        string moveName = move is null ? L10n.T("train.idle") : FriendlyMove(move.MoveId);
+        string phase = L10n.T("phase." + fighter.LogicState);
         string frames = move is null ? "-"
             : $"{move.StartupFrames}/{move.ActiveFrames}/{move.RecoveryFrames}";
         string stun = fighter.LogicState is FighterLogicState.Hitstun or FighterLogicState.AirHitstun
             ? $"{fighter.StunRemainingFrames}f"
             : fighter.LogicState is FighterLogicState.Blockstun or FighterLogicState.AirBlockstun
                 ? $"{fighter.StunRemainingFrames}f" : "-";
-        string label = seat == 0 ? "P1" : "DUMMY";
+        string label = seat == 0 ? "P1" : L10n.T("versus.dummy");
         ComboState offense = state.Fighter(1 - seat).Combo;
         int combo = offense.AttackerId == seat ? offense.Count : 0;
         return $"{label}   {moveName}\n" +
-            $"INPUT  {BitsToken(bits)}        HISTORY  {recent}\n" +
-            $"PHASE  {phase}  TICK {fighter.MoveElapsedFrames}  (S/A/R {frames})\n" +
-            $"STUN   {stun}      COMBO  {combo}\n" +
-            $"LAST HIT  {_trainingLastDamage[seat]}      COMBO DMG  {_trainingComboDamage[seat]}\n" +
+            $"{L10n.T("train.input")}  {BitsToken(bits)}    {L10n.T("train.history")}  {recent}\n" +
+            $"{L10n.T("train.phase")}  {phase}  {L10n.T("train.tick")} {fighter.MoveElapsedFrames}  (S/A/R {frames})\n" +
+            $"{L10n.T("train.stun")}  {stun}    {L10n.T("train.combo")} {combo}\n" +
+            $"{L10n.T("train.lastHit")}  {_trainingLastDamage[seat]}    " +
+            $"{L10n.T("train.comboDamage")}  {_trainingComboDamage[seat]}\n" +
             $"POS  {fighter.PositionXUnits},{fighter.PositionYUnits}   HP {fighter.Health}/{fighter.MaxHealth}";
     }
 
@@ -1435,17 +1505,11 @@ public sealed partial class GameRoot
         return dir + buttons;
     }
 
-    private static string FriendlyMove(string moveId)
-    {
-        string text = moveId.Replace("Terry", "", StringComparison.Ordinal);
-        text = System.Text.RegularExpressions.Regex.Replace(text, "([a-z])([A-Z])", "$1 $2");
-        text = System.Text.RegularExpressions.Regex.Replace(text, "([A-Za-z])([0-9])", "$1 $2");
-        return string.IsNullOrWhiteSpace(text) ? moveId.ToUpperInvariant() : text.ToUpperInvariant().Trim();
-    }
+    private static string FriendlyMove(string moveId) => L10n.MoveName(moveId);
 
     private static string SpotName(int spot) => spot switch
     {
-        0 => "LEFT", 2 => "RIGHT", _ => "CENTER",
+        0 => L10n.T("spot.left"), 2 => L10n.T("spot.right"), _ => L10n.T("spot.center"),
     };
 
     private void OpenTrainingMenu()
@@ -1486,22 +1550,22 @@ public sealed partial class GameRoot
         string guard = director is null ? "NEVER" : TrainingDirector.GuardName(director.Guard);
         return new[]
         {
-            $"DUMMY ACTION      {stance}",
-            $"DUMMY GUARD       {guard}",
-            $"HEALTH REGEN      {_trainingRegen}/FRAME",
-            $"RESET POSITION    {SpotName(_trainingSpot)}",
-            "RESET STATE       ENTER",
-            $"TRAINING DATA     {(_trainingInfoVisible ? "ON" : "OFF")}",
-            $"HITBOX DISPLAY    {(_trainingHitboxes ? "ON" : "OFF")}",
-            "MOVE LIST         ENTER",
-            "RESUME",
+            $"{L10n.T("train.stance")}      {stance}",
+            $"{L10n.T("train.guard")}      {guard}",
+            $"{L10n.T("train.regen")}      {string.Format(L10n.T("train.regenValue"), _trainingRegen)}",
+            $"{L10n.T("train.resetPos")}    {SpotName(_trainingSpot)}",
+            $"{L10n.T("train.resetState")}    {L10n.T("train.enter")}",
+            $"{L10n.T("train.data")}      {(_trainingInfoVisible ? L10n.T("on") : L10n.T("off"))}",
+            $"{L10n.T("train.hitbox")}      {(_trainingHitboxes ? L10n.T("on") : L10n.T("off"))}",
+            $"{L10n.T("train.moveList")}      {L10n.T("train.enter")}",
+            L10n.T("train.resume"),
         };
     }
 
     private void BuildTrainingMenu()
     {
         _backdrop.Dimmed = true;
-        AddCentered("TRAINING OPTIONS", 44, 46, _extra, Colors.White);
+        AddCentered(L10n.T("train.title"), 44, 46, _extra, Colors.White);
         var panel = AddPanel(new Rect2(270, 128, 740, 470), GameUi.Panel,
             new Color(1, 1, 1, 0.16f), 14);
         string[] rows = TrainingRows();
@@ -1512,7 +1576,7 @@ public sealed partial class GameRoot
                 new Vector2(690, 40), selected ? 26 : 22, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Text);
         }
-        AddLabel(panel, "UP/DOWN  SELECT    LEFT/RIGHT  CHANGE    ENTER  ACTIVATE    ESC  RESUME",
+        AddLabel(panel, L10n.T("train.help"),
             new Vector2(34, 430), new Vector2(690, 24), 14, _regular, GameUi.Muted,
             HorizontalAlignment.Center);
     }
@@ -1643,16 +1707,16 @@ public sealed partial class GameRoot
     private void BuildMoveList()
     {
         _backdrop.Dimmed = true;
-        AddCentered("MOVE LIST", 28, 42, _extra, Colors.White);
-        AddCentered("GENERATED FROM THE ACTIVE FIGHTER CONFIG · UNAVAILABLE MOVES ARE NOT LISTED",
+        AddCentered(L10n.T("move.title"), 28, 42, _extra, Colors.White);
+        AddCentered(L10n.T("move.subtitle"),
             68, 14, _bold, GameUi.Muted);
         var left = AddPanel(new Rect2(26, 104, 604, 570), GameUi.Panel,
             new Color(1, 1, 1, 0.14f), 12);
         var right = AddPanel(new Rect2(650, 104, 604, 570), GameUi.Panel,
             new Color(1, 1, 1, 0.14f), 12);
-        AddLabel(left, "P1  " + P1Entry.DisplayName + "  ·  " + P1Entry.Mode.ToUpperInvariant(),
+        AddLabel(left, "P1  " + P1Entry.LocalName + "  ·  " + L10n.ModeName(P1Entry.Mode),
             new Vector2(18, 10), new Vector2(560, 26), 18, _bold, GameUi.Gold);
-        AddLabel(right, "DUMMY  " + P2Entry.DisplayName + "  ·  " + P2Entry.Mode.ToUpperInvariant(),
+        AddLabel(right, L10n.T("versus.dummy") + "  " + P2Entry.LocalName + "  ·  " + L10n.ModeName(P2Entry.Mode),
             new Vector2(18, 10), new Vector2(560, 26), 18, _bold, GameUi.Gold);
         FightRoster? roster = _battle?.CurrentDuelRoster;
         if (roster is not null)
@@ -1660,25 +1724,31 @@ public sealed partial class GameRoot
             AddMoveLines(left, roster.Fighter(0));
             AddMoveLines(right, roster.Fighter(1));
         }
-        AddCentered("ESC / ENTER  BACK", 682, 15, _regular, GameUi.Muted);
+        AddCentered(L10n.T("move.back"), 682, 15, _regular, GameUi.Muted);
     }
 
     private void AddMoveLines(Node panel, FighterDefinition definition)
     {
-        int y = 44;
+        const int perColumn = 13;
+        int i = 0;
         foreach (MoveDefinition move in definition.Moves)
         {
             CommandDefinition? command = definition.Commands
                 .FirstOrDefault(c => c.CommandId == move.CommandId);
             string notation = command is null ? move.CommandId : CommandNotation(command);
-            AddLabel(panel, $"{notation,-14} {FriendlyMove(move.MoveId)}",
-                new Vector2(18, y), new Vector2(420, 22), 14, _bold, GameUi.Text);
-            AddLabel(panel, $"{move.StartupFrames}/{move.ActiveFrames}/{move.RecoveryFrames}",
-                new Vector2(440, y), new Vector2(130, 22), 13, _regular, GameUi.Muted,
-                HorizontalAlignment.Right);
-            y += 25;
-            if (y > 530)
+            int column = i / perColumn;
+            if (column > 1)
                 break;
+            int row = i % perColumn;
+            float x = column == 0 ? 14 : 306;
+            float y = 44 + row * 36;
+            AddLabel(panel, notation, new Vector2(x, y), new Vector2(110, 24), 15,
+                _bold, GameUi.Gold);
+            AddLabel(panel, FriendlyMove(move.MoveId), new Vector2(x + 112, y),
+                new Vector2(150, 24), 14, _bold, GameUi.Text);
+            AddLabel(panel, $"{move.StartupFrames}/{move.ActiveFrames}/{move.RecoveryFrames}",
+                new Vector2(x + 112, y + 17), new Vector2(150, 18), 11, _regular, GameUi.Muted);
+            i++;
         }
     }
 

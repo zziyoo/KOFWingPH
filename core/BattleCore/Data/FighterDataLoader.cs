@@ -262,7 +262,8 @@ public static class FighterDataLoader
             groundReservationTarget: dto.GroundReservationTarget is { } target
                 ? new GroundReservationTarget(Fraction(target.MaximumBodyDistance, source,
                     path + ".groundReservationTarget.maximumBodyDistance"), target.RequiresGroundedNonHitstun) : null,
-            matchInitialCardinalRelease: dto.MatchInitialCardinalRelease),
+            matchInitialCardinalRelease: dto.MatchInitialCardinalRelease,
+            matchHeldDirection: dto.MatchHeldDirection),
         source, path);
 
     private static MoveDefinition BuildMove(MoveDto dto, string source, string path) => Guard(
@@ -274,7 +275,7 @@ public static class FighterDataLoader
             recoveryFrames: RequiredInt(dto.RecoveryFrames, source, path + ".recoveryFrames"),
             allowedFrom: ParseFlags(
                 RequiredString(dto.AllowedFrom, source, path + ".allowedFrom"),
-                source, path + ".allowedFrom", MoveAllowedStates.GroundIdle),
+                source, path + ".allowedFrom", MoveAllowedStates.GroundIdle | MoveAllowedStates.Airborne),
             attacks: BuildArray(dto.Attacks, source, path + ".attacks", BuildAttack),
             cancels: BuildArray(dto.Cancels, source, path + ".cancels", BuildCancel),
             throws: BuildArray(dto.Throws, source, path + ".throws", BuildThrow),

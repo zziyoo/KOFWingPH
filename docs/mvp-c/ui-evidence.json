@@ -1,0 +1,88 @@
+{
+  "engine": "Godot_v4.7.2-stable_mono_win64_console.exe",
+  "build": {
+    "NewKOF.dll": "4ea692098c754e76c0485c2172202dacb763bb8d344a5598a3b449dd41b11d82",
+    "NewKOF.BattleCore.dll": "7fbf966ab82e1afdf7b102ca0e6a221f0e5d357f5b597470c6987c793810b65b"
+  },
+  "menu": [
+    {
+      "frame": 20,
+      "file": "ui-00020.png",
+      "sha256": "b075741dc856dd0faf261c0b5424780f5bea8edcd3eacd79b060b49656cf5438",
+      "colors": 105136
+    },
+    {
+      "frame": 45,
+      "file": "ui-00045.png",
+      "sha256": "b075741dc856dd0faf261c0b5424780f5bea8edcd3eacd79b060b49656cf5438",
+      "colors": 105136
+    }
+  ],
+  "pvp": [
+    {
+      "frame": 70,
+      "file": "ui-00070.png",
+      "sha256": "add75ea348f12bfcd4ba2032ac2063548b67220a84103f4e86c5c21e7ace61d7",
+      "colors": 73690
+    },
+    {
+      "frame": 300,
+      "file": "ui-00300.png",
+      "sha256": "dd758b33f004757625259eb70ff2792341ac5f6776c613f41cb998de6b1b16d4",
+      "colors": 91778
+    }
+  ],
+  "practice": [
+    {
+      "frame": 720,
+      "file": "ui-00720.png",
+      "sha256": "9121bfe11ba8f1647cd8da544b4da9b7f3e1326c18b509085491289ea14960bb",
+      "colors": 92540
+    },
+    {
+      "frame": 815,
+      "file": "ui-00815.png",
+      "sha256": "f22295fdb7c91682e978c026e31f68d7692939838d95d68fd68900f2fa1e8dd1",
+      "colors": 91212
+    },
+    {
+      "frame": 920,
+      "file": "ui-00920.png",
+      "sha256": "cbf012aa560d9e403ad6d408b9ac452de9e0aa7cd113a8e3dde0960a78b7e10c",
+      "colors": 101056
+    }
+  ],
+  "inputTest": [
+    {
+      "frame": 260,
+      "file": "ui-00260.png",
+      "sha256": "a15c04a0322ee2d8f5eb0628ef7ef41f273d5afbf7c746e6d754e07515d1f51c",
+      "colors": 3010
+    }
+  ],
+  "keyConfig": [
+    {
+      "frame": 260,
+      "file": "ui-00260.png",
+      "sha256": "2f03cc42f63585757211cb88e988de7e36829f41c56b2d7f3abec46d3c397c25",
+      "colors": 6925
+    }
+  ],
+  "bindings": {
+    "schemaVersion": 3,
+    "p1Avoid": [
+      "O"
+    ],
+    "p1Blowback": [
+      "P"
+    ]
+  },
+  "results": [
+    {
+      "frame": 760,
+      "file": "ui-00760.png",
+      "sha256": "b9424d70531c5dd302d447afcf27e63b5934001c5803d859debebdc266ffc8f2",
+      "colors": 7753
+    }
+  ]
+}

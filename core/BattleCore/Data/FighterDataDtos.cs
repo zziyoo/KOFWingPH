@@ -308,6 +308,9 @@ public sealed class CommandDto
     [JsonPropertyName("matchInitialCardinalRelease")]
     public bool MatchInitialCardinalRelease { get; set; }
 
+    [JsonPropertyName("matchHeldDirection")]
+    public bool MatchHeldDirection { get; set; }
+
     [JsonPropertyName("bufferPolicy")]
     public CommandBufferPolicyDto? BufferPolicy { get; set; }
 

@@ -84,6 +84,13 @@ public enum FighterLogicState
 
     /// <summary>空中防御硬直，保留跳跃运动，落地转地面剩余硬直。</summary>
     AirBlockstun = 12,
+
+    /// <summary>空中普通攻击/空中吹飞。重力照常积分，攻击窗由动作经过帧决定；
+    /// 落地转入 <see cref="Landing"/> 并清空招式。</summary>
+    AirAttack = 13,
+
+    /// <summary>空中攻击落地硬直（原版 State 52/53，5 帧），期间不可行动。</summary>
+    Landing = 14,
 }
 
 /// <summary>
@@ -103,6 +110,9 @@ public enum MoveAllowedStates
 
     /// <summary>站立或蹲下皆可（大多数地面技的默认）。</summary>
     GroundIdle = Standing | Crouching,
+
+    /// <summary>允许从空中（未使用本次跳跃空中攻击）发动。</summary>
+    Airborne = 1 << 2,
 }
 
 /// <summary>角色逻辑状态的语义查询（阶段 07B，D90）。</summary>
@@ -131,9 +141,11 @@ public static class FighterLogicStateExtensions
     /// 「是否执行双人最小间距求解」与「是否可用候选顺序建立新地面顺序」。</para>
     /// </summary>
     public static bool IsAirborneLike(this FighterLogicState state) =>
-        state is FighterLogicState.Airborne or FighterLogicState.AirHitstun or FighterLogicState.AirBlockstun;
+        state is FighterLogicState.Airborne or FighterLogicState.AirHitstun
+            or FighterLogicState.AirBlockstun or FighterLogicState.AirAttack;
 
-    /// <summary>是否处于招式三阶段（Startup/Active/Recovery）。</summary>
+    /// <summary>是否处于招式三阶段（Startup/Active/Recovery）或空中攻击动作。</summary>
     public static bool IsInMove(this FighterLogicState state) =>
-        state is FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.Recovery;
+        state is FighterLogicState.Startup or FighterLogicState.Active
+            or FighterLogicState.Recovery or FighterLogicState.AirAttack;
 }

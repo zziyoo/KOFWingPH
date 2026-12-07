@@ -153,6 +153,7 @@ public sealed class BattleSimulation
         public LaunchReactionState? LaunchReaction;
         public bool ProtectWakeup;
         public bool ProtectGroundStunExit;
+        public bool AirAttackUsed;
 
         public readonly bool ProtectStrike => ProtectWakeup || ProtectGroundStunExit;
 
@@ -286,6 +287,7 @@ public sealed class BattleSimulation
                     HitLaunchGravity = fighter.HitLaunchGravity,
                     LaunchReaction = fighter.LaunchReaction,
                     ProtectWakeup = ProtectsRecovery(fighter.LaunchReaction),
+                    AirAttackUsed = fighter.AirAttackUsed,
                 };
                 frozenThisFrame[i] = true;
                 continue;
@@ -325,18 +327,19 @@ public sealed class BattleSimulation
                     HitLaunchGravity = reaction.HitLaunchGravity,
                     LaunchReaction = reaction.LaunchReaction,
                     ProtectWakeup = ProtectsRecovery(fighter.LaunchReaction) || ProtectsRecovery(reaction.LaunchReaction),
+                    AirAttackUsed = reaction.LogicState.IsAirborneLike() && fighter.AirAttackUsed,
                 };
                 continue;
             }
 
             // 动作有效经过帧数（D96）：帧开始时已在招式中 → 上一帧值 + 1；
             // 本帧发动/取消时由状态机返回 0（新实例）。
-            int moveElapsed = fighter.IsInMove ? fighter.MoveElapsedFrames + 1 : 0;
-            int opponentSeat = 1 - i;
+            int moveElapsed = fighter.IsInMove ? fighter.MoveElapsedFrames + 1 : 0;            int opponentSeat = 1 - i;
             FighterState opponent = state.Fighters[opponentSeat];
             bool orderedGroundHitstunExit = UsesOrderedGroundHitstunExit(fighter, i);
             FixedPoint opponentX = orderedGroundHitstunExit && turn > 0 && CanMoveBeforeGroundHitstunExit(opponent)
                 ? candidates[opponentSeat].PositionX : opponent.PositionX;
+            bool airAttackUsed = fighter.AirAttackUsed;
 
             FighterActionTick tick = FighterStateMachine.Tick(
                 fighter.LogicState,
@@ -360,7 +363,12 @@ public sealed class BattleSimulation
                     opponent.LaunchReaction?.Phase == LaunchReactionPhase.Wakeup),
                 fighter.LastContactMoveTick,
                 fighter.ReversedStrike,
-                CountOwnedProjectiles(state.Projectiles, i));
+                CountOwnedProjectiles(state.Projectiles, i),
+                fighter.Facing,
+                fighter.AirAttackUsed);
+
+            if (tick.State == FighterLogicState.AirAttack && tick.MoveStartedFrame == state.Frame)
+                airAttackUsed = true;
 
             // 3) 运动（D65 地面步行 / D69 空中积分）。
             FixedPoint x = fighter.PositionX;
@@ -410,9 +418,12 @@ public sealed class BattleSimulation
             int stunRemaining = tick.StunRemainingFrames;
             FixedPoint knockbackFriction = FixedPoint.Zero;
 
-            if (tick.State is FighterLogicState.Airborne or FighterLogicState.AirBlockstun)
+            if (tick.State is FighterLogicState.Airborne or FighterLogicState.AirBlockstun
+                or FighterLogicState.AirAttack)
             {
                 JumpLaunch? launch = tick.Launch;
+                if (launch is not null)
+                    airAttackUsed = false;
                 AirborneTick air = AirborneMovement.Integrate(
                     fighter.PositionX,
                     fighter.PositionY,
@@ -431,12 +442,17 @@ public sealed class BattleSimulation
                 {
                     // D69 落地边：贴地、速度归零、回站立（同帧完成，无弹跳）。
                     // 落地帧不消费指令（状态机已按空中运行）；下一个地面帧恢复消费。
-                    logic = stunRemaining > 0 ? FighterLogicState.Blockstun : FighterLogicState.Standing;
+                    // 空中攻击落地进入原版 5 帧落地硬直（State 52/53 → 站立）。
+                    logic = tick.State == FighterLogicState.AirAttack
+                        ? FighterLogicState.Landing
+                        : stunRemaining > 0 ? FighterLogicState.Blockstun : FighterLogicState.Standing;
+                    stunRemaining = tick.State == FighterLogicState.AirAttack ? 5 : stunRemaining;
                     y = FixedPoint.Zero;
                     vx = FixedPoint.Zero;
                     vy = FixedPoint.Zero;
                     jumpKind = JumpKind.None;
                     authoredAirMotion = false;
+                    airAttackUsed = false;
                 }
             }
             else if (tick.State == FighterLogicState.AirHitstun)
@@ -482,6 +498,7 @@ public sealed class BattleSimulation
                         logic = FighterLogicState.Standing;
                         stunRemaining = 0;
                     }
+                    airAttackUsed = false;
                 }
             }
             else if (tick.State is FighterLogicState.Hitstun or FighterLogicState.Blockstun)
@@ -537,8 +554,8 @@ public sealed class BattleSimulation
             candidates[i] = new FighterCandidate
             {
                 LogicState = logic,
-                MoveId = tick.MoveId,
-                PhaseRemainingFrames = tick.PhaseRemainingFrames,
+                MoveId = logic == FighterLogicState.Landing ? null : tick.MoveId,
+                PhaseRemainingFrames = logic == FighterLogicState.Landing ? 0 : tick.PhaseRemainingFrames,
                 Recognition = tick.Recognition,
                 PositionX = x,
                 PositionY = y,
@@ -553,21 +570,22 @@ public sealed class BattleSimulation
                 DownHeld = resolved.Down,
                 Health = fighter.Health,
                 StunRemainingFrames = stunRemaining,
-                MoveStartedFrame = tick.MoveStartedFrame,
+                MoveStartedFrame = logic == FighterLogicState.Landing ? -1 : tick.MoveStartedFrame,
                 MoveStartedThisFrame = tick.ConsumedMatch is not null,
                 KnockbackFriction = knockbackFriction,
                 LandingKnockdownFrames = landingKnockdown,
                 LandingWakeupFrames = landingWakeup,
-                MoveElapsedFrames = tick.MoveElapsedFrames,
+                MoveElapsedFrames = logic == FighterLogicState.Landing ? 0 : tick.MoveElapsedFrames,
                 CrouchReturnTicks = tick.CrouchReturnTicks,
                 GroundReaction = logic == FighterLogicState.Hitstun && fighter.GroundReaction.Tick > 0
                     ? fighter.GroundReaction with { Tick = checked(fighter.GroundReaction.Tick + 1) } : default,
                 HitstopRemainingFrames = 0, // 命中停顿只由结算写入（本帧未冻结）。
                 // 投掷物生成掩码只属于当前攻击实例：换招/回到待机由状态机给出 0（见下方归一化）。
-                ProjectileSpawnMask = tick.MoveStartedFrame == fighter.MoveStartedFrame
+                ProjectileSpawnMask = logic != FighterLogicState.Landing && tick.MoveStartedFrame == fighter.MoveStartedFrame
                     ? fighter.ProjectileSpawnMask
                     : 0,
                 HitLaunchGravity = fighter.HitLaunchGravity,
+                AirAttackUsed = airAttackUsed,
                 ProtectGroundStunExit = fighter.StunRemainingFrames == 1 && fighter.LogicState switch
                 {
                     FighterLogicState.Hitstun => definition.ProtectGroundHitstunExit,
@@ -626,6 +644,7 @@ public sealed class BattleSimulation
                 ProjectileSpawnMask = candidates[i].ProjectileSpawnMask,
                 HitLaunchGravity = candidates[i].HitLaunchGravity,
                 LaunchReaction = candidates[i].LaunchReaction,
+                AirAttackUsed = candidates[i].AirAttackUsed,
             };
             if (!frozenThisFrame[i] && nextFighters[i].LogicState is (FighterLogicState.Standing or FighterLogicState.Crouching))
             {
@@ -2516,14 +2535,19 @@ public sealed class BattleSimulation
                 continue;
 
             FighterState fighter = fighters[i];
-            if (fighter.LogicState != FighterLogicState.Active || fighter.MoveId is null)
+            if (fighter.LogicState is not (FighterLogicState.Active or FighterLogicState.AirAttack) ||
+                fighter.MoveId is null)
                 continue;
 
             MoveDefinition? move = roster.Fighter(i).FindMoveById(fighter.MoveId);
-            if (move is null || move.Attacks.Count == 0)
+            if (move is null || move.Attacks.Count == 0 || move.ActiveFrames <= 0)
                 continue;
 
-            int elapsed = move.ActiveFrames - fighter.PhaseRemainingFrames;
+            int elapsed = fighter.LogicState == FighterLogicState.Active
+                ? move.ActiveFrames - fighter.PhaseRemainingFrames
+                : fighter.MoveElapsedFrames - move.StartupFrames;
+            if (elapsed < 0 || elapsed >= move.ActiveFrames)
+                continue;
 
             int firstActive = int.MaxValue;
             for (int a = 0; a < move.Attacks.Count; a++)

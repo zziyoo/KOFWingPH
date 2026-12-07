@@ -83,7 +83,8 @@ public readonly record struct FighterState(
     int? LastContactMoveTick = null,
     ReversalConfirmation? ReversedStrike = null,
     bool AuthoredAirMotion = false,
-    HitDefPayloadState? HitDefPayloads = null)
+    HitDefPayloadState? HitDefPayloads = null,
+    bool AirAttackUsed = false)
 {
     public int LightGroundReactionTick => GroundReaction.Kind == GroundHitReaction.Light ? GroundReaction.Tick : 0;
     public static FighterState Create(int id, int maxHealth, int positionX, Facing facing) =>
@@ -135,11 +136,12 @@ public readonly record struct FighterState(
     /// </summary>
     public int ProjectileSpawnMask { get; init; } = ProjectileSpawnMask;
 
-    /// <summary>是否处于招式阶段（Startup/Active/Recovery）。</summary>
+    /// <summary>是否处于招式阶段（Startup/Active/Recovery）或空中攻击。</summary>
     public bool IsInMove =>
         LogicState is FighterLogicState.Startup
             or FighterLogicState.Active
-            or FighterLogicState.Recovery;
+            or FighterLogicState.Recovery
+            or FighterLogicState.AirAttack;
 
     /// <summary>
     /// <b>逻辑空中资格</b>（原版 StateType = A）：空中/空中受击/空中防御状态，或招式内的
@@ -245,9 +247,11 @@ public readonly record struct FighterState(
             throw new InvalidOperationException($"角色 {Id} 的脚本空中运动标记与当前状态不匹配。");
         if (AuthoredAirMotion && PositionY < FixedPoint.Zero)
             throw new InvalidOperationException($"角色 {Id} 的脚本空中运动高度为负：{PositionY}。");
-        if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirHitstun or FighterLogicState.AirBlockstun)
+        if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirHitstun
+            or FighterLogicState.AirBlockstun or FighterLogicState.AirAttack)
         {
-            if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirBlockstun)
+            if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirBlockstun
+                or FighterLogicState.AirAttack)
             {
                 if (PositionY <= FixedPoint.Zero)
                     throw new InvalidOperationException(
@@ -323,7 +327,7 @@ public readonly record struct FighterState(
         // 硬直计数（阶段 06B D78 / 阶段 07C D93）：受击、防御、倒地、起身携带 ≥ 1 的剩余帧；
         // AirHitstun 与其余状态不得携带（空中受击持续到落地，没有独立计时）。
         if (LogicState is FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.AirBlockstun
-            or FighterLogicState.Knockdown or FighterLogicState.Wakeup)
+            or FighterLogicState.Knockdown or FighterLogicState.Wakeup or FighterLogicState.Landing)
         {
             if (StunRemainingFrames < 1)
                 throw new InvalidOperationException(
@@ -409,6 +413,10 @@ public readonly record struct FighterState(
             throw new InvalidOperationException(
                 $"角色 {Id} 处于非动作状态 {LogicState} 但携带攻击发动帧 {MoveStartedFrame}（必须为 -1）。");
         }
+
+        if (AirAttackUsed && !IsAirborne)
+            throw new InvalidOperationException(
+                $"角色 {Id} 在地面状态 {LogicState} 携带空中攻击已使用标记。");
 
         // 连段记录（阶段 07B，D90）：无连段必须 AttackerId=-1；有连段时攻击者必须是 0/1 且不是自己。
         Combo.Validate(Id);

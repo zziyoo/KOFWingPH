@@ -190,17 +190,23 @@ public static class FighterBoxes
     {
         ArgumentNullException.ThrowIfNull(definition);
 
-        // 只有 Active 阶段产生攻击框：Startup 不命中、Recovery 不再命中（D76）。
-        if (fighter.LogicState != FighterLogicState.Active || fighter.MoveId is null)
+        // 只有 Active 阶段（地面）或 AirAttack 的攻击窗产生攻击框：
+        // Startup 不命中、Recovery 不再命中（D76）。
+        if (fighter.LogicState is not (FighterLogicState.Active or FighterLogicState.AirAttack) ||
+            fighter.MoveId is null)
             return Array.Empty<ActiveHitbox>();
 
         MoveDefinition? move = definition.FindMoveById(fighter.MoveId);
-        if (move is null || move.Attacks.Count == 0)
+        if (move is null || move.Attacks.Count == 0 || move.ActiveFrames <= 0)
             return Array.Empty<ActiveHitbox>();
 
-        // D58 时序：Active 阶段内已流逝帧号 = ActiveFrames − 剩余帧数（0 起始）。
-        // Startup → Active 转换完成的那一逻辑帧即 elapsed 0（第 1 个生效帧）。
-        int elapsed = move.ActiveFrames - fighter.PhaseRemainingFrames;
+        // 地面：Active 阶段内已流逝帧号 = ActiveFrames − 剩余帧数（0 起始）。
+        // 空中：经过帧减去原版 Startup 即 Active 内帧号（无独立 Active 状态）。
+        int elapsed = fighter.LogicState == FighterLogicState.Active
+            ? move.ActiveFrames - fighter.PhaseRemainingFrames
+            : fighter.MoveElapsedFrames - move.StartupFrames;
+        if (elapsed < 0 || elapsed >= move.ActiveFrames)
+            return Array.Empty<ActiveHitbox>();
 
         // 朝向镜像（D76）：前向偏移按权威 Facing 施加，世界 X 恒向右为正。
         FixedPoint forwardSign = fighter.Facing == Facing.Right ? FixedPoint.One : -FixedPoint.One;

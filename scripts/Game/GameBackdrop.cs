@@ -8,6 +8,8 @@ public sealed partial class GameBackdrop : Control
     public Texture2D? Art { get; set; }
     public Texture2D? Standee { get; set; }
     public bool Dimmed { get; set; }
+    public float ArtOpacity { get; set; } = 0.34f;
+    public bool ShowGrid { get; set; } = true;
     public float Scroll { get; private set; }
 
     public GameBackdrop()
@@ -34,10 +36,10 @@ public sealed partial class GameBackdrop : Control
                 top.Lerp(bottom, t));
         }
 
-        for (int x = -200; x < 1500; x += 80)
+        for (int x = -200; ShowGrid && x < 1500; x += 80)
             DrawLine(new Vector2(x + Scroll % 80, 0), new Vector2(x - 220 + Scroll % 80, 720),
                 new Color(1f, 1f, 1f, 0.025f), 1f);
-        for (int y = 80; y < 720; y += 80)
+        for (int y = 80; ShowGrid && y < 720; y += 80)
             DrawLine(new Vector2(0, y), new Vector2(1280, y), new Color(1f, 1f, 1f, 0.022f), 1f);
 
         DrawRect(new Rect2(0, 0, 1280, 720), new Color(0.02f, 0.02f, 0.04f, Dimmed ? 0.55f : 0.15f));
@@ -49,7 +51,7 @@ public sealed partial class GameBackdrop : Control
             var drawSize = artSize * scale;
             var pos = new Vector2((1280 - drawSize.X) / 2f, (720 - drawSize.Y) / 2f);
             DrawTextureRect(Art, new Rect2(pos, drawSize), false,
-                new Color(1, 1, 1, Dimmed ? 0.20f : 0.34f));
+                new Color(1, 1, 1, Dimmed ? ArtOpacity * 0.5f : ArtOpacity));
         }
 
         DrawRect(new Rect2(0, 0, 14, 720), GameUi.Accent);

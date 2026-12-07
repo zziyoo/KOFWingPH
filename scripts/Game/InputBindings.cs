@@ -14,6 +14,8 @@ public enum FightAction
     HeavyPunch,
     LightKick,
     HeavyKick,
+    Avoid,
+    Blowback,
 }
 
 public enum MenuAction
@@ -88,13 +90,13 @@ public sealed class InputBindings
     public string PadLabel(int player)
     {
         if (Device(player) == PlayerDevice.Keyboard)
-            return "KEYBOARD";
+            return L10n.T("device.keyboard");
         int index = PadIndex(player);
         string name = player == 0 ? P1PadName : P2PadName;
         if (index < 0)
-            return string.IsNullOrEmpty(name) ? "GAMEPAD (DISCONNECTED)" : $"{name} (DISCONNECTED)";
+            return string.IsNullOrEmpty(name) ? L10n.T("device.disconnected") : $"{name} ({L10n.T("device.disconnected")})";
         if (PadGuid(player).StartsWith("sim-pad", StringComparison.Ordinal))
-            return $"{name}  #{index}  [SIMULATED]";
+            return $"{name}  #{index}  [{L10n.T("device.simulated")}]";
         return $"{Input.GetJoyName(index)}  #{index}";
     }
 
@@ -228,7 +230,7 @@ public sealed class InputBindings
     {
         if (IsUsedElsewhere(key, player, action, null))
         {
-            error = $"{key} is already assigned.";
+            error = $"{key} — {L10n.T("keys.already")}";
             return false;
         }
         (player == 0 ? P1 : P2)[action] = new List<Key> { key };
@@ -240,7 +242,7 @@ public sealed class InputBindings
     {
         if (IsUsedElsewhere(key, -1, null, action))
         {
-            error = $"{key} is already assigned.";
+            error = $"{key} — {L10n.T("keys.already")}";
             return false;
         }
         Menu[action] = new List<Key> { key };
@@ -252,7 +254,7 @@ public sealed class InputBindings
     {
         if (PadUsedElsewhere(player, action, null, button))
         {
-            error = $"{button} is already assigned on this controller.";
+            error = $"{button} — {L10n.T("pad.already")}";
             return false;
         }
         (player == 0 ? P1Pad : P2Pad)[action] = new List<JoyButton> { button };
@@ -264,7 +266,7 @@ public sealed class InputBindings
     {
         if (PadUsedElsewhere(-1, null, action, button))
         {
-            error = $"{button} is already assigned on this controller.";
+            error = $"{button} — {L10n.T("pad.already")}";
             return false;
         }
         MenuPad[action] = new List<JoyButton> { button };
@@ -368,6 +370,8 @@ public sealed class InputBindings
                 [FightAction.HeavyPunch] = new() { Key.K },
                 [FightAction.LightKick] = new() { Key.U },
                 [FightAction.HeavyKick] = new() { Key.I },
+                [FightAction.Avoid] = new() { Key.O },
+                [FightAction.Blowback] = new() { Key.P },
             };
         }
         return new()
@@ -380,6 +384,8 @@ public sealed class InputBindings
             [FightAction.HeavyPunch] = new() { Key.Kp2, Key.Period },
             [FightAction.LightKick] = new() { Key.Kp4, Key.Slash },
             [FightAction.HeavyKick] = new() { Key.Kp5, Key.Semicolon },
+            [FightAction.Avoid] = new() { Key.L },
+            [FightAction.Blowback] = new() { Key.Apostrophe },
         };
     }
 
@@ -390,9 +396,11 @@ public sealed class InputBindings
         [FightAction.Left] = new() { JoyButton.DpadLeft },
         [FightAction.Right] = new() { JoyButton.DpadRight },
         [FightAction.LightPunch] = new() { player == 0 ? JoyButton.A : JoyButton.X },
-        [FightAction.HeavyPunch] = new() { player == 0 ? JoyButton.B : JoyButton.Y },
         [FightAction.LightKick] = new() { player == 0 ? JoyButton.X : JoyButton.A },
+        [FightAction.HeavyPunch] = new() { player == 0 ? JoyButton.B : JoyButton.Y },
         [FightAction.HeavyKick] = new() { player == 0 ? JoyButton.Y : JoyButton.B },
+        [FightAction.Avoid] = new() { JoyButton.LeftShoulder },
+        [FightAction.Blowback] = new() { JoyButton.RightShoulder },
     };
 
     public static InputBits ToBits(FightAction action) => action switch
@@ -405,6 +413,8 @@ public sealed class InputBindings
         FightAction.HeavyPunch => InputBits.HeavyPunch,
         FightAction.LightKick => InputBits.LightKick,
         FightAction.HeavyKick => InputBits.HeavyKick,
+        FightAction.Avoid => InputBits.LightPunch | InputBits.LightKick,
+        FightAction.Blowback => InputBits.HeavyPunch | InputBits.HeavyKick,
         _ => InputBits.None,
     };
 
@@ -412,7 +422,7 @@ public sealed class InputBindings
     {
         var root = new Dictionary<string, object>
         {
-            ["schemaVersion"] = 2,
+            ["schemaVersion"] = 3,
             ["p1"] = ToObject(P1),
             ["p2"] = ToObject(P2),
             ["menu"] = Menu.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.Select(k => k.ToString()).ToArray()),
@@ -455,6 +465,8 @@ public sealed class InputBindings
             }
             using var document = JsonDocument.Parse(file.GetAsText());
             JsonElement root = document.RootElement;
+            int schema = root.TryGetProperty("schemaVersion", out var version) &&
+                version.TryGetInt32(out int parsedVersion) ? parsedVersion : 2;
             if (root.TryGetProperty("p1", out var p1))
                 ReadPlayer(result.P1, p1);
             if (root.TryGetProperty("p2", out var p2))
@@ -484,8 +496,7 @@ public sealed class InputBindings
         return result;
     }
 
-    private static PlayerDevice ReadDevice(JsonElement root, string name, PlayerDevice fallback) =>
-        root.TryGetProperty(name, out var value) &&
+    private static PlayerDevice ReadDevice(JsonElement root, string name, PlayerDevice fallback) =>        root.TryGetProperty(name, out var value) &&
         Enum.TryParse(value.GetString(), ignoreCase: true, out PlayerDevice parsed)
             ? parsed : fallback;
 

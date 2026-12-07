@@ -42,7 +42,7 @@ public class FighterStateValidationTests
     [Theory]
     [InlineData(999)]
     [InlineData(-1)]
-    [InlineData(13)] // 阶段 11 新增 AirBlockstun=12，13 是第一个未定义值
+    [InlineData(15)] // AirAttack=13 / Landing=14 之后第一个未定义值
     [InlineData(100)]
     public void Validate_RejectsUndefinedStates_WithExplicitReason(int raw)
     {

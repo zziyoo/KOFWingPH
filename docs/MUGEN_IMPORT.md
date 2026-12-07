@@ -456,3 +456,37 @@ py -3.11 tools/Stage32Validation/build_strong_tackle.py `
 强版 Vulkan 入口复用阶段 31 驱动：`tools/Stage32Validation/strong_tackle_duel.py`。视觉别名 `terry98-stage32-default/mode2` 由图集脚本 `stage_assets.py` 从同一 manifest 生成（8 页），随后 `godot --headless --editor --import` 导入。已有原版签名目录：`local-mugen/stage32-native-pilot-r1`、`-late-r1`、`-latch-contact-r1`、`-strong-guard-r1`（新增蹲防探针）。
 
 2026-12-05 续：生成器新增 `--constants`（默认固定 Terry `Constants.cns`），读取并断言 `[Size] ground.front/back=15/16`、`air.front/back=11/12`、`height=60`，再写入 `originalPush.height` 与 `movement.velocityBeforeGravity=true`；ground-guard 攻击行的 `blockstunFrames` 为 18。新输出目录 `terry98-stage32-tackle-r2`，r1 保留为失败证据。强版 Helper var(15) 的原版动态证据使用独立复制的引擎 `local-mugen/stage32-native-engine`（只扩展 `combat_research.go` 记录 `helperRisingTackleStrong`/`rootRisingTackleStrong`，`Ikemen_GO.exe` `f461cff3…`）；原固定引擎 `local-mugen/stage31-native-audit/engine` 及其全部证据未改动。物理用例与结果见 `local-mugen/stage32-native-helper-probe-r1` 与 `tools/Stage32Validation/test_strong_tackle_audit.py`。
+
+## MVP-C 补充
+
+### 空中普通技
+
+`tools/MvpAImport/import_air_moves.py` 将 Terry 原版 State 600/610/630/640/650 写入两套正式角色 JSON：
+
+- 命令：AirA/AirB/AirC/AirD/AirCD（裸按键，空中生效）。
+- 招式：`allowedFrom = Airborne`；Startup/Active 来自 AIR/HitDef，攻击框来自 Clsn1，受击框时间线来自 Clsn2。
+- 视觉：`binding.json` 增加 action 600/610/630/640/650 的 clips 与 moves；落地 action 47。
+- 脚本幂等；不重新生成图集，不修改原版 SFF/AIR。
+
+### AB
+
+同一脚本追加 State 700/710：
+
+- `DodgeForward`/`DodgeNeutral` → 700；`DodgeBack` → 710。
+- 8/17/8 帧，17 个 positionStep（5 单位/帧），`invulnerableFrames = 25`。
+- `DodgeForward/Back` 使用 `matchHeldDirection`；`DodgeNeutral` 为裸按键指令。
+
+### 舞台边界
+
+`StageCatalog` 读取原 stage JSON 的 Camera/Bound/localCoord，在游戏侧推导玩家边界：
+
+```
+left  = camera.boundLeft − (localCoord.width * worldScale / 2 − screenLeft)
+right = camera.boundRight + (localCoord.width * worldScale / 2 − screenRight)
+```
+
+历史研究夹具继续使用原 JSON 的边界；正式游戏不再把 Camera bound 直接当玩家边界。
+
+### Wing 位图提取
+
+`tools/wing_extract/extract_swf_bitmaps.py` 读取本地 Wing SWF 的 DefineBitsJPEG/Lossless 标签，输出 PNG 供 UI/舞台复用；不修改原 SWF，不引入 Flash 运行时。矢量 UI 与 AS2 逻辑未转换。

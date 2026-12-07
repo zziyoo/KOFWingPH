@@ -1,0 +1,288 @@
+{
+  "date": "2026-12-07",
+  "debugBuild": {
+    "NewKOF.dll": "4ea692098c754e76c0485c2172202dacb763bb8d344a5598a3b449dd41b11d82",
+    "NewKOF.BattleCore.dll": "7fbf966ab82e1afdf7b102ca0e6a221f0e5d357f5b597470c6987c793810b65b"
+  },
+  "releaseBuild": {
+    "NewKOF.dll": "b99848a9ac15bdb5e24a1e7da4b8ddd01da359c8a52092643b2bc25d16814851",
+    "NewKOF.BattleCore.dll": "b77d5c5552a574299f7dd115de19c302a227c8a0929d2e706ff0d49fa9573b5f"
+  },
+  "package": {
+    "exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "pck": "d1d659b6b17e88ae329666add96b288b31d6f6af82fe7690ea641b29bf1e9c13",
+    "pckSizeBytes": 29284024,
+    "totalSizeBytes": 219767453,
+    "location": "build/windows-mvp-c",
+    "independentRun": "build/mvp-c-package-run"
+  },
+  "frozen": {
+    "archive": "local-mugen/mvp-a-frozen-archive",
+    "toolSha256": "c20201884fe7316abbd5a663e834961d0fa60e7161d597ea9a1e4b37e3a05955",
+    "runnerSha256": "81048b561379b6610b93b1fb760f875fef916fa8d491e552d012374d61ed1855",
+    "method": "Stage 13C uses the original verifier. Stages 14-26 replay fixed inputs with --headless --fixed-fps 60 --quit-after; real-window captures were excluded after a reproducible one-tick capture-boundary race (prefix rows identical). No golden log, input or assertion was modified.",
+    "stage13c": {
+      "roleEntityFrames": 323,
+      "cancelFrames": 69,
+      "output": "local-mugen/mvp-c-frozen-542-final2/stage13c",
+      "log": "build/mvp-c-frozen542-final2.log"
+    },
+    "stages": {
+      "14": {
+        "pairs": 8,
+        "logicFrames": 640,
+        "authorityRows": 2560
+      },
+      "15": {
+        "pairs": 28,
+        "logicFrames": 2710,
+        "authorityRows": 10840
+      },
+      "16": {
+        "pairs": 58,
+        "logicFrames": 5676,
+        "authorityRows": 22704
+      },
+      "17": {
+        "pairs": 45,
+        "logicFrames": 4247,
+        "authorityRows": 25482
+      },
+      "18": {
+        "pairs": 53,
+        "logicFrames": 4972,
+        "authorityRows": 39776
+      },
+      "19": {
+        "pairs": 10,
+        "logicFrames": 1207,
+        "authorityRows": 11812
+      },
+      "20": {
+        "pairs": 41,
+        "logicFrames": 4623,
+        "authorityRows": 43202
+      },
+      "21": {
+        "pairs": 47,
+        "logicFrames": 6062,
+        "authorityRows": 56315
+      },
+      "22": {
+        "pairs": 29,
+        "logicFrames": 5249,
+        "authorityRows": 48260
+      },
+      "23": {
+        "pairs": 47,
+        "logicFrames": 7898,
+        "authorityRows": 73151
+      },
+      "24": {
+        "pairs": 63,
+        "logicFrames": 8192,
+        "authorityRows": 79058
+      },
+      "25": {
+        "pairs": 58,
+        "logicFrames": 6116,
+        "authorityRows": 56271
+      },
+      "26": {
+        "pairs": 55,
+        "logicFrames": 7477,
+        "authorityRows": 69155
+      }
+    },
+    "total": {
+      "pairs": 542,
+      "logicFrames": 65069,
+      "authorityRows": 538586
+    },
+    "outputs": {
+      "stage14-15": "local-mugen/mvp-c-frozen-542-final4C",
+      "stage16-21": "local-mugen/mvp-c-frozen-542-final4A",
+      "stage22-26": "local-mugen/mvp-c-frozen-542-final4B"
+    },
+    "logs": {
+      "stage13c": "0faf4830908ba5369721a1c431421c38d30de26a076f29cf8a88730be29f4ab2",
+      "stage14-15": "5f4585858a70b2a8d0072e70348d611698cf0e21676a3d40d6135569a8622839",
+      "stage16-21": "8fa9cc46315d99d18e6460f88e722c5e2e58e04973678a4a86520b926622826c",
+      "stage22-26": "c820a7eb7d4b9d31d4c8122cb5bd054c988d5fd99316658ea4e0fc833f6168b0"
+    }
+  },
+  "stage33": {
+    "auditLog": "350e0d9b6793d80547160fbc01c6ff81ae3d3d784c55281d884e33f8d33b39d2",
+    "cancel205Log": "cc29e8a37c67873dd39b4475a8ae0123e8fd54bc020089bf891015daf9871319",
+    "cancel205": {
+      "instances": 2,
+      "waves": 1,
+      "authorityRows": 1198
+    }
+  },
+  "tests": {
+    "csharp": {
+      "passed": 1719,
+      "failed": 0,
+      "skipped": 0
+    },
+    "python": {
+      "passed": 141,
+      "failed": 0,
+      "skipped": 0,
+      "environment": "NEWKOF_TERRY_AUDIT=C:/Users/32360/Desktop/NewKOF"
+    }
+  },
+  "ui": {
+    "evidence": "c270d09c30dbc0e2d1e1cfb3f8f0d2a148c9397381809283f3332654918c1d79",
+    "screenshotSha256": {
+      "01-title.png": "e4a527e6b3bfcd2edfb2095863b882efcce69e2475c07890b24fe0cf1e77309d",
+      "02-main-menu.png": "b075741dc856dd0faf261c0b5424780f5bea8edcd3eacd79b060b49656cf5438",
+      "03-stage-select.png": "add75ea348f12bfcd4ba2032ac2063548b67220a84103f4e86c5c21e7ace61d7",
+      "04-character-select.png": "8c529f11788f3d49d88af869ae3df78f4c619c055efb6f66ca639c087763eab0",
+      "05-battle-galaxy.png": "dd758b33f004757625259eb70ff2792341ac5f6776c613f41cb998de6b1b16d4",
+      "06-ground-cd.png": "9121bfe11ba8f1647cd8da544b4da9b7f3e1326c18b509085491289ea14960bb",
+      "07-ab-evade.png": "f22295fdb7c91682e978c026e31f68d7692939838d95d68fd68900f2fa1e8dd1",
+      "08-air-attack.png": "cbf012aa560d9e403ad6d408b9ac452de9e0aa7cd113a8e3dde0960a78b7e10c",
+      "09-input-test.png": "a15c04a0322ee2d8f5eb0628ef7ef41f273d5afbf7c746e6d754e07515d1f51c",
+      "10-key-config.png": "2f03cc42f63585757211cb88e988de7e36829f41c56b2d7f3abec46d3c397c25",
+      "11-battle-stage1.png": "aea37e7ccb6a3c64529036e1220219dbbdaa92eab9af9f411e86d5a5d1598e46",
+      "12-results.png": "b9424d70531c5dd302d447afcf27e63b5934001c5803d859debebdc266ffc8f2",
+      "13-settings-en.png": "d5a55d8ea2c8bdd7d6f3a626294e0df8130e35c6da516ed85196f29cb9e56e54",
+      "14-main-menu-en.png": "b4376eb5b906a5f648dedc289bb23d274de960dc6514fb84affc2605172545c2",
+      "15-package-air-attack.png": "8adc04d7801ebaf7e41c03871a25ebc7d2df3f47ae4a2951513067b1b3f3ad68",
+      "16-package-results.png": "0093f1406422bef3b022b89be2bbe8d32346cddfb790544869b4264a336e0ae8"
+    }
+  },
+  "regression": {
+    "mvpBUiEvidence": "8b11cb7b7b6ef97088cd5c6041504a7a1b4fabb06dd0cca2a1aae031bd9483de",
+    "realtime": {
+      "60": {
+        "samples": [
+          34,
+          60,
+          59,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          60
+        ],
+        "backlog": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "last": 60,
+        "backlogLast": 0
+      },
+      "30": {
+        "samples": [
+          22,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30,
+          30
+        ],
+        "backlog": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "last": 30,
+        "backlogLast": 0
+      }
+    },
+    "keyBindings": {
+      "schemaVersion": 3,
+      "persisted": [
+        "P"
+      ],
+      "restored": [
+        "W"
+      ]
+    },
+    "practiceScreens": [
+      "Title",
+      "MainMenu",
+      "CharacterSelect",
+      "StageSelect",
+      "Versus",
+      "Battle"
+    ],
+    "teamScreens": [
+      "Title",
+      "MainMenu",
+      "TeamSelect",
+      "StageSelect",
+      "Versus",
+      "Battle"
+    ]
+  },
+  "language": {
+    "default": "zh_CN",
+    "toggled": "en",
+    "persistedAfterRelaunch": true,
+    "restored": "zh_CN",
+    "settingsFileVerified": true
+  },
+  "source": {
+    "project.godot": "4fb6b4d75e35811c039d4ebaa8920e1ee1f5f48f0cfb68b19f7c54686b073d6d",
+    "roster": "35998a17df1cd3f26e6ec17e4de1632a9d6e0535e1138764f9cfdc08bfdaaeef",
+    "stages": {
+      "00-wing-galaxy.json": "146a0dc1c0719ef33adfd43c5196c46c3e92584649da899537714b1d139411e3",
+      "01-wing-gears.json": "33a2c7b7df4a8f62fbe513b84d4c92c8d7b6d5c07218fb379124fc92d1e353ca",
+      "interactive-training.json": "cbe91926376e88cded0e0c29abe287963ecf64f83c091ad50e62b22c71913a3e"
+    },
+    "localization": {
+      "zh_CN.json": "0021ab15ceec7e75579d288933b1e36364a036bab74b33b5e9b687cc442b9af7",
+      "en.json": "2a1f454959a58526711d8fb82ef8ef119a70ef40a3116582602e148cb154373b"
+    },
+    "font": "763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a",
+    "fontLicense": "0b687af1a99621dd38e392b1aa5c098bdc3db1548d8e7b975e602876791341a3",
+    "wingAssets": {
+      "title-galaxy.png": "1c9b300a13547956a4fa7ee6c3fa18827536a9f90262e9be1efb6229ce84e9cd",
+      "menu-gears.png": "70f1f79500b3a7634344be4fa972bb1d7393147fe94897b1877d621b04f06d5d",
+      "select-brush.png": "471ade52c1f6ad4892fe1f3d3fea5f62e102f4efd097ea3391f80c2630bfa636",
+      "enemy-portrait.png": "201f3c922fc17e1f74c3fb38f4019fcfb596ea84772e4894b8ac568d215ca13c"
+    },
+    "bgm": {
+      "menu.mp3": "c5746b36654700f814e28126b959b674fa6620139bc846fcee4881bc791f6e7f",
+      "select.mp3": "c3db2f89fdaf008a80a40bc66a441997bf866244f01f2d4966bf7296e9cd7741",
+      "wing-galaxy.mp3": "d917990e1a6b60ac5fe5f22852fcd0185a874f5cc70e7b8b2200bce497994826",
+      "wing-gears.mp3": "b1481ba3cdb8bebec03f1c808619720747a5fc269ba6a45afb5d4634b4485813"
+    }
+  },
+  "tools": {
+    "frozen_replay.py": "c20201884fe7316abbd5a663e834961d0fa60e7161d597ea9a1e4b37e3a05955",
+    "frozen_authority.py": "81048b561379b6610b93b1fb760f875fef916fa8d491e552d012374d61ed1855",
+    "MvpC_ui_smoke.py": "3af816b0d2c79a3f3068f558be5673dec8c397a8871ebd5f359418906f9e4517",
+    "MvpB_ui_smoke.py": "f09e376c5a02f26612daf1bd47eec90fc22980515614b5df63e5ece9a9df70c9",
+    "import_air_moves.py": "e7130a717a92bca1467e99fde673a593b5a1c52599ff2e97fc71a8e20db63fe7",
+    "import_wing_stages.py": "ed5999d4148b6c0f34b31d10cc56a516ba7aa04e7f15c8e1185b512a19b0801b",
+    "extract_swf_bitmaps.py": "6a6773b835e607e88da75bc5eea4a1c207ece6fbd7e7900cad024226aefeb43b"
+  }
+}

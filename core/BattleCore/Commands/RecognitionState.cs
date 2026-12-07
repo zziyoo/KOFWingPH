@@ -572,6 +572,20 @@ public sealed class RecognitionState
             return TryMatchHeldMotion(definition, directions, presses, consumedEndFrames, frame, playerIndex,
                 out match, out pressIndex, out matchedEndFrame);
 
+        if (definition.MatchHeldDirection)
+        {
+            if (directions[^1].Direction != sequence[0])
+                return false;
+            int heldPress = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0);
+            if (heldPress < 0)
+                return false;
+            match = CreateMatch(definition, playerIndex, frame, directions[^1].Frame, directions,
+                directions.Count - 1, 1, presses[heldPress].Frame);
+            pressIndex = heldPress;
+            matchedEndFrame = directions[^1].Frame;
+            return true;
+        }
+
         // 蓄力指令（D51）：蓄力方向来自释放挂起状态（与历史条目解耦），
         // 历史只需容纳「尾段」（第 2 个及以后元素）；普通指令需要完整序列。
         bool isCharge = definition.ChargeHoldFrames > 0;

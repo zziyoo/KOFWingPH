@@ -821,3 +821,24 @@ CurrentState.Frame - 初始帧号  ==  Scheduler.TotalSteps
 - **动画地图**：`import_stage.py` 支持可选 `--overlay-air/--overlay-sff/--overlay-action`，把真实 AIR 帧作为 stage layer；Interactive Training Stage 使用 attached-character AIR 1006（猫）。BGCtrl/Video 仍未实现。
 - **分辨率**：GameSettings 持久化窗口尺寸，Godot `canvas_items` 拉伸统一缩放 1280x720 逻辑 UI/舞台；HUD/菜单继续在 CanvasLayer。
 - **历史冻结工具**：`frozen_replay.py` 仅修正无头退出帧 `count → count+1`，让最后一个已提交逻辑帧的审计完整写出；黄金日志、输入和断言未改。
+
+## MVP-C 扩展（2026-12-07）
+
+### 战斗状态
+
+- 新增 `FighterLogicState.AirAttack`：空中普通技/空中 CD。`MoveElapsedFrames` 决定攻击窗（`elapsed − Startup`），重力照常积分；招式持续到落地。
+- 新增 `FighterLogicState.Landing`：空中攻击落地 5 帧硬直（原版 State 52/53，动画 47 的 2+3 帧）。
+- `FighterState.AirAttackUsed`：每次跳跃最多一次空中攻击；落地清除。
+- `FighterStateMachine.Tick` 新增 `Facing` 与 `airAttackUsed` 参数；起跳水平速度按 Facing 换算世界方向。
+- `MoveAllowedStates.Airborne` 与 `CommandDefinition.MatchHeldDirection` 为 opt-in；历史配置不启用。
+
+### 舞台与摄像机
+
+- `StageRuntime` 在游戏侧根据 `camera bound + localCoord × worldScale + screenLeft/right` 推导玩家边界；历史 stage JSON 未改。
+- `BattleScene` 逻辑视野固定 290 世界单位高，按视口高度计算 Camera2D zoom；HUD 在 CanvasLayer，不随世界缩放。
+
+### UI
+
+- `L10n` 读取 `data/localization/{zh_CN,en}.json`；默认 `zh_CN`，设置中切换并持久化。
+- Noto Sans SC 可变字体用于中文；UI 布局仍为 Godot Control/Container/CanvasLayer，BattleCore 不依赖 UI。
+- Wing 位图背景通过 `GameBackdrop`/`StageVisualLayer` 只读展示，不进入战斗状态。

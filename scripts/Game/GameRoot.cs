@@ -134,9 +134,19 @@ public sealed partial class GameRoot : Control
         if (DisplayServer.GetName() != "headless")
             DisplayServer.WindowSetSize(new Vector2I(_settings.WindowWidth, _settings.WindowHeight));
 
-        _regular = LoadFont("res://data/ui/fonts/OpenSans-Regular.ttf");
-        _bold = LoadFont("res://data/ui/fonts/OpenSans-Bold.ttf");
-        _extra = LoadFont("res://data/ui/fonts/OpenSans-ExtraBold.ttf");
+        if (L10n.Chinese)
+        {
+            Font cjk = LoadFont("res://data/ui/fonts/NotoSansSC-VF.ttf");
+            _regular = cjk;
+            _bold = Variation(cjk, 650);
+            _extra = Variation(cjk, 850);
+        }
+        else
+        {
+            _regular = LoadFont("res://data/ui/fonts/OpenSans-Regular.ttf");
+            _bold = LoadFont("res://data/ui/fonts/OpenSans-Bold.ttf");
+            _extra = LoadFont("res://data/ui/fonts/OpenSans-ExtraBold.ttf");
+        }
         var theme = new Theme { DefaultFont = _regular, DefaultFontSize = 20 };
         Theme = theme;
 
@@ -197,6 +207,22 @@ public sealed partial class GameRoot : Control
             return ResourceLoader.Load<Font>(path);
         return ThemeDB.FallbackFont;
     }
+
+    private static Font Variation(Font baseFont, float weight)
+    {
+        var variation = new FontVariation
+        {
+            BaseFont = baseFont,
+            VariationEmbolden = weight >= 800 ? 1.1f : weight >= 600 ? 0.45f : 0f,
+        };
+        var axes = new Godot.Collections.Dictionary { ["wght"] = weight };
+        variation.VariationOpentype = axes;
+        return variation;
+    }
+
+    private Font LoadUiFont() => L10n.Chinese
+        ? LoadFont("res://data/ui/fonts/NotoSansSC-VF.ttf")
+        : LoadFont("res://data/ui/fonts/OpenSans-Regular.ttf");
 
     // ── input routing ──────────────────────────────────────────────
 
@@ -286,7 +312,7 @@ public sealed partial class GameRoot : Control
         {
             _bindings.ResetDefaults();
             _bindings.Save();
-            _keyStatus = "Defaults restored.";
+            _keyStatus = L10n.T("keys.defaults");
             _audio.Confirm();
             Rebuild();
         }
@@ -294,7 +320,7 @@ public sealed partial class GameRoot : Control
         {
             _bindings.ResetDefaults();
             _bindings.Save();
-            _padStatus = "Defaults restored.";
+            _padStatus = L10n.T("pad.defaults");
             _audio.Confirm();
             Rebuild();
         }
@@ -469,6 +495,10 @@ public sealed partial class GameRoot : Control
             _ui.RemoveChild(child);
             child.QueueFree();
         }
+        _backdrop.ShowGrid = true;
+        _backdrop.ArtOpacity = 0.34f;
+        _backdrop.Standee = null;
+        _backdrop.Art = null;
         switch (_screen)
         {
             case Screen.Title: BuildTitle(); break;
@@ -506,7 +536,7 @@ public sealed partial class GameRoot : Control
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
         _backdrop.Dimmed = false;
-        _audio.PlayBgm("res://data/audio/bgm/menu.wav");
+        _audio.PlayBgm("res://data/audio/bgm/menu.mp3");
         Go(Screen.Title);
     }
 
@@ -516,7 +546,7 @@ public sealed partial class GameRoot : Control
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
         _backdrop.Dimmed = false;
-        _audio.PlayBgm("res://data/audio/bgm/menu.wav");
+        _audio.PlayBgm("res://data/audio/bgm/menu.mp3");
         Go(Screen.MainMenu);
     }
 
@@ -654,12 +684,12 @@ public sealed partial class GameRoot : Control
 
     private List<MenuItem> MainItems() => new()
     {
-        new("PLAYER VS PLAYER", true, () => BeginSelection(MatchMode.Duel)),
-        new("PLAYER VS CPU", true, () => BeginSelection(MatchMode.Cpu)),
-        new("3 VS 3 TEAM", true, () => BeginTeamSelection()),
-        new("PRACTICE", true, () => BeginSelection(MatchMode.Training)),
-        new("GAME SETTINGS", true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
-        new("QUIT GAME", true, () => GetTree().Quit()),
+        new(L10n.T("menu.pvp"), true, () => BeginSelection(MatchMode.Duel)),
+        new(L10n.T("menu.cpu"), true, () => BeginSelection(MatchMode.Cpu)),
+        new(L10n.T("menu.team"), true, () => BeginTeamSelection()),
+        new(L10n.T("menu.practice"), true, () => BeginSelection(MatchMode.Training)),
+        new(L10n.T("menu.settings"), true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
+        new(L10n.T("menu.quit"), true, () => GetTree().Quit()),
     };
 
     private void ConfirmMain()
@@ -705,7 +735,7 @@ public sealed partial class GameRoot : Control
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
         _backdrop.Dimmed = true;
-        _audio.PlayBgm("res://data/audio/bgm/select.wav");
+        _audio.PlayBgm("res://data/audio/bgm/select.mp3");
         Go(Screen.CharacterSelect);
     }
 
@@ -716,7 +746,7 @@ public sealed partial class GameRoot : Control
         _p1TeamCursor = _p2TeamCursor = 0;
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Dimmed = true;
-        _audio.PlayBgm("res://data/audio/bgm/select.wav");
+        _audio.PlayBgm("res://data/audio/bgm/select.mp3");
         Go(Screen.TeamSelect);
     }
 

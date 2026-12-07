@@ -46,3 +46,22 @@ any public release.
    ROUND/FIGHT remain tones, not voice recordings.
 
 Godot Engine 4.7.2 Mono is licensed under the MIT License.
+
+7. KOF Wing UI backgrounds and BGM (MVP-C)
+   Source: local KOF Wing EX 1.2 package (wingEX1.2.../data/game.swf bitmaps and
+   sound/*.mp3). Extracted by tools/wing_extract/extract_swf_bitmaps.py.
+   Used files: data/ui/wing/title-galaxy.png, menu-gears.png, select-brush.png,
+   enemy-portrait.png; data/stages/assets/wing-galaxy/* and wing-gears/*;
+   data/audio/bgm/menu.mp3, select.mp3, wing-galaxy.mp3, wing-gears.mp3.
+   The original SWF project is not modified and no Flash/AS2 runtime is included.
+   Redistribution terms are NOT confirmed; this build remains internal-test only.
+
+8. Noto Sans SC variable font (MVP-C Chinese UI)
+   Source: Noto Sans SC, SIL Open Font License 1.1.
+   File: data/ui/fonts/NotoSansSC-VF.ttf
+   License text: data/ui/fonts/NotoSansSC-OFL.txt
+
+9. New stages wing-galaxy / wing-gears (MVP-C)
+   Backgrounds are scaled/cropped KOF Wing bitmap art, with generated floor strips.
+   They are static presentation stages, not original multi-layer BG controllers.
+   Internal testing only.

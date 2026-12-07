@@ -108,7 +108,9 @@ public static class FighterStateMachine
         bool opponentGroundedNonHitstun = true,
         int? lastContactMoveTick = null,
         ReversalConfirmation? reversed = null,
-        int activeProjectiles = 0)
+        int activeProjectiles = 0,
+        Facing facing = Facing.Right,
+        bool airAttackUsed = false)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -180,9 +182,10 @@ public static class FighterStateMachine
                     recognition, ConsumedMatch: null);
 
             JumpKind kind = resolvedInput.Up ? JumpKind.HighJump : JumpKind.ShortHop;
+            int forwardSign = facing == Facing.Right ? 1 : -1;
             FixedPoint horizontal = resolvedInput.Forward == resolvedInput.Back
                 ? FixedPoint.Zero
-                : (resolvedInput.Forward ? 1 : -1) * definition.Movement.HorizontalJumpSpeed;
+                : (resolvedInput.Forward ? forwardSign : -forwardSign) * definition.Movement.HorizontalJumpSpeed;
             FixedPoint vertical = kind == JumpKind.HighJump
                 ? definition.Movement.HighJumpInitialVelocity
                 : definition.Movement.ShortHopInitialVelocity;
@@ -198,10 +201,55 @@ public static class FighterStateMachine
             return new FighterActionTick(remaining > 0 ? state : FighterLogicState.Airborne,
                 null, 0, recognition, ConsumedMatch: null, StunRemainingFrames: remaining);
         }
+        else if (state == FighterLogicState.AirAttack)
+        {
+            if (moveId is null)
+                throw new InvalidOperationException(
+                    $"帧 {frame}：角色 {definition.FighterId} 处于 AirAttack 但没有 MoveId（状态损坏）。");
+            _ = definition.FindMoveById(moveId)
+                ?? throw new InvalidOperationException(
+                    $"帧 {frame}：角色 {definition.FighterId} 携带了未配置的空中招式 {moveId}。");
+            // 原版空中普通技持续到落地：阶段推进只累计经过帧，供攻击窗与表现层读取。
+            return new FighterActionTick(FighterLogicState.AirAttack, moveId, 1, recognition,
+                ConsumedMatch: null, MoveStartedFrame: moveStartedFrame, MoveElapsedFrames: moveElapsedFrames);
+        }
+        else if (state == FighterLogicState.Landing)
+        {
+            if (stunRemainingFrames < 1)
+                throw new InvalidOperationException(
+                    $"帧 {frame}：角色 {definition.FighterId} 处于 Landing 但剩余帧数为 " +
+                    $"{stunRemainingFrames}（状态损坏）。");
+            int remaining = stunRemainingFrames - 1;
+            if (remaining > 0)
+                return new FighterActionTick(FighterLogicState.Landing, null, 0, recognition,
+                    ConsumedMatch: null, StunRemainingFrames: remaining);
+            // 归零：继续执行待机更新与消费（与硬直恢复同语义）。
+        }
         else if (state is FighterLogicState.Airborne or FighterLogicState.AirHitstun)
         {
+            if (state == FighterLogicState.Airborne && !airAttackUsed)
+            {
+                foreach (BufferedResult result in CommandCandidates(recognition, definition))
+                {
+                    if (result.Consumed)
+                        continue;
+                    foreach (MoveDefinition move in definition.FindMoves(result.Match.CommandId))
+                    {
+                        if ((move.AllowedFrom & MoveAllowedStates.Airborne) == 0)
+                            continue;
+                        return new FighterActionTick(
+                            FighterLogicState.AirAttack,
+                            move.MoveId,
+                            1,
+                            recognition.WithResultConsumed(result.Match.RecognizedFrame),
+                            result.Match,
+                            MoveStartedFrame: frame,
+                            MoveElapsedFrames: 0);
+                    }
+                }
+            }
             // 空中 / 空中受击：状态机原样保持（重力积分与落地在运动阶段完成，D69/D93）。
-            // 不消费指令、不做待机更新、不响应「上」（空中无跳，B5）。
+            // 空中不响应「上」（空中无跳，B5）；每次跳跃至多一次空中攻击。
             return new FighterActionTick(state, null, 0, recognition, ConsumedMatch: null);
         }
         else if (state is FighterLogicState.Knockdown or FighterLogicState.Wakeup)

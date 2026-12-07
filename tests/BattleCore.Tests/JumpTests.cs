@@ -217,6 +217,40 @@ public class JumpTests
         Assert.Equal(FixedPoint.FromInt(expectedX), P1(state).PositionX);
     }
 
+    [Theory]
+    [InlineData(0, InputBits.Left, Facing.Left)]   // right-side P1 jumps toward screen left
+    [InlineData(0, InputBits.Right, Facing.Left)]  // and toward screen right
+    [InlineData(1, InputBits.Left, Facing.Left)]
+    [InlineData(1, InputBits.Right, Facing.Left)]
+    public void DiagonalJump_UsesScreenDirection_WhenFacingLeft(int seat, InputBits direction, Facing facing)
+    {
+        int sign = direction == InputBits.Left ? -1 : 1;
+        var state = new BattleState(0, new[]
+        {
+            FighterState.Create(0, 1000, seat == 0 ? 120 : -120, seat == 0 ? facing : Facing.Right),
+            FighterState.Create(1, 1000, seat == 1 ? 120 : -120, seat == 1 ? facing : Facing.Left),
+        }, BattleState.CurrentStateVersion);
+        var sim = NewSim();
+
+        InputBits p1 = seat == 0 ? direction | InputBits.Up : InputBits.None;
+        InputBits p2 = seat == 1 ? direction | InputBits.Up : InputBits.None;
+        for (int frame = 0; frame <= 4; frame++)
+        {
+            InputBits held1 = seat == 0 ? (frame == 0 ? p1 : direction) : InputBits.None;
+            InputBits held2 = seat == 1 ? (frame == 0 ? p2 : direction) : InputBits.None;
+            state = sim.Step(state, new FrameInput(frame, held1, held2)).State;
+        }
+
+        FighterState jumper = state.Fighter(seat);
+        Assert.Equal(FighterLogicState.Airborne, jumper.LogicState);
+        Assert.Equal(sign, Math.Sign(jumper.VelocityX.ToIntTruncated()));
+        FixedPoint beforeX = jumper.PositionX;
+        state = sim.Step(state, new FrameInput(5,
+            seat == 0 ? direction : InputBits.None,
+            seat == 1 ? direction : InputBits.None)).State;
+        Assert.Equal(sign, Math.Sign((state.Fighter(seat).PositionX - beforeX).ToIntTruncated()));
+    }
+
     [Fact]
     public void AirHorizontalVelocity_IsConstant_NoAirControl()
     {

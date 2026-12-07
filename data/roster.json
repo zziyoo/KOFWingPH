@@ -10,7 +10,9 @@
       "portrait": "res://data/ui/terry-portrait.png",
       "fullBody": "res://data/ui/terry-full.png",
       "visualId": "terry98-stage32-default",
-      "hidden": false
+      "hidden": false,
+      "displayNameZh": "特瑞",
+      "subtitleZh": "拳皇 '98 · 默认模式"
     },
     {
       "fighterId": "TerryStrongRisingTackleMode2",
@@ -21,7 +23,9 @@
       "portrait": "res://data/ui/terry-portrait.png",
       "fullBody": "res://data/ui/terry-full.png",
       "visualId": "terry98-stage33-mode2",
-      "hidden": false
+      "hidden": false,
+      "displayNameZh": "特瑞",
+      "subtitleZh": "拳皇 '98 · 模式 2"
     }
   ]
 }

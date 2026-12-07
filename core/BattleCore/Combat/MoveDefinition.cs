@@ -94,7 +94,8 @@ public MoveDefinition(
         if (recoveryFrames < 1)
             throw new ArgumentOutOfRangeException(nameof(recoveryFrames), recoveryFrames,
                 "收招阶段帧数必须 ≥ 1。");
-        if (allowedFrom == MoveAllowedStates.None || (allowedFrom & ~MoveAllowedStates.GroundIdle) != 0)
+        if (allowedFrom == MoveAllowedStates.None ||
+            (allowedFrom & ~(MoveAllowedStates.GroundIdle | MoveAllowedStates.Airborne)) != 0)
             throw new ArgumentException(
                 $"允许发动状态只能是 Standing/Crouching 的组合，收到 {allowedFrom}。", nameof(allowedFrom));
 

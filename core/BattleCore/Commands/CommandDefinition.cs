@@ -111,7 +111,8 @@ public sealed class CommandDefinition
         bool matchCompletedMotion = false,
         bool reserveOnEdgeDirection = false,
         GroundReservationTarget? groundReservationTarget = null,
-        bool matchInitialCardinalRelease = false)
+        bool matchInitialCardinalRelease = false,
+        bool matchHeldDirection = false)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("指令 ID 不能为空。", nameof(commandId));
@@ -177,6 +178,11 @@ public sealed class CommandDefinition
             (CommandDirection.Forward or CommandDirection.Back or CommandDirection.Up or CommandDirection.Down)))
             throw new ArgumentException("A cardinal release requires a held motion starting with a cardinal direction.",
                 nameof(matchInitialCardinalRelease));
+        if (matchHeldDirection && (sequence.Length != 1 || requiredButtons == InputBits.None ||
+            chargeHoldFrames != 0 || sequence[0] == CommandDirection.Neutral))
+            throw new ArgumentException(
+                "Held-direction commands require exactly one non-neutral direction and a button.",
+                nameof(matchHeldDirection));
         if (bufferPolicy is { HelperTicks: > 0 } && requiredButtons == InputBits.None)
             throw new ArgumentException("A helper command buffer requires attack buttons.", nameof(bufferPolicy));
         if (reserveOnEdgeDirection && (!reserveGroundInput || matchHeldMotion || bufferPolicy is not { HelperTicks: > 0 }))
@@ -201,6 +207,7 @@ public sealed class CommandDefinition
         ChargeHoldFrames = chargeHoldFrames;
         ChargeReleaseToleranceFrames = chargeReleaseToleranceFrames;
         MatchHeldMotion = matchHeldMotion;
+        MatchHeldDirection = matchHeldDirection;
         BufferPolicy = bufferPolicy;
         ReserveGroundInput = reserveGroundInput;
         MatchCompletedMotion = matchCompletedMotion;
@@ -245,6 +252,7 @@ public sealed class CommandDefinition
     public int ChargeReleaseToleranceFrames { get; }
 
     public bool MatchHeldMotion { get; }
+    public bool MatchHeldDirection { get; }
     public CommandBufferPolicy? BufferPolicy { get; }
     public bool ReserveGroundInput { get; }
     public bool MatchCompletedMotion { get; }

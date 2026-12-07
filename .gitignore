@@ -18,6 +18,9 @@ shots/
 # Agent 工作记录（交接文档在 docs/，这里只放本地记忆）
 .workbuddy/
 
+# 编辑器
+.vscode/
+
 # 系统
 Thumbs.db
 desktop.ini
@@ -40,3 +43,5 @@ build/
 # Documentation screenshots are not Godot resources
 docs/mvp-a/screenshots/*.import
 docs/mvp-b/screenshots/*.import
+
+docs/mvp-c/screenshots/*.import

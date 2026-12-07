@@ -60,6 +60,10 @@ public sealed partial class GameAudio : Node
             wav.LoopBegin = 0;
             wav.LoopEnd = (int)(wav.GetLength() * wav.MixRate);
         }
+        else if (stream is AudioStreamMP3 mp3)
+        {
+            mp3.Loop = loop;
+        }
         _bgm!.Stream = stream;
         _bgmPath = path;
         _bgm.Play();

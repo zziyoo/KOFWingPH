@@ -184,7 +184,7 @@ def main():
         '--ui-key=50:down:Down', '--ui-key=52:up:Down',
         '--ui-key=60:down:Enter', '--ui-key=62:up:Enter',
     ]
-    for i in range(12):
+    for i in range(13):
         frame = 70 + i * 10
         settings_keys += [f'--ui-key={frame}:down:Down', f'--ui-key={frame + 2}:up:Down']
     settings_keys += ['--ui-key=200:down:Enter', '--ui-key=202:up:Enter']
@@ -200,16 +200,16 @@ def main():
            '--ui-key=40:down:Down', '--ui-key=42:up:Down',
            '--ui-key=50:down:Down', '--ui-key=52:up:Down',
            '--ui-key=60:down:Enter', '--ui-key=62:up:Enter']
-    for i in range(10):
+    for i in range(11):
         frame = 80 + i * 10
         nav += [f'--ui-key={frame}:down:Down', f'--ui-key={frame + 2}:up:Down']
     nav += ['--ui-key=200:down:Enter', '--ui-key=202:up:Enter']
     run(args.godot, 'rebind-write', [*nav,
                                      '--ui-key=230:down:Enter', '--ui-key=232:up:Enter',
-                                     '--ui-key=250:down:P', '--ui-key=252:up:P',
+                                     '--ui-key=250:down:Y', '--ui-key=252:up:Y',
                                      '--ui-quit-frame=330'], 60)
     persisted = json.loads(bind_path.read_text(encoding='utf-8'))
-    if persisted['p1']['Up'] != ['P'] or persisted.get('schemaVersion') != 2:
+    if persisted['p1']['Up'] != ['Y'] or persisted.get('schemaVersion') != 3:
         raise AssertionError(f'rebind not persisted: {persisted}')
     run(args.godot, 'rebind-reset', [*nav,
                                      '--ui-key=230:down:R', '--ui-key=232:up:R',
