@@ -32,9 +32,20 @@ public sealed class SpriteBinding
     private Dictionary<string, IReadOnlyList<MoveClipSegment>> _moveTimelines = new(StringComparer.Ordinal);
     private Dictionary<string, HitReactionBinding> _hitReactions = new(StringComparer.Ordinal);
     private Dictionary<string, string> _states = new(StringComparer.Ordinal);
-    public string ResolveClip(string defaultClip, string? moveId, string phase) =>
-        moveId is not null && _moves.TryGetValue(moveId, out var stages) && stages.TryGetValue(phase, out var clip)
-            ? clip : defaultClip;
+    public string ResolveClip(string defaultClip, string? moveId, string phase)
+    {
+        if (moveId is null || !_moves.TryGetValue(moveId, out var stages))
+            return defaultClip;
+        if (stages.TryGetValue(phase, out var clip))
+            return clip;
+        // AirAttack is a NewKOF logic state, not an original MUGEN phase. Original air
+        // normals bind one clip for startup/active/recovery, so use the active segment.
+        if (phase == "AirAttack")
+            foreach (string alternate in new[] { "Active", "Startup", "Recovery" })
+                if (stages.TryGetValue(alternate, out clip))
+                    return clip;
+        return defaultClip;
+    }
 
     public (string Clip, int Tick) ResolveMoveClip(string defaultClip, string? moveId, string phase, int elapsed)
     {

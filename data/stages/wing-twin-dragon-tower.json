@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "stageId": "wing-twin-dragon-tower",
+  "displayName": "双龙之塔",
+  "name": "双龙之塔",
+  "author": "KOF Wing competitive stage (internal) / NewKOF",
+  "source": "local KOF Wing competitive SWF: 双龙之塔.swf",
+  "sourceSha256": "d8a2ed7894d7a573c992cc5d9b9b6d2e9ebbe81d99101556c3aee52ec40602b4",
+  "sffSha256": "22e09593251d289db8acfbb4342a9c7a12cb8c94af5ded418da3e0af92b8a946",
+  "localCoord": [
+    320,
+    240
+  ],
+  "worldScale": 1.0,
+  "zOffset": 155,
+  "startZoom": 1,
+  "camera": {
+    "startX": 0,
+    "startY": 0,
+    "boundLeft": -75,
+    "boundRight": 75,
+    "boundHigh": -76,
+    "boundLow": 0,
+    "verticalFollow": 0.2,
+    "floorTension": 0,
+    "tension": 50
+  },
+  "player": {
+    "p1StartX": -70,
+    "p1StartY": 0,
+    "p1Facing": 1,
+    "p2StartX": 70,
+    "p2StartY": 0,
+    "p2Facing": -1
+  },
+  "bounds": {
+    "left": -1000,
+    "right": 1000,
+    "screenLeft": 15,
+    "screenRight": 15
+  },
+  "playBounds": {
+    "left": -220,
+    "right": 220
+  },
+  "layers": [
+    {
+      "name": "BG",
+      "layer": 0,
+      "start": [
+        -290.0,
+        -171.37
+      ],
+      "delta": [
+        1,
+        1
+      ],
+      "tile": [
+        0,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/wing-twin-dragon-tower/bg.png"
+    }
+  ],
+  "thumbnail": "res://data/stages/thumbs/wing-twin-dragon-tower.png",
+  "unsupported": [
+    "AS2 scroll zoom controllers are not executed; one bitmap is world-fixed.",
+    "Compatibility: static composite (single original arena bitmap, no layered parallax).",
+    "Baked HUD band is kept above the battle viewport, not cropped from the texture."
+  ],
+  "importedBitmap": {
+    "charId": 1,
+    "width": 900,
+    "height": 506,
+    "floorFraction": 0.645,
+    "scale": 0.46875,
+    "worldHeight": 506,
+    "worldTop": -171.37
+  }
+}

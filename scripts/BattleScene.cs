@@ -811,7 +811,7 @@ public partial class BattleScene : Node2D
         _stageVisual?.SetCamera(next);
     }
 
-    // 战斗画面固定约 270 世界单位高：站立角色约 100 单位 = 37% 画面高（拳皇 Wing 实测比例）。
+    // 战斗画面固定 290 世界单位高：站立角色约 100 单位 = 35% 画面高，地面基准线约 85%。
     private const float ManagedWorldViewHeight = 290f;
 
     private void ApplyManagedCameraZoom()

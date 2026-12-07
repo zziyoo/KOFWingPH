@@ -404,6 +404,9 @@ public sealed class MoveDto
     [JsonPropertyName("invulnerableFrames")]
     public int InvulnerableFrames { get; set; }
 
+    [JsonPropertyName("playerPushOffFromFrame")]
+    public int? PlayerPushOffFromFrame { get; set; }
+
     [JsonPropertyName("reversals")]
     public List<MoveReversalDto>? Reversals { get; set; }
     [JsonPropertyName("contactResetTicks")]

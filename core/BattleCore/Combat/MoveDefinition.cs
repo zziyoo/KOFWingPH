@@ -79,7 +79,8 @@ public MoveDefinition(
     int invulnerableFrames = 0,
     IReadOnlyList<MoveReversal>? reversals = null,
     IReadOnlyList<int>? contactResetTicks = null,
-    bool requiresNoActiveProjectiles = false)
+    bool requiresNoActiveProjectiles = false,
+    int playerPushOffFromFrame = -1)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -132,6 +133,10 @@ public MoveDefinition(
         if (invulnerableFrames < 0 || invulnerableFrames > moveLength)
             throw new ArgumentOutOfRangeException(nameof(invulnerableFrames));
         InvulnerableFrames = invulnerableFrames;
+        if (playerPushOffFromFrame < -1 || playerPushOffFromFrame >= moveLength)
+            throw new ArgumentOutOfRangeException(nameof(playerPushOffFromFrame),
+                "玩家推挤关闭帧必须为 -1（不关闭）或落在招式时间线内。");
+        PlayerPushOffFromFrame = playerPushOffFromFrame;
         if (hurtboxTimeline is not null)
         {
             MoveHurtboxSpan[] spans = hurtboxTimeline.ToArray();
@@ -264,6 +269,13 @@ public MoveDefinition(
     public bool DeferCrouchOnNaturalExit { get; }
     public MoveAirMotion? AirMotion { get; }
     public int InvulnerableFrames { get; }
+
+    /// <summary>
+    /// First effective move tick at which original PlayerPush is disabled, or -1 when the move
+    /// always pushes. Terry's State 700/710 sets <c>PlayerPush = 0</c> from
+    /// <c>AnimElemTime(1) &gt; 0</c> until the state exits, letting the dodge pass through.
+    /// </summary>
+    public int PlayerPushOffFromFrame { get; }
     public IReadOnlyList<MoveReversal> Reversals { get; }
     internal bool TracksContactAge { get; }
 

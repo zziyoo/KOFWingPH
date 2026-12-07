@@ -296,6 +296,7 @@ public static class FighterDataLoader
             deferCrouchOnNaturalExit: dto.DeferCrouchOnNaturalExit,
             airMotion: dto.AirMotion is { } motion ? BuildMoveAirMotion(motion, source, path + ".airMotion") : null,
             invulnerableFrames: dto.InvulnerableFrames,
+            playerPushOffFromFrame: dto.PlayerPushOffFromFrame ?? -1,
             reversals: dto.Reversals is { } reversals ? BuildArray(reversals, source, path + ".reversals", BuildMoveReversal) : null,
             contactResetTicks: dto.ContactResetTicks,
             requiresNoActiveProjectiles: dto.RequiresNoActiveProjectiles),

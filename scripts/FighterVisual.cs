@@ -103,7 +103,10 @@ public sealed class FighterVisual
             return ("crouch_rise", fighter.CrouchReturnTicks - 1);
         string state = fighter.LogicState == FighterLogicState.Standing && _walkDirection is not null
             ? "Walking" : fighter.LogicState.ToString();
-        clip = _sprite?.StateClip(clip, state) ?? clip;
+        // Move clips come from the sprite binding by MoveId; a state-level override such as
+        // AirAttack -> jump must not replace them.
+        if (!fighter.IsInMove)
+            clip = _sprite?.StateClip(clip, state) ?? clip;
         if (clip == "walk" && _walkDirection == CommandDirection.Back &&
             _sprite?.HasClip("walk_back") == true)
             return ("walk_back", null);

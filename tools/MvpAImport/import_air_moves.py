@@ -214,6 +214,8 @@ def add_dodges(fighter):
     existing = {m["moveId"] for m in fighter["moves"]}
     for move_id, command_id, steps, _ in DODGES:
         if move_id in existing:
+            # State 700/710 keep PlayerPush off from AnimElemTime(1) until the state exits.
+            next(m for m in fighter["moves"] if m["moveId"] == move_id)["playerPushOffFromFrame"] = 1
             continue
         fighter["moves"].append({
             "moveId": move_id,
@@ -224,6 +226,7 @@ def add_dodges(fighter):
             "allowedFrom": "GroundIdle",
             # 原版 State 700/710：移动 17 帧、5 单位/帧；投技不受 NotHitBy 保护。
             "invulnerableFrames": 25,
+            "playerPushOffFromFrame": 1,
             "positionSteps": steps,
             "attacks": [],
         })
@@ -247,7 +250,8 @@ def add_binding(binding):
     for move_id, _, _, clip in DODGES:
         binding["moves"][move_id] = {"Startup": clip, "Active": clip, "Recovery": clip}
     binding.setdefault("states", {})["Landing"] = "landing"
-    binding["states"].setdefault("AirAttack", "jump")
+    # Air attack clips resolve by moveId; a state-level jump override would hide them.
+    binding["states"].pop("AirAttack", None)
 
 
 def update_character(fighter_path: Path, binding_path: Path) -> bool:

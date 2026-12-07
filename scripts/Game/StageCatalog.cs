@@ -52,7 +52,9 @@ public sealed class StageRuntime
 {
     public const float WorldGroundY = 155f;
     public const float WorldCenterX = 160f;
-    public const float WorldCenterY = 90f;
+    // 290-unit logical view: ground sits at 85% screen height (Wing framing), leaving the
+    // lower band for the floor and the future power gauge.
+    public const float WorldCenterY = 53.5f;
 
     public required string StageId { get; init; }
     public required string DisplayName { get; init; }

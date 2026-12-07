@@ -417,6 +417,7 @@ public sealed class BattleSimulation
             int landingWakeup = fighter.LandingWakeupFrames;
             int stunRemaining = tick.StunRemainingFrames;
             FixedPoint knockbackFriction = FixedPoint.Zero;
+            bool landedThisFrame = false;
 
             if (tick.State is FighterLogicState.Airborne or FighterLogicState.AirBlockstun
                 or FighterLogicState.AirAttack)
@@ -453,6 +454,8 @@ public sealed class BattleSimulation
                     jumpKind = JumpKind.None;
                     authoredAirMotion = false;
                     airAttackUsed = false;
+                    // Wing/KOF jumps are level-triggered: keeping up held jumps again after landing.
+                    landedThisFrame = true;
                 }
             }
             else if (tick.State == FighterLogicState.AirHitstun)
@@ -565,7 +568,7 @@ public sealed class BattleSimulation
                 JumpKind = jumpKind,
                 AuthoredAirMotion = authoredAirMotion,
                 Facing = facing,
-                UpHeld = resolved.Up,
+                UpHeld = landedThisFrame ? false : resolved.Up,
                 BackHeld = resolved.Back,
                 DownHeld = resolved.Down,
                 Health = fighter.Health,
@@ -2785,6 +2788,11 @@ public sealed class BattleSimulation
 
         FighterDefinition firstDefinition = _roster.Fighter(0);
         FighterDefinition secondDefinition = _roster.Fighter(1);
+        // Original State 700/710: PlayerPush = 0 after AnimElemTime(1) until the state exits.
+        // Suppressing the push lets the dodge pass through without disabling hurtboxes.
+        if (PlayerPushDisabled(state.Fighters[0], firstDefinition) ||
+            PlayerPushDisabled(state.Fighters[1], secondDefinition))
+            return;
         PushSizeBox first = OriginalPushBox(candidates[0], firstDefinition);
         PushSizeBox second = OriginalPushBox(candidates[1], secondDefinition);
 
@@ -2842,6 +2850,15 @@ public sealed class BattleSimulation
 
         candidates[lo].PositionX = loFinal;
         candidates[hi].PositionX = hiFinal;
+    }
+
+    private static bool PlayerPushDisabled(in FighterState fighter, FighterDefinition definition)
+    {
+        if (!fighter.IsInMove || fighter.MoveId is not string moveId)
+            return false;
+        MoveDefinition? move = definition.FindMoveById(moveId);
+        return move is not null && move.PlayerPushOffFromFrame >= 0 &&
+            fighter.MoveElapsedFrames >= move.PlayerPushOffFromFrame;
     }
 
     private readonly record struct PushSizeBox(

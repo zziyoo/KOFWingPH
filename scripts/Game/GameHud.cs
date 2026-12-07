@@ -169,23 +169,23 @@ public sealed partial class GameHud : Control
         AddChild(_trainingPanel);
         var trainShadeLeft = new ColorRect
         {
-            Color = new Color(0.01f, 0.015f, 0.03f, 0.48f),
-            Position = new Vector2(26, 170),
-            Size = new Vector2(390, 258),
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.34f),
+            Position = new Vector2(20, 168),
+            Size = new Vector2(336, 232),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         var trainShadeRight = new ColorRect
         {
-            Color = new Color(0.01f, 0.015f, 0.03f, 0.48f),
-            Position = new Vector2(864, 170),
-            Size = new Vector2(390, 258),
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.34f),
+            Position = new Vector2(924, 168),
+            Size = new Vector2(336, 232),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         _trainingPanel.AddChild(trainShadeLeft);
         _trainingPanel.AddChild(trainShadeRight);
-        _trainingP1 = TrainingText(new Rect2(38, 178, 366, 244), 14);
-        _trainingP2 = TrainingText(new Rect2(876, 178, 366, 244), 14);
-        _trainingStatus = TrainingText(new Rect2(360, 648, 560, 26), 15,
+        _trainingP1 = TrainingText(new Rect2(30, 176, 316, 216), 13);
+        _trainingP2 = TrainingText(new Rect2(934, 176, 316, 216), 13);
+        _trainingStatus = TrainingText(new Rect2(360, 652, 560, 26), 14,
             HorizontalAlignment.Center, Color.FromHtml("#F4C542"));
 
         _pauseOverlay = new ColorRect

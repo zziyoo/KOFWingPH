@@ -283,16 +283,13 @@ public class JumpTests
     // ─────────────────────────────────────────────────────────────
 
     [Fact]
-    public void HoldingUp_AfterLanding_DoesNotAutoRejump()
+    public void HoldingUp_AfterLanding_Rejumps()
     {
-        // 持住「上」60 帧：只发生一次跳跃（帧 17 落地后不再起跳，B5）。
+        // 拳皇/Wing 的跳跃是电平触发：落地时仍按住「上」会继续起跳。
         BattleState state = Run(BattleState.CreateDefault(), Hold(InputBits.Up, InputBits.None), 60);
-
-        Assert.Equal(FighterLogicState.Standing, P1(state).LogicState);
-        Assert.Equal(FixedPoint.Zero, P1(state).PositionY);
-        // 帧 18..60 全部在地面（若发生第二次跳跃，帧 20+ 会重新离地）。
+        Assert.True(P1(state).LogicState is FighterLogicState.PreJump or FighterLogicState.Airborne);
         BattleState probe = Run(BattleState.CreateDefault(), Hold(InputBits.Up, InputBits.None), 30);
-        Assert.Equal(FighterLogicState.Standing, P1(probe).LogicState);
+        Assert.True(P1(probe).LogicState is FighterLogicState.PreJump or FighterLogicState.Airborne);
     }
 
     [Fact]
@@ -316,27 +313,21 @@ public class JumpTests
     }
 
     [Fact]
-    public void UpHeldDuringMove_DoesNotJump_AfterRecoveryEither()
+    public void UpHeldDuringMove_JumpsWhenRecoveryEnds()
     {
-        // 动作（Startup/Active/Recovery）期间按「上」：不起跳（任务书第四部分）；
-        // 动作结束时「上」仍按住（无新边沿）→ 也不起跳；松开再按才起跳。
+        // 动作期间按住「上」不打断动作；恢复控制时仍按住则立即起跳。
         var sim = NewSim();
         BattleState state = BattleState.CreateDefault();
 
-        // 帧 0：5A（裸按键 A）→ Startup(3)/Active(2)/Recovery(6)，帧 11 回站立。
+        // 帧 0：5A（裸按键 A）→ Startup(3)/Active(2)/Recovery(6)，帧 11 恢复控制。
         state = sim.Step(state, new FrameInput(0, InputBits.LightPunch, InputBits.None)).State;
         Assert.Equal(FighterLogicState.Startup, P1(state).LogicState);
 
         for (int f = 1; f <= 11; f++)
             state = sim.Step(state, new FrameInput(f, InputBits.Up, InputBits.None)).State;
 
-        Assert.Equal(FighterLogicState.Standing, P1(state).LogicState);
-        Assert.Equal(FixedPoint.Zero, P1(state).PositionY); // 全程未离地
-
-        // 帧 12：松开「上」；帧 13：重新按下 → 正常起跳。
-        state = sim.Step(state, new FrameInput(12, InputBits.None, InputBits.None)).State;
-        state = sim.Step(state, new FrameInput(13, InputBits.Up, InputBits.None)).State;
         Assert.Equal(FighterLogicState.PreJump, P1(state).LogicState);
+        Assert.Equal(FixedPoint.Zero, P1(state).PositionY); // 恢复控制同帧才进入预备
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -544,5 +535,53 @@ public class JumpTests
             W(2), W(1), W(3), W(4), W(6), FixedPoint.FromFraction(1, 2), W(3));
         Assert.Equal(3, ok.PreJumpFrames);
         Assert.Equal(W(6), ok.HighJumpInitialVelocity);
+    }
+
+    [Fact]
+    public void HeldUpDuringRecovery_JumpsWhenControlReturns()
+    {
+        var sim = NewSim();
+        BattleState state = BattleState.CreateDefault();
+        state = sim.Step(state, new FrameInput(0, InputBits.LightPunch, InputBits.None)).State;
+        bool jumped = false;
+        for (int i = 1; i <= 25; i++)
+        {
+            state = sim.Step(state, new FrameInput(i, InputBits.Up, InputBits.None)).State;
+            jumped |= P1(state).LogicState == FighterLogicState.PreJump;
+        }
+        Assert.True(jumped);
+    }
+
+    [Fact]
+    public void ReleasedUpDuringRecovery_DoesNotJumpAfterControlReturns()
+    {
+        var sim = NewSim();
+        BattleState state = BattleState.CreateDefault();
+        state = sim.Step(state, new FrameInput(0, InputBits.LightPunch, InputBits.None)).State;
+        for (int i = 1; i <= 4; i++)
+            state = sim.Step(state, new FrameInput(i, InputBits.Up, InputBits.None)).State;
+        for (int i = 5; i <= 25; i++)
+        {
+            state = sim.Step(state, new FrameInput(i, InputBits.None, InputBits.None)).State;
+            Assert.NotEqual(FighterLogicState.PreJump, P1(state).LogicState);
+        }
+    }
+
+    [Fact]
+    public void HoldingUp_ContinuesJumpingAfterLanding()
+    {
+        var sim = NewSim();
+        BattleState state = BattleState.CreateDefault();
+        int jumps = 0;
+        FighterLogicState previous = P1(state).LogicState;
+        for (int i = 0; i < 80; i++)
+        {
+            state = sim.Step(state, new FrameInput(i, InputBits.Up, InputBits.None)).State;
+            FighterLogicState current = P1(state).LogicState;
+            if (current == FighterLogicState.PreJump && previous != FighterLogicState.PreJump)
+                jumps++;
+            previous = current;
+        }
+        Assert.True(jumps >= 2, $"expected repeated jumps while holding up, saw {jumps}");
     }
 }

@@ -292,7 +292,12 @@ public static class FighterStateMachine
         }
 
         // 3) 待机更新（B9）：起跳边沿优先于蹲下切换。
-        bool jumpRequested = resolvedInput.Up && !upHeldLastFrame;
+        // 原版拳皇/Wing 的跳跃是电平触发：收招、硬直或落地结束恢复控制时，仍按住的
+        // 跳跃方向应立即起跳；站立/蹲下的持续按住仍只算一次（不重复起跳）。
+        bool controlJustReturned = state is FighterLogicState.Recovery or FighterLogicState.Landing
+            or FighterLogicState.Hitstun or FighterLogicState.Blockstun
+            or FighterLogicState.Knockdown or FighterLogicState.Wakeup;
+        bool jumpRequested = resolvedInput.Up && (!upHeldLastFrame || controlJustReturned);
         if (jumpRequested)
         {
             return new FighterActionTick(FighterLogicState.PreJump, null,

@@ -80,7 +80,8 @@ public class StageBoundaryTests
         // 无钳制会到 681——空中越过 640 的每一帧都被钳制，落地恰在 640。
         BattleState state = Run(
             CustomState(600, Facing.Right, -100, Facing.Left),
-            Hold(InputBits.Up | InputBits.Right, InputBits.None), 29);
+            f => new FrameInput(f, f < 18 ? InputBits.Up | InputBits.Right : InputBits.Right,
+                InputBits.None), 29);
 
         Assert.Equal(FighterLogicState.Standing, P1(state).LogicState);
         Assert.Equal(FixedPoint.FromInt(640), P1(state).PositionX);
@@ -91,7 +92,8 @@ public class StageBoundaryTests
         BattleState scan = CustomState(600, Facing.Right, -100, Facing.Left);
         for (int f = 0; f < 29; f++)
         {
-            scan = sim.Step(scan, new FrameInput(f, InputBits.Up | InputBits.Right, InputBits.None)).State;
+            scan = sim.Step(scan, new FrameInput(f,
+                f < 18 ? InputBits.Up | InputBits.Right : InputBits.Right, InputBits.None)).State;
             Assert.True(P1(scan).PositionX <= FixedPoint.FromInt(640));
             Assert.True(P1(scan).PositionX >= FixedPoint.FromInt(-640));
         }

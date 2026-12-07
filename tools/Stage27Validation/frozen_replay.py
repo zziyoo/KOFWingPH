@@ -197,6 +197,7 @@ def replay_headless(options, stage, saved, archived, folder):
     quit_after = count + 1 if local_freeze else count
     args[marker:marker] = ['--headless', '--quit-after', str(quit_after), '--log-file',
                            (options.output / 'godot-engine.log').as_posix()]
+    args.append('--frozen-default-bindings')
     command = [str(options.godot), *args]
     log.with_suffix('.args.txt').write_text(subprocess.list2cmdline(command) + '\n', encoding='utf-8')
     data = run_logged(command, log)

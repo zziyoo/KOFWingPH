@@ -73,6 +73,7 @@ def frozen_args(archive, name, shot):
 
 
 def run_godot(exe, args, evidence_log, final_shot, *, timeout=50):
+    args = [*args, '--frozen-default-bindings']
     command = [str(exe), *args]
     evidence_log.with_suffix(".args.txt").write_text(subprocess.list2cmdline(command) + "\n", encoding="utf-8")
     for attempt in range(2):

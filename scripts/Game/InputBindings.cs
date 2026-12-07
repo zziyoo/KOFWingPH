@@ -422,7 +422,7 @@ public sealed class InputBindings
     {
         var root = new Dictionary<string, object>
         {
-            ["schemaVersion"] = 3,
+            ["schemaVersion"] = 4,
             ["p1"] = ToObject(P1),
             ["p2"] = ToObject(P2),
             ["menu"] = Menu.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.Select(k => k.ToString()).ToArray()),
@@ -450,6 +450,12 @@ public sealed class InputBindings
     public static InputBindings Load()
     {
         var result = new InputBindings();
+        // Frozen replays must not depend on the developer's mutable user:// bindings.
+        if (OS.GetCmdlineUserArgs().Contains("--frozen-default-bindings", StringComparer.Ordinal))
+        {
+            result.RefreshDevices();
+            return result;
+        }
         if (!Godot.FileAccess.FileExists(Path))
         {
             result.RefreshDevices();
@@ -471,6 +477,11 @@ public sealed class InputBindings
                 ReadPlayer(result.P1, p1);
             if (root.TryGetProperty("p2", out var p2))
                 ReadPlayer(result.P2, p2);
+            if (schema < 4)
+            {
+                UpgradeShortcutBindings(result);
+                result.Save();
+            }
             if (root.TryGetProperty("menu", out var menu))
                 ReadMenu(result.Menu, menu);
             if (root.TryGetProperty("p1Pad", out var p1Pad))
@@ -503,9 +514,30 @@ public sealed class InputBindings
     private static string ReadString(JsonElement root, string name, string fallback) =>
         root.TryGetProperty(name, out var value) ? value.GetString() ?? fallback : fallback;
 
-    private static void ReadPlayer(Dictionary<FightAction, List<Key>> target, JsonElement element)
+    // MVP-C shipped schema 3 after renaming the attack keys; configs saved by earlier
+    // builds can keep a non-default Avoid/Blowback key, so the documented P shortcut
+    // silently stops working. Schema 4 re-applies the final shortcut defaults once.
+    private static void UpgradeShortcutBindings(InputBindings result)
     {
-        foreach ((FightAction action, List<Key> defaults) in target.ToArray())
+        for (int player = 0; player < 2; player++)
+        {
+            Dictionary<FightAction, List<Key>> map = player == 0 ? result.P1 : result.P2;
+            Dictionary<FightAction, List<Key>> defaults = Defaults(player);
+            foreach (FightAction action in new[] { FightAction.Avoid, FightAction.Blowback })
+            {
+                Key key = defaults[action][0];
+                if (IsKeyUsedByOther(map, action, key))
+                    continue;
+                map[action] = new List<Key> { key };
+            }
+        }
+    }
+
+    private static bool IsKeyUsedByOther(Dictionary<FightAction, List<Key>> map, FightAction except, Key key) =>
+        map.Any(pair => pair.Key != except && pair.Value.Contains(key));
+
+    private static void ReadPlayer(Dictionary<FightAction, List<Key>> target, JsonElement element)
+    {        foreach ((FightAction action, List<Key> defaults) in target.ToArray())
         {
             if (!element.TryGetProperty(action.ToString(), out var keys) || keys.GetArrayLength() == 0)
                 continue;

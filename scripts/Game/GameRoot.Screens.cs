@@ -1003,6 +1003,13 @@ public sealed partial class GameRoot
     {
         if (!key.Pressed)
             return;
+        if (key.Keycode == Key.F6 && _mode == MatchMode.Training && !_trainingMenu && !_trainingMoveList)
+        {
+            _trainingInfoVisible = !_trainingInfoVisible;
+            _hud.SetTrainingVisible(_trainingInfoVisible);
+            _audio.Confirm();
+            return;
+        }
         if (_trainingMoveList)
         {
             HandleMoveListKey(key);

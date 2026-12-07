@@ -2,6 +2,7 @@ using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 using Xunit;
@@ -104,5 +105,30 @@ public class AirAttackTests
             state = Step(sim, state, InputBits.LightPunch).State;
         Assert.Equal(startInstance, state.Fighter(0).MoveStartedFrame);
         Assert.Equal(AirMove, state.Fighter(0).MoveId);
+    }
+
+    [Fact]
+    public void AirAttackPhase_ResolvesOriginalAirClip_NotJumpOverride()
+    {
+        const string json = """
+        {"schemaVersion":1,"visualId":"AirTester",
+         "clips":{"jump":{"action":41,"loop":false},"air_punch":{"action":600,"clock":"move","loop":false}},
+         "moves":{"AirPunch600":{"Startup":"air_punch","Active":"air_punch","Recovery":"air_punch"}},
+         "states":{"AirAttack":"jump"}}
+        """;
+        SpriteBinding binding = SpriteBinding.Parse(json, "AirTester");
+        Assert.Equal("air_punch", binding.ResolveClip("jump", "AirPunch600", "AirAttack"));
+        Assert.Equal("jump", binding.ResolveClip("jump", null, "AirAttack"));
+    }
+
+    [Fact]
+    public void PlayerPushWindow_ValidatesAndExposesMoveTick()
+    {
+        var dodge = new MoveDefinition("Dodge", "D", 8, 17, 8, MoveAllowedStates.GroundIdle,
+            playerPushOffFromFrame: 1);
+        Assert.Equal(1, dodge.PlayerPushOffFromFrame);
+        Assert.Equal(-1, new MoveDefinition("Plain", "P", 3, 2, 6).PlayerPushOffFromFrame);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new MoveDefinition(
+            "Bad", "B", 8, 17, 8, MoveAllowedStates.GroundIdle, playerPushOffFromFrame: 33));
     }
 }
