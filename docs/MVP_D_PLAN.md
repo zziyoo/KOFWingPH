@@ -88,3 +88,21 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
 
 若 D1–D6 的明确原版契约与旧黄金冲突：保留旧日志原件，新增“契约变更”记录与新黄金，
 不静默修改旧数据；旧阶段默认关闭新规则。
+
+## 当前进度（2026-12-08）
+
+- D0 全部收口：空中 5×4=20 PASS、AB 7/7、跳跃 9/9、快捷键 7/7、地图 20/20、
+  C# 1731/1731、Python 141/141、13C 323+69、Stage14–26 542 对 / 65,069 帧 /
+  538,586 行、Stage29 CD、Stage31、Stage33、MVP-A/B/C smoke、独立包对战/练习。
+  Checkpoint `e2fbc75`（关卡 542 使用 D0 构建）。
+- D1：630 Active=14/受击框 18 帧、普通 AB 取消无敌、650 空中 CD 命中/格挡/越身、
+  地面 CD 由 Stage29 CD 场景与 C# `GroundCd_AcceptSplitPressAndOutranksSingleKick` 覆盖。
+- D2：Wing 对照表与自定义保留写入 `docs/PLAYER_CONTROLS_ZH.md`；
+  验证脚本使用冻结默认键位并恢复玩家配置。
+- D3/D4：`FighterState.Power`（3000/3 格）、原版 get/give 取证、命中/防御加气、
+  三段 HUD；PowerTests 7/7、C# 1731/1731、MVP-C smoke；checkpoint `ae7b16c`。
+- 未开始：D5 Terry 800/805 投技（需补原版 TargetState/TargetLifeAdd 伤害与
+  810/815/820/825 绑定）、D6 防御取消 AB/CD、D7 练习能量/投技测试、
+  D8 MAX 研究。
+- 待重跑：D9 在 D3/D4 构建上重跑 542、C#/Python 与真实 Vulkan 全量；
+  D10 重新导出 `build/windows-mvp-d`（现有包是 D0 构建，不含能量槽）并做独立目录实测。
