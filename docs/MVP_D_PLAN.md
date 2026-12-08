@@ -32,7 +32,24 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
 - NewKOF 保持自身默认与玩家自定义；设置界面显示 ABCD 的拳脚名与实际物理键。
 - 历史研究入口继续使用固定物理键位，不受 UI 方案影响。
 
-## D3 能量系统
+## D3 能量系统（已完成核心）
+
+- `FighterState.Power`（0..3000）进入权威状态与快照；`AttackDefinition`
+  增加 getPowerHit/GetPowerGuard/GivePowerHit/GivePowerGuard，默认 0
+  保持历史配置不变。
+- `tools/MvpDValidation/apply_d3_power.py` 只读解析原版 Terry-N.cns/Terry.cns，
+  按 State 自动映射到 MoveId（200/205=3、210/215×2=6、300=4、310=7、650=150 等）。
+- 命中/防御结算按原版分别给攻击方/被击方加气并钳制到 3000；空挥不加。
+- 测试：PowerTests 7/7；C# 全量 1731/1731。
+- 未做：守卫取消/爆气消耗（D6）、MAX（D8）。
+
+## D4 能量槽 HUD（已完成）
+
+- 血条下方三个 1000 分段，读取 `FighterState.Power`，左右镜像；
+  不显示假 MAX。截图 `docs/mvp-d/screenshots/power/hud-power-{3000,1500}.png`。
+- MVP-C UI smoke 通过。
+
+## D3 能量系统（原始计划）
 
 - 原版 Terry 常量 `power=3000`（3 格）；Wing 包装层另有 3/4/5 格选项与爆气消耗记录。
 - 需要从 `PowerAdd/GetPower/GivePower/PowerSet` 与命中/防御/空挥数据取证，默认模式与

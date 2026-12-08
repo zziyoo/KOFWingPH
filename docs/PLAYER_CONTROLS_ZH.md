@@ -51,7 +51,10 @@
 | AB | 前方紧急回避 |
 | ← + AB | 后方紧急回避 |
 
-注：能量/MAX 系统尚未实现，不显示气槽；ROUND/FIGHT/KO 等演出术语按拳皇习惯保留英文。
+注：HUD 顶部血条下方已接入真实能量槽（原版 3000 = 3 格，命中/防御按招式
+getpower/givepower 增长，`tools/MvpDValidation/apply_d3_power.py` 自动从
+Terry-N.cns/Terry.cns 取证）；MAX/爆气与超必杀尚未实现，不显示 MAX 状态。
+ROUND/FIGHT/KO 等演出术语按拳皇习惯保留英文。
 
 ## 与拳皇 Wing 默认键位对照（只读研究）
 

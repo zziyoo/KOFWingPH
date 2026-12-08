@@ -601,6 +601,18 @@ public sealed class AttackDto
 
     [JsonPropertyName("retainedHitDef")]
     public HitDefExecutionDto? RetainedHitDef { get; set; }
+
+    [JsonPropertyName("getPowerHit")]
+    public int? GetPowerHit { get; set; }
+
+    [JsonPropertyName("getPowerGuard")]
+    public int? GetPowerGuard { get; set; }
+
+    [JsonPropertyName("givePowerHit")]
+    public int? GivePowerHit { get; set; }
+
+    [JsonPropertyName("givePowerGuard")]
+    public int? GivePowerGuard { get; set; }
 }
 
 public sealed class HitstopByOutcomeDto

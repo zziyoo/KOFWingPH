@@ -84,8 +84,12 @@ public readonly record struct FighterState(
     ReversalConfirmation? ReversedStrike = null,
     bool AuthoredAirMotion = false,
     HitDefPayloadState? HitDefPayloads = null,
-    bool AirAttackUsed = false)
+    bool AirAttackUsed = false,
+    int Power = 0)
 {
+    /// <summary>Original Terry constants: power gauge maximum 3000 (three 1000-point bars).</summary>
+    public const int MaxPower = 3000;
+
     public int LightGroundReactionTick => GroundReaction.Kind == GroundHitReaction.Light ? GroundReaction.Tick : 0;
     public static FighterState Create(int id, int maxHealth, int positionX, Facing facing) =>
         new(id, maxHealth, maxHealth, positionX, 0, facing);
@@ -182,6 +186,8 @@ public readonly record struct FighterState(
             throw new InvalidOperationException($"角色 {Id} 的 MaxHealth 必须为正：{MaxHealth}。");
         if (Health < 0 || Health > MaxHealth)
             throw new InvalidOperationException($"角色 {Id} 的 Health 越界：{Health}/{MaxHealth}。");
+        if (Power < 0 || Power > MaxPower)
+            throw new InvalidOperationException($"角色 {Id} 的 Power 越界：{Power}/{MaxPower}。");
         int payloadMoveTick = MoveElapsedFrames;
         if (HitDefPayloads is { } payloads && (!IsInMove || payloads.MoveId != MoveId ||
             payloads.AttackStartFrame != MoveStartedFrame || payloads.Payloads.Any(p => p.ExecutedTick > payloadMoveTick)))

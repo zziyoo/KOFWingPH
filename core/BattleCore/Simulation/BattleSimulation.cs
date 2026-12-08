@@ -1148,6 +1148,9 @@ public sealed class BattleSimulation
     private static DamageScriptState ClearDamageMove(DamageScriptState state) =>
         state with { Pause = 0, ContactDivisor = 1, ContactPending = false };
 
+    private static FighterState GrantPower(FighterState fighter, int amount) =>
+        amount <= 0 ? fighter : fighter with { Power = Math.Min(FighterState.MaxPower, fighter.Power + amount) };
+
     private void ApplyCombatSettlement(
         int frame,
         FighterState[] fighters,
@@ -1230,6 +1233,8 @@ public sealed class BattleSimulation
                     ComboRecord = comboAfter,
                 };
                 outcomes[defender] = settled with { Damage = chipDamage };
+                fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
+                fighters[defender] = GrantPower(fighters[defender], settled.DefenderPower);
                 continue; // 防御不会击飞：到此为止。
             }
 
@@ -1322,6 +1327,8 @@ public sealed class BattleSimulation
                     ComboRecord = comboAfter,
                 };
             }
+            fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
+            fighters[defender] = GrantPower(fighters[defender], settled.DefenderPower);
         }
 
         // 每人取自己收到的最大停顿；D81 去重保证每个攻击实例只结算一次。
@@ -2401,7 +2408,8 @@ public sealed class BattleSimulation
                 KnockbackX: knockbackX, KnockbackFriction: friction,
                 LaunchVelocityX: FixedPoint.Zero, LaunchVelocityY: FixedPoint.Zero,
                 KnockdownFrames: 0, WakeupFrames: 0,
-                Hitstop: attack.ResolveMeleeHitstop(blocked: true), FollowupGuardCrouching: followupGuardCrouching);
+                Hitstop: attack.ResolveMeleeHitstop(blocked: true), FollowupGuardCrouching: followupGuardCrouching,
+                AttackerPower: attack.GetPowerGuard, DefenderPower: attack.GivePowerGuard);
         }
 
         bool airborne = defenderState.IsAirborne;
@@ -2433,7 +2441,9 @@ public sealed class BattleSimulation
             LaunchGravity: launches ? attack.LaunchGravity : null,
             LaunchReaction: launches ? attack.LaunchReaction : null,
             FollowupGuardCrouching: followupGuardCrouching,
-            CounterHit: counterHit);
+            CounterHit: counterHit,
+            AttackerPower: attack.GetPowerHit,
+            DefenderPower: attack.GivePowerHit);
     }
 
     private static GroundHitReactionState ResolveGroundReaction(
@@ -2761,7 +2771,9 @@ public sealed class BattleSimulation
         FixedPoint? LaunchGravity = null,
         LaunchReactionProfile? LaunchReaction = null,
         bool? FollowupGuardCrouching = null,
-        bool CounterHit = false);
+        bool CounterHit = false,
+        int AttackerPower = 0,
+        int DefenderPower = 0);
 
     /// <summary>
     /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置

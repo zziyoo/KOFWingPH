@@ -326,10 +326,17 @@ public partial class BattleScene : Node2D
         FixedPoint p2X = _trainingMode ? _trainingP2X : distance;
         if (_trainingMode)
             health = 1000;
+        int power = InitialPowerFromArgs();
         FighterState[] fighters =
         {
-            FighterState.Create(0, 1000, 0, Facing.Right) with { Health = health, PositionX = p1X },
-            FighterState.Create(1, 1000, 0, Facing.Left) with { Health = health, PositionX = p2X },
+            FighterState.Create(0, 1000, 0, Facing.Right) with
+            {
+                Health = health, PositionX = p1X, Power = power,
+            },
+            FighterState.Create(1, 1000, 0, Facing.Left) with
+            {
+                Health = health, PositionX = p2X, Power = power,
+            },
         };
         uint seed = DamageScriptState.DefaultSeed;
         if (ArgValue("--damage-seed") is { } seedText &&
@@ -353,13 +360,16 @@ public partial class BattleScene : Node2D
         TeamMatchRules rules, TeamSideState p1, TeamSideState p2)
     {
         int distance = _managed ? (int)MathF.Round(_managedStartX) : InitialDistanceFromArgs();
+        int power = InitialPowerFromArgs();
         FighterState f1 = FighterState.Create(0, p1.ActiveMaxHealth, -distance, Facing.Right) with
         {
             Health = Math.Min(p1.ActiveHealth, CapByDebugHealth(p1.ActiveHealth)),
+            Power = power,
         };
         FighterState f2 = FighterState.Create(1, p2.ActiveMaxHealth, distance, Facing.Left) with
         {
             Health = Math.Min(p2.ActiveHealth, CapByDebugHealth(p2.ActiveHealth)),
+            Power = power,
         };
 
         return new BattleState(0, new[] { f1, f2 }, BattleState.CreateDefault().StateVersion,
@@ -408,6 +418,18 @@ public partial class BattleScene : Node2D
             }
         }
         return new TeamMatchRules(seconds);
+    }
+
+    private static int InitialPowerFromArgs()
+    {
+        foreach (string arg in OS.GetCmdlineUserArgs())
+        {
+            if (arg.StartsWith("--power=", StringComparison.Ordinal)
+                && int.TryParse(arg["--power=".Length..], out int power) &&
+                power is >= 0 and <= FighterState.MaxPower)
+                return power;
+        }
+        return 0;
     }
 
     private static int InitialHealthFromArgs()

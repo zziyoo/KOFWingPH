@@ -116,7 +116,11 @@ public sealed class AttackDefinition
         bool launchOnAirborneOnly = false,
         int guardDamage = 0,
         DynamicAttackDamage? dynamicGuardDamage = null,
-        HitDefExecution? retainedHitDef = null)
+        HitDefExecution? retainedHitDef = null,
+        int getPowerHit = 0,
+        int getPowerGuard = 0,
+        int givePowerHit = 0,
+        int givePowerGuard = 0)
     {
         if (halfWidth <= FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(halfWidth), halfWidth, "攻击框半宽必须为正。");
@@ -136,6 +140,8 @@ public sealed class AttackDefinition
             throw new ArgumentOutOfRangeException(nameof(contactGroup), "接触组必须在 0..31 内。");
         if (damageAfterPriorContact < 0 || (damageAfterPriorContact.HasValue && contactGroup == 0))
             throw new ArgumentException("接触后的伤害必须非负且仅用于显式接触组。", nameof(damageAfterPriorContact));
+        if (getPowerHit < 0 || getPowerGuard < 0 || givePowerHit < 0 || givePowerGuard < 0)
+            throw new ArgumentOutOfRangeException(nameof(getPowerHit), "Power gain values must be nonnegative.");
         if (guardDamage < 0 || (guardDamage > 0 && dynamicGuardDamage is not null))
             throw new ArgumentOutOfRangeException(nameof(guardDamage), "Guard chip must be nonnegative and cannot be both fixed and dynamic.");
         if (dynamicDamage is not null && (damage != 0 || counterDamage.HasValue || damageAfterPriorContact.HasValue ||
@@ -227,6 +233,10 @@ public sealed class AttackDefinition
         GuardDamage = guardDamage;
         DynamicGuardDamage = dynamicGuardDamage;
         RetainedHitDef = retainedHitDef;
+        GetPowerHit = getPowerHit;
+        GetPowerGuard = getPowerGuard;
+        GivePowerHit = givePowerHit;
+        GivePowerGuard = givePowerGuard;
     }
 
     /// <summary>攻击框中心沿面向的前向偏移（世界单位；朝向镜像在查询时按权威 Facing 施加）。</summary>
@@ -308,6 +318,12 @@ public sealed class AttackDefinition
     public int GuardDamage { get; }
     public DynamicAttackDamage? DynamicGuardDamage { get; }
     public HitDefExecution? RetainedHitDef { get; }
+
+    /// <summary>Original HitDef getpower / givepower (attacker / defender) per outcome.</summary>
+    public int GetPowerHit { get; }
+    public int GetPowerGuard { get; }
+    public int GivePowerHit { get; }
+    public int GivePowerGuard { get; }
 
     public HitstopPair ResolveMeleeHitstop(bool blocked) => HitstopByOutcome is { } outcome
         ? (blocked ? outcome.Block : outcome.Hit)

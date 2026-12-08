@@ -372,7 +372,11 @@ public static class FighterDataLoader
             retainedHitDef: dto.RetainedHitDef is { } execution ? new HitDefExecution(
                 RequiredString(execution.Identity, source, path + ".retainedHitDef.identity"),
                 execution.Ticks ?? throw Fail(source, path + ".retainedHitDef.ticks", "Required execution ticks missing."),
-                execution.OnlyWhileUnconfirmed) : null),
+                execution.OnlyWhileUnconfirmed) : null,
+            getPowerHit: dto.GetPowerHit ?? 0,
+            getPowerGuard: dto.GetPowerGuard ?? 0,
+            givePowerHit: dto.GivePowerHit ?? 0,
+            givePowerGuard: dto.GivePowerGuard ?? 0),
         source, path);
 
     private static DynamicAttackDamage? BuildDynamicDamage(DynamicAttackDamageDto? damage, string source, string path) =>

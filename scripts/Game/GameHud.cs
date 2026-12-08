@@ -41,6 +41,34 @@ public sealed partial class GameHud : Control
         }
     }
 
+    private sealed partial class PowerBar : Control
+    {
+        public bool RightToLeft { get; set; }
+        public float Value { get; set; }
+
+        public override void _Draw()
+        {
+            var rect = new Rect2(Vector2.Zero, Size);
+            DrawRect(rect, new Color(0.02f, 0.02f, 0.03f, 0.9f));
+            float segment = Size.X / 3f;
+            for (int i = 0; i < 3; i++)
+            {
+                var cell = new Rect2(i * segment + 1, 1, segment - 2, Size.Y - 2);
+                DrawRect(cell, new Color(0.08f, 0.09f, 0.14f, 1));
+                float start = i / 3f;
+                float fill = Mathf.Clamp((Value - start) * 3f, 0f, 1f);
+                if (fill > 0f)
+                {
+                    float width = (cell.Size.X) * fill;
+                    float x = RightToLeft ? cell.End.X - width : cell.Position.X;
+                    DrawRect(new Rect2(x, cell.Position.Y, width, cell.Size.Y),
+                        Color.FromHtml("#37C8F0"));
+                }
+            }
+            DrawRect(rect, new Color(1f, 1f, 1f, 0.7f), filled: false, width: 1f);
+        }
+    }
+
     private readonly RosterDatabase _roster;
     private readonly Font _regular;
     private readonly Font _bold;
@@ -58,6 +86,8 @@ public sealed partial class GameHud : Control
     private Label _round = null!;
     private LifeBar _p1Bar = null!;
     private LifeBar _p2Bar = null!;
+    private PowerBar _p1Power = null!;
+    private PowerBar _p2Power = null!;
     private Label _p1Combo = null!;
     private Label _p2Combo = null!;
     private Label _banner = null!;
@@ -117,8 +147,12 @@ public sealed partial class GameHud : Control
         _p2Bar = new LifeBar { Position = new Vector2(688, 72), Size = new Vector2(478, 26), RightToLeft = true };
         AddChild(_p1Bar);
         AddChild(_p2Bar);
-        _p1Pips = Text(new Rect2(114, 101, 240, 20), 16, _bold, HorizontalAlignment.Left, Color.FromHtml("#F4C542"));
-        _p2Pips = Text(new Rect2(926, 101, 240, 20), 16, _bold, HorizontalAlignment.Right, Color.FromHtml("#F4C542"));
+        _p1Power = new PowerBar { Position = new Vector2(114, 101), Size = new Vector2(478, 12) };
+        _p2Power = new PowerBar { Position = new Vector2(688, 101), Size = new Vector2(478, 12), RightToLeft = true };
+        AddChild(_p1Power);
+        AddChild(_p2Power);
+        _p1Pips = Text(new Rect2(114, 115, 240, 20), 16, _bold, HorizontalAlignment.Left, Color.FromHtml("#F4C542"));
+        _p2Pips = Text(new Rect2(926, 115, 240, 20), 16, _bold, HorizontalAlignment.Right, Color.FromHtml("#F4C542"));
         _timer = Text(new Rect2(560, 10, 160, 58), 48, _extra, HorizontalAlignment.Center, Colors.White);
         _round = Text(new Rect2(560, 62, 160, 22), 17, _bold, HorizontalAlignment.Center, Color.FromHtml("#F2B84B"));
 
@@ -324,6 +358,7 @@ public sealed partial class GameHud : Control
             int max1 = Math.Max(1, state.Fighter(0).MaxHealth);
             int max2 = Math.Max(1, state.Fighter(1).MaxHealth);
             SetHealth(state.Fighter(0).Health / (float)max1, state.Fighter(1).Health / (float)max2);
+            SetPower(state.Fighter(0), state.Fighter(1));
             Combo(state.Fighter(0).Combo, state.Fighter(1).Combo);
         }
     }
@@ -344,6 +379,7 @@ public sealed partial class GameHud : Control
             int max1 = Math.Max(1, state.Fighter(0).MaxHealth);
             int max2 = Math.Max(1, state.Fighter(1).MaxHealth);
             SetHealth(state.Fighter(0).Health / (float)max1, state.Fighter(1).Health / (float)max2);
+            SetPower(state.Fighter(0), state.Fighter(1));
             Combo(state.Fighter(0).Combo, state.Fighter(1).Combo);
         }
     }
@@ -390,6 +426,12 @@ public sealed partial class GameHud : Control
     {
         _p1Bar.Value = p1;
         _p2Bar.Value = p2;
+    }
+
+    private void SetPower(FighterState p1, FighterState p2)
+    {
+        _p1Power.Value = p1.Power / (float)FighterState.MaxPower;
+        _p2Power.Value = p2.Power / (float)FighterState.MaxPower;
     }
 
     private void Combo(ComboState defender1, ComboState defender2)
