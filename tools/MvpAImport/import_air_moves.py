@@ -54,16 +54,14 @@ AIR_MOVES = [
     {
         "moveId": "TerryAirHeavyPunch630",
         "commandId": "AirC",
-        "startup": 3, "active": 8,
+        # Original AIR 630 keeps Clsn1 for seven 2-tick elements (14 ticks).
+        "startup": 3, "active": 14,
         "box": (40, 77, 32, 12),
         "damage": (12, 14),
         "reaction": "CrouchingLight",
-        "hurt": [span(3, box(-28, 45, 11, 100)),
-                 span(2, box(-28, 45, 11, 100), box(-8, 49, 55, 80)),
-                 span(2, box(-28, 45, 11, 100), box(-8, 49, 55, 80)),
-                 span(2, box(-28, 45, 11, 100), box(-8, 49, 55, 80)),
-                 span(2, box(-28, 45, 11, 100), box(-8, 49, 55, 80)),
-                 span(1, box(-28, 45, 11, 100))],
+        "hurt": [span(3, box(-28, 45, 11, 100))] +
+                [span(2, box(-28, 45, 11, 100), box(-8, 49, 55, 80)) for _ in range(7)] +
+                [span(1, box(-28, 45, 11, 100))],
         "clip": "air_heavy_punch",
     },
     {
@@ -224,8 +222,9 @@ def add_dodges(fighter):
             "activeFrames": 17,
             "recoveryFrames": 8,
             "allowedFrom": "GroundIdle",
-            # 原版 State 700/710：移动 17 帧、5 单位/帧；投技不受 NotHitBy 保护。
-            "invulnerableFrames": 25,
+            # 原版 State 700/710 普通回避只有 PlayerPush=0，HitBy 仍允许 SCA/NT/ST/HT；
+            # 只有守卫取消回避（D6）才是 NotHitBy SCA。因此普通回避不设打击无敌。
+
             "playerPushOffFromFrame": 1,
             "positionSteps": steps,
             "attacks": [],

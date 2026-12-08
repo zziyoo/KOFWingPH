@@ -3,6 +3,7 @@
   "stageId": "wing-gears",
   "displayName": "Violet Gear City",
   "name": "Violet Gear City",
+  "category": "classic",
   "author": "KOF Wing asset (internal) / NewKOF",
   "source": "local KOF Wing UI background (internal test)",
   "sourceSha256": "19451b6f09a9ba08ad98bf8ee332203711e5bd569b51e0834de9693d28eb8638",

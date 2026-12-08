@@ -456,9 +456,19 @@ public sealed class InputBindings
             result.RefreshDevices();
             return result;
         }
+        if (OS.GetCmdlineUserArgs().Contains("--reset-default-bindings", StringComparer.Ordinal))
+        {
+            result.RefreshDevices();
+            result.Save();
+            GD.Print("[Bindings] reset defaults and saved");
+            return result;
+        }
+        int schemaOrZero = 0;
         if (!Godot.FileAccess.FileExists(Path))
         {
             result.RefreshDevices();
+            GD.Print($"[Bindings] schema=fresh p1.AB={string.Join("/", result.P1[FightAction.Avoid])} " +
+                $"p1.CD={string.Join("/", result.P1[FightAction.Blowback])}");
             return result;
         }
         try
@@ -473,15 +483,13 @@ public sealed class InputBindings
             JsonElement root = document.RootElement;
             int schema = root.TryGetProperty("schemaVersion", out var version) &&
                 version.TryGetInt32(out int parsedVersion) ? parsedVersion : 2;
+            schemaOrZero = schema;
+            HashSet<FightAction> presentP1 = PresentActions(root, "p1");
+            HashSet<FightAction> presentP2 = PresentActions(root, "p2");
             if (root.TryGetProperty("p1", out var p1))
                 ReadPlayer(result.P1, p1);
             if (root.TryGetProperty("p2", out var p2))
                 ReadPlayer(result.P2, p2);
-            if (schema < 4)
-            {
-                UpgradeShortcutBindings(result);
-                result.Save();
-            }
             if (root.TryGetProperty("menu", out var menu))
                 ReadMenu(result.Menu, menu);
             if (root.TryGetProperty("p1Pad", out var p1Pad))
@@ -498,12 +506,24 @@ public sealed class InputBindings
             result.P2PadName = ReadString(root, "p2PadName", "");
             if (root.TryGetProperty("padDeadzonePercent", out var deadzone) && deadzone.TryGetInt32(out int value))
                 result.PadDeadzonePercent = Math.Clamp(value, 5, 95);
+            // Migrate only after every persisted section is loaded, so the rewrite cannot
+            // clobber menu/pad settings that this build just read.
+            if (schema < 4)
+            {
+                FillMissingShortcuts(result.P1, presentP1, result.Menu, Defaults(0));
+                FillMissingShortcuts(result.P2, presentP2, result.Menu, Defaults(1));
+                result.Save();
+            }
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
         {
             GD.PushWarning($"[InputBindings] ignoring invalid {Path}: {ex.Message}");
         }
         result.RefreshDevices();
+        GD.Print($"[Bindings] schema={schemaOrZero} p1.AB={string.Join("/", result.P1[FightAction.Avoid])} " +
+            $"p1.CD={string.Join("/", result.P1[FightAction.Blowback])} " +
+            $"p2.AB={string.Join("/", result.P2[FightAction.Avoid])} " +
+            $"p2.CD={string.Join("/", result.P2[FightAction.Blowback])}");
         return result;
     }
 
@@ -514,23 +534,37 @@ public sealed class InputBindings
     private static string ReadString(JsonElement root, string name, string fallback) =>
         root.TryGetProperty(name, out var value) ? value.GetString() ?? fallback : fallback;
 
-    // MVP-C shipped schema 3 after renaming the attack keys; configs saved by earlier
-    // builds can keep a non-default Avoid/Blowback key, so the documented P shortcut
-    // silently stops working. Schema 4 re-applies the final shortcut defaults once.
-    private static void UpgradeShortcutBindings(InputBindings result)
+    // Schema 4 only fills shortcut actions that the old file never contained. A stored
+    // Avoid/Blowback row is the player's own choice (even if it is Space or another key)
+    // and must survive the upgrade; repeated launches never touch it again.
+    private static void FillMissingShortcuts(Dictionary<FightAction, List<Key>> map,
+        HashSet<FightAction> present, Dictionary<MenuAction, List<Key>> menu,
+        Dictionary<FightAction, List<Key>> defaults)
     {
-        for (int player = 0; player < 2; player++)
+        foreach (FightAction action in new[] { FightAction.Avoid, FightAction.Blowback })
         {
-            Dictionary<FightAction, List<Key>> map = player == 0 ? result.P1 : result.P2;
-            Dictionary<FightAction, List<Key>> defaults = Defaults(player);
-            foreach (FightAction action in new[] { FightAction.Avoid, FightAction.Blowback })
-            {
-                Key key = defaults[action][0];
-                if (IsKeyUsedByOther(map, action, key))
-                    continue;
-                map[action] = new List<Key> { key };
-            }
+            if (present.Contains(action))
+                continue;
+            Key key = defaults[action][0];
+            if (IsKeyUsedByOther(map, action, key))
+                continue;
+            if (menu.Values.Any(keys => keys.Contains(key)))
+                continue;
+            map[action] = new List<Key> { key };
         }
+    }
+
+    private static HashSet<FightAction> PresentActions(JsonElement root, string player)
+    {
+        var present = new HashSet<FightAction>();
+        if (!root.TryGetProperty(player, out JsonElement element) ||
+            element.ValueKind != JsonValueKind.Object)
+            return present;
+        foreach (FightAction action in Enum.GetValues<FightAction>())
+            if (element.TryGetProperty(action.ToString(), out JsonElement keys) &&
+                keys.ValueKind == JsonValueKind.Array && keys.GetArrayLength() > 0)
+                present.Add(action);
+        return present;
     }
 
     private static bool IsKeyUsedByOther(Dictionary<FightAction, List<Key>> map, FightAction except, Key key) =>

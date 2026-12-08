@@ -21,8 +21,12 @@ D0-6 的原版逐图运行对照、D0-1 的命中/格挡/HitStop 组合、D0-2 �
   `01-air-ja`…`05-air-jcd`；审计确认 `clip=air_light_punch action=600`、
   `air_light_kick 610`、`air_heavy_punch 630`、`air_heavy_kick 640`、`air_blowback 650`，
   `MoveId` 与 `AnimElem/tick` 一致；落地帧 `clip=landing action=47`、5 帧硬直。
-- 未完成：命中/格挡/HitStop/越身的逐项截图组合（当前仅验证空挥与落地；训练场近身
-  空中重拳测试未命中，需要重新设计时序）。
+- 命中/格挡/越身：已留 `docs/mvp-d/screenshots/air/` 38 张，覆盖 JA/JB/JD/JCD 命中、
+  JA/JB/JD 格挡、JA 越身与五招空挥/落地；`d0_air_evidence.py` 最后一轮只重跑了
+  `cross` 并覆盖 JSON，截图仍在但权威 JSON 目前只有 5 条 cross 记录。JC 命中/格挡、
+  JCD 格挡及其余越身未复现。
+- 根因：630 原版 Clsn1 为 14 tick（AIR 七个 2-tick 元素），当前导入为 8；短窗口叠加
+  高判定导致训练木桩组合中 JC 易落空。列入 D1 数据修正，修正后重跑 5×4 矩阵。
 
 ## D0-2 AB 穿身
 
@@ -30,7 +34,9 @@ D0-6 的原版逐图运行对照、D0-1 的命中/格挡/HitStop 组合、D0-2 �
   到状态结束（动画时间归零回 State 0）恢复。
 - 修复：`MoveDefinition.PlayerPushOffFromFrame`；AB 三招写入 `1`；
   `ApplyOriginalPush` 在任一方处于该窗口时整帧跳过玩家推挤。受击框、攻击框、
-  25 帧打击无敌与投技路径均未关闭。
+  25 帧打击无敌与投技路径均未关闭。原版普通 AB 仅 `PlayerPush=0`，受击/投技资格
+  仍然存在；该 25 帧无敌需在 D1 按原版拆分（守卫取消 AB 才带 `NotHitBy SCA`），
+  届时重跑 dodge-vs-attack。
 - 实机证据：P1 走到贴身→前方 AB 从 126 穿到 211（对手 156），双方朝向互换；
   P2 反向穿身；双方同时 AB 完全换边；结束后推挤恢复（保持约 30 单位合法间距）。
   截图 `06-ab-pass-mid`、`07-ab-pass-after`。
@@ -51,12 +57,14 @@ D0-6 的原版逐图运行对照、D0-1 的命中/格挡/HitStop 组合、D0-2 �
 
 - 实机根因：本机持久化配置是旧布局（轻拳 U、重拳 J、Blowback = Space），
   P（文档默认）无绑定；快捷键链路本身正常（O 触发 700，Space 触发 250）。
-- 修复：schema 4；旧配置加载时把 `Avoid`/`Blowback` 归位到默认 O/P（默认键已被其它
-  动作占用则保留），并立即落盘。AB/CD 仍由组合位经 InputBuffer/Command 识别。
-- 实机验证：默认 P1 O/P；双键 LP+LK（U+I）与 HP+HK（J+K）同帧均正确；设置界面把 CD
-  改绑为 Y 后重启仍生效，P 不再触发；再改回 P 并确认。`docs/mvp-c/screenshots/10-key-config.png`
-  为键位界面；D0 专项截图待补。
-- 未完成：模拟手柄 AB/CD 实机、长按连续发动/多设备释放组合。
+- 修复（D0 收口版）：schema 4 只补齐文件中**从未出现**的 `Avoid`/`Blowback` 行；
+  已存在的自定义键（Space/L/' 等）原样保留；迁移在所有段落读取完成后再落盘，
+  不再覆盖 menu/pad 设置。设置界面逐行显示 ABCD 的拳脚名与实际物理键，R 恢复默认。
+- 实机验证：迁移夹具（缺行补 O/P、Blowback=Space 保留、双自定义保留、menu/pad 保留）、
+  设置内改绑 Y 后重启生效、双键 LP+LK 与 HP+HK、模拟手柄 LB/RB 均通过；
+  证据由 `tools/MvpDValidation/d0_shortcut_evidence.py` 生成写入
+  `docs/mvp-d/evidence.json`。
+- 未完成：真实物理手柄仅模拟注入，未连接实体设备。
 
 ## D0-5 地面高度与训练面板
 
@@ -70,21 +78,40 @@ D0-6 的原版逐图运行对照、D0-1 的命中/格挡/HitStop 组合、D0-2 �
 - 新增 `tools/WingStageImporter/`：自研 SWF 解析（CWS、RECT、DefineBits JPEG、
   DefineShape 位图填充、PlaceObject 1/2/3、DefineSprite 时间轴、矩阵/颜色变换）；
   只读原包，不修改 SWF。
-- 已导入并实机可玩 6 张真实竞技场（单 bitmap + AS2 滚动，兼容等级=静态合成）：
-  双龙之塔、寂静花园、终焉之间、冰墓、城门外、东方实验室。
-  每张 900×506/726 世界纹理，地面按各自 floorFraction 对齐到 155，缩略图 640×360。
-- 截图：`12-stage-twin-dragon`…`16-stage-silent-garden`；原版运行对照
-  `17-original-silent-garden-runtime`（另有原版舞台选择预览 `.screenshots/wing-original/17-stage-select.png`）。
-- 未完成：逐张原版运行截图（原版 P2 确认键阻塞自动化）、背景动画/多层视差
-  （这些 SWF 实际只有单一位图 + AS2 滚动，已如实标注）、剩余 14 张 SWF 批量导入与筛选。
+- 已导入全部 20 张竞技 SWF（含训练专用的练习加大版）。每张使用完整原版位图
+  （1920×1080 或原始尺寸）重采样到 900 世界宽，逐图校准地面线到世界 Y=155，
+  缩略图 640×360；BGM 按 `sound/list.txt` 的 stageBG 角色映射关联并复制到
+  `data/audio/bgm/wing-*.mp3`。兼容等级如实标注为“单原版位图静态合成”。
+- 分类：19 张 competitive；练习加大版进入 training；MVP-C 的菜单拼接图
+  wing-galaxy/wing-gears 与本地 MUGEN 测试图改为 classic，不再进入正式竞技轮播。
+- 原版 AS2 取证：竞技 SWF 的 `DefineSprite bg1_mc` 只有 `bgArray/v_rate` 注册和
+  `allowDomain`，滚动/缩放由未随包的 game shell 执行；因此不开发 Flash 时间轴渲染器。
+- 未完成：逐张原版运行截图（Wing P2 确认键自动化仍阻塞；手册确认 P2 数字键 1 确认，
+  但窗口注入未稳定），以及正式轮播中 19 张地图的逐张战斗截图。
 
 ## D0-7 回归
 
 - C#：1724/1724 PASS（含新增空中相位、PlayerPush 窗口、按住跳跃正/负/连跳测试；
   3 个旧“按住不跳”契约测试已按新需求更新）。
-- 冻结：新增 `--frozen-default-bindings`，冻结回放不再依赖本机可变键位；
-  Stage 14（8 对/640 帧/2,560 行）在 D0 构建上 PASS。15–26、13C、导出包待最终构建重跑。
-- 待办：完整 542、Stage33 审计/cancel205、MVP-C/MVP-B UI smoke、Release 导出与独立目录。
+- Python：141/141，零跳过。
+- D0-A/B 数据契约（`tools/MvpDValidation/apply_d1_contract.py`，10+2 处）：
+  630 Active 8→14、lastActive 13、受击框时段 12→18（原版 7 个 2-tick Clsn2 元素）；
+  普通 AB 700/700N/710 移除 25 帧打击无敌（保留 PlayerPush=0）。该补丁属于
+  D0-A“active ticks/判定框”与 D0-B“非完全无敌”的收口，不依赖 D1 新规则。
+- 冻结：新增 `--frozen-default-bindings`，冻结回放不再依赖本机可变键位。
+  13C 323+69 已在当前构建通过；Stage14–26 使用
+  `local-mugen/mvp-a-frozen-archive` 无头重跑：14–24 在 `mvp-d0-final3`，
+  25–26 以同构建 `--resume-headless-from` 补跑到 `mvp-d0-final3r`；
+  最终 13 阶段 **542 对 / 65,069 帧 / 538,586 行** 全部 Matched。
+- 阶段 33：模式 2 静态审计 exit 0；cancel205 在当前构建 2 instances / 1 wave /
+  1198 authority rows PASS（`local-mugen/mvp-d0-stage33-cancel`）。
+- Stage29 地面 CD：9 个 input 场景 + global-pause + lying/wakeup CD 全部逐条匹配
+  （`local-mugen/mvp-d0-stage29-cd`，三组退出码 0）。
+- Stage31：body 4 场与 reversal 3 场全部逐条匹配
+  （`local-mugen/mvp-d0-stage31`，两组退出码 0）。
+- UI smoke：MVP-A 与 MVP-B 在当前构建 PASS；验证脚本改为冻结默认键位运行导航用例，
+  并在退出时恢复玩家自定义键位。MVP-C PASS。
+- 待办：Stage14–26 完整 542、C# 全量、Release 导出与独立目录实测。
 
 ## 为什么 MVP-C 自动化没有发现
 

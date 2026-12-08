@@ -3,6 +3,7 @@
   "stageId": "stage1",
   "displayName": "Training Stage",
   "name": "Training Stage",
+  "category": "classic",
   "author": "Gacel",
   "source": "local-mugen/stage32-native-engine/stages/stage1.def",
   "sourceSha256": "73ddd3b3287de1dfc9ed29064a408f71b87b710818e938344d31c08c35f584cf",

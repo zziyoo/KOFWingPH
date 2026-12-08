@@ -33,8 +33,13 @@ public sealed class TerryAirImportTests
         Assert.Equal(7, fighter.FindMoveById("TerryAirLightPunch600")!.ActiveFrames);
         Assert.Equal(16, fighter.FindMoveById("TerryAirBlowback650")!.StartupFrames);
         Assert.True(fighter.FindMoveById("TerryAirBlowback650")!.Attacks[0].KnockdownFrames > 0);
-        Assert.Equal(25, fighter.FindMoveById("TerryDodgeForward700")!.InvulnerableFrames);
+        // D1 original contract: normal dodge only disables PlayerPush; it is not strike-invincible.
+        Assert.Equal(0, fighter.FindMoveById("TerryDodgeForward700")!.InvulnerableFrames);
+        Assert.Equal(0, fighter.FindMoveById("TerryDodgeBack710")!.InvulnerableFrames);
         Assert.Equal(17, fighter.FindMoveById("TerryDodgeForward700")!.PositionSteps.Count);
+        // Original AIR 630 keeps Clsn1 for ~14 ticks (seven 2-tick elements).
+        Assert.Equal(14, fighter.FindMoveById("TerryAirHeavyPunch630")!.ActiveFrames);
+        Assert.Equal(13, fighter.FindMoveById("TerryAirHeavyPunch630")!.Attacks[0].LastActiveFrame);
     }
 
     [Theory]

@@ -3,6 +3,7 @@
   "stageId": "kfm",
   "displayName": "Mountainside Temple",
   "name": "Mountainside Temple",
+  "category": "classic",
   "author": "Elecbyte",
   "source": "local-mugen/stage32-native-engine/stages/kfm.def",
   "sourceSha256": "00da2b49c600acc685f7c4f7f2c4d468323cc4620ebcdf76a098e40f1696608c",

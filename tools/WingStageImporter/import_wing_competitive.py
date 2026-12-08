@@ -21,14 +21,32 @@ from swf_timeline import Swf
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SOURCE = Path('C:/Users/32360/Desktop/wingEX1.2前瞻版_拆分版/'
                       'WingEX1.2_Flash闭包版_多模式测试版/stage/competitive')
+# Source order follows the Wing stage list. Floor fraction is the contact line where
+# the fighters stand (the back edge of the walkable plane), verified per bitmap; the
+# 0.645-0.66 group was already accepted in-game with the 900-wide resample.
 STAGES = {
-    '双龙之塔.swf': ('twin-dragon-tower', '双龙之塔', 0.645),
-    '寂静花园.swf': ('silent-garden', '寂静花园', 0.66),
-    '终焉之间.swf': ('final-chamber', '终焉之间', 0.66),
-    '冰墓.swf': ('ice-tomb', '冰墓', 0.655),
-    '城门外.swf': ('castle-gate', '城门外', 0.65),
-    '东方实验室.swf': ('east-lab', '东方实验室', 0.66),
+    '双龙之塔.swf': ('twin-dragon-tower', '双龙之塔', 0.645, 'Terry.mp3'),
+    '寂静花园.swf': ('silent-garden', '寂静花园', 0.66, 'Ryu.mp3'),
+    '终焉之间.swf': ('final-chamber', '终焉之间', 0.66, 'Ryo.mp3'),
+    '冰墓.swf': ('ice-tomb', '冰墓', 0.655, 'Kula2.mp3'),
+    '城门外.swf': ('castle-gate', '城门外', 0.65, 'K.mp3'),
+    '东方实验室.swf': ('east-lab', '东方实验室', 0.66, 'Iori3.mp3'),
+    '密涅瓦号帆船.swf': ('minerva-ship', '密涅瓦号帆船', 0.79, 'Goenitz.mp3'),
+    '阿万特村.swf': ('avant-village', '阿万特村', 0.84, 'Kula.mp3'),
+    '暗影之主.swf': ('shadow-lord', '暗影之主', 0.80, 'Kim.mp3'),
+    '地下巫术实验室.swf': ('underground-lab', '地下巫术实验室', 0.80, 'K2.mp3'),
+    '地狱炎窟.swf': ('hell-cave', '地狱炎窟', 0.78, 'Iori.mp3'),
+    '狄恩斯赫特大教堂.swf': ('cathedral', '狄恩斯赫特大教堂', 0.80, 'Iori2.mp3'),
+    '禁忌的地下水洞.swf': ('forbidden-cave', '禁忌的地下水洞', 0.78, 'Ryu2.mp3'),
+    '秘密巫术实验室.swf': ('secret-lab', '秘密巫术实验室', 0.80, 'Mai.mp3'),
+    '入口.swf': ('entry', '入口', 0.78, 'ChunLi.MP3'),
+    '隧道.swf': ('tunnel', '隧道', 0.80, None),
+    '邪恶之桥.swf': ('evil-bridge', '邪恶之桥', 0.82, 'Athena.mp3'),
+    '里弗人工意识.swf': ('river-ai', '里弗人工意识', 0.80, None),
+    '练习加大版.swf': ('practice-xl', '练习加大版', 0.80, None),
+    '入口2.swf': ('entry2', '入口2', 0.76, None),
 }
+TRAINING_STAGES = {'练习加大版.swf'}
 WORLD_WIDTH = 900
 PLAY_HALF = 220
 LOCAL_COORD = [320, 240]
@@ -51,6 +69,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, default=DEFAULT_SOURCE)
     parser.add_argument('--stages', type=Path, default=ROOT / 'data' / 'stages')
+    parser.add_argument('--bgm-source', type=Path,
+                        default=DEFAULT_SOURCE.parent.parent / 'sound')
     parser.add_argument('--only', nargs='*', help='stage file names to import')
     args = parser.parse_args()
     names = args.only or list(STAGES)
@@ -58,7 +78,8 @@ def main():
     for name in names:
         if name not in STAGES:
             raise SystemExit(f'unknown sample stage: {name}')
-        slug, display, floor = STAGES[name]
+        slug, display, floor, music = STAGES[name]
+        category = 'training' if name in TRAINING_STAGES else 'competitive'
         source = args.source / name
         swf = Swf(source)
         char, image = arena_image(swf)
@@ -90,11 +111,25 @@ def main():
         thumb_path = thumb_dir / f'wing-{slug}.png'
         thumb.save(thumb_path, optimize=True)
         bound = PLAY_HALF - (LOCAL_COORD[0] // 2 - SCREEN_EDGE)
+        bgm_path = ''
+        if music is not None:
+            music_source = args.bgm_source / music
+            if not music_source.is_file():
+                raise SystemExit(f'missing Wing BGM: {music_source}')
+            bgm_dir = ROOT / 'data' / 'audio' / 'bgm'
+            bgm_dir.mkdir(parents=True, exist_ok=True)
+            bgm_target = bgm_dir / f'wing-{slug}.mp3'
+            if not bgm_target.is_file() or sha256(bgm_target) != sha256(music_source):
+                bgm_target.write_bytes(music_source.read_bytes())
+            bgm_path = f'res://data/audio/bgm/wing-{slug}.mp3'
         data = {
             'schemaVersion': 1,
             'stageId': f'wing-{slug}',
             'displayName': display,
             'name': display,
+            'category': category,
+            'bgm': bgm_path,
+            'bgmSource': music or '',
             'author': 'KOF Wing competitive stage (internal) / NewKOF',
             'source': f'local KOF Wing competitive SWF: {name}',
             'sourceSha256': sha256(source),
@@ -122,7 +157,9 @@ def main():
                 'AS2 scroll zoom controllers are not executed; one bitmap is world-fixed.',
                 'Compatibility: static composite (single original arena bitmap, no layered parallax).',
                 'Baked HUD band is kept above the battle viewport, not cropped from the texture.',
-            ],
+            ] + ([f'SWF contains {len(swf.bitmap_images)} bitmap characters; '
+                  f'only char {char} (largest) is used for this static stage.']
+                 if len(swf.bitmap_images) > 1 else []),
             'importedBitmap': {'charId': char, 'width': image.width, 'height': image.height,
                                'floorFraction': floor, 'scale': round(scale, 6),
                                'worldHeight': world_height, 'worldTop': round(top, 3)},

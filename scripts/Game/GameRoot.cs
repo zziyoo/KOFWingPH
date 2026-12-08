@@ -33,6 +33,8 @@ public sealed partial class GameRoot : Control
 
     private RosterDatabase _roster = null!;
     private IReadOnlyList<StageRuntime> _stages = null!;
+    private IReadOnlyList<StageRuntime> _versusStages = null!;
+    private IReadOnlyList<StageRuntime> _trainingStages = null!;
     private GameSettings _settings = null!;
     private InputBindings _bindings = null!;
     private GameAudio _audio = null!;
@@ -104,7 +106,9 @@ public sealed partial class GameRoot : Control
     private IReadOnlyList<RosterEntry> Selectable => _roster.Selectable;
     private RosterEntry P1Entry => Selectable[Math.Clamp(_p1Index, 0, Selectable.Count - 1)];
     private RosterEntry P2Entry => Selectable[Math.Clamp(_p2Index, 0, Selectable.Count - 1)];
-    private StageRuntime Stage => _stages[Math.Clamp(_stageIndex, 0, _stages.Count - 1)];
+    private IReadOnlyList<StageRuntime> ActiveStages =>
+        (_mode == MatchMode.Training ? _trainingStages : _versusStages);
+    private StageRuntime Stage => ActiveStages[Math.Clamp(_stageIndex, 0, ActiveStages.Count - 1)];
 
     public override void _Ready()
     {
@@ -114,6 +118,15 @@ public sealed partial class GameRoot : Control
         ProcessMode = ProcessModeEnum.Always;
         _roster = RosterDatabase.Load();
         _stages = StageCatalog.Load();
+        // Menu-art composites and local test stages stay loadable but no longer sit in the
+        // formal competitive carousel; training rooms get their own list.
+        _versusStages = _stages.Where(stage => stage.Category == "competitive").ToArray();
+        _trainingStages = _stages.Where(stage => stage.Category == "training").ToArray();
+        if (_versusStages.Count == 0)
+            _versusStages = _stages;
+        if (_trainingStages.Count == 0)
+            _trainingStages = _versusStages;
+        _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         _settings = GameSettings.Current;
         _bindings = InputBindings.Current;
         string[] args = OS.GetCmdlineUserArgs();
@@ -195,6 +208,20 @@ public sealed partial class GameRoot : Control
         }
     }
 
+    /// <summary>Current authoritative logic frame of the live battle, or -1 in menus.</summary>
+    public int CurrentLogicFrame => _battle?.CurrentLogicFrame ?? -1;
+
+    /// <summary>Last presented logic frame (debug drivers map renders to it), or -1.</summary>
+    public int DebugLogicFrame => _battle is { LastPresentationLogicFrame: >= 0 } battle
+        ? battle.LastPresentationLogicFrame
+        : CurrentLogicFrame;
+
+    /// <summary>Current shell screen name (debug drivers only).</summary>
+    public string ShellScreen => _screen.ToString();
+
+    /// <summary>Currently highlighted stage id (debug drivers only).</summary>
+    public string ShellStageId => Stage.StageId;
+
     public void PrepareQuit()
     {
         _audio?.Shutdown();
@@ -237,7 +264,7 @@ public sealed partial class GameRoot : Control
                 return;
             }
             if (pad.Pressed)
-                HandlePadButton(pad.ButtonIndex);
+                HandlePadButton(pad.ButtonIndex, pad.Device);
             return;
         }
         if (@event is InputEventJoypadMotion motion)
@@ -331,8 +358,21 @@ public sealed partial class GameRoot : Control
         }
     }
 
-    private void HandlePadButton(JoyButton button)
+    private void HandlePadButton(JoyButton button, int device)
     {
+        if (_screen == Screen.CharacterSelect)
+        {
+            for (int seat = 0; seat < 2; seat++)
+            {
+                if (_bindings.PadIndex(seat) != device ||
+                    !_bindings.TryPadAction(seat, button, out FightAction action) ||
+                    action != FightAction.LightPunch)
+                    continue;
+                Key confirm = _bindings.Keys(seat, FightAction.LightPunch)[0];
+                _Input(new InputEventKey { Keycode = confirm, PhysicalKeycode = confirm, Pressed = true });
+                return;
+            }
+        }
         Key? mapped = button switch
         {
             JoyButton.DpadUp => Key.Up,
@@ -532,7 +572,7 @@ public sealed partial class GameRoot : Control
         _p1Index = 0;
         _p2Index = Math.Min(1, Selectable.Count - 1);
         _p1Ready = _p2Ready = false;
-        _stageIndex = 0;
+        _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
         _backdrop.Dimmed = false;
@@ -728,6 +768,9 @@ public sealed partial class GameRoot : Control
         _mode = mode;
         _p1Ready = false;
         _p2Ready = false;
+        _stageIndex = mode == MatchMode.Training
+            ? DefaultStageIndex(_trainingStages, "interactive-training")
+            : DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         if (mode == MatchMode.Cpu)
         {
             _p2Index = (_p1Index + 1) % Selectable.Count;
@@ -874,9 +917,17 @@ public sealed partial class GameRoot : Control
 
     // ── stage select ──────────────────────────────────────────────
 
+    private static int DefaultStageIndex(IReadOnlyList<StageRuntime> stages, string preferred)
+    {
+        for (int i = 0; i < stages.Count; i++)
+            if (stages[i].StageId == preferred)
+                return i;
+        return 0;
+    }
+
     private void MoveStage(int delta)
     {
-        int next = Wrap(_stageIndex + delta, _stages.Count);
+        int next = Wrap(_stageIndex + delta, ActiveStages.Count);
         if (next == _stageIndex)
             return;
         _stageIndex = next;
@@ -932,7 +983,13 @@ public sealed partial class GameRoot : Control
             _trainingSpot = 1;
             _trainingRegen = 0;
             _trainingHitboxes = false;
-            scene.SetTrainingDummy(DummyStance.Stand, DummyGuard.Never);
+            DummyGuard guard = ArgString("--ui-training-guard") switch
+            {
+                "always" => DummyGuard.Always,
+                "after" => DummyGuard.AfterFirstHit,
+                _ => DummyGuard.Never,
+            };
+            scene.SetTrainingDummy(DummyStance.Stand, guard);
             scene.SetTrainingRecovery(0);
             scene.SetDebugBoxes(false);
             _trainingLastDamage[0] = _trainingLastDamage[1] = 0;
@@ -950,6 +1007,8 @@ public sealed partial class GameRoot : Control
         _introActive = true;
         _screen = Screen.Battle;
         GD.Print("[MvpScreen] Battle");
+        GD.Print($"[MvpStage] id={Stage.StageId} name={Stage.DisplayName} " +
+            $"category={Stage.Category} bgm={Stage.BgmPath}");
         _ui.Visible = false;
         _backdrop.Visible = false;
         _hud.Visible = true;
@@ -1028,6 +1087,14 @@ public sealed partial class GameRoot : Control
     }
 
     private static int Wrap(int value, int count) => (value % count + count) % count;
+
+    private static string? ArgString(string name)
+    {
+        foreach (string arg in OS.GetCmdlineUserArgs())
+            if (arg.StartsWith(name + "=", StringComparison.Ordinal))
+                return arg[(name.Length + 1)..];
+        return null;
+    }
 
     private static int ArgInt(string name, int fallback)
     {

@@ -1,0 +1,3121 @@
+{
+  "air": {
+    "godot": "Godot_v4.7.2-stable_mono_win64_console.exe",
+    "moves": {
+      "JA": {
+        "key": "J",
+        "expectedAction": 600,
+        "situations": {
+          "hit": {
+            "situation": "hit",
+            "move": "TerryAirLightPunch600",
+            "attack_start": 134,
+            "attack_end": 153,
+            "landing": 154,
+            "event": {
+              "logic": 138,
+              "type": "Hit"
+            },
+            "hitstop": [
+              138,
+              139,
+              140,
+              141,
+              142,
+              143,
+              144,
+              145,
+              146,
+              147,
+              148
+            ],
+            "actions": [
+              600
+            ],
+            "clip_action_by_logic": {
+              "134": 600,
+              "135": 600,
+              "136": 600,
+              "137": 600,
+              "138": 600,
+              "139": 600,
+              "140": 600,
+              "141": 600,
+              "142": 600,
+              "143": 600,
+              "144": 600,
+              "145": 600,
+              "146": 600,
+              "147": 600,
+              "148": 600,
+              "149": 600,
+              "150": 600,
+              "151": 600,
+              "152": 600,
+              "153": 600
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirLightPunch600",
+              "elapsed": 4,
+              "stop": 11,
+              "facing": "Right",
+              "x": 42.0,
+              "y": 42.2412109375
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": 57.0,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                136,
+                138,
+                140,
+                143,
+                153,
+                154
+              ],
+              "files": [
+                "ui-00395-state-00136.png",
+                "ui-00396-state-00140.png",
+                "ui-00397-state-00146.png",
+                "ui-00400-state-00153.png",
+                "ui-00401-state-00157.png"
+              ],
+              "by_logic": {
+                "136": "ui-00395-state-00136.png",
+                "140": "ui-00396-state-00140.png",
+                "146": "ui-00397-state-00146.png",
+                "153": "ui-00400-state-00153.png",
+                "157": "ui-00401-state-00157.png"
+              }
+            }
+          },
+          "guard": {
+            "situation": "guard",
+            "move": "TerryAirLightPunch600",
+            "attack_start": 200,
+            "attack_end": 218,
+            "landing": 219,
+            "event": {
+              "logic": 204,
+              "type": "Blocked"
+            },
+            "hitstop": [
+              204,
+              205,
+              206,
+              207,
+              208,
+              209,
+              210,
+              211,
+              212,
+              213,
+              214
+            ],
+            "actions": [
+              600
+            ],
+            "clip_action_by_logic": {
+              "200": 600,
+              "201": 600,
+              "202": 600,
+              "203": 600,
+              "204": 600,
+              "205": 600,
+              "206": 600,
+              "207": 600,
+              "208": 600,
+              "209": 600,
+              "210": 600,
+              "211": 600,
+              "212": 600,
+              "213": 600,
+              "214": 600,
+              "215": 600,
+              "216": 600,
+              "217": 600,
+              "218": 600
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirLightPunch600",
+              "elapsed": 4,
+              "stop": 11,
+              "facing": "Right",
+              "x": 124.390625,
+              "y": 34.3212890625
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": 124.390625,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                202,
+                204,
+                206,
+                209,
+                218,
+                219
+              ],
+              "files": [
+                "ui-00462-state-00202.png",
+                "ui-00463-state-00206.png",
+                "ui-00464-state-00211.png",
+                "ui-00467-state-00218.png",
+                "ui-00468-state-00221.png"
+              ],
+              "by_logic": {
+                "202": "ui-00462-state-00202.png",
+                "206": "ui-00463-state-00206.png",
+                "211": "ui-00464-state-00211.png",
+                "218": "ui-00467-state-00218.png",
+                "221": "ui-00468-state-00221.png"
+              }
+            }
+          },
+          "whiff": {
+            "situation": "whiff",
+            "move": "TerryAirLightPunch600",
+            "attack_start": 135,
+            "attack_end": 142,
+            "landing": 143,
+            "event": null,
+            "hitstop": [],
+            "actions": [
+              600
+            ],
+            "clip_action_by_logic": {
+              "135": 600,
+              "136": 600,
+              "137": 600,
+              "138": 600,
+              "139": 600,
+              "140": 600,
+              "141": 600,
+              "142": 600
+            },
+            "p1_at_event": null,
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": -199.5,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                137,
+                142,
+                143
+              ],
+              "files": [
+                "ui-00396-state-00137.png",
+                "ui-00398-state-00142.png",
+                "ui-00399-state-00146.png"
+              ],
+              "by_logic": {
+                "137": "ui-00396-state-00137.png",
+                "142": "ui-00398-state-00142.png",
+                "146": "ui-00399-state-00146.png"
+              }
+            }
+          },
+          "cross": {
+            "situation": "cross",
+            "move": "TerryAirLightPunch600",
+            "attack_start": 243,
+            "attack_end": 258,
+            "landing": 259,
+            "event": {
+              "logic": 247,
+              "type": "Hit"
+            },
+            "hitstop": [
+              247,
+              248,
+              249,
+              250,
+              251,
+              252,
+              253,
+              254,
+              255,
+              256,
+              257
+            ],
+            "actions": [
+              600
+            ],
+            "clip_action_by_logic": {
+              "243": 600,
+              "244": 600,
+              "245": 600,
+              "246": 600,
+              "247": 600,
+              "248": 600,
+              "249": 600,
+              "250": 600,
+              "251": 600,
+              "252": 600,
+              "253": 600,
+              "254": 600,
+              "255": 600,
+              "256": 600,
+              "257": 600,
+              "258": 600
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirLightPunch600",
+              "elapsed": 4,
+              "stop": 11,
+              "facing": "Left",
+              "x": 180.87890625,
+              "y": 7.2015380859375
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Left",
+              "x": 180.87890625,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                245,
+                247,
+                249,
+                252,
+                258,
+                259
+              ],
+              "files": [
+                "ui-00504-state-00245.png",
+                "ui-00505-state-00249.png",
+                "ui-00506-state-00255.png",
+                "ui-00507-state-00260.png"
+              ],
+              "by_logic": {
+                "245": "ui-00504-state-00245.png",
+                "249": "ui-00505-state-00249.png",
+                "255": "ui-00506-state-00255.png",
+                "260": "ui-00507-state-00260.png"
+              }
+            }
+          }
+        }
+      },
+      "JB": {
+        "key": "U",
+        "expectedAction": 610,
+        "situations": {
+          "hit": {
+            "situation": "hit",
+            "move": "TerryAirLightKick610",
+            "attack_start": 135,
+            "attack_end": 153,
+            "landing": 154,
+            "event": {
+              "logic": 139,
+              "type": "Hit"
+            },
+            "hitstop": [
+              139,
+              140,
+              141,
+              142,
+              143,
+              144,
+              145,
+              146,
+              147,
+              148,
+              149
+            ],
+            "actions": [
+              610
+            ],
+            "clip_action_by_logic": {
+              "135": 610,
+              "136": 610,
+              "137": 610,
+              "138": 610,
+              "139": 610,
+              "140": 610,
+              "141": 610,
+              "142": 610,
+              "143": 610,
+              "144": 610,
+              "145": 610,
+              "146": 610,
+              "147": 610,
+              "148": 610,
+              "149": 610,
+              "150": 610,
+              "151": 610,
+              "152": 610,
+              "153": 610
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirLightKick610",
+              "elapsed": 4,
+              "stop": 11,
+              "facing": "Right",
+              "x": 44.75,
+              "y": 34.3212890625
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": 55.25,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                137,
+                139,
+                141,
+                144,
+                153,
+                154
+              ],
+              "files": [
+                "ui-00397-state-00137.png",
+                "ui-00398-state-00141.png",
+                "ui-00399-state-00147.png",
+                "ui-00401-state-00153.png",
+                "ui-00402-state-00157.png"
+              ],
+              "by_logic": {
+                "137": "ui-00397-state-00137.png",
+                "141": "ui-00398-state-00141.png",
+                "147": "ui-00399-state-00147.png",
+                "153": "ui-00401-state-00153.png",
+                "157": "ui-00402-state-00157.png"
+              }
+            }
+          },
+          "guard": {
+            "situation": "guard",
+            "move": "TerryAirLightKick610",
+            "attack_start": 201,
+            "attack_end": 218,
+            "landing": 219,
+            "event": {
+              "logic": 205,
+              "type": "Blocked"
+            },
+            "hitstop": [
+              205,
+              206,
+              207,
+              208,
+              209,
+              210,
+              211,
+              212,
+              213,
+              214,
+              215
+            ],
+            "actions": [
+              610
+            ],
+            "clip_action_by_logic": {
+              "201": 610,
+              "202": 610,
+              "203": 610,
+              "204": 610,
+              "205": 610,
+              "206": 610,
+              "207": 610,
+              "208": 610,
+              "209": 610,
+              "210": 610,
+              "211": 610,
+              "212": 610,
+              "213": 610,
+              "214": 610,
+              "215": 610,
+              "216": 610,
+              "217": 610,
+              "218": 610
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirLightKick610",
+              "elapsed": 4,
+              "stop": 11,
+              "facing": "Right",
+              "x": 124.390625,
+              "y": 25.84136962890625
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": 124.390625,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                203,
+                205,
+                207,
+                210,
+                218,
+                219
+              ],
+              "files": [
+                "ui-00463-state-00203.png",
+                "ui-00464-state-00207.png",
+                "ui-00465-state-00212.png",
+                "ui-00467-state-00218.png",
+                "ui-00468-state-00222.png"
+              ],
+              "by_logic": {
+                "203": "ui-00463-state-00203.png",
+                "207": "ui-00464-state-00207.png",
+                "212": "ui-00465-state-00212.png",
+                "218": "ui-00467-state-00218.png",
+                "222": "ui-00468-state-00222.png"
+              }
+            }
+          },
+          "whiff": {
+            "situation": "whiff",
+            "move": "TerryAirLightKick610",
+            "attack_start": 134,
+            "attack_end": 142,
+            "landing": 143,
+            "event": null,
+            "hitstop": [],
+            "actions": [
+              610
+            ],
+            "clip_action_by_logic": {
+              "134": 610,
+              "135": 610,
+              "136": 610,
+              "137": 610,
+              "138": 610,
+              "139": 610,
+              "140": 610,
+              "141": 610,
+              "142": 610
+            },
+            "p1_at_event": null,
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": -199.5,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                136,
+                142,
+                143
+              ],
+              "files": [
+                "ui-00396-state-00136.png",
+                "ui-00399-state-00142.png",
+                "ui-00400-state-00145.png"
+              ],
+              "by_logic": {
+                "136": "ui-00396-state-00136.png",
+                "142": "ui-00399-state-00142.png",
+                "145": "ui-00400-state-00145.png"
+              }
+            }
+          },
+          "cross": {
+            "situation": "cross",
+            "move": "TerryAirLightKick610",
+            "attack_start": 243,
+            "attack_end": 259,
+            "landing": 260,
+            "event": {
+              "logic": 247,
+              "type": "Hit"
+            },
+            "hitstop": [
+              247,
+              248,
+              249,
+              250,
+              251,
+              252,
+              253,
+              254,
+              255,
+              256,
+              257
+            ],
+            "actions": [
+              610
+            ],
+            "clip_action_by_logic": {
+              "243": 610,
+              "244": 610,
+              "245": 610,
+              "246": 610,
+              "247": 610,
+              "248": 610,
+              "249": 610,
+              "250": 610,
+              "251": 610,
+              "252": 610,
+              "253": 610,
+              "254": 610,
+              "255": 610,
+              "256": 610,
+              "257": 610,
+              "258": 610,
+              "259": 610
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirLightKick610",
+              "elapsed": 4,
+              "stop": 11,
+              "facing": "Left",
+              "x": 179.294921875,
+              "y": 16.80145263671875
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Left",
+              "x": 179.294921875,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                245,
+                247,
+                249,
+                252,
+                259,
+                260
+              ],
+              "files": [
+                "ui-00504-state-00245.png",
+                "ui-00505-state-00249.png",
+                "ui-00506-state-00255.png",
+                "ui-00507-state-00260.png"
+              ],
+              "by_logic": {
+                "245": "ui-00504-state-00245.png",
+                "249": "ui-00505-state-00249.png",
+                "255": "ui-00506-state-00255.png",
+                "260": "ui-00507-state-00260.png"
+              }
+            }
+          }
+        }
+      },
+      "JC": {
+        "key": "K",
+        "expectedAction": 630,
+        "situations": {
+          "hit": {
+            "situation": "hit",
+            "move": "TerryAirHeavyPunch630",
+            "attack_start": 134,
+            "attack_end": 153,
+            "landing": 154,
+            "event": {
+              "logic": 139,
+              "type": "Hit"
+            },
+            "hitstop": [
+              139,
+              140,
+              141,
+              142,
+              143,
+              144,
+              145,
+              146,
+              147,
+              148,
+              149
+            ],
+            "actions": [
+              630
+            ],
+            "clip_action_by_logic": {
+              "134": 630,
+              "135": 630,
+              "136": 630,
+              "137": 630,
+              "138": 630,
+              "139": 630,
+              "140": 630,
+              "141": 630,
+              "142": 630,
+              "143": 630,
+              "144": 630,
+              "145": 630,
+              "146": 630,
+              "147": 630,
+              "148": 630,
+              "149": 630,
+              "150": 630,
+              "151": 630,
+              "152": 630,
+              "153": 630
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirHeavyPunch630",
+              "elapsed": 5,
+              "stop": 11,
+              "facing": "Right",
+              "x": 44.75,
+              "y": 34.3212890625
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": 55.25,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                136,
+                139,
+                141,
+                144,
+                153,
+                154
+              ],
+              "files": [
+                "ui-00395-state-00136.png",
+                "ui-00396-state-00140.png",
+                "ui-00397-state-00147.png",
+                "ui-00400-state-00153.png",
+                "ui-00401-state-00157.png"
+              ],
+              "by_logic": {
+                "136": "ui-00395-state-00136.png",
+                "140": "ui-00396-state-00140.png",
+                "147": "ui-00397-state-00147.png",
+                "153": "ui-00400-state-00153.png",
+                "157": "ui-00401-state-00157.png"
+              }
+            }
+          },
+          "guard": {
+            "situation": "guard",
+            "move": "TerryAirHeavyPunch630",
+            "attack_start": 202,
+            "attack_end": 218,
+            "landing": 219,
+            "event": {
+              "logic": 205,
+              "type": "Blocked"
+            },
+            "hitstop": [
+              205,
+              206,
+              207,
+              208,
+              209,
+              210,
+              211,
+              212,
+              213,
+              214,
+              215
+            ],
+            "actions": [
+              630
+            ],
+            "clip_action_by_logic": {
+              "202": 630,
+              "203": 630,
+              "204": 630,
+              "205": 630,
+              "206": 630,
+              "207": 630,
+              "208": 630,
+              "209": 630,
+              "210": 630,
+              "211": 630,
+              "212": 630,
+              "213": 630,
+              "214": 630,
+              "215": 630,
+              "216": 630,
+              "217": 630,
+              "218": 630
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirHeavyPunch630",
+              "elapsed": 3,
+              "stop": 11,
+              "facing": "Right",
+              "x": 127.55859375,
+              "y": 25.84136962890625
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": 127.55859375,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                204,
+                205,
+                207,
+                210,
+                218,
+                219
+              ],
+              "files": [
+                "ui-00463-state-00204.png",
+                "ui-00464-state-00208.png",
+                "ui-00465-state-00213.png",
+                "ui-00466-state-00218.png",
+                "ui-00467-state-00222.png"
+              ],
+              "by_logic": {
+                "204": "ui-00463-state-00204.png",
+                "208": "ui-00464-state-00208.png",
+                "213": "ui-00465-state-00213.png",
+                "218": "ui-00466-state-00218.png",
+                "222": "ui-00467-state-00222.png"
+              }
+            }
+          },
+          "whiff": {
+            "situation": "whiff",
+            "move": "TerryAirHeavyPunch630",
+            "attack_start": 134,
+            "attack_end": 142,
+            "landing": 143,
+            "event": null,
+            "hitstop": [],
+            "actions": [
+              630
+            ],
+            "clip_action_by_logic": {
+              "134": 630,
+              "135": 630,
+              "136": 630,
+              "137": 630,
+              "138": 630,
+              "139": 630,
+              "140": 630,
+              "141": 630,
+              "142": 630
+            },
+            "p1_at_event": null,
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": -199.5,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                136,
+                142,
+                143
+              ],
+              "files": [
+                "ui-00397-state-00136.png",
+                "ui-00399-state-00142.png",
+                "ui-00400-state-00145.png"
+              ],
+              "by_logic": {
+                "136": "ui-00397-state-00136.png",
+                "142": "ui-00399-state-00142.png",
+                "145": "ui-00400-state-00145.png"
+              }
+            }
+          },
+          "cross": {
+            "situation": "cross",
+            "move": "TerryAirHeavyPunch630",
+            "attack_start": 244,
+            "attack_end": 258,
+            "landing": 259,
+            "event": {
+              "logic": 247,
+              "type": "Hit"
+            },
+            "hitstop": [
+              247,
+              248,
+              249,
+              250,
+              251,
+              252,
+              253,
+              254,
+              255,
+              256,
+              257
+            ],
+            "actions": [
+              630
+            ],
+            "clip_action_by_logic": {
+              "244": 630,
+              "245": 630,
+              "246": 630,
+              "247": 630,
+              "248": 630,
+              "249": 630,
+              "250": 630,
+              "251": 630,
+              "252": 630,
+              "253": 630,
+              "254": 630,
+              "255": 630,
+              "256": 630,
+              "257": 630,
+              "258": 630
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirHeavyPunch630",
+              "elapsed": 3,
+              "stop": 11,
+              "facing": "Left",
+              "x": 180.87890625,
+              "y": 7.2015380859375
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Left",
+              "x": 180.87890625,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                246,
+                247,
+                249,
+                252,
+                258,
+                259
+              ],
+              "files": [
+                "ui-00506-state-00246.png",
+                "ui-00507-state-00250.png",
+                "ui-00508-state-00256.png",
+                "ui-00509-state-00261.png"
+              ],
+              "by_logic": {
+                "246": "ui-00506-state-00246.png",
+                "250": "ui-00507-state-00250.png",
+                "256": "ui-00508-state-00256.png",
+                "261": "ui-00509-state-00261.png"
+              }
+            }
+          }
+        }
+      },
+      "JD": {
+        "key": "I",
+        "expectedAction": 640,
+        "situations": {
+          "hit": {
+            "situation": "hit",
+            "move": "TerryAirHeavyKick640",
+            "attack_start": 134,
+            "attack_end": 154,
+            "landing": 155,
+            "event": {
+              "logic": 138,
+              "type": "Hit"
+            },
+            "hitstop": [
+              138,
+              139,
+              140,
+              141,
+              142,
+              143,
+              144,
+              145,
+              146,
+              147,
+              148
+            ],
+            "actions": [
+              640
+            ],
+            "clip_action_by_logic": {
+              "134": 640,
+              "135": 640,
+              "136": 640,
+              "137": 640,
+              "138": 640,
+              "139": 640,
+              "140": 640,
+              "141": 640,
+              "142": 640,
+              "143": 640,
+              "144": 640,
+              "145": 640,
+              "146": 640,
+              "147": 640,
+              "148": 640,
+              "149": 640,
+              "150": 640,
+              "151": 640,
+              "152": 640,
+              "153": 640,
+              "154": 640
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirHeavyKick640",
+              "elapsed": 4,
+              "stop": 11,
+              "facing": "Right",
+              "x": 38.5,
+              "y": 49.60113525390625
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": 58.75,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                136,
+                138,
+                140,
+                143,
+                154,
+                155
+              ],
+              "files": [
+                "ui-00395-state-00136.png",
+                "ui-00396-state-00139.png",
+                "ui-00397-state-00145.png",
+                "ui-00401-state-00154.png",
+                "ui-00402-state-00156.png"
+              ],
+              "by_logic": {
+                "136": "ui-00395-state-00136.png",
+                "139": "ui-00396-state-00139.png",
+                "145": "ui-00397-state-00145.png",
+                "154": "ui-00401-state-00154.png",
+                "156": "ui-00402-state-00156.png"
+              }
+            }
+          },
+          "guard": {
+            "situation": "guard",
+            "move": "TerryAirHeavyKick640",
+            "attack_start": 200,
+            "attack_end": 219,
+            "landing": 220,
+            "event": {
+              "logic": 204,
+              "type": "Blocked"
+            },
+            "hitstop": [
+              204,
+              205,
+              206,
+              207,
+              208,
+              209,
+              210,
+              211,
+              212,
+              213,
+              214
+            ],
+            "actions": [
+              640
+            ],
+            "clip_action_by_logic": {
+              "200": 640,
+              "201": 640,
+              "202": 640,
+              "203": 640,
+              "204": 640,
+              "205": 640,
+              "206": 640,
+              "207": 640,
+              "208": 640,
+              "209": 640,
+              "210": 640,
+              "211": 640,
+              "212": 640,
+              "213": 640,
+              "214": 640,
+              "215": 640,
+              "216": 640,
+              "217": 640,
+              "218": 640,
+              "219": 640
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirHeavyKick640",
+              "elapsed": 4,
+              "stop": 11,
+              "facing": "Right",
+              "x": 130.7265625,
+              "y": 42.2412109375
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": 130.7265625,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                202,
+                204,
+                206,
+                209,
+                219,
+                220
+              ],
+              "files": [
+                "ui-00461-state-00202.png",
+                "ui-00462-state-00206.png",
+                "ui-00463-state-00211.png",
+                "ui-00467-state-00219.png",
+                "ui-00468-state-00221.png"
+              ],
+              "by_logic": {
+                "202": "ui-00461-state-00202.png",
+                "206": "ui-00462-state-00206.png",
+                "211": "ui-00463-state-00211.png",
+                "219": "ui-00467-state-00219.png",
+                "221": "ui-00468-state-00221.png"
+              }
+            }
+          },
+          "whiff": {
+            "situation": "whiff",
+            "move": "TerryAirHeavyKick640",
+            "attack_start": 135,
+            "attack_end": 142,
+            "landing": 143,
+            "event": null,
+            "hitstop": [],
+            "actions": [
+              640
+            ],
+            "clip_action_by_logic": {
+              "135": 640,
+              "136": 640,
+              "137": 640,
+              "138": 640,
+              "139": 640,
+              "140": 640,
+              "141": 640,
+              "142": 640
+            },
+            "p1_at_event": null,
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": -199.5,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                137,
+                142,
+                143
+              ],
+              "files": [
+                "ui-00377-state-00137.png",
+                "ui-00378-state-00145.png"
+              ],
+              "by_logic": {
+                "137": "ui-00377-state-00137.png",
+                "145": "ui-00378-state-00145.png"
+              }
+            }
+          },
+          "cross": {
+            "situation": "cross",
+            "move": "TerryAirHeavyKick640",
+            "attack_start": 243,
+            "attack_end": 258,
+            "landing": 259,
+            "event": {
+              "logic": 247,
+              "type": "Hit"
+            },
+            "hitstop": [
+              247,
+              248,
+              249,
+              250,
+              251,
+              252,
+              253,
+              254,
+              255,
+              256,
+              257
+            ],
+            "actions": [
+              640
+            ],
+            "clip_action_by_logic": {
+              "243": 640,
+              "244": 640,
+              "245": 640,
+              "246": 640,
+              "247": 640,
+              "248": 640,
+              "249": 640,
+              "250": 640,
+              "251": 640,
+              "252": 640,
+              "253": 640,
+              "254": 640,
+              "255": 640,
+              "256": 640,
+              "257": 640,
+              "258": 640
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirHeavyKick640",
+              "elapsed": 4,
+              "stop": 11,
+              "facing": "Left",
+              "x": 180.87890625,
+              "y": 7.2015380859375
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Left",
+              "x": 180.87890625,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                245,
+                247,
+                249,
+                252,
+                258,
+                259
+              ],
+              "files": [
+                "ui-00504-state-00245.png",
+                "ui-00505-state-00249.png",
+                "ui-00506-state-00255.png",
+                "ui-00507-state-00260.png"
+              ],
+              "by_logic": {
+                "245": "ui-00504-state-00245.png",
+                "249": "ui-00505-state-00249.png",
+                "255": "ui-00506-state-00255.png",
+                "260": "ui-00507-state-00260.png"
+              }
+            }
+          }
+        }
+      },
+      "JCD": {
+        "key": "P",
+        "expectedAction": 650,
+        "situations": {
+          "hit": {
+            "situation": "hit",
+            "move": "TerryAirBlowback650",
+            "attack_start": 121,
+            "attack_end": 154,
+            "landing": 155,
+            "event": {
+              "logic": 137,
+              "type": "Hit"
+            },
+            "hitstop": [
+              137,
+              138,
+              139,
+              140,
+              141,
+              142,
+              143,
+              144,
+              145,
+              146,
+              147
+            ],
+            "actions": [
+              650
+            ],
+            "clip_action_by_logic": {
+              "121": 650,
+              "122": 650,
+              "123": 650,
+              "124": 650,
+              "125": 650,
+              "126": 650,
+              "127": 650,
+              "128": 650,
+              "129": 650,
+              "130": 650,
+              "131": 650,
+              "132": 650,
+              "133": 650,
+              "134": 650,
+              "135": 650,
+              "136": 650,
+              "137": 650,
+              "138": 650,
+              "139": 650,
+              "140": 650,
+              "141": 650,
+              "142": 650,
+              "143": 650,
+              "144": 650,
+              "145": 650,
+              "146": 650,
+              "147": 650,
+              "148": 650,
+              "149": 650,
+              "150": 650,
+              "151": 650,
+              "152": 650,
+              "153": 650,
+              "154": 650
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirBlowback650",
+              "elapsed": 16,
+              "stop": 11,
+              "facing": "Right",
+              "x": 35.0,
+              "y": 56.40106201171875
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": 59.5,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                123,
+                137,
+                139,
+                142,
+                154,
+                155
+              ],
+              "files": [
+                "ui-00382-state-00123.png",
+                "ui-00393-state-00137.png",
+                "ui-00394-state-00143.png",
+                "ui-00402-state-00154.png",
+                "ui-00403-state-00159.png"
+              ],
+              "by_logic": {
+                "123": "ui-00382-state-00123.png",
+                "137": "ui-00393-state-00137.png",
+                "143": "ui-00394-state-00143.png",
+                "154": "ui-00402-state-00154.png",
+                "159": "ui-00403-state-00159.png"
+              }
+            }
+          },
+          "guard": {
+            "situation": "guard",
+            "move": "TerryAirBlowback650",
+            "attack_start": 188,
+            "attack_end": 218,
+            "landing": 219,
+            "event": {
+              "logic": 204,
+              "type": "Blocked"
+            },
+            "hitstop": [
+              204,
+              205,
+              206,
+              207,
+              208,
+              209,
+              210,
+              211,
+              212,
+              213,
+              214
+            ],
+            "actions": [
+              650
+            ],
+            "clip_action_by_logic": {
+              "188": 650,
+              "189": 650,
+              "190": 650,
+              "191": 650,
+              "192": 650,
+              "193": 650,
+              "194": 650,
+              "195": 650,
+              "196": 650,
+              "197": 650,
+              "198": 650,
+              "199": 650,
+              "200": 650,
+              "201": 650,
+              "202": 650,
+              "203": 650,
+              "204": 650,
+              "205": 650,
+              "206": 650,
+              "207": 650,
+              "208": 650,
+              "209": 650,
+              "210": 650,
+              "211": 650,
+              "212": 650,
+              "213": 650,
+              "214": 650,
+              "215": 650,
+              "216": 650,
+              "217": 650,
+              "218": 650
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirBlowback650",
+              "elapsed": 16,
+              "stop": 11,
+              "facing": "Right",
+              "x": 129.142578125,
+              "y": 34.3212890625
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": 129.142578125,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                190,
+                204,
+                206,
+                209,
+                218,
+                219
+              ],
+              "files": [
+                "ui-00448-state-00190.png",
+                "ui-00459-state-00204.png",
+                "ui-00460-state-00207.png",
+                "ui-00461-state-00212.png",
+                "ui-00464-state-00218.png",
+                "ui-00465-state-00222.png"
+              ],
+              "by_logic": {
+                "190": "ui-00448-state-00190.png",
+                "204": "ui-00459-state-00204.png",
+                "207": "ui-00460-state-00207.png",
+                "212": "ui-00461-state-00212.png",
+                "218": "ui-00464-state-00218.png",
+                "222": "ui-00465-state-00222.png"
+              }
+            }
+          },
+          "whiff": {
+            "situation": "whiff",
+            "move": "TerryAirBlowback650",
+            "attack_start": 121,
+            "attack_end": 143,
+            "landing": 144,
+            "event": null,
+            "hitstop": [],
+            "actions": [
+              650
+            ],
+            "clip_action_by_logic": {
+              "121": 650,
+              "122": 650,
+              "123": 650,
+              "124": 650,
+              "125": 650,
+              "126": 650,
+              "127": 650,
+              "128": 650,
+              "129": 650,
+              "130": 650,
+              "131": 650,
+              "132": 650,
+              "133": 650,
+              "134": 650,
+              "135": 650,
+              "136": 650,
+              "137": 650,
+              "138": 650,
+              "139": 650,
+              "140": 650,
+              "141": 650,
+              "142": 650,
+              "143": 650
+            },
+            "p1_at_event": null,
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Right",
+              "x": -199.5,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                123,
+                143,
+                144
+              ],
+              "files": [
+                "ui-00383-state-00123.png",
+                "ui-00400-state-00143.png",
+                "ui-00401-state-00147.png"
+              ],
+              "by_logic": {
+                "123": "ui-00383-state-00123.png",
+                "143": "ui-00400-state-00143.png",
+                "147": "ui-00401-state-00147.png"
+              }
+            }
+          },
+          "cross": {
+            "situation": "cross",
+            "move": "TerryAirBlowback650",
+            "attack_start": 230,
+            "attack_end": 258,
+            "landing": 259,
+            "event": {
+              "logic": 246,
+              "type": "Hit"
+            },
+            "hitstop": [
+              246,
+              247,
+              248,
+              249,
+              250,
+              251,
+              252,
+              253,
+              254,
+              255,
+              256
+            ],
+            "actions": [
+              650
+            ],
+            "clip_action_by_logic": {
+              "230": 650,
+              "231": 650,
+              "232": 650,
+              "233": 650,
+              "234": 650,
+              "235": 650,
+              "236": 650,
+              "237": 650,
+              "238": 650,
+              "239": 650,
+              "240": 650,
+              "241": 650,
+              "242": 650,
+              "243": 650,
+              "244": 650,
+              "245": 650,
+              "246": 650,
+              "247": 650,
+              "248": 650,
+              "249": 650,
+              "250": 650,
+              "251": 650,
+              "252": 650,
+              "253": 650,
+              "254": 650,
+              "255": 650,
+              "256": 650,
+              "257": 650,
+              "258": 650
+            },
+            "p1_at_event": {
+              "state": "AirAttack",
+              "move": "TerryAirBlowback650",
+              "elapsed": 16,
+              "stop": 11,
+              "facing": "Left",
+              "x": 180.87890625,
+              "y": 16.80145263671875
+            },
+            "p1_at_landing": {
+              "state": "Landing",
+              "move": "-",
+              "elapsed": 0,
+              "stop": 0,
+              "facing": "Left",
+              "x": 180.87890625,
+              "y": 0.0
+            },
+            "visual": {
+              "points": [
+                232,
+                246,
+                248,
+                251,
+                258,
+                259
+              ],
+              "files": [
+                "ui-00491-state-00232.png",
+                "ui-00502-state-00246.png",
+                "ui-00503-state-00249.png",
+                "ui-00504-state-00255.png",
+                "ui-00505-state-00261.png"
+              ],
+              "by_logic": {
+                "232": "ui-00491-state-00232.png",
+                "246": "ui-00502-state-00246.png",
+                "249": "ui-00503-state-00249.png",
+                "255": "ui-00504-state-00255.png",
+                "261": "ui-00505-state-00261.png"
+              }
+            }
+          }
+        }
+      }
+    },
+    "checks": [
+      {
+        "move": "JA",
+        "situation": "hit",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 138,
+          "type": "Hit"
+        },
+        "moveId": "TerryAirLightPunch600",
+        "attackStart": 134,
+        "landing": 154,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "136": "ui-00395-state-00136.png",
+          "140": "ui-00396-state-00140.png",
+          "146": "ui-00397-state-00146.png",
+          "153": "ui-00400-state-00153.png",
+          "157": "ui-00401-state-00157.png"
+        }
+      },
+      {
+        "move": "JA",
+        "situation": "guard",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 204,
+          "type": "Blocked"
+        },
+        "moveId": "TerryAirLightPunch600",
+        "attackStart": 200,
+        "landing": 219,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "202": "ui-00462-state-00202.png",
+          "206": "ui-00463-state-00206.png",
+          "211": "ui-00464-state-00211.png",
+          "218": "ui-00467-state-00218.png",
+          "221": "ui-00468-state-00221.png"
+        }
+      },
+      {
+        "move": "JA",
+        "situation": "whiff",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": null,
+        "moveId": "TerryAirLightPunch600",
+        "attackStart": 135,
+        "landing": 143,
+        "hitstopFrames": 0,
+        "captureFrames": {
+          "137": "ui-00396-state-00137.png",
+          "142": "ui-00398-state-00142.png",
+          "146": "ui-00399-state-00146.png"
+        }
+      },
+      {
+        "move": "JA",
+        "situation": "cross",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 247,
+          "type": "Hit"
+        },
+        "moveId": "TerryAirLightPunch600",
+        "attackStart": 243,
+        "landing": 259,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "245": "ui-00504-state-00245.png",
+          "249": "ui-00505-state-00249.png",
+          "255": "ui-00506-state-00255.png",
+          "260": "ui-00507-state-00260.png"
+        }
+      },
+      {
+        "move": "JB",
+        "situation": "hit",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 139,
+          "type": "Hit"
+        },
+        "moveId": "TerryAirLightKick610",
+        "attackStart": 135,
+        "landing": 154,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "137": "ui-00397-state-00137.png",
+          "141": "ui-00398-state-00141.png",
+          "147": "ui-00399-state-00147.png",
+          "153": "ui-00401-state-00153.png",
+          "157": "ui-00402-state-00157.png"
+        }
+      },
+      {
+        "move": "JB",
+        "situation": "guard",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 205,
+          "type": "Blocked"
+        },
+        "moveId": "TerryAirLightKick610",
+        "attackStart": 201,
+        "landing": 219,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "203": "ui-00463-state-00203.png",
+          "207": "ui-00464-state-00207.png",
+          "212": "ui-00465-state-00212.png",
+          "218": "ui-00467-state-00218.png",
+          "222": "ui-00468-state-00222.png"
+        }
+      },
+      {
+        "move": "JB",
+        "situation": "whiff",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": null,
+        "moveId": "TerryAirLightKick610",
+        "attackStart": 134,
+        "landing": 143,
+        "hitstopFrames": 0,
+        "captureFrames": {
+          "136": "ui-00396-state-00136.png",
+          "142": "ui-00399-state-00142.png",
+          "145": "ui-00400-state-00145.png"
+        }
+      },
+      {
+        "move": "JB",
+        "situation": "cross",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 247,
+          "type": "Hit"
+        },
+        "moveId": "TerryAirLightKick610",
+        "attackStart": 243,
+        "landing": 260,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "245": "ui-00504-state-00245.png",
+          "249": "ui-00505-state-00249.png",
+          "255": "ui-00506-state-00255.png",
+          "260": "ui-00507-state-00260.png"
+        }
+      },
+      {
+        "move": "JC",
+        "situation": "hit",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 139,
+          "type": "Hit"
+        },
+        "moveId": "TerryAirHeavyPunch630",
+        "attackStart": 134,
+        "landing": 154,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "136": "ui-00395-state-00136.png",
+          "140": "ui-00396-state-00140.png",
+          "147": "ui-00397-state-00147.png",
+          "153": "ui-00400-state-00153.png",
+          "157": "ui-00401-state-00157.png"
+        }
+      },
+      {
+        "move": "JC",
+        "situation": "guard",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 205,
+          "type": "Blocked"
+        },
+        "moveId": "TerryAirHeavyPunch630",
+        "attackStart": 202,
+        "landing": 219,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "204": "ui-00463-state-00204.png",
+          "208": "ui-00464-state-00208.png",
+          "213": "ui-00465-state-00213.png",
+          "218": "ui-00466-state-00218.png",
+          "222": "ui-00467-state-00222.png"
+        }
+      },
+      {
+        "move": "JC",
+        "situation": "whiff",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": null,
+        "moveId": "TerryAirHeavyPunch630",
+        "attackStart": 134,
+        "landing": 143,
+        "hitstopFrames": 0,
+        "captureFrames": {
+          "136": "ui-00397-state-00136.png",
+          "142": "ui-00399-state-00142.png",
+          "145": "ui-00400-state-00145.png"
+        }
+      },
+      {
+        "move": "JC",
+        "situation": "cross",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 247,
+          "type": "Hit"
+        },
+        "moveId": "TerryAirHeavyPunch630",
+        "attackStart": 244,
+        "landing": 259,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "246": "ui-00506-state-00246.png",
+          "250": "ui-00507-state-00250.png",
+          "256": "ui-00508-state-00256.png",
+          "261": "ui-00509-state-00261.png"
+        }
+      },
+      {
+        "move": "JD",
+        "situation": "hit",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 138,
+          "type": "Hit"
+        },
+        "moveId": "TerryAirHeavyKick640",
+        "attackStart": 134,
+        "landing": 155,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "136": "ui-00395-state-00136.png",
+          "139": "ui-00396-state-00139.png",
+          "145": "ui-00397-state-00145.png",
+          "154": "ui-00401-state-00154.png",
+          "156": "ui-00402-state-00156.png"
+        }
+      },
+      {
+        "move": "JD",
+        "situation": "guard",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 204,
+          "type": "Blocked"
+        },
+        "moveId": "TerryAirHeavyKick640",
+        "attackStart": 200,
+        "landing": 220,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "202": "ui-00461-state-00202.png",
+          "206": "ui-00462-state-00206.png",
+          "211": "ui-00463-state-00211.png",
+          "219": "ui-00467-state-00219.png",
+          "221": "ui-00468-state-00221.png"
+        }
+      },
+      {
+        "move": "JD",
+        "situation": "whiff",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": null,
+        "moveId": "TerryAirHeavyKick640",
+        "attackStart": 135,
+        "landing": 143,
+        "hitstopFrames": 0,
+        "captureFrames": {
+          "137": "ui-00377-state-00137.png",
+          "145": "ui-00378-state-00145.png"
+        }
+      },
+      {
+        "move": "JD",
+        "situation": "cross",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 247,
+          "type": "Hit"
+        },
+        "moveId": "TerryAirHeavyKick640",
+        "attackStart": 243,
+        "landing": 259,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "245": "ui-00504-state-00245.png",
+          "249": "ui-00505-state-00249.png",
+          "255": "ui-00506-state-00255.png",
+          "260": "ui-00507-state-00260.png"
+        }
+      },
+      {
+        "move": "JCD",
+        "situation": "hit",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 137,
+          "type": "Hit"
+        },
+        "moveId": "TerryAirBlowback650",
+        "attackStart": 121,
+        "landing": 155,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "123": "ui-00382-state-00123.png",
+          "137": "ui-00393-state-00137.png",
+          "143": "ui-00394-state-00143.png",
+          "154": "ui-00402-state-00154.png",
+          "159": "ui-00403-state-00159.png"
+        }
+      },
+      {
+        "move": "JCD",
+        "situation": "guard",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 204,
+          "type": "Blocked"
+        },
+        "moveId": "TerryAirBlowback650",
+        "attackStart": 188,
+        "landing": 219,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "190": "ui-00448-state-00190.png",
+          "204": "ui-00459-state-00204.png",
+          "207": "ui-00460-state-00207.png",
+          "212": "ui-00461-state-00212.png",
+          "218": "ui-00464-state-00218.png",
+          "222": "ui-00465-state-00222.png"
+        }
+      },
+      {
+        "move": "JCD",
+        "situation": "whiff",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": null,
+        "moveId": "TerryAirBlowback650",
+        "attackStart": 121,
+        "landing": 144,
+        "hitstopFrames": 0,
+        "captureFrames": {
+          "123": "ui-00383-state-00123.png",
+          "143": "ui-00400-state-00143.png",
+          "147": "ui-00401-state-00147.png"
+        }
+      },
+      {
+        "move": "JCD",
+        "situation": "cross",
+        "attackActionOk": true,
+        "eventOk": true,
+        "event": {
+          "logic": 246,
+          "type": "Hit"
+        },
+        "moveId": "TerryAirBlowback650",
+        "attackStart": 230,
+        "landing": 259,
+        "hitstopFrames": 11,
+        "captureFrames": {
+          "232": "ui-00491-state-00232.png",
+          "246": "ui-00502-state-00246.png",
+          "249": "ui-00503-state-00249.png",
+          "255": "ui-00504-state-00255.png",
+          "261": "ui-00505-state-00261.png"
+        }
+      }
+    ]
+  },
+  "ab": {
+    "cases": [
+      {
+        "case": "forward-close",
+        "spans": [
+          [
+            157,
+            189
+          ]
+        ],
+        "before": [
+          95.87890625,
+          125.87890625
+        ],
+        "after": [
+          180.87890625,
+          125.87890625
+        ],
+        "crossed": true,
+        "separationAfter": 55.0,
+        "checks": {
+          "crossing": true,
+          "pushRestored": true
+        }
+      },
+      {
+        "case": "back-close",
+        "spans": [
+          [
+            157,
+            189
+          ]
+        ],
+        "before": [
+          95.87890625,
+          125.87890625
+        ],
+        "after": [
+          95.87890625,
+          40.87890625
+        ],
+        "crossed": true,
+        "checks": {
+          "crossing": true
+        }
+      },
+      {
+        "case": "simultaneous",
+        "spans": [
+          [
+            157,
+            189
+          ],
+          [
+            157,
+            189
+          ]
+        ],
+        "swapSamples": [
+          [
+            95.87890625,
+            125.87890625
+          ],
+          [
+            180.87890625,
+            40.87890625
+          ]
+        ],
+        "crossed": true,
+        "checks": {
+          "crossing": true
+        }
+      },
+      {
+        "case": "forward-far",
+        "spans": [
+          [
+            102,
+            134
+          ]
+        ],
+        "before": [
+          -70.0,
+          70.0
+        ],
+        "after": [
+          15.0,
+          70.0
+        ],
+        "crossed": false,
+        "separationAfter": 55.0,
+        "checks": {
+          "crossing": true,
+          "pushRestored": true
+        }
+      },
+      {
+        "case": "edge-clamp",
+        "spans": [
+          [
+            264,
+            296
+          ]
+        ],
+        "before": [
+          190.0,
+          220.0
+        ],
+        "after": [
+          190.0,
+          220.0
+        ],
+        "crossed": false,
+        "separationAfter": 30.0,
+        "maxX": 220.0,
+        "minX": -70.0,
+        "bounds": [
+          -220,
+          220
+        ],
+        "checks": {
+          "crossing": true,
+          "pushRestored": true,
+          "edgeClamp": true
+        }
+      },
+      {
+        "case": "dodge-vs-attack",
+        "spans": [
+          [
+            122,
+            122
+          ]
+        ],
+        "before": [
+          45.19140625,
+          75.19140625
+        ],
+        "after": [
+          45.19140625,
+          75.19140625
+        ],
+        "crossed": false,
+        "separationAfter": 30.0,
+        "defenderDamagedDuringDodge": true,
+        "player1Health": 872,
+        "checks": {
+          "crossing": true,
+          "pushRestored": true,
+          "damageDuringDodge": true
+        }
+      },
+      {
+        "case": "dodge-vs-attack-d1",
+        "spans": [
+          [
+            122,
+            122
+          ]
+        ],
+        "before": [
+          45.19140625,
+          75.19140625
+        ],
+        "after": [
+          45.19140625,
+          75.19140625
+        ],
+        "crossed": false,
+        "separationAfter": 30.0,
+        "defenderDamagedDuringDodge": true,
+        "player1Health": 872,
+        "checks": {
+          "crossing": true,
+          "pushRestored": true,
+          "damageDuringDodge": true
+        }
+      }
+    ],
+    "checks": [
+      {
+        "case": "forward-close",
+        "pass": true,
+        "crossing": true,
+        "pushRestored": true,
+        "crossed": true,
+        "separationAfter": 55.0,
+        "defenderDamagedDuringDodge": null
+      },
+      {
+        "case": "back-close",
+        "pass": true,
+        "crossing": true,
+        "crossed": true,
+        "separationAfter": null,
+        "defenderDamagedDuringDodge": null
+      },
+      {
+        "case": "simultaneous",
+        "pass": true,
+        "crossing": true,
+        "crossed": true,
+        "separationAfter": null,
+        "defenderDamagedDuringDodge": null
+      },
+      {
+        "case": "forward-far",
+        "pass": true,
+        "crossing": true,
+        "pushRestored": true,
+        "crossed": false,
+        "separationAfter": 55.0,
+        "defenderDamagedDuringDodge": null
+      },
+      {
+        "case": "edge-clamp",
+        "pass": true,
+        "crossing": true,
+        "pushRestored": true,
+        "edgeClamp": true,
+        "crossed": false,
+        "separationAfter": 30.0,
+        "defenderDamagedDuringDodge": null
+      },
+      {
+        "case": "dodge-vs-attack",
+        "pass": true,
+        "crossing": true,
+        "pushRestored": true,
+        "damageDuringDodge": true,
+        "crossed": false,
+        "separationAfter": 30.0,
+        "defenderDamagedDuringDodge": true
+      },
+      {
+        "case": "dodge-vs-attack-d1",
+        "pass": true,
+        "crossing": true,
+        "pushRestored": true,
+        "damageDuringDodge": true,
+        "crossed": false,
+        "separationAfter": 30.0,
+        "defenderDamagedDuringDodge": true
+      }
+    ]
+  },
+  "shortcuts": {
+    "godot": "Godot_v4.7.2-stable_mono_win64_console.exe",
+    "scenarios": [
+      {
+        "name": "legacy-missing",
+        "bindingsLine": "[Bindings] schema=3 p1.AB=O p1.CD=P p2.AB=L p2.CD=Apostrophe",
+        "schema": 4,
+        "p1Avoid": [
+          "O"
+        ],
+        "p1Blowback": [
+          "P"
+        ],
+        "menuPause": [
+          "F2"
+        ],
+        "p1PadAvoid": [
+          "LeftShoulder"
+        ],
+        "checks": {
+          "avoid": true,
+          "blowback": true,
+          "schema4": true,
+          "menuPreserved": true,
+          "padPreserved": true
+        }
+      },
+      {
+        "name": "legacy-custom",
+        "bindingsLine": "[Bindings] schema=3 p1.AB=O p1.CD=Space p2.AB=L p2.CD=Apostrophe",
+        "schema": 4,
+        "p1Avoid": [
+          "O"
+        ],
+        "p1Blowback": [
+          "Space"
+        ],
+        "menuPause": [
+          "F2"
+        ],
+        "p1PadAvoid": [
+          "LeftShoulder"
+        ],
+        "checks": {
+          "avoid": true,
+          "blowback": true,
+          "schema4": true,
+          "menuPreserved": true,
+          "padPreserved": true
+        }
+      },
+      {
+        "name": "legacy-both-custom",
+        "bindingsLine": "[Bindings] schema=3 p1.AB=L p1.CD=Apostrophe p2.AB=L p2.CD=Apostrophe",
+        "schema": 4,
+        "p1Avoid": [
+          "L"
+        ],
+        "p1Blowback": [
+          "Apostrophe"
+        ],
+        "menuPause": [
+          "F2"
+        ],
+        "p1PadAvoid": [
+          "LeftShoulder"
+        ],
+        "checks": {
+          "avoid": true,
+          "blowback": true,
+          "schema4": true,
+          "menuPreserved": true,
+          "padPreserved": true
+        }
+      }
+    ],
+    "checks": [
+      {
+        "name": "fresh-defaults",
+        "pass": true,
+        "line": "[Bindings] schema=fresh p1.AB=O p1.CD=P"
+      },
+      {
+        "name": "legacy-missing",
+        "pass": true,
+        "avoid": true,
+        "blowback": true,
+        "schema4": true,
+        "menuPreserved": true,
+        "padPreserved": true
+      },
+      {
+        "name": "legacy-custom",
+        "pass": true,
+        "avoid": true,
+        "blowback": true,
+        "schema4": true,
+        "menuPreserved": true,
+        "padPreserved": true
+      },
+      {
+        "name": "legacy-both-custom",
+        "pass": true,
+        "avoid": true,
+        "blowback": true,
+        "schema4": true,
+        "menuPreserved": true,
+        "padPreserved": true
+      },
+      {
+        "name": "double-keys",
+        "pass": true,
+        "moves": [
+          "TerryDodgeForward700N",
+          "TerryGroundBlowback250"
+        ]
+      },
+      {
+        "name": "pad-shortcuts",
+        "pass": true,
+        "moves": [
+          "TerryDodgeForward700N",
+          "TerryGroundBlowback250"
+        ]
+      },
+      {
+        "name": "settings-rebind-persist",
+        "pass": true,
+        "saved": [
+          "Y"
+        ],
+        "reloadedLine": "[Bindings] schema=4 p1.AB=Y p1.CD=P p2.AB=L p2.CD=Apostrophe"
+      }
+    ],
+    "fresh": {
+      "bindingsLine": "[Bindings] schema=fresh p1.AB=O p1.CD=P"
+    },
+    "keyConfigScreenshot": "C:/Users/32360/Desktop/NewKOF/build/mvp-d0-shortcuts/keyconfig/ui-00260.png"
+  },
+  "jump": {
+    "cases": [
+      {
+        "case": "lp-whiff-held",
+        "pass": true,
+        "moveSpan": [
+          102,
+          113,
+          "TerryStandLightPunch200"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          114,
+          115,
+          116,
+          117,
+          118
+        ],
+        "jumpCount": 221,
+        "events": [],
+        "hitstopFrames": 0,
+        "expectJump": true,
+        "rows": 340
+      },
+      {
+        "case": "hp-whiff-held",
+        "pass": true,
+        "moveSpan": [
+          102,
+          131,
+          "TerryStandHeavyPunch210"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          132,
+          133,
+          134,
+          135,
+          136
+        ],
+        "jumpCount": 123,
+        "events": [],
+        "hitstopFrames": 0,
+        "expectJump": true,
+        "rows": 342
+      },
+      {
+        "case": "crouch-lk-held",
+        "pass": true,
+        "moveSpan": [
+          107,
+          120,
+          "TerryCrouchLightKick430"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          121,
+          122,
+          123,
+          124,
+          125
+        ],
+        "jumpCount": 123,
+        "events": [],
+        "hitstopFrames": 0,
+        "expectJump": true,
+        "rows": 343
+      },
+      {
+        "case": "rising-held",
+        "pass": true,
+        "moveSpan": [
+          106,
+          173,
+          "TerryRisingTackle1210"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          174,
+          175,
+          176,
+          177,
+          178
+        ],
+        "jumpCount": 123,
+        "events": [],
+        "hitstopFrames": 0,
+        "expectJump": true,
+        "rows": 342
+      },
+      {
+        "case": "lp-hit-held",
+        "pass": true,
+        "moveSpan": [
+          122,
+          144,
+          "TerryStandLightPunch205"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          145,
+          146,
+          147,
+          148,
+          149
+        ],
+        "jumpCount": 164,
+        "events": [
+          [
+            125,
+            "Hit"
+          ]
+        ],
+        "hitstopFrames": 11,
+        "expectJump": true,
+        "rows": 342
+      },
+      {
+        "case": "lp-hit-early",
+        "pass": true,
+        "moveSpan": [
+          122,
+          144,
+          "TerryStandLightPunch205"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [],
+        "jumpCount": 0,
+        "events": [
+          [
+            125,
+            "Hit"
+          ]
+        ],
+        "hitstopFrames": 11,
+        "expectJump": false,
+        "rows": 342
+      },
+      {
+        "case": "lp-guard-held",
+        "pass": true,
+        "moveSpan": [
+          182,
+          204,
+          "TerryStandLightPunch205"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          205,
+          206,
+          207,
+          208,
+          209
+        ],
+        "jumpCount": 123,
+        "events": [
+          [
+            185,
+            "Blocked"
+          ]
+        ],
+        "hitstopFrames": 11,
+        "expectJump": true,
+        "rows": 341
+      },
+      {
+        "case": "ab-side-held",
+        "pass": true,
+        "moveSpan": [
+          207,
+          229,
+          "TerryStandLightPunch200"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          230,
+          231,
+          232,
+          233,
+          234
+        ],
+        "jumpCount": 110,
+        "events": [
+          [
+            210,
+            "Hit"
+          ]
+        ],
+        "hitstopFrames": 11,
+        "expectJump": true,
+        "rows": 342
+      },
+      {
+        "case": "hp-whiff-early",
+        "pass": true,
+        "moveSpan": [
+          102,
+          131,
+          "TerryStandHeavyPunch210"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [],
+        "jumpCount": 0,
+        "events": [],
+        "hitstopFrames": 0,
+        "expectJump": false,
+        "rows": 342
+      }
+    ],
+    "checks": [
+      {
+        "case": "lp-whiff-held",
+        "pass": true,
+        "moveSpan": [
+          102,
+          113,
+          "TerryStandLightPunch200"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          114,
+          115,
+          116,
+          117,
+          118
+        ],
+        "jumpCount": 221,
+        "events": [],
+        "hitstopFrames": 0,
+        "expectJump": true
+      },
+      {
+        "case": "hp-whiff-held",
+        "pass": true,
+        "moveSpan": [
+          102,
+          131,
+          "TerryStandHeavyPunch210"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          132,
+          133,
+          134,
+          135,
+          136
+        ],
+        "jumpCount": 123,
+        "events": [],
+        "hitstopFrames": 0,
+        "expectJump": true
+      },
+      {
+        "case": "crouch-lk-held",
+        "pass": true,
+        "moveSpan": [
+          107,
+          120,
+          "TerryCrouchLightKick430"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          121,
+          122,
+          123,
+          124,
+          125
+        ],
+        "jumpCount": 123,
+        "events": [],
+        "hitstopFrames": 0,
+        "expectJump": true
+      },
+      {
+        "case": "rising-held",
+        "pass": true,
+        "moveSpan": [
+          106,
+          173,
+          "TerryRisingTackle1210"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          174,
+          175,
+          176,
+          177,
+          178
+        ],
+        "jumpCount": 123,
+        "events": [],
+        "hitstopFrames": 0,
+        "expectJump": true
+      },
+      {
+        "case": "lp-hit-held",
+        "pass": true,
+        "moveSpan": [
+          122,
+          144,
+          "TerryStandLightPunch205"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          145,
+          146,
+          147,
+          148,
+          149
+        ],
+        "jumpCount": 164,
+        "events": [
+          [
+            125,
+            "Hit"
+          ]
+        ],
+        "hitstopFrames": 11,
+        "expectJump": true
+      },
+      {
+        "case": "lp-hit-early",
+        "pass": true,
+        "moveSpan": [
+          122,
+          144,
+          "TerryStandLightPunch205"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [],
+        "jumpCount": 0,
+        "events": [
+          [
+            125,
+            "Hit"
+          ]
+        ],
+        "hitstopFrames": 11,
+        "expectJump": false
+      },
+      {
+        "case": "lp-guard-held",
+        "pass": true,
+        "moveSpan": [
+          182,
+          204,
+          "TerryStandLightPunch205"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          205,
+          206,
+          207,
+          208,
+          209
+        ],
+        "jumpCount": 123,
+        "events": [
+          [
+            185,
+            "Blocked"
+          ]
+        ],
+        "hitstopFrames": 11,
+        "expectJump": true
+      },
+      {
+        "case": "ab-side-held",
+        "pass": true,
+        "moveSpan": [
+          207,
+          229,
+          "TerryStandLightPunch200"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [
+          230,
+          231,
+          232,
+          233,
+          234
+        ],
+        "jumpCount": 110,
+        "events": [
+          [
+            210,
+            "Hit"
+          ]
+        ],
+        "hitstopFrames": 11,
+        "expectJump": true
+      },
+      {
+        "case": "hp-whiff-early",
+        "pass": true,
+        "moveSpan": [
+          102,
+          131,
+          "TerryStandHeavyPunch210"
+        ],
+        "jumpBefore": [],
+        "jumpAfter": [],
+        "jumpCount": 0,
+        "events": [],
+        "hitstopFrames": 0,
+        "expectJump": false
+      }
+    ]
+  },
+  "stages": {
+    "stages": [
+      {
+        "stage": "wing-avant-village",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-avant-village name=阿万特村 category=competitive bgm=res://data/audio/bgm/wing-avant-village.mp3",
+        "bgm": "res://data/audio/bgm/wing-avant-village.mp3",
+        "shot": "wing-avant-village.png",
+        "source": "ui-01000-state-00434.png"
+      },
+      {
+        "stage": "wing-castle-gate",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-castle-gate name=城门外 category=competitive bgm=res://data/audio/bgm/wing-castle-gate.mp3",
+        "bgm": "res://data/audio/bgm/wing-castle-gate.mp3",
+        "shot": "wing-castle-gate.png",
+        "source": "ui-01000-state-00455.png"
+      },
+      {
+        "stage": "wing-cathedral",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-cathedral name=狄恩斯赫特大教堂 category=competitive bgm=res://data/audio/bgm/wing-cathedral.mp3",
+        "bgm": "res://data/audio/bgm/wing-cathedral.mp3",
+        "shot": "wing-cathedral.png",
+        "source": "ui-01000-state-00475.png"
+      },
+      {
+        "stage": "wing-east-lab",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-east-lab name=东方实验室 category=competitive bgm=res://data/audio/bgm/wing-east-lab.mp3",
+        "bgm": "res://data/audio/bgm/wing-east-lab.mp3",
+        "shot": "wing-east-lab.png",
+        "source": "ui-01000-state-00491.png"
+      },
+      {
+        "stage": "wing-entry",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-entry name=入口 category=competitive bgm=res://data/audio/bgm/wing-entry.mp3",
+        "bgm": "res://data/audio/bgm/wing-entry.mp3",
+        "shot": "wing-entry.png",
+        "source": "ui-01000-state-00508.png"
+      },
+      {
+        "stage": "wing-entry2",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-entry2 name=入口2 category=competitive bgm=",
+        "bgm": "",
+        "shot": "wing-entry2.png",
+        "source": "ui-01000-state-00526.png"
+      },
+      {
+        "stage": "wing-evil-bridge",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-evil-bridge name=邪恶之桥 category=competitive bgm=res://data/audio/bgm/wing-evil-bridge.mp3",
+        "bgm": "res://data/audio/bgm/wing-evil-bridge.mp3",
+        "shot": "wing-evil-bridge.png",
+        "source": "ui-01000-state-00544.png"
+      },
+      {
+        "stage": "wing-final-chamber",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-final-chamber name=终焉之间 category=competitive bgm=res://data/audio/bgm/wing-final-chamber.mp3",
+        "bgm": "res://data/audio/bgm/wing-final-chamber.mp3",
+        "shot": "wing-final-chamber.png",
+        "source": "ui-01000-state-00561.png"
+      },
+      {
+        "stage": "wing-forbidden-cave",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-forbidden-cave name=禁忌的地下水洞 category=competitive bgm=res://data/audio/bgm/wing-forbidden-cave.mp3",
+        "bgm": "res://data/audio/bgm/wing-forbidden-cave.mp3",
+        "shot": "wing-forbidden-cave.png",
+        "source": "ui-01000-state-00578.png"
+      },
+      {
+        "stage": "wing-hell-cave",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-hell-cave name=地狱炎窟 category=competitive bgm=res://data/audio/bgm/wing-hell-cave.mp3",
+        "bgm": "res://data/audio/bgm/wing-hell-cave.mp3",
+        "shot": "wing-hell-cave.png",
+        "source": "ui-01000-state-00598.png"
+      },
+      {
+        "stage": "wing-ice-tomb",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-ice-tomb name=冰墓 category=competitive bgm=res://data/audio/bgm/wing-ice-tomb.mp3",
+        "bgm": "res://data/audio/bgm/wing-ice-tomb.mp3",
+        "shot": "wing-ice-tomb.png",
+        "source": "ui-01000-state-00616.png"
+      },
+      {
+        "stage": "wing-minerva-ship",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-minerva-ship name=密涅瓦号帆船 category=competitive bgm=res://data/audio/bgm/wing-minerva-ship.mp3",
+        "bgm": "res://data/audio/bgm/wing-minerva-ship.mp3",
+        "shot": "wing-minerva-ship.png",
+        "source": "ui-01000-state-00632.png"
+      },
+      {
+        "stage": "wing-practice-xl",
+        "category": "training",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-practice-xl name=练习加大版 category=training bgm=",
+        "bgm": "",
+        "shot": "wing-practice-xl.png",
+        "source": "ui-01000-state-00668.png"
+      },
+      {
+        "stage": "wing-river-ai",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-river-ai name=里弗人工意识 category=competitive bgm=",
+        "bgm": "",
+        "shot": "wing-river-ai.png",
+        "source": "ui-01000-state-00650.png"
+      },
+      {
+        "stage": "wing-secret-lab",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-secret-lab name=秘密巫术实验室 category=competitive bgm=res://data/audio/bgm/wing-secret-lab.mp3",
+        "bgm": "res://data/audio/bgm/wing-secret-lab.mp3",
+        "shot": "wing-secret-lab.png",
+        "source": "ui-01000-state-00669.png"
+      },
+      {
+        "stage": "wing-shadow-lord",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-shadow-lord name=暗影之主 category=competitive bgm=res://data/audio/bgm/wing-shadow-lord.mp3",
+        "bgm": "res://data/audio/bgm/wing-shadow-lord.mp3",
+        "shot": "wing-shadow-lord.png",
+        "source": "ui-01000-state-00687.png"
+      },
+      {
+        "stage": "wing-silent-garden",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-silent-garden name=寂静花园 category=competitive bgm=res://data/audio/bgm/wing-silent-garden.mp3",
+        "bgm": "res://data/audio/bgm/wing-silent-garden.mp3",
+        "shot": "wing-silent-garden.png",
+        "source": "ui-01000-state-00704.png"
+      },
+      {
+        "stage": "wing-tunnel",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-tunnel name=隧道 category=competitive bgm=",
+        "bgm": "",
+        "shot": "wing-tunnel.png",
+        "source": "ui-01000-state-00727.png"
+      },
+      {
+        "stage": "wing-twin-dragon-tower",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-twin-dragon-tower name=双龙之塔 category=competitive bgm=res://data/audio/bgm/wing-twin-dragon-tower.mp3",
+        "bgm": "res://data/audio/bgm/wing-twin-dragon-tower.mp3",
+        "shot": "wing-twin-dragon-tower.png",
+        "source": "ui-01000-state-00740.png"
+      },
+      {
+        "stage": "wing-underground-lab",
+        "category": "competitive",
+        "loaded": true,
+        "marker": "[MvpStage] id=wing-underground-lab name=地下巫术实验室 category=competitive bgm=res://data/audio/bgm/wing-underground-lab.mp3",
+        "bgm": "res://data/audio/bgm/wing-underground-lab.mp3",
+        "shot": "wing-underground-lab.png",
+        "source": "ui-01000-state-00417.png"
+      }
+    ],
+    "checks": [
+      {
+        "stage": "wing-avant-village",
+        "pass": true
+      },
+      {
+        "stage": "wing-castle-gate",
+        "pass": true
+      },
+      {
+        "stage": "wing-cathedral",
+        "pass": true
+      },
+      {
+        "stage": "wing-east-lab",
+        "pass": true
+      },
+      {
+        "stage": "wing-entry",
+        "pass": true
+      },
+      {
+        "stage": "wing-entry2",
+        "pass": true
+      },
+      {
+        "stage": "wing-evil-bridge",
+        "pass": true
+      },
+      {
+        "stage": "wing-final-chamber",
+        "pass": true
+      },
+      {
+        "stage": "wing-forbidden-cave",
+        "pass": true
+      },
+      {
+        "stage": "wing-hell-cave",
+        "pass": true
+      },
+      {
+        "stage": "wing-ice-tomb",
+        "pass": true
+      },
+      {
+        "stage": "wing-minerva-ship",
+        "pass": true
+      },
+      {
+        "stage": "wing-practice-xl",
+        "pass": true
+      },
+      {
+        "stage": "wing-river-ai",
+        "pass": true
+      },
+      {
+        "stage": "wing-secret-lab",
+        "pass": true
+      },
+      {
+        "stage": "wing-shadow-lord",
+        "pass": true
+      },
+      {
+        "stage": "wing-silent-garden",
+        "pass": true
+      },
+      {
+        "stage": "wing-tunnel",
+        "pass": true
+      },
+      {
+        "stage": "wing-twin-dragon-tower",
+        "pass": true
+      },
+      {
+        "stage": "wing-underground-lab",
+        "pass": true
+      }
+    ]
+  }
+}

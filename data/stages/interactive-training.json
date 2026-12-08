@@ -3,6 +3,7 @@
   "stageId": "interactive-training",
   "displayName": "Interactive Training Stage",
   "name": "Interactive Training Stage",
+  "category": "training",
   "author": "Lasombra Demon, Phantom.of.the.Server",
   "source": "local-mugen/stage32-native-engine/stages/interactivestage.def",
   "sourceSha256": "1c0a151628dac5afbaca0f5bcbacb577094ab8f603b5e53bf6d6b8a5c65144e7",

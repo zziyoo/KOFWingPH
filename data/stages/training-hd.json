@@ -3,6 +3,7 @@
   "stageId": "training-hd",
   "displayName": "Training Room HD",
   "name": "Training Room 720",
+  "category": "training",
   "author": "Elecbyte",
   "source": "local-mugen/stage32-native-engine/stages/stage0-720.def",
   "sourceSha256": "ef7e2d84dafd4df365214669d4da47ee510255a748c734ce306a817d37dde222",

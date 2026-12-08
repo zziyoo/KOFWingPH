@@ -1,0 +1,73 @@
+# MVP-D 计划（D0 收口 → D1–D10）
+
+阶段 34 继续暂缓；不开启 MVP-E。所有新增战斗规则进入 BattleCore 权威层，表现层只读。
+
+## D0 收口（先决条件）
+
+| 项 | 内容 | 验收载体 |
+| --- | --- | --- |
+| D0-A | 五个空中攻击的命中/格挡/空挥/HitStop/越身/落地 | `tools/MvpDValidation/d0_air_evidence.py`，真实 Vulkan + 练习木桩 |
+| D0-B | AB 穿身：双方/同时/距离/版边/攻击/推挤恢复 | `tools/MvpDValidation/d0_ab_evidence.py` |
+| D0-C | 收招后按住上：普通/蹲/远近/必杀/命中/格挡/空挥/HitStop/换边/提前松开 | `tools/MvpDValidation/d0_jump_evidence.py` |
+| D0-D | 快捷键默认值、schema 4 迁移、自定义保留、设置恢复默认/显示、手柄 | `tools/MvpDValidation/d0_shortcut_evidence.py` |
+| D0-E | 全部 20 张竞技 SWF 导入、分类、BGM、逐图地面 | `tools/WingStageImporter`，`data/stages/wing-*.json` |
+| D0-F | C#/Python/13C/Stage14–26/33/UI smoke/30–60fps/Release/独立包 | 见 `docs/MVP_D_ACCEPTANCE.md` |
+
+D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `--frozen-default-bindings`。
+
+## D1 战斗规则精度
+
+1. 空中 600/610/630/640/650：以 `Terry.air` 的 Clsn1 窗口和 `Terry-N.cns` 的 HitDef 为准；
+   630 已改为 Active=14、lastActive=13、受击框覆盖 18 帧（D0 收口的一部分），
+   其余四招窗口核对后无数据改动。
+2. 普通 AB 700/710：原版 HitBy=`SCA,NT,ST,HT`（可被打击与投技命中），仅
+   `PlayerPush=0`；普通 AB 的 25 帧打击无敌已移除。守卫取消 AB（var16=1）才是
+   `NotHitBy SCA`，留到 D6 由能量系统启用。
+3. CD 250/650：组合指令、双键不同帧、与 C/D 竞争、追击与取消权限。
+
+## D2 Wing 操作方案
+
+- Wing 手册实测默认：P1 WASD，A/B/C/D=U/I/J/K，AB=L，CD=P，挑衅=T，爆气=O，
+  P1 确认=J；P2 方向键，攻击/确认使用小键盘（菜单说明“数字键1确定”）。
+- NewKOF 保持自身默认与玩家自定义；设置界面显示 ABCD 的拳脚名与实际物理键。
+- 历史研究入口继续使用固定物理键位，不受 UI 方案影响。
+
+## D3 能量系统
+
+- 原版 Terry 常量 `power=3000`（3 格）；Wing 包装层另有 3/4/5 格选项与爆气消耗记录。
+- 需要从 `PowerAdd/GetPower/GivePower/PowerSet` 与命中/防御/空挥数据取证，默认模式与
+  模式 2 分组配置；数值不得直接套用其它拳皇。
+- 能量作为权威状态进入快照/复制/审计/确定性；历史阶段默认关闭新规则。
+
+## D4 能量槽 HUD
+
+- 读取 BattleCore 真实能量；底栏在 D0 地面高度之上重新排布，不遮挡角色/练习信息。
+- 未完成 MAX 前不显示 MAX 假状态。
+
+## D5 Terry 普通投技
+
+- 原版 800/805：`p2bodydist X <= 11`，`attr=S,NT`，`hitflag=M-`，抢招优先级低；
+  810/815 与 820/825 为投技同步动作。
+- 使用现有 ThrowDefinition/通用投技管线，接入原版动作与参数；禁止 UI 直接改目标状态。
+
+## D6 防御取消 AB/CD
+
+- 仅在能量系统完成后启用；默认模式与模式 2 分开配置；同帧多指令只扣一次能量。
+
+## D7 练习模式
+
+- 能量设置/无限/恢复开关；投技与拆投测试；防御取消测试；全部经 TrainingRules。
+
+## D8 MAX 与超必杀研究
+
+- 只做取证与架构准备：发动条件、消耗、持续时间、SuperPause、Helper/Projectile/Explod。
+
+## D9/D10
+
+- D9：全量回归 + 真实 Vulkan 验收。
+- D10：`build/windows-mvp-d` 导出、独立目录实测、Git bundle 备份、网络推送状态说明。
+
+## 兼容边界
+
+若 D1–D6 的明确原版契约与旧黄金冲突：保留旧日志原件，新增“契约变更”记录与新黄金，
+不静默修改旧数据；旧阶段默认关闭新规则。

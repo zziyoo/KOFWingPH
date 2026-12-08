@@ -473,7 +473,9 @@ py -3.11 tools/Stage32Validation/build_strong_tackle.py `
 同一脚本追加 State 700/710：
 
 - `DodgeForward`/`DodgeNeutral` → 700；`DodgeBack` → 710。
-- 8/17/8 帧，17 个 positionStep（5 单位/帧），`invulnerableFrames = 25`。
+- 8/17/8 帧，17 个 positionStep（5 单位/帧）。MVP-D0 初版近似为 25 帧打击无敌；
+  D1 依据原版 `HitBy = SCA, NT, ST, HT` 确认普通回避无打击无敌（只关 PlayerPush），
+  故从普通 AB 移除 `invulnerableFrames`，守卫取消 AB 的 `NotHitBy SCA` 留给 D6。
 - `DodgeForward/Back` 使用 `matchHeldDirection`；`DodgeNeutral` 为裸按键指令。
 
 ### 舞台边界
@@ -486,6 +488,19 @@ right = camera.boundRight + (localCoord.width * worldScale / 2 − screenRight)
 ```
 
 历史研究夹具继续使用原 JSON 的边界；正式游戏不再把 Camera bound 直接当玩家边界。
+
+### Wing 竞技地图导入（MVP-D0）
+
+`tools/WingStageImporter/swf_timeline.py` 自研解析 CWS/FWS、RECT、DefineBits/JPEGTables、
+DefineShape 位图填充、PlaceObject 1/2/3、DefineSprite 时间轴与矩阵/颜色变换；
+`import_wing_competitive.py` 对 `stage/competitive` 的 20 个 SWF 做确定性转换：
+
+- 取主位图（多图 SWF 记录未使用图），重采样到 900 世界宽，按逐图 `floorFraction`
+  把地面线对齐到世界 Y=155，缩略图裁掉顶部 HUD 带。
+- 阶段 JSON 写 `category`（competitive/training/classic）与 `bgm`；BGM 按
+  `sound/list.txt` 的 stageBG 角色映射复制，不依赖原包绝对路径。
+- 只读原 SWF；不执行 AS2。竞技 SWF 的滚动逻辑由未随包的 game shell 处理，
+  因此兼容等级如实标注为“单原版位图静态合成”。
 
 ### Wing 位图提取
 

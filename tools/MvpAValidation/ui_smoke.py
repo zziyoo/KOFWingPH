@@ -14,6 +14,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import atexit
 import hashlib
 import json
 import os
@@ -32,12 +33,29 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(godot: Path, name: str, args: list[str], timeout: int, shot_dir: Path | None = None):
+def preserve_user_bindings():
+    path = USERDATA / 'input_bindings.json'
+    original = path.read_bytes() if path.is_file() else None
+
+    def restore():
+        if original is None:
+            if path.is_file():
+                path.unlink()
+        else:
+            path.write_bytes(original)
+
+    atexit.register(restore)
+
+
+def run(godot: Path, name: str, args: list[str], timeout: int, shot_dir: Path | None = None,
+        frozen: bool = True):
     log = SHOTS / f'{name}.log'
     log.parent.mkdir(parents=True, exist_ok=True)
     if shot_dir is not None:
         shot_dir.mkdir(parents=True, exist_ok=True)
         args = [*args, f'--ui-shot-dir={shot_dir.as_posix()}']
+    if frozen:
+        args = [*args, '--frozen-default-bindings']
     command = [str(godot), '--path', str(ROOT), '--rendering-method', 'forward_plus',
                '--rendering-driver', 'vulkan', '--audio-driver', 'Dummy', '--', *args]
     (SHOTS / f'{name}.args.txt').write_text(subprocess.list2cmdline(command) + '\n', encoding='utf-8')
@@ -96,6 +114,7 @@ def main():
     parser.add_argument('--output', type=Path, default=SHOTS / 'evidence.json')
     args = parser.parse_args()
     SHOTS.mkdir(parents=True, exist_ok=True)
+    preserve_user_bindings()
     evidence: dict[str, object] = {'engine': args.godot.name, 'build': {}}
     debug = ROOT / '.godot' / 'mono' / 'temp' / 'bin' / 'Debug'
     for name in ('NewKOF.dll', 'NewKOF.BattleCore.dll'):
@@ -155,31 +174,29 @@ def main():
     bind_path = USERDATA / 'input_bindings.json'
     nav = ['--ui-maxfps=60',
            '--ui-key=10:down:Enter', '--ui-key=12:up:Enter',
-           '--ui-key=25:down:Down', '--ui-key=27:up:Down',
-           '--ui-key=32:down:Down', '--ui-key=34:up:Down',
-           '--ui-key=39:down:Down', '--ui-key=41:up:Down',
-           '--ui-key=48:down:Enter', '--ui-key=50:up:Enter',
-           '--ui-key=75:down:Down', '--ui-key=77:up:Down',
-           '--ui-key=82:down:Down', '--ui-key=84:up:Down',
-           '--ui-key=89:down:Down', '--ui-key=91:up:Down',
-           '--ui-key=96:down:Down', '--ui-key=98:up:Down',
-           '--ui-key=103:down:Down', '--ui-key=105:up:Down',
-           '--ui-key=110:down:Down', '--ui-key=112:up:Down',
-           '--ui-key=120:down:Enter', '--ui-key=122:up:Enter']
-    run(args.godot, 'rebind-write', [*nav, '--ui-key=135:down:Enter', '--ui-key=137:up:Enter',
-                                     '--ui-key=145:down:P', '--ui-key=147:up:P',
-                                     '--ui-quit-frame=200'], 60)
+           '--ui-key=40:down:Down', '--ui-key=42:up:Down',
+           '--ui-key=60:down:Down', '--ui-key=62:up:Down',
+           '--ui-key=80:down:Down', '--ui-key=82:up:Down',
+           '--ui-key=100:down:Down', '--ui-key=102:up:Down',
+           '--ui-key=130:down:Enter', '--ui-key=132:up:Enter']
+    for i in range(11):
+        frame = 160 + i * 20
+        nav += [f'--ui-key={frame}:down:Down', f'--ui-key={frame + 2}:up:Down']
+    nav += ['--ui-key=400:down:Enter', '--ui-key=402:up:Enter']
+    run(args.godot, 'rebind-write', [*nav, '--ui-key=430:down:Enter', '--ui-key=432:up:Enter',
+                                     '--ui-key=460:down:Y', '--ui-key=462:up:Y',
+                                     '--ui-quit-frame=520'], 60, frozen=False)
     persisted = json.loads(bind_path.read_text(encoding='utf-8'))
-    if persisted['p1']['Up'] != ['P']:
+    if persisted['p1']['Up'] != ['Y']:
         raise AssertionError(f'rebind was not persisted: {persisted["p1"]["Up"]}')
-    text = run(args.godot, 'rebind-read', [*nav, '--ui-shot-frames=160', '--ui-quit-frame=230',
-                                          '--ui-key=190:down:R', '--ui-key=192:up:R'], 60,
-               SHOTS / 'rebind')
-    check_images(SHOTS / 'rebind', [160])
+    text = run(args.godot, 'rebind-read', [*nav, '--ui-shot-frames=480', '--ui-quit-frame=540',
+                                          '--ui-key=450:down:R', '--ui-key=452:up:R'], 60,
+               SHOTS / 'rebind', frozen=False)
+    check_images(SHOTS / 'rebind', [480])
     restored = json.loads(bind_path.read_text(encoding='utf-8'))
     if restored['p1']['Up'] != ['W']:
         raise AssertionError(f'defaults were not restored: {restored["p1"]["Up"]}')
-    evidence['keyBindings'] = {'persisted': ['P'], 'restored': ['W'],
+    evidence['keyBindings'] = {'persisted': ['Y'], 'restored': ['W'],
                                'image': check_images(SHOTS / 'rebind', [160])}
 
     realtime = {}

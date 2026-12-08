@@ -458,6 +458,9 @@ public partial class BattleScene : Node2D
         ? _team.CurrentBattleState?.Frame ?? 0
         : _match.CurrentBattleState?.Frame ?? 0;
 
+    /// <summary>最近一次被推进并提交的表现逻辑帧；用于把渲染帧映射到权威帧。</summary>
+    public int LastPresentationLogicFrame { get; private set; } = -1;
+
     /// <summary>当前 1v1 比赛状态（只读；供调试/自动化断言）。</summary>
     public MatchState CurrentMatchState => _match.State;
 
@@ -1879,6 +1882,7 @@ public partial class BattleScene
         IReadOnlyList<PresentationFrame> frames = _frameBuffer.Drain();
         if (frames.Count == 0)
             return;
+        LastPresentationLogicFrame = frames[^1].LogicFrame;
 
         // ① 动画时钟：无论本帧有没有事件都要观察（冻结/恢复信息在无事件帧里）。
         for (int i = 0; i < frames.Count; i++)

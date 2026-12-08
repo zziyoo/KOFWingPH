@@ -1,0 +1,52 @@
+# MVP-D 验收记录（滚动更新）
+
+本文件记录 D0 收口与 D1–D10 的实际门禁结果。未列 PASS 的项一律为未完成。
+
+## D0 收口
+
+| 项 | 状态 | 证据 |
+| --- | --- | --- |
+| D0-A 空中攻击 5 招 × 命中/格挡/空挥/HitStop/越身/落地 | JA/JB 已确认；JC/JD/JCD 进行中 | `tools/MvpDValidation/d0_air_evidence.py`、`docs/mvp-d/screenshots/air/`、`docs/mvp-d/evidence.json#air` |
+| D0-B AB 穿身（双方/同时/距离/版边/推挤恢复） | PASS（攻击/投技交互待 D1/D5） | `d0_ab_evidence.py`、`evidence.json#ab` |
+| D0-C 收招按住跳跃矩阵 | PASS（9/9，含提前松开负样本） | `d0_jump_evidence.py`、`evidence.json#jump` |
+| D0-D 快捷键默认/迁移/自定义/设置/手柄 | 键盘/迁移/设置 PASS；手柄复跑中 | `d0_shortcut_evidence.py`、`evidence.json#shortcuts` |
+| D0-E 20 张竞技地图 + 分类 + BGM | 导入 PASS；逐图加载截图运行中 | `data/stages/wing-*.json`、`d0_stage_evidence.py`、`evidence.json#stages` |
+| D0-F 全量门禁 | 未完成 | 见下 |
+
+### D0-A 已确认
+
+- 五个 MoveId/Action：600/610/630/640/650；`SpriteFrameAudit` 同时记录 `clip` 与 `action`。
+- JA/JB：命中、格挡、空挥、HitStop（11 帧）、越身、落地均有真实 Vulkan 截图与事件行。
+- 格挡场景使用“双方走到版边、防守方持续按后”的方式，避免训练木桩后退导致空挥。
+
+### D0-B 已确认
+
+- 前方回避：95.9 → 180.9，对手 125.9，穿身；结束后间距 55。
+- 后方回避（P2）：129.0 → 44.0，穿过 P1。
+- 同时回避：双方交换位置（95.9/125.9 → 180.9/40.9）。
+- 远距回避不穿身；版边最大 X=220.0（playBounds ±220）。
+- 推挤在回避结束后恢复（间距 ≥20）。
+- 未完成：普通回避中被攻击/投技的原版交互。原版普通 AB 无打击无敌，
+  当前 25 帧为近似值，D1 修正后重测。
+
+### D0-E 已确认
+
+- 20 个 SWF 全部解析：单/双位图、AS2 仅 `bgArray` 注册；导入 900 世界宽静态合成。
+- `category`：19 competitive、1 training（练习加大版）；MVP-C 菜单拼接图转 classic。
+- BGM 按 `sound/list.txt` 的 stageBG 角色映射复制并写入阶段 JSON。
+- 缩略图裁剪 HUD 带；`unsupported` 记录 AS2 不执行、双位图只取主位图等边界。
+
+## 历史门禁（D0 锁定构建）
+
+- C#：1724/1724 PASS（0 失败/0 跳过）。
+- Python：141/141 PASS（`NEWKOF_TERRY_AUDIT` 指向仓库根，0 跳过）。
+- 13C：323 角色/实体帧 + 69 取消帧 Matched。
+- Stage14–26：`local-mugen/mvp-d0-final2` 运行中；14/15/16/17 已 Matched（8+28+58+45 对），18–26 继续。
+- Stage33：原版审计 exit 0；cancel205 Vulkan PASS（2 实例 / 1 wave / 1,198 权威行）。
+- Stage29/31、GPU 像素、30/60 FPS、MVP smoke、Release/独立包：待运行。
+
+## 已知限制
+
+- 原版 Wing P2 确认键（手册：数字键 1）窗口注入尚未稳定，逐图原版运行对照缺失。
+- 真实物理手柄未连接，手柄为模拟注入。
+- 普通 AB 打击无敌与空中 630 Active 窗口的原版修正属于 D1，尚未落地。

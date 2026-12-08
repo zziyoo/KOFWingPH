@@ -31,6 +31,7 @@ def run(godot: Path, name: str, args: list[str], timeout: int = 120):
     shot_dir.mkdir(parents=True, exist_ok=True)
     command = [str(godot), '--path', str(ROOT), '--rendering-method', 'forward_plus',
                '--rendering-driver', 'vulkan', '--audio-driver', 'Dummy', '--',
+               '--frozen-default-bindings',
                f'--ui-shot-dir={shot_dir.as_posix()}', *args]
     (SHOTS / f'{name}.args.txt').write_text(subprocess.list2cmdline(command) + '\n', encoding='utf-8')
     with log.open('wb') as handle:

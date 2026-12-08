@@ -1,8 +1,8 @@
 {
   "engine": "Godot_v4.7.2-stable_mono_win64_console.exe",
   "build": {
-    "NewKOF.dll": "4ea692098c754e76c0485c2172202dacb763bb8d344a5598a3b449dd41b11d82",
-    "NewKOF.BattleCore.dll": "7fbf966ab82e1afdf7b102ca0e6a221f0e5d357f5b597470c6987c793810b65b"
+    "NewKOF.dll": "44c39fb261741201784b4c3fd23e73bc175c28280d6cdc815cc1f6212e9c779a",
+    "NewKOF.BattleCore.dll": "8ab32b9581b79574be9dc4bdda231113f747d7f5a4cf0b016b5f0931b88d7e96"
   },
   "menu": [
     {
@@ -22,8 +22,8 @@
     {
       "frame": 70,
       "file": "ui-00070.png",
-      "sha256": "add75ea348f12bfcd4ba2032ac2063548b67220a84103f4e86c5c21e7ace61d7",
-      "colors": 73690
+      "sha256": "a753e02dd57fa15e9c0ec7252f3533b25cc4c2547b2e65d63009c30e5b0e75d9",
+      "colors": 75425
     },
     {
       "frame": 300,
@@ -56,20 +56,20 @@
     {
       "frame": 260,
       "file": "ui-00260.png",
-      "sha256": "a15c04a0322ee2d8f5eb0628ef7ef41f273d5afbf7c746e6d754e07515d1f51c",
-      "colors": 3010
+      "sha256": "692b19351dda967f0c8d1b050b4815288d1592f67fa70c95ed2922b3b75e6874",
+      "colors": 3012
     }
   ],
   "keyConfig": [
     {
       "frame": 260,
       "file": "ui-00260.png",
-      "sha256": "2f03cc42f63585757211cb88e988de7e36829f41c56b2d7f3abec46d3c397c25",
-      "colors": 6925
+      "sha256": "6d59371fedfb1b6590afdb1caaa22bba34d71feeea2ae00d82e61a53daeb0fd0",
+      "colors": 6929
     }
   ],
   "bindings": {
-    "schemaVersion": 3,
+    "schemaVersion": 4,
     "p1Avoid": [
       "O"
     ],

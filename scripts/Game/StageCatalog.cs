@@ -58,6 +58,7 @@ public sealed class StageRuntime
 
     public required string StageId { get; init; }
     public required string DisplayName { get; init; }
+    public required string Category { get; init; }
     public required string Author { get; init; }
     public required string SourcePath { get; init; }
     public required float WorldScale { get; init; }
@@ -170,6 +171,8 @@ public sealed class StageRuntime
         {
             StageId = stageId,
             DisplayName = root.GetProperty("displayName").GetString() ?? stageId,
+            Category = root.TryGetProperty("category", out var category)
+                ? category.GetString() ?? "competitive" : "competitive",
             Author = root.GetProperty("author").GetString() ?? string.Empty,
             SourcePath = root.GetProperty("source").GetString() ?? path,
             WorldScale = worldScale,

@@ -3,6 +3,7 @@
   "stageId": "wing-galaxy",
   "displayName": "Stellar Arena",
   "name": "Stellar Arena",
+  "category": "classic",
   "author": "KOF Wing asset (internal) / NewKOF",
   "source": "local KOF Wing UI background (internal test)",
   "sourceSha256": "bddf36f2fd065f797634a505e184f2574220ac9ef28797e0a6de973db44ead0e",

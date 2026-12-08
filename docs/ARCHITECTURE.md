@@ -842,3 +842,20 @@ CurrentState.Frame - 初始帧号  ==  Scheduler.TotalSteps
 - `L10n` 读取 `data/localization/{zh_CN,en}.json`；默认 `zh_CN`，设置中切换并持久化。
 - Noto Sans SC 可变字体用于中文；UI 布局仍为 Godot Control/Container/CanvasLayer，BattleCore 不依赖 UI。
 - Wing 位图背景通过 `GameBackdrop`/`StageVisualLayer` 只读展示，不进入战斗状态。
+
+## MVP-D0 操作/表现补充（2026-12-07）
+
+- **空中攻击表现**：招式期间 `FighterVisual` 不再套用状态级动画覆盖；`SpriteBinding`
+  的 `AirAttack` 相位回落到原版 `Active` 段，`MoveElapsed` 仍决定攻击窗。
+- **PlayerPush 数据窗口**：`MoveDefinition.PlayerPushOffFromFrame`；`BattleSimulation`
+  在任一方窗口内跳过玩家推挤，受击/攻击/投技判定不变。AB 三招为 1。
+- **跳跃电平恢复**：`FighterStateMachine` 在控制权恢复帧（Recovery/Landing/Hitstun/
+  Blockstun/Knockdown/Wakeup）按当前「上」电平起跳；落地帧清 `UpHeld` 允许连续跳。
+  其它指令仍为边沿触发。
+- **输入迁移**：`InputBindings` schema 4 只补齐文件中不存在的 AB/CD 行；已有行
+  （含 Space/L/' 等自定义）原样保留，迁移在所有段落读取完成后一次落盘。
+- **地图分类**：`StageRuntime.Category`（competitive/training/classic）；正式竞技轮播
+  只含 competitive，训练入口只含 training，历史菜单拼接图不进入正式列表。
+- **调试入口**：`--ui-auto-start`、`--ui-auto-stage`、`--ui-logic-key`、
+  `--ui-logic-pad`、`--ui-shot-logic`、`--ui-training-guard` 仅用于验收驱动；
+  `CurrentLogicFrame` 保持权威语义，`DebugLogicFrame` 供渲染到逻辑映射。

@@ -10,6 +10,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import atexit
 import hashlib
 import json
 import os
@@ -27,12 +28,29 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(godot: Path, name: str, args: list[str], timeout: int, shot_dir: Path | None = None):
+def preserve_user_bindings():
+    path = USERDATA / 'input_bindings.json'
+    original = path.read_bytes() if path.is_file() else None
+
+    def restore():
+        if original is None:
+            if path.is_file():
+                path.unlink()
+        else:
+            path.write_bytes(original)
+
+    atexit.register(restore)
+
+
+def run(godot: Path, name: str, args: list[str], timeout: int, shot_dir: Path | None = None,
+        frozen: bool = True):
     log = SHOTS / f'{name}.log'
     log.parent.mkdir(parents=True, exist_ok=True)
     if shot_dir is not None:
         shot_dir.mkdir(parents=True, exist_ok=True)
         args = [*args, f'--ui-shot-dir={shot_dir.as_posix()}']
+    if frozen:
+        args = [*args, '--frozen-default-bindings']
     command = [str(godot), '--path', str(ROOT), '--rendering-method', 'forward_plus',
                '--rendering-driver', 'vulkan', '--audio-driver', 'Dummy', '--', *args]
     (SHOTS / f'{name}.args.txt').write_text(subprocess.list2cmdline(command) + '\n', encoding='utf-8')
@@ -91,6 +109,7 @@ def main():
     parser.add_argument('--output', type=Path, default=SHOTS / 'evidence.json')
     args = parser.parse_args()
     SHOTS.mkdir(parents=True, exist_ok=True)
+    preserve_user_bindings()
     evidence: dict[str, object] = {'engine': args.godot.name, 'build': {}}
     debug = ROOT / '.godot' / 'mono' / 'temp' / 'bin' / 'Debug'
     for name in ('NewKOF.dll', 'NewKOF.BattleCore.dll'):
@@ -195,29 +214,29 @@ def main():
     bind_path = USERDATA / 'input_bindings.json'
     nav = ['--ui-maxfps=60',
            '--ui-key=10:down:Enter', '--ui-key=12:up:Enter',
-           '--ui-key=20:down:Down', '--ui-key=22:up:Down',
-           '--ui-key=30:down:Down', '--ui-key=32:up:Down',
            '--ui-key=40:down:Down', '--ui-key=42:up:Down',
-           '--ui-key=50:down:Down', '--ui-key=52:up:Down',
-           '--ui-key=60:down:Enter', '--ui-key=62:up:Enter']
+           '--ui-key=60:down:Down', '--ui-key=62:up:Down',
+           '--ui-key=80:down:Down', '--ui-key=82:up:Down',
+           '--ui-key=100:down:Down', '--ui-key=102:up:Down',
+           '--ui-key=130:down:Enter', '--ui-key=132:up:Enter']
     for i in range(11):
-        frame = 80 + i * 10
+        frame = 160 + i * 20
         nav += [f'--ui-key={frame}:down:Down', f'--ui-key={frame + 2}:up:Down']
-    nav += ['--ui-key=200:down:Enter', '--ui-key=202:up:Enter']
+    nav += ['--ui-key=400:down:Enter', '--ui-key=402:up:Enter']
     run(args.godot, 'rebind-write', [*nav,
-                                     '--ui-key=230:down:Enter', '--ui-key=232:up:Enter',
-                                     '--ui-key=250:down:Y', '--ui-key=252:up:Y',
-                                     '--ui-quit-frame=330'], 60)
+                                     '--ui-key=430:down:Enter', '--ui-key=432:up:Enter',
+                                     '--ui-key=460:down:Y', '--ui-key=462:up:Y',
+                                     '--ui-quit-frame=520'], 60, frozen=False)
     persisted = json.loads(bind_path.read_text(encoding='utf-8'))
-    if persisted['p1']['Up'] != ['Y'] or persisted.get('schemaVersion') != 3:
+    if persisted['p1']['Up'] != ['Y'] or persisted.get('schemaVersion') != 4:
         raise AssertionError(f'rebind not persisted: {persisted}')
     run(args.godot, 'rebind-reset', [*nav,
-                                     '--ui-key=230:down:R', '--ui-key=232:up:R',
-                                     '--ui-quit-frame=310'], 60)
+                                     '--ui-key=430:down:R', '--ui-key=432:up:R',
+                                     '--ui-quit-frame=500'], 60, frozen=False)
     restored = json.loads(bind_path.read_text(encoding='utf-8'))
     if restored['p1']['Up'] != ['W']:
         raise AssertionError(f'defaults not restored: {restored["p1"]["Up"]}')
-    evidence['keyBindings'] = {'persisted': ['P'], 'restored': ['W'], 'schema': 2}
+    evidence['keyBindings'] = {'persisted': ['Y'], 'restored': ['W'], 'schema': 4}
 
     realtime = {}
     battle_keys = ['--ui-rounds=1', '--ui-round-time=30', '--ui-ai=3',

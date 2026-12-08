@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "stageId": "wing-minerva-ship",
+  "displayName": "密涅瓦号帆船",
+  "name": "密涅瓦号帆船",
+  "category": "competitive",
+  "bgm": "res://data/audio/bgm/wing-minerva-ship.mp3",
+  "bgmSource": "Goenitz.mp3",
+  "author": "KOF Wing competitive stage (internal) / NewKOF",
+  "source": "local KOF Wing competitive SWF: 密涅瓦号帆船.swf",
+  "sourceSha256": "0122044850a9d638c82ee804dba3f36c4a90e174f0343bea713faa2e9e3d2f23",
+  "sffSha256": "79a97aeb22070a45c2d82abe34d79b9fff1845f3539a528f7fadf77b183dd3b7",
+  "localCoord": [
+    320,
+    240
+  ],
+  "worldScale": 1.0,
+  "zOffset": 155,
+  "startZoom": 1,
+  "camera": {
+    "startX": 0,
+    "startY": 0,
+    "boundLeft": -75,
+    "boundRight": 75,
+    "boundHigh": -76,
+    "boundLow": 0,
+    "verticalFollow": 0.2,
+    "floorTension": 0,
+    "tension": 50
+  },
+  "player": {
+    "p1StartX": -70,
+    "p1StartY": 0,
+    "p1Facing": 1,
+    "p2StartX": 70,
+    "p2StartY": 0,
+    "p2Facing": -1
+  },
+  "bounds": {
+    "left": -1000,
+    "right": 1000,
+    "screenLeft": 15,
+    "screenRight": 15
+  },
+  "playBounds": {
+    "left": -220,
+    "right": 220
+  },
+  "layers": [
+    {
+      "name": "BG",
+      "layer": 0,
+      "start": [
+        -290.0,
+        -244.74
+      ],
+      "delta": [
+        1,
+        1
+      ],
+      "tile": [
+        0,
+        0
+      ],
+      "tileSpacing": [
+        0,
+        0
+      ],
+      "trans": "none",
+      "alpha": [
+        256,
+        0
+      ],
+      "mask": 0,
+      "type": "normal",
+      "sprite": "res://data/stages/assets/wing-minerva-ship/bg.png"
+    }
+  ],
+  "thumbnail": "res://data/stages/thumbs/wing-minerva-ship.png",
+  "unsupported": [
+    "AS2 scroll zoom controllers are not executed; one bitmap is world-fixed.",
+    "Compatibility: static composite (single original arena bitmap, no layered parallax).",
+    "Baked HUD band is kept above the battle viewport, not cropped from the texture."
+  ],
+  "importedBitmap": {
+    "charId": 1,
+    "width": 900,
+    "height": 506,
+    "floorFraction": 0.79,
+    "scale": 0.46875,
+    "worldHeight": 506,
+    "worldTop": -244.74
+  }
+}

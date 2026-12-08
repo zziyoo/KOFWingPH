@@ -325,7 +325,7 @@ public sealed partial class GameRoot
             MouseFilter = MouseFilterEnum.Ignore,
         };
         _ui.AddChild(viewport);
-        int count = _stages.Count;
+        int count = ActiveStages.Count;
         for (int i = 0; i < count; i++)
         {
             int delta = (i - _stageIndex + count) % count;
@@ -333,7 +333,7 @@ public sealed partial class GameRoot
                 delta -= count;
             if (Math.Abs(delta) > 2)
                 continue;
-            StageRuntime stage = _stages[i];
+            StageRuntime stage = ActiveStages[i];
             bool selected = i == _stageIndex;
             float x = 430 + delta * 340;
             var card = new Panel { Position = new Vector2(x, 18), Size = new Vector2(300, 300) };

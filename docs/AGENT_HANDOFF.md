@@ -1739,3 +1739,19 @@ HUD 全部只读权威状态且与注入日志的推演时间线逐帧吻合。
 - 角色战斗 JSON 位于本地忽略目录 `data/characters/`（从 terry98-stage32-default / stage33-mode2 复制，导出时打包；仓库不追踪第三方位图）。地图 `data/stages` 与 `tools/MvpAImport` 已纳入仓库；修改地图后需重新 `--headless --editor --import`。
 - 输入默认键位与阶段 33 自动化一致；`user://input_bindings.json` 与 `user://settings.json` 持久化。测试用 UI 驱动参数 `--ui-shot-dir/--ui-shot-frames/--ui-key/--ui-quit-frame/--ui-maxfps/--ui-fps-audit/--audio-audit`，不得用于正常玩家流程。
 - 已知限制：Terry 素材授权未确认（内部测试）、3v3 允许重复角色、无 BG 动画验收地图、手柄无实机验收、能量槽仅占位、ROUND/FIGHT/KO 为合成音。导出模板已在 `%APPDATA%/Godot/export_templates/4.7.2.stable.mono` 安装。
+
+### MVP-D0 收口（2026-12-07，进行中）
+
+- 空中攻击动画：`FighterVisual` 不再在招式中套状态级 `jump` 覆盖；`SpriteBinding` 把
+  `AirAttack` 解析到原版 Active 段。五个 Action 600/610/630/640/650 由
+  `SpriteFrameAudit` 逐一核对。
+- AB：`playerPushOffFromFrame=1` 数据驱动，双方/同时穿身、远距不穿、版边 X=±220、
+  结束后推挤恢复。普通 AB 的 25 帧打击无敌是 MVP-C 近似值，D1 按原版
+  `HitBy=SCA,NT,ST,HT` 移除；守卫取消无敌留 D6。
+- 收招按住跳跃：控制权恢复帧电平起跳；落地清 UpHeld 连续起跳；提前松开负样本不跳。
+- 快捷键：schema 4 只补齐缺失行，自定义保留；设置显示实际按键并可恢复默认；
+  双键与模拟手柄 LB/RB 通过。真实物理手柄仍未连接。
+- 地图：`tools/WingStageImporter` 导入全部 20 个竞技 SWF（19 competitive + 练习加大版），
+  逐图地面、缩略图、BGM 映射与 `unsupported` 边界写入 JSON；菜单拼接图转 classic。
+- 门禁：C# 1724、Python 141/141（0 跳过）、13C 323+69、Stage33 审计 exit 0、
+  cancel205 1198 行、Stage14 起冻结回放逐关 Matched（详见 MVP_D_ACCEPTANCE.md）。

@@ -64,13 +64,16 @@ Godot Engine 4.7.2 Mono is licensed under the MIT License.
 9. New stages wing-galaxy / wing-gears (MVP-C)
    Backgrounds are scaled/cropped KOF Wing bitmap art, with generated floor strips.
    They are static presentation stages, not original multi-layer BG controllers.
-   Internal testing only.
+   MVP-D0 removes them from the formal competitive carousel (category "classic");
+   they remain loadable only for historical comparisons. Internal testing only.
 
 10. KOF Wing competitive stage SWFs (MVP-D0)
-   Source: local KOF Wing EX 1.2 package
-   stage/competitive/*.swf (双龙之塔, 寂静花园, 终焉之间, 冰墓, 城门外, 东方实验室,
-   and further candidates). tools/WingStageImporter parses the SWFs read-only and
-   extracts the embedded arena bitmap (DefineBits) plus the shape fill matrix.
-   The source SWF files are not modified and no Flash/AS2 runtime is shipped.
-   Imported bitmaps are static composites (one arena bitmap; AS2 scroll controllers
-   are not executed). Redistribution terms are NOT confirmed; internal-test only.
+   Source: local KOF Wing EX 1.2 package stage/competitive/*.swf (all 20 arenas,
+   including the training-only 练习加大版). tools/WingStageImporter parses the SWFs
+   read-only and extracts the embedded arena bitmap (DefineBits) plus the shape fill
+   matrix; the source SWF files are not modified and no Flash/AS2 runtime is shipped.
+   Imported bitmaps are static composites (one arena bitmap; the shared AS2
+   bg1_mc/bgArray registration script only hands the clip to the game shell, which is
+   not shipped). Stage BGM files (data/audio/bgm/wing-*.mp3) are copied from the same
+   local package using the original stageBG character mapping in sound/list.txt.
+   Redistribution terms are NOT confirmed; internal-test only.
