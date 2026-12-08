@@ -1948,6 +1948,8 @@ public partial class BattleScene
                 PrintCommandAudit(frame, commandRoster);
             if (_reversalAudit && !TeamActive && _duelRoster is { } reversalRoster)
                 PrintReversalAudit(frame, reversalRoster);
+            if (HasArg("--throw-audit"))
+                PrintThrowAudit(frame);
             if (HasArg("--power-audit"))
                 for (int seat = 0; seat < 2; seat++)
                 {
@@ -2054,6 +2056,27 @@ public partial class BattleScene
             if (entity.Reversed)
                 GD.Print($"[ProjectileReversalAudit] logic={frame.LogicFrame} id={entity.ProjectileId} " +
                     $"owner={entity.OwnerFighterId} stop={entity.EntityHitstopRemainingFrames}");
+    }
+
+    private static void PrintThrowAudit(in PresentationFrame frame)
+    {
+        ThrowLock? sequence = frame.StateAfter.ThrowLock;
+        foreach (BattleEvent e in frame.Events)
+        {
+            if (e.Type is not (BattleEventType.ThrowHit or BattleEventType.ThrowDamage
+                or BattleEventType.ThrowRelease or BattleEventType.ThrowTech or BattleEventType.ThrowClash))
+                continue;
+            GD.Print($"[ThrowAudit] logic={frame.LogicFrame} event={e.Type} source={e.SourceFighterId} " +
+                $"target={e.TargetFighterId} move={e.MoveId ?? "-"} amount={e.Amount} " +
+                $"lock={(sequence is null ? "none" : sequence.Tick.ToString())}");
+        }
+        if (sequence is null)
+            return;
+        FighterState victim = frame.StateAfter.Fighter(sequence.Target);
+        GD.Print($"[ThrowAudit] logic={frame.LogicFrame} event=Lock tick={sequence.Tick} " +
+            $"thrower={sequence.Thrower} victim={sequence.Target} move={sequence.MoveId} " +
+            $"vstate={victim.LogicState} health={victim.Health} mask={sequence.DamageMask} " +
+            $"vx={victim.PositionX.RawValue} vy={victim.PositionY.RawValue}");
     }
 
     private static void PrintMoveAudit(in PresentationFrame frame, FightRoster roster)

@@ -50,3 +50,21 @@
 - 原版 Wing P2 确认键（手册：数字键 1）窗口注入尚未稳定，逐图原版运行对照缺失。
 - 真实物理手柄未连接，手柄为模拟注入。
 - 普通 AB 打击无敌与空中 630 Active 窗口的原版修正属于 D1，尚未落地。
+
+## D5 Terry 普通投技（PASS，2026-12-08）
+
+| 项 | 状态 | 证据 |
+| --- | --- | --- |
+| D5-A 原版 800/805 动态取证 | PASS（23 场景；800 探针前缀缺陷已定位并修复） | `docs/mvp-d/d5_native_audit.json`、`tools/MvpDValidation/apply_d5_audit_trace.py` |
+| D5-B 数据驱动 ThrowTimeline | PASS（捕获/绑定/定时伤害/释放/拆投/KO/快照） | `core/BattleCore/Combat/ThrowTimeline.cs`、`tests/BattleCore.Tests/ThrowTimelineTests.cs` |
+| D5-C 投技交互 | PASS（前后、距离 11、空中/受击拒绝、同帧互投、拆投、KO、版边、快照、能量 0） | `ThrowTimelineTests` 19/19 |
+| D5-D 800/805 命令与回落 | PASS（优先级 5、body<=11、失败回落 215） | `tools/MvpDValidation/build_d5_runtime.py` |
+| D5-E 伤害/能量 | PASS（基值 20/18 + DamageScript/倍率；不加气） | `D5ThrowDamageExpression_*` |
+| D5-F 快照/确定性 | PASS（ThrowLock.DamageMask 一次性伤害） | `D5TerryThrowSnapshot_*` |
+| D5-G Vulkan + 真实输入 | PASS（默认/模式 2 800、805、拆投） | `docs/mvp-d/d5_throw_vulkan.json`、`docs/mvp-d/screenshots/throw/` |
+
+- 实机输入：P1 走近后 `F+K` = 800，`F+I` = 805；P2 `Left+Period` = 模式 2 800。
+- 默认/模式 2 实测伤害分别出现 148/142（800）与 134（805），由当前 DamageScript
+  波动决定；原版对应场景（var21=1/2）为 142/119，已在表达式测试中固定。
+- 拆投：抓取后 9 tick 内方向 + 重拳/重脚，成功不扣血并进入恢复；过长或错误按键不拆。
+- 全量 C#：1751/1751 PASS。D9 再跑 542/Stage 回归与发布构建。

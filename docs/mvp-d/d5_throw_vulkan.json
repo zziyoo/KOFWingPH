@@ -1,0 +1,232 @@
+{
+  "godot": "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+  "scenarios": {
+    "punch800-default": {
+      "grab": {
+        "event": "ThrowHit",
+        "logic": 133,
+        "source": 0,
+        "target": 1,
+        "amount": 0,
+        "move": "TerryHeavyPunchThrow800"
+      },
+      "damage": [
+        {
+          "event": "ThrowDamage",
+          "logic": 155,
+          "source": 0,
+          "target": 1,
+          "amount": 148,
+          "move": "TerryHeavyPunchThrow800"
+        }
+      ],
+      "release": [
+        {
+          "event": "ThrowRelease",
+          "logic": 161,
+          "source": 0,
+          "target": 1,
+          "amount": 0,
+          "move": "TerryHeavyPunchThrow800"
+        }
+      ],
+      "tech": [],
+      "log": "mvp-d5-throw/punch800-default/run.log",
+      "logSha256": "150cc16dadf97bc5ccbfabae732702f04adf2be4275a876ce51016b194168b36",
+      "screenshots": [
+        {
+          "file": "ui-00382-state-00133.png",
+          "sha256": "ff743bf3e555c1e312410a5830498db9f61a1ab5b7575561f5d9c992eea31b7a"
+        },
+        {
+          "file": "ui-00384-state-00149.png",
+          "sha256": "5f6b15426ea67b3dc23843601943a5e85020beb34c967bdb43915679bc9ef615"
+        },
+        {
+          "file": "ui-00385-state-00158.png",
+          "sha256": "a2b0753f2138042a127dcaf2822e125e1eb5a44e9717a5946ef8cbb27756b72d"
+        },
+        {
+          "file": "ui-00386-state-00165.png",
+          "sha256": "09a9d1049645157a96f61af3c31764a7d52a06ed92cdb69eaeb2a400c354126d"
+        },
+        {
+          "file": "ui-00387-state-00173.png",
+          "sha256": "4f1c233d47ce1f603aebb3f25bf5cd7def62e143d19ca5b5305b3e539056b491"
+        },
+        {
+          "file": "ui-00398-state-00190.png",
+          "sha256": "d35145a2e240d8b0cbf0adeb6263ed5986361ef699f62e0f5e735fddb3533efe"
+        }
+      ],
+      "screenshotRun": null
+    },
+    "punch800-mode2": {
+      "grab": {
+        "event": "ThrowHit",
+        "logic": 133,
+        "source": 1,
+        "target": 0,
+        "amount": 0,
+        "move": "TerryHeavyPunchThrow800"
+      },
+      "damage": [
+        {
+          "event": "ThrowDamage",
+          "logic": 155,
+          "source": 1,
+          "target": 0,
+          "amount": 148,
+          "move": "TerryHeavyPunchThrow800"
+        }
+      ],
+      "release": [
+        {
+          "event": "ThrowRelease",
+          "logic": 161,
+          "source": 1,
+          "target": 0,
+          "amount": 0,
+          "move": "TerryHeavyPunchThrow800"
+        }
+      ],
+      "tech": [],
+      "log": "mvp-d5-throw/punch800-mode2/run.log",
+      "logSha256": "a18eccf7a2bef9286787b6ec2c02adf58af167293ed5a61b3a90315839e415eb",
+      "screenshots": [
+        {
+          "file": "ui-00385-state-00144.png",
+          "sha256": "54f0ce0d8b66a00b60a313a1934cfdf038dd024a60f305fd122c08805a5b3fd1"
+        },
+        {
+          "file": "ui-00386-state-00152.png",
+          "sha256": "637371d6a8240fd8a037af6f41fe5e8704bcf66d70b5a3f4fca2676aebbe4526"
+        },
+        {
+          "file": "ui-00388-state-00162.png",
+          "sha256": "4a4da1dfe5b90ec66b144142ce63d00d6cd449bf833815137493951c0a762d84"
+        },
+        {
+          "file": "ui-00389-state-00171.png",
+          "sha256": "1409cbbd5f8701bc4e3d4000ba1f868d023b63f731d4b80be7d77c4e70cabede"
+        },
+        {
+          "file": "ui-00390-state-00178.png",
+          "sha256": "95b8bae715e3aacc474befb611e8e527a046530b1cf1b2961c961242f00d3630"
+        },
+        {
+          "file": "ui-00399-state-00195.png",
+          "sha256": "f45f72d1a878b2b13472dd41bc88225212b864835782486dce7b479b71b7dd71"
+        }
+      ],
+      "screenshotRun": null
+    },
+    "kick805-default": {
+      "grab": {
+        "event": "ThrowHit",
+        "logic": 133,
+        "source": 0,
+        "target": 1,
+        "amount": 0,
+        "move": "TerryHeavyKickThrow805"
+      },
+      "damage": [
+        {
+          "event": "ThrowDamage",
+          "logic": 166,
+          "source": 0,
+          "target": 1,
+          "amount": 134,
+          "move": "TerryHeavyKickThrow805"
+        }
+      ],
+      "release": [
+        {
+          "event": "ThrowRelease",
+          "logic": 181,
+          "source": 0,
+          "target": 1,
+          "amount": 0,
+          "move": "TerryHeavyKickThrow805"
+        }
+      ],
+      "tech": [],
+      "log": "mvp-d5-throw/kick805-default/run.log",
+      "logSha256": "bc055a9378427b4fba972c210600abea9ba29bf2a42cb915aed4f7fe535854e9",
+      "screenshots": [
+        {
+          "file": "ui-00385-state-00133.png",
+          "sha256": "ff743bf3e555c1e312410a5830498db9f61a1ab5b7575561f5d9c992eea31b7a"
+        },
+        {
+          "file": "ui-00388-state-00153.png",
+          "sha256": "2b40cfb81092431686d394f242a8006501e95682f9d9bb5daffa173f3f047ce4"
+        },
+        {
+          "file": "ui-00391-state-00166.png",
+          "sha256": "8c3704e9574bdb324f03e92f16761ebb14a968e9b66c1b2786fe1dbd5de9148e"
+        },
+        {
+          "file": "ui-00395-state-00181.png",
+          "sha256": "c399a302df2f97620aa43e446959215855e00248234054dc396d292345c5e890"
+        },
+        {
+          "file": "ui-00396-state-00190.png",
+          "sha256": "e88cfd374c06287c9ac5a78b5e78ac596f5e1fdcc2dc7d6cb9108ef6d8ff548e"
+        },
+        {
+          "file": "ui-00410-state-00210.png",
+          "sha256": "f5caa9a537583e00f1e0d584e3eb8cfd3994c560970ddd7508cdeeab7f4b29a8"
+        }
+      ],
+      "screenshotRun": null
+    },
+    "tech800-default": {
+      "grab": {
+        "event": "ThrowHit",
+        "logic": 133,
+        "source": 0,
+        "target": 1,
+        "amount": 0,
+        "move": "TerryHeavyPunchThrow800"
+      },
+      "damage": [],
+      "release": [],
+      "tech": [
+        {
+          "event": "ThrowTech",
+          "logic": 141,
+          "source": 1,
+          "target": 0,
+          "amount": 0,
+          "move": "TerryHeavyPunchThrow800"
+        }
+      ],
+      "log": "mvp-d5-throw/tech800-default/run.log",
+      "logSha256": "a306293c2cf1f27675102a88c4f55700b474805b826379cf8131d0bea3f82edf",
+      "screenshots": [
+        {
+          "file": "ui-00386-state-00133.png",
+          "sha256": "ff743bf3e555c1e312410a5830498db9f61a1ab5b7575561f5d9c992eea31b7a"
+        },
+        {
+          "file": "ui-00387-state-00142.png",
+          "sha256": "e1b0a8916e64b39d754c3662db2b640a70a394891235efca0bbfaee80b5a35ff"
+        },
+        {
+          "file": "ui-00388-state-00150.png",
+          "sha256": "cfa2c5b297e7d08088b33ad7df6eae0d44bf7c3ff33dba7e520cd77495750706"
+        },
+        {
+          "file": "ui-00389-state-00157.png",
+          "sha256": "2da9c474d2d33931f2e21967378ce26789c85acd9ddbda8ef5e54d274e4aed32"
+        },
+        {
+          "file": "ui-00395-state-00170.png",
+          "sha256": "bf6e158f089379da9ccdfcb3ca4f91e29fb97f32e9cad4070612e05c73b72398"
+        }
+      ],
+      "screenshotRun": "mvp-d5-throw/tech800-default-shots/run.log"
+    }
+  }
+}

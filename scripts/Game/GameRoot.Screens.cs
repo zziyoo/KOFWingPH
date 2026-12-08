@@ -1824,7 +1824,7 @@ public sealed partial class GameRoot
         if (OS.GetCmdlineUserArgs().Contains("--audio-audit"))
             GD.Print($"[AudioCue] frame={e.Frame} event={e.EventId} type={e.Type} source={e.SourceFighterId} target={e.TargetFighterId}");
         if (_mode == MatchMode.Training &&
-            e.Type is BattleEventType.Hit or BattleEventType.ThrowHit or BattleEventType.ProjectileHit)
+            e.Type is BattleEventType.Hit or BattleEventType.ThrowHit or BattleEventType.ThrowDamage or BattleEventType.ProjectileHit)
         {
             if (e.SourceFighterId is 0 or 1)
             {
@@ -1847,6 +1847,7 @@ public sealed partial class GameRoot
                 break;
             case BattleEventType.Hit:
             case BattleEventType.ThrowHit:
+            case BattleEventType.ThrowDamage:
             case BattleEventType.ProjectileHit:
                 _audio.Hit();
                 break;

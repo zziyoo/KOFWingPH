@@ -448,7 +448,52 @@ public static class FighterDataLoader
             targetStates: ParseFlags(
                 RequiredString(dto.TargetStates, source, path + ".targetStates"),
                 source, path + ".targetStates", ThrowTargetStates.All),
-            techable: dto.Techable),
+            techable: dto.Techable,
+            timeline: dto.Timeline is { } timeline ? BuildThrowTimeline(timeline, source, path + ".timeline") : null),
+        source, path);
+
+    private static ThrowTimeline BuildThrowTimeline(ThrowTimelineDto dto, string source, string path) => Guard(
+        () => new ThrowTimeline(
+            captureTicks: RequiredInt(dto.CaptureTicks, source, path + ".captureTicks"),
+            techWindowTicks: RequiredInt(dto.TechWindowTicks, source, path + ".techWindowTicks"),
+            binds: BuildArray(dto.Binds, source, path + ".binds", BuildThrowBind),
+            damageEvents: BuildArray(dto.DamageEvents, source, path + ".damageEvents", BuildThrowDamage),
+            release: dto.Release is { } release
+                ? new ThrowRelease(
+                    Fraction(release.VelocityX, source, path + ".release.velocityX"),
+                    Fraction(release.VelocityY, source, path + ".release.velocityY"),
+                    Fraction(release.Gravity, source, path + ".release.gravity"),
+                    RequiredInt(release.KnockdownFrames, source, path + ".release.knockdownFrames"),
+                    RequiredInt(release.WakeupFrames, source, path + ".release.wakeupFrames"))
+                : throw Fail(source, path + ".release", "Required object missing."),
+            targetCaptureClip: RequiredString(dto.TargetCaptureClip, source, path + ".targetCaptureClip"),
+            targetReleaseClip: RequiredString(dto.TargetReleaseClip, source, path + ".targetReleaseClip"),
+            attackerHoldClip: RequiredString(dto.AttackerHoldClip, source, path + ".attackerHoldClip"),
+            attackerSteps: dto.AttackerSteps is null
+                ? null
+                : BuildArray(dto.AttackerSteps, source, path + ".attackerSteps", BuildThrowAttackerStep),
+            techAttackerRecoveryFrames: dto.TechAttackerRecoveryFrames ?? 0),
+        source, path);
+
+    private static ThrowBindSegment BuildThrowBind(ThrowBindSegmentDto dto, string source, string path) => Guard(
+        () => new ThrowBindSegment(
+            RequiredInt(dto.FirstTick, source, path + ".firstTick"),
+            RequiredInt(dto.LastTick, source, path + ".lastTick"),
+            Fraction(dto.OffsetX, source, path + ".offsetX"),
+            Fraction(dto.OffsetY, source, path + ".offsetY")),
+        source, path);
+
+    private static ThrowDamageEvent BuildThrowDamage(ThrowDamageEventDto dto, string source, string path) => Guard(
+        () => new ThrowDamageEvent(
+            RequiredInt(dto.Tick, source, path + ".tick"),
+            BuildDynamicDamage(dto.Damage, source, path + ".damage")
+                ?? throw Fail(source, path + ".damage", "Required object missing.")),
+        source, path);
+
+    private static ThrowAttackerStep BuildThrowAttackerStep(ThrowAttackerStepDto dto, string source, string path) => Guard(
+        () => new ThrowAttackerStep(
+            RequiredInt(dto.Tick, source, path + ".tick"),
+            Fraction(dto.DeltaX, source, path + ".deltaX")),
         source, path);
 
     private static ProjectileDefinition BuildProjectile(

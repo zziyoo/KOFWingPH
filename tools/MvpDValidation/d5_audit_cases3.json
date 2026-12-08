@@ -1,0 +1,57 @@
+{
+  "default-mirror-standing-heavy-punch-throw-range-f-y": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-mirror-standing-heavy-punch-throw-range-b-y": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "B+y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-mirror-standing-heavy-kick-throw-range-f-b": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+b"
+      ]
+    ],
+    "p2": []
+  },
+  "mode2-mirror-standing-heavy-punch-throw-range-f-y": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": []
+  },
+  "mode2-mirror-standing-heavy-kick-throw-range-f-b": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+b"
+      ]
+    ],
+    "p2": []
+  }
+}

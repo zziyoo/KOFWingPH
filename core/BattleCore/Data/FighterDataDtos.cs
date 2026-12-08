@@ -738,6 +738,93 @@ public sealed class ThrowDto
     /// <summary>目标状态类别（Flags 名，逗号分隔）。</summary>
     [JsonPropertyName("targetStates")]
     public string? TargetStates { get; set; }
+
+    [JsonPropertyName("timeline")]
+    public ThrowTimelineDto? Timeline { get; set; }
+}
+
+public sealed class ThrowTimelineDto
+{
+    [JsonPropertyName("captureTicks")]
+    public int? CaptureTicks { get; set; }
+
+    [JsonPropertyName("techWindowTicks")]
+    public int? TechWindowTicks { get; set; }
+
+    [JsonPropertyName("targetCaptureClip")]
+    public string? TargetCaptureClip { get; set; }
+
+    [JsonPropertyName("targetReleaseClip")]
+    public string? TargetReleaseClip { get; set; }
+
+    [JsonPropertyName("attackerHoldClip")]
+    public string? AttackerHoldClip { get; set; }
+
+    [JsonPropertyName("techAttackerRecoveryFrames")]
+    public int? TechAttackerRecoveryFrames { get; set; }
+
+    [JsonPropertyName("binds")]
+    public List<ThrowBindSegmentDto>? Binds { get; set; }
+
+    [JsonPropertyName("damageEvents")]
+    public List<ThrowDamageEventDto>? DamageEvents { get; set; }
+
+    [JsonPropertyName("attackerSteps")]
+    public List<ThrowAttackerStepDto>? AttackerSteps { get; set; }
+
+    [JsonPropertyName("release")]
+    public ThrowReleaseDto? Release { get; set; }
+}
+
+public sealed class ThrowBindSegmentDto
+{
+    [JsonPropertyName("firstTick")]
+    public int? FirstTick { get; set; }
+
+    [JsonPropertyName("lastTick")]
+    public int? LastTick { get; set; }
+
+    [JsonPropertyName("offsetX")]
+    public FractionDto? OffsetX { get; set; }
+
+    [JsonPropertyName("offsetY")]
+    public FractionDto? OffsetY { get; set; }
+}
+
+public sealed class ThrowDamageEventDto
+{
+    [JsonPropertyName("tick")]
+    public int? Tick { get; set; }
+
+    [JsonPropertyName("damage")]
+    public DynamicAttackDamageDto? Damage { get; set; }
+}
+
+public sealed class ThrowAttackerStepDto
+{
+    [JsonPropertyName("tick")]
+    public int? Tick { get; set; }
+
+    [JsonPropertyName("deltaX")]
+    public FractionDto? DeltaX { get; set; }
+}
+
+public sealed class ThrowReleaseDto
+{
+    [JsonPropertyName("velocityX")]
+    public FractionDto? VelocityX { get; set; }
+
+    [JsonPropertyName("velocityY")]
+    public FractionDto? VelocityY { get; set; }
+
+    [JsonPropertyName("gravity")]
+    public FractionDto? Gravity { get; set; }
+
+    [JsonPropertyName("knockdownFrames")]
+    public int? KnockdownFrames { get; set; }
+
+    [JsonPropertyName("wakeupFrames")]
+    public int? WakeupFrames { get; set; }
 }
 
 public sealed class ProjectileDto

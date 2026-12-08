@@ -63,11 +63,17 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
 - 读取 BattleCore 真实能量；底栏在 D0 地面高度之上重新排布，不遮挡角色/练习信息。
 - 未完成 MAX 前不显示 MAX 假状态。
 
-## D5 Terry 普通投技
+## D5 Terry 普通投技（PASS，2026-12-08）
 
 - 原版 800/805：`p2bodydist X <= 11`，`attr=S,NT`，`hitflag=M-`，抢招优先级低；
   810/815 与 820/825 为投技同步动作。
-- 使用现有 ThrowDefinition/通用投技管线，接入原版动作与参数；禁止 UI 直接改目标状态。
+- 已实现数据驱动 `ThrowTimeline`：捕获 tick、逐段 TargetBind 偏移、定时伤害、
+  原始 `time < 9` 拆投窗口、释放击飞/倒地/起身、KO 清理、`ThrowLock` 快照。
+- 800/805 独立命令 `HeavyPunchThrow800` / `HeavyKickThrow805`：优先级 5、保留距离
+  `bodyDistance <= 11`、失败回落 5B/5D；空中/受击目标拒绝。
+- 目标捕获期间由 `ThrowLock` 权威绑定位置，表现层只读剪辑；旧 ThrowDefinition 路径不变。
+- 证据：`docs/mvp-d/d5_native_audit.json`（23 场景原版审计）、
+  `docs/mvp-d/d5_throw_vulkan.json`（默认/模式 2、800/805、拆投实机输入）。
 
 ## D6 防御取消 AB/CD
 
@@ -103,9 +109,8 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
   验证脚本使用冻结默认键位并恢复玩家配置。
 - D3/D4：`FighterState.Power`（3000/3 格）、原版 get/give 取证、命中/防御加气、
   三段 HUD；PowerTests 7/7、C# 1731/1731、MVP-C smoke；checkpoint `ae7b16c`。
-- 未开始：D5 Terry 800/805 投技（需补原版 TargetState/TargetLifeAdd 伤害与
-  810/815/820/825 绑定）、D6 防御取消 AB/CD、D7 练习能量/投技测试、
-  D8 MAX 研究。
+- D5：完成 800/805 时间线、拆投、KO/快照清理与 Vulkan 实机证据（见 D5 章节）。
+- 未开始：D6 防御取消 AB/CD、D7 练习能量/投技测试、D8 MAX 研究。
 - 待重跑：D9 在 D3/D4 构建上重跑 542、C#/Python 与真实 Vulkan 全量；
   D10 重新导出 `build/windows-mvp-d`（现有包是 D0 构建，不含能量槽）并做独立目录实测。
 
@@ -128,8 +133,7 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
 - 810/820 通过 TargetState 815/825 控制目标，`NotHitBy SCA`；
   TargetLifeAdd 为 `-floor((((20/18-var(21))*fvar(7))*fvar(0))*(Const(data.attack)/100.0))`，
   依赖 var(21)/fvar(0)，必须用原版动态探针取值，不能猜。
-- 待办：原版物理输入触发 800/805 的完整轨迹（伤害帧、倍率、拆投窗口）、
-  810/815/820/825/890 动画绑定与双方同步。
+- 已完成：原版物理输入触发 800/805 的完整轨迹、810/815/820/825/816/826 绑定与双方同步。
 
 ## D5-A 动态取证结果（2026-12-08）
 

@@ -69,7 +69,8 @@ public sealed class ThrowDefinition
         FixedPoint pushDistance = default,
         int hitstopFrames = 0,
         ThrowTargetStates targetStates = ThrowTargetStates.All,
-        bool techable = true)
+        bool techable = true,
+        ThrowTimeline? timeline = null)
     {
         if (string.IsNullOrWhiteSpace(throwId))
             throw new ArgumentException("投技 ID 不能为空。", nameof(throwId));
@@ -107,6 +108,13 @@ public sealed class ThrowDefinition
                 $"投技目标状态只能是 Standing/Attacking/Stunned 的组合，收到 {targetStates}。",
                 nameof(targetStates));
 
+        if (timeline is not null && (damage != 0 || knockdownFrames != 12 || wakeupFrames != 8 ||
+            pushDistance != FixedPoint.Zero || hitstopFrames != 0 || techable))
+            throw new ArgumentException(
+                "A timeline throw owns capture, damage, release and tech; legacy settlement fields must be at defaults.",
+                nameof(timeline));
+
+        Timeline = timeline;
         Techable = techable;
         ThrowId = throwId;
         Range = range;
@@ -124,6 +132,9 @@ public sealed class ThrowDefinition
     public string ThrowId { get; }
 
     public bool Techable { get; }
+
+    /// <summary>Optional data-driven capture/damage/release timeline; null keeps the legacy settlement.</summary>
+    public ThrowTimeline? Timeline { get; }
 
     /// <summary>最大可抓取水平中心距离（世界单位）。</summary>
     public FixedPoint Range { get; }

@@ -287,6 +287,19 @@ public readonly record struct FighterState(
                 throw new InvalidOperationException(
                     $"角色 {Id} 处于空中状态 {LogicState} 但携带地面击退摩擦 {KnockbackFriction}。");
         }
+        else if (LogicState == FighterLogicState.Thrown)
+        {
+            // Capture is a scripted bind: no velocity, no jump kind, and the height is
+            // owned by the authoritative throw timeline (0..300 above ground).
+            if (PositionY < FixedPoint.Zero)
+                throw new InvalidOperationException($"角色 {Id} 被投技绑定的高度为负：{PositionY}。");
+            if (VelocityX != FixedPoint.Zero || VelocityY != FixedPoint.Zero)
+                throw new InvalidOperationException($"角色 {Id} 被投技绑定时携带速度（必须为 0）。");
+            if (JumpKind != Combat.JumpKind.None)
+                throw new InvalidOperationException($"角色 {Id} 被投技绑定时携带跳跃类型（必须为 None）。");
+            if (KnockbackFriction != FixedPoint.Zero)
+                throw new InvalidOperationException($"角色 {Id} 被投技绑定时携带击退摩擦（必须为 0）。");
+        }
         else if (IsInMove && AuthoredAirMotion)
         {
             // 脚本空中运动期间垂直速度由脚本给定（顶点可为 0、下落为负），高度不得为负；

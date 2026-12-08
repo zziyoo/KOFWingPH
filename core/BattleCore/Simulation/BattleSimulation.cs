@@ -225,7 +225,7 @@ public sealed class BattleSimulation
             }
             var frozen = new BattleState(frameAfter, fighters, state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
-                state.ScriptedPause with { IsActive = false });
+                state.ScriptedPause with { IsActive = false }, state.ThrowLock);
             return new BattleStepResult(state.Frame, frameAfter, input, frozen);
         }
 
@@ -668,6 +668,20 @@ public sealed class BattleSimulation
         AdvanceDamageScripts(state, nextFighters);
         AdvanceHitDefPayloads(nextFighters, frozenThisFrame);
 
+        // ── 第 5b 阶段：已提交投技时间线（D5）——绑定位置、定时伤害、拆投与释放。
+        //    它在命中检测之前推进：捕获期间双方按原版 NotHitBy SCA 处理，不参与普通接触。
+        bool lockActiveThisFrame = state.ThrowLock is not null;
+        ThrowLock? throwLock = state.ThrowLock;
+        List<ThrowTimelineEvent> timelineEvents = new(2);
+        bool timelineTech = false;
+        if (throwLock is not null)
+        {
+            ThrowLockStep lockStep = AdvanceThrowLock(state.Frame, input, state, nextFighters, throwLock);
+            throwLock = lockStep.Next;
+            timelineEvents.AddRange(lockStep.Events);
+            timelineTech = lockStep.Tech;
+        }
+
         AttackActiveSnapshot[] attackActive = CollectAttackActive(nextFighters, _roster, frozenThisFrame);
         string? reversingMoveId = null;
         MoveReversalContact? reversed = state.PendingThrow is null ? FindMoveReversal(nextFighters) : null;
@@ -679,7 +693,8 @@ public sealed class BattleSimulation
 
         // ── 第 6 阶段：命中结算（D78/D79/D80/D81）——接触检测 + 双方同时判定（互不先手）
         //    + 攻击实例去重（同一发动对同一目标只结算一次，被防御亦算已结算）。
-        IReadOnlyList<AttackContact> contacts = state.PendingThrow is not null ? Array.Empty<AttackContact>() : HitDetection.Detect(
+        IReadOnlyList<AttackContact> contacts = state.PendingThrow is not null || lockActiveThisFrame
+            ? Array.Empty<AttackContact>() : HitDetection.Detect(
             nextFighters[0], nextFighters[1], _roster.Fighter(0), _roster.Fighter(1),
             state.Fighters[0].LogicState, state.Fighters[1].LogicState,
             candidates[0].ProtectStrike || IsMoveInvulnerable(0, nextFighters[0]),
@@ -689,7 +704,7 @@ public sealed class BattleSimulation
         // ── 第 6a 阶段：攻击相杀（D98）——两个攻击实例的攻击框正面积重叠，
         //    且双方都<b>没有</b>打中对方受击框（攻击在空中对撞）。任一方真正命中的帧
         //    按 D80 正常结算（互中/单方命中），不判相杀：同一帧不能既相杀又命中。
-        bool strikeClash = state.PendingThrow is null && reversed is null && contacts.Count == 0
+        bool strikeClash = state.PendingThrow is null && !lockActiveThisFrame && reversed is null && contacts.Count == 0
             && _roster.Player1.AllowStrikeClash && _roster.Player2.AllowStrikeClash
             && FighterBoxes.HitboxesOverlap(
                 nextFighters[0], _roster.Fighter(0), nextFighters[1], _roster.Fighter(1));
@@ -708,7 +723,9 @@ public sealed class BattleSimulation
         // ── 第 6b 阶段：投技仲裁与结算（D97）——必须晚于打击结算：有效打击会中断投技。
         PendingThrow? pending = state.PendingThrow;
         ThrowResolution throwResolution;
-        bool tech = false;
+        bool tech = false; // legacy pending-throw tech only; timeline tech is carried by its event list.
+        if (timelineTech)
+            throwResolution = default; // events were produced by AdvanceThrowLock
         if (pending is not null)
         {
             if (TechPressed(state, input, pending.Target))
@@ -745,11 +762,16 @@ public sealed class BattleSimulation
             }
         }
 
+        if (throwResolution.Lock is { } committedLock)
+            throwLock = committedLock;
+
         // ── 第 6c 阶段：飞行道具（D99）——已有实体移动/对撞/命中，随后本帧新生成的实体入列。
         //    放在近战与投技之后：近战优先占用目标本帧的受击资格（相杀/投技同理），
         //    投掷物作为独立实体仍然可以结算（不同来源互不取消），但每名目标每帧至多被
         //    一枚投掷物命中（按 ID 升序取第一枚）。
-        ProjectileStep projectileStep = StepProjectiles(state, nextFighters, candidates);
+        bool throwImmune = lockActiveThisFrame || throwLock is not null;
+        ProjectileStep projectileStep = StepProjectiles(state, nextFighters, candidates,
+            new[] { throwImmune, throwImmune });
 
         // Independent projectiles remain active. A hit to either participant cancels the unresolved grab.
         if (pending is not null && projectileStep.Events.Any(e => e.Type == BattleEventType.ProjectileHit))
@@ -852,17 +874,43 @@ public sealed class BattleSimulation
         }
 
         if (nextRound.IsFinished)
+        {
             for (int i = 0; i < nextFighters.Length; i++)
                 if (nextFighters[i].DamageScript.RandomState != 0)
                     nextFighters[i] = nextFighters[i] with
                     {
                         DamageScript = ClearDamageMove(nextFighters[i].DamageScript) with { CounterAge = 0 },
                     };
+            if (throwLock is not null)
+            {
+                // KO during capture: the round freeze cannot retain an in-progress throw.
+                int victim = throwLock.Target;
+                nextFighters[victim] = nextFighters[victim] with
+                {
+                    LogicState = FighterLogicState.Knockdown,
+                    MoveId = null,
+                    PhaseRemainingFrames = 0,
+                    StunRemainingFrames = 1,
+                    MoveStartedFrame = -1,
+                    MoveElapsedFrames = 0,
+                    PositionY = FixedPoint.Zero,
+                    VelocityX = FixedPoint.Zero,
+                    VelocityY = FixedPoint.Zero,
+                    JumpKind = JumpKind.None,
+                    HitLaunchGravity = null,
+                    LaunchReaction = null,
+                    LandingKnockdownFrames = 0,
+                    LandingWakeupFrames = 0,
+                };
+                throwLock = null;
+            }
+            pending = null;
+        }
 
         // ── 第 8 阶段：战斗事件（D82）——由权威结算产生，帧内顺序固定。
         IReadOnlyList<BattleEvent> events = CollectEvents(
             state.Frame, nextFighters, candidates, outcomes, attackActive,
-            throwAttempts, throwResolution, strikeClash,
+            throwAttempts, throwResolution, timelineEvents, strikeClash,
             projectileStep.Events, state.Round, nextRound, timeOverThisFrame, tech, reversed, reversingMoveId);
 
         // ── 第 9 阶段：朝向更新（D72）——基于结算后的最终状态与位置；
@@ -892,7 +940,8 @@ public sealed class BattleSimulation
                 : projectileStep.Projectiles,
             projectileStep.NextProjectileId, timerAfter, nextRound.IsFinished ? null : pending,
             nextRound.IsFinished || !_hasScriptedPause ? default
-                : AdvanceScriptedPause(state, candidates, projectileStep.Events));
+                : AdvanceScriptedPause(state, candidates, projectileStep.Events),
+            nextRound.IsFinished ? null : throwLock);
 
         var clashEvents = events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
         var clashPositions = projectileStep.Events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
@@ -1570,6 +1619,49 @@ public sealed class BattleSimulation
         FighterState attacker = fighters[thrower];
         FighterState defender = fighters[target];
 
+        if (definition.Timeline is { } timeline)
+        {
+            ThrowBindSegment bind = timeline.BindAt(0);
+            FixedPoint sign = attacker.Facing == Facing.Right ? FixedPoint.One : -FixedPoint.One;
+            FixedPoint bindX = _stage.ClampX(attacker.PositionX + sign * bind.OffsetX);
+
+            fighters[target] = defender with
+            {
+                LogicState = FighterLogicState.Thrown,
+                MoveId = null,
+                PhaseRemainingFrames = 0,
+                StunRemainingFrames = 0,
+                MoveStartedFrame = -1,
+                MoveElapsedFrames = 0,
+                VelocityX = FixedPoint.Zero,
+                VelocityY = FixedPoint.Zero,
+                JumpKind = JumpKind.None,
+                PositionX = bindX,
+                PositionY = bind.OffsetY,
+                Facing = attacker.Facing == Facing.Right ? Facing.Left : Facing.Right,
+                KnockbackFriction = FixedPoint.Zero,
+                LandingKnockdownFrames = 0,
+                LandingWakeupFrames = 0,
+                HitLaunchGravity = null,
+                LaunchReaction = null,
+                HitConfirmFrame = -1,
+                BlockConfirmFrame = -1,
+                LastThrowStartFrame = attacker.MoveStartedFrame,
+                ComboRecord = ComboState.AfterHit(
+                    defender.Combo, thrower, defender.LogicState.IsHitReaction()),
+            };
+
+            FighterState attackerCommit = fighters[thrower];
+            if (attackerCommit.IsInMove && attackerCommit.MoveStartedFrame == attacker.MoveStartedFrame)
+                fighters[thrower] = attackerCommit with { HitConfirmFrame = frame };
+
+            return new ThrowResolution(
+                Clash: false, Hit: true, Thrower: thrower, Target: target,
+                MoveId: attempt.MoveId, Damage: 0,
+                Lock: new ThrowLock(thrower, target, attacker.MoveStartedFrame, attempt.MoveId!,
+                    frame, 0, 0, timeline));
+        }
+
         if (allowPending && definition.Techable)
         {
             pending = new PendingThrow(thrower, target, attacker.MoveStartedFrame, attempt.MoveId!, frame, definition);
@@ -1648,6 +1740,147 @@ public sealed class BattleSimulation
             MoveId: attempt.MoveId, Damage: appliedDamage);
     }
 
+    private ThrowLockStep AdvanceThrowLock(int frame, FrameInput input, BattleState state,
+        FighterState[] fighters, ThrowLock current)
+    {
+        ThrowTimeline timeline = current.Timeline;
+        int tick = current.Tick + 1;
+        int thrower = current.Thrower;
+        int target = current.Target;
+        var events = new List<ThrowTimelineEvent>(2);
+
+        // Counter-throw window comes from the original target state (`time < 9`), not from the
+        // legacy three-frame PendingThrow path.
+        if (tick > 0 && tick < timeline.TechWindowTicks)
+        {
+            InputBits bits = input.ForPlayer(target);
+            InputBits previous = state.Fighter(target).RecognitionState.HeldAttacks;
+            const InputBits buttons = InputBits.HeavyPunch | InputBits.HeavyKick;
+            InputBits pressed = bits & ~previous;
+            RelativeInput direction = DirectionResolver.Resolve(bits, state.Fighter(target).Facing);
+            if ((pressed & buttons) != 0 && !direction.Up && !direction.Down && direction.Forward != direction.Back)
+            {
+                ThrowBindSegment bind = timeline.BindAt(Math.Min(tick, timeline.CaptureTicks - 1));
+                FixedPoint sign = fighters[thrower].Facing == Facing.Right ? FixedPoint.One : -FixedPoint.One;
+                FixedPoint x = _stage.ClampX(fighters[thrower].PositionX + sign * bind.OffsetX);
+
+                fighters[target] = fighters[target] with
+                {
+                    // Original 890 -> 5940 keeps the victim locked through the tech animation,
+                    // so a held tech button cannot immediately start a fresh throw.
+                    LogicState = FighterLogicState.Landing,
+                    MoveId = null,
+                    PhaseRemainingFrames = 0,
+                    StunRemainingFrames = Math.Max(1, timeline.TechAttackerRecoveryFrames),
+                    MoveStartedFrame = -1,
+                    MoveElapsedFrames = 0,
+                    VelocityX = FixedPoint.Zero,
+                    VelocityY = FixedPoint.Zero,
+                    JumpKind = JumpKind.None,
+                    PositionX = x,
+                    PositionY = FixedPoint.Zero,
+                    Facing = fighters[thrower].Facing == Facing.Right ? Facing.Left : Facing.Right,
+                    KnockbackFriction = FixedPoint.Zero,
+                    LandingKnockdownFrames = 0,
+                    LandingWakeupFrames = 0,
+                    HitLaunchGravity = null,
+                    // The tech command must not immediately start a new throw after release.
+                    Recognition = RecognitionState.Empty,
+                };
+                FighterState attacker = fighters[thrower];
+                fighters[thrower] = attacker with
+                {
+                    LogicState = FighterLogicState.Recovery,
+                    PhaseRemainingFrames = Math.Max(1, timeline.TechAttackerRecoveryFrames),
+                    HitConfirmFrame = frame,
+                };
+                events.Add(new ThrowTimelineEvent(BattleEventType.ThrowTech, target, thrower, current.MoveId, 0));
+                return new ThrowLockStep(null, events, Tech: true);
+            }
+        }
+
+        // Thrower displacement is part of the timeline, not of the generic move steps.
+        FixedPoint delta = timeline.AttackerStepAt(tick);
+        if (delta != FixedPoint.Zero)
+        {
+            FighterState attacker = fighters[thrower];
+            FixedPoint step = attacker.Facing == Facing.Right ? delta : -delta;
+            fighters[thrower] = attacker with { PositionX = _stage.ClampX(attacker.PositionX + step) };
+        }
+
+        // Scheduled damage: evaluated with the thrower's current damage script, applied once.
+        ThrowLock next = current with { Tick = tick };
+        ThrowDamageEvent? damageEvent = timeline.DamageAt(tick);
+        if (damageEvent is not null)
+        {
+            int index = 0;
+            while (index < timeline.DamageEvents.Count && !ReferenceEquals(timeline.DamageEvents[index], damageEvent))
+                index++;
+            if (index >= timeline.DamageEvents.Count)
+                throw new InvalidOperationException($"帧 {frame}：投技伤害事件不在时间线内。");
+            if (!current.HasAppliedDamage(index))
+            {
+                DynamicDamageRules? rules = _roster.Fighter(thrower).DamageRules;
+                int applied = 0;
+                if (rules is not null)
+                {
+                    long payload = rules.EvaluateThrowPayload(damageEvent.Damage, fighters[thrower].DamageScript);
+                    applied = rules.ApplyThrowPayload(payload, _roster.Fighter(target).DamageRules);
+                }
+                int health = Math.Max(0, fighters[target].Health - applied);
+                applied = fighters[target].Health - health;
+                fighters[target] = fighters[target] with { Health = health };
+                next = next.WithAppliedDamage(index);
+                events.Add(new ThrowTimelineEvent(BattleEventType.ThrowDamage, thrower, target, current.MoveId, applied));
+            }
+        }
+
+        if (tick < timeline.CaptureTicks)
+        {
+            ThrowBindSegment bind = timeline.BindAt(tick);
+            FixedPoint sign = fighters[thrower].Facing == Facing.Right ? FixedPoint.One : -FixedPoint.One;
+            FixedPoint x = _stage.ClampX(fighters[thrower].PositionX + sign * bind.OffsetX);
+            fighters[target] = fighters[target] with
+            {
+                LogicState = FighterLogicState.Thrown,
+                PositionX = x,
+                PositionY = bind.OffsetY,
+                Facing = fighters[thrower].Facing == Facing.Right ? Facing.Left : Facing.Right,
+            };
+            return new ThrowLockStep(next, events, Tech: false);
+        }
+
+        // Release: the victim enters the existing air-hitstun path with the configured
+        // launch, gravity and landing plan; the throw lock ends on this tick.
+        ThrowBindSegment last = timeline.BindAt(timeline.CaptureTicks - 1);
+        FixedPoint releaseSign = fighters[thrower].Facing == Facing.Right ? FixedPoint.One : -FixedPoint.One;
+        FixedPoint releaseX = _stage.ClampX(fighters[thrower].PositionX + releaseSign * last.OffsetX);
+        int away = releaseX >= fighters[thrower].PositionX ? 1 : -1;
+        fighters[target] = fighters[target] with
+        {
+            LogicState = FighterLogicState.AirHitstun,
+            MoveId = null,
+            PhaseRemainingFrames = 0,
+            StunRemainingFrames = 0,
+            MoveStartedFrame = -1,
+            MoveElapsedFrames = 0,
+            PositionX = releaseX,
+            PositionY = last.OffsetY,
+            VelocityX = timeline.Release.VelocityX * away,
+            VelocityY = timeline.Release.VelocityY,
+            JumpKind = JumpKind.None,
+            Facing = fighters[thrower].Facing == Facing.Right ? Facing.Left : Facing.Right,
+            HitLaunchGravity = timeline.Release.Gravity,
+            LandingKnockdownFrames = timeline.Release.KnockdownFrames,
+            LandingWakeupFrames = timeline.Release.WakeupFrames,
+            LaunchReaction = null,
+            KnockbackFriction = FixedPoint.Zero,
+        };
+        events.Add(new ThrowTimelineEvent(BattleEventType.ThrowRelease, thrower, target,
+            current.MoveId, 0));
+        return new ThrowLockStep(null, events, Tech: false);
+    }
+
     /// <summary>
     /// 飞行道具阶段（阶段 08D，D99）。顺序固定：
     /// <list type="number">
@@ -1660,7 +1893,8 @@ public sealed class BattleSimulation
     /// <para>每枚实体最多结算一次，动作切换与打断独立于已生成实体的寿命。
     /// 动态 HitDef 从结算前的角色快照读取所属席位的伤害变量。</para>
     /// </summary>
-    private ProjectileStep StepProjectiles(BattleState before, FighterState[] fighters, FighterCandidate[] candidates)
+    private ProjectileStep StepProjectiles(BattleState before, FighterState[] fighters,
+        FighterCandidate[] candidates, bool[]? throwImmune = null)
     {
         IReadOnlyList<ProjectileState> incoming = before.Projectiles;
         int nextProjectileId = before.NextProjectileId;
@@ -1830,7 +2064,8 @@ public sealed class BattleSimulation
                 survivors.Add(projectile);
                 continue;
             }
-            if (alreadyHit[target] || candidates[target].ProtectStrike || IsMoveInvulnerable(target, fighters[target]))
+            if (alreadyHit[target] || throwImmune?[target] == true ||
+                candidates[target].ProtectStrike || IsMoveInvulnerable(target, fighters[target]))
             {
                 survivors.Add(projectile); // 本帧该目标已被另一枚命中：这枚继续飞（不消失）。
                 continue;
@@ -2531,7 +2766,14 @@ public sealed class BattleSimulation
         int Target,
         string? MoveId,
         int Damage,
-        string? ThrowId = null);
+        string? ThrowId = null,
+        ThrowLock? Lock = null);
+
+    private readonly record struct ThrowTimelineEvent(
+        BattleEventType Type, int Source, int Target, string? MoveId, int Amount);
+
+    private readonly record struct ThrowLockStep(
+        ThrowLock? Next, IReadOnlyList<ThrowTimelineEvent> Events, bool Tech);
 
     /// <summary>
     /// 计算本帧「攻击实例首个生效帧」快照（D82 的 AttackActive 语义来源）。
@@ -2607,6 +2849,7 @@ public sealed class BattleSimulation
         AttackActiveSnapshot[] attackActive,
         ThrowAttempt[] throwAttempts,
         ThrowResolution throwResolution,
+        IReadOnlyList<ThrowTimelineEvent> timelineThrowEvents,
         bool strikeClash,
         List<ProjectileEvent> projectileEvents,
         RoundState previousRound,
@@ -2634,6 +2877,7 @@ public sealed class BattleSimulation
                     $"帧 {frame}：AttackActive 缺少招式身份（结算前快照为空）。" +
                     "生效事件不允许用 null MoveId 表示。");
             if (type is BattleEventType.ThrowAttempt or BattleEventType.ThrowHit
+                    or BattleEventType.ThrowDamage or BattleEventType.ThrowRelease
                 && string.IsNullOrEmpty(moveId))
                 throw new InvalidOperationException(
                     $"帧 {frame}：{type} 缺少招式身份（投技事件必须可追溯到招式）。");
@@ -2701,6 +2945,11 @@ public sealed class BattleSimulation
         else if (throwResolution.Hit)
             Add(BattleEventType.ThrowHit, throwResolution.Thrower, throwResolution.Target,
                 throwResolution.MoveId, throwResolution.Damage);
+
+        // ⑥b 已提交投技时间线的定时事件（D5）：伤害/拆投发生在抓取之后的帧。
+        foreach (ThrowTimelineEvent timelineEvent in timelineThrowEvents)
+            Add(timelineEvent.Type, timelineEvent.Source, timelineEvent.Target,
+                timelineEvent.MoveId, timelineEvent.Amount);
 
         // ⑦ 飞行道具事件（D99）：对撞 / 命中 / 被防御，按发生顺序（ID 升序）追加。
         for (int i = 0; i < projectileEvents.Count; i++)

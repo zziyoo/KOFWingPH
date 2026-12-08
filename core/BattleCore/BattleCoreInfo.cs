@@ -15,7 +15,7 @@ namespace NewKOF.BattleCore;
 public static class BattleCoreInfo
 {
     /// <summary>核心内核版本。规则/数据格式变化时递增（MVP-D3：能量权威状态 → 19）。</summary>
-    public const int CoreVersion = 19;
+    public const int CoreVersion = 20;
 
     /// <summary>固定逻辑帧率（Hz）。权威模拟只按逻辑帧推进，与渲染帧率无关。</summary>
     public const int LogicFrameRate = 60;

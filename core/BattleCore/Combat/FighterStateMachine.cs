@@ -274,6 +274,13 @@ public static class FighterStateMachine
             }
             // 归零：继续执行待机更新与消费（无独立 return）。
         }
+        else if (state == FighterLogicState.Thrown)
+        {
+            // Capture is owned by ThrowLock; the state machine never moves or consumes
+            // commands. Recognition still advanced at the caller so a buffered tech edge
+            // survives into the throw timeline.
+            return new FighterActionTick(state, null, 0, recognition, ConsumedMatch: null);
+        }
         else if (state is FighterLogicState.Hitstun or FighterLogicState.Blockstun)
         {
             // 硬直（D78）：剩余 −1；归零同帧落到待机更新与消费（与 Recovery 完成同语义）。

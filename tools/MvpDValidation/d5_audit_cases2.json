@@ -1,0 +1,192 @@
+{
+  "default-standing-heavy-punch-throw-range-f-y-dist40": {
+    "distance": 40,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-punch-throw-range-f-y-dist41p5": {
+    "distance": 41.5,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-punch-throw-tech-y": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": [
+      [
+        7,
+        7,
+        "F+y"
+      ]
+    ]
+  },
+  "default-standing-heavy-punch-throw-tech-b": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": [
+      [
+        7,
+        7,
+        "F+b"
+      ]
+    ]
+  },
+  "default-standing-heavy-punch-throw-tech-late": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": [
+      [
+        16,
+        16,
+        "F+y"
+      ]
+    ]
+  },
+  "default-standing-heavy-punch-throw-tech-x": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": [
+      [
+        7,
+        7,
+        "F+x"
+      ]
+    ]
+  },
+  "default-standing-heavy-punch-throw-guard": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": [
+      [
+        5,
+        55,
+        "B"
+      ]
+    ]
+  },
+  "default-standing-heavy-punch-throw-air": {
+    "distance": 35,
+    "p1": [
+      [
+        15,
+        15,
+        "F+y"
+      ]
+    ],
+    "p2": [
+      [
+        0,
+        0,
+        "U"
+      ]
+    ]
+  },
+  "default-standing-heavy-punch-throw-hitstun": {
+    "distance": 34,
+    "p1": [
+      [
+        5,
+        5,
+        "x"
+      ],
+      [
+        14,
+        14,
+        "F+y"
+      ]
+    ],
+    "p2": []
+  },
+  "default-standing-heavy-punch-throw-both": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ]
+  },
+  "mode2-standing-heavy-punch-throw-range-f-y": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+y"
+      ]
+    ],
+    "p2": []
+  },
+  "mode2-standing-heavy-punch-throw-range-b-y": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "B+y"
+      ]
+    ],
+    "p2": []
+  },
+  "mode2-standing-heavy-kick-throw-range-f-b": {
+    "distance": 35,
+    "p1": [
+      [
+        5,
+        5,
+        "F+b"
+      ]
+    ],
+    "p2": []
+  }
+}

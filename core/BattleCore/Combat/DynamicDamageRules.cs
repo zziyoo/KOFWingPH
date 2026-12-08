@@ -86,6 +86,25 @@ public sealed class DynamicDamageRules
         raw == 0 || AttackMultiplier.Numerator == 0 ? 0
             : RoundAppliedDamage(raw, AttackMultiplier, defenderRules, defenderInHitReaction);
 
+    /// <summary>
+    /// Throw damage keeps the original controller order: one floor after multiplying
+    /// (base - variance) by the base scale and the attack multiplier, then the defender
+    /// multiplier is applied once with nearest rounding.
+    /// </summary>
+    internal long EvaluateThrowPayload(DynamicAttackDamage attack, DamageScriptState script)
+    {
+        int basis = script.CounterAge > 0 ? attack.CounterBase : attack.NormalBase;
+        int divisor = attack.UseContactDivisor ? script.ContactDivisor : 1;
+        int quotient = (basis - (attack.UseVariance ? script.Variance : 0)) / divisor;
+        if (quotient <= 0)
+            return 0;
+        return (long)((Int128)quotient * BaseScale.Numerator * AttackMultiplier.Numerator /
+            ((Int128)BaseScale.Denominator * AttackMultiplier.Denominator));
+    }
+
+    internal int ApplyThrowPayload(long raw, DynamicDamageRules? defenderRules) =>
+        raw == 0 ? 0 : RoundAppliedDamage(raw, DamageRatio.One, defenderRules, defenderInHitReaction: true);
+
     internal int ComputeEntity(DynamicAttackDamage attack, DamageScriptState owner,
         DynamicDamageRules? defenderRules, bool defenderInHitReaction)
     {

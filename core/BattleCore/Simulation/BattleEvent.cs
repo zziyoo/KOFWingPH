@@ -106,6 +106,16 @@ public enum BattleEventType
 
     /// <summary>A live Helper HitDef was reversed; ProjectileId identifies the independently frozen entity.</summary>
     ProjectileReversed = 19,
+
+    /// <summary>
+    /// Scheduled throw-timeline damage (D5): Source = thrower, Target = victim, MoveId = throw move,
+    /// Amount = applied damage. Separate from the grab event (<see cref="ThrowHit"/>) because the
+    /// damage tick can be many frames after the grab.
+    /// </summary>
+    ThrowDamage = 20,
+
+    /// <summary>Throw timeline release: the victim enters AirHitstun. MoveId identifies the throw.</summary>
+    ThrowRelease = 21,
 }
 
 /// <summary>

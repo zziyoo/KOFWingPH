@@ -91,6 +91,12 @@ public enum FighterLogicState
 
     /// <summary>空中攻击落地硬直（原版 State 52/53，5 帧），期间不可行动。</summary>
     Landing = 14,
+
+    /// <summary>
+    /// 被投技捕获（D5）：权威位置由 <c>ThrowLock</c> 的时间线绑定，不响应输入与物理。
+    /// 拆投窗口结束后释放为 <see cref="AirHitstun"/>，沿用现有击飞/落地/起身路径。
+    /// </summary>
+    Thrown = 15,
 }
 
 /// <summary>
@@ -126,7 +132,8 @@ public static class FighterLogicStateExtensions
         state is FighterLogicState.Hitstun
             or FighterLogicState.AirHitstun
             or FighterLogicState.Knockdown
-            or FighterLogicState.Wakeup;
+            or FighterLogicState.Wakeup
+            or FighterLogicState.Thrown;
 
     /// <summary>
     /// 是否属于<b>空中状态</b>（阶段 07 最终补修，D94）：

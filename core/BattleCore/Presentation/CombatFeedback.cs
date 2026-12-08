@@ -117,6 +117,7 @@ public sealed class FeedbackDirector
         BattleEventType.Hit => FeedbackKind.Hit,
         BattleEventType.Blocked => FeedbackKind.Blocked,
         BattleEventType.ThrowHit => FeedbackKind.ThrowImpact,
+        BattleEventType.ThrowDamage => FeedbackKind.ThrowImpact,
         BattleEventType.ThrowTech => FeedbackKind.ThrowTech,
         BattleEventType.ThrowClash => FeedbackKind.ThrowClash,
         BattleEventType.StrikeClash => FeedbackKind.StrikeClash,

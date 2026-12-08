@@ -42,7 +42,7 @@ public class FighterStateValidationTests
     [Theory]
     [InlineData(999)]
     [InlineData(-1)]
-    [InlineData(15)] // AirAttack=13 / Landing=14 之后第一个未定义值
+    [InlineData(16)] // Landing=14 / Thrown=15 之后第一个未定义值
     [InlineData(100)]
     public void Validate_RejectsUndefinedStates_WithExplicitReason(int raw)
     {

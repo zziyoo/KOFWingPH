@@ -12,12 +12,16 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 19;
+    public const int CurrentStateVersion = 20;
     private const int ReversalStateVersion = 16;
+    private const int ThrowLockStateVersion = 20;
     /// <summary>下一个待模拟的逻辑帧号。初始为 0。</summary>
     public int Frame { get; }
 
     public PendingThrow? PendingThrow { get; }
+
+    /// <summary>Committed data-driven throw timeline; null when no throw is in progress.</summary>
+    public ThrowLock? ThrowLock { get; }
 
     public ScriptedPauseState ScriptedPause { get; }
 
@@ -62,7 +66,8 @@ public sealed record BattleState
         int nextProjectileId = 1,
         int? roundTimerRemainingFrames = null,
         PendingThrow? pendingThrow = null,
-        ScriptedPauseState scriptedPause = default)
+        ScriptedPauseState scriptedPause = default,
+        ThrowLock? throwLock = null)
     {
         if (frame < 0)
             throw new ArgumentOutOfRangeException(nameof(frame), frame, "逻辑帧号不能为负。");
@@ -73,6 +78,14 @@ public sealed record BattleState
         pendingThrow?.Validate(frame);
         if (pendingThrow is not null && round?.IsFinished == true)
             throw new ArgumentException("Finished round cannot retain a pending throw.");
+        if (pendingThrow is not null && throwLock is not null)
+            throw new ArgumentException("PendingThrow and ThrowLock cannot coexist.");
+        throwLock?.Validate(frame);
+        if (throwLock is not null && round?.IsFinished == true)
+            throw new ArgumentException("Finished round cannot retain a throw lock.");
+        if (throwLock is not null && stateVersion < ThrowLockStateVersion)
+            throw new ArgumentException("ThrowLock requires snapshot version 20.", nameof(throwLock));
+        ThrowLock = throwLock;
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
@@ -127,6 +140,13 @@ public sealed record BattleState
              Fighters[grab.Target].LastThrowStartFrame != grab.AttackStartFrame ||
              Fighters.Any(f => f.IsAirborne)))
             throw new ArgumentException("Pending throw does not match the locked ground fighters.", nameof(pendingThrow));
+        if (ThrowLock is { } sequence &&
+            (Fighters[sequence.Thrower].LogicState is not (FighterLogicState.Active or FighterLogicState.Recovery) ||
+             Fighters[sequence.Thrower].MoveStartedFrame != sequence.AttackStartFrame ||
+             Fighters[sequence.Thrower].MoveId != sequence.MoveId ||
+             Fighters[sequence.Target].LogicState != FighterLogicState.Thrown ||
+             Fighters[sequence.Target].LastThrowStartFrame != sequence.AttackStartFrame))
+            throw new ArgumentException("Throw lock does not match the committed throwers.", nameof(throwLock));
     }
 
     /// <summary>按索引取角色（0 = P1，1 = P2）。</summary>
