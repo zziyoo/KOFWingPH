@@ -12,7 +12,7 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 18;
+    public const int CurrentStateVersion = 19;
     private const int ReversalStateVersion = 16;
     /// <summary>下一个待模拟的逻辑帧号。初始为 0。</summary>
     public int Frame { get; }

@@ -2126,6 +2126,9 @@ public sealed class BattleSimulation
                 BlockConfirmFrame = -1,
             };
 
+            fighters[projectile.OwnerFighterId] = GrantPower(
+                fighters[projectile.OwnerFighterId], hit.GetPowerGuard);
+            fighters[target] = GrantPower(fighters[target], hit.GivePowerGuard);
             events.Add(new ProjectileEvent(BattleEventType.ProjectileBlocked,
                 projectile.OwnerFighterId, target, projectile.TypeId, hit.BlockstunFrames));
             // 成功防御与命中走同一个停顿入口（D103）：只冻结目标，不冻结远处发射者。
@@ -2241,6 +2244,10 @@ public sealed class BattleSimulation
                 ComboRecord = comboAfter,
             };
         }
+
+        fighters[projectile.OwnerFighterId] = GrantPower(
+            fighters[projectile.OwnerFighterId], hit.GetPowerHit);
+        fighters[target] = GrantPower(fighters[target], hit.GivePowerHit);
 
         // 远程停顿只作用于被击者（D96 同一套字段；不冻结发射者）。
         ApplyRemoteHitstop(fighters, target, stop?.Hit.DefenderFrames ?? hit.HitstopFrames);

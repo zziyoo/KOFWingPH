@@ -41,8 +41,8 @@ public sealed class PowerTests
         FighterDefinition fighter = Load();
         BattleState state = Run(fighter, InputBits.LightPunch);
         Assert.True(state.Fighter(1).Health < 1000);
-        Assert.Equal(3, state.Fighter(0).Power);
-        Assert.Equal(1, state.Fighter(1).Power);
+        Assert.Equal(46, state.Fighter(0).Power);
+        Assert.Equal(15, state.Fighter(1).Power);
     }
 
     [Fact]
@@ -52,8 +52,8 @@ public sealed class PowerTests
         BattleState state = Run(fighter, InputBits.HeavyPunch);
         Assert.Equal("TerryStandHeavyPunch215", state.Fighter(0).MoveId);
         Assert.True(state.Fighter(1).Health < 1000);
-        Assert.Equal(12, state.Fighter(0).Power);
-        Assert.Equal(2, state.Fighter(1).Power);
+        Assert.Equal(186, state.Fighter(0).Power);
+        Assert.Equal(30, state.Fighter(1).Power);
     }
 
     [Fact]
@@ -62,8 +62,8 @@ public sealed class PowerTests
         FighterDefinition fighter = Load();
         BattleState state = Run(fighter, InputBits.Down | InputBits.HeavyPunch, frames: 20);
         Assert.Equal("TerryCrouchHeavyPunch410", state.Fighter(0).MoveId);
-        Assert.Equal(6, state.Fighter(0).Power);
-        Assert.Equal(1, state.Fighter(1).Power);
+        Assert.Equal(93, state.Fighter(0).Power);
+        Assert.Equal(15, state.Fighter(1).Power);
     }
 
     [Fact]
@@ -72,8 +72,8 @@ public sealed class PowerTests
         FighterDefinition fighter = Load();
         BattleState state = Run(fighter, InputBits.LightPunch, InputBits.Right);
         Assert.Equal(FighterLogicState.Blockstun, state.Fighter(1).LogicState);
-        Assert.Equal(3, state.Fighter(0).Power);
-        Assert.Equal(1, state.Fighter(1).Power);
+        Assert.Equal(46, state.Fighter(0).Power);
+        Assert.Equal(15, state.Fighter(1).Power);
     }
 
     [Fact]
@@ -92,6 +92,22 @@ public sealed class PowerTests
         FighterDefinition fighter = Load();
         BattleState state = Run(fighter, InputBits.LightPunch, p1Power: 2999);
         Assert.Equal(FighterState.MaxPower, state.Fighter(0).Power);
+    }
+
+    [Fact]
+    public void ImportedPowerValues_MatchOriginalExpressions()
+    {
+        FighterDefinition fighter = Load();
+        Assert.Equal(46, fighter.FindMoveById("TerryStandLightPunch200")!.Attacks[0].GetPowerHit);
+        Assert.Equal(93, fighter.FindMoveById("TerryStandHeavyPunch210")!.Attacks[0].GetPowerHit);
+        Assert.Equal(62, fighter.FindMoveById("TerryBackKnuckle300")!.Attacks[0].GetPowerHit);
+        Assert.Equal(109, fighter.FindMoveById("TerryRisingUpper310")!.Attacks[0].GetPowerHit);
+        Assert.Equal(150, fighter.FindMoveById("TerryAirBlowback650")!.Attacks[0].GetPowerHit);
+        Assert.Equal(15, fighter.FindMoveById("TerryAirBlowback650")!.Attacks[0].GivePowerHit);
+        Assert.All(fighter.FindMoveById("TerryStandHeavyPunch215")!.Attacks,
+            attack => Assert.Equal(93, attack.GetPowerHit));
+        Assert.Equal(109, fighter.FindMoveById("TerryPowerWave1000")!.Projectiles[0].Hit.GetPowerHit);
+        Assert.Equal(15, fighter.FindMoveById("TerryPowerWave1000")!.Projectiles[0].Hit.GivePowerHit);
     }
 
     [Fact]

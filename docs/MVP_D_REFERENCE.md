@@ -57,11 +57,17 @@
 ## 6. 能量（Constants.cns + HitDef）
 
 - `power = 3000`，默认 3 格（1000/格）。
-- 绝大多数 Statedef `poweradd = 0`；回气来自 HitDef：
-  - 轻/空中轻：`getpower=3`，`givepower=1`。
-  - 重/空中重/部分必杀：`getpower=6`，`givepower=1`。
-  - 防御与命中使用同一 getpower 参数（`getpower = X,X`）。
+- `Terry-2-3.cns` State −2 无条件设置 `fvar(8) = 15.625`，所有
+  `floor(N*fvar(8))` 形式的 HitDef 回气必须按此倍率取整；默认 `var(40)=0`
+  （MAX 状态才抑制回气）。`getpower` 的双参数为命中/格挡，本角色两者相同。
+- 实际值（`apply_d3_power.py` 按完整表达式求值）：
+  - 200/205 等轻技：get 46，give 15。
+  - 210/215 等重技：get 93（215 为两段，各 93）。
+  - 300：62；310：109；1020/1070 飞行道具：109（记到 root）。
+  - 650 空中 CD 是字面量 `getpower = 150,150`，不受 fvar(8) 缩放。
+- 命中与防御使用同一 getpower 参数（`getpower = X,X`）。
 - 回避（普通）不耗气；守卫取消回避 `PowerAdd = -1000`。
+- 权威状态 `FighterState.Power` 0..3000；`CoreVersion/CurrentStateVersion = 19`。
 - Wing 包装层提供 3/4/5 格选项（见本地修订文档），模式 2 可能不同；D3 必须以
   固定模式取证后再落数据，不得直接套用。
 

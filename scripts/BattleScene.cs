@@ -105,6 +105,8 @@ public partial class BattleScene : Node2D
     private StageRuntime? _stageRuntime;
     private float _managedStartX = 120f;
     private bool _managedP2Ai;
+    private int _carryPowerP1;
+    private int _carryPowerP2;
 
     private float _deviceRefreshSeconds;
     private bool _trainingMode;
@@ -326,16 +328,15 @@ public partial class BattleScene : Node2D
         FixedPoint p2X = _trainingMode ? _trainingP2X : distance;
         if (_trainingMode)
             health = 1000;
-        int power = InitialPowerFromArgs();
         FighterState[] fighters =
         {
             FighterState.Create(0, 1000, 0, Facing.Right) with
             {
-                Health = health, PositionX = p1X, Power = power,
+                Health = health, PositionX = p1X, Power = StartPower(0),
             },
             FighterState.Create(1, 1000, 0, Facing.Left) with
             {
-                Health = health, PositionX = p2X, Power = power,
+                Health = health, PositionX = p2X, Power = StartPower(1),
             },
         };
         uint seed = DamageScriptState.DefaultSeed;
@@ -346,6 +347,9 @@ public partial class BattleScene : Node2D
             if (roster.Fighter(i).DamageRules is not null)
                 fighters[i] = fighters[i] with { DamageScript = DamageScriptState.FromSeed(seed, i) };
 
+        if (HasArg("--power-audit"))
+            GD.Print($"[PowerStart] round={_match.State.RoundNumber} " +
+                $"p1={fighters[0].Power} p2={fighters[1].Power}");
         return new BattleState(0, fighters, BattleState.CreateDefault().StateVersion,
             round: null, projectiles: null, nextProjectileId: 1,
             roundTimerRemainingFrames: _trainingMode ? null :
@@ -360,18 +364,19 @@ public partial class BattleScene : Node2D
         TeamMatchRules rules, TeamSideState p1, TeamSideState p2)
     {
         int distance = _managed ? (int)MathF.Round(_managedStartX) : InitialDistanceFromArgs();
-        int power = InitialPowerFromArgs();
         FighterState f1 = FighterState.Create(0, p1.ActiveMaxHealth, -distance, Facing.Right) with
         {
             Health = Math.Min(p1.ActiveHealth, CapByDebugHealth(p1.ActiveHealth)),
-            Power = power,
+            Power = StartPower(0),
         };
         FighterState f2 = FighterState.Create(1, p2.ActiveMaxHealth, distance, Facing.Left) with
         {
             Health = Math.Min(p2.ActiveHealth, CapByDebugHealth(p2.ActiveHealth)),
-            Power = power,
+            Power = StartPower(1),
         };
 
+        if (HasArg("--power-audit"))
+            GD.Print($"[PowerStart] bout={_team.State.BoutNumber} p1={f1.Power} p2={f2.Power}");
         return new BattleState(0, new[] { f1, f2 }, BattleState.CreateDefault().StateVersion,
             round: null, projectiles: null, nextProjectileId: 1,
             roundTimerRemainingFrames: rules.EnableTimeout ? rules.BoutTimerFrames : null);
@@ -419,6 +424,19 @@ public partial class BattleScene : Node2D
         }
         return new TeamMatchRules(seconds);
     }
+
+    private void CaptureCarryPower()
+    {
+        BattleState? state = TeamActive ? _team.CurrentBattleState : _match.CurrentBattleState;
+        if (state is null)
+            return;
+        _carryPowerP1 = state.Fighter(0).Power;
+        _carryPowerP2 = state.Fighter(1).Power;
+    }
+
+    private int StartPower(int seat) => ArgValue("--power=") is not null
+        ? InitialPowerFromArgs()
+        : seat == 0 ? _carryPowerP1 : _carryPowerP2;
 
     private static int InitialPowerFromArgs()
     {
@@ -713,6 +731,7 @@ public partial class BattleScene : Node2D
         {
             if (_team.State.Phase == TeamMatchPhase.BetweenBouts && !_paused)
             {
+                CaptureCarryPower();
                 _team.StartNextBout();
                 BindTeamBout();
                 SyncViewFromState();
@@ -720,6 +739,7 @@ public partial class BattleScene : Node2D
         }
         else if (_match.State.Phase == MatchPhase.BetweenRounds && !_paused)
         {
+            CaptureCarryPower();
             _match.StartNextRound();
             BindDuelRound();
             SyncViewFromState();
@@ -731,6 +751,7 @@ public partial class BattleScene : Node2D
         if (!_managed)
             return;
         _paused = false;
+        _carryPowerP1 = _carryPowerP2 = 0;
         _feedback.Reset();
         ResetFeedbackLayer();
         if (TeamActive)
@@ -1064,11 +1085,13 @@ public partial class BattleScene : Node2D
         switch (code)
         {
             case Key.F5:
+                _carryPowerP1 = _carryPowerP2 = 0;
                 _match.RestartMatch();
                 _feedback.Reset();
                 BindDuelRound();
                 return;
             case Key.Escape:
+                _carryPowerP1 = _carryPowerP2 = 0;
                 _match.ReturnToSelection();
                 _feedback.Reset();
                 ResetFeedbackLayer();
@@ -1085,6 +1108,7 @@ public partial class BattleScene : Node2D
         {
             if (code == Key.Space)
             {
+                CaptureCarryPower();
                 _match.StartNextRound();
                 BindDuelRound();
             }
@@ -1111,11 +1135,13 @@ public partial class BattleScene : Node2D
         switch (code)
         {
             case Key.F5:
+                _carryPowerP1 = _carryPowerP2 = 0;
                 _team.RestartMatch();
                 _feedback.Reset();
                 BindTeamBout();
                 return;
             case Key.Escape:
+                _carryPowerP1 = _carryPowerP2 = 0;
                 _team.ReturnToSelection();
                 _feedback.Reset();
                 ResetFeedbackLayer();
@@ -1131,6 +1157,7 @@ public partial class BattleScene : Node2D
         {
             if (code == Key.Space)
             {
+                CaptureCarryPower();
                 _team.StartNextBout();
                 BindTeamBout();
             }
@@ -1921,6 +1948,23 @@ public partial class BattleScene
                 PrintCommandAudit(frame, commandRoster);
             if (_reversalAudit && !TeamActive && _duelRoster is { } reversalRoster)
                 PrintReversalAudit(frame, reversalRoster);
+            if (HasArg("--power-audit"))
+                for (int seat = 0; seat < 2; seat++)
+                {
+                    int before = frame.StateBefore.Fighter(seat).Power;
+                    int after = frame.StateAfter.Fighter(seat).Power;
+                    if (before == after)
+                        continue;
+                    var source = frame.Events.FirstOrDefault(e =>
+                        e.Type is BattleEventType.Hit or BattleEventType.Blocked or
+                            BattleEventType.ProjectileHit or BattleEventType.ProjectileBlocked);
+                    GD.Print($"[PowerAudit] logic={frame.LogicFrame} fighter={seat} " +
+                        $"before={before} after={after} delta={after - before} " +
+                        $"event={source.Type} attacker={source.SourceFighterId} move={source.MoveId} " +
+                        $"moveStarted={frame.StateBefore.Fighter(seat).MoveStartedFrame} " +
+                        $"lastHitStart={frame.StateAfter.Fighter(seat).LastHitAttackStartFrame} " +
+                        $"groups={frame.StateAfter.Fighter(seat).LastHitContactGroups}");
+                }
             if (HasArg("--reentry-audit"))
                 for (int seat = 0; seat < 2; seat++)
                 {

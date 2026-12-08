@@ -38,9 +38,11 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
   增加 getPowerHit/GetPowerGuard/GivePowerHit/GivePowerGuard，默认 0
   保持历史配置不变。
 - `tools/MvpDValidation/apply_d3_power.py` 只读解析原版 Terry-N.cns/Terry.cns，
-  按 State 自动映射到 MoveId（200/205=3、210/215×2=6、300=4、310=7、650=150 等）。
+  按 State 完整表达式求值（fvar(8)=15.625、var(40)=0 时 floor）：200/205=46、
+  210/215×2=93、300=62、310=109、650 字面量 150，受击方 givepower=15。
 - 命中/防御结算按原版分别给攻击方/被击方加气并钳制到 3000；空挥不加。
-- 测试：PowerTests 7/7；C# 全量 1731/1731。
+- 测试：PowerTests 8/8；C# 全量 1732/1732；`--power-audit` 输出 tick/席位/前后值/
+  事件来源/招式/攻击实例；KO 后下一回合实测继承 46/15。
 - 未做：守卫取消/爆气消耗（D6）、MAX（D8）。
 
 ## D4 能量槽 HUD（已完成）
@@ -106,3 +108,25 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
   D8 MAX 研究。
 - 待重跑：D9 在 D3/D4 构建上重跑 542、C#/Python 与真实 Vulkan 全量；
   D10 重新导出 `build/windows-mvp-d`（现有包是 D0 构建，不含能量槽）并做独立目录实测。
+
+## D3-R 复核结论（2026-12-08）
+
+- 原报告 3/6/4/7/1 是错误基线：实际加载 `Terry-2-3.cns` State −2 设置
+  `fvar(8)=15.625`，正确值为 46/93/62/109/15；650 是字面量 150。
+- 已修正生成器、两套角色 JSON、PowerTests 与 HUD 证据；投射物 1020/1070
+  按 `7*root,fvar(8)` 记到发射者，命中/格挡均加气。
+- `FighterState.Power` 进入权威状态；CoreVersion/StateVersion 升至 19。
+- `--power-audit` 输出 tick/席位/前后值/事件/招式/攻击实例；实测轻拳 46/15。
+- 回合继承：KO 后下一回合 `PowerStart round=2 p1=46 p2=15` 通过；
+  重开/返回选人清零。3v3 按席位在 StartNextBout 前捕获继承。
+- 未覆盖：AB 回避/投技/反制等特殊接触的加气归属仍需 D5/D6 后复验。
+
+## D5 取证进度（未实现）
+
+- CMD：800 = 前/后 + `y`（重拳），805 = 前/后 + `b`（重脚）；
+  条件 `p2bodydist X <= 11`、`p2statetype != A`、`p2movetype != H`、ctrl。
+- 810/820 通过 TargetState 815/825 控制目标，`NotHitBy SCA`；
+  TargetLifeAdd 为 `-floor((((20/18-var(21))*fvar(7))*fvar(0))*(Const(data.attack)/100.0))`，
+  依赖 var(21)/fvar(0)，必须用原版动态探针取值，不能猜。
+- 待办：原版物理输入触发 800/805 的完整轨迹（伤害帧、倍率、拆投窗口）、
+  810/815/820/825/890 动画绑定与双方同步。
