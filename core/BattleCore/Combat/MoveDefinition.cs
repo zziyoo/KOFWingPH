@@ -80,7 +80,8 @@ public MoveDefinition(
     IReadOnlyList<MoveReversal>? reversals = null,
     IReadOnlyList<int>? contactResetTicks = null,
     bool requiresNoActiveProjectiles = false,
-    int playerPushOffFromFrame = -1)
+    int playerPushOffFromFrame = -1,
+    GuardCancelDefinition? guardCancel = null)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -137,6 +138,7 @@ public MoveDefinition(
             throw new ArgumentOutOfRangeException(nameof(playerPushOffFromFrame),
                 "玩家推挤关闭帧必须为 -1（不关闭）或落在招式时间线内。");
         PlayerPushOffFromFrame = playerPushOffFromFrame;
+        GuardCancel = guardCancel;
         if (hurtboxTimeline is not null)
         {
             MoveHurtboxSpan[] spans = hurtboxTimeline.ToArray();
@@ -277,6 +279,9 @@ public MoveDefinition(
     /// </summary>
     public int PlayerPushOffFromFrame { get; }
     public IReadOnlyList<MoveReversal> Reversals { get; }
+
+    /// <summary>Optional guard-cancel entry; such moves never start from idle or cancels.</summary>
+    public GuardCancelDefinition? GuardCancel { get; }
     internal bool TracksContactAge { get; }
 
     public FixedPoint MinimumStartDistance { get; }

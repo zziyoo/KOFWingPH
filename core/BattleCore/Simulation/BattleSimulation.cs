@@ -138,6 +138,7 @@ public sealed class BattleSimulation
         public bool BackHeld;
         public bool DownHeld;
         public int Health;
+        public int Power;
         public int StunRemainingFrames;
         public int MoveStartedFrame;
         public bool MoveStartedThisFrame;
@@ -273,6 +274,7 @@ public sealed class BattleSimulation
                     BackHeld = frozenInput.Back,
                     DownHeld = frozenInput.Down,
                     Health = fighter.Health,
+                    Power = fighter.Power,
                     StunRemainingFrames = fighter.StunRemainingFrames,
                     MoveStartedFrame = fighter.MoveStartedFrame,
                     MoveElapsedFrames = fighter.MoveElapsedFrames,
@@ -320,6 +322,7 @@ public sealed class BattleSimulation
                     BackHeld = resolved.Back,
                     DownHeld = resolved.Down,
                     Health = reaction.Health,
+                    Power = fighter.Power,
                     StunRemainingFrames = reaction.StunRemainingFrames,
                     MoveStartedFrame = -1,
                     LandingKnockdownFrames = reaction.LandingKnockdownFrames,
@@ -365,7 +368,9 @@ public sealed class BattleSimulation
                 fighter.ReversedStrike,
                 CountOwnedProjectiles(state.Projectiles, i),
                 fighter.Facing,
-                fighter.AirAttackUsed);
+                fighter.AirAttackUsed,
+                fighter.Power,
+                fighter.LogicStateTicks);
 
             if (tick.State == FighterLogicState.AirAttack && tick.MoveStartedFrame == state.Frame)
                 airAttackUsed = true;
@@ -572,6 +577,7 @@ public sealed class BattleSimulation
                 BackHeld = resolved.Back,
                 DownHeld = resolved.Down,
                 Health = fighter.Health,
+                Power = Math.Max(0, fighter.Power - tick.PowerCost),
                 StunRemainingFrames = stunRemaining,
                 MoveStartedFrame = logic == FighterLogicState.Landing ? -1 : tick.MoveStartedFrame,
                 MoveStartedThisFrame = tick.ConsumedMatch is not null,
@@ -634,6 +640,7 @@ public sealed class BattleSimulation
                 Facing = candidates[i].Facing,
                 UpHeldLastFrame = candidates[i].UpHeld,
                 Health = candidates[i].Health,
+                Power = candidates[i].Power,
                 StunRemainingFrames = candidates[i].StunRemainingFrames,
                 MoveStartedFrame = candidates[i].MoveStartedFrame,
                 KnockbackFriction = candidates[i].KnockbackFriction,

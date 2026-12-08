@@ -302,9 +302,10 @@ public sealed class FighterDefinition
         foreach (var group in moveCopy.GroupBy(move => move.CommandId, StringComparer.Ordinal))
         {
             MoveDefinition[] variants = group.ToArray();
-            if (ReservedGroundCommands.ContainsKey(group.Key) && variants.Length > 1)
+            int ordinaryVariants = variants.Count(move => move.GuardCancel is null);
+            if (ReservedGroundCommands.ContainsKey(group.Key) && ordinaryVariants > 1)
                 throw new ArgumentException(
-                    $"角色 {fighterId} 的保留指令 {group.Key} 只能绑定一个真实招式（收到 {variants.Length} 个）。",
+                    $"角色 {fighterId} 的保留指令 {group.Key} 只能绑定一个真实招式（收到 {ordinaryVariants} 个）。",
                     nameof(moves));
             if (variants.Any(move => move.MaximumStartBodyDistance.HasValue) && groundBodyWidths is null)
                 throw new ArgumentException($"指令 {group.Key} 的身体距离条件需要 groundBodyWidths。", nameof(moves));

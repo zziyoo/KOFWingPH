@@ -26,7 +26,8 @@ public readonly record struct FighterActionTick(
     int MoveStartedFrame = -1,
     int MoveElapsedFrames = 0,
     int CrouchReturnTicks = 0,
-    bool DeferredCrouch = false);
+    bool DeferredCrouch = false,
+    int PowerCost = 0);
 
 /// <summary>
 /// 角色<b>动作状态机</b>（阶段 04/05B）：集中、显式、纯函数的状态转换。
@@ -110,7 +111,9 @@ public static class FighterStateMachine
         ReversalConfirmation? reversed = null,
         int activeProjectiles = 0,
         Facing facing = Facing.Right,
-        bool airAttackUsed = false)
+        bool airAttackUsed = false,
+        int power = 0,
+        int logicStateTicks = 0)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -290,6 +293,10 @@ public static class FighterStateMachine
                     $"帧 {frame}：角色 {definition.FighterId} 处于 {state} 但硬直剩余帧数为 " +
                     $"{stunRemainingFrames}（状态损坏，不允许静默修正为待机）。");
 
+            if (state == FighterLogicState.Blockstun &&
+                TryGuardCancel(definition, ref recognition, frame, power, logicStateTicks) is { } guardCancel)
+                return guardCancel;
+
             int stunRemaining = stunRemainingFrames - 1;
             if (stunRemaining > 0)
                 return new FighterActionTick(state, null, 0, recognition, ConsumedMatch: null,
@@ -327,7 +334,7 @@ public static class FighterStateMachine
             {
                 if (!AllowsReservation(recognition, reservation, result, opponentBodyDistance, opponentGroundedNonHitstun))
                     continue;
-                if (definition.FindMoves(match.CommandId).Count == 0)
+                if (definition.FindMoves(match.CommandId).All(move => move.GuardCancel is not null))
                 {
                     // 延期占位（805／310／720／250）：只占用输入，不产生招式或攻击实例。
                     recognition = reservation.MatchHeldMotion || reservation.ReserveOnEdgeDirection ||
@@ -345,6 +352,8 @@ public static class FighterStateMachine
             bool eligiblePosture = false;
             foreach (MoveDefinition move in definition.FindMoves(match.CommandId))
             {
+                if (move.GuardCancel is not null)
+                    continue;
                 if ((move.AllowedFrom & required) == 0)
                     continue;
                 // Native `!NumProj`: keep the buffered input unconsumed while an entity is live.
@@ -546,7 +555,8 @@ public static class FighterStateMachine
                     rule.ConfirmSatisfied(frame, hitConfirmFrame, blockConfirmFrame, moveStartedFrame,
                         elapsed, lastContactMoveTick, reversed)))
             {
-                IReadOnlyList<MoveDefinition> reservedTargets = definition.FindMoves(match.CommandId);
+                IReadOnlyList<MoveDefinition> reservedTargets = definition.FindMoves(match.CommandId)
+                    .Where(move => move.GuardCancel is null).ToArray();
                 if (reservedTargets.Count == 0)
                 {
                     // 延期占位：占用输入后原动作继续运行。
@@ -573,6 +583,8 @@ public static class FighterStateMachine
                         elapsed, lastContactMoveTick, reversed))
                     continue;
                 MoveDefinition? target = definition.FindMoveById(cancel.TargetMoveId);
+                if (target?.GuardCancel is not null)
+                    continue;
                 if (target is null || !string.Equals(match.CommandId, target.CommandId, StringComparison.Ordinal) ||
                     (target.RequiresNoActiveProjectiles && activeProjectiles > 0) ||
                     !target.CanStartAtDistance(opponentDistance, opponentBodyDistance))
@@ -607,6 +619,35 @@ public static class FighterStateMachine
         foreach (int rejected in rejectedFrames)
             if (rejected != exceptFrame)
                 recognition = recognition.WithResultConsumed(rejected);
+    }
+
+    private static FighterActionTick? TryGuardCancel(FighterDefinition definition, ref RecognitionState recognition,
+        int frame, int power, int logicStateTicks)
+    {
+        foreach (BufferedResult result in CommandCandidates(recognition, definition))
+        {
+            if (result.Consumed)
+                continue;
+            CommandMatch match = result.Match;
+            foreach (MoveDefinition move in definition.FindMoves(match.CommandId))
+            {
+                if (move.GuardCancel is not { } guardCancel ||
+                    logicStateTicks < guardCancel.MinimumBlockstunTicks ||
+                    power < guardCancel.PowerCost)
+                    continue;
+                recognition = recognition.WithResultConsumed(match.RecognizedFrame);
+                return new FighterActionTick(
+                    FighterLogicState.Startup,
+                    move.MoveId,
+                    move.StartupFrames,
+                    recognition,
+                    match,
+                    MoveStartedFrame: frame,
+                    MoveElapsedFrames: 0,
+                    PowerCost: guardCancel.PowerCost);
+            }
+        }
+        return null;
     }
 
     private static bool AllowsReservation(RecognitionState recognition, CommandDefinition reservation,

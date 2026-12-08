@@ -299,7 +299,13 @@ public static class FighterDataLoader
             playerPushOffFromFrame: dto.PlayerPushOffFromFrame ?? -1,
             reversals: dto.Reversals is { } reversals ? BuildArray(reversals, source, path + ".reversals", BuildMoveReversal) : null,
             contactResetTicks: dto.ContactResetTicks,
-            requiresNoActiveProjectiles: dto.RequiresNoActiveProjectiles),
+            requiresNoActiveProjectiles: dto.RequiresNoActiveProjectiles,
+            guardCancel: dto.GuardCancel is { } guardCancel
+                ? new GuardCancelDefinition(
+                    RequiredString(guardCancel.CommandId, source, path + ".guardCancel.commandId"),
+                    RequiredInt(guardCancel.PowerCost, source, path + ".guardCancel.powerCost"),
+                    guardCancel.MinimumBlockstunTicks ?? 0)
+                : null),
         source, path);
 
     private static MoveAirMotion BuildMoveAirMotion(MoveAirMotionDto dto, string source, string path) =>

@@ -434,7 +434,7 @@ public partial class BattleScene : Node2D
         _carryPowerP2 = state.Fighter(1).Power;
     }
 
-    private int StartPower(int seat) => ArgValue("--power=") is not null
+    private int StartPower(int seat) => ArgValue("--power") is not null
         ? InitialPowerFromArgs()
         : seat == 0 ? _carryPowerP1 : _carryPowerP2;
 

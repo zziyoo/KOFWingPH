@@ -100,3 +100,20 @@
   （`var(59) != 1`）没有 var17/18/53 条件。AI 分支才有这些门禁。
 - 伤害不硬编码：时间线保存基值/倍率，结算时按当前 DamageScript（var21 等价）和
   防御倍率求值；默认/模式 2 实机分别出现 148/142，原版场景为 142/119。
+
+## 9. D6 防御取消（2026-12-09）
+
+- `Terry.cmd`：防御取消只在 `(stateno=150||152) && HitShakeOver` 时成立；AB 方向决定
+  700（前）/710（后），CD 进入 255。入口条件 `var(9)=0 && power>=1000`（普通模式），
+  MAX 模式用 var(40) 抵扣；入口本身不扣气。
+- `Terry.cns`：State 700/710 在 `var(16)=1 && AnimElem=1` 执行 `PowerAdd=-1000`；
+  State 255 在 `time=0` 执行 `PowerAdd=-1000`。即“进入成功才扣、且只扣一次”。
+- State 255 HitDef：`attr=S,NA`、`animtype=Hard`、`guardflag=M`、
+  伤害 `floor((ifelse(var6,8,7)-var21)*fvar7)`、hitstun 21、blockstun 22、
+  fall/击飞 -4.5,-6.5、yaccel .5。数据按这些常量落地；实机验证的是入口/耗气/独立状态。
+- 实现使用独立 GC 招式，与普通 AB/CD 共用物理命令但排除在普通发动与保留解析之外：
+  `FighterDefinition` 的保留指令唯一性只统计非 GC 招式；Blockstun 路径按
+  `GuardCancelDefinition` 匹配命令。普通 AB/CD 在待机仍正常发动，不会从 Blockstun 打开。
+- 同时修复 D3 遗留：`BattleScene.StartPower` 曾用 `ArgValue("--power=")` 导致实际查找
+  `--power==`，`--power=` 从未生效；现改为 `ArgValue("--power")`，实机 GC 证据使用
+  `--power=1000` 验证 1030→30。

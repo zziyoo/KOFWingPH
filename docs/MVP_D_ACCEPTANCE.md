@@ -68,3 +68,18 @@
   波动决定；原版对应场景（var21=1/2）为 142/119，已在表达式测试中固定。
 - 拆投：抓取后 9 tick 内方向 + 重拳/重脚，成功不扣血并进入恢复；过长或错误按键不拆。
 - 全量 C#：1751/1751 PASS。D9 再跑 542/Stage 回归与发布构建。
+
+## D6 防御取消 AB/CD（PASS，2026-12-09）
+
+| 项 | 状态 | 证据 |
+| --- | --- | --- |
+| 原版 CMD/Guard/PowerAdd 取证 | PASS | `docs/MVP_D_REFERENCE.md#9`、Terry.cmd/Terry.cns |
+| 独立 GC 状态 700/710/255 | PASS | `build_d6_guard_cancel.py`、`GuardCancelTests` |
+| 1000 气原子消费 / 不足拒绝 | PASS（1030→30；0 气无 GC） | `docs/mvp-d/d6_guard_cancel_vulkan.json` |
+| 普通 AB/CD 不从 Blockstun 打开 | PASS（GC 需 GuardCancel 定义） | `GuardCancelTests`、normal-ab/cd 实机对照 |
+| 默认/模式 2 | PASS（同一数据契约） | D6 Vulkan 场景 |
+| 全量 C# | 1757/1757 PASS | `dotnet test` |
+
+- 实机：P2 重拳压制（P1 持续按后防御），Blockstun 中 P1 按 AB 后/前、CD 分别进入
+  710/700/255，每次恰好一条 `PowerAudit delta=-1000`；无气时保持 Blockstun。
+- 顺带修复 `--power=` 启动参数：此前 `StartPower` 查找 `--power==`，D3 实机启动气量从未生效。

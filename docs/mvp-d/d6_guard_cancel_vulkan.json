@@ -1,0 +1,142 @@
+{
+  "scenarios": {
+    "gc-back": {
+      "expectedMove": "TerryGuardCancelBack710",
+      "meterSpends": 1,
+      "guardCancelMoves": [
+        "TerryGuardCancelBack710"
+      ],
+      "log": "mvp-d6-gc/gc-back/run.log",
+      "logSha256": "227452410225ffff66f3a9453469ee504b330283e0a69efec256cf4fba9e1093",
+      "screenshotRun": "mvp-d6-gc/gc-back-shots/run.log",
+      "screenshots": [
+        {
+          "file": "ui-00328-state-00142.png",
+          "sha256": "2b77d6968bc0a4c168d5cd55e47d41e503ee19e38701251b5802fdb65d93208b"
+        },
+        {
+          "file": "ui-00329-state-00150.png",
+          "sha256": "f7e86fddf972f1665e68bcdd8f104743729a891a7c44d55a068361dc1d7c56c3"
+        },
+        {
+          "file": "ui-00331-state-00164.png",
+          "sha256": "07800236bba27bdf35ab4ea504083aa4a3994267050b8b328720935cc1e47159"
+        },
+        {
+          "file": "ui-00334-state-00183.png",
+          "sha256": "fb6d281b763cdde3c5fb3e7d6f00d7b85c0f2383e55239558c1ffdd07813c786"
+        }
+      ]
+    },
+    "gc-forward": {
+      "expectedMove": "TerryGuardCancelForward700",
+      "meterSpends": 1,
+      "guardCancelMoves": [
+        "TerryGuardCancelForward700"
+      ],
+      "log": "mvp-d6-gc/gc-forward/run.log",
+      "logSha256": "9db8baa0f344608eb9cbfc8f76e05fa992aa782336ea009c17bee81e96885bf8",
+      "screenshotRun": "mvp-d6-gc/gc-forward-shots/run.log",
+      "screenshots": [
+        {
+          "file": "ui-00325-state-00144.png",
+          "sha256": "cd2aa4bccf2cf79ecb219030a2f98ed70ffbfe502fa315ec56d099e4d8e3750d"
+        },
+        {
+          "file": "ui-00326-state-00152.png",
+          "sha256": "34adf50c43db26d21bd463aa50218c1ee7e035572f4ab01488b9c5201fdd26f8"
+        },
+        {
+          "file": "ui-00327-state-00160.png",
+          "sha256": "9375f9cefe211f5121bdec5115fc6110d233de59399230b68e0ff2c432e5d286"
+        },
+        {
+          "file": "ui-00334-state-00180.png",
+          "sha256": "c41175f2127e872f4e3d25353e306356a27805feb6352b8c38bfc6af3f3b6b1b"
+        }
+      ]
+    },
+    "gc-blowback": {
+      "expectedMove": "TerryGuardCancelBlowback255",
+      "meterSpends": 1,
+      "guardCancelMoves": [
+        "TerryGuardCancelBlowback255"
+      ],
+      "log": "mvp-d6-gc/gc-blowback/run.log",
+      "logSha256": "f563bd2c985f8309adbe8c65ca1c10ee0d798057b735804b882abc0886606d7d",
+      "screenshotRun": "mvp-d6-gc/gc-blowback-shots/run.log",
+      "screenshots": [
+        {
+          "file": "ui-00380-state-00142.png",
+          "sha256": "996c60cbb505d1b82fcf18f0f1ec66ee78c090a8ec0678cec9e568d3ae90edcb"
+        },
+        {
+          "file": "ui-00382-state-00153.png",
+          "sha256": "2738e5237a90a4ef4b407b2dc9cb0dce924ab1f4050d10cce5368f12260dc76a"
+        },
+        {
+          "file": "ui-00383-state-00162.png",
+          "sha256": "8924393f82f909ebd54105eb17833b7072b2f2f0e77263eb1c34967592e1d986"
+        },
+        {
+          "file": "ui-00409-state-00200.png",
+          "sha256": "53f1eddb2e8d279e01980e621e4ee4f1e8c6261cacd91efc6d638a2ba6b8208a"
+        }
+      ]
+    },
+    "gc-insufficient": {
+      "expectedMove": null,
+      "meterSpends": 0,
+      "guardCancelMoves": [],
+      "log": "mvp-d6-gc/gc-insufficient/run.log",
+      "logSha256": "e5b0baadd5cc48961bb887d0517a958351e725dbb95596c84835e52349d360f0",
+      "screenshotRun": "mvp-d6-gc/gc-insufficient-shots/run.log",
+      "screenshots": [
+        {
+          "file": "ui-00382-state-00142.png",
+          "sha256": "b18c71f34705bfa5edfb66a579c00a067c0d6e87918754ffbe7f1dbfa5966dda"
+        },
+        {
+          "file": "ui-00384-state-00153.png",
+          "sha256": "bdfe7851bbec36cf66a7c800c7b36af50e0b56ec82a575ac4a3a83672dd5dfb7"
+        }
+      ]
+    },
+    "normal-ab": {
+      "expectedMove": "TerryDodgeBack710",
+      "meterSpends": 0,
+      "guardCancelMoves": [],
+      "log": "mvp-d6-gc/normal-ab/run.log",
+      "logSha256": "d7099182bab1de41b06dbe0c7faae0b664c1ef405f5f62e206ff531af535cd37",
+      "screenshotRun": "mvp-d6-gc/normal-ab-shots/run.log",
+      "screenshots": [
+        {
+          "file": "ui-00325-state-00080.png",
+          "sha256": "5d5f2ee671fd625304985ca74c0a4478b1c80ee89a2c71f349dcfeb29468d497"
+        },
+        {
+          "file": "ui-00327-state-00093.png",
+          "sha256": "eacd96fd259dbe83f544af06a1ad2a3d936f6915f670e898eafdbafefc2f3ed7"
+        }
+      ]
+    },
+    "normal-cd": {
+      "expectedMove": "TerryGroundBlowback250",
+      "meterSpends": 0,
+      "guardCancelMoves": [],
+      "log": "mvp-d6-gc/normal-cd/run.log",
+      "logSha256": "00af0d99185ae2dfa4064d2edc82b0a3f08bcbc67bdd7b8ee45a5ed13f9aef6b",
+      "screenshotRun": "mvp-d6-gc/normal-cd-shots/run.log",
+      "screenshots": [
+        {
+          "file": "ui-00325-state-00080.png",
+          "sha256": "5d5f2ee671fd625304985ca74c0a4478b1c80ee89a2c71f349dcfeb29468d497"
+        },
+        {
+          "file": "ui-00328-state-00100.png",
+          "sha256": "6babfdd67d45537bc1f377e1b2b985fa5edce447ecdcebb218488754633628bb"
+        }
+      ]
+    }
+  }
+}

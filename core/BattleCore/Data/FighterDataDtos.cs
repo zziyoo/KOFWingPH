@@ -429,6 +429,21 @@ public sealed class MoveDto
 
     [JsonPropertyName("requiresNoActiveProjectiles")]
     public bool RequiresNoActiveProjectiles { get; set; }
+
+    [JsonPropertyName("guardCancel")]
+    public GuardCancelDto? GuardCancel { get; set; }
+}
+
+public sealed class GuardCancelDto
+{
+    [JsonPropertyName("commandId")]
+    public string? CommandId { get; set; }
+
+    [JsonPropertyName("powerCost")]
+    public int? PowerCost { get; set; }
+
+    [JsonPropertyName("minimumBlockstunTicks")]
+    public int? MinimumBlockstunTicks { get; set; }
 }
 
 public sealed class MoveAirMotionDto

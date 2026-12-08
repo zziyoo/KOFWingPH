@@ -75,9 +75,15 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
 - 证据：`docs/mvp-d/d5_native_audit.json`（23 场景原版审计）、
   `docs/mvp-d/d5_throw_vulkan.json`（默认/模式 2、800/805、拆投实机输入）。
 
-## D6 防御取消 AB/CD
+## D6 防御取消 AB/CD（PASS，2026-12-09）
 
-- 仅在能量系统完成后启用；默认模式与模式 2 分开配置；同帧多指令只扣一次能量。
+- 原版入口：Blockstun（150/152）且 HitShakeOver 后，方向 + AB 进入 700/710，
+  CD 进入 255；三者都要求 `power >= 1000`，并在状态首帧 `PowerAdd -1000`。
+- 实现：独立的 `TerryGuardCancelForward700/Back710/Blowback255`，`GuardCancelDefinition`
+  只在 Blockstun 路径可进入；普通 AB/CD 仍走原招式，不会从 Blockstun 打开。
+- 气量在状态转换时原子扣除一次；不足 1000 拒绝且不消费。默认/模式 2 数据相同。
+- 证据：`docs/mvp-d/d6_guard_cancel_vulkan.json`（GC 前后/CD、无气拒绝、
+  普通 AB/CD 对照）。
 
 ## D7 练习模式
 
@@ -110,7 +116,7 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
 - D3/D4：`FighterState.Power`（3000/3 格）、原版 get/give 取证、命中/防御加气、
   三段 HUD；PowerTests 7/7、C# 1731/1731、MVP-C smoke；checkpoint `ae7b16c`。
 - D5：完成 800/805 时间线、拆投、KO/快照清理与 Vulkan 实机证据（见 D5 章节）。
-- 未开始：D6 防御取消 AB/CD、D7 练习能量/投技测试、D8 MAX 研究。
+- 未开始：D7 练习能量/投技测试、D8 MAX 研究。
 - 待重跑：D9 在 D3/D4 构建上重跑 542、C#/Python 与真实 Vulkan 全量；
   D10 重新导出 `build/windows-mvp-d`（现有包是 D0 构建，不含能量槽）并做独立目录实测。
 
