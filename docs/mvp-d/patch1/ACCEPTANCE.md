@@ -103,3 +103,10 @@
 - 包内自检：NewKOF.exe --headless --bindings-selftest → 12/12 PASS（exit 0）
 - 包内实机：主菜单 → 练习 → 选人（P1 U / P2 ;）→ 选图（P2 /）→ 战斗 → 暂停 → 继续，全部 PASS
 - 旧包 uild/windows-mvp-d 未覆盖。
+
+## 6. 提交与备份
+
+- 提交：c084478（MVP-D-Patch1），本地 main 已推送到 origin/main（无 Connection reset）。
+- Git bundle：uild/NewKOF-mvp-d-patch1.bundle（complete history，215,393,119 B），
+  SHA-256 c2cbdc7d988f6b851cea1014c8f10e5cb0df34745b88b5530cf8c793871ec8be。
+- 旧 bundle uild/NewKOF-mvp-d.bundle 与旧包 uild/windows-mvp-d 均保留未动。
