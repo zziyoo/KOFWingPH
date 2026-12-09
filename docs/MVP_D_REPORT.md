@@ -53,7 +53,7 @@
 - 独立目录 `build/mvp-d-package-run` 实测：正常选人/对战到 Battle 无 ERROR；
   训练菜单无限能量开启后双方持续 3000。
 - Git bundle：`build/NewKOF-mvp-d.bundle`（complete history），
-  SHA-256 `5407295590ee18b161a6f1aff37e782b44e136503ab6a59a3748d9a03c0d0aa2`。
+  SHA-256 `812ab8d8575e2f5052a939e10bdbfcb982425a3534980f2a53e95fd7b90f039c`。
 
 ## 5. 推送状态
 

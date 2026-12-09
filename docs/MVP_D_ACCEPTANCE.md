@@ -141,7 +141,7 @@
 | NewKOF.exe | 109,386,752 B，SHA-256 `3536f30b…` |
 | NewKOF.pck | 151,052,492 B，SHA-256 `e61dd600…` |
 | 独立运行 | `build/mvp-d-package-run`：对战到 Battle 无 ERROR；训练无限能量 3000 |
-| Git bundle | `build/NewKOF-mvp-d.bundle`，complete history，`54072955…`，verify okay |
+| Git bundle | `build/NewKOF-mvp-d.bundle`，complete history（至 `f749679`），`812ab8d8…`，verify okay |
 | 推送 | `git push origin main` 被 `Recv failure: Connection was reset` 阻断；未 force/未改凭据 |
 
 最终报告：`docs/MVP_D_REPORT.md`。
