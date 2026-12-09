@@ -1,0 +1,81 @@
+{
+  "build": {
+    "godot": "4.7.2.stable.mono",
+    "NewKOF.dll": "7ab4cfa0128d7c629d233fde8f316f654a155a7b089a0a96fa245bcde4977b6d",
+    "NewKOF.BattleCore.dll": "e1c61dd90a79d9663ee524da052b5ee7d8b11aa9181bc62d2c40b12b7f3ac0b5"
+  },
+  "gates": {
+    "csharp": {
+      "passed": 1760,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pythonImporter": {
+      "passed": 141,
+      "failed": 0
+    },
+    "frozen542": {
+      "pairs": 542,
+      "frames": 65069,
+      "rows": 538586,
+      "stages": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "log": "local-mugen/d9-frozen-542d.log",
+      "logSha256": "b6d104b8a88e7baabd57ca082d2bc33ad4943d689d240e264adb941ef6fb0ff9"
+    },
+    "stage13c": {
+      "roleEntityFrames": 323,
+      "cancelFrames": 69,
+      "command": "frozen_authority.py --archive-only"
+    },
+    "d0": {
+      "air": 20,
+      "ab": 7,
+      "jump": 9,
+      "shortcuts": 7,
+      "stages": 20
+    },
+    "d3": {
+      "powerTests": 7
+    },
+    "d5": {
+      "evidence": "docs/mvp-d/d5_throw_vulkan.json"
+    },
+    "d6": {
+      "evidence": "docs/mvp-d/d6_guard_cancel_vulkan.json"
+    },
+    "d7": {
+      "evidence": "docs/mvp-d/d7_training_vulkan.json"
+    },
+    "gpuPixels": "MUGEN_GPU_PIXELS_PASS",
+    "mvpB": "PASS (PvP/3v3/training/settings/results + 30/60 fps, backlog 0)",
+    "mvpC": "PASS (Chinese UI/carousel/air/CD/AB/settings/results)",
+    "stage29": "C# GroundCd_AcceptSplitPressAndOutranksSingleKick",
+    "stage31": {
+      "retainedReference": "542 pairs / 65069 frames / 538586 rows, 1084 variants verified",
+      "currentBuildMirrorRerun": "blocked: pinned Stage30 candidate DLLs not present"
+    },
+    "stage33": {
+      "auditMode2Wave": "exit 0",
+      "cancel205": "prior 2 instances / 1 wave / 1198 rows"
+    }
+  },
+  "limitations": [
+    "Stage31 mirror_regressions current-build rerun needs the old Stage30 candidate DLL fingerprints; archived proof verified instead.",
+    "Stage31/32 python fixtures reference D:/NewKOF-stage30-delivery-r3-stage29 (missing): 21 tests, 13 skipped, 2 errors; not part of the 141 importer suite.",
+    "No physical gamepad connected; pad paths simulated."
+  ]
+}

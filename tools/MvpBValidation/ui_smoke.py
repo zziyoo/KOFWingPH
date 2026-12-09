@@ -91,7 +91,10 @@ def check_images(directory: Path, frames: list[int]):
     for frame in frames:
         path = directory / f'ui-{frame:05d}.png'
         if not path.is_file():
-            raise AssertionError(f'missing screenshot {path}')
+            matches = sorted(directory.glob(f'ui-{frame:05d}-state-*.png'))
+            if not matches:
+                raise AssertionError(f'missing screenshot {path}')
+            path = matches[0]
         image = Image.open(path).convert('RGB')
         if image.size != (1280, 720):
             raise AssertionError(f'{path}: unexpected size {image.size}')
@@ -166,7 +169,7 @@ def main():
 
     practice = [
         '--ui-maxfps=60', '--training-audit',
-        '--ui-shot-frames=450,600,760', '--ui-quit-frame=850',
+        '--ui-shot-frames=450,600,800', '--ui-quit-frame=880',
         '--ui-key=10:down:Enter', '--ui-key=12:up:Enter',
         '--ui-key=20:down:Down', '--ui-key=22:up:Down',
         '--ui-key=30:down:Down', '--ui-key=32:up:Down',
@@ -180,9 +183,8 @@ def main():
         '--ui-key=520:down:Down', '--ui-key=522:up:Down',
         '--ui-key=530:down:Enter', '--ui-key=532:up:Enter',
         '--ui-key=560:down:Right', '--ui-key=570:down:Right', '--ui-key=580:down:Right',
-        '--ui-key=620:down:Down', '--ui-key=630:down:Down', '--ui-key=640:down:Down',
-        '--ui-key=650:down:Down', '--ui-key=660:down:Down', '--ui-key=670:down:Down',
-        '--ui-key=680:down:Down', '--ui-key=700:down:Enter', '--ui-key=702:up:Enter',
+        *[f'--ui-key={f}:down:Down' for f in range(620, 750, 10)],
+        '--ui-key=760:down:Enter', '--ui-key=762:up:Enter',
     ]
     text = run(args.godot, 'practice', practice, 90, SHOTS / 'practice')
     actual = require_order(text, ['MainMenu', 'CharacterSelect', 'StageSelect', 'Versus', 'Battle'],
@@ -192,7 +194,7 @@ def main():
     if '[MvpTraining] move-list' not in text:
         raise AssertionError('practice: move list marker missing')
     evidence['practice'] = {'screens': actual,
-                            'images': check_images(SHOTS / 'practice', [450, 600, 760])}
+                            'images': check_images(SHOTS / 'practice', [450, 600, 800])}
 
     settings_keys = [
         '--ui-maxfps=60', '--ui-shot-frames=120,240', '--ui-quit-frame=300',

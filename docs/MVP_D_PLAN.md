@@ -106,7 +106,10 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
 
 ## D9/D10
 
-- D9：全量回归 + 真实 Vulkan 验收。
+- D9：PASS（2026-12-09）。锁 Debug 构建：C# 1760、Python 141、13C 323+69、
+  542 对 / 65,069 帧 / 538,586 行、D0 空中/AB/跳跃/快捷键/20 图、D3/D5/D6/D7、
+  GPU 像素、30/60 FPS、3v3 与 MVP-B/C 流程、Stage29 CD、Stage31 保留参考、
+  Stage33 数据审计。汇总见 `docs/mvp-d/d9_regression.json` 与 D9 验收章节。
 - D10：`build/windows-mvp-d` 导出、独立目录实测、Git bundle 备份、网络推送状态说明。
 
 ## 兼容边界

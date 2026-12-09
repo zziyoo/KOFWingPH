@@ -100,3 +100,35 @@
 - 证据汇总：`docs/mvp-d/d7_training_vulkan.json`，截图 `docs/mvp-d/screenshots/training/`。
 - 训练菜单经暂停菜单第 2 项打开；菜单键为渲染帧注入，训练输入使用可随战斗复位
   重新触发的 `--ui-logic-key`（`UiCapture` logic epoch）。
+
+## D9 全量回归（PASS，2026-12-09）
+
+锁定 Debug 构建：`NewKOF.dll 7ab4cfa0…`、`NewKOF.BattleCore.dll e1c61dd9…`。
+汇总：`docs/mvp-d/d9_regression.json`。
+
+| 门禁 | 结果 | 证据 |
+| --- | --- | --- |
+| C# 全量 | 1760/1760 PASS，0 失败/0 跳过 | `dotnet test` |
+| Python 导入器 | 141/141 PASS（0 跳过） | `unittest discover`，`NEWKOF_TERRY_AUDIT` |
+| 13C 冻结 | 323 角色/实体帧 + 69 取消帧 Matched | `frozen_authority.py --archive-only` |
+| 542 冻结回放 | 542 对 / 65,069 帧 / 538,586 行，14–26 全部 Matched | `local-mugen/d9-frozen-542d.log`（`b6d104b8…`） |
+| D0 空中 | 20/20 PASS | `build/d9-air.log` |
+| D0 AB / 跳跃 / 快捷键 | 7/7、9/9、7/7 PASS | `build/d9-ab.log`、`d9-jump.log`、`d9-shortcuts.log` |
+| D0 地图 | 20/20 PASS | `build/d9-stages.log`、`docs/mvp-d/evidence.json#stages` |
+| D3 能量 | PowerTests 7/7（C# 子集） | `PowerTests.cs` |
+| D5/D6/D7 Vulkan | 4/6/7 场景 PASS | `d5/d6/d7_*_vulkan.json` |
+| GPU 像素 | `MUGEN_GPU_PIXELS_PASS` | `build/d9-gpu-pixels.log` |
+| 30/60 FPS | 稳态 30/60，backlog 0 | MVP-B `realtime-*` |
+| 3v3/流程/结算 | PASS | MVP-B/MVP-C UI smoke |
+| Stage29 CD | C# `GroundCd_AcceptSplitPressAndOutranksSingleKick` | C# 全量 |
+| Stage31 保留参考 | 542/65,069/538,586 + 1,084 变体核验 | `verified_mirror_replay.py --verify-only` |
+| Stage33 模式 2 波 | 数据审计 exit 0；cancel205 2 实例/1 wave/1,198 行 | `audit_mode2_wave.py` |
+
+已知限制：
+
+- Stage31 `mirror_regressions` 当前构建重跑固定依赖旧 Stage30 候选 DLL 指纹，归档候选
+  不在本机；本轮只核验保留参考，未改写其记录。
+- Stage31/32 的 Python 夹具引用已删除的 `D:/NewKOF-stage30-delivery-r3-stage29`：
+  21 项中 13 跳过、2 报缺文件；不属于 141 导入器套件，也不改变游戏代码门禁。
+- 未连接真实手柄，手柄路径为模拟事件。
+- 重新生成的 D0/MVP-C 证据图片按当前 HUD（能量槽/训练菜单）更新，未修改断言或输入。
