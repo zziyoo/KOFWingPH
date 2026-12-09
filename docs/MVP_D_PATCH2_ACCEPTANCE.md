@@ -25,7 +25,10 @@
 | 急退资格 | `PositionY > 0` 时 `FighterState.IsAirborne` 为 true；贴地 3 帧仍为地面 |
 | 审计 | `[MoveAudit]` 历史字段不变；Patch2 字段单独输出 `[MovementAudit]` |
 
-## 3. 真实 Vulkan 物理按键验收（24/24）
+## 3. 真实 Vulkan 物理按键验收（WIP，最终全量复跑待执行）
+
+> 关机前最终全量复跑被中断，`docs/mvp-d/patch2/evidence.json` 标记为 `INCOMPLETE`。
+> 各场景单独运行均已通过；恢复工作后先执行下方命令重新生成完整证据。
 
 命令：
 
