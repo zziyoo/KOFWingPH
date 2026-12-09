@@ -81,6 +81,40 @@
   需要新增 `Running`/`BackDash` 等共享移动状态并重做原版轨迹对照，
   本轮按范围限制未动共享战斗内核，详见 `docs/mvp-d/patch1/ACCEPTANCE.md`。
 
+## 4c. MVP-D-Patch 2（2026-12-10）
+
+在 Patch1 之上完成共享移动内核，不再以“需要新增 BattleCore 状态”延期。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| P3 奔跑 66 | PASS | `Running/RunStop`；真实 Vulkan `run`、`run-stop`、`run-ab`、`run-cd`、`run-attack`、`run-special`、`run-throw` |
+| P4 急退 44 | PASS | `BackDash/BackDashLanding`；贴地/离地、版边钳制、落地恢复；真实 Vulkan `backdash`、`edge-backdash` |
+| P5 四种跳跃 | PASS | `JumpKind.HighJump/ShortHop/HyperHop/SuperJump`；真实 Vulkan 四类 + 奔跑衔接 + 越身 |
+| P6 空中攻击交互 | PASS | 四类跳跃分别驱动 JA/JB/JC/JD/JCD，命中/空挥/格挡/越身由 D0 20 项覆盖 |
+| P7 出招表/训练数据 | PASS | 66/44/四种跳跃条目；训练面板新增移动/跳跃/速度/预备/空中/落地字段；假人新增 7 种移动/攻击选项 |
+| P8 实机验收 | PASS 24/24 | `tools/MvpDPatchValidation/patch2_movement_evidence.py` → `docs/mvp-d/patch2/evidence.json` |
+| Patch1 回归 | PASS | 键位自检 12/12；JCD/CD 倒地 20/20 |
+| D0 回归 | PASS | 持续跳跃全场景；空中攻击 20/20 |
+| C# | PASS | 1775/1775 |
+| Python 导入器 | PASS | 141/141（0 skipped） |
+| 13C | PASS | 323 角色/实体帧 + 69 取消帧 |
+| 542 冻结回放 | 部分完成 | Stage14–17 当前构建 Matched（139 对 / 13,273 帧 / 51,586 行）；Stage18–26 归档缺失，未执行 |
+| Stage29 地面 CD | PASS | 5 场 Vulkan（hit/crouch-hit/whiff/mirror/trade） |
+| Stage31/32 Rising Tackle | PASS | Stage31 本体 4 + 反制 3；Stage32 强版 13/13 |
+| Stage33 审计/cancel205 | PASS | `audit_mode2_wave.py` exit 0；cancel205 1198 行 |
+
+- 原版合同：`run.fwd=6.14453125`、`run.back=-10,-4.2`、`yaccel=.56`、
+  `jump.neu=-10`、`jump.fwd=3.5`、小跳 `-8`、影跳水平 ×1.5、`FF/BB time=10`、
+  `jump D,$U time=12`。详见 `docs/MVP_D_PATCH2_REFERENCE.md`。
+- 权威状态与快照：新增 `Running(16)/RunStop(17)/BackDash(18)/BackDashLanding(19)`、
+  `MovementInputState`、`MovementTicks`、`JumpHyper`；`CurrentStateVersion/CoreVersion`
+  20→21。`movement.advancedMovement` 为可选对象，历史配置不启用。
+- 历史审计合同：`[MoveAudit]` 保持原字段顺序；Patch2 字段单独输出 `[MovementAudit]`，
+  避免改写 Stage13C–26 冻结权威行。
+- **未完成/阻塞**：Stage18–26 的 542 冻结归档缺失（本机仅有日志树，缺少
+  `duel.args.txt`/`end.png`），未执行；未以旧构建结果冒充当前构建通过。
+  Stage31/32 已用当前 Debug 构建重跑通过。
+
 ## 5. 推送状态
 
 - `git push origin main` 返回

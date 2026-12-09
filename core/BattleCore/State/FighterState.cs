@@ -85,7 +85,10 @@ public readonly record struct FighterState(
     bool AuthoredAirMotion = false,
     HitDefPayloadState? HitDefPayloads = null,
     bool AirAttackUsed = false,
-    int Power = 0)
+    int Power = 0,
+    MovementInputState? MovementInput = null,
+    int MovementTicks = 0,
+    bool JumpHyper = false)
 {
     /// <summary>Original Terry constants: power gauge maximum 3000 (three 1000-point bars).</summary>
     public const int MaxPower = 3000;
@@ -102,6 +105,18 @@ public readonly record struct FighterState(
 
     /// <summary>该角色的指令识别快照；null（旧构造路径）视为未观察的初始状态。</summary>
     public RecognitionState RecognitionState => Recognition ?? RecognitionState.Empty;
+
+    /// <summary>相对方向边沿记录；null（旧构造路径）视为尚未观察任何方向。</summary>
+    public MovementInputState Movement => MovementInput ?? MovementInputState.Initial;
+
+    /// <summary>奔跑/急退状态内已完成的逻辑帧数（进入帧为 0；其余状态必须为 0）。</summary>
+    public int MovementTicks { get; init; } = MovementTicks;
+
+    /// <summary>
+    /// 本次起跳是否由下方向预输入或奔跑衔接触发（影跳资格）。
+    /// 只在 PreJump 期间为 true；起跳帧据此选择小影跳/大影跳。
+    /// </summary>
+    public bool JumpHyper { get; init; } = JumpHyper;
 
     /// <summary>
     /// 该角色作为<b>被击方</b>的连段记录（阶段 07B，D90）；null（旧构造路径）视为无连段。
@@ -157,6 +172,7 @@ public readonly record struct FighterState(
     /// 本属性；只有真正需要几何高度的计算才读 <see cref="PositionY"/>。</para>
     /// </summary>
     public bool IsAirborne => LogicState.IsAirborneLike() ||
+        (LogicState == FighterLogicState.BackDash && PositionY > FixedPoint.Zero) ||
         (IsInMove && (PositionY > FixedPoint.Zero || AuthoredAirMotion));
 
     /// <summary>校验基础不变式。用于尽早暴露非法初态，而不是让错误无声传播。</summary>
@@ -164,6 +180,14 @@ public readonly record struct FighterState(
     {
         if (LogicStateTicks < 0)
             throw new InvalidOperationException($"角色 {Id} 的状态时间不能为负。");
+        if (MovementTicks < 0)
+            throw new InvalidOperationException($"角色 {Id} 的移动状态时间不能为负。");
+        if (MovementTicks != 0 && LogicState is not (FighterLogicState.Running or FighterLogicState.BackDash))
+            throw new InvalidOperationException(
+                $"角色 {Id} 处于 {LogicState} 但携带移动状态时间 {MovementTicks}（必须为 0）。");
+        if (JumpHyper && LogicState != FighterLogicState.PreJump)
+            throw new InvalidOperationException(
+                $"角色 {Id} 处于 {LogicState} 但携带影跳预备标记（只允许 PreJump）。");
         if (CrouchReturnTicks < -1 ||
             (CrouchReturnTicks < 0 && LogicState != FighterLogicState.Crouching) ||
             (CrouchReturnTicks > 0 && LogicState != FighterLogicState.Standing) ||
@@ -307,6 +331,23 @@ public readonly record struct FighterState(
             if (JumpKind != Combat.JumpKind.None || KnockbackFriction != FixedPoint.Zero)
                 throw new InvalidOperationException($"角色 {Id} 的招式空中运动携带跳跃或地面摩擦。");
         }
+        else if (LogicState == FighterLogicState.BackDash)
+        {
+            // 急退（原版 State 105）：前若干帧贴地（Y=0、无速度），随后按机身物理上升与下落；
+            // 不携带跳跃类型、硬直与地面击退摩擦。Y 为 0 且速度非零只允许起跳前的地面帧。
+            if (PositionY < FixedPoint.Zero)
+                throw new InvalidOperationException($"角色 {Id} 的急退高度为负：{PositionY}。");
+            if (JumpKind != Combat.JumpKind.None)
+                throw new InvalidOperationException($"角色 {Id} 的急退携带跳跃类型（必须为 None）。");
+            if (KnockbackFriction != FixedPoint.Zero)
+                throw new InvalidOperationException($"角色 {Id} 的急退携带地面击退摩擦（必须为 0）。");
+            if (PositionY == FixedPoint.Zero && (VelocityX != FixedPoint.Zero || VelocityY != FixedPoint.Zero))
+            {
+                // 只有起跳前的贴地帧可以没有速度；起跳后的 Y=0 会在同帧被落地处理。
+                if (VelocityY > FixedPoint.Zero)
+                    throw new InvalidOperationException($"角色 {Id} 的急退在贴地帧携带向上速度。");
+            }
+        }
         else
         {
             if (PositionY != FixedPoint.Zero)
@@ -346,7 +387,8 @@ public readonly record struct FighterState(
         // 硬直计数（阶段 06B D78 / 阶段 07C D93）：受击、防御、倒地、起身携带 ≥ 1 的剩余帧；
         // AirHitstun 与其余状态不得携带（空中受击持续到落地，没有独立计时）。
         if (LogicState is FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.AirBlockstun
-            or FighterLogicState.Knockdown or FighterLogicState.Wakeup or FighterLogicState.Landing)
+            or FighterLogicState.Knockdown or FighterLogicState.Wakeup or FighterLogicState.Landing
+            or FighterLogicState.RunStop or FighterLogicState.BackDashLanding)
         {
             if (StunRemainingFrames < 1)
                 throw new InvalidOperationException(

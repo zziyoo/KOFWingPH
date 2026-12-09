@@ -859,3 +859,26 @@ CurrentState.Frame - 初始帧号  ==  Scheduler.TotalSteps
 - **调试入口**：`--ui-auto-start`、`--ui-auto-stage`、`--ui-logic-key`、
   `--ui-logic-pad`、`--ui-shot-logic`、`--ui-training-guard` 仅用于验收驱动；
   `CurrentLogicFrame` 保持权威语义，`DebugLogicFrame` 供渲染到逻辑映射。
+
+## MVP-D-Patch2 移动内核（2026-12-10）
+
+- **权威状态**：`FighterLogicState` 新增 `Running(16)`、`RunStop(17)`、`BackDash(18)`、
+  `BackDashLanding(19)`；`JumpKind` 新增 `HyperHop(3)`、`SuperJump(4)`。
+- **输入**：`MovementInputState`（前/后/下最近按下边沿 + 上一帧电平）随快照携带。
+  66/44 双击窗口 10；下预输入窗口 12。单纯长按无第二边沿，不触发。
+- **跳跃分类**：PreJump 携带 `JumpHyper`（下预输入或从 Running 进入）；
+  起跳窗口末帧按 ↑ 电平选择普通/小跳/大影跳/小影跳，垂直初速分别取
+  `highJumpInitialVelocity`/`shortHopInitialVelocity`，影跳水平 ×`hyperJumpHorizontalMultiplier`。
+- **奔跑**：`Running` 的位移直接来自 `AdvancedMovementDefinition.RunSpeedAt(MovementTicks)`；
+  起跑 3 帧原地，最短 14 帧后才允许松前停止；停止进入 `RunStop`（3 帧）。
+  取消表复用 `FighterStateMachine` 的指令消费，投技在 Running/RunStop 中被显式排除。
+- **急退**：`BackDash.StartupFrames` 贴地帧后由 `StepBackDash` 积分；
+  `PositionY > 0` 时 `FighterState.IsAirborne` 为 true，从而使用空中受击框/受击资格；
+  落地转 `BackDashLanding`（3 帧）。X 仍经过场地钳制与双人推挤。
+- **表现**：`SpriteBinding` 状态映射到 `run(100)/run_stop(101)/back_dash(105)/
+  back_dash_land(106)/pre_jump(40)/jump_hop(49)/jump_forward(42)/jump_back(43)`；
+  `FighterVisual` 在小跳/影跳时选 `jump_hop`，普通/大影跳按 vx 选 41/42/43。
+- **审计兼容**：`[MoveAudit]` 保持历史字段顺序与内容；Patch2 运行字段单独输出
+  `[MovementAudit]`，冻结回放只读历史行。
+- **可选数据**：`movement.advancedMovement` 缺失 = 旧合同；`CurrentStateVersion` /
+  `CoreVersion` 21 只在启用时产生新字段非默认值。

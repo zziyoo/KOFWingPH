@@ -1480,9 +1480,20 @@ public sealed partial class GameRoot
         string label = seat == 0 ? "P1" : L10n.T("versus.dummy");
         ComboState offense = state.Fighter(1 - seat).Combo;
         int combo = offense.AttackerId == seat ? offense.Count : 0;
+        string jump = fighter.JumpKind == JumpKind.None ? "-" : L10n.T("jump." + fighter.JumpKind);
+        string velocity = $"{fighter.VelocityX.ToDouble():0.00}/{fighter.VelocityY.ToDouble():0.00}";
+        string preJump = fighter.LogicState == FighterLogicState.PreJump
+            ? $"{fighter.PhaseRemainingFrames}f" : "-";
+        string airTime = fighter.IsAirborne ? $"{fighter.LogicStateTicks}f" : "-";
+        string landing = fighter.LogicState is FighterLogicState.Landing or FighterLogicState.BackDashLanding
+            or FighterLogicState.RunStop ? $"{fighter.StunRemainingFrames}f" : "-";
         return $"{label}   {moveName}\n" +
             $"{L10n.T("train.input")}  {BitsToken(bits)}    {L10n.T("train.history")}  {recent}\n" +
             $"{L10n.T("train.phase")}  {phase}  {L10n.T("train.tick")} {fighter.MoveElapsedFrames}  (S/A/R {frames})\n" +
+            $"{L10n.T("train.movement")}  {phase}  {L10n.T("train.jumpType")} {jump}  " +
+            $"{L10n.T("train.velocity")} {velocity}\n" +
+            $"{L10n.T("train.preJump")} {preJump}  {L10n.T("train.airTime")} {airTime}  " +
+            $"{L10n.T("train.landingRecovery")} {landing}\n" +
             $"{L10n.T("train.stun")}  {stun}    {L10n.T("train.combo")} {combo}\n" +
             $"{L10n.T("train.lastHit")}  {_trainingLastDamage[seat]}    " +
             $"{L10n.T("train.comboDamage")}  {_trainingComboDamage[seat]}\n" +
@@ -1815,29 +1826,51 @@ public sealed partial class GameRoot
         const int perColumn = 13;
         int i = 0;
         int skip = _moveListScroll;
-        foreach (MoveDefinition move in definition.Moves)
+
+        void AddRow(string notation, string name, string detail)
         {
-            CommandDefinition? command = definition.Commands
-                .FirstOrDefault(c => c.CommandId == move.CommandId);
-            string notation = command is null ? move.CommandId : CommandNotation(command);
             if (skip > 0)
             {
                 skip--;
-                continue;
+                return;
             }
             int column = i / perColumn;
             if (column > 1)
-                break;
+                return;
             int row = i % perColumn;
             float x = column == 0 ? 14 : 306;
             float y = 44 + row * 36;
             AddLabel(panel, notation, new Vector2(x, y), new Vector2(110, 24), 15,
                 _bold, GameUi.Gold);
-            AddLabel(panel, FriendlyMove(move.MoveId), new Vector2(x + 112, y),
-                new Vector2(150, 24), 14, _bold, GameUi.Text);
-            AddLabel(panel, $"{move.StartupFrames}/{move.ActiveFrames}/{move.RecoveryFrames}",
-                new Vector2(x + 112, y + 17), new Vector2(150, 18), 11, _regular, GameUi.Muted);
+            AddLabel(panel, name, new Vector2(x + 112, y), new Vector2(150, 24), 14,
+                _bold, GameUi.Text);
+            AddLabel(panel, detail, new Vector2(x + 112, y + 17), new Vector2(150, 18), 11,
+                _regular, GameUi.Muted);
             i++;
+        }
+
+        // 移动条目来自权威 MovementDefinition（不是静态文案）：奔跑/急退仅在配置启用时列出。
+        if (definition.Movement.AdvancedMovement is { } advanced)
+        {
+            AddRow("66", L10n.T("move.run"),
+                $"{advanced.RunStartupFrames}/{advanced.RunMinimumFrames}/{advanced.RunStopFrames}");
+            AddRow("44", L10n.T("move.backdash"),
+                $"{advanced.BackDashStartupFrames}/{advanced.BackDashLandingFrames}");
+        }
+        AddRow("↑", L10n.T("move.jumpNormal"), L10n.T("move.movementHeader"));
+        AddRow("↑(短)", L10n.T("move.jumpHop"), L10n.T("move.movementHeader"));
+        AddRow("↓↑(短)", L10n.T("move.jumpHyperHop"), L10n.T("move.movementHeader"));
+        AddRow("↓↑(长)", L10n.T("move.jumpSuperJump"), L10n.T("move.movementHeader"));
+
+        foreach (MoveDefinition move in definition.Moves)
+        {
+            CommandDefinition? command = definition.Commands
+                .FirstOrDefault(c => c.CommandId == move.CommandId);
+            string notation = command is null ? move.CommandId : CommandNotation(command);
+            AddRow(notation, FriendlyMove(move.MoveId),
+                $"{move.StartupFrames}/{move.ActiveFrames}/{move.RecoveryFrames}");
+            if (i >= perColumn * 2)
+                break;
         }
     }
 

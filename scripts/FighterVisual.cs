@@ -117,7 +117,10 @@ public sealed class FighterVisual
             return ("walk_back", null);
         if (clip == "jump" && _sprite is not null)
         {
+            // 原版小跳/影跳（State 55）统一使用 Action 49；普通跳/大影跳按水平方向
+            // 使用 41/42/43（State 50 的 ChangeAnim）。
             string variant = fighter.LogicState == FighterLogicState.PreJump ? "pre_jump"
+                : fighter.JumpKind is JumpKind.ShortHop or JumpKind.HyperHop ? "jump_hop"
                 : fighter.VelocityX == FixedPoint.Zero ? clip
                 : (fighter.VelocityX > FixedPoint.Zero) == (fighter.Facing == Facing.Right)
                     ? "jump_forward" : "jump_back";

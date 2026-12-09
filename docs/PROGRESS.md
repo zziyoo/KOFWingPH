@@ -2758,3 +2758,23 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
 - 暂缓阶段 34，新增正常游戏入口 `scenes/Game.tscn`：标题、主菜单（PvP/PvC/3v3/设置/退出，练习占位不可用）、数据驱动选人（Terry 默认/模式2、镜像/CPU）、3v3 选队、3 张导入地图、VS、正式 HUD、Round/FIGHT/KO/结算、暂停与重开。
 - 新增 `data/roster.json`、`data/characters/*`（本地导入素材）、`data/stages/*` + 导入器、`data/ui`、`data/audio`；新增 Camera2D/StageVisualLayer、输入持久化/重绑、Master/BGM/SFX 总线。
 - 阶段 33 基线 `a0137f0…` 保留；正常入口不再要求 `--p1-fighter-file`。最终门禁、导出包与全部截图在 MVP_A_ACCEPTANCE.md 回填。
+
+### MVP-D-Patch2 完整移动内核（2026-12-10）
+
+- 起点 `f768ac8`（Patch1 已推送），检查点分支 `checkpoint/mvp-d-patch2-f768ac8`，bundle
+  `build/NewKOF-mvp-d-patch2-checkpoint.bundle`。
+- 新增共享状态 `Running/RunStop/BackDash/BackDashLanding`、`MovementInputState`、
+  `MovementTicks`、`JumpHyper`；`JumpKind` 扩展 `HyperHop/SuperJump`。
+- `movement.advancedMovement` 为可选数据；缺失时历史 Stage13C–33 配置不启用新状态。
+  仅 MVP-D 默认与 Mode2 启用。
+- 原版固定数据：`run.fwd=6.14453125`、`run.back=-10,-4.2`、`yaccel=.56`、
+  `jump.neu=-10`、`jump.fwd=3.5`、小跳 `-8`、影跳水平 ×1.5、双击窗口 10、
+  下预输入窗口 12。
+- `[MoveAudit]` 历史格式保持不变；Patch2 字段单独输出 `[MovementAudit]`，
+  避免改写 Stage13C–26 冻结权威行。
+- 真实 Vulkan 物理按键 24 场景 PASS：`docs/mvp-d/patch2/evidence.json`、
+  `docs/mvp-d/screenshots/patch2/`。
+- 训练假人新增 奔跑靠近/急退/普通跳/小跳/小影跳/大影跳/近身攻击；训练数据面板新增
+  移动状态、跳跃类型、水平/垂直速度、起跳预备帧、空中时间与落地恢复。
+- 出招表新增 66/44 与四种跳跃条目。
+- 完整回归与导出结果见 `docs/MVP_D_PATCH2_ACCEPTANCE.md`。

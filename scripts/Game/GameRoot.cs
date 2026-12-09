@@ -948,7 +948,9 @@ public sealed partial class GameRoot : Control
                 "after" => DummyGuard.AfterFirstHit,
                 _ => DummyGuard.Never,
             };
-            scene.SetTrainingDummy(DummyStance.Stand, guard);
+            DummyStance stance = Enum.TryParse(ArgString("--training-stance"), ignoreCase: true,
+                out DummyStance requested) ? requested : DummyStance.Stand;
+            scene.SetTrainingDummy(stance, guard);
             scene.SetTrainingRecovery(0);
             scene.SetDebugBoxes(false);
             _trainingLastDamage[0] = _trainingLastDamage[1] = 0;

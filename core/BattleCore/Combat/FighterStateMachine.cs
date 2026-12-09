@@ -27,7 +27,9 @@ public readonly record struct FighterActionTick(
     int MoveElapsedFrames = 0,
     int CrouchReturnTicks = 0,
     bool DeferredCrouch = false,
-    int PowerCost = 0);
+    int PowerCost = 0,
+    int MovementTicks = 0,
+    bool JumpHyper = false);
 
 /// <summary>
 /// 角色<b>动作状态机</b>（阶段 04/05B）：集中、显式、纯函数的状态转换。
@@ -113,7 +115,10 @@ public static class FighterStateMachine
         Facing facing = Facing.Right,
         bool airAttackUsed = false,
         int power = 0,
-        int logicStateTicks = 0)
+        int logicStateTicks = 0,
+        int movementTicks = 0,
+        MovementInputState? movementInput = null,
+        bool jumpHyper = false)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -129,6 +134,10 @@ public static class FighterStateMachine
 
         bool returnToCrouch = false;
         bool deferCrouch = false;
+        bool running = false;
+        bool runStopping = false;
+        int runStopRemaining = 0;
+        bool runStopBlocking = false;
         // 1) 动作阶段推进。
         if (IsInMove(state))
         {
@@ -182,20 +191,82 @@ public static class FighterStateMachine
             int remaining = phaseRemainingFrames - 1;
             if (remaining > 0)
                 return new FighterActionTick(FighterLogicState.PreJump, null, remaining,
-                    recognition, ConsumedMatch: null);
+                    recognition, ConsumedMatch: null, JumpHyper: jumpHyper);
 
-            JumpKind kind = resolvedInput.Up ? JumpKind.HighJump : JumpKind.ShortHop;
+            bool hyper = jumpHyper && definition.Movement.AdvancedMovement is not null;
+            JumpKind kind = resolvedInput.Up
+                ? (hyper ? JumpKind.SuperJump : JumpKind.HighJump)
+                : (hyper ? JumpKind.HyperHop : JumpKind.ShortHop);
             int forwardSign = facing == Facing.Right ? 1 : -1;
             FixedPoint horizontal = resolvedInput.Forward == resolvedInput.Back
                 ? FixedPoint.Zero
                 : (resolvedInput.Forward ? forwardSign : -forwardSign) * definition.Movement.HorizontalJumpSpeed;
-            FixedPoint vertical = kind == JumpKind.HighJump
-                ? definition.Movement.HighJumpInitialVelocity
-                : definition.Movement.ShortHopInitialVelocity;
+            if (hyper)
+                horizontal *= definition.Movement.AdvancedMovement!.HyperJumpHorizontalMultiplier;
+            FixedPoint vertical = kind is JumpKind.ShortHop or JumpKind.HyperHop
+                ? definition.Movement.ShortHopInitialVelocity
+                : definition.Movement.HighJumpInitialVelocity;
 
             return new FighterActionTick(FighterLogicState.Airborne, null, 0,
                 recognition, ConsumedMatch: null,
                 Launch: new JumpLaunch(kind, horizontal, vertical));
+        }
+        else if (state == FighterLogicState.Running)
+        {
+            AdvancedMovementDefinition advanced = definition.Movement.AdvancedMovement
+                ?? throw new InvalidOperationException(
+                    $"帧 {frame}：角色 {definition.FighterId} 处于 Running 但未配置奔跑参数。");
+            // 原版 State 100：按住上立即转 State 40；奔跑衔接的跳跃为影跳。
+            if (resolvedInput.Up)
+            {
+                return new FighterActionTick(FighterLogicState.PreJump, null,
+                    definition.Movement.PreJumpFrames, recognition, ConsumedMatch: null, JumpHyper: true);
+            }
+            // 原版 time >= 14 且不再按住前方向 → State 101。State -1 在状态控制器之后执行，
+            // 因此停止同帧仍允许原版攻击取消：先尝试指令，无指令才回 RunStop。
+            if (movementTicks >= advanced.RunMinimumFrames && !resolvedInput.Forward)
+            {
+                runStopping = true;
+                runStopRemaining = advanced.RunStopFrames;
+            }
+            else
+            {
+                running = true;
+            }
+        }
+        else if (state == FighterLogicState.RunStop)
+        {
+            AdvancedMovementDefinition advanced = definition.Movement.AdvancedMovement
+                ?? throw new InvalidOperationException(
+                    $"帧 {frame}：角色 {definition.FighterId} 处于 RunStop 但未配置奔跑参数。");
+            if (stunRemainingFrames < 1)
+                throw new InvalidOperationException(
+                    $"帧 {frame}：角色 {definition.FighterId} 处于 RunStop 但剩余帧数为 " +
+                    $"{stunRemainingFrames}（状态损坏）。");
+            runStopRemaining = stunRemainingFrames - 1;
+            runStopBlocking = runStopRemaining > 0;
+            _ = advanced;
+        }
+        else if (state == FighterLogicState.BackDash)
+        {
+            _ = definition.Movement.AdvancedMovement
+                ?? throw new InvalidOperationException(
+                    $"帧 {frame}：角色 {definition.FighterId} 处于 BackDash 但未配置急退参数。");
+            // 急退期间不可行动/防御/取消；位移、落地与剩余时间由运动阶段推进。
+            return new FighterActionTick(state, null, 0, recognition, ConsumedMatch: null);
+        }
+        else if (state == FighterLogicState.BackDashLanding)
+        {
+            if (stunRemainingFrames < 1)
+                throw new InvalidOperationException(
+                    $"帧 {frame}：角色 {definition.FighterId} 处于 BackDashLanding 但剩余帧数为 " +
+                    $"{stunRemainingFrames}（状态损坏）。");
+            int remaining = stunRemainingFrames - 1;
+            if (remaining > 0)
+            {
+                return new FighterActionTick(state, null, 0, recognition, ConsumedMatch: null,
+                    StunRemainingFrames: remaining);
+            }
         }
         else if (state == FighterLogicState.AirBlockstun)
         {
@@ -310,17 +381,41 @@ public static class FighterStateMachine
         // 跳跃方向应立即起跳；站立/蹲下的持续按住仍只算一次（不重复起跳）。
         bool controlJustReturned = state is FighterLogicState.Recovery or FighterLogicState.Landing
             or FighterLogicState.Hitstun or FighterLogicState.Blockstun
-            or FighterLogicState.Knockdown or FighterLogicState.Wakeup;
-        bool jumpRequested = resolvedInput.Up && (!upHeldLastFrame || controlJustReturned);
+            or FighterLogicState.Knockdown or FighterLogicState.Wakeup
+            or FighterLogicState.RunStop or FighterLogicState.BackDashLanding;
+        bool movementLocked = running || runStopping || runStopBlocking;
+        bool jumpRequested = !movementLocked && resolvedInput.Up && (!upHeldLastFrame || controlJustReturned);
         if (jumpRequested)
         {
+            // 下方向预输入（原版 jump = D,$U，time 12）：在下方向的窗口内起跳 → 影跳资格。
+            bool hyperFromDown = definition.Movement.AdvancedMovement is { } jumpAdvanced &&
+                (movementInput ?? MovementInputState.Initial)
+                    .HasDownPrefix(frame, jumpAdvanced.DownPrefixWindowFrames);
             return new FighterActionTick(FighterLogicState.PreJump, null,
-                definition.Movement.PreJumpFrames, recognition, ConsumedMatch: null);
+                definition.Movement.PreJumpFrames, recognition, ConsumedMatch: null,
+                JumpHyper: hyperFromDown);
         }
 
-        FighterLogicState idle = resolvedInput.Down
-            ? FighterLogicState.Crouching
-            : FighterLogicState.Standing;
+        // 原版 66/44：站立待机中的第二次前/后方向按下边沿；单纯长按不会产生边沿。
+        if (!movementLocked && state == FighterLogicState.Standing && !resolvedInput.Down &&
+            definition.Movement.AdvancedMovement is { } advancedMovement)
+        {
+            MovementInputState edges = movementInput ?? MovementInputState.Initial;
+            if (edges.IsForwardDoubleTap(resolvedInput.Forward, frame, advancedMovement.DoubleTapWindowFrames))
+            {
+                return new FighterActionTick(FighterLogicState.Running, null, 0, recognition,
+                    ConsumedMatch: null);
+            }
+            if (edges.IsBackDoubleTap(resolvedInput.Back, frame, advancedMovement.DoubleTapWindowFrames))
+            {
+                return new FighterActionTick(FighterLogicState.BackDash, null, 0, recognition,
+                    ConsumedMatch: null);
+            }
+        }
+
+        FighterLogicState idle = running || runStopping || state is FighterLogicState.Running or FighterLogicState.RunStop
+            ? FighterLogicState.Standing
+            : resolvedInput.Down ? FighterLogicState.Crouching : FighterLogicState.Standing;
 
         // Default D60 uses FIFO. An opted-in fighter evaluates eligible commands in its CMD order.
         HashSet<int>? failedDistanceInputs = definition.UseCommandPriority ? new() : null;
@@ -353,6 +448,9 @@ public static class FighterStateMachine
             foreach (MoveDefinition move in definition.FindMoves(match.CommandId))
             {
                 if (move.GuardCancel is not null)
+                    continue;
+                // 原版 State -1 的投技只接受 ctrl，不在 [100,101] 的奔跑取消表内。
+                if ((running || runStopping) && move.Throws.Count > 0)
                     continue;
                 if ((move.AllowedFrom & required) == 0)
                     continue;
@@ -387,6 +485,22 @@ public static class FighterStateMachine
 
         if (failedDistanceInputs is not null)
             ConsumeRejected(ref recognition, failedDistanceInputs);
+
+        if (running)
+        {
+            return new FighterActionTick(FighterLogicState.Running, null, 0, recognition,
+                ConsumedMatch: null, MovementTicks: movementTicks);
+        }
+        if (runStopping)
+        {
+            return new FighterActionTick(FighterLogicState.RunStop, null, 0, recognition,
+                ConsumedMatch: null, StunRemainingFrames: runStopRemaining);
+        }
+        if (runStopBlocking)
+        {
+            return new FighterActionTick(FighterLogicState.RunStop, null, 0, recognition,
+                ConsumedMatch: null, StunRemainingFrames: runStopRemaining);
+        }
 
         int riseFrames = definition.GroundHurtboxes?.CrouchRiseFrames ?? 0;
         // -1 remembers State 11 while Down is held. Positive values are the one-based rise clock.

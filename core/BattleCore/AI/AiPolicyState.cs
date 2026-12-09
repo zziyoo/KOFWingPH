@@ -18,7 +18,7 @@ public sealed record AiObservation(BattleState State, FightRoster Roster, int Pl
     public FighterDefinition OpponentDefinition => Roster.Fighter(1-Player);
     public FixedPoint Distance => Self.PositionX >= Opponent.PositionX ? Self.PositionX-Opponent.PositionX : Opponent.PositionX-Self.PositionX;
     public bool CanAct => Self.LogicState is FighterLogicState.Standing or FighterLogicState.Crouching;
-    public bool IsAirborne => Self.LogicState.IsAirborneLike();
+    public bool IsAirborne => Self.LogicState.IsAirborneLike() || Self.PositionY > NewKOF.BattleCore.Numerics.FixedPoint.Zero;
     public bool OpponentAttacking => Opponent.LogicState is FighterLogicState.Startup or FighterLogicState.Active;
     public bool OpponentVulnerable => Opponent.LogicState is FighterLogicState.Recovery or FighterLogicState.Hitstun or FighterLogicState.Blockstun;
     public IReadOnlyList<ProjectileState> Projectiles => State.Projectiles;

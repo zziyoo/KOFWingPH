@@ -155,7 +155,10 @@ public sealed partial class UiCapture : Node
         {
             switch (game.ShellScreen)
             {
-                case "MainMenu" when _autoStart == "training" && _autoTrainingDowns < 3:
+                case "MainMenu" when _autoTrainingDowns < (_autoStart switch
+                {
+                    "training" => 3, "team" => 2, "cpu" => 1, _ => 0,
+                }):
                     SendKey(Key.Down, true);
                     _autoUps.Add(Key.Down);
                     _autoTrainingDowns++;
@@ -218,6 +221,7 @@ public sealed partial class UiCapture : Node
         {
             int logic = game.DebugLogicFrame;
             var keyDown = new HashSet<Key>();
+            var keyUp = new HashSet<Key>();
             for (int i = 0; i < _logicKeys.Count; i++)
             {
                 LogicStep step = _logicKeys[i];
@@ -225,9 +229,13 @@ public sealed partial class UiCapture : Node
                     continue;
                 if (!step.Down && keyDown.Contains(step.Key))
                     continue; // hold at least one logic frame even when catch-up batches down+up
+                if (step.Down && keyUp.Contains(step.Key))
+                    continue; // never collapse release+press into one logic frame (double-tap edges)
                 _logicFired.Add(i);
                 if (step.Down)
                     keyDown.Add(step.Key);
+                else
+                    keyUp.Add(step.Key);
                 using var key = new InputEventKey
                 {
                     Keycode = step.Key,

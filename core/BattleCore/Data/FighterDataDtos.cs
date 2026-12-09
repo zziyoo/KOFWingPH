@@ -251,6 +251,53 @@ public sealed class MovementDto
 
     [JsonPropertyName("groundReaction")]
     public GroundReactionMovementDto? GroundReaction { get; set; }
+
+    /// <summary>可选的原版奔跑/急退/影跳扩展；缺失表示保持旧移动合同。</summary>
+    [JsonPropertyName("advancedMovement")]
+    public AdvancedMovementDto? AdvancedMovement { get; set; }
+}
+
+/// <summary>原版奔跑、急退与影跳参数（MVP-D-Patch2）。</summary>
+public sealed class AdvancedMovementDto
+{
+    [JsonPropertyName("runForwardSpeed")]
+    public FractionDto? RunForwardSpeed { get; set; }
+
+    [JsonPropertyName("runStartupFrames")]
+    public int? RunStartupFrames { get; set; }
+
+    [JsonPropertyName("runStopFrames")]
+    public int? RunStopFrames { get; set; }
+
+    [JsonPropertyName("runMinimumFrames")]
+    public int? RunMinimumFrames { get; set; }
+
+    [JsonPropertyName("doubleTapWindowFrames")]
+    public int? DoubleTapWindowFrames { get; set; }
+
+    [JsonPropertyName("backDashHorizontalSpeed")]
+    public FractionDto? BackDashHorizontalSpeed { get; set; }
+
+    [JsonPropertyName("backDashVerticalSpeed")]
+    public FractionDto? BackDashVerticalSpeed { get; set; }
+
+    [JsonPropertyName("backDashGravity")]
+    public FractionDto? BackDashGravity { get; set; }
+
+    [JsonPropertyName("backDashHorizontalRetention")]
+    public FractionDto? BackDashHorizontalRetention { get; set; }
+
+    [JsonPropertyName("backDashStartupFrames")]
+    public int? BackDashStartupFrames { get; set; }
+
+    [JsonPropertyName("backDashLandingFrames")]
+    public int? BackDashLandingFrames { get; set; }
+
+    [JsonPropertyName("downPrefixWindowFrames")]
+    public int? DownPrefixWindowFrames { get; set; }
+
+    [JsonPropertyName("hyperJumpHorizontalMultiplier")]
+    public FractionDto? HyperJumpHorizontalMultiplier { get; set; }
 }
 
 public sealed class GroundReactionMovementDto

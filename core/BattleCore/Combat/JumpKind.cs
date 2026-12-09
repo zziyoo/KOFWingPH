@@ -16,6 +16,18 @@ public enum JumpKind
 
     /// <summary>大跳：预备窗口末帧「上」仍按住——较高的初始垂直速度、较长的腾空时间。</summary>
     HighJump = 2,
+
+    /// <summary>
+    /// 小影跳（原版 State 55 + 下方向预输入/奔跑衔接）：小跳的垂直速度，
+    /// 水平速度乘以 <see cref="AdvancedMovementDefinition.HyperJumpHorizontalMultiplier"/>。
+    /// </summary>
+    HyperHop = 3,
+
+    /// <summary>
+    /// 大影跳（原版 State 50 + 下方向预输入/奔跑衔接）：大跳的垂直速度，
+    /// 水平速度乘以 <see cref="AdvancedMovementDefinition.HyperJumpHorizontalMultiplier"/>。
+    /// </summary>
+    SuperJump = 4,
 }
 
 /// <summary>

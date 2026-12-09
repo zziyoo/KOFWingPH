@@ -233,8 +233,38 @@ public static class FighterDataLoader
                         ? Fraction(crouchHit, source, "movement.groundReaction.crouchHitVelocityRetention") : null),
                     source, "movement.groundReaction")
                 : null, shortHopCanGuard: dto.ShortHopCanGuard,
-            velocityBeforeGravity: dto.VelocityBeforeGravity),
+            velocityBeforeGravity: dto.VelocityBeforeGravity,
+            advancedMovement: BuildAdvancedMovement(dto.AdvancedMovement, source)),
         source, "movement");
+
+    private static AdvancedMovementDefinition? BuildAdvancedMovement(AdvancedMovementDto? dto, string source)
+    {
+        if (dto is null)
+            return null;
+        return Guard(() => new AdvancedMovementDefinition(
+            runForwardSpeed: Fraction(dto.RunForwardSpeed, source, "movement.advancedMovement.runForwardSpeed"),
+            runStartupFrames: RequiredInt(dto.RunStartupFrames, source, "movement.advancedMovement.runStartupFrames"),
+            runStopFrames: RequiredInt(dto.RunStopFrames, source, "movement.advancedMovement.runStopFrames"),
+            runMinimumFrames: RequiredInt(dto.RunMinimumFrames, source, "movement.advancedMovement.runMinimumFrames"),
+            doubleTapWindowFrames: RequiredInt(dto.DoubleTapWindowFrames, source,
+                "movement.advancedMovement.doubleTapWindowFrames"),
+            backDashHorizontalSpeed: Fraction(dto.BackDashHorizontalSpeed, source,
+                "movement.advancedMovement.backDashHorizontalSpeed"),
+            backDashVerticalSpeed: Fraction(dto.BackDashVerticalSpeed, source,
+                "movement.advancedMovement.backDashVerticalSpeed"),
+            backDashGravity: Fraction(dto.BackDashGravity, source, "movement.advancedMovement.backDashGravity"),
+            backDashHorizontalRetention: Fraction(dto.BackDashHorizontalRetention, source,
+                "movement.advancedMovement.backDashHorizontalRetention"),
+            backDashStartupFrames: RequiredInt(dto.BackDashStartupFrames, source,
+                "movement.advancedMovement.backDashStartupFrames"),
+            backDashLandingFrames: RequiredInt(dto.BackDashLandingFrames, source,
+                "movement.advancedMovement.backDashLandingFrames"),
+            downPrefixWindowFrames: RequiredInt(dto.DownPrefixWindowFrames, source,
+                "movement.advancedMovement.downPrefixWindowFrames"),
+            hyperJumpHorizontalMultiplier: Fraction(dto.HyperJumpHorizontalMultiplier, source,
+                "movement.advancedMovement.hyperJumpHorizontalMultiplier")),
+            source, "movement.advancedMovement");
+    }
 
     private static CommandDefinition BuildCommand(CommandDto dto, string source, string path) => Guard(
         () => new CommandDefinition(

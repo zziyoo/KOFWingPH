@@ -155,6 +155,9 @@ public sealed class BattleSimulation
         public bool ProtectWakeup;
         public bool ProtectGroundStunExit;
         public bool AirAttackUsed;
+        public MovementInputState MovementInput;
+        public int MovementTicks;
+        public bool JumpHyper;
 
         public readonly bool ProtectStrike => ProtectWakeup || ProtectGroundStunExit;
 
@@ -290,6 +293,9 @@ public sealed class BattleSimulation
                     LaunchReaction = fighter.LaunchReaction,
                     ProtectWakeup = ProtectsRecovery(fighter.LaunchReaction),
                     AirAttackUsed = fighter.AirAttackUsed,
+                    MovementInput = fighter.Movement.Advance(frozenInput, state.Frame),
+                    MovementTicks = fighter.MovementTicks,
+                    JumpHyper = fighter.JumpHyper,
                 };
                 frozenThisFrame[i] = true;
                 continue;
@@ -302,6 +308,7 @@ public sealed class BattleSimulation
 
             // 2) 动作状态机 + 起跳 + 指令消费（D58/D60/D67/D68）；硬直倒计时（D78）。
             RelativeInput resolved = DirectionResolver.Resolve(bits, fighter.Facing);
+            MovementInputState movementInput = fighter.Movement.Advance(resolved, state.Frame);
 
             if (fighter.LaunchReaction is not null)
             {
@@ -331,6 +338,9 @@ public sealed class BattleSimulation
                     LaunchReaction = reaction.LaunchReaction,
                     ProtectWakeup = ProtectsRecovery(fighter.LaunchReaction) || ProtectsRecovery(reaction.LaunchReaction),
                     AirAttackUsed = reaction.LogicState.IsAirborneLike() && fighter.AirAttackUsed,
+                    MovementInput = fighter.Movement.Advance(resolved, state.Frame),
+                    MovementTicks = 0,
+                    JumpHyper = false,
                 };
                 continue;
             }
@@ -370,7 +380,10 @@ public sealed class BattleSimulation
                 fighter.Facing,
                 fighter.AirAttackUsed,
                 fighter.Power,
-                fighter.LogicStateTicks);
+                fighter.LogicStateTicks,
+                fighter.MovementTicks,
+                fighter.MovementInput,
+                fighter.JumpHyper);
 
             if (tick.State == FighterLogicState.AirAttack && tick.MoveStartedFrame == state.Frame)
                 airAttackUsed = true;
@@ -557,8 +570,48 @@ public sealed class BattleSimulation
                         guardWalkMomentum = residual;
                 }
             }
+            else if (tick.State == FighterLogicState.Running)
+            {
+                // 原版 State 100：起跑元素结束前原地，之后按 run.fwd 位移；不自动转身。
+                if (definition.Movement.AdvancedMovement is { } advancedRun)
+                {
+                    FixedPoint speed = advancedRun.RunSpeedAt(fighter.MovementTicks);
+                    if (speed != FixedPoint.Zero)
+                    {
+                        int forwardSign = fighter.Facing == Facing.Right ? 1 : -1;
+                        x = fighter.PositionX + forwardSign * speed;
+                    }
+                }
+            }
+            else if (tick.State == FighterLogicState.BackDash)
+            {
+                // 原版 State 105：VelSet(-10,-4.2) → 每帧 VelAdd y=.62 / VelMul x=.9，
+                // 触地转 State 106；前若干帧贴地（仍按地面资格被投/被地面攻击命中）。
+                if (definition.Movement.AdvancedMovement is { } advancedDash)
+                {
+                    int dashSign = fighter.Facing == Facing.Right ? 1 : -1;
+                    BackDashTick dash = advancedDash.StepBackDash(fighter.PositionX, fighter.PositionY,
+                        fighter.VelocityX, fighter.VelocityY, fighter.MovementTicks, dashSign);
+                    x = dash.PositionX;
+                    y = dash.PositionY;
+                    vx = dash.VelocityX;
+                    vy = dash.VelocityY;
+                    if (dash.Landed)
+                    {
+                        logic = FighterLogicState.BackDashLanding;
+                        stunRemaining = advancedDash.BackDashLandingFrames;
+                        y = FixedPoint.Zero;
+                        vx = FixedPoint.Zero;
+                        vy = FixedPoint.Zero;
+                        jumpKind = JumpKind.None;
+                    }
+                }
+            }
             // PreJump / Crouching / 倒地 / 起身不移动。动作只应用配置的位移步骤。
 
+            int movementTicks = logic is FighterLogicState.Running or FighterLogicState.BackDash
+                ? (fighter.LogicState == logic ? checked(fighter.MovementTicks + 1) : 0)
+                : 0;
             candidates[i] = new FighterCandidate
             {
                 LogicState = logic,
@@ -595,6 +648,9 @@ public sealed class BattleSimulation
                     : 0,
                 HitLaunchGravity = fighter.HitLaunchGravity,
                 AirAttackUsed = airAttackUsed,
+                MovementInput = movementInput,
+                MovementTicks = movementTicks,
+                JumpHyper = logic == FighterLogicState.PreJump && tick.JumpHyper,
                 ProtectGroundStunExit = fighter.StunRemainingFrames == 1 && fighter.LogicState switch
                 {
                     FighterLogicState.Hitstun => definition.ProtectGroundHitstunExit,
@@ -655,6 +711,9 @@ public sealed class BattleSimulation
                 HitLaunchGravity = candidates[i].HitLaunchGravity,
                 LaunchReaction = candidates[i].LaunchReaction,
                 AirAttackUsed = candidates[i].AirAttackUsed,
+                MovementInput = candidates[i].MovementInput,
+                MovementTicks = candidates[i].MovementTicks,
+                JumpHyper = candidates[i].JumpHyper,
             };
             if (!frozenThisFrame[i] && nextFighters[i].LogicState is (FighterLogicState.Standing or FighterLogicState.Crouching))
             {
@@ -961,6 +1020,19 @@ public sealed class BattleSimulation
 
         if (_hasScriptedPause)
             UpdateScriptedStateClocks(state, nextFighters);
+
+        // 结算可能把 Running/BackDash 直接改写为受击/击飞/倒地；移动时钟与影跳预备标记
+        // 只属于它们各自的权威状态，必须在进入快照前归一化。
+        for (int i = 0; i < nextFighters.Length; i++)
+        {
+            FighterState fighter = nextFighters[i];
+            if (fighter.LogicState is not (FighterLogicState.Running or FighterLogicState.BackDash)
+                && fighter.MovementTicks != 0)
+                fighter = fighter with { MovementTicks = 0 };
+            if (fighter.LogicState != FighterLogicState.PreJump && fighter.JumpHyper)
+                fighter = fighter with { JumpHyper = false };
+            nextFighters[i] = fighter;
+        }
 
         int snapshotVersion = reversed.HasValue ? Math.Max(state.StateVersion, BattleState.CurrentStateVersion) : state.StateVersion;
         if (nextFighters.Any(f => f.HitDefPayloads is not null))
@@ -2738,7 +2810,8 @@ public sealed class BattleSimulation
     /// <summary>防御高度表（D77）：High 只能站防、Low 只能蹲防、Mid 皆可。</summary>
     private static bool CanGuard(FighterState defender, bool backHeld, AttackHeight height, bool groundGuardOnly, bool shortHopCanGuard) =>
         backHeld && (defender.LogicState == FighterLogicState.Airborne
-            ? !groundGuardOnly && (shortHopCanGuard || defender.JumpKind != JumpKind.ShortHop) &&
+            ? !groundGuardOnly && (shortHopCanGuard ||
+                defender.JumpKind is not (JumpKind.ShortHop or JumpKind.HyperHop)) &&
               height is (AttackHeight.High or AttackHeight.Mid)
             : defender.LogicState is FighterLogicState.Standing or FighterLogicState.Crouching &&
               GuardCovers(height, defender.LogicState));
@@ -3164,7 +3237,8 @@ public sealed class BattleSimulation
 
     private static PushSizeBox OriginalPushBox(in FighterCandidate candidate, FighterDefinition definition)
     {
-        bool airborne = candidate.LogicState.IsAirborneLike() || candidate.AuthoredAirMotion;
+        bool airborne = candidate.LogicState.IsAirborneLike() || candidate.AuthoredAirMotion ||
+            candidate.PositionY > FixedPoint.Zero;
         GroundBodyWidths widths = airborne ? definition.AirBodyWidths! : definition.GroundBodyWidths!;
         bool right = candidate.Facing == Facing.Right;
         FixedPoint left = candidate.PositionX - (right ? widths.Back : widths.Front);

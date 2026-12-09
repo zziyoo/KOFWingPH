@@ -97,6 +97,31 @@ public enum FighterLogicState
     /// 拆投窗口结束后释放为 <see cref="AirHitstun"/>，沿用现有击飞/落地/起身路径。
     /// </summary>
     Thrown = 15,
+
+    /// <summary>
+    /// 奔跑（MVP-D-Patch2，原版 State 100）：前进双击成立后进入，按角色
+    /// <see cref="AdvancedMovementDefinition.RunForwardSpeed"/> 位移；起跑前
+    /// <see cref="AdvancedMovementDefinition.RunStartupFrames"/> 帧原地。
+    /// 可被原版允许的普通技/特殊技/跳跃取消；不自动转身、不能步行/防御。
+    /// </summary>
+    Running = 16,
+
+    /// <summary>
+    /// 奔跑停止（原版 State 101）：松开前方向或输入完成后进入，固定帧数原地恢复，
+    /// 期间不移动、不响应「上」，原版允许的攻击仍可取消。
+    /// </summary>
+    RunStop = 17,
+
+    /// <summary>
+    /// 急退（原版 State 105）：后方向双击成立后进入。前
+    /// <see cref="AdvancedMovementDefinition.BackDashStartupFrames"/> 帧贴地，
+    /// 随后按原版 <c>VelSet(-10,-4.2)</c> + <c>VelAdd .62</c> + <c>VelMul .9</c>
+    /// 积分；Y &gt; 0 时按空中资格处理。不可行动、不可防御。
+    /// </summary>
+    BackDash = 18,
+
+    /// <summary>急退落地恢复（原版 State 106）：贴地固定帧数后恢复待机。</summary>
+    BackDashLanding = 19,
 }
 
 /// <summary>
@@ -134,6 +159,14 @@ public static class FighterLogicStateExtensions
             or FighterLogicState.Knockdown
             or FighterLogicState.Wakeup
             or FighterLogicState.Thrown;
+
+    /// <summary>是否属于奔跑系状态（Running / RunStop）。</summary>
+    public static bool IsRunningState(this FighterLogicState state) =>
+        state is FighterLogicState.Running or FighterLogicState.RunStop;
+
+    /// <summary>是否属于急退系状态（BackDash / BackDashLanding）。</summary>
+    public static bool IsBackDashState(this FighterLogicState state) =>
+        state is FighterLogicState.BackDash or FighterLogicState.BackDashLanding;
 
     /// <summary>
     /// 是否属于<b>空中状态</b>（阶段 07 最终补修，D94）：

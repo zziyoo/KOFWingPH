@@ -575,6 +575,16 @@ public partial class BattleScene : Node2D
         _trainingRules = new TrainingRules { PreventKnockout = true, HealthRecoveryPerFrame = 0 };
         _trainingDirector = new TrainingDirector();
         _trainingSpot = 1;
+        // Development evidence entry: the dummy still consumes ordinary InputBits
+        // through TrainingInputSource; this only selects its policy.
+        if (ArgValue("--training-stance") is { } stanceName &&
+            Enum.TryParse(stanceName, ignoreCase: true, out DummyStance stance))
+            _trainingDirector.Stance = stance;
+        if (ArgValue("--training-guard") is { } guardName &&
+            Enum.TryParse(guardName, ignoreCase: true, out DummyGuard guard))
+            _trainingDirector.Guard = guard;
+        if (ArgValue("--training-spot") is { } spotText && int.TryParse(spotText, out int spot))
+            _trainingSpot = Math.Clamp(spot, 0, 4);
         ApplyTrainingSpot(_trainingSpot, stage.Definition);
         _managedStartX = stage.StartHalfDistance;
         SetupManagedPresentation(stage);
@@ -1965,7 +1975,10 @@ public partial class BattleScene
             _visual2?.ObserveFrame(frame, 1);
             SpriteAuditCost.Flush();
             if (_moveAudit && !TeamActive && _duelRoster is { } roster)
+            {
                 PrintMoveAudit(frame, roster);
+                PrintMovementAudit(frame);
+            }
             if (_commandAudit && !TeamActive && _duelRoster is { } commandRoster)
                 PrintCommandAudit(frame, commandRoster);
             if (_reversalAudit && !TeamActive && _duelRoster is { } reversalRoster)
@@ -2118,6 +2131,22 @@ public partial class BattleScene
 
         static string Box(FixedRect rect) =>
             $"{rect.MinX.RawValue},{rect.MinY.RawValue},{rect.MaxX.RawValue},{rect.MaxY.RawValue}";
+    }
+
+    /// <summary>
+    /// Patch2 movement fields on a separate line: the historical [MoveAudit] contract
+    /// stays byte-for-byte identical for Stage 13C–26 frozen replay.
+    /// </summary>
+    private static void PrintMovementAudit(in PresentationFrame frame)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            FighterState state = frame.StateAfter.Fighter(i);
+            GD.Print($"[MovementAudit] logic={frame.LogicFrame} fighter={i} state={state.LogicState} " +
+                $"jump={state.JumpKind} mt={state.MovementTicks} phase={state.PhaseRemainingFrames} " +
+                $"stun={state.StunRemainingFrames} x={state.PositionX.RawValue} y={state.PositionY.RawValue} " +
+                $"vx={state.VelocityX.RawValue} vy={state.VelocityY.RawValue}");
+        }
     }
 
     private static void PrintCommandAudit(in PresentationFrame frame, FightRoster roster)

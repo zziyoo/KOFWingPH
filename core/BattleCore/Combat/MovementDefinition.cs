@@ -77,7 +77,7 @@ public sealed class MovementDefinition
         FixedPoint jumpGravity,
         FixedPoint horizontalJumpSpeed,
         GroundReactionMovement? groundReaction = null, bool shortHopCanGuard = true,
-        bool velocityBeforeGravity = false)
+        bool velocityBeforeGravity = false, AdvancedMovementDefinition? advancedMovement = null)
     {
         ValidateSpeed(walkForwardSpeed, nameof(walkForwardSpeed), MaxWalkSpeedPerFrameUnits);
         ValidateSpeed(walkBackwardSpeed, nameof(walkBackwardSpeed), MaxWalkSpeedPerFrameUnits);
@@ -111,6 +111,7 @@ public sealed class MovementDefinition
         GroundReaction = groundReaction;
         ShortHopCanGuard = shortHopCanGuard;
         VelocityBeforeGravity = velocityBeforeGravity;
+        AdvancedMovement = advancedMovement;
     }
 
     /// <summary>前向步行速度（大小，世界单位/帧）。</summary>
@@ -143,6 +144,12 @@ public sealed class MovementDefinition
     /// 上一帧结算后的速度。默认 <c>false</c> 保持 D69 的「先重力、后移动」次序。</para>
     /// </summary>
     public bool VelocityBeforeGravity { get; }
+
+    /// <summary>
+    /// 可选的原版奔跑/急退/影跳扩展；<c>null</c> 表示该角色只保留 Patch1 的
+    /// 步行 + 小跳/大跳合同，历史配置与冻结回放逐位不变。
+    /// </summary>
+    public AdvancedMovementDefinition? AdvancedMovement { get; }
 
     public GroundReactionMovement? GroundReaction { get; }
 

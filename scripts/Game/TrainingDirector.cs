@@ -13,6 +13,13 @@ public enum DummyStance
     WalkAway,
     Throw,
     Rush,
+    RunToward,
+    BackDash,
+    NormalJump,
+    Hop,
+    HyperHop,
+    SuperJump,
+    Attack,
     Manual,
 }
 
@@ -59,8 +66,11 @@ public sealed class TrainingDirector
         InputBits bits = InputBits.None;
         bool guard = Guard == DummyGuard.Always || Guard == DummyGuard.AfterFirstHit && _hasBeenHit;
         bool grounded = dummy.LogicState is FighterLogicState.Standing or FighterLogicState.Crouching or
-            FighterLogicState.Blockstun;
-        if (!grounded)
+            FighterLogicState.Blockstun or FighterLogicState.Running or FighterLogicState.RunStop;
+        // 跳跃 stance 必须在 PreJump 内继续按住 ↑，否则起跳窗口末帧会被判成小跳/小影跳。
+        bool holdsJump = Stance is DummyStance.NormalJump or DummyStance.Hop
+            or DummyStance.HyperHop or DummyStance.SuperJump;
+        if (!grounded && !holdsJump)
             return bits;
 
         InputBits forward = dummy.Facing == Facing.Right ? InputBits.Right : InputBits.Left;
@@ -119,6 +129,63 @@ public sealed class TrainingDirector
                     }
                     break;
                 }
+            case DummyStance.RunToward:
+                {
+                    // 正式输入：第一下前、松开、第二下前（双击），然后持续按住前方向。
+                    int phase = state.Frame % 48;
+                    if (dummy.LogicState is FighterLogicState.Running or FighterLogicState.RunStop)
+                        bits |= phase < 26 ? forward : InputBits.None;
+                    else if (phase is 2 or 4 || phase is > 4 and < 26)
+                        bits |= forward;
+                    break;
+                }
+            case DummyStance.BackDash:
+                {
+                    // 正式输入：后、松开、后再双击；其余时间站桩。
+                    int phase = state.Frame % 40;
+                    if (phase is 2 or 4)
+                        bits |= back;
+                    break;
+                }
+            case DummyStance.NormalJump:
+                // 持续按住上通过起跳窗口 → 普通跳。
+                if (state.Frame % 60 is >= 4 and <= 11)
+                    bits |= InputBits.Up;
+                break;
+            case DummyStance.Hop:
+                // 只在预备窗口内按下 → 小跳。
+                if (state.Frame % 60 == 4)
+                    bits |= InputBits.Up;
+                break;
+            case DummyStance.HyperHop:
+                // 下预输入 + 短按上 → 小影跳。
+                if (state.Frame % 70 == 4)
+                    bits |= InputBits.Down;
+                else if (state.Frame % 70 == 5)
+                    bits |= InputBits.Up;
+                break;
+            case DummyStance.SuperJump:
+                // 下预输入 + 持续按住上 → 大影跳。
+                if (state.Frame % 70 == 4)
+                    bits |= InputBits.Down;
+                else if (state.Frame % 70 is >= 5 and <= 15)
+                    bits |= InputBits.Up;
+                break;
+            case DummyStance.Attack:
+                {
+                    // 靠近到攻击距离后周期性出重拳；用于验证移动状态被命中后的受击切换。
+                    FighterState player = state.Fighter(0);
+                    double distance = Math.Abs(dummy.PositionX.ToDouble() - player.PositionX.ToDouble());
+                    if (distance > 56)
+                    {
+                        bits |= forward;
+                    }
+                    else if ((state.Frame + 10) % 36 < 3)
+                    {
+                        bits |= InputBits.HeavyPunch;
+                    }
+                    break;
+                }
         }
         return bits;
     }
@@ -132,6 +199,13 @@ public sealed class TrainingDirector
         DummyStance.WalkAway => L10n.T("stance.walkAway"),
         DummyStance.Throw => L10n.T("stance.throw"),
         DummyStance.Rush => L10n.T("stance.rush"),
+        DummyStance.RunToward => L10n.T("stance.runToward"),
+        DummyStance.BackDash => L10n.T("stance.backDash"),
+        DummyStance.NormalJump => L10n.T("stance.normalJump"),
+        DummyStance.Hop => L10n.T("stance.hop"),
+        DummyStance.HyperHop => L10n.T("stance.hyperHop"),
+        DummyStance.SuperJump => L10n.T("stance.superJump"),
+        DummyStance.Attack => L10n.T("stance.attack"),
         _ => L10n.T("stance.manual"),
     };
 

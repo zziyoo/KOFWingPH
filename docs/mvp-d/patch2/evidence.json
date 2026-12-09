@@ -1,0 +1,49 @@
+{
+  "model": "fixed Terry original B1.5 98",
+  "scenarios": {
+    "jump-hyperhop": {
+      "entry": 115,
+      "jump": "HyperHop",
+      "initial_vy": 7.44000244140625,
+      "initial_vx": 5.25,
+      "apex": 61.20025634765625,
+      "air_frames": 29,
+      "original": {
+        "air_frames": 30,
+        "apex": 61.19999999999997,
+        "distance": 157.5,
+        "initial_vy": 8.0,
+        "initial_vx": 5.25
+      },
+      "sprite": {
+        "state": "Airborne",
+        "clip": "jump_hop",
+        "action": 49
+      },
+      "landing": 144,
+      "failures": [],
+      "frames": 1745,
+      "shots": [
+        "ui-00345-state-00115.png"
+      ]
+    },
+    "air-hyper-jc": {
+      "attack_frame": 122,
+      "move": "TerryAirHeavyPunch630",
+      "active_hitbox_frames": 14,
+      "sprite": {
+        "state": "AirAttack",
+        "clip": "air_heavy_punch",
+        "action": 630
+      },
+      "landing": 146,
+      "failures": [],
+      "frames": 1675,
+      "shots": [
+        "ui-00344-state-00116.png"
+      ]
+    }
+  },
+  "result": "PASS",
+  "failed": []
+}
