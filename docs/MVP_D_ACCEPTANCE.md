@@ -132,3 +132,16 @@
   21 项中 13 跳过、2 报缺文件；不属于 141 导入器套件，也不改变游戏代码门禁。
 - 未连接真实手柄，手柄路径为模拟事件。
 - 重新生成的 D0/MVP-C 证据图片按当前 HUD（能量槽/训练菜单）更新，未修改断言或输入。
+
+## D10 导出与备份（2026-12-09）
+
+| 项 | 结果 |
+| --- | --- |
+| 重新导出 | `build/windows-mvp-d`（327 MB，含 D3–D7） |
+| NewKOF.exe | 109,386,752 B，SHA-256 `3536f30b…` |
+| NewKOF.pck | 151,052,492 B，SHA-256 `e61dd600…` |
+| 独立运行 | `build/mvp-d-package-run`：对战到 Battle 无 ERROR；训练无限能量 3000 |
+| Git bundle | `build/NewKOF-mvp-d.bundle`，complete history，`54072955…`，verify okay |
+| 推送 | `git push origin main` 被 `Recv failure: Connection was reset` 阻断；未 force/未改凭据 |
+
+最终报告：`docs/MVP_D_REPORT.md`。

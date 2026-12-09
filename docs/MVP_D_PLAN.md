@@ -110,7 +110,9 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
   542 对 / 65,069 帧 / 538,586 行、D0 空中/AB/跳跃/快捷键/20 图、D3/D5/D6/D7、
   GPU 像素、30/60 FPS、3v3 与 MVP-B/C 流程、Stage29 CD、Stage31 保留参考、
   Stage33 数据审计。汇总见 `docs/mvp-d/d9_regression.json` 与 D9 验收章节。
-- D10：`build/windows-mvp-d` 导出、独立目录实测、Git bundle 备份、网络推送状态说明。
+- D10：PASS（2026-12-09）。`build/windows-mvp-d` 重新导出并在独立目录通过
+  对战/训练实测；Git bundle 完整可校验；`git push` 因网络连接重置失败，
+  未 force、未改凭据。明细见 `docs/MVP_D_REPORT.md` 与 D10 验收章节。
 
 ## 兼容边界
 
