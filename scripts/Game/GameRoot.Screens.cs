@@ -48,13 +48,15 @@ public sealed partial class GameRoot
         return label;
     }
 
-    private static string KeyList(IReadOnlyList<Key> keys) => string.Join(" / ", keys.Select(k => k switch
-    {
-        Key.Up => "UP", Key.Down => "DOWN", Key.Left => "LEFT", Key.Right => "RIGHT",
-        Key.Enter => "ENTER", Key.Escape => "ESC", Key.Semicolon => ";", Key.Comma => ",",
-        Key.Period => ".", Key.Slash => "/", Key.Backspace => "BACKSPACE",
-        _ => k.ToString().ToUpperInvariant(),
-    }));
+    private static string KeyList(IReadOnlyList<Key> keys) => keys.Count == 0
+        ? L10n.T("keys.unbound")
+        : string.Join(" / ", keys.Select(k => k switch
+        {
+            Key.Up => "UP", Key.Down => "DOWN", Key.Left => "LEFT", Key.Right => "RIGHT",
+            Key.Enter => "ENTER", Key.Escape => "ESC", Key.Semicolon => ";", Key.Comma => ",",
+            Key.Period => ".", Key.Slash => "/", Key.Backspace => "BACKSPACE",
+            _ => k.ToString().ToUpperInvariant(),
+        }));
 
     private void BuildTitle()
     {
@@ -194,11 +196,11 @@ public sealed partial class GameRoot
             new Color(1, 1, 1, 0.12f), 8);
         AddLabel(foot, "P1  " + KeyList(_bindings.Keys(0, FightAction.Left)) + " / " +
             KeyList(_bindings.Keys(0, FightAction.Right)) + "  " + L10n.T("select.change") + "    " +
-            KeyList(_bindings.Keys(0, FightAction.LightPunch)) + "  " + L10n.T("select.confirm"),
+            L10n.T("select.anyAttack"),
             new Vector2(24, 18), new Vector2(540, 26), 16, _bold, GameUi.Text);
         AddLabel(foot, "P2  " + KeyList(_bindings.Keys(1, FightAction.Left)) + " / " +
             KeyList(_bindings.Keys(1, FightAction.Right)) + "  " + L10n.T("select.change") + "    " +
-            KeyList(_bindings.Keys(1, FightAction.LightPunch)) + "  " + L10n.T("select.confirm"),
+            L10n.T("select.anyAttack"),
             new Vector2(24, 50), new Vector2(540, 26), 16, _bold, GameUi.Text);
         AddLabel(foot, _p1Ready && _p2Ready ? L10n.T("select.confirmStage") : L10n.T("select.bothConfirm"),
             new Vector2(560, 18), new Vector2(620, 26), 17, _extra,
@@ -262,12 +264,12 @@ public sealed partial class GameRoot
             KeyList(_bindings.Keys(0, FightAction.Down)) + " " + L10n.T("select.slot") + "   " +
             KeyList(_bindings.Keys(0, FightAction.Left)) + "/" +
             KeyList(_bindings.Keys(0, FightAction.Right)) + " " + L10n.T("select.change") + "   " +
-            KeyList(_bindings.Keys(0, FightAction.LightPunch)) + " " + L10n.T("select.confirm") +
+            L10n.T("select.anyAttack") +
             "        P2  " + KeyList(_bindings.Keys(1, FightAction.Up)) + "/" +
             KeyList(_bindings.Keys(1, FightAction.Down)) + " " + L10n.T("select.slot") + "   " +
             KeyList(_bindings.Keys(1, FightAction.Left)) + "/" +
             KeyList(_bindings.Keys(1, FightAction.Right)) + " " + L10n.T("select.change") + "   " +
-            KeyList(_bindings.Keys(1, FightAction.LightPunch)) + " " + L10n.T("select.confirm"),
+            L10n.T("select.anyAttack"),
             new Vector2(24, 14), new Vector2(1130, 24), 15, _bold, GameUi.Text);
         AddLabel(foot, _p1Ready && _p2Ready
                 ? L10n.T("team.ready")
@@ -702,12 +704,11 @@ public sealed partial class GameRoot
     private void BindCapturedPad(JoyButton button)
     {
         PadRow row = PadRows()[_padIndex];
-        bool ok;
-        string error;
+        InputBindings.RebindResult result;
         if (row.Player >= 0 && row.Fight is { } fight)
-            ok = _bindings.TryRebindPad(row.Player, fight, button, out error);
+            result = _bindings.RebindPad(row.Player, fight, button);
         else if (row.Menu is { } menu)
-            ok = _bindings.TryRebindPad(menu, button, out error);
+            result = _bindings.RebindMenuPad(menu, button);
         else
         {
             _padListening = false;
@@ -715,15 +716,16 @@ public sealed partial class GameRoot
             return;
         }
         _padListening = false;
-        if (ok)
+        if (result.Ok)
         {
-            _bindings.Save();
-            _padStatus = $"{row.Label.Trim()}  →  {button}";
+            _padStatus = result.Swapped
+                ? string.Format(L10n.T("keys.swapped"), row.Label.Trim(), SwapLabel(result.Conflict))
+                : $"{row.Label.Trim()}  →  {button}";
             _audio.Confirm();
         }
         else
         {
-            _padStatus = error;
+            _padStatus = result.Error;
             _audio.Back();
         }
         Rebuild();
@@ -970,12 +972,11 @@ public sealed partial class GameRoot
         }
         List<KeyRow> rows = KeyRows();
         KeyRow row = rows[_keyIndex];
-        bool ok;
-        string error;
+        InputBindings.RebindResult result;
         if (row.Player >= 0 && row.Fight is { } fight)
-            ok = _bindings.TryRebind(row.Player, fight, key, out error);
+            result = _bindings.RebindKey(row.Player, fight, key);
         else if (row.Menu is { } menu)
-            ok = _bindings.TryRebind(menu, key, out error);
+            result = _bindings.RebindMenuKey(menu, key);
         else
         {
             _keyListening = false;
@@ -983,64 +984,55 @@ public sealed partial class GameRoot
             return;
         }
         _keyListening = false;
-        if (ok)
+        if (result.Ok)
         {
-            _bindings.Save();
-            _keyStatus = $"{row.Label.Trim()}  →  {key}";
+            _keyStatus = result.Swapped
+                ? string.Format(L10n.T("keys.swapped"), row.Label.Trim(), SwapLabel(result.Conflict))
+                : $"{row.Label.Trim()}  →  {key}";
             _audio.Confirm();
         }
         else
         {
-            _keyStatus = error;
+            _keyStatus = result.Error;
             _audio.Back();
         }
         Rebuild();
     }
 
+    /// <summary>被交换动作的展示名（含席位）；菜单动作单独标注。</summary>
+    private string SwapLabel(InputBindings.RebindSwapTarget target)
+    {
+        if (target.Menu is { } menu)
+            return L10n.T("keys.menuPrefix") + " " + MenuName(menu);
+        string seat = target.Player == 0 ? "P1" : "P2";
+        return seat + " " + (target.Fight is { } fight ? ActionName(fight) : L10n.T("keys.unbound"));
+    }
+
     // ── battle input / tick ───────────────────────────────────────
 
-    private void HandleBattleKey(InputEventKey key)
+    private void HandlePauseInput(MenuInput input)
     {
-        if (!key.Pressed)
-            return;
-        if (key.Keycode == Key.F6 && _mode == MatchMode.Training && !_trainingMenu && !_trainingMoveList)
+        string[] items = PauseItems();
+        switch (input.Command)
         {
-            _trainingInfoVisible = !_trainingInfoVisible;
-            _hud.SetTrainingVisible(_trainingInfoVisible);
-            _audio.Confirm();
-            return;
-        }
-        if (_trainingMoveList)
-        {
-            HandleMoveListKey(key);
-            return;
-        }
-        if (_trainingMenu)
-        {
-            HandleTrainingMenuKey(key);
-            return;
-        }
-        if (_pauseOpen)
-        {
-            if (IsUp(key.Keycode) || IsDown(key.Keycode))
-            {
-                string[] items = PauseItems();
-                _pauseIndex = (_pauseIndex + (IsDown(key.Keycode) ? 1 : -1) + items.Length) % items.Length;
+            case MenuCommand.Up:
+                _pauseIndex = (_pauseIndex - 1 + items.Length) % items.Length;
                 _audio.Move();
                 _hud.SetPauseItems(items, _pauseIndex);
-                return;
-            }
-            if (IsConfirm(key.Keycode))
-            {
+                break;
+            case MenuCommand.Down:
+                _pauseIndex = (_pauseIndex + 1) % items.Length;
+                _audio.Move();
+                _hud.SetPauseItems(items, _pauseIndex);
+                break;
+            case MenuCommand.Confirm:
                 ConfirmPause();
-                return;
-            }
-            if (IsBack(key.Keycode) || IsPause(key.Keycode))
+                break;
+            case MenuCommand.Back:
+            case MenuCommand.Pause:
                 ClosePause();
-            return;
+                break;
         }
-        if (IsPause(key.Keycode))
-            OpenPause();
     }
 
     private void OpenPause()
@@ -1053,6 +1045,7 @@ public sealed partial class GameRoot
         _battle.SetManagedPaused(true);
         _hud.ShowPause(true);
         _hud.SetPauseItems(PauseItems(), _pauseIndex);
+        GD.Print("[MvpPause] open");
         _audio.Confirm();
     }
 
@@ -1062,6 +1055,7 @@ public sealed partial class GameRoot
             return;
         _pauseOpen = false;
         _hud.ShowPause(false);
+        GD.Print("[MvpPause] close");
         if (_introActive)
         {
             _battle?.SetManagedPaused(true);
@@ -1529,6 +1523,7 @@ public sealed partial class GameRoot
         _ui.Visible = true;
         ClearUi();
         BuildTrainingMenu();
+        GD.Print("[MvpTraining] menu open");
         _audio.Confirm();
     }
 
@@ -1539,6 +1534,7 @@ public sealed partial class GameRoot
         ClearUi();
         _ui.Visible = false;
         _hud.Visible = true;
+        GD.Print("[MvpTraining] menu close");
         ClosePause();
     }
 
@@ -1603,43 +1599,36 @@ public sealed partial class GameRoot
             HorizontalAlignment.Center);
     }
 
-    private void HandleTrainingMenuKey(InputEventKey key)
+    private void HandleTrainingMenuInput(MenuInput input)
     {
-        if (key.Keycode is Key.Up)
+        switch (input.Command)
         {
-            _trainingIndex = (_trainingIndex + TrainingRows().Length - 1) % TrainingRows().Length;
-            _audio.Move();
-            ClearUi();
-            BuildTrainingMenu();
-            return;
-        }
-        if (key.Keycode is Key.Down)
-        {
-            _trainingIndex = (_trainingIndex + 1) % TrainingRows().Length;
-            _audio.Move();
-            ClearUi();
-            BuildTrainingMenu();
-            return;
-        }
-        if (key.Keycode is Key.Left)
-        {
-            AdjustTrainingRow(-1);
-            return;
-        }
-        if (key.Keycode is Key.Right)
-        {
-            AdjustTrainingRow(1);
-            return;
-        }
-        if (IsConfirm(key.Keycode))
-        {
-            ActivateTrainingRow();
-            return;
-        }
-        if (IsBack(key.Keycode) || IsPause(key.Keycode))
-        {
-            CloseTrainingMenu();
-            _audio.Back();
+            case MenuCommand.Up:
+                _trainingIndex = (_trainingIndex + TrainingRows().Length - 1) % TrainingRows().Length;
+                _audio.Move();
+                ClearUi();
+                BuildTrainingMenu();
+                break;
+            case MenuCommand.Down:
+                _trainingIndex = (_trainingIndex + 1) % TrainingRows().Length;
+                _audio.Move();
+                ClearUi();
+                BuildTrainingMenu();
+                break;
+            case MenuCommand.Left:
+                AdjustTrainingRow(-1);
+                break;
+            case MenuCommand.Right:
+                AdjustTrainingRow(1);
+                break;
+            case MenuCommand.Confirm:
+                ActivateTrainingRow();
+                break;
+            case MenuCommand.Back:
+            case MenuCommand.Pause:
+                CloseTrainingMenu();
+                _audio.Back();
+                break;
         }
     }
 
@@ -1756,6 +1745,7 @@ public sealed partial class GameRoot
                 GD.Print("[MvpTraining] move-list");
                 _trainingMoveList = true;
                 _trainingMenu = false;
+                _moveListScroll = 0;
                 ClearUi();
                 BuildMoveList();
                 _audio.Confirm();
@@ -1824,11 +1814,17 @@ public sealed partial class GameRoot
     {
         const int perColumn = 13;
         int i = 0;
+        int skip = _moveListScroll;
         foreach (MoveDefinition move in definition.Moves)
         {
             CommandDefinition? command = definition.Commands
                 .FirstOrDefault(c => c.CommandId == move.CommandId);
             string notation = command is null ? move.CommandId : CommandNotation(command);
+            if (skip > 0)
+            {
+                skip--;
+                continue;
+            }
             int column = i / perColumn;
             if (column > 1)
                 break;
@@ -1867,17 +1863,19 @@ public sealed partial class GameRoot
         return dirs + buttons;
     }
 
-    private void HandleMoveListKey(InputEventKey key)
+    /// <summary>出招表翻页：上下方向键滚动可见条目，不改变任何战斗状态。</summary>
+    private void ScrollMoveList(int delta)
     {
-        if (IsBack(key.Keycode) || IsConfirm(key.Keycode) || key.Keycode is Key.Escape)
-        {
-            _trainingMoveList = false;
-            _trainingMenu = true;
-            ClearUi();
-            BuildTrainingMenu();
-            _audio.Back();
-        }
+        int next = Math.Max(0, _moveListScroll + delta);
+        if (next == _moveListScroll)
+            return;
+        _moveListScroll = next;
+        _audio.Move();
+        ClearUi();
+        BuildMoveList();
     }
+
+    private int _moveListScroll;
 
     private void PollEvents(BattleScene battle)
     {

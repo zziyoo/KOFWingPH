@@ -1,0 +1,243 @@
+{
+  "scenarios": [
+    {
+      "scenario": "ground-cd",
+      "hit": 125,
+      "knockdown": 165,
+      "wakeup": 194,
+      "standing": 219,
+      "fall_actions": [
+        5030,
+        5035,
+        5050
+      ],
+      "knockdown_actions": [
+        5100,
+        5110,
+        5170
+      ],
+      "wakeup_actions": [
+        5120
+      ],
+      "chain": [
+        {
+          "logic": 125,
+          "state": "AirHitstun",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 13,
+          "stun": 0,
+          "y": 0.0,
+          "clip": "launch_Shake",
+          "action": 5030
+        },
+        {
+          "logic": 129,
+          "state": "AirHitstun",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 9,
+          "stun": 0,
+          "y": 0.0,
+          "clip": "launch_Shake",
+          "action": 5030
+        },
+        {
+          "logic": 165,
+          "state": "Knockdown",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 0,
+          "stun": 4,
+          "y": 0.0,
+          "clip": "launch_Impact",
+          "action": 5100
+        },
+        {
+          "logic": 167,
+          "state": "Knockdown",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 0,
+          "stun": 2,
+          "y": 0.0,
+          "clip": "launch_Impact",
+          "action": 5100
+        },
+        {
+          "logic": 173,
+          "state": "AirHitstun",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 0,
+          "stun": 0,
+          "y": 7.0,
+          "clip": "launch_Bounce",
+          "action": 5160
+        },
+        {
+          "logic": 194,
+          "state": "Wakeup",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 0,
+          "stun": 25,
+          "y": 0.0,
+          "clip": "launch_Wakeup",
+          "action": 5120
+        },
+        {
+          "logic": 200,
+          "state": "Wakeup",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 0,
+          "stun": 19,
+          "y": 0.0,
+          "clip": "launch_Wakeup",
+          "action": 5120
+        }
+      ],
+      "checks": {
+        "air-hitstun-attained": true,
+        "knockdown-after-air-hitstun": true,
+        "wakeup-after-knockdown": true,
+        "standing-after-wakeup": true,
+        "air-hitstun-uses-launch-fall": true,
+        "knockdown-uses-ground-actions": true,
+        "knockdown-reaches-lying": true,
+        "wakeup-uses-launch-wakeup": true,
+        "no-idle-fallback-during-chain": true,
+        "ground-bounce-present": true
+      },
+      "screenshots": [
+        "ui-00436-state-00125.png",
+        "ui-00439-state-00129.png",
+        "ui-00475-state-00165.png",
+        "ui-00477-state-00167.png",
+        "ui-00483-state-00173.png",
+        "ui-00504-state-00194.png",
+        "ui-00510-state-00200.png",
+        "ui-00529-state-00219.png"
+      ]
+    },
+    {
+      "scenario": "jcd",
+      "hit": 134,
+      "knockdown": 170,
+      "wakeup": 187,
+      "standing": 212,
+      "fall_actions": [
+        5050
+      ],
+      "knockdown_actions": [
+        5100,
+        5110
+      ],
+      "wakeup_actions": [
+        5120
+      ],
+      "chain": [
+        {
+          "logic": 134,
+          "state": "AirHitstun",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 13,
+          "stun": 0,
+          "y": 0.0,
+          "clip": "launch_Fall",
+          "action": 5050
+        },
+        {
+          "logic": 138,
+          "state": "AirHitstun",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 9,
+          "stun": 0,
+          "y": 0.0,
+          "clip": "launch_Fall",
+          "action": 5050
+        },
+        {
+          "logic": 170,
+          "state": "Knockdown",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 0,
+          "stun": 17,
+          "y": 0.0,
+          "clip": "launch_Impact",
+          "action": 5100
+        },
+        {
+          "logic": 172,
+          "state": "Knockdown",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 0,
+          "stun": 15,
+          "y": 0.0,
+          "clip": "launch_Impact",
+          "action": 5100
+        },
+        {
+          "logic": 178,
+          "state": "Knockdown",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 0,
+          "stun": 9,
+          "y": 0.0,
+          "clip": "launch_Lying",
+          "action": 5110
+        },
+        {
+          "logic": 187,
+          "state": "Wakeup",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 0,
+          "stun": 25,
+          "y": 0.0,
+          "clip": "launch_Wakeup",
+          "action": 5120
+        },
+        {
+          "logic": 193,
+          "state": "Wakeup",
+          "move": "-",
+          "elapsed": 0,
+          "stop": 0,
+          "stun": 19,
+          "y": 0.0,
+          "clip": "launch_Wakeup",
+          "action": 5120
+        }
+      ],
+      "checks": {
+        "air-hitstun-attained": true,
+        "knockdown-after-air-hitstun": true,
+        "wakeup-after-knockdown": true,
+        "standing-after-wakeup": true,
+        "air-hitstun-uses-launch-fall": true,
+        "knockdown-uses-ground-actions": true,
+        "knockdown-reaches-lying": true,
+        "wakeup-uses-launch-wakeup": true,
+        "no-idle-fallback-during-chain": true,
+        "ground-bounce-present": true
+      },
+      "screenshots": [
+        "ui-00447-state-00134.png",
+        "ui-00450-state-00138.png",
+        "ui-00482-state-00170.png",
+        "ui-00483-state-00172.png",
+        "ui-00489-state-00178.png",
+        "ui-00498-state-00187.png",
+        "ui-00504-state-00193.png",
+        "ui-00523-state-00212.png"
+      ]
+    }
+  ]
+}

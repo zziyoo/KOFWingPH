@@ -99,6 +99,11 @@ public sealed class FighterVisual
         if (fighter.LogicState == FighterLogicState.Blockstun && _guardPose.Crouching &&
             _sprite?.HasClip("guard_crouch") == true)
             return ("guard_crouch", null);
+        // 击飞 / 倒地 / 起身：没有来源脚本反应曲线（JCD、地面 CD、扫倒等）时，
+        // 统一按逻辑状态映射到原版 AIR 动作，避免表现层回落到待机姿态。
+        if (fighter.LaunchReaction is null && _sprite is not null &&
+            KnockdownClip(fighter) is { } knockdown)
+            return knockdown;
         if (fighter.CrouchReturnTicks > 0 && _sprite?.HasClip("crouch_rise") == true)
             return ("crouch_rise", fighter.CrouchReturnTicks - 1);
         string state = fighter.LogicState == FighterLogicState.Standing && _walkDirection is not null
@@ -121,6 +126,33 @@ public sealed class FighterVisual
         }
         return (clip, null);
     }
+
+    /// <summary>
+    /// 击飞 / 倒地 / 起身的公共动画选择：只有权威状态进入这些逻辑状态才播放对应原版动作。
+    /// 倒地首帧播放在地冲击，其余播放躺地；起身播放起身动作。全部来自 AIR 绑定，
+    /// 缺失时返回 null 走原有降级，不伪造姿态。
+    /// </summary>
+    private (string Clip, int? Tick)? KnockdownClip(FighterState fighter)
+    {
+        switch (fighter.LogicState)
+        {
+            case FighterLogicState.AirHitstun:
+                return _sprite?.HasClip("launch_Fall") == true ? ("launch_Fall", null) : null;
+            case FighterLogicState.Knockdown:
+                // 权威状态时钟：进入倒地的那一帧为 1。前几帧播放在地冲击，随后躺地。
+                int elapsed = Math.Max(0, fighter.LogicStateTicks - 1);
+                if (elapsed < KnockdownImpactFrames && _sprite?.HasClip("launch_Impact") == true)
+                    return ("launch_Impact", elapsed);
+                return _sprite?.HasClip("launch_Lying") == true ? ("launch_Lying", elapsed) : null;
+            case FighterLogicState.Wakeup:
+                return _sprite?.HasClip("launch_Wakeup") == true ? ("launch_Wakeup", null) : null;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>落地冲击动作的持续帧数：之后切到躺地动作。</summary>
+    private const int KnockdownImpactFrames = 4;
 
     /// <summary>重置动画时钟（新回合/新交锋）。</summary>
     public void Reset()

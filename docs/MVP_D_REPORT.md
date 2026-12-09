@@ -55,6 +55,32 @@
 - Git bundle：`build/NewKOF-mvp-d.bundle`（complete history），
   SHA-256 `812ab8d8575e2f5052a939e10bdbfcb982425a3534980f2a53e95fd7b90f039c`。
 
+## 4b. MVP-D-Patch 1（2026-12-09）
+
+玩家实机反馈的三个操作问题 + 击倒动画修复。**未新增战斗机制**，BattleCore 未改动。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| P1 键位冲突自动交换 | PASS 12/12 | `--bindings-selftest`（开发树与导出包各一次） |
+| P2 统一 P1/P2 菜单方向 | PASS | 主菜单/选人/选图/设置/键位/暂停/训练菜单，真实 Vulkan 窗口 |
+| P3 四种拳脚确认 | PASS | 选人 P1=U、P2=;，选图 P2=/，主菜单 P2=小键盘2 |
+| P4 重绑/菜单/战斗隔离 | PASS | 重绑监听期间方向键不移动光标；暂停打开即锁战斗输入 |
+| P7 JCD/地面 CD 倒地动画 | PASS 20/20 | `docs/mvp-d/patch1/knockdown_evidence.json` + 16 张 Vulkan 截图 |
+
+- 键位交换实机截图：`docs/mvp-d/screenshots/patch1-keys/`（交换后 P1 轻拳=K、重拳=J，
+  界面立即刷新并提示“已交换 P1 C · 重拳 与 P1 A · 轻拳 的键位。”）。
+- 角色选择界面截图：`docs/mvp-d/screenshots/patch1-menu/`（底部提示“任意攻击键确认”）。
+- 倒地/起身截图：`docs/mvp-d/screenshots/patch1-jcd/`（躺地姿态）。
+- 玩家现有 U/J/I/K/O/P 自定义键位在验收后原样恢复，未重置。
+- 新包：`build/windows-mvp-d-patch1`（旧 `build/windows-mvp-d` 保持不变）。
+  `NewKOF.exe` 109,386,752 B，SHA-256 `3536f30b…ec234b`（Godot 模板未变）；
+  `NewKOF.pck` 151,053,020 B，SHA-256
+  `10e47d4d2cd2c2e1068e12f2bf78da918f31e37e0a5486eecbdb85ba9bc65c89`。
+  包内 `--bindings-selftest` 12/12，包内真实 Vulkan 菜单/暂停流程 PASS。
+- **未完成**：P8 奔跑/急退、P9 四种跳跃（小影跳/大影跳）未实现，
+  需要新增 `Running`/`BackDash` 等共享移动状态并重做原版轨迹对照，
+  本轮按范围限制未动共享战斗内核，详见 `docs/mvp-d/patch1/ACCEPTANCE.md`。
+
 ## 5. 推送状态
 
 - `git push origin main` 返回

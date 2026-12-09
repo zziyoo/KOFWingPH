@@ -204,6 +204,10 @@
   "move.TerryDodgeBack710": "BACK EVADE",
   "keys.defaults": "Defaults restored.",
   "keys.cancelled": "Cancelled.",
+  "keys.unbound": "UNBOUND",
+  "keys.menuPrefix": "MENU",
+  "keys.swapped": "Swapped {0} with {1}.",
+  "keys.saveFailed": "Could not save bindings; previous keys restored.",
   "keys.pressHint": "Press a key, or Esc to cancel.",
   "pad.pressHint": "Press a controller button, or Esc to cancel.",
   "pad.defaults": "Defaults restored.",
@@ -252,5 +256,6 @@
   "stance.throw": "THROW",
   "stance.rush": "RUSH",
   "spot.throw": "THROW RANGE",
-  "spot.guard": "GUARD RANGE"
+  "spot.guard": "GUARD RANGE",
+  "select.anyAttack": "ANY ATTACK"
 }

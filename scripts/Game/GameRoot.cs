@@ -67,18 +67,13 @@ public sealed partial class GameRoot : Control
     private Label? _inputTestBody;
     private Label? _inputTestBindsP1;
     private Label? _inputTestBindsP2;
-    private float _padStickX;
-    private float _padStickY;
-    private float _padDirTimer;
-    private Key _padDirKey = Key.None;
     private float _devicePoll = 0.5f;
     private readonly int[] _p1Team = { 0, 1, 0 };
     private readonly int[] _p2Team = { 1, 0, 1 };
     private int _p1TeamCursor;
     private int _p2TeamCursor;
     private bool _pauseOpen;
-    private Key _navKey = Key.None;
-    private float _navTimer;
+    private readonly MenuInputRouter _menu = new();
 
     private bool _trainingMenu;
     private bool _trainingMoveList;
@@ -147,7 +142,14 @@ public sealed partial class GameRoot : Control
             _bindings.P2PadName = "SIMULATED PAD 2";
         }
         _bindings.RefreshDevices();
+        GD.Print($"[Input] pads={string.Join(",", Input.GetConnectedJoypads())} " +
+            $"p1={_bindings.Device(0)}#{_bindings.PadIndex(0)} p2={_bindings.Device(1)}#{_bindings.PadIndex(1)}");
         BattleScene.InjectedCatalog = _roster.Catalog;
+        if (HasArg("--bindings-selftest"))
+        {
+            _selfTestFailures = BindingsSelfTest.Run();
+            GD.Print($"[BindingsSelfTest] exit failures={_selfTestFailures}");
+        }
         if (DisplayServer.GetName() != "headless")
             DisplayServer.WindowSetSize(new Vector2I(_settings.WindowWidth, _settings.WindowHeight));
 
@@ -261,37 +263,28 @@ public sealed partial class GameRoot : Control
     {
         if (@event is InputEventJoypadButton pad)
         {
-            if (_screen == Screen.PadConfig && _padListening && pad.Pressed)
+            if (_screen == Screen.PadConfig && _padListening)
             {
-                BindCapturedPad(pad.ButtonIndex);
+                if (pad.Pressed)
+                    BindCapturedPad(pad.ButtonIndex);
                 GetViewport().SetInputAsHandled();
                 return;
             }
-            if (pad.Pressed)
-                HandlePadButton(pad.ButtonIndex, pad.Device);
+            _menu.ObservePad(pad);
             return;
         }
         if (@event is InputEventJoypadMotion motion)
         {
-            if (motion.Axis == JoyAxis.LeftX)
-                _padStickX = motion.AxisValue;
-            else if (motion.Axis == JoyAxis.LeftY)
-                _padStickY = motion.AxisValue;
-            UpdatePadStick(motion.Device, force: true);
+            _menu.ObserveAxis(motion);
             return;
         }
         if (@event is not InputEventKey key)
             return;
-        if (key.Echo)
-        {
-            if (_screen is not (Screen.Battle or Screen.KeyConfig or Screen.PadConfig or Screen.Versus))
-                ApplyNav(key.Keycode);
-            return;
-        }
 
+        // 重绑监听优先消费所有按键：不得同时移动光标、确认或触发交换。
         if (_screen == Screen.KeyConfig && _keyListening)
         {
-            if (key.Pressed && key.Keycode != Key.None)
+            if (key.Pressed && !key.Echo && key.Keycode != Key.None)
             {
                 BindCapturedKey(key.Keycode);
                 GetViewport().SetInputAsHandled();
@@ -299,180 +292,57 @@ public sealed partial class GameRoot : Control
             return;
         }
 
+        _menu.ObserveKey(key);
+
         if (_screen == Screen.Battle)
         {
-            HandleBattleKey(key);
-            return;
-        }
-
-        if (!key.Pressed)
-        {
-            if (key.Keycode == _navKey)
-                _navKey = Key.None;
-            return;
-        }
-
-        if (IsDirection(key.Keycode))
-        {
-            _navKey = key.Keycode;
-            _navTimer = 0.32f;
-            ApplyNav(key.Keycode);
-            GetViewport().SetInputAsHandled();
-            return;
-        }
-
-        if (_screen is Screen.CharacterSelect or Screen.TeamSelect && TrySeatConfirm(key.Keycode))
-        {
-            GetViewport().SetInputAsHandled();
-            return;
-        }
-        if (IsConfirm(key.Keycode))
-        {
-            Confirm();
-            GetViewport().SetInputAsHandled();
-            return;
-        }
-        if (IsBack(key.Keycode))
-        {
-            Back();
-            GetViewport().SetInputAsHandled();
-            return;
-        }
-
-        if (_screen == Screen.KeyConfig && key.Keycode == Key.R && !_keyListening)
-        {
-            _bindings.ResetDefaults();
-            _bindings.Save();
-            _keyStatus = L10n.T("keys.defaults");
-            _audio.Confirm();
-            Rebuild();
-        }
-        if (_screen == Screen.PadConfig && key.Keycode == Key.R && !_padListening)
-        {
-            _bindings.ResetDefaults();
-            _bindings.Save();
-            _padStatus = L10n.T("pad.defaults");
-            _audio.Confirm();
-            Rebuild();
-        }
-        if (_screen == Screen.InputTest && IsConfirm(key.Keycode))
-        {
-            _audio.Back();
-            Go(Screen.Settings);
-        }
-    }
-
-    private void HandlePadButton(JoyButton button, int device)
-    {
-        if (_screen == Screen.CharacterSelect)
-        {
-            for (int seat = 0; seat < 2; seat++)
+            if (key.Pressed && !key.Echo && key.Keycode == Key.F6 && _mode == MatchMode.Training &&
+                !_trainingMenu && !_trainingMoveList)
             {
-                if (_bindings.PadIndex(seat) != device ||
-                    !_bindings.TryPadAction(seat, button, out FightAction action) ||
-                    action != FightAction.LightPunch)
-                    continue;
-                Key confirm = _bindings.Keys(seat, FightAction.LightPunch)[0];
-                _Input(new InputEventKey { Keycode = confirm, PhysicalKeycode = confirm, Pressed = true });
-                return;
+                _trainingInfoVisible = !_trainingInfoVisible;
+                _hud.SetTrainingVisible(_trainingInfoVisible);
+                _audio.Confirm();
             }
+            return;
         }
-        Key? mapped = button switch
+
+        if (key.Pressed && !key.Echo && key.Keycode == Key.R && !_keyListening)
         {
-            JoyButton.DpadUp => Key.Up,
-            JoyButton.DpadDown => Key.Down,
-            JoyButton.DpadLeft => Key.Left,
-            JoyButton.DpadRight => Key.Right,
-            _ => null,
-        };
-        if (mapped is null)
-        {
-            if (_bindings.TryGetPadMenu(button, out MenuAction menu))
+            if (_screen == Screen.KeyConfig)
             {
-                mapped = menu switch
-                {
-                    MenuAction.Confirm => Key.Enter,
-                    MenuAction.Back => Key.Escape,
-                    MenuAction.Pause => Key.F1,
-                    _ => null,
-                };
+                _bindings.ResetDefaults();
+                _bindings.Save();
+                _keyStatus = L10n.T("keys.defaults");
+                _audio.Confirm();
+                Rebuild();
             }
-        }
-        if (mapped is null)
-            return;
-
-        if (_screen == Screen.Battle)
-        {
-            bool menuActive = _pauseOpen || _trainingMenu || _trainingMoveList;
-            if (mapped == Key.F1 || menuActive)
-                HandleBattleKey(new InputEventKey { Keycode = mapped.Value, Pressed = true });
-            return;
-        }
-        _Input(new InputEventKey { Keycode = mapped.Value, PhysicalKeycode = mapped.Value, Pressed = true });
-    }
-
-    private void UpdatePadStick(int device, bool force)
-    {
-        if (_screen is Screen.InputTest or Screen.PadConfig or Screen.KeyConfig)
-            return;
-        bool menuOnly = _screen != Screen.Battle || _pauseOpen || _trainingMenu || _trainingMoveList;
-        if (!menuOnly)
-            return;
-        float deadzone = _bindings.PadDeadzone;
-        Key dir = Key.None;
-        if (_padStickX <= -deadzone) dir = Key.Left;
-        else if (_padStickX >= deadzone) dir = Key.Right;
-        if (_padStickY <= -deadzone) dir = Key.Up;
-        else if (_padStickY >= deadzone) dir = Key.Down;
-        if (dir == Key.None)
-        {
-            _padDirKey = Key.None;
-            _padDirTimer = 0;
-            return;
-        }
-        if (!force && (dir != _padDirKey || _padDirTimer > 0))
-            return;
-        _padDirKey = dir;
-        _padDirTimer = 0.22f;
-        if (_screen == Screen.Battle)
-            HandleBattleKey(new InputEventKey { Keycode = dir, Pressed = true });
-        else
-        {
-            _navKey = dir;
-            _navTimer = 0.24f;
-            ApplyNav(dir);
+            else if (_screen == Screen.PadConfig && !_padListening)
+            {
+                _bindings.ResetDefaults();
+                _bindings.Save();
+                _padStatus = L10n.T("pad.defaults");
+                _audio.Confirm();
+                Rebuild();
+            }
         }
     }
 
     public override void _Process(double delta)
     {
-        if (_navKey != Key.None && _screen is not (Screen.Battle or Screen.KeyConfig or Screen.Versus))
+        if (_selfTestFailures >= 0)
         {
-            if (!Input.IsKeyPressed(_navKey))
-            {
-                _navKey = Key.None;
-            }
-            else
-            {
-                _navTimer -= (float)delta;
-                if (_navTimer <= 0)
-                {
-                    ApplyNav(_navKey);
-                    _navTimer = 0.11f;
-                }
-            }
+            int failures = _selfTestFailures;
+            _selfTestFailures = -1;
+            GetTree().Quit(failures == 0 ? 0 : 1);
+            return;
         }
+        DispatchMenu(_menu.Poll((float)delta, MenuScope()));
+
         _devicePoll -= (float)delta;
         if (_devicePoll <= 0)
         {
             _devicePoll = 0.5f;
             _bindings.RefreshDevices();
-        }
-        if (_padDirTimer > 0)
-        {
-            _padDirTimer -= (float)delta;
-            if (_padDirTimer <= 0)
-                UpdatePadStick(0, force: false);
         }
         if (_screen == Screen.Versus)
         {
@@ -498,37 +368,144 @@ public sealed partial class GameRoot : Control
         }
     }
 
+    /// <summary>双席独立光标的界面按席位解析方向，其余界面合并双方方向。</summary>
+    private MenuInputScope MenuScope() =>
+        _screen is Screen.CharacterSelect or Screen.TeamSelect
+            ? MenuInputScope.PerSeat
+            : MenuInputScope.Merged;
+
     private double _fpsSeconds;
     private bool _quitRequested;
     private int _quitFrames;
+    private int _selfTestFailures = -1;
 
-    private bool IsDirection(Key key) =>
-        IsUp(key) || IsDown(key) || IsLeft(key) || IsRight(key);
-
-    private bool IsUp(Key key) => MatchesFight(key, FightAction.Up);
-    private bool IsDown(Key key) => MatchesFight(key, FightAction.Down);
-    private bool IsLeft(Key key) => MatchesFight(key, FightAction.Left);
-    private bool IsRight(Key key) => MatchesFight(key, FightAction.Right);
-
-    private bool MatchesFight(Key key, FightAction action)
+    private void DispatchMenu(IReadOnlyList<MenuInput> inputs)
     {
-        for (int seat = 0; seat < 2; seat++)
-            if (_bindings.Keys(seat, action).Contains(key))
-                return true;
-        return false;
+        if (_screen == Screen.Battle)
+        {
+            foreach (MenuInput input in inputs)
+            {
+                bool wasOpen = BattleMenuOpen;
+                DispatchBattleMenu(input);
+                if (wasOpen != BattleMenuOpen)
+                    break; // 菜单刚打开/关闭：同帧剩余输入作废，避免一次按键被消费两次
+            }
+            return;
+        }
+        foreach (MenuInput input in inputs)
+        {
+            Screen before = _screen;
+            DispatchShellMenu(input);
+            if (_screen != before)
+                break; // 界面已切换：同帧剩余输入属于上一界面，直接丢弃
+        }
     }
 
-    private bool IsConfirm(Key key) =>
-        _bindings.Matches(MenuAction.Confirm, key) ||
-        _bindings.Keys(0, FightAction.LightPunch).Contains(key) ||
-        _bindings.Keys(1, FightAction.LightPunch).Contains(key) ||
-        key == Key.Space;
+    private bool BattleMenuOpen => _pauseOpen || _trainingMenu || _trainingMoveList;
 
-    private bool IsBack(Key key) =>
-        _bindings.Matches(MenuAction.Back, key) || key == Key.Backspace;
+    private void DispatchShellMenu(MenuInput input)
+    {
+        bool confirm = input.Command == MenuCommand.Confirm;
+        bool back = input.Command is MenuCommand.Back or MenuCommand.Pause;
+        switch (_screen)
+        {
+            case Screen.Title:
+                if (confirm)
+                {
+                    _audio.Confirm();
+                    ShowMainMenu();
+                }
+                else if (back)
+                {
+                    GetTree().Quit();
+                }
+                break;
+            case Screen.MainMenu:
+                if (input.Command == MenuCommand.Up) MoveMain(-1);
+                else if (input.Command == MenuCommand.Down) MoveMain(1);
+                else if (confirm) ConfirmMain();
+                else if (back) Back();
+                break;
+            case Screen.CharacterSelect:
+                if (input.Command is MenuCommand.Left or MenuCommand.Right)
+                    MoveCharacter(input.Seat, input.Command == MenuCommand.Left ? -1 : 1);
+                else if (confirm) ConfirmCharacterInput(input.Seat);
+                else if (back) Back();
+                break;
+            case Screen.TeamSelect:
+                if (input.Command is MenuCommand.Up or MenuCommand.Down)
+                    MoveTeamCursor(input.Seat, input.Command == MenuCommand.Up ? -1 : 1);
+                else if (input.Command is MenuCommand.Left or MenuCommand.Right)
+                    CycleTeamMember(input.Seat, input.Command == MenuCommand.Left ? -1 : 1);
+                else if (confirm) ConfirmTeamInput(input.Seat);
+                else if (back) Back();
+                break;
+            case Screen.StageSelect:
+                if (input.Command == MenuCommand.Left) MoveStage(-1);
+                else if (input.Command == MenuCommand.Right) MoveStage(1);
+                else if (confirm) Confirm();
+                else if (back) Back();
+                break;
+            case Screen.Settings:
+                if (input.Command == MenuCommand.Up) MoveSettings(-1);
+                else if (input.Command == MenuCommand.Down) MoveSettings(1);
+                else if (input.Command == MenuCommand.Left) AdjustSetting(-1);
+                else if (input.Command == MenuCommand.Right) AdjustSetting(1);
+                else if (confirm) Confirm();
+                else if (back) Back();
+                break;
+            case Screen.KeyConfig:
+                if (input.Command == MenuCommand.Up) MoveKeyRow(-1);
+                else if (input.Command == MenuCommand.Down) MoveKeyRow(1);
+                else if (confirm) Confirm();
+                else if (back) Back();
+                break;
+            case Screen.PadConfig:
+                if (input.Command == MenuCommand.Up) MovePadRow(-1);
+                else if (input.Command == MenuCommand.Down) MovePadRow(1);
+                else if (confirm) Confirm();
+                else if (back) Back();
+                break;
+            case Screen.InputTest:
+                if (confirm || back) Confirm();
+                break;
+            case Screen.Results:
+                if (input.Command == MenuCommand.Up) MoveResult(-1);
+                else if (input.Command == MenuCommand.Down) MoveResult(1);
+                else if (confirm) Confirm();
+                else if (back) Back();
+                break;
+        }
+    }
 
-    private bool IsPause(Key key) =>
-        _bindings.Matches(MenuAction.Pause, key) || key == Key.Escape;
+    private void DispatchBattleMenu(MenuInput input)
+    {
+        bool menuOpen = _pauseOpen || _trainingMenu || _trainingMoveList;
+        if (!menuOpen)
+        {
+            // 只有暂停/返回能离开对局；攻击键在这里不得产生任何菜单效果。
+            if (input.Command is MenuCommand.Pause or MenuCommand.Back)
+                OpenPause();
+            return;
+        }
+        if (_trainingMoveList)
+        {
+            if (input.Command is MenuCommand.Back or MenuCommand.Pause or MenuCommand.Confirm)
+                CloseTrainingMenu();
+            else if (input.Command == MenuCommand.Up)
+                ScrollMoveList(-1);
+            else if (input.Command == MenuCommand.Down)
+                ScrollMoveList(1);
+            return;
+        }
+        if (_trainingMenu)
+        {
+            HandleTrainingMenuInput(input);
+            return;
+        }
+        if (_pauseOpen)
+            HandlePauseInput(input);
+    }
 
     // ── screen flow ────────────────────────────────────────────────
 
@@ -565,7 +542,7 @@ public sealed partial class GameRoot : Control
         GD.Print($"[MvpScreen] {screen}");
         _pauseOpen = false;
         _hud.ShowPause(false);
-        _navKey = Key.None;
+        _menu.ResetLatches();
         _ui.Visible = screen != Screen.Battle;
         Rebuild();
     }
@@ -684,41 +661,6 @@ public sealed partial class GameRoot : Control
         }
     }
 
-    private void ApplyNav(Key key)
-    {
-        int vertical = IsUp(key) ? -1 : IsDown(key) ? 1 : 0;
-        int horizontal = IsLeft(key) ? -1 : IsRight(key) ? 1 : 0;
-        switch (_screen)
-        {
-            case Screen.MainMenu:
-                if (vertical != 0) MoveMain(vertical);
-                break;
-            case Screen.CharacterSelect:
-                HandleSelectNav(key, vertical, horizontal);
-                break;
-            case Screen.TeamSelect:
-                HandleTeamNav(key, vertical, horizontal);
-                break;
-            case Screen.StageSelect:
-                if (horizontal != 0) MoveStage(horizontal);
-                break;
-            case Screen.Settings:
-                if (vertical != 0) MoveSettings(vertical);
-                else if (horizontal != 0) AdjustSetting(horizontal);
-                break;
-            case Screen.KeyConfig:
-                if (vertical != 0) MoveKeyRow(vertical);
-                break;
-            case Screen.PadConfig:
-                if (vertical != 0) MovePadRow(vertical);
-                else if (horizontal != 0) AdjustPadRow(horizontal);
-                break;
-            case Screen.Results:
-                if (vertical != 0) MoveResult(vertical);
-                break;
-        }
-    }
-
     private static Texture2D? LoadTex(string path) =>
         !string.IsNullOrEmpty(path) && ResourceLoader.Exists(path, "Texture2D")
             ? ResourceLoader.Load<Texture2D>(path)
@@ -761,7 +703,7 @@ public sealed partial class GameRoot : Control
         if (next != _mainIndex)
         {
             _mainIndex = next;
-            _navTimer = 0.24f;
+            GD.Print($"[MvpMenu] index={_mainIndex}");
             _audio.Move();
             Rebuild();
         }
@@ -799,50 +741,33 @@ public sealed partial class GameRoot : Control
 
     // ── character select ──────────────────────────────────────────
 
-    private void HandleSelectNav(Key key, int vertical, int horizontal)
+    /// <summary>席位光标：只移动发起席位自己的角色，绝不串位。</summary>
+    private void MoveCharacter(int seat, int delta)
     {
-        bool p1Keys = MatchesFight(key, FightAction.Left) && _bindings.Keys(0, FightAction.Left).Contains(key) ||
-                      MatchesFight(key, FightAction.Right) && _bindings.Keys(0, FightAction.Right).Contains(key);
-        bool p2Keys = MatchesFight(key, FightAction.Left) && _bindings.Keys(1, FightAction.Left).Contains(key) ||
-                      MatchesFight(key, FightAction.Right) && _bindings.Keys(1, FightAction.Right).Contains(key);
-        if (p1Keys && horizontal != 0)
+        if (seat == 0)
         {
-            _p1Index = Wrap(_p1Index + horizontal, Selectable.Count);
+            _p1Index = Wrap(_p1Index + delta, Selectable.Count);
             _p1Ready = false;
-            _audio.Move();
-            Rebuild();
         }
-        else if (p2Keys && horizontal != 0 && _mode != MatchMode.Cpu)
+        else
         {
-            _p2Index = Wrap(_p2Index + horizontal, Selectable.Count);
+            if (_mode == MatchMode.Cpu)
+                return;
+            _p2Index = Wrap(_p2Index + delta, Selectable.Count);
             _p2Ready = false;
-            _audio.Move();
-            Rebuild();
         }
-        else if (horizontal != 0)
-        {
-            _p1Index = Wrap(_p1Index + horizontal, Selectable.Count);
-            _p1Ready = false;
-            _audio.Move();
-            Rebuild();
-        }
+        GD.Print($"[MvpSelect] seat={seat} p1={_p1Index} p2={_p2Index} ready={_p1Ready}/{_p2Ready}");
+        _audio.Move();
+        Rebuild();
     }
 
-    private bool TrySeatConfirm(Key key)
+    /// <summary>确认输入：带席位时只确认该席位；公共确认（Enter / 手柄菜单确认）走原有流程。</summary>
+    private void ConfirmCharacterInput(int seat)
     {
-        if (_bindings.Keys(0, FightAction.LightPunch).Contains(key))
-        {
-            if (_screen == Screen.CharacterSelect) ConfirmSeat(0);
-            else ConfirmTeamSlot(0);
-            return true;
-        }
-        if (_bindings.Keys(1, FightAction.LightPunch).Contains(key))
-        {
-            if (_screen == Screen.CharacterSelect) ConfirmSeat(1);
-            else ConfirmTeamSlot(1);
-            return true;
-        }
-        return false;
+        if (seat >= 0)
+            ConfirmSeat(seat);
+        else
+            ConfirmCharacter();
     }
 
     private void ConfirmCharacter()
@@ -863,7 +788,7 @@ public sealed partial class GameRoot : Control
         }
     }
 
-    // Called by J/comma: confirm the matching seat independently.
+    // 由 P1/P2 各自的确认输入调用：只确认该席位。
     private void ConfirmSeat(int seat)
     {
         if (seat == 0)
@@ -876,32 +801,59 @@ public sealed partial class GameRoot : Control
             _p2Index = (_p1Index + 1) % Selectable.Count;
             _p2Ready = true;
         }
+        GD.Print($"[MvpSelect] confirm seat={seat} p1={_p1Index} p2={_p2Index} " +
+            $"ready={_p1Ready}/{_p2Ready}");
         Rebuild();
     }
 
     // ── team select ───────────────────────────────────────────────
 
-    private void HandleTeamNav(Key key, int vertical, int horizontal)
+    /// <summary>3v3 席位光标：只移动发起席位的队伍行。</summary>
+    private void MoveTeamCursor(int seat, int delta)
     {
-        bool p1key = _bindings.Keys(0, FightAction.Up).Contains(key) || _bindings.Keys(0, FightAction.Down).Contains(key) ||
-                     _bindings.Keys(0, FightAction.Left).Contains(key) || _bindings.Keys(0, FightAction.Right).Contains(key);
-        bool p2key = _bindings.Keys(1, FightAction.Up).Contains(key) || _bindings.Keys(1, FightAction.Down).Contains(key) ||
-                     _bindings.Keys(1, FightAction.Left).Contains(key) || _bindings.Keys(1, FightAction.Right).Contains(key);
-        int seat = p2key && !p1key ? 1 : 0;
-        if (vertical != 0)
-        {
-            if (seat == 0) _p1TeamCursor = (_p1TeamCursor + vertical + 3) % 3;
-            else _p2TeamCursor = (_p2TeamCursor + vertical + 3) % 3;
-            _audio.Move();
-        }
-        else if (horizontal != 0)
-        {
-            if (seat == 0) _p1Team[_p1TeamCursor] = Wrap(_p1Team[_p1TeamCursor] + horizontal, Selectable.Count);
-            else _p2Team[_p2TeamCursor] = Wrap(_p2Team[_p2TeamCursor] + horizontal, Selectable.Count);
-            if (seat == 0) _p1Ready = false; else _p2Ready = false;
-            _audio.Move();
-        }
+        if (seat == 0)
+            _p1TeamCursor = (_p1TeamCursor + delta + 3) % 3;
+        else
+            _p2TeamCursor = (_p2TeamCursor + delta + 3) % 3;
+        GD.Print($"[MvpTeam] cursor seat={seat} p1={_p1TeamCursor} p2={_p2TeamCursor}");
+        _audio.Move();
         Rebuild();
+    }
+
+    /// <summary>3v3 队员切换：只修改发起席位的队伍。</summary>
+    private void CycleTeamMember(int seat, int delta)
+    {
+        if (seat == 0)
+        {
+            _p1Team[_p1TeamCursor] = Wrap(_p1Team[_p1TeamCursor] + delta, Selectable.Count);
+            _p1Ready = false;
+        }
+        else
+        {
+            _p2Team[_p2TeamCursor] = Wrap(_p2Team[_p2TeamCursor] + delta, Selectable.Count);
+            _p2Ready = false;
+        }
+        GD.Print($"[MvpTeam] member seat={seat} p1={string.Join(",", _p1Team)} p2={string.Join(",", _p2Team)}");
+        _audio.Move();
+        Rebuild();
+    }
+
+    private void ConfirmTeamInput(int seat)
+    {
+        if (seat >= 0)
+        {
+            ConfirmTeamSlot(seat);
+            return;
+        }
+        if (_p1Ready && _p2Ready)
+        {
+            _audio.Confirm();
+            Go(Screen.StageSelect);
+        }
+        else
+        {
+            _audio.Back();
+        }
     }
 
     private void ConfirmTeamSlot(int seat)
@@ -935,7 +887,6 @@ public sealed partial class GameRoot : Control
         if (next == _stageIndex)
             return;
         _stageIndex = next;
-        _navTimer = 0.24f;
         _audio.Move();
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         Rebuild();
@@ -1095,6 +1046,10 @@ public sealed partial class GameRoot : Control
     }
 
     private static int Wrap(int value, int count) => (value % count + count) % count;
+
+    private static bool HasArg(string name) =>
+        OS.GetCmdlineUserArgs().Contains(name, StringComparer.Ordinal) ||
+        OS.GetCmdlineArgs().Contains(name, StringComparer.Ordinal);
 
     private static string? ArgString(string name)
     {

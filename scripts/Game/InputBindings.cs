@@ -226,98 +226,174 @@ public sealed class InputBindings
     public bool IsBound(Key key) =>
         P1.Values.Concat(P2.Values).Concat(Menu.Values).Any(list => list.Contains(key));
 
-    public bool TryRebind(int player, FightAction action, Key key, out string error)
+    /// <summary>冲突键位原来所属的动作（交换后被改写的那个动作）。</summary>
+    public readonly record struct RebindSwapTarget(int Player, FightAction? Fight, MenuAction? Menu);
+
+    /// <summary>一次重绑的结果；<see cref="Conflict"/> 非空表示发生了自动交换。</summary>
+    public readonly record struct RebindResult(bool Ok, RebindSwapTarget Conflict, string Error)
     {
-        if (IsUsedElsewhere(key, player, action, null))
-        {
-            error = $"{key} — {L10n.T("keys.already")}";
-            return false;
-        }
-        (player == 0 ? P1 : P2)[action] = new List<Key> { key };
-        error = string.Empty;
-        return true;
+        public bool Swapped => Conflict.Fight is not null || Conflict.Menu is not null;
     }
 
-    public bool TryRebind(MenuAction action, Key key, out string error)
+    /// <summary>
+    /// 重新绑定战斗键位。目标键已被其他动作（含另一席位的战斗动作）占用时**自动交换**
+    /// 两个动作的键位；菜单动作属于独立上下文，允许与战斗键位复用而不参与冲突判定。
+    /// 交换与写盘是原子的：写盘失败时内存状态回滚，不会只生效一半。
+    /// </summary>
+    public RebindResult RebindKey(int player, FightAction action, Key key)
     {
-        if (IsUsedElsewhere(key, -1, null, action))
-        {
-            error = $"{key} — {L10n.T("keys.already")}";
-            return false;
-        }
-        Menu[action] = new List<Key> { key };
-        error = string.Empty;
-        return true;
-    }
+        if ((player == 0 ? P1 : P2)[action] is { Count: 1 } current && current[0] == key)
+            return new RebindResult(true, default, string.Empty);
 
-    public bool TryRebindPad(int player, FightAction action, JoyButton button, out string error)
-    {
-        if (PadUsedElsewhere(player, action, null, button))
+        var next = new[] { Copy(P1), Copy(P2) };
+        RebindSwapTarget conflict = default;
+        List<Key> previous = new(next[player][action]);
+        for (int seat = 0; seat < 2 && conflict.Fight is null; seat++)
         {
-            error = $"{button} — {L10n.T("pad.already")}";
-            return false;
-        }
-        (player == 0 ? P1Pad : P2Pad)[action] = new List<JoyButton> { button };
-        error = string.Empty;
-        return true;
-    }
-
-    public bool TryRebindPad(MenuAction action, JoyButton button, out string error)
-    {
-        if (PadUsedElsewhere(-1, null, action, button))
-        {
-            error = $"{button} — {L10n.T("pad.already")}";
-            return false;
-        }
-        MenuPad[action] = new List<JoyButton> { button };
-        error = string.Empty;
-        return true;
-    }
-
-    private bool IsUsedElsewhere(Key key, int player, FightAction? fight, MenuAction? menu)
-    {
-        foreach ((int seat, Dictionary<FightAction, List<Key>> map) in new[] { (0, P1), (1, P2) })
-            foreach ((FightAction action, List<Key> keys) in map)
+            foreach (FightAction candidate in Enum.GetValues<FightAction>())
             {
-                if (seat == player && fight == action)
+                if (seat == player && candidate == action)
                     continue;
-                if (keys.Contains(key))
-                    return true;
+                if (!next[seat][candidate].Contains(key))
+                    continue;
+                // 交换：占用方接收当前动作原有的键位（原动作为空则变为未绑定）。
+                next[seat][candidate] = new List<Key>(previous);
+                conflict = new RebindSwapTarget(seat, candidate, null);
+                break;
             }
-        foreach ((MenuAction action, List<Key> keys) in Menu)
-        {
-            if (menu == action)
-                continue;
-            if (keys.Contains(key))
-                return true;
         }
-        return false;
+        next[player][action] = new List<Key> { key };
+        return Commit(next, CopyMenu(Menu), conflict);
     }
 
-    private bool PadUsedElsewhere(int player, FightAction? fight, MenuAction? menu, JoyButton button)
+    /// <summary>重新绑定菜单键位；冲突仅在菜单动作之间交换，不与战斗键位冲突。</summary>
+    public RebindResult RebindMenuKey(MenuAction action, Key key)
     {
-        // Fight input and menu navigation are isolated contexts; the stock layout uses
-        // A for both P1 light punch and menu confirm. Conflicts are checked per context.
-        if (fight is not null)
+        if (Menu[action] is { Count: 1 } current && current[0] == key)
+            return new RebindResult(true, default, string.Empty);
+
+        var next = CopyMenu(Menu);
+        RebindSwapTarget conflict = default;
+        List<Key> previous = new(next[action]);
+        foreach (MenuAction candidate in Enum.GetValues<MenuAction>())
         {
-            foreach ((int seat, Dictionary<FightAction, List<JoyButton>> map) in new[] { (0, P1Pad), (1, P2Pad) })
-                foreach ((FightAction action, List<JoyButton> buttons) in map)
-                {
-                    if (seat == player && fight == action)
-                        continue;
-                    if (buttons.Contains(button))
-                        return true;
-                }
-            return false;
-        }
-        foreach ((MenuAction action, List<JoyButton> buttons) in MenuPad)
-        {
-            if (menu == action)
+            if (candidate == action || !next[candidate].Contains(key))
                 continue;
-            if (buttons.Contains(button))
-                return true;
+            next[candidate] = new List<Key>(previous);
+            conflict = new RebindSwapTarget(-1, null, candidate);
+            break;
         }
-        return false;
+        next[action] = new List<Key> { key };
+        return Commit(new[] { Copy(P1), Copy(P2) }, next, conflict);
+    }
+
+    /// <summary>手柄战斗键位重绑；冲突仅在两个席位的战斗键位之间交换。</summary>
+    public RebindResult RebindPad(int player, FightAction action, JoyButton button)
+    {
+        if ((player == 0 ? P1Pad : P2Pad)[action] is { Count: 1 } current && current[0] == button)
+            return new RebindResult(true, default, string.Empty);
+
+        var next = new[] { CopyPad(P1Pad), CopyPad(P2Pad) };
+        RebindSwapTarget conflict = default;
+        List<JoyButton> previous = new(next[player][action]);
+        for (int seat = 0; seat < 2 && conflict.Fight is null; seat++)
+        {
+            foreach (FightAction candidate in Enum.GetValues<FightAction>())
+            {
+                if (seat == player && candidate == action)
+                    continue;
+                if (!next[seat][candidate].Contains(button))
+                    continue;
+                next[seat][candidate] = new List<JoyButton>(previous);
+                conflict = new RebindSwapTarget(seat, candidate, null);
+                break;
+            }
+        }
+        next[player][action] = new List<JoyButton> { button };
+        return CommitPad(next, CopyMenuPad(MenuPad), conflict);
+    }
+
+    /// <summary>手柄菜单键位重绑；冲突仅在菜单键位之间交换。</summary>
+    public RebindResult RebindMenuPad(MenuAction action, JoyButton button)
+    {
+        if (MenuPad[action] is { Count: 1 } current && current[0] == button)
+            return new RebindResult(true, default, string.Empty);
+
+        var next = CopyMenuPad(MenuPad);
+        RebindSwapTarget conflict = default;
+        List<JoyButton> previous = new(next[action]);
+        foreach (MenuAction candidate in Enum.GetValues<MenuAction>())
+        {
+            if (candidate == action || !next[candidate].Contains(button))
+                continue;
+            next[candidate] = new List<JoyButton>(previous);
+            conflict = new RebindSwapTarget(-1, null, candidate);
+            break;
+        }
+        next[action] = new List<JoyButton> { button };
+        return CommitPad(new[] { CopyPad(P1Pad), CopyPad(P2Pad) }, next, conflict);
+    }
+
+    private RebindResult Commit(Dictionary<FightAction, List<Key>>[] next,
+        Dictionary<MenuAction, List<Key>> menu, RebindSwapTarget conflict)
+    {
+        Dictionary<FightAction, List<Key>>[] before = { Copy(P1), Copy(P2) };
+        Dictionary<MenuAction, List<Key>> beforeMenu = CopyMenu(Menu);
+        Replace(P1, next[0]);
+        Replace(P2, next[1]);
+        ReplaceMenu(Menu, menu);
+        if (Save())
+            return new RebindResult(true, conflict, string.Empty);
+        Replace(P1, before[0]);
+        Replace(P2, before[1]);
+        ReplaceMenu(Menu, beforeMenu);
+        return new RebindResult(false, default, L10n.T("keys.saveFailed"));
+    }
+
+    private RebindResult CommitPad(Dictionary<FightAction, List<JoyButton>>[] next,
+        Dictionary<MenuAction, List<JoyButton>> menu, RebindSwapTarget conflict)
+    {
+        Dictionary<FightAction, List<JoyButton>>[] before = { CopyPad(P1Pad), CopyPad(P2Pad) };
+        Dictionary<MenuAction, List<JoyButton>> beforeMenu = CopyMenuPad(MenuPad);
+        ReplacePad(P1Pad, next[0]);
+        ReplacePad(P2Pad, next[1]);
+        ReplaceMenuPad(MenuPad, menu);
+        if (Save())
+            return new RebindResult(true, conflict, string.Empty);
+        ReplacePad(P1Pad, before[0]);
+        ReplacePad(P2Pad, before[1]);
+        ReplaceMenuPad(MenuPad, beforeMenu);
+        return new RebindResult(false, default, L10n.T("keys.saveFailed"));
+    }
+
+    private static Dictionary<FightAction, List<Key>> Copy(Dictionary<FightAction, List<Key>> source) =>
+        source.ToDictionary(pair => pair.Key, pair => new List<Key>(pair.Value));
+
+    private static Dictionary<MenuAction, List<Key>> CopyMenu(Dictionary<MenuAction, List<Key>> source) =>
+        source.ToDictionary(pair => pair.Key, pair => new List<Key>(pair.Value));
+
+    private static Dictionary<FightAction, List<JoyButton>> CopyPad(
+        Dictionary<FightAction, List<JoyButton>> source) =>
+        source.ToDictionary(pair => pair.Key, pair => new List<JoyButton>(pair.Value));
+
+    private static Dictionary<MenuAction, List<JoyButton>> CopyMenuPad(
+        Dictionary<MenuAction, List<JoyButton>> source) =>
+        source.ToDictionary(pair => pair.Key, pair => new List<JoyButton>(pair.Value));
+
+    private static void ReplaceMenu(Dictionary<MenuAction, List<Key>> target,
+        Dictionary<MenuAction, List<Key>> source)
+    {
+        target.Clear();
+        foreach ((MenuAction action, List<Key> keys) in source)
+            target[action] = new List<Key>(keys);
+    }
+
+    private static void ReplaceMenuPad(Dictionary<MenuAction, List<JoyButton>> target,
+        Dictionary<MenuAction, List<JoyButton>> source)
+    {
+        target.Clear();
+        foreach ((MenuAction action, List<JoyButton> buttons) in source)
+            target[action] = new List<JoyButton>(buttons);
     }
 
     public void ResetDefaults()
@@ -418,11 +494,14 @@ public sealed class InputBindings
         _ => InputBits.None,
     };
 
-    public void Save()
+    /// <summary>持久化路径（仅诊断自检会改写到临时文件，正常运行永远是 <see cref="Path"/>）。</summary>
+    public string SavePath { get; set; } = Path;
+
+    public bool Save()
     {
         var root = new Dictionary<string, object>
         {
-            ["schemaVersion"] = 4,
+            ["schemaVersion"] = 5,
             ["p1"] = ToObject(P1),
             ["p2"] = ToObject(P2),
             ["menu"] = Menu.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.Select(k => k.ToString()).ToArray()),
@@ -437,8 +516,14 @@ public sealed class InputBindings
             ["p2PadName"] = P2PadName,
             ["padDeadzonePercent"] = Math.Clamp(PadDeadzonePercent, 5, 95),
         };
-        using var file = Godot.FileAccess.Open(Path, Godot.FileAccess.ModeFlags.Write);
-        file?.StoreString(JsonSerializer.Serialize(root, new JsonSerializerOptions { WriteIndented = true }));
+        using var file = Godot.FileAccess.Open(SavePath, Godot.FileAccess.ModeFlags.Write);
+        if (file is null)
+        {
+            GD.PushWarning($"[InputBindings] cannot open {SavePath} for writing");
+            return false;
+        }
+        file.StoreString(JsonSerializer.Serialize(root, new JsonSerializerOptions { WriteIndented = true }));
+        return file.GetError() == Error.Ok;
     }
 
     private static Dictionary<string, string[]> ToObject(Dictionary<FightAction, List<Key>> map) =>
