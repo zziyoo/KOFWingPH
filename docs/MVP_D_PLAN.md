@@ -97,9 +97,12 @@ D0 锁定前不改黄金、不改输入、不放宽断言。历史冻结使用 `
 - 证据：`docs/mvp-d/d7_training_vulkan.json`（真实 Vulkan/键盘注入，7 场景）、
   `docs/mvp-d/screenshots/training/`。
 
-## D8 MAX 与超必杀研究
+## D8 MAX 与超必杀研究（完成，不实现）
 
-- 只做取证与架构准备：发动条件、消耗、持续时间、SuperPause、Helper/Projectile/Explod。
+- 已完成原版取证：MAX 发动（750/1000 气/var40=1200）、ADV/EX 模式、
+  普通与 MAX 超必杀入口、1000/3000 气消耗、28 帧 SuperPause、`NotHitBy SCA`、
+  Helper 弹幕、3300/3350 空中 TargetBind 抓取。
+- 结论与拆分建议见 `docs/MVP_E_DEPENDENCIES.md`；未新增任何 MAX/超必杀运行代码。
 
 ## D9/D10
 
