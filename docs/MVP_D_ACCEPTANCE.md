@@ -83,3 +83,20 @@
 - 实机：P2 重拳压制（P1 持续按后防御），Blockstun 中 P1 按 AB 后/前、CD 分别进入
   710/700/255，每次恰好一条 `PowerAudit delta=-1000`；无气时保持 Blockstun。
 - 顺带修复 `--power=` 启动参数：此前 `StartPower` 查找 `--power==`，D3 实机启动气量从未生效。
+
+## D7 练习模式（PASS，2026-12-09）
+
+| 项 | 状态 | 证据 |
+| --- | --- | --- |
+| 双方能量设置 | PASS（菜单设为 500/500 后实机均 500） | `d7_training_evidence.py#power` |
+| 无限能量 | PASS（开启后双方持续 3000，可消耗后补满） | `#infinite` |
+| 恢复/重置能量 | PASS（恢复 3000；先设 500 再重置为 0） | `#restore`、`#reset` |
+| 投技训练 | PASS（P1 前+重拳命中 800，伤害 148） | `#throw` |
+| 拆投训练 | PASS（假人出 800，P1 前+重拳在 tick2 拆投，无伤害） | `#tech` |
+| 防御取消训练 | PASS（压制木桩，防御硬直中 AB 进入 710，恰好 -1000） | `#guard-cancel` |
+| 中文操作说明 | PASS | `docs/PLAYER_CONTROLS_ZH.md#练习模式d7` |
+| 全量 C# | 1760/1760 PASS | `dotnet test` |
+
+- 证据汇总：`docs/mvp-d/d7_training_vulkan.json`，截图 `docs/mvp-d/screenshots/training/`。
+- 训练菜单经暂停菜单第 2 项打开；菜单键为渲染帧注入，训练输入使用可随战斗复位
+  重新触发的 `--ui-logic-key`（`UiCapture` logic epoch）。

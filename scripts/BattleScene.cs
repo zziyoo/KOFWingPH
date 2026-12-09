@@ -613,11 +613,27 @@ public partial class BattleScene : Node2D
         _trainingRules.HealthRecoveryPerFrame = Math.Clamp(recoveryPerFrame, 0, 100);
     }
 
+    public void SetTrainingPower(int? p1, int? p2) => _trainingRules?.RequestPower(p1, p2);
+
+    public void SetTrainingInfinitePower(bool enabled)
+    {
+        if (_trainingRules is null)
+            return;
+        _trainingRules.InfinitePower = enabled;
+    }
+
+    public void SetTrainingPowerRecovery(int perFrame)
+    {
+        if (_trainingRules is null)
+            return;
+        _trainingRules.PowerRecoveryPerFrame = Math.Clamp(perFrame, 0, FighterState.MaxPower);
+    }
+
     public void ResetTrainingPositions(int spot)
     {
         if (!_trainingMode || _stageRuntime is null || _trainingDirector is null)
             return;
-        _trainingSpot = Math.Clamp(spot, 0, 2);
+        _trainingSpot = Math.Clamp(spot, 0, 4);
         ApplyTrainingSpot(_trainingSpot, _stageRuntime.Definition);
         ResetTrainingState();
     }
@@ -651,6 +667,11 @@ public partial class BattleScene : Node2D
             case 2:
                 p2 = max - 2;
                 p1 = p2 - separation;
+                break;
+            case 3:
+            case 4:
+                p1 = spot == 3 ? -17 : -20;
+                p2 = spot == 3 ? 17 : 20;
                 break;
             default:
                 p1 = -separation / 2;
@@ -1357,9 +1378,10 @@ public partial class BattleScene : Node2D
             FighterState dummy = auditState.Fighter(1);
             FighterState player = auditState.Fighter(0);
             GD.Print($"[TrainingAudit] f={auditState.Frame} stance={_trainingDirector?.Stance} " +
-                $"guard={_trainingDirector?.Guard} p1facing={player.Facing} p1pos={player.PositionXUnits} " +
-                $"p1bits={effective.Player1} p2facing={dummy.Facing} p2pos={dummy.PositionXUnits} " +
-                $"p2bits={effective.Player2}");
+                $"guard={_trainingDirector?.Guard} p1power={player.Power} p2power={dummy.Power} " +
+                $"infinite={_trainingRules?.InfinitePower} p1facing={player.Facing} " +
+                $"p1pos={player.PositionXUnits} p1bits={effective.Player1} p2facing={dummy.Facing} " +
+                $"p2pos={dummy.PositionXUnits} p2bits={effective.Player2}");
         }
     }
 

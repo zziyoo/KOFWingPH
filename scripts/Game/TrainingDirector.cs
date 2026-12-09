@@ -11,6 +11,8 @@ public enum DummyStance
     Jump,
     WalkToward,
     WalkAway,
+    Throw,
+    Rush,
     Manual,
 }
 
@@ -88,6 +90,35 @@ public sealed class TrainingDirector
             case DummyStance.WalkAway:
                 bits |= back;
                 break;
+            case DummyStance.Throw:
+                {
+                    FighterState player = state.Fighter(0);
+                    double distance = Math.Abs(dummy.PositionX.ToDouble() - player.PositionX.ToDouble());
+                    if (distance > 44)
+                    {
+                        bits |= forward;
+                    }
+                    else if ((state.Frame + 30) % 60 < 3)
+                    {
+                        bits |= forward;
+                        bits |= state.Frame / 60 % 2 == 0 ? InputBits.HeavyPunch : InputBits.HeavyKick;
+                    }
+                    break;
+                }
+            case DummyStance.Rush:
+                {
+                    FighterState player = state.Fighter(0);
+                    double distance = Math.Abs(dummy.PositionX.ToDouble() - player.PositionX.ToDouble());
+                    if (distance > 34)
+                    {
+                        bits |= forward;
+                    }
+                    else if ((state.Frame + 20) % 45 < 3)
+                    {
+                        bits |= InputBits.HeavyPunch;
+                    }
+                    break;
+                }
         }
         return bits;
     }
@@ -99,6 +130,8 @@ public sealed class TrainingDirector
         DummyStance.Jump => L10n.T("stance.jump"),
         DummyStance.WalkToward => L10n.T("stance.walkToward"),
         DummyStance.WalkAway => L10n.T("stance.walkAway"),
+        DummyStance.Throw => L10n.T("stance.throw"),
+        DummyStance.Rush => L10n.T("stance.rush"),
         _ => L10n.T("stance.manual"),
     };
 

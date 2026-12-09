@@ -238,5 +238,19 @@
   "phase.Landing": "落地",
   "team.p1": "P1 队伍",
   "team.p2": "P2 队伍",
-  "team.suffix": "队伍"
+  "team.suffix": "队伍",
+  "train.powerP1": "P1 能量",
+  "train.powerP2": "P2 能量",
+  "train.infinitePower": "无限能量",
+  "train.restorePower": "恢复能量",
+  "train.resetPower": "重置能量",
+  "train.scenario": "训练项目",
+  "scenario.none": "自由训练",
+  "scenario.throw": "投技训练",
+  "scenario.tech": "拆投训练",
+  "scenario.guardCancel": "防御取消训练",
+  "stance.throw": "投技",
+  "stance.rush": "压制",
+  "spot.throw": "投技距离",
+  "spot.guard": "防御距离"
 }

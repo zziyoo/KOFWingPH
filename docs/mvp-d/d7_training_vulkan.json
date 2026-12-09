@@ -1,0 +1,159 @@
+{
+  "scenarios": {
+    "power": {
+      "checks": {
+        "menu": [
+          3,
+          4
+        ],
+        "p1power": 500,
+        "p2power": 500
+      },
+      "log": "mvp-d7/power/run.log",
+      "logSha256": "cf51297b9f5f50bb61498dbffbbfc5bc119c566d6f8cc961e96de03c25e2c52f"
+    },
+    "infinite": {
+      "checks": {
+        "infinite": true,
+        "p1power": 3000,
+        "p2power": 3000
+      },
+      "log": "mvp-d7/infinite/run.log",
+      "logSha256": "abb8db796aaa36bb54399c51c47a45fc7b048e45db76a93fb533f0cc35823023"
+    },
+    "restore": {
+      "checks": {
+        "restore": 3000
+      },
+      "log": "mvp-d7/restore/run.log",
+      "logSha256": "6283cc42e692943d48d3a4fc5686c15e1f7bb2e0472bd4e4c3a64f6a8ec62fcf"
+    },
+    "reset": {
+      "checks": {
+        "before": 500,
+        "after": 0
+      },
+      "log": "mvp-d7/reset/run.log",
+      "logSha256": "7efc88ae2cfd0eae2ae5e2b546ae44813ba734dc06482d29b46142ee406f2624"
+    },
+    "throw": {
+      "checks": {
+        "scenario": 1,
+        "move": "TerryHeavyPunchThrow800",
+        "damage": 148
+      },
+      "log": "mvp-d7/throw/run.log",
+      "logSha256": "0cb5c2e3c019554b8126664ad5ef8870d733151155d3bbc41707b410e785c86f"
+    },
+    "tech": {
+      "checks": {
+        "scenario": 2,
+        "tech": "TerryHeavyPunchThrow800"
+      },
+      "log": "mvp-d7/tech/run.log",
+      "logSha256": "f569684a34c7e7cc80403c963e3a1bd64fdfcab6f15c76be1895cacd0f9e8492"
+    },
+    "guard-cancel": {
+      "checks": {
+        "scenario": 3,
+        "move": "TerryGuardCancelBack710",
+        "meterSpends": 1
+      },
+      "log": "mvp-d7/guard-cancel/run.log",
+      "logSha256": "ed665da7af4a7d7c252487433e3296577c32b3306cd7006046fc5f20fbcf66dc"
+    }
+  },
+  "screenshots": {
+    "power": {
+      "run": "mvp-d7/power-shots/run.log",
+      "files": [
+        {
+          "file": "ui-00587-state-00180.png",
+          "sha256": "87c777de30f7149980c1cd8646865a978401b271fac82ca6581456b49b79ceb2"
+        }
+      ]
+    },
+    "infinite": {
+      "run": "mvp-d7/infinite-shots/run.log",
+      "files": [
+        {
+          "file": "ui-00493-state-00090.png",
+          "sha256": "d36c9d185b8e850bed48658a1026d88dd41fd6bfaa843357dfd5347519bd17b8"
+        },
+        {
+          "file": "ui-00551-state-00150.png",
+          "sha256": "09641233d834d07da0649b9b61deec0463a8e789ae0a5ce505c0a6ff12559a64"
+        }
+      ]
+    },
+    "restore": {
+      "run": "mvp-d7/restore-shots/run.log",
+      "files": [
+        {
+          "file": "ui-00506-state-00090.png",
+          "sha256": "d36c9d185b8e850bed48658a1026d88dd41fd6bfaa843357dfd5347519bd17b8"
+        },
+        {
+          "file": "ui-00531-state-00120.png",
+          "sha256": "9e312bb400c7a80828179c84293a37c2fb8e87cf3a1c80f08ece4c51fe7e65a9"
+        }
+      ]
+    },
+    "reset": {
+      "run": "mvp-d7/reset-shots/run.log",
+      "files": [
+        {
+          "file": "ui-00524-state-00120.png",
+          "sha256": "9e312bb400c7a80828179c84293a37c2fb8e87cf3a1c80f08ece4c51fe7e65a9"
+        },
+        {
+          "file": "ui-00612-state-00210.png",
+          "sha256": "69ab31f56d76faef0380719214164cfdca4f5e1062dc5368d3507509ac413737"
+        }
+      ]
+    },
+    "throw": {
+      "run": "mvp-d7/throw-shots/run.log",
+      "files": [
+        {
+          "file": "ui-00716-state-00133.png",
+          "sha256": "c27ad1cf55d513842d355a0d1e5c35c0de49b7535ae5c1497ba8f5c99055e5c7"
+        },
+        {
+          "file": "ui-00730-state-00150.png",
+          "sha256": "2268b06581e71e7d3320dcc8ac0d7758471567d244be9cd43e67341d5438b5af"
+        }
+      ]
+    },
+    "tech": {
+      "run": "mvp-d7/tech-shots/run.log",
+      "files": [
+        {
+          "file": "ui-00600-state-00028.png",
+          "sha256": "102ac1f4c9997eb5ea04099c4819b3d8e2c4a5cb0a8bb69441889f2cd66c6662"
+        },
+        {
+          "file": "ui-00700-state-00228.png",
+          "sha256": "cd0bbfa7dcb2283d34c7fc0877d966ac75062e26e26cce964ccc87e1cd369e27"
+        }
+      ]
+    },
+    "guard-cancel": {
+      "run": "mvp-d7/guard-cancel-shots/run.log",
+      "files": [
+        {
+          "file": "ui-00680-state-00035.png",
+          "sha256": "d45b4e6aed597e6970069c18c7f38bb3c63601d792d56423a4cd0a2a1e22a1a4"
+        },
+        {
+          "file": "ui-00690-state-00060.png",
+          "sha256": "a3e3a0585d21ba3d38f9558c7a4c960d95ef531901e79e6128d485670faf4955"
+        },
+        {
+          "file": "ui-00700-state-00082.png",
+          "sha256": "8b300555a15cc2151955de397d97e649252f21e19bed912113e5976fb6797d35"
+        }
+      ]
+    }
+  }
+}

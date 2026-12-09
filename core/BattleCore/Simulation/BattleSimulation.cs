@@ -845,6 +845,29 @@ public sealed class BattleSimulation
                     fighter = fighter with { Health = 1 };
                 nextFighters[i] = fighter;
             }
+            if (_training.InfinitePower)
+                for (int i = 0; i < nextFighters.Length; i++)
+                    nextFighters[i] = nextFighters[i] with { Power = FighterState.MaxPower };
+            else if (_training.PowerRecoveryPerFrame > 0)
+                for (int i = 0; i < nextFighters.Length; i++)
+                {
+                    FighterState fighter = nextFighters[i];
+                    nextFighters[i] = fighter with
+                    {
+                        Power = Math.Min(FighterState.MaxPower,
+                            fighter.Power + _training.PowerRecoveryPerFrame),
+                    };
+                }
+            if (_training.TryTakePowerRequest(out int? requestedP1, out int? requestedP2))
+                for (int i = 0; i < nextFighters.Length; i++)
+                {
+                    int? requested = i == 0 ? requestedP1 : requestedP2;
+                    if (requested is { } value)
+                        nextFighters[i] = nextFighters[i] with
+                        {
+                            Power = Math.Clamp(value, 0, FighterState.MaxPower),
+                        };
+                }
         }
 
         // ── 第 7 阶段：KO 裁决（D89）——只依据<b>全部结算完成之后</b>的双方体力，

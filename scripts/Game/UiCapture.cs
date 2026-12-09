@@ -20,6 +20,7 @@ public sealed partial class UiCapture : Node
     private readonly List<LogicStep> _logicKeys = new();
     private readonly List<LogicPadStep> _logicPads = new();
     private readonly HashSet<int> _logicFired = new();
+    private int _logicEpochLast = -1;
     private readonly List<int> _logicShots = new();
     private readonly HashSet<int> _logicShotDone = new();
     private readonly HashSet<int> _shots = new();
@@ -128,6 +129,13 @@ public sealed partial class UiCapture : Node
     {
         _frame++;
         GameRoot? game = GetParent() as GameRoot;
+        if (game is not null)
+        {
+            int debugLogic = game.DebugLogicFrame;
+            if (debugLogic >= 0 && debugLogic < _logicEpochLast)
+                _logicFired.Clear(); // logic-key schedules re-arm per battle/reset
+            _logicEpochLast = debugLogic;
+        }
         if (_logLogic && game is not null)
             GD.Print($"[UiFrame] render={_frame} logic={game.DebugLogicFrame}");
         if (_autoUps.Count > 0)

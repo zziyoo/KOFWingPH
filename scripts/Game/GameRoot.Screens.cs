@@ -1516,7 +1516,8 @@ public sealed partial class GameRoot
 
     private static string SpotName(int spot) => spot switch
     {
-        0 => L10n.T("spot.left"), 2 => L10n.T("spot.right"), _ => L10n.T("spot.center"),
+        0 => L10n.T("spot.left"), 2 => L10n.T("spot.right"),
+        3 => L10n.T("spot.throw"), 4 => L10n.T("spot.guard"), _ => L10n.T("spot.center"),
     };
 
     private void OpenTrainingMenu()
@@ -1560,6 +1561,12 @@ public sealed partial class GameRoot
             $"{L10n.T("train.stance")}      {stance}",
             $"{L10n.T("train.guard")}      {guard}",
             $"{L10n.T("train.regen")}      {string.Format(L10n.T("train.regenValue"), _trainingRegen)}",
+            $"{L10n.T("train.powerP1")}      {_trainingPowerP1}",
+            $"{L10n.T("train.powerP2")}      {_trainingPowerP2}",
+            $"{L10n.T("train.infinitePower")}      {(_trainingInfinitePower ? L10n.T("on") : L10n.T("off"))}",
+            $"{L10n.T("train.restorePower")}      {L10n.T("train.enter")}",
+            $"{L10n.T("train.resetPower")}      {L10n.T("train.enter")}",
+            $"{L10n.T("train.scenario")}      {ScenarioName(_trainingScenario)}",
             $"{L10n.T("train.resetPos")}    {SpotName(_trainingSpot)}",
             $"{L10n.T("train.resetState")}    {L10n.T("train.enter")}",
             $"{L10n.T("train.data")}      {(_trainingInfoVisible ? L10n.T("on") : L10n.T("off"))}",
@@ -1569,22 +1576,30 @@ public sealed partial class GameRoot
         };
     }
 
+    private static string ScenarioName(int scenario) => scenario switch
+    {
+        1 => L10n.T("scenario.throw"),
+        2 => L10n.T("scenario.tech"),
+        3 => L10n.T("scenario.guardCancel"),
+        _ => L10n.T("scenario.none"),
+    };
+
     private void BuildTrainingMenu()
     {
         _backdrop.Dimmed = true;
         AddCentered(L10n.T("train.title"), 44, 46, _extra, Colors.White);
-        var panel = AddPanel(new Rect2(270, 128, 740, 470), GameUi.Panel,
+        var panel = AddPanel(new Rect2(270, 100, 740, 560), GameUi.Panel,
             new Color(1, 1, 1, 0.16f), 14);
         string[] rows = TrainingRows();
         for (int i = 0; i < rows.Length; i++)
         {
             bool selected = i == _trainingIndex;
-            AddLabel(panel, (selected ? "▶  " : "    ") + rows[i], new Vector2(34, 26 + i * 46),
-                new Vector2(690, 40), selected ? 26 : 22, selected ? _extra : _bold,
+            AddLabel(panel, (selected ? "▶  " : "    ") + rows[i], new Vector2(34, 20 + i * 33),
+                new Vector2(690, 30), selected ? 24 : 19, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Text);
         }
         AddLabel(panel, L10n.T("train.help"),
-            new Vector2(34, 430), new Vector2(690, 24), 14, _regular, GameUi.Muted,
+            new Vector2(34, 520), new Vector2(690, 24), 14, _regular, GameUi.Muted,
             HorizontalAlignment.Center);
     }
 
@@ -1635,12 +1650,11 @@ public sealed partial class GameRoot
         switch (_trainingIndex)
         {
             case 0:
-                int stance = ((int)director.Stance + delta + 6) % 6;
-                director.Stance = (DummyStance)stance;
+                int stanceCount = Enum.GetValues<DummyStance>().Length;
+                director.Stance = (DummyStance)(((int)director.Stance + delta + stanceCount) % stanceCount);
                 break;
             case 1:
-                int guard = ((int)director.Guard + delta + 3) % 3;
-                director.Guard = (DummyGuard)guard;
+                director.Guard = (DummyGuard)(((int)director.Guard + delta + 3) % 3);
                 break;
             case 2:
                 int[] regen = { 0, 1, 2, 4, 8 };
@@ -1649,24 +1663,66 @@ public sealed partial class GameRoot
                 _battle.SetTrainingRecovery(_trainingRegen);
                 break;
             case 3:
-                _trainingSpot = (_trainingSpot + delta + 3) % 3;
+                _trainingPowerP1 = CyclePower(_trainingPowerP1, delta);
+                _battle.SetTrainingPower(_trainingPowerP1, null);
+                break;
+            case 4:
+                _trainingPowerP2 = CyclePower(_trainingPowerP2, delta);
+                _battle.SetTrainingPower(null, _trainingPowerP2);
+                break;
+            case 5:
+                _trainingInfinitePower = !_trainingInfinitePower;
+                _battle.SetTrainingInfinitePower(_trainingInfinitePower);
+                break;
+            case 8:
+                _trainingScenario = (_trainingScenario + delta + 4) % 4;
+                break;
+            case 9:
+                _trainingSpot = (_trainingSpot + delta + 5) % 5;
                 break;
             default:
                 return;
         }
-        if (_trainingIndex is 0 or 1 or 2)
-            GD.Print($"[MvpTraining] setting dummy={director.Stance} guard={director.Guard} " +
-                $"regen={_trainingRegen}");
+        GD.Print($"[MvpTraining] menu index={_trainingIndex} stance={director.Stance} " +
+            $"guard={director.Guard} power=({_trainingPowerP1},{_trainingPowerP2}) " +
+            $"infinite={_trainingInfinitePower} scenario={_trainingScenario} spot={_trainingSpot}");
         _audio.Move();
         ClearUi();
         BuildTrainingMenu();
+    }
+
+    private static int CyclePower(int current, int delta)
+    {
+        int[] values = { 0, 500, 1000, 2000, 3000 };
+        int index = Array.IndexOf(values, current);
+        return values[(Math.Max(0, index) + delta + values.Length) % values.Length];
     }
 
     private void ActivateTrainingRow()
     {
         switch (_trainingIndex)
         {
-            case 3:
+            case 6:
+                _trainingPowerP1 = _trainingPowerP2 = FighterState.MaxPower;
+                _battle?.SetTrainingPower(FighterState.MaxPower, FighterState.MaxPower);
+                GD.Print("[MvpTraining] restore-power");
+                _audio.Confirm();
+                ClearUi();
+                BuildTrainingMenu();
+                break;
+            case 7:
+                _trainingPowerP1 = _trainingPowerP2 = 0;
+                _battle?.SetTrainingPower(0, 0);
+                GD.Print("[MvpTraining] reset-power");
+                _audio.Confirm();
+                ClearUi();
+                BuildTrainingMenu();
+                break;
+            case 8:
+                ApplyTrainingScenario();
+                _audio.Confirm();
+                break;
+            case 9:
                 GD.Print($"[MvpTraining] reset-position={SpotName(_trainingSpot)}");
                 _battle?.ResetTrainingPositions(_trainingSpot);
                 _battle?.SetManagedPaused(true);
@@ -1674,7 +1730,7 @@ public sealed partial class GameRoot
                 ResetBattlePresentation();
                 _audio.Confirm();
                 break;
-            case 4:
+            case 10:
                 GD.Print("[MvpTraining] reset-state");
                 _battle?.ResetTrainingState();
                 _battle?.SetManagedPaused(true);
@@ -1682,21 +1738,21 @@ public sealed partial class GameRoot
                 ResetBattlePresentation();
                 _audio.Confirm();
                 break;
-            case 5:
+            case 11:
                 _trainingInfoVisible = !_trainingInfoVisible;
                 _hud.SetTrainingVisible(_trainingInfoVisible);
                 _audio.Confirm();
                 ClearUi();
                 BuildTrainingMenu();
                 break;
-            case 6:
+            case 12:
                 _trainingHitboxes = !_trainingHitboxes;
                 _battle?.SetDebugBoxes(_trainingHitboxes);
                 _audio.Confirm();
                 ClearUi();
                 BuildTrainingMenu();
                 break;
-            case 7:
+            case 13:
                 GD.Print("[MvpTraining] move-list");
                 _trainingMoveList = true;
                 _trainingMenu = false;
@@ -1704,11 +1760,41 @@ public sealed partial class GameRoot
                 BuildMoveList();
                 _audio.Confirm();
                 break;
-            case 8:
+            case 14:
                 CloseTrainingMenu();
                 _audio.Confirm();
                 break;
         }
+    }
+
+    private void ApplyTrainingScenario()
+    {
+        if (_battle?.TrainingDirector is not { } director)
+            return;
+        int spot = _trainingScenario switch
+        {
+            1 or 2 => 3,
+            3 => 4,
+            _ => _trainingSpot,
+        };
+        director.Stance = _trainingScenario switch
+        {
+            2 => DummyStance.Throw,
+            3 => DummyStance.Rush,
+            _ => DummyStance.Stand,
+        };
+        director.Guard = DummyGuard.Never;
+        _trainingSpot = spot;
+        _battle.ResetTrainingPositions(spot);
+        if (_trainingScenario == 3)
+        {
+            _trainingPowerP1 = 1000;
+            _battle.SetTrainingPower(1000, null);
+        }
+        GD.Print($"[MvpTraining] scenario={_trainingScenario} stance={director.Stance} spot={spot}");
+        _battle.SetManagedPaused(true);
+        _introActive = true;
+        ResetBattlePresentation();
     }
 
     private void BuildMoveList()

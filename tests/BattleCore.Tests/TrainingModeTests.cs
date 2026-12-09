@@ -93,6 +93,52 @@ public sealed class TrainingModeTests
     }
 
     [Fact]
+    public void PowerRequest_AppliesOnlySelectedSeatsOnce()
+    {
+        var rules = new TrainingRules { PreventKnockout = true };
+        BattleState before = Duel(
+            FighterState.Create(0, 1000, -60, Facing.Right) with { Power = 100 },
+            FighterState.Create(1, 1000, 60, Facing.Left) with { Power = 200 });
+        var sim = Sim(rules);
+        rules.RequestPower(1000, null);
+
+        BattleState after = sim.Step(before, FrameInput.Empty(0)).State;
+
+        Assert.Equal(1000, after.Fighter(0).Power);
+        Assert.Equal(200, after.Fighter(1).Power);
+        BattleState next = sim.Step(after, FrameInput.Empty(1)).State;
+        Assert.Equal(1000, next.Fighter(0).Power);
+    }
+
+    [Fact]
+    public void InfinitePower_ClampsBothSeatsToMaximum()
+    {
+        var rules = new TrainingRules { PreventKnockout = true, InfinitePower = true };
+        BattleState before = Duel(
+            FighterState.Create(0, 1000, -60, Facing.Right) with { Power = 0 },
+            FighterState.Create(1, 1000, 60, Facing.Left) with { Power = 42 });
+
+        BattleState after = Sim(rules).Step(before, FrameInput.Empty(0)).State;
+
+        Assert.Equal(FighterState.MaxPower, after.Fighter(0).Power);
+        Assert.Equal(FighterState.MaxPower, after.Fighter(1).Power);
+    }
+
+    [Fact]
+    public void PowerRecovery_AddsPerFrameAndClamps()
+    {
+        var rules = new TrainingRules { PreventKnockout = true, PowerRecoveryPerFrame = 25 };
+        BattleState before = Duel(
+            FighterState.Create(0, 1000, -60, Facing.Right) with { Power = 2990 },
+            FighterState.Create(1, 1000, 60, Facing.Left) with { Power = 10 });
+
+        BattleState after = Sim(rules).Step(before, FrameInput.Empty(0)).State;
+
+        Assert.Equal(FighterState.MaxPower, after.Fighter(0).Power);
+        Assert.Equal(35, after.Fighter(1).Power);
+    }
+
+    [Fact]
     public void TrainingRecovery_HasHardBounds()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>

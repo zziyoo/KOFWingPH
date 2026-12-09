@@ -85,6 +85,10 @@ public sealed partial class GameRoot : Control
     private int _trainingIndex;
     private int _trainingSpot = 1;
     private int _trainingRegen;
+    private int _trainingPowerP1;
+    private int _trainingPowerP2;
+    private bool _trainingInfinitePower;
+    private int _trainingScenario;
     private bool _trainingInfoVisible = true;
     private bool _trainingHitboxes;
     private readonly int[] _trainingLastDamage = new int[2];
@@ -982,6 +986,10 @@ public sealed partial class GameRoot : Control
             _hud.BindFighters(P1Entry, P2Entry);
             _trainingSpot = 1;
             _trainingRegen = 0;
+            _trainingPowerP1 = 0;
+            _trainingPowerP2 = 0;
+            _trainingInfinitePower = false;
+            _trainingScenario = 0;
             _trainingHitboxes = false;
             DummyGuard guard = ArgString("--ui-training-guard") switch
             {

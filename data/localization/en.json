@@ -238,5 +238,19 @@
   "phase.Landing": "LANDING",
   "team.p1": "P1 TEAM",
   "team.p2": "P2 TEAM",
-  "team.suffix": "TEAM"
+  "team.suffix": "TEAM",
+  "train.powerP1": "P1 METER",
+  "train.powerP2": "P2 METER",
+  "train.infinitePower": "INFINITE METER",
+  "train.restorePower": "RESTORE METER",
+  "train.resetPower": "RESET METER",
+  "train.scenario": "SCENARIO",
+  "scenario.none": "FREE",
+  "scenario.throw": "THROW PRACTICE",
+  "scenario.tech": "THROW TECH",
+  "scenario.guardCancel": "GUARD CANCEL",
+  "stance.throw": "THROW",
+  "stance.rush": "RUSH",
+  "spot.throw": "THROW RANGE",
+  "spot.guard": "GUARD RANGE"
 }
