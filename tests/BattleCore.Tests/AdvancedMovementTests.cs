@@ -156,6 +156,7 @@ public class AdvancedMovementTests
         Assert.Equal(FighterLogicState.BackDash, state.Fighter(0).LogicState);
         FixedPoint startX = state.Fighter(0).PositionX;
         Assert.Equal(FixedPoint.Zero, state.Fighter(0).PositionY);
+        Assert.False(state.Fighter(0).IsAirborne); // 贴地启动帧仍按地面资格（可被投）
 
         // 贴地启动帧：MovementTicks=0 不位移。
         state = Run(state, _ => InputBits.None, 1);
@@ -168,6 +169,7 @@ public class AdvancedMovementTests
         Assert.Equal(startX - FixedPoint.FromInt(10), state.Fighter(0).PositionX);
         Assert.Equal(FixedPoint.FromInt(4), state.Fighter(0).PositionY);
         Assert.Equal(FixedPoint.FromInt(4), state.Fighter(0).VelocityY);
+        Assert.True(state.Fighter(0).IsAirborne); // 离地后按空中资格（不可被地面投）
 
         // 之后每帧重力 +1、水平 ×0.5。
         state = Run(state, _ => InputBits.None, 1);

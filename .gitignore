@@ -47,3 +47,6 @@ docs/mvp-b/screenshots/*.import
 docs/mvp-c/screenshots/*.import
 
 docs/mvp-d0/screenshots/*.import
+
+# Godot 生成的截图导入元数据（另存于 docs 目录，不需要入库）
+docs/mvp-d/screenshots/**/*.import

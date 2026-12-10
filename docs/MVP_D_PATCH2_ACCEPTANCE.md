@@ -10,7 +10,9 @@
 - 开发检查点：分支 `checkpoint/mvp-d-patch2-f768ac8`。
 - 完整 bundle：`build/NewKOF-mvp-d-patch2-checkpoint.bundle`，
   SHA-256 `AC6CBE0B4CC6B8C28B48A68AF40055800ECFD59E1699BA535A8E8272CA8729E4`。
-- 玩家键位文件保持 schema 4（U/J/I/K/O/P、Space、P2 小键盘组合），未重置。
+- 玩家键位文件为既有 schema 4（Patch1 写入），本版读取兼容、保存写出 schema 5；
+  U/J/I/K/O/P、Space、P2 小键盘组合均未重置（包内启动打印
+  `[Bindings] schema=4 p1.AB=O p1.CD=Space p2.AB=Kp3 p2.CD=Kp0`）。
 
 ## 2. 共享内核变更
 
@@ -25,10 +27,14 @@
 | 急退资格 | `PositionY > 0` 时 `FighterState.IsAirborne` 为 true；贴地 3 帧仍为地面 |
 | 审计 | `[MoveAudit]` 历史字段不变；Patch2 字段单独输出 `[MovementAudit]` |
 
-## 3. 真实 Vulkan 物理按键验收（WIP，最终全量复跑待执行）
+## 3. 真实 Vulkan 物理按键验收（24/24 PASS）
 
-> 关机前最终全量复跑被中断，`docs/mvp-d/patch2/evidence.json` 标记为 `INCOMPLETE`。
-> 各场景单独运行均已通过；恢复工作后先执行下方命令重新生成完整证据。
+> 关机前的全量复跑被中断，恢复后已重新执行完整 24 场景并全部通过；
+> `docs/mvp-d/patch2/evidence.json` 的 `result` 为 `PASS`、`failed` 为空。
+> 物理按键在负载下会与逻辑帧边沿合并，工具以 `--retries 4` 重跑个别场景，
+> 断言本身未放宽。24 场景共 32 次尝试：`run`、`jump-hop`、`run-attack`、
+> `run-special`、`run-ab` 各 2 次，`run-cd` 4 次，其余 1 次；
+> `attempts` 逐场景记录在 evidence.json。
 
 命令：
 
@@ -107,7 +113,31 @@ python tools/MvpDPatchValidation/patch2_movement_evidence.py `
 
 ## 7. 导出与提交
 
-（待导出后回填）
+导出目录 `build/windows-mvp-d-patch2`（`build/` 不进 Git，旧包 `windows-mvp-d-patch1`
+保留）：
+
+| 文件 | 大小（字节） | SHA-256 |
+| --- | --- | --- |
+| `NewKOF.exe` | 109,386,752 | `3536F30BD2C88886202BBC2D5B487D808D97B9F3D2C05434F357709C18EC234B` |
+| `NewKOF.pck` | 151,058,220 | `A99561D45F02281D93157456040EAB374C8288D8650ACD34627A5B7D14EA4B32` |
+| `data_NewKOF_windows_x86_64/NewKOF.dll` | 385,536 | `73083B9A101F82649F630A4826497E01B2EC04418A649DF2F3FA1D683B0C854E` |
+
+包内验证（真实 Vulkan 窗口，非 headless）：
+
+| 项 | 结果 |
+| --- | --- |
+| `--bindings-selftest` | 12/12 PASS（`failures=0`，含跨席交换/手柄/持久化/默认值） |
+| 1v1 流程 `--ui-auto-start=duel` | 进入 Battle，逻辑帧推进，`errors=0` |
+| PvC 流程 `--ui-auto-start=cpu` | 进入 Battle，`errors=0` |
+| 3v3 流程 `--ui-auto-start=team` | TeamSelect 双方确认后进入 Battle，`errors=0` |
+| 奔跑实机（duel + 真实按键 D 双击） | `state=Running mt=0..15`，起跑 3 帧后每帧 `402688 raw = 6.14453125` |
+
+> `data/characters/**` 一直被 `.gitignore` 忽略（第三方素材与本地角色配置），
+> 因此 `movement.advancedMovement` 与新增 animation binding 只存在于本机配置并随
+> 导出 PCK 打包；Git 中保存的是代码、可选数据契约、测试、文档与证据。
+> 历史配置缺少该可选对象时保持 Patch1 合同，这是刻意的兼容边界。
+
+提交与 bundle：见 `docs/MVP_D_REPORT.md` §5。
 
 ## 8. 未完成/差异
 

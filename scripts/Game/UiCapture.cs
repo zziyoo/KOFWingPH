@@ -30,6 +30,7 @@ public sealed partial class UiCapture : Node
     private string? _autoStart;
     private string? _autoStage;
     private int _autoTrainingDowns;
+    private int _autoTeamConfirm;
     private readonly List<Key> _autoUps = new();
     private readonly List<(int Device, JoyButton Button)> _autoPadUps = new();
     private int _frame;
@@ -167,6 +168,15 @@ public sealed partial class UiCapture : Node
                     SendKey(Key.Left, true);
                     _autoUps.Add(Key.Left);
                     break;
+                case "TeamSelect" when _autoStart == "team" && _autoTeamConfirm < 2:
+                    {
+                        int seat = _autoTeamConfirm;
+                        Key key = InputBindings.Current.Keys(seat, FightAction.LightPunch)[0];
+                        SendKey(key, true);
+                        _autoUps.Add(key);
+                        _autoTeamConfirm++;
+                        break;
+                    }
                 case "CharacterSelect":
                     for (int seat = 0; seat < 2; seat++)
                     {
@@ -220,22 +230,18 @@ public sealed partial class UiCapture : Node
         if (game is not null && _logicKeys.Count > 0)
         {
             int logic = game.DebugLogicFrame;
-            var keyDown = new HashSet<Key>();
-            var keyUp = new HashSet<Key>();
+            var keyTouched = new HashSet<Key>();
             for (int i = 0; i < _logicKeys.Count; i++)
             {
                 LogicStep step = _logicKeys[i];
                 if (logic < 0 || step.LogicFrame > logic || _logicFired.Contains(i))
                     continue;
-                if (!step.Down && keyDown.Contains(step.Key))
-                    continue; // hold at least one logic frame even when catch-up batches down+up
-                if (step.Down && keyUp.Contains(step.Key))
-                    continue; // never collapse release+press into one logic frame (double-tap edges)
+                // Catch-up may make several transitions for one key due at once (down/up/down).
+                // Deliver at most one transition per key per logic frame so double-tap edges survive.
+                if (keyTouched.Contains(step.Key))
+                    continue;
                 _logicFired.Add(i);
-                if (step.Down)
-                    keyDown.Add(step.Key);
-                else
-                    keyUp.Add(step.Key);
+                keyTouched.Add(step.Key);
                 using var key = new InputEventKey
                 {
                     Keycode = step.Key,

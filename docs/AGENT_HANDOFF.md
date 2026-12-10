@@ -60,14 +60,14 @@ C:\Users\32360\Desktop\NewKOF
 | .NET SDK | `10.0.403` |
 | 目标框架 | `net8.0` |
 | 渲染器 | Forward+ (Vulkan)，实测 `Vulkan 1.4.325` / `NVIDIA GeForce RTX 3060 Laptop GPU` |
-| Git | `C:\Users\32360\AppData\Local\GitHubDesktop\app-3.6.10\resources\app\git\cmd\git.exe`（2.56.0，**不在 PATH**） |
+| Git | `C:\Users\32360\AppData\Local\GitHubDesktop\app-3.7.2\resources\app\git\cmd\git.exe`（**不在 PATH**） |
 
 > ⚠️ **必须使用 mono/.NET 版 Godot。** 本机桌面另有 `Godot_v4.7.2-stable_win64.exe\`
 > （标准版 `4.7.2.stable.official`），**无法编译 C#**。
 > 该名称带 `.exe` 后缀但它是**文件夹**，属历史遗留。
 
 > ⚠️ **Git 不在系统 PATH。** 需使用上面的完整路径，或先
-> `set PATH=%PATH%;C:\Users\32360\AppData\Local\GitHubDesktop\app-3.6.10\resources\app\git\cmd`
+> `set PATH=%PATH%;C:\Users\32360\AppData\Local\GitHubDesktop\app-3.7.2\resources\app\git\cmd`
 
 ---
 

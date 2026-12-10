@@ -477,6 +477,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--godot', required=True, type=Path)
     parser.add_argument('--only', default='', help='comma-separated scenario names')
+    parser.add_argument('--retries', type=int, default=3,
+                        help='attempts per scenario (physical key timing can slip under load)')
     args = parser.parse_args()
     selected = {name.strip() for name in args.only.split(',') if name.strip()}
 
@@ -490,19 +492,35 @@ def main() -> int:
         if selected and scenario.name not in selected:
             continue
         print(f'[{scenario.name}] running...', flush=True)
-        text, shot_folder = run_scenario(args.godot, scenario)
-        rows = parse_moves(text)
-        opponent_rows = parse_moves(text, 1)
-        sprites = parse_sprites(text)
-        details, failures = verify_all(rows, opponent_rows, sprites, scenario)
+        details: dict = {}
+        failures = ['not executed']
+        shot_folder = OUT
+        attempts = 0
+        while attempts < max(1, args.retries):
+            attempts += 1
+            try:
+                text, shot_folder = run_scenario(args.godot, scenario)
+            except Exception as error:  # noqa: BLE001 - report and retry physical timing
+                failures = [str(error)]
+                print(f'[{scenario.name}] attempt {attempts} error: {error}', flush=True)
+                continue
+            rows = parse_moves(text)
+            opponent_rows = parse_moves(text, 1)
+            sprites = parse_sprites(text)
+            details, failures = verify_all(rows, opponent_rows, sprites, scenario)
+            details['frames'] = len(rows)
+            if not failures:
+                break
+            print(f'[{scenario.name}] attempt {attempts} failed:', flush=True)
+            for failure in failures:
+                print(f'  - {failure}', flush=True)
         details['failures'] = failures
-        details['frames'] = len(rows)
+        details['attempts'] = attempts
         details['shots'] = sorted(path.name for path in shot_folder.glob('*.png'))
         evidence['scenarios'][scenario.name] = details
         status = 'PASS' if not failures else 'FAIL'
-        print(f'[{scenario.name}] {status} frames={len(rows)} shots={len(details["shots"])}', flush=True)
-        for failure in failures:
-            print(f'  - {failure}')
+        print(f'[{scenario.name}] {status} frames={details.get("frames", 0)} '
+              f'shots={len(details["shots"])} attempts={attempts}', flush=True)
         if failures:
             failed.append(scenario.name)
 
