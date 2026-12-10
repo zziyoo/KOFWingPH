@@ -1,0 +1,99 @@
+# E1 MAX mode Vulkan trace (trimmed)
+
+## activation: training, --power=1000, P1 J+U+K at logic 100
+# full logs: build/mvp-e/e1-max/run.log, build/mvp-e/e1-max-reset/run.log
+[MaxModeAudit] logic=100 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=100 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[UiCapture] frame=415 logic=101 path=docs\mvp-e\screenshots\e1-max\ui-00415-state-00101.png result=Ok
+[UiCapture] logic=100 target=100 key=J down
+[UiCapture] logic=100 target=100 key=U down
+[UiCapture] logic=100 target=100 key=K down
+[MaxModeAudit] logic=101 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=101 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=102 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=0 state=Startup
+[MaxModeAudit] logic=102 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[UiCapture] logic=102 target=102 key=J up
+[UiCapture] logic=102 target=102 key=U up
+[UiCapture] logic=102 target=102 key=K up
+[UiCapture] frame=420 logic=106 path=docs\mvp-e\screenshots\e1-max\ui-00420-state-00106.png result=Ok
+[MaxModeAudit] logic=106 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=4 state=Startup
+[MaxModeAudit] logic=106 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=107 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=5 state=Startup
+[MaxModeAudit] logic=107 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[UiCapture] frame=422 logic=108 path=docs\mvp-e\screenshots\e1-max\ui-00422-state-00108.png result=Ok
+[MaxModeAudit] logic=108 fighter=0 powerBefore=1000 powerAfter=0 maxBefore=0 maxAfter=1200 move=TerryMaxActivate750 elapsed=6 state=Active
+[MaxModeAudit] logic=108 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=109 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1200 maxAfter=1199 move=TerryMaxActivate750 elapsed=7 state=Active
+[MaxModeAudit] logic=109 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=110 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1199 maxAfter=1198 move=TerryMaxActivate750 elapsed=8 state=Active
+[MaxModeAudit] logic=110 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+
+## training reset: activation logic 60-68, pause + reset
+[MaxModeAudit] logic=60 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=60 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=61 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=61 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=62 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=0 state=Startup
+[MaxModeAudit] logic=62 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=63 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=1 state=Startup
+[MaxModeAudit] logic=63 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=64 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=2 state=Startup
+[MaxModeAudit] logic=64 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=65 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=3 state=Startup
+[MaxModeAudit] logic=65 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=66 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=4 state=Startup
+[MaxModeAudit] logic=66 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=67 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=5 state=Startup
+[MaxModeAudit] logic=67 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=68 fighter=0 powerBefore=1000 powerAfter=0 maxBefore=0 maxAfter=1200 move=TerryMaxActivate750 elapsed=6 state=Active
+[MaxModeAudit] logic=68 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=69 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1200 maxAfter=1199 move=TerryMaxActivate750 elapsed=7 state=Active
+[MaxModeAudit] logic=69 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=70 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1199 maxAfter=1198 move=TerryMaxActivate750 elapsed=8 state=Active
+[MaxModeAudit] logic=70 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=71 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1198 maxAfter=1197 move=TerryMaxActivate750 elapsed=9 state=Active
+[MaxModeAudit] logic=71 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=72 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1197 maxAfter=1196 move=TerryMaxActivate750 elapsed=10 state=Active
+[MaxModeAudit] logic=72 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=73 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1196 maxAfter=1195 move=TerryMaxActivate750 elapsed=11 state=Active
+[MaxModeAudit] logic=73 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=74 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1195 maxAfter=1194 move=TerryMaxActivate750 elapsed=12 state=Active
+[MaxModeAudit] logic=74 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=75 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1194 maxAfter=1193 move=TerryMaxActivate750 elapsed=13 state=Active
+[MaxModeAudit] logic=75 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=76 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1193 maxAfter=1192 move=TerryMaxActivate750 elapsed=14 state=Active
+[MaxModeAudit] logic=76 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=77 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1192 maxAfter=1191 move=TerryMaxActivate750 elapsed=15 state=Active
+[MaxModeAudit] logic=77 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=78 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1191 maxAfter=1190 move=TerryMaxActivate750 elapsed=16 state=Active
+[MaxModeAudit] logic=78 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=79 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1190 maxAfter=1189 move=TerryMaxActivate750 elapsed=17 state=Active
+[MaxModeAudit] logic=79 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=80 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1189 maxAfter=1188 move=TerryMaxActivate750 elapsed=18 state=Active
+[MaxModeAudit] logic=80 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=81 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1188 maxAfter=1187 move=TerryMaxActivate750 elapsed=19 state=Active
+[MaxModeAudit] logic=81 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=82 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1187 maxAfter=1186 move=TerryMaxActivate750 elapsed=20 state=Recovery
+[MaxModeAudit] logic=82 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=83 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1186 maxAfter=1185 move=TerryMaxActivate750 elapsed=21 state=Recovery
+[MaxModeAudit] logic=83 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=84 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1185 maxAfter=1184 move=TerryMaxActivate750 elapsed=22 state=Recovery
+[MaxModeAudit] logic=84 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=85 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1184 maxAfter=1183 move=TerryMaxActivate750 elapsed=23 state=Recovery
+[MaxModeAudit] logic=85 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=86 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1183 maxAfter=1182 move=TerryMaxActivate750 elapsed=24 state=Recovery
+[MaxModeAudit] logic=86 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=87 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1182 maxAfter=1181 move=TerryMaxActivate750 elapsed=25 state=Recovery
+[MaxModeAudit] logic=87 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=88 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1181 maxAfter=1180 move=TerryMaxActivate750 elapsed=26 state=Recovery
+[MaxModeAudit] logic=88 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=89 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1180 maxAfter=1179 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=89 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=90 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1179 maxAfter=1178 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=90 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=91 fighter=0 powerBefore=0 powerAfter=0 maxBefore=1178 maxAfter=1177 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=91 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+
+## after reset: new session logic 43-45 (power restored to training start, MAX cleared)
+[MaxModeAudit] logic=45 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=45 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing

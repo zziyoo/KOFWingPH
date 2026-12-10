@@ -88,10 +88,17 @@ public readonly record struct FighterState(
     int Power = 0,
     MovementInputState? MovementInput = null,
     int MovementTicks = 0,
-    bool JumpHyper = false)
+    bool JumpHyper = false,
+    int MaxModeRemainingFrames = 0)
 {
     /// <summary>Original Terry constants: power gauge maximum 3000 (three 1000-point bars).</summary>
     public const int MaxPower = 3000;
+
+    /// <summary>MAX 计时上限（与 <see cref="Combat.MaxModeDefinition.MaxDurationFrames"/> 一致）。</summary>
+    public const int MaxModeMaximumFrames = 3600;
+
+    /// <summary>MAX 模式是否处于发动状态（原版 <c>var(40) &gt; 0</c>）。</summary>
+    public bool MaxModeActive => MaxModeRemainingFrames > 0;
 
     public int LightGroundReactionTick => GroundReaction.Kind == GroundHitReaction.Light ? GroundReaction.Tick : 0;
     public static FighterState Create(int id, int maxHealth, int positionX, Facing facing) =>
@@ -212,6 +219,9 @@ public readonly record struct FighterState(
             throw new InvalidOperationException($"角色 {Id} 的 Health 越界：{Health}/{MaxHealth}。");
         if (Power < 0 || Power > MaxPower)
             throw new InvalidOperationException($"角色 {Id} 的 Power 越界：{Power}/{MaxPower}。");
+        if (MaxModeRemainingFrames < 0 || MaxModeRemainingFrames > MaxModeMaximumFrames)
+            throw new InvalidOperationException(
+                $"角色 {Id} 的 MAX 计时越界：{MaxModeRemainingFrames}/{MaxModeMaximumFrames}。");
         int payloadMoveTick = MoveElapsedFrames;
         if (HitDefPayloads is { } payloads && (!IsInMove || payloads.MoveId != MoveId ||
             payloads.AttackStartFrame != MoveStartedFrame || payloads.Payloads.Any(p => p.ExecutedTick > payloadMoveTick)))

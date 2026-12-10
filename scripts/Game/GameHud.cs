@@ -88,6 +88,8 @@ public sealed partial class GameHud : Control
     private LifeBar _p2Bar = null!;
     private PowerBar _p1Power = null!;
     private PowerBar _p2Power = null!;
+    private Label _p1Max = null!;
+    private Label _p2Max = null!;
     private Label _p1Combo = null!;
     private Label _p2Combo = null!;
     private Label _banner = null!;
@@ -151,6 +153,12 @@ public sealed partial class GameHud : Control
         _p2Power = new PowerBar { Position = new Vector2(688, 101), Size = new Vector2(478, 12), RightToLeft = true };
         AddChild(_p1Power);
         AddChild(_p2Power);
+        _p1Max = Text(new Rect2(354, 115, 238, 20), 16, _bold, HorizontalAlignment.Right,
+            Color.FromHtml("#FF9B3D"));
+        _p2Max = Text(new Rect2(688, 115, 238, 20), 16, _bold, HorizontalAlignment.Left,
+            Color.FromHtml("#FF9B3D"));
+        _p1Max.Visible = false;
+        _p2Max.Visible = false;
         _p1Pips = Text(new Rect2(114, 115, 240, 20), 16, _bold, HorizontalAlignment.Left, Color.FromHtml("#F4C542"));
         _p2Pips = Text(new Rect2(926, 115, 240, 20), 16, _bold, HorizontalAlignment.Right, Color.FromHtml("#F4C542"));
         _timer = Text(new Rect2(560, 10, 160, 58), 48, _extra, HorizontalAlignment.Center, Colors.White);
@@ -432,6 +440,16 @@ public sealed partial class GameHud : Control
     {
         _p1Power.Value = p1.Power / (float)FighterState.MaxPower;
         _p2Power.Value = p2.Power / (float)FighterState.MaxPower;
+        SetMaxMode(_p1Max, p1);
+        SetMaxMode(_p2Max, p2);
+
+        static void SetMaxMode(Label label, FighterState fighter)
+        {
+            int frames = fighter.MaxModeRemainingFrames;
+            label.Visible = frames > 0;
+            if (frames > 0)
+                label.Text = FormattableString.Invariant($"MAX {frames / 60.0:0.0}");
+        }
     }
 
     private void Combo(ComboState defender1, ComboState defender2)

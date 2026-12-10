@@ -124,7 +124,7 @@ AB 紧急回避、CD 吹飞攻击对齐；MENU 确认/返回/暂停独立在下�
 - E0-9 已跑通两条 10 次循环：“暂停 → 主菜单 → 重新练习”和
   “暂停 → 重新选人 → 再次练习”，均为 `running=True`。
 - 未连接真实手柄；手柄相关验收使用模拟事件与键盘驱动。
-- E1–E11（MAX/超必杀）尚未开始。
+- E1（MAX 模式）已完成，见第 12 节；E2–E11（SuperPause/超必杀）尚未开始。
 - 训练重置的投射物/Helper/投技绑定依赖 `Match.RestartMatch()` 重建权威状态；
   后续 SuperPause 接入时沿用同一重置合同。
 - `jumpDirectionBufferFrames=10` 写在本机 `data/characters/**`（被 Git 忽略），
@@ -142,3 +142,72 @@ AB 紧急回避、CD 吹飞攻击对齐；MENU 确认/返回/暂停独立在下�
 | `git bundle verify` | okay |
 
 检查点之后继续 E1–E11；E0 修复随 MVP-E 最终运行包交付，Patch2 运行包保留不动。
+
+## 12. E1：MAX 模式资源与状态
+
+日期：2026-12-10
+原版依据：`docs/MVP_E_DEPENDENCIES.md`（`Terry.cmd:261-269/1290-1300`、
+`Terry.cns:1958-2007`、`Terry.air` Action 750）。
+
+### 12.1 数据与状态
+
+- 触发指令：A+B+C（轻拳+轻脚+重拳，原版 `x+a+y`）；原版额外 `c` 键在 NewKOF 无映射，
+  未新增键位。
+- 招式 `TerryMaxActivate750`：Startup 6 / Active 14 / Recovery 7（合计 27 tick，
+  与原版 Action 750 的 4/2/14/3/4 一致）。
+- `maxMode { powerCost: 1000, powerCostFrame: 6, durationFrames: 1200 }`。
+- 权威字段 `FighterState.MaxModeRemainingFrames`；`CurrentStateVersion`/`CoreVersion`
+  21 → 22，旧版本快照携带 MAX 计时会被拒绝。
+- 资格：地面、`power >= 1000`、当前无 MAX；条件不满足时输入保留到缓冲过期，不消费。
+- 扣除：只在有效 tick 6 原子扣除 1000 并置 1200；此前被中断不扣、不进入 MAX，
+  此后被中断保留 MAX（与原版控制器顺序一致）。
+- 计时：每个已提交战斗逻辑帧 −1（含 Hitstop 与 ScriptedPause），整场暂停不推进。
+- 新回合、重开比赛、训练重置均由新的 `BattleState` 归一化为 0。
+
+实现位置：
+
+- `core/BattleCore/Combat/MaxModeDefinition.cs`
+- `core/BattleCore/Combat/MoveDefinition.cs`（可选 `maxMode`）
+- `core/BattleCore/State/FighterState.cs`、`State/BattleState.cs`
+- `core/BattleCore/Combat/FighterStateMachine.cs`（发动资格）
+- `core/BattleCore/Simulation/BattleSimulation.cs`（tick 6 扣除、计时递减）
+- `core/BattleCore/Data/FighterDataDtos.cs`、`Data/FighterDataLoader.cs`
+- `scripts/Game/GameHud.cs`（MAX 剩余秒数）
+- `tools/MvpEValidation/apply_e1_max_mode.py`（可重复数据补丁）
+
+### 12.2 真实 Vulkan 验收
+
+训练模式，P1 默认 Terry、P2 Mode 2，`--power=1000`，用默认键位在同一逻辑帧按下
+A+B+C（J/U/K），`--max-mode-audit` 记录：
+
+| logic | move | elapsed | power | max |
+| --- | --- | --- | --- | --- |
+| 102 | TerryMaxActivate750 | 0 | 1000 | 0 |
+| 107 | TerryMaxActivate750 | 5 | 1000 | 0 |
+| 108 | TerryMaxActivate750 | 6 | 0 | 1200 |
+| 109 | TerryMaxActivate750 | 7 | 0 | 1199 |
+| 110 | TerryMaxActivate750 | 8 | 0 | 1198 |
+
+- 精灵审计：`clip=state750 action=750 tick=0..6 frame=0..2`，与原版动画一致。
+- HUD：logic 101 时 P1 区域橙色像素 0；logic 120 时 107 个橙色像素，
+  包围盒 `(530,120)-(590,131)`，即右对齐的 `MAX 19.x`。
+- 截图：`docs/mvp-e/screenshots/e1-max/`（4 张）。
+- 日志：`build/mvp-e/e1-max/run.log`。
+
+训练重置清理：
+
+- 发动后 logic 68 为 `power=0, max=1200`；暂停 → 重置状态后新会话 logic 44 为
+  `power=1000, max=0`，无需手动重置。
+- 驱动 `--ui-max-reset`，截图 `docs/mvp-e/screenshots/e1-max-reset/11-max-reset-after.png`，
+  日志 `build/mvp-e/e1-max-reset/run.log`。
+
+### 12.3 回归
+
+| 项 | 结果 |
+| --- | --- |
+| C# 全量 | 1790/1790 PASS（新增 9 项 E1 测试） |
+| MAX 专项 | 9/9 PASS（扣除时机、资格、重复发动、中断前后、Hitstop、快照版本、数据） |
+| 历史配置 | 未配置 `maxMode` 的招式逐位不变；旧角色/冻结 profile 不受影响 |
+| 13C / Stage14–17 | E1 只新增可选数据字段与权威字段，历史 profile 不变；按 MVP-E 最终锁定构建统一复跑 |
+
+完整证据：`docs/mvp-e/e1/evidence.json`。

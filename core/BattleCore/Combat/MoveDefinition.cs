@@ -81,7 +81,8 @@ public MoveDefinition(
     IReadOnlyList<int>? contactResetTicks = null,
     bool requiresNoActiveProjectiles = false,
     int playerPushOffFromFrame = -1,
-    GuardCancelDefinition? guardCancel = null)
+    GuardCancelDefinition? guardCancel = null,
+    MaxModeDefinition? maxMode = null)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -139,6 +140,12 @@ public MoveDefinition(
                 "玩家推挤关闭帧必须为 -1（不关闭）或落在招式时间线内。");
         PlayerPushOffFromFrame = playerPushOffFromFrame;
         GuardCancel = guardCancel;
+        // MAX 发动（E1）：扣能量帧必须落在本招式时间线内；其余数值由
+        // MaxModeDefinition 自行校验。缺省 null = 普通招式，历史配置不变。
+        if (maxMode is not null && maxMode.PowerCostFrame >= moveLength)
+            throw new ArgumentOutOfRangeException(nameof(maxMode), maxMode.PowerCostFrame,
+                $"MAX 扣能量帧必须落在招式 {moveId} 的 0..{moveLength - 1} 内。");
+        MaxMode = maxMode;
         if (hurtboxTimeline is not null)
         {
             MoveHurtboxSpan[] spans = hurtboxTimeline.ToArray();
@@ -282,6 +289,13 @@ public MoveDefinition(
 
     /// <summary>Optional guard-cancel entry; such moves never start from idle or cancels.</summary>
     public GuardCancelDefinition? GuardCancel { get; }
+
+    /// <summary>
+    /// 可选 MAX 模式发动配置（E1）。null = 普通招式；非 null 时发动需要
+    /// <c>power &gt;= PowerCost</c> 且当前没有 MAX 计时，并在 <see cref="MaxModeDefinition.PowerCostFrame"/>
+    /// 原子扣除能量、置位计时。
+    /// </summary>
+    public MaxModeDefinition? MaxMode { get; }
     internal bool TracksContactAge { get; }
 
     public FixedPoint MinimumStartDistance { get; }

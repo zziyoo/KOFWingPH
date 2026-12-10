@@ -2786,3 +2786,20 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
 - 导出 `build/windows-mvp-d-patch2`：`NewKOF.exe` 109,386,752 B
   `3536F30B…`；`NewKOF.pck` 151,058,220 B `A99561D4…`；包内自检 12/12，
   duel/PvC/3v3 均进入 Battle 且 `errors=0`，奔跑实机 6.14453125/帧。
+
+### MVP-E E1 MAX 模式资源与状态（2026-12-10）
+
+- 起点 `2560b4d`（E0 检查点后）。新增 `core/BattleCore/Combat/MaxModeDefinition.cs`、
+  `MoveDefinition.maxMode`、`FighterState.MaxModeRemainingFrames`；
+  `CurrentStateVersion`/`CoreVersion` 21→22。
+- 原版取证：`Terry.cmd:261-269/1290-1300`、`Terry.cns:1958-2007`、`Terry.air` Action 750。
+  A+B+C 发动；tick 6 原子扣 1000 并置 1200；此前中断不扣，此后中断保留 MAX；
+  计时每逻辑帧 −1（含 Hitstop/ScriptedPause），新回合/重开/训练重置归零。
+- 数据补丁 `tools/MvpEValidation/apply_e1_max_mode.py`：`terry98-mvp-d-default/mode2`
+  新增 `MaxActivate`（优先级 11）与 `TerryMaxActivate750`（6/14/7），binding
+  `state750 → action 750`；未触碰玩家键位，冻结 stage32/33 不变。
+- HUD 能量槽右侧显示 `MAX 剩余秒数`。
+- 验收：C# 1790/1790（新增 9 项）；真实 Vulkan logic 102 发动、108 `power 0/max 1200`、
+  109 `1199`、110 `1198`；训练暂停→重置后新会话 `max=0/power=1000`。
+  证据 `docs/mvp-e/e1/evidence.json`、`docs/mvp-e/screenshots/e1-max{,-reset}/`。
+- 未跑 13C/Stage14–17；E1 只新增可选数据字段，按 MVP-E 最终锁定构建统一复跑。

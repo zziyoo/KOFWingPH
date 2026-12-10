@@ -1985,6 +1985,17 @@ public partial class BattleScene
                 PrintReversalAudit(frame, reversalRoster);
             if (HasArg("--throw-audit"))
                 PrintThrowAudit(frame);
+            if (HasArg("--max-mode-audit"))
+                for (int seat = 0; seat < 2; seat++)
+                {
+                    FighterState before = frame.StateBefore.Fighter(seat);
+                    FighterState after = frame.StateAfter.Fighter(seat);
+                    GD.Print($"[MaxModeAudit] logic={frame.LogicFrame} fighter={seat} " +
+                        $"powerBefore={before.Power} powerAfter={after.Power} " +
+                        $"maxBefore={before.MaxModeRemainingFrames} maxAfter={after.MaxModeRemainingFrames} " +
+                        $"move={after.MoveId ?? "-"} elapsed={after.MoveElapsedFrames} " +
+                        $"state={after.LogicState}");
+                }
             if (HasArg("--power-audit"))
                 for (int seat = 0; seat < 2; seat++)
                 {

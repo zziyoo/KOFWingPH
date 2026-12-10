@@ -158,6 +158,8 @@ public sealed class BattleSimulation
         public MovementInputState MovementInput;
         public int MovementTicks;
         public bool JumpHyper;
+        public int MaxModeRemainingFrames;
+        public bool MaxModeActivatedThisFrame;
 
         public readonly bool ProtectStrike => ProtectWakeup || ProtectGroundStunExit;
 
@@ -225,6 +227,8 @@ public sealed class BattleSimulation
                     Recognition = fighter.RecognitionState.Advance(input.ForPlayer(seat), fighter.Facing,
                         state.Frame, seat, definition.Commands, useCommandPriority: definition.UseCommandPriority,
                         inHitPause: fighter.HitstopRemainingFrames > 0, globalPaused: true),
+                    // MAX 计时（E1）是 20 秒墙钟：脚本化全场暂停也占一个已提交逻辑帧。
+                    MaxModeRemainingFrames = Math.Max(0, fighter.MaxModeRemainingFrames - 1),
                 };
             }
             var frozen = new BattleState(frameAfter, fighters, state.StateVersion, state.Round,
@@ -296,6 +300,7 @@ public sealed class BattleSimulation
                     MovementInput = fighter.Movement.Advance(frozenInput, state.Frame),
                     MovementTicks = fighter.MovementTicks,
                     JumpHyper = fighter.JumpHyper,
+                    MaxModeRemainingFrames = fighter.MaxModeRemainingFrames,
                 };
                 frozenThisFrame[i] = true;
                 continue;
@@ -341,6 +346,7 @@ public sealed class BattleSimulation
                     MovementInput = fighter.Movement.Advance(resolved, state.Frame),
                     MovementTicks = 0,
                     JumpHyper = false,
+                    MaxModeRemainingFrames = reaction.MaxModeRemainingFrames,
                 };
                 continue;
             }
@@ -383,7 +389,8 @@ public sealed class BattleSimulation
                 fighter.LogicStateTicks,
                 fighter.MovementTicks,
                 fighter.MovementInput,
-                fighter.JumpHyper);
+                fighter.JumpHyper,
+                fighter.MaxModeRemainingFrames);
 
             if (tick.State == FighterLogicState.AirAttack && tick.MoveStartedFrame == state.Frame)
                 airAttackUsed = true;
@@ -612,6 +619,22 @@ public sealed class BattleSimulation
             int movementTicks = logic is FighterLogicState.Running or FighterLogicState.BackDash
                 ? (fighter.LogicState == logic ? checked(fighter.MovementTicks + 1) : 0)
                 : 0;
+
+            // MAX 发动（E1）：原版在动画第三元素开始帧（有效 tick 6）执行
+            // PowerAdd -1000 与 var(40)=1200。两者必须同帧原子发生；此前被中断
+            // 则既不扣能量也不进入 MAX。计时由下方统一递减，本帧不重复扣减。
+            int powerAfterCost = Math.Max(0, fighter.Power - tick.PowerCost);
+            int maxModeRemaining = fighter.MaxModeRemainingFrames;
+            bool maxModeActivated = false;
+            if (tick.MoveId is { } maxMoveId && tick.MoveStartedFrame >= 0 &&
+                definition.FindMoveById(maxMoveId) is { MaxMode: { } maxMode } &&
+                tick.MoveElapsedFrames == maxMode.PowerCostFrame && maxModeRemaining == 0)
+            {
+                powerAfterCost = Math.Max(0, powerAfterCost - maxMode.PowerCost);
+                maxModeRemaining = maxMode.DurationFrames;
+                maxModeActivated = true;
+            }
+
             candidates[i] = new FighterCandidate
             {
                 LogicState = logic,
@@ -630,7 +653,9 @@ public sealed class BattleSimulation
                 BackHeld = resolved.Back,
                 DownHeld = resolved.Down,
                 Health = fighter.Health,
-                Power = Math.Max(0, fighter.Power - tick.PowerCost),
+                Power = powerAfterCost,
+                MaxModeRemainingFrames = maxModeRemaining,
+                MaxModeActivatedThisFrame = maxModeActivated,
                 StunRemainingFrames = stunRemaining,
                 MoveStartedFrame = logic == FighterLogicState.Landing ? -1 : tick.MoveStartedFrame,
                 MoveStartedThisFrame = tick.ConsumedMatch is not null,
@@ -714,6 +739,7 @@ public sealed class BattleSimulation
                 MovementInput = candidates[i].MovementInput,
                 MovementTicks = candidates[i].MovementTicks,
                 JumpHyper = candidates[i].JumpHyper,
+                MaxModeRemainingFrames = candidates[i].MaxModeRemainingFrames,
             };
             if (!frozenThisFrame[i] && nextFighters[i].LogicState is (FighterLogicState.Standing or FighterLogicState.Crouching))
             {
@@ -929,6 +955,17 @@ public sealed class BattleSimulation
                 }
         }
 
+        // ── MAX 计时（E1）：每个已提交战斗逻辑帧 −1（含 Hitstop 冻结帧，20 秒墙钟）。
+        //    发动帧本身不扣减，使提交快照中的置位值恰好为 1200；整场暂停不进入本函数。
+        for (int i = 0; i < nextFighters.Length; i++)
+        {
+            if (!candidates[i].MaxModeActivatedThisFrame && nextFighters[i].MaxModeRemainingFrames > 0)
+                nextFighters[i] = nextFighters[i] with
+                {
+                    MaxModeRemainingFrames = nextFighters[i].MaxModeRemainingFrames - 1,
+                };
+        }
+
         // ── 第 7 阶段：KO 裁决（D89）——只依据<b>全部结算完成之后</b>的双方体力，
         //    双方同帧归零即 DoubleKO（不存在先手优势）；已结束的回合原样保留。
         RoundState nextRound = RoundState.FromFinalHealth(state.Round, nextFighters[0].Health, nextFighters[1].Health);
@@ -1035,7 +1072,7 @@ public sealed class BattleSimulation
         }
 
         int snapshotVersion = reversed.HasValue ? Math.Max(state.StateVersion, BattleState.CurrentStateVersion) : state.StateVersion;
-        if (nextFighters.Any(f => f.HitDefPayloads is not null))
+        if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()

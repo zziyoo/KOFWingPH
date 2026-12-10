@@ -1,0 +1,120 @@
+{
+  "stage": "MVP-E E1",
+  "date": "2026-12-10",
+  "baseline": "2560b4d",
+  "build": "Godot 4.7.2 mono, Vulkan Forward+ (RTX 3060 Laptop)",
+  "original_source": {
+    "directory": "local-mugen/stage26-native-engine/engine/chars/terry/B1.5泰利（98版）",
+    "command": {
+      "file": "Terry.cmd",
+      "lines": "261-269",
+      "definition": "MAX発動 = x+a+y (KOF A+B+C); extra c button is not mapped in NewKOF"
+    },
+    "entry": {
+      "file": "Terry.cmd",
+      "lines": "1290-1300",
+      "value": 750,
+      "gate": "power >= 1000 && var(40) = 0 && statetype != A && var(9) = 0"
+    },
+    "state": {
+      "file": "Terry.cns",
+      "lines": "1958-2007",
+      "anim": 750,
+      "power_add": -1000,
+      "power_add_trigger": "AnimElem = 3",
+      "max_timer": 1200
+    },
+    "animation": {
+      "file": "Terry.air",
+      "action": 750,
+      "tick_durations": [4, 2, 14, 3, 4],
+      "total_ticks": 27,
+      "power_cost_frame": 6
+    }
+  },
+  "data_patch": {
+    "script": "tools/MvpEValidation/apply_e1_max_mode.py",
+    "profiles": [
+      "data/characters/terry98-mvp-d-default/default.fighter.json",
+      "data/characters/terry98-mvp-d-mode2/mode2.fighter.json"
+    ],
+    "command": {
+      "commandId": "MaxActivate",
+      "buttons": ["LightPunch", "LightKick", "HeavyPunch"],
+      "priority": 11
+    },
+    "move": {
+      "moveId": "TerryMaxActivate750",
+      "startupFrames": 6,
+      "activeFrames": 14,
+      "recoveryFrames": 7,
+      "maxMode": {"powerCost": 1000, "powerCostFrame": 6, "durationFrames": 1200}
+    },
+    "binding": {
+      "clip": "state750 -> action 750",
+      "phases": ["Startup", "Active", "Recovery"]
+    }
+  },
+  "state_contract": {
+    "field": "FighterState.MaxModeRemainingFrames",
+    "state_version": 22,
+    "core_version": 22,
+    "decrement": "every committed battle logic frame, including Hitstop and ScriptedPause; not during whole-match pause",
+    "activation_frame": "PowerCostFrame=6 deducts 1000 and sets 1200; the activation frame itself is not decremented"
+  },
+  "gates": {
+    "csharp": {"passed": 1790, "total": 1790, "failed": 0},
+    "max_mode_tests": {
+      "passed": 9,
+      "total": 9,
+      "cases": [
+        "activation deducts at configured tick and starts timer",
+        "insufficient power does not start or consume",
+        "active MAX blocks second activation",
+        "interruption before cost keeps power and leaves MAX off",
+        "interruption after cost keeps MAX",
+        "timer ticks during hitstop",
+        "snapshot version 22 required for active MAX",
+        "generated Terry profiles contain original MAX activation",
+        "generated Terry profile starts MAX from a real A+B+C chord"
+      ]
+    },
+    "vulkan_activation": {
+      "pass": true,
+      "log": "build/mvp-e/e1-max/run.log",
+      "trimmed_trace": "docs/mvp-e/e1/vulkan_trace.txt",
+      "screenshots": [
+        "screenshots/e1-max/ui-00415-state-00101.png",
+        "screenshots/e1-max/ui-00420-state-00106.png",
+        "screenshots/e1-max/ui-00422-state-00108.png",
+        "screenshots/e1-max/ui-00434-state-00120.png"
+      ],
+      "rows": [
+        {"logic": 102, "move": "TerryMaxActivate750", "elapsed": 0, "power": 1000, "max": 0},
+        {"logic": 107, "move": "TerryMaxActivate750", "elapsed": 5, "power": 1000, "max": 0},
+        {"logic": 108, "move": "TerryMaxActivate750", "elapsed": 6, "power": 0, "max": 1200},
+        {"logic": 109, "move": "TerryMaxActivate750", "elapsed": 7, "power": 0, "max": 1199},
+        {"logic": 110, "move": "TerryMaxActivate750", "elapsed": 8, "power": 0, "max": 1198}
+      ],
+      "sprite_audit": "clip=state750 action=750 tick=0..6 frames 0..2",
+      "hud_pixel_check": {
+        "before": "logic=101 orange pixels=0",
+        "after": "logic=120 orange pixels=107 in bbox (530,120)-(590,131)"
+      }
+    },
+    "vulkan_training_reset": {
+      "pass": true,
+      "log": "build/mvp-e/e1-max-reset/run.log",
+      "screenshot": "screenshots/e1-max-reset/11-max-reset-after.png",
+      "before": {"logic": 68, "power": 0, "max": 1200},
+      "after": {"logic": 44, "power": 1000, "max": 0},
+      "driver": "--ui-max-reset"
+    }
+  },
+  "known_gaps": [
+    "MAX visual effects (Explod 751/6061, PalFX flash, sound, shake) are deferred to E3; E1 covers state, resources and HUD.",
+    "The extra original shortcut button c has no NewKOF mapping; activation uses A+B+C only.",
+    "Stage18-26 frozen archives remain missing on this machine (pre-existing).",
+    "Full 13C / Stage14-17 frozen replay will be rerun in the MVP-E final gate; E1 adds a new optional data field and does not alter existing profiles."
+  ]
+}

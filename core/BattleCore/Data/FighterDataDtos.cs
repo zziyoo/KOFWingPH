@@ -483,6 +483,21 @@ public sealed class MoveDto
 
     [JsonPropertyName("guardCancel")]
     public GuardCancelDto? GuardCancel { get; set; }
+
+    [JsonPropertyName("maxMode")]
+    public MaxModeDto? MaxMode { get; set; }
+}
+
+public sealed class MaxModeDto
+{
+    [JsonPropertyName("powerCost")]
+    public int? PowerCost { get; set; }
+
+    [JsonPropertyName("powerCostFrame")]
+    public int? PowerCostFrame { get; set; }
+
+    [JsonPropertyName("durationFrames")]
+    public int? DurationFrames { get; set; }
 }
 
 public sealed class GuardCancelDto

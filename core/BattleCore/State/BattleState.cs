@@ -12,9 +12,10 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 21;
+    public const int CurrentStateVersion = 22;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
+    private const int MaxModeStateVersion = 22;
     /// <summary>下一个待模拟的逻辑帧号。初始为 0。</summary>
     public int Frame { get; }
 
@@ -132,6 +133,8 @@ public sealed record BattleState
             if (fighter.ReversedStrike is { } reversal && (stateVersion < ReversalStateVersion || reversal.Frame >= frame))
                 throw new ArgumentException("Reversal confirmation requires snapshot version 16 and an already committed frame.",
                     nameof(stateVersion));
+            if (fighter.MaxModeRemainingFrames > 0 && stateVersion < MaxModeStateVersion)
+                throw new ArgumentException("MAX mode requires snapshot version 22.", nameof(stateVersion));
         }
         if (PendingThrow is { } grab &&
             (!Fighters[grab.Thrower].IsInMove ||
@@ -157,7 +160,7 @@ public sealed record BattleState
 
     /// <summary>
     /// 创建默认对局状态：两名满血角色面对面站立（动作待机，无识别历史）。
-    /// 状态格式版本 16 加入招式实例反制确认。15 = 阶段 11（新增 PendingThrow；14 版扩展空中防御状态）。
+    /// 状态格式版本 22 加入 MAX 计时（E1）。16 = 招式实例反制确认。15 = 阶段 11（新增 PendingThrow；14 版扩展空中防御状态）。
     /// 13 = 阶段 09B（新增权威回合计时器 RoundTimerRemainingFrames；
     /// 08D 的 12 版新增了 Projectiles 实体集合与 NextProjectileId）。
     /// 项目尚无序列化快照，无迁移负担，版本号只标记格式边界。

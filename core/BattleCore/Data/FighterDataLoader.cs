@@ -336,6 +336,12 @@ public static class FighterDataLoader
                     RequiredString(guardCancel.CommandId, source, path + ".guardCancel.commandId"),
                     RequiredInt(guardCancel.PowerCost, source, path + ".guardCancel.powerCost"),
                     guardCancel.MinimumBlockstunTicks ?? 0)
+                : null,
+            maxMode: dto.MaxMode is { } maxMode
+                ? new MaxModeDefinition(
+                    RequiredInt(maxMode.PowerCost, source, path + ".maxMode.powerCost"),
+                    RequiredInt(maxMode.PowerCostFrame, source, path + ".maxMode.powerCostFrame"),
+                    RequiredInt(maxMode.DurationFrames, source, path + ".maxMode.durationFrames"))
                 : null),
         source, path);
 

@@ -118,7 +118,8 @@ public static class FighterStateMachine
         int logicStateTicks = 0,
         int movementTicks = 0,
         MovementInputState? movementInput = null,
-        bool jumpHyper = false)
+        bool jumpHyper = false,
+        int maxModeRemainingFrames = 0)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -479,6 +480,11 @@ public static class FighterStateMachine
                     continue;
                 // Native `!NumProj`: keep the buffered input unconsumed while an entity is live.
                 if (move.RequiresNoActiveProjectiles && activeProjectiles > 0)
+                    continue;
+                // MAX 发动（E1）：原版 `power >= 1000 && var(40) = 0`。条件不满足时
+                // 不消费输入（结果留在缓冲中自然过期）。
+                if (move.MaxMode is { } maxMode &&
+                    (power < maxMode.PowerCost || maxModeRemainingFrames > 0))
                     continue;
                 eligiblePosture = true;
                 if (!move.CanStartAtDistance(opponentDistance, opponentBodyDistance))

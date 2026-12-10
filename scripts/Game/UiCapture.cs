@@ -33,6 +33,7 @@ public sealed partial class UiCapture : Node
     private int _autoTeamConfirm;
     private int _trainingCycles;
     private bool _trainingResetTest;
+    private bool _maxResetTest;
     private string? _navTarget;
     private string _cycleExit = "menu";
     private int _navPhase;
@@ -74,6 +75,8 @@ public sealed partial class UiCapture : Node
                 _trainingCycles = Math.Max(0, cycles);
             else if (arg == "--ui-training-reset")
                 _trainingResetTest = true;
+            else if (arg == "--ui-max-reset")
+                _maxResetTest = true;
             else if (arg.StartsWith("--ui-cycle-exit="))
                 _cycleExit = arg["--ui-cycle-exit=".Length..];
             else if (arg.StartsWith("--ui-nav="))
@@ -322,6 +325,8 @@ public sealed partial class UiCapture : Node
             DriveNav(game);
         else if (_trainingResetTest && game is not null)
             DriveTrainingReset(game);
+        else if (_maxResetTest && game is not null)
+            DriveMaxModeReset(game);
         else if (_trainingCycles > 0 && game is not null)
             DriveTrainingCycle(game);
         if (_quitFrame > 0 && _frame >= _quitFrame)
@@ -591,6 +596,54 @@ public sealed partial class UiCapture : Node
             case 3:
                 GD.Print($"[MvpReset] done failures={_cycleFailures}");
                 _cyclePhase = 4;
+                break;
+        }
+    }
+
+    /// <summary>
+    /// E1 验收驱动：练习中发动 MAX，暂停 → 重置状态，确认新会话的 MAX 计时归零。
+    /// 计时/能量由 BattleScene 的 [MaxModeAudit] 记录；本驱动只负责真实输入与截图。
+    /// </summary>
+    private void DriveMaxModeReset(GameRoot game)
+    {
+        _cycleTimer++;
+        string screen = game.ShellScreen;
+        switch (_cyclePhase)
+        {
+            case 0:
+                if (screen == "Battle" && game.DebugLogicFrame >= 60)
+                {
+                    _cycleEntryLogic = game.DebugLogicFrame;
+                    foreach (FightAction action in new[]
+                        { FightAction.LightPunch, FightAction.LightKick, FightAction.HeavyPunch })
+                        foreach (Key key in InputBindings.Current.Keys(0, action))
+                        {
+                            SendTap(key);
+                            break;
+                        }
+                    _cyclePhase = 1;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 1:
+                if (game.DebugLogicFrame >= _cycleEntryLogic + 30)
+                {
+                    SendTap(Key.Escape);
+                    _cyclePhase = 2;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 2:
+                if (_cycleTimer is 6 or 12)
+                    SendP1Tap(FightAction.Down);
+                else if (_cycleTimer == 24)
+                    SendTap(Key.Enter);
+                if (_cycleTimer >= 70)
+                {
+                    Capture("11-max-reset-after");
+                    GD.Print($"[MvpMaxReset] entry={_cycleEntryLogic} now={game.DebugLogicFrame} done=True");
+                    _cyclePhase = 3;
+                }
                 break;
         }
     }
