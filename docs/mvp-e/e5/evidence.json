@@ -105,7 +105,7 @@
     "review": "3050/3150/3250/3255 继续使用 DynamicAttackDamage 基数（42/16×5/42+34 等），没有把任何一次动态结算结果写成固定伤害；接触组、接触减伤、攻防倍率与取整顺序保持 BattleCore 合同。空中轻脚/重拳伤害已按原版类型校正为 7/8 与 12/14。"
   },
   "delivery": {
-    "commit": "177c226",
+    "commit": "177c226 (code), 0a5b6d3 (delivery record)",
     "push": "fca21f9..177c226 main -> main; checkpoint/mvp-e-e0 pushed",
     "bundle": {"path": "build/NewKOF-mvp-e-e5.bundle", "sha256": "BF335366931500AC5CC1F3284A86A28B45E6533288C7778EC6EA2CC95F0DCC90", "verify": "complete history, okay"},
     "windows": {
@@ -126,4 +126,5 @@
     "not_run": ["13C 323+69", "Stage14–26 完整 542 对冻结回放", "Stage29/33 定向回归（缺少可恢复外部归档）", "GPU 像素夹具", "30/60 FPS 实机对局", "PvP/PvC/3v3 完整对局结算"]
   }
 }
+
 
