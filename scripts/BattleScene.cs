@@ -73,6 +73,7 @@ public partial class BattleScene : Node2D
     private readonly FeedbackDirector _feedback = new();
     private readonly ThrowVisual _throwVisual = new();
     private ProjectileVisualLayer _projectileVisuals = null!;
+    private EffectVisualLayer _effectVisuals = null!;
     private readonly HitShake _shake = new();
     private readonly PresentationFrameBuffer _frameBuffer = new();
     private CombatFeedbackLayer _fx = null!;
@@ -127,6 +128,7 @@ public partial class BattleScene : Node2D
     public bool IsTeamBattle => TeamActive;
     public StageRuntime? StageRuntime => _stageRuntime;
     public bool TrainingMode => _trainingMode;
+    public Action<string>? EffectSound { get; set; }
     public TrainingDirector? TrainingDirector => _trainingDirector;
     public TrainingRules? TrainingRules => _trainingRules;
     public FrameInput? CurrentEffectiveInput => _trainingInput?.LastEffective ??
@@ -153,6 +155,9 @@ public partial class BattleScene : Node2D
 
         _projectileVisuals = new ProjectileVisualLayer { Name = "ProjectileVisuals" };
         AddChild(_projectileVisuals);
+        _effectVisuals = new EffectVisualLayer { Name = "EffectVisuals" };
+        _effectVisuals.PlaySound = path => EffectSound?.Invoke(path);
+        AddChild(_effectVisuals);
         _fx = new CombatFeedbackLayer { Name = "CombatFx" };
         AddChild(_fx);
         int hudIndex = GetNodeOrNull<Node>("Hud")?.GetIndex() ?? GetChildCount() - 1;
@@ -1459,10 +1464,17 @@ public partial class BattleScene : Node2D
         PlaceFighters(p1, p2, state?.Frame ?? 0);
         _fx.Present(state?.Frame ?? 0, new Vector2(_shakeOffset.X, _shakeOffset.Y));
         if (state is not null && !state.Round.IsFinished)
+        {
             _projectileVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
                 new Vector2(_shakeOffset.X, _shakeOffset.Y));
+            _effectVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
+                new Vector2(_shakeOffset.X, _shakeOffset.Y));
+        }
         else
+        {
             _projectileVisuals.Clear();
+            _effectVisuals.Clear();
+        }
 
         if (_hudLabel is not null)
             _hudLabel.Text = BuildHud();
@@ -1835,8 +1847,8 @@ public partial class BattleScene
         if ((bits & InputBits.Left) != 0) text.Append("L ");
         if ((bits & InputBits.Right) != 0) text.Append("R ");
         if ((bits & InputBits.LightPunch) != 0) text.Append("A ");
-        if ((bits & InputBits.HeavyPunch) != 0) text.Append("B ");
-        if ((bits & InputBits.LightKick) != 0) text.Append("C ");
+        if ((bits & InputBits.LightKick) != 0) text.Append("B ");
+        if ((bits & InputBits.HeavyPunch) != 0) text.Append("C ");
         if ((bits & InputBits.HeavyKick) != 0) text.Append("D ");
         return text.ToString(0, text.Length - 1);
     }
@@ -2253,6 +2265,7 @@ public partial class BattleScene
     {
         _throwVisual.Reset();
         _projectileVisuals.Clear();
+        _effectVisuals.Clear();
         _frameBuffer.Clear();
         _fx.Clear();
         _shake.Reset();

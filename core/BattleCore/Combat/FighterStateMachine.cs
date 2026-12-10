@@ -161,6 +161,22 @@ public static class FighterStateMachine
             if (cancel is FighterActionTick cancelled)
                 return cancelled;
 
+            // 原版 movecontact 分支（E5）：确认命中/被防御后切换到后续招式；
+            // 挥空不会进入分支，自然收招。命中确认由上一帧结算写入。
+            if (move.ContactTransition is { } transition &&
+                moveElapsedFrames >= transition.EarliestTick &&
+                moveElapsedFrames <= transition.LatestTick &&
+                (hitConfirmFrame >= 0 || blockConfirmFrame >= 0))
+            {
+                MoveDefinition followUp = definition.FindMoveById(transition.TargetMoveId)
+                    ?? throw new InvalidOperationException(
+                        $"帧 {frame}：角色 {definition.FighterId} 的接触分支目标 " +
+                        $"{transition.TargetMoveId} 未配置。");
+                return new FighterActionTick(FighterLogicState.Startup, followUp.MoveId,
+                    followUp.StartupFrames, recognition, ConsumedMatch: null,
+                    MoveStartedFrame: frame, MoveElapsedFrames: 0);
+            }
+
             int remaining = phaseRemainingFrames - 1;
             if (remaining > 0)
                 return new FighterActionTick(state, moveId, remaining, recognition, ConsumedMatch: null,

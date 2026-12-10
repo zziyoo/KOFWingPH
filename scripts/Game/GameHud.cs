@@ -69,6 +69,26 @@ public sealed partial class GameHud : Control
         }
     }
 
+    /// <summary>MAX 剩余时间槽（E5）：橙色细条，比例来自权威计时峰值，不单独驱动状态。</summary>
+    private sealed partial class MaxBar : Control
+    {
+        public bool RightToLeft { get; set; }
+        public float Value { get; set; }
+
+        public override void _Draw()
+        {
+            var rect = new Rect2(Vector2.Zero, Size);
+            DrawRect(rect, new Color(0.03f, 0.02f, 0.01f, 0.9f));
+            if (Value <= 0f)
+                return;
+            float width = (Size.X - 2) * Mathf.Clamp(Value, 0f, 1f);
+            float x = RightToLeft ? Size.X - 1 - width : 1f;
+            Color color = Value < 0.2f
+                ? Color.FromHtml("#FF3D2E") : Color.FromHtml("#FFB13D");
+            DrawRect(new Rect2(x, 1, width, Size.Y - 2), color);
+        }
+    }
+
     private readonly RosterDatabase _roster;
     private readonly Font _regular;
     private readonly Font _bold;
@@ -88,6 +108,8 @@ public sealed partial class GameHud : Control
     private LifeBar _p2Bar = null!;
     private PowerBar _p1Power = null!;
     private PowerBar _p2Power = null!;
+    private MaxBar _p1MaxBar = null!;
+    private MaxBar _p2MaxBar = null!;
     private Label _p1Max = null!;
     private Label _p2Max = null!;
     private Label _p1Combo = null!;
@@ -111,6 +133,11 @@ public sealed partial class GameHud : Control
     private float _p1Trail = 1f, _p2Trail = 1f;
     private float _p1Hold, _p2Hold;
     private string _p1EntryId = "", _p2EntryId = "";
+    private bool _p1MaxWasActive, _p2MaxWasActive;
+    private int _p1MaxPeak, _p2MaxPeak;
+    private Label _maxBurst = null!;
+    private ColorRect _maxFlash = null!;
+    private float _maxBurstTimer, _maxFlashTimer;
 
     public bool PauseVisible => _pauseOverlay.Visible;
     public Control PauseRoot => _pauseOverlay;
@@ -153,6 +180,10 @@ public sealed partial class GameHud : Control
         _p2Power = new PowerBar { Position = new Vector2(688, 101), Size = new Vector2(478, 12), RightToLeft = true };
         AddChild(_p1Power);
         AddChild(_p2Power);
+        _p1MaxBar = new MaxBar { Position = new Vector2(114, 137), Size = new Vector2(478, 6) };
+        _p2MaxBar = new MaxBar { Position = new Vector2(688, 137), Size = new Vector2(478, 6), RightToLeft = true };
+        AddChild(_p1MaxBar);
+        AddChild(_p2MaxBar);
         _p1Max = Text(new Rect2(354, 115, 238, 20), 16, _bold, HorizontalAlignment.Right,
             Color.FromHtml("#FF9B3D"));
         _p2Max = Text(new Rect2(688, 115, 238, 20), 16, _bold, HorizontalAlignment.Left,
@@ -229,6 +260,19 @@ public sealed partial class GameHud : Control
         _trainingP2 = TrainingText(new Rect2(934, 176, 316, 216), 13);
         _trainingStatus = TrainingText(new Rect2(360, 652, 560, 26), 14,
             HorizontalAlignment.Center, Color.FromHtml("#F4C542"));
+
+        _maxFlash = new ColorRect
+        {
+            Color = new Color(1f, 0.55f, 0.15f, 0f),
+            Position = Vector2.Zero,
+            Size = new Vector2(1280, 720),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        AddChild(_maxFlash);
+        _maxBurst = Text(new Rect2(0, 268, 1280, 84), 64, _extra, HorizontalAlignment.Center,
+            Color.FromHtml("#FFB13D"));
+        _maxBurst.Text = "MAX!";
+        _maxBurst.Visible = false;
 
         _pauseOverlay = new ColorRect
         {
@@ -440,16 +484,38 @@ public sealed partial class GameHud : Control
     {
         _p1Power.Value = p1.Power / (float)FighterState.MaxPower;
         _p2Power.Value = p2.Power / (float)FighterState.MaxPower;
-        SetMaxMode(_p1Max, p1);
-        SetMaxMode(_p2Max, p2);
+        SetMaxMode(_p1Max, _p1MaxBar, p1, ref _p1MaxPeak);
+        SetMaxMode(_p2Max, _p2MaxBar, p2, ref _p2MaxPeak);
+        if (p1.MaxModeActive && !_p1MaxWasActive || p2.MaxModeActive && !_p2MaxWasActive)
+            TriggerMaxBurst();
+        _p1MaxWasActive = p1.MaxModeActive;
+        _p2MaxWasActive = p2.MaxModeActive;
 
-        static void SetMaxMode(Label label, FighterState fighter)
+        static void SetMaxMode(Label label, MaxBar bar, FighterState fighter, ref int peak)
         {
             int frames = fighter.MaxModeRemainingFrames;
             label.Visible = frames > 0;
             if (frames > 0)
+            {
+                peak = Math.Max(peak, frames);
                 label.Text = FormattableString.Invariant($"MAX {frames / 60.0:0.0}");
+                bar.Value = peak > 0 ? frames / (float)peak : 0f;
+            }
+            else
+            {
+                peak = 0;
+                bar.Value = 0f;
+            }
         }
+    }
+
+    private void TriggerMaxBurst()
+    {
+        _maxBurst.Visible = true;
+        _maxBurst.Modulate = Colors.White;
+        _maxBurstTimer = 1.1f;
+        _maxFlashTimer = 0.28f;
+        _maxFlash.Color = new Color(1f, 0.55f, 0.15f, 0f);
     }
 
     private void Combo(ComboState defender1, ComboState defender2)
@@ -508,6 +574,25 @@ public sealed partial class GameHud : Control
         _p2Bar.Trail = _p2Trail;
         _p1Bar.QueueRedraw();
         _p2Bar.QueueRedraw();
+        _p1MaxBar.QueueRedraw();
+        _p2MaxBar.QueueRedraw();
+        if (_maxFlashTimer > 0f)
+        {
+            _maxFlashTimer = Math.Max(0f, _maxFlashTimer - dt);
+            _maxFlash.Color = new Color(1f, 0.55f, 0.15f, 0.28f * (_maxFlashTimer / 0.28f));
+        }
+        else
+        {
+            _maxFlash.Color = new Color(1f, 0.55f, 0.15f, 0f);
+        }
+        if (_maxBurstTimer > 0f)
+        {
+            _maxBurstTimer = Math.Max(0f, _maxBurstTimer - dt);
+            float pulse = 0.75f + 0.25f * Mathf.Sin(_maxBurstTimer * 24f);
+            _maxBurst.Modulate = new Color(1f, 1f, 1f, Math.Min(1f, _maxBurstTimer * 2f) * pulse);
+            if (_maxBurstTimer <= 0f)
+                _maxBurst.Visible = false;
+        }
         if (_reversal.Visible)
         {
             _reversal.Modulate = new Color(1, 1, 1, Math.Max(0f, _reversal.Modulate.A - dt * 0.8f));

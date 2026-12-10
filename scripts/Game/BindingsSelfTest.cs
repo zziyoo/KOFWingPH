@@ -1,4 +1,5 @@
 using Godot;
+using NewKOF.BattleCore.Input;
 
 namespace NewKOF.Game;
 
@@ -24,6 +25,7 @@ public static class BindingsSelfTest
         failures += CheckPadSwap();
         failures += CheckMenuReuse();
         failures += CheckUnboundSource();
+        failures += CheckMaxShortcut();
         failures += CheckPersistence();
         failures += CheckResetDefaults();
         GD.Print($"[BindingsSelfTest] result failures={failures}");
@@ -164,6 +166,18 @@ public static class BindingsSelfTest
             $"hk={Describe(b, 0, FightAction.HeavyKick)} lp={(b.Keys(0, FightAction.LightPunch).Count == 0 ? "UNBOUND" : Describe(b, 0, FightAction.LightPunch))}");
     }
 
+    private static int CheckMaxShortcut()
+    {
+        InputBindings b = Fresh();
+        InputBits bits = InputBindings.ToBits(FightAction.MaxActivate);
+        bool ok = bits == (InputBits.LightPunch | InputBits.LightKick | InputBits.HeavyPunch) &&
+            b.Keys(0, FightAction.MaxActivate).SequenceEqual(new[] { Key.H }) &&
+            b.PadButtons(0, FightAction.MaxActivate).SequenceEqual(new[] { JoyButton.LeftStick });
+        return Report("max-shortcut", ok,
+            $"bits={bits} key={Describe(b, 0, FightAction.MaxActivate)} " +
+            $"pad={string.Join("/", b.PadButtons(0, FightAction.MaxActivate))}");
+    }
+
     private static int CheckPersistence()
     {
         InputBindings b = Fresh();
@@ -179,7 +193,7 @@ public static class BindingsSelfTest
             string heavy = p1.GetProperty("HeavyPunch")[0].GetString() ?? "";
             string light = p1.GetProperty("LightPunch")[0].GetString() ?? "";
             ok = heavy == "J" && light == "K" &&
-                document.RootElement.GetProperty("schemaVersion").GetInt32() == 5;
+                document.RootElement.GetProperty("schemaVersion").GetInt32() == 6;
         }
         return Report("persistence", ok, $"saved={saved}");
     }

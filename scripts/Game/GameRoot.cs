@@ -92,6 +92,10 @@ public sealed partial class GameRoot : Control
     private bool _trainingHitboxes;
     private readonly int[] _trainingLastDamage = new int[2];
     private readonly int[] _trainingComboDamage = new int[2];
+    private readonly int[] _trainingPrevPower = { -1, -1 };
+    private readonly int[] _trainingLastSpend = new int[2];
+    private readonly int[] _trainingLastGain = new int[2];
+    private int _trainingHitWindow;
 
     private double _versusTimer;
     private double _battleSeconds;
@@ -1004,6 +1008,7 @@ public sealed partial class GameRoot : Control
             _hud.BindFighters(P1Entry, P2Entry);
         }
         scene.SetSeatTint(1, new Color(0.74f, 0.84f, 1f));
+        scene.EffectSound = path => _audio.Sfx(path);
         scene.SetManagedPaused(true);
         _battle = scene;
         // 每次新会话都从头开始开场流程：残留的 _introRound 会让 tick 误以为开场已播完，

@@ -39,6 +39,7 @@ public sealed partial class UiCapture : Node
     private bool _maxSuperBuster;
     private int _maxSuperStartLogic = -1;
     private int _maxSuperResumeLogic = -1;
+    private string? _e5Case;
     private int _maxSuperShot;
     private readonly List<string> _maxSuperShots = new();
     private string? _navTarget;
@@ -95,6 +96,12 @@ public sealed partial class UiCapture : Node
             {
                 _maxSuperTest = true;
                 _maxSuperBuster = true;
+            }
+            else if (arg.StartsWith("--ui-e5="))
+            {
+                _e5Case = arg["--ui-e5=".Length..];
+                if (_e5Case is "abc" or "abc-physical" or "simple-a" or "simple-c" or "high-b" or "high-d" or "gaps")
+                    _maxSuperTest = true;
             }
             else if (arg.StartsWith("--ui-cycle-exit="))
                 _cycleExit = arg["--ui-cycle-exit=".Length..];
@@ -346,6 +353,10 @@ public sealed partial class UiCapture : Node
             DriveTrainingReset(game);
         else if (_maxResetTest && game is not null)
             DriveMaxModeReset(game);
+        else if (_e5Case == "matrix" && game is not null)
+            DriveE5Matrix(game);
+        else if (_e5Case == "lowhop" && game is not null)
+            DriveE5LowHop(game);
         else if (_maxSuperTest && game is not null)
             DriveMaxSuper(game);
         else if (_trainingCycles > 0 && game is not null)
@@ -723,6 +734,235 @@ public sealed partial class UiCapture : Node
         return _cycleTimer >= 36;
     }
 
+    /// <summary>E5 正式玩家输入：ABC 快捷键、246 单键、236236 单键与 Neutral 间隔容错。</summary>
+    private bool DriveE5Input(GameRoot game)
+    {
+        if (_cycleTimer == 6)
+            ReleaseHeld();
+        switch (_e5Case)
+        {
+            case "abc":
+                if (_cycleTimer == 8)
+                {
+                    Key key = InputBindings.Current.Keys(0, FightAction.MaxActivate).Count > 0
+                        ? InputBindings.Current.Keys(0, FightAction.MaxActivate)[0] : Key.H;
+                    SendKey(key, true);
+                    _heldKeys.Add(key);
+                    GD.Print($"[MvpE5] abc shortcut key={key}");
+                }
+                if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] abc input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "abc-physical":
+                if (_cycleTimer == 8)
+                {
+                    foreach (FightAction action in new[]
+                        { FightAction.LightPunch, FightAction.LightKick, FightAction.HeavyPunch })
+                        HoldTap(action);
+                    GD.Print("[MvpE5] abc physical chord");
+                }
+                if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] abc-physical input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "simple-a":
+            case "simple-c":
+                if (_cycleTimer == 8)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Left);
+                }
+                else if (_cycleTimer == 16)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(_e5Case == "simple-a" ? FightAction.LightPunch : FightAction.HeavyPunch);
+                }
+                if (_cycleTimer == 20)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] {_e5Case} input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "high-b":
+            case "high-d":
+                if (_cycleTimer == 8)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 16)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 20)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 24)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 28)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(_e5Case == "high-b" ? FightAction.LightKick : FightAction.HeavyKick);
+                }
+                if (_cycleTimer == 32)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] {_e5Case} input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "gaps":
+                if (_cycleTimer is 8 or 24)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer is 12 or 28)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer is 16 or 32)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                }
+                if (_cycleTimer is 18 or 19 or 20 or 34 or 35 or 36)
+                    ReleaseHeld();
+                if (_cycleTimer == 38)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(FightAction.LightKick);
+                }
+                if (_cycleTimer == 42)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] gaps input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// E5 拳脚映射矩阵：U/I/J/K 在站立、蹲姿、空中的真实按键。
+    /// 期望值由 --move-audit 日志核对（5A/5B/5C/5D、2A/2B/2C/2D、AirA..AirD）。
+    /// </summary>
+    private void DriveE5Matrix(GameRoot game)
+    {
+        if (game.ShellScreen != "Battle" || game.DebugLogicFrame < 90)
+            return;
+        if (_matrixLogic < 0)
+        {
+            _matrixLogic = game.DebugLogicFrame;
+            _matrixStep = 0;
+        }
+        int step = _matrixStep;
+        if (step >= 12)
+            return;
+        int offset = game.DebugLogicFrame - _matrixLogic;
+        int slot = step % 4;
+        FightAction attack = slot switch
+        {
+            0 => FightAction.LightPunch,
+            1 => FightAction.LightKick,
+            2 => FightAction.HeavyPunch,
+            _ => FightAction.HeavyKick,
+        };
+        int phase = step / 4; // 0 站立 1 蹲姿 2 空中
+        int baseFrame = step * 50;
+        if (offset == baseFrame + 5)
+        {
+            ReleaseHeld();
+            if (phase == 1)
+                HoldTap(FightAction.Down);
+            if (phase == 2)
+                HoldTap(FightAction.Up);
+        }
+        else if (offset == baseFrame + 20)
+        {
+            SendP1Tap(attack);
+            GD.Print($"[MvpE5Matrix] phase={phase} action={attack} logic={game.DebugLogicFrame}");
+        }
+        else if (offset == baseFrame + (phase == 2 ? 45 : 35))
+        {
+            GD.Print($"[MvpE5Matrix] phase={phase} action={attack} end logic={game.DebugLogicFrame}");
+            _matrixStep++;
+        }
+    }
+
+    /// <summary>E5 低空身位：小影跳正面撞向站立假人，记录位置与跳跃类型。</summary>
+    private void DriveE5LowHop(GameRoot game)
+    {
+        if (game.ShellScreen != "Battle" || game.DebugLogicFrame < 90)
+            return;
+        if (_matrixLogic < 0)
+        {
+            _matrixLogic = game.DebugLogicFrame;
+            _matrixStep = 0;
+        }
+        int offset = game.DebugLogicFrame - _matrixLogic;
+        if (offset == 5)
+        {
+            ReleaseHeld();
+            HoldTap(FightAction.Down);
+        }
+        else if (offset == 9)
+        {
+            ReleaseHeld();
+            HoldTap(FightAction.Right);
+        }
+        else if (offset == 12)
+        {
+            ReleaseHeld();
+            SendP1Tap(FightAction.Up);
+            GD.Print($"[MvpE5LowHop] jump input logic={game.DebugLogicFrame}");
+        }
+        else if (offset is 20 or 30 or 40 or 55 or 70)
+        {
+            GD.Print($"[MvpE5LowHop] mark={offset}");
+        }
+    }
+
+    private int _matrixLogic = -1;
+    private int _matrixStep;
+
     /// <summary>
     /// E4 验收驱动：训练模式 → 暂停 → 训练菜单“恢复能量”（双方 3000）→ 关闭菜单 →
     /// 真实输入 MAX Power Geyser（↓←→ + 轻拳 + 重拳），按逻辑帧差截图多弹与命中。
@@ -771,7 +1011,17 @@ public sealed partial class UiCapture : Node
                     _cycleTimer = 0;
                 }
                 break;
-            case 3: // ↓←→+轻拳+重拳（3050）或 ↓↘→↓↘→+拳/脚（3150/3250）
+            case 3: // E5 简化指令 / ABC 爆气 / Neutral 容错
+                if (_e5Case is not null && DriveE5Input(game))
+                {
+                    _cyclePhase = 4;
+                    _cycleTimer = 0;
+                }
+                else if (_e5Case is not null)
+                {
+                    break;
+                }
+                // ↓←→+轻拳+重拳（3050）或 ↓↘→↓↘→+拳/脚（3150/3250）
                 // 识别器要求方向历史逐条相邻：同一渲染帧内松开上一方向并按下下一方向，
                 // 避免中间插入 Neutral 条目（真实搓招也不会在方向间回中）。
                 if (_maxSuperHigh || _maxSuperBuster)
@@ -816,10 +1066,14 @@ public sealed partial class UiCapture : Node
                 if (_maxSuperStartLogic < 0)
                     break;
                 int delta = game.DebugLogicFrame - _maxSuperStartLogic;
-                int[] marks = _maxSuperHigh ? new[] { 40, 56, 90, 125, 150 }
+                int[] marks = _e5Case is "abc" or "abc-physical" ? new[] { 5, 10, 20, 40 }
+                    : _e5Case is "simple-a" or "simple-c" ? new[] { 45, 70, 95, 130 }
+                    : _e5Case is "high-b" or "high-d" or "gaps" ? new[] { 40, 56, 90, 125, 150 }
+                    : _maxSuperHigh ? new[] { 40, 56, 90, 125, 150 }
                     : _maxSuperBuster ? new[] { 40, 60, 80, 100, 130 }
                     : new[] { 45, 70, 95, 130 };
-                string prefix = _maxSuperHigh ? "e4-3150" : _maxSuperBuster ? "e4-3250" : "e4-3050";
+                string prefix = _e5Case is not null ? $"e5-{_e5Case}"
+                    : _maxSuperHigh ? "e4-3150" : _maxSuperBuster ? "e4-3250" : "e4-3050";
                 while (_maxSuperShot < marks.Length && delta >= marks[_maxSuperShot])
                 {
                     Capture($"{prefix}-{marks[_maxSuperShot]:D3}");

@@ -124,4 +124,7 @@ public sealed partial class GameAudio : Node
     public void Round() => Sfx("res://data/audio/battle/round.wav");
     public void Fight() => Sfx("res://data/audio/battle/fight.wav");
     public void Voice() => Sfx("res://data/audio/voice/terry-attack.wav");
+    public void MaxBurst() => Sfx("res://data/audio/battle/max-burst.wav");
+    public void SuperFlash() => Sfx("res://data/audio/battle/super-flash.wav");
+    public void Explosion() => Sfx("res://data/audio/battle/explosion.wav");
 }

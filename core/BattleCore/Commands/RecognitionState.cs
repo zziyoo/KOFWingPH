@@ -607,6 +607,7 @@ public sealed class RecognitionState
             if (consumedEndFrames.Contains(endFrame))
                 continue;
 
+            int[]? matchedFrames = null;
             int startFrame;
             if (isCharge)
             {
@@ -628,7 +629,13 @@ public sealed class RecognitionState
             }
             else
             {
-                startFrame = directions[endIndex - matchElementCount + 1].Frame;
+                // E5：正式玩家配置可允许方向之间短暂 Neutral（预算按指令配置）。
+                // 0 预算时与历史严格相邻合同完全一致。
+                if (!TryMatchDirections(directions, endIndex, sequence, matchElementCount,
+                        definition.NeutralGapFrames, definition.NeutralGapEntries,
+                        out int startIndex, out _, out _, out matchedFrames))
+                    continue;
+                startFrame = directions[startIndex].Frame;
 
                 // 首尾跨度超时——仅普通方向指令（D51：蓄力不适用）。
                 if (endFrame - startFrame > definition.MaxSequenceFrames)
@@ -636,7 +643,7 @@ public sealed class RecognitionState
             }
 
             // 蓄力 = 尾段、普通 = 完整序列：必须在压缩历史中连续且顺序一致。
-            if (!MatchesEndingAt(directions, endIndex, sequence, matchElementCount))
+            if (isCharge && !MatchesEndingAt(directions, endIndex, sequence, matchElementCount))
                 continue;
 
             // 纯方向指令：只在末方向进入的那一帧触发，避免按住重复触发。
@@ -646,7 +653,7 @@ public sealed class RecognitionState
                     continue;
 
                 match = CreateMatch(definition, playerIndex, frame, startFrame, directions,
-                    endIndex, matchElementCount, buttonFrame: -1);
+                    endIndex, matchElementCount, buttonFrame: -1, matchedFrames);
                 matchedEndFrame = endFrame;
                 return true;
             }
@@ -657,7 +664,7 @@ public sealed class RecognitionState
                 continue;
 
             match = CreateMatch(definition, playerIndex, frame, startFrame, directions,
-                endIndex, matchElementCount, presses[foundPressIndex].Frame);
+                endIndex, matchElementCount, presses[foundPressIndex].Frame, matchedFrames);
             pressIndex = foundPressIndex;
             matchedEndFrame = endFrame;
             return true;
@@ -747,6 +754,60 @@ public sealed class RecognitionState
     }
 
     /// <summary>
+    /// 普通方向序列匹配（E5 容错）：允许在序列元素之间跳过 Neutral 条目，
+    /// 但总 Neutral 帧数与条目数受指令配置预算限制。预算为 0 时等价于严格相邻。
+    /// 输出最旧元素的索引、跳过的条目/帧数，以及各元素的进入帧（旧 → 新）。
+    /// </summary>
+    private static bool TryMatchDirections(
+        List<DirectionEntry> directions,
+        int endIndex,
+        IReadOnlyList<CommandDirection> sequence,
+        int elementCount,
+        int gapFrames,
+        int gapEntries,
+        out int startIndex,
+        out int skippedEntries,
+        out int skippedFrames,
+        out int[]? matchedFrames)
+    {
+        startIndex = endIndex;
+        skippedEntries = 0;
+        skippedFrames = 0;
+        matchedFrames = null;
+        int cursor = endIndex;
+        var frames = new int[elementCount];
+
+        for (int k = 0; k < elementCount; k++)
+        {
+            // 只允许元素之间的 Neutral 间隔（k > 0）；末元素必须直接命中，
+            // 否则由外层 endIndex 继续向前尝试（既有的按键容差窗口）。
+            if (k > 0 && gapEntries > 0)
+            {
+                while (cursor >= 0 && directions[cursor].Direction == CommandDirection.Neutral)
+                {
+                    if (skippedEntries >= gapEntries)
+                        return false;
+                    int length = directions[cursor].EndFrame - directions[cursor].Frame + 1;
+                    if (skippedFrames + length > gapFrames)
+                        return false;
+                    skippedFrames += length;
+                    skippedEntries++;
+                    cursor--;
+                }
+            }
+
+            if (cursor < 0 || directions[cursor].Direction != sequence[sequence.Count - 1 - k])
+                return false;
+            frames[elementCount - 1 - k] = directions[cursor].Frame;
+            startIndex = cursor;
+            cursor--;
+        }
+
+        matchedFrames = frames;
+        return true;
+    }
+
+    /// <summary>
     /// 在未消费的按键边沿中找一条能完成指令的：必须<b>同一帧</b>包含全部所需按键，
     /// 且与末方向帧的差值在容差内。多个候选时取<b>离末方向最近</b>的；
     /// 并列则取更晚的一帧（确定性规则）。返回工作副本索引（-1 = 无候选）。
@@ -791,16 +852,24 @@ public sealed class RecognitionState
         List<DirectionEntry> directions,
         int endIndex,
         int matchElementCount,
-        int buttonFrame)
+        int buttonFrame,
+        int[]? matchedFrames = null)
     {
         bool isCharge = definition.ChargeHoldFrames > 0;
         int directionFrameCount = isCharge ? matchElementCount + 1 : matchElementCount;
 
         // 蓄力：首帧 = 蓄力方向进入帧（从挂起状态还原），其后是尾段各元素进入帧；
-        // 普通：逐元素进入帧；裸按键（D56）：无方向元素。
+        // 普通：逐元素进入帧（可跳过 Neutral 间隔）；裸按键（D56）：无方向元素。
         var directionFrames = new int[directionFrameCount];
-        for (int k = 0; k < matchElementCount; k++)
-            directionFrames[directionFrameCount - 1 - k] = directions[endIndex - k].Frame;
+        if (matchedFrames is not null)
+        {
+            Array.Copy(matchedFrames, directionFrames, matchElementCount);
+        }
+        else
+        {
+            for (int k = 0; k < matchElementCount; k++)
+                directionFrames[directionFrameCount - 1 - k] = directions[endIndex - k].Frame;
+        }
         if (isCharge)
             directionFrames[0] = sequenceStartFrame;
 

@@ -322,13 +322,15 @@ public sealed class MaxSuperTests
         Assert.Equal((0, 36), (window.FirstFrame, window.LastFrame));
         MovePositionStep step = Assert.Single(move.PositionSteps);
         Assert.Equal((36, FixedPoint.FromInt(15)), (step.Frame, step.X));
-        Assert.Equal(2, move.Attacks.Count);
-        Assert.Equal(1, move.Attacks[0].ContactGroup);
-        Assert.Equal((0, 11), (move.Attacks[0].FirstActiveFrame, move.Attacks[0].LastActiveFrame));
-        Assert.Equal(42, move.Attacks[0].DynamicDamage!.NormalBase);
-        Assert.Equal(2, move.Attacks[1].ContactGroup);
-        Assert.Equal(9, move.Attacks[1].FirstActiveFrame);
-        Assert.Equal(34, move.Attacks[1].DynamicDamage!.NormalBase);
+        AttackDefinition rushHit = Assert.Single(move.Attacks);
+        Assert.Equal(1, rushHit.ContactGroup);
+        Assert.Equal((0, 11), (rushHit.FirstActiveFrame, rushHit.LastActiveFrame));
+        Assert.Equal(42, rushHit.DynamicDamage!.NormalBase);
+        // E5：3255 爆炸只在冲撞 movecontact 后进入，不再固定 tick 播放。
+        Assert.Equal("TerryMaxBusterWolf3255", move.ContactTransition!.TargetMoveId);
+        MoveDefinition explosion = fighter.FindMoveById("TerryMaxBusterWolf3255")!;
+        Assert.True(explosion.IsFollowUp);
+        Assert.Equal(34, Assert.Single(explosion.Attacks).DynamicDamage!.NormalBase);
         Assert.Empty(move.Projectiles);
     }
 

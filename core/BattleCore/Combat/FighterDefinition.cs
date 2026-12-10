@@ -209,6 +209,7 @@ public sealed class FighterDefinition
 
         var commandIds = new HashSet<string>(StringComparer.Ordinal);
         var reserved = new Dictionary<string, CommandDefinition>(StringComparer.Ordinal);
+        var commandsById = new Dictionary<string, CommandDefinition>(StringComparer.Ordinal);
         foreach (CommandDefinition command in commandCopy)
         {
             if (command.ReserveGroundInput)
@@ -217,6 +218,28 @@ public sealed class FighterDefinition
                 throw new ArgumentException(
                     $"角色 {fighterId} 的指令 ID 重复：{command.CommandId}（同一角色内同一指令" +
                     "映射到多个招式会产生歧义）。", nameof(commands));
+            commandsById.Add(command.CommandId, command);
+        }
+        // 指令别名（E5）：别名只借用目标指令的招式表，不复制招式数据。禁止链式别名。
+        var commandAliases = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (CommandDefinition command in commandCopy)
+        {
+            if (command.AliasOf is not { } target)
+                continue;
+            if (!commandsById.TryGetValue(target, out CommandDefinition? targetCommand))
+                throw new ArgumentException(
+                    $"角色 {fighterId} 的指令 {command.CommandId} 指向不存在的别名目标 {target}。",
+                    nameof(commands));
+            if (targetCommand.AliasOf is not null)
+                throw new ArgumentException(
+                    $"角色 {fighterId} 的指令别名 {command.CommandId} 不能指向另一个别名 {target}。",
+                    nameof(commands));
+            if (command.ReserveGroundInput || command.BufferPolicy is not null ||
+                command.ChargeHoldFrames > 0 || command.MatchHeldMotion || command.MatchHeldDirection)
+                throw new ArgumentException(
+                    $"角色 {fighterId} 的指令别名 {command.CommandId} 不能配置保留指令、缓冲策略、蓄力或按住解析。",
+                    nameof(commands));
+            commandAliases.Add(command.CommandId, target);
         }
         // 保留指令仍要求优先级选招；阶段 28 起允许绑定<b>恰好一个</b>真实招式
         // （State 300 Back Knuckle），未绑定的保留指令维持占位消费语义。
@@ -258,6 +281,13 @@ public sealed class FighterDefinition
         // 取消目标必须存在于本角色，重进必须显式允许。必须在 moveIds 完整后再校验。
         foreach (MoveDefinition move in moveCopy)
         {
+            if (move.ContactTransition is { } transition)
+            {
+                if (transition.TargetMoveId == move.MoveId || !moveIds.Contains(transition.TargetMoveId))
+                    throw new ArgumentException(
+                        $"角色 {fighterId} 的招式 {move.MoveId} 接触分支指向了无效招式 {transition.TargetMoveId}。",
+                        nameof(moves));
+            }
             foreach (ReservedCancelDefinition cancel in move.ReservedCancels)
                 if (!reserved.ContainsKey(cancel.CommandId))
                     throw new ArgumentException(
@@ -301,7 +331,10 @@ public sealed class FighterDefinition
         _movesByCommandId = new(StringComparer.Ordinal);
         foreach (var group in moveCopy.GroupBy(move => move.CommandId, StringComparer.Ordinal))
         {
-            MoveDefinition[] variants = group.ToArray();
+            // 后续招式只作为接触分支目标存在，不参与指令选招。
+            MoveDefinition[] variants = group.Where(move => !move.IsFollowUp).ToArray();
+            if (variants.Length == 0)
+                continue;
             int ordinaryVariants = variants.Count(move => move.GuardCancel is null);
             if (ReservedGroundCommands.ContainsKey(group.Key) && ordinaryVariants > 1)
                 throw new ArgumentException(
@@ -326,6 +359,14 @@ public sealed class FighterDefinition
                 }
             }
             _movesByCommandId.Add(group.Key, Array.AsReadOnly(variants));
+        }
+        foreach ((string alias, string target) in commandAliases)
+        {
+            if (_movesByCommandId.TryGetValue(alias, out _))
+                throw new ArgumentException(
+                    $"角色 {fighterId} 的指令别名 {alias} 与普通指令重名。", nameof(commands));
+            _movesByCommandId[alias] = _movesByCommandId.TryGetValue(target, out var targetMoves)
+                ? targetMoves : Array.Empty<MoveDefinition>();
         }
         _moveById = moveCopy.ToDictionary(move => move.MoveId, StringComparer.Ordinal);
     }

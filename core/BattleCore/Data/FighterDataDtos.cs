@@ -217,6 +217,10 @@ public sealed class OriginalPushDto
 {
     [JsonPropertyName("height")]
     public FractionDto? Height { get; set; }
+
+    /// <summary>可选：空中越身所需的最低脚底高度（0 = 不启用低空身位限制）。</summary>
+    [JsonPropertyName("airCrossoverClearance")]
+    public FractionDto? AirCrossoverClearance { get; set; }
 }
 
 /// <summary>运动配置（7 个定点分数，全部必填）。</summary>
@@ -320,8 +324,7 @@ public sealed class GroundReactionMovementDto
 }
 
 public sealed class CommandDto
-{
-    [JsonPropertyName("commandId")]
+{    [JsonPropertyName("commandId")]
     public string? CommandId { get; set; }
 
     /// <summary>相对朝向方向名序列（空数组 = 裸按键指令）。</summary>
@@ -362,6 +365,18 @@ public sealed class CommandDto
     [JsonPropertyName("matchHeldDirection")]
     public bool MatchHeldDirection { get; set; }
 
+    /// <summary>可选：别名入口指向的目标指令 ID（复用目标指令的招式表）。</summary>
+    [JsonPropertyName("aliasOf")]
+    public string? AliasOf { get; set; }
+
+    /// <summary>方向元素之间允许的 Neutral 间隔总帧数（0 = 严格相邻）。</summary>
+    [JsonPropertyName("neutralGapFrames")]
+    public int NeutralGapFrames { get; set; }
+
+    /// <summary>方向元素之间允许跳过的 Neutral 条目数。</summary>
+    [JsonPropertyName("neutralGapEntries")]
+    public int NeutralGapEntries { get; set; }
+
     [JsonPropertyName("bufferPolicy")]
     public CommandBufferPolicyDto? BufferPolicy { get; set; }
 
@@ -373,6 +388,19 @@ public sealed class CommandDto
 
     [JsonPropertyName("groundReservationTarget")]
     public GroundReservationTargetDto? GroundReservationTarget { get; set; }
+}
+
+/// <summary>接触后切换后续招式的窗口（原版 movecontact）。</summary>
+public sealed class ContactTransitionDto
+{
+    [JsonPropertyName("targetMoveId")]
+    public string? TargetMoveId { get; set; }
+
+    [JsonPropertyName("earliestTick")]
+    public int? EarliestTick { get; set; }
+
+    [JsonPropertyName("latestTick")]
+    public int? LatestTick { get; set; }
 }
 
 public sealed class GroundReservationTargetDto
@@ -510,6 +538,14 @@ public sealed class MoveDto
 
     [JsonPropertyName("requiresMaxMode")]
     public bool RequiresMaxMode { get; set; }
+
+    /// <summary>接触分支（原版 movecontact → ChangeState）。</summary>
+    [JsonPropertyName("contactTransition")]
+    public ContactTransitionDto? ContactTransition { get; set; }
+
+    /// <summary>仅作为接触分支目标，不参与普通选招。</summary>
+    [JsonPropertyName("isFollowUp")]
+    public bool IsFollowUp { get; set; }
 }
 
 public sealed class SuperPauseDto

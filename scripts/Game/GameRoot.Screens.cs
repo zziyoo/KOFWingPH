@@ -504,13 +504,14 @@ public sealed partial class GameRoot
             HorizontalAlignment.Center);
     }
 
-    /// <summary>键位界面固定顺序：方向 → A/B/C/D 拳脚 → AB/CD（不是枚举声明顺序）。</summary>
+    /// <summary>键位界面固定顺序：方向 → A/B/C/D 拳脚 → AB/CD → ABC（不是枚举声明顺序）。</summary>
     private static readonly FightAction[] BindActionOrder =
     {
         FightAction.Up, FightAction.Down, FightAction.Left, FightAction.Right,
         FightAction.LightPunch, FightAction.LightKick,
         FightAction.HeavyPunch, FightAction.HeavyKick,
         FightAction.Avoid, FightAction.Blowback,
+        FightAction.MaxActivate,
     };
 
     private List<KeyRow> KeyRows()
@@ -539,6 +540,7 @@ public sealed partial class GameRoot
         FightAction.HeavyKick => L10n.T("action.heavyKick"),
         FightAction.Avoid => L10n.T("action.avoid"),
         FightAction.Blowback => L10n.T("action.blowback"),
+        FightAction.MaxActivate => L10n.T("action.maxActivate"),
         _ => action.ToString().ToUpperInvariant(),
     };
 
@@ -550,20 +552,21 @@ public sealed partial class GameRoot
         _ => action.ToString(),
     };
 
-    private const int BindGridRows = 10;
+    private const int BindGridRows = 11;
     private const int BindMenuRows = 3;
+    private const int BindGridCount = 22;
 
     /// <summary>键位光标索引 → (区域, 列, 行)：0=双列战斗区，1=MENU 区，2=底部按钮区。</summary>
     private static (int Region, int Col, int Row) DecodeBindIndex(int index) =>
-        index < 20 ? (0, index / 10, index % 10)
-        : index < 23 ? (1, 0, index - 20)
-        : (2, index - 23, 0);
+        index < BindGridCount ? (0, index / BindGridRows, index % BindGridRows)
+        : index < BindGridCount + BindMenuRows ? (1, 0, index - BindGridCount)
+        : (2, index - BindGridCount - BindMenuRows, 0);
 
     private static int EncodeBindIndex(int region, int col, int row) => region switch
     {
-        0 => col * 10 + row,
-        1 => 20 + row,
-        _ => 23 + col,
+        0 => col * BindGridRows + row,
+        1 => BindGridCount + row,
+        _ => BindGridCount + BindMenuRows + col,
     };
 
     /// <summary>
@@ -670,12 +673,13 @@ public sealed partial class GameRoot
         var panel = AddPanel(new Rect2(96, 92, 1088, 566), new Color(0.02f, 0.02f, 0.06f, 0.84f),
             new Color(0.85f, 0.68f, 0.25f, 0.26f), 10);
         List<KeyRow> rows = KeyRows();
-        for (int i = 0; i < 20; i++)
-            DrawKeyRow(panel, rows[i], i, i < 10 ? 24f : 552f, 10 + (i % 10) * 34f, 210f, 190f);
-        for (int i = 20; i < 23; i++)
-            DrawKeyRow(panel, rows[i], i, 24f, 346f + (i - 20) * 32f, 300f, 620f);
-        DrawBindButton(panel, 24f, L10n.T("keys.reset"), _keyIndex == 23);
-        DrawBindButton(panel, 278f, L10n.T("keys.back"), _keyIndex == 24);
+        for (int i = 0; i < BindGridCount; i++)
+            DrawKeyRow(panel, rows[i], i, i < BindGridRows ? 24f : 552f,
+                6 + (i % BindGridRows) * 28f, 210f, 190f);
+        for (int i = BindGridCount; i < BindGridCount + BindMenuRows; i++)
+            DrawKeyRow(panel, rows[i], i, 24f, 330f + (i - BindGridCount) * 30f, 300f, 620f);
+        DrawBindButton(panel, 24f, L10n.T("keys.reset"), _keyIndex == BindGridCount + BindMenuRows);
+        DrawBindButton(panel, 278f, L10n.T("keys.back"), _keyIndex == BindGridCount + BindMenuRows + 1);
         AddLabel(panel, _keyStatus, new Vector2(24, 492), new Vector2(1040, 22), 14, _bold,
             _keyStatus.Contains(L10n.T("keys.already"), StringComparison.OrdinalIgnoreCase)
                 ? GameUi.Accent : GameUi.Gold,
@@ -736,12 +740,13 @@ public sealed partial class GameRoot
         var panel = AddPanel(new Rect2(96, 92, 1088, 566), new Color(0.02f, 0.02f, 0.06f, 0.84f),
             new Color(0.85f, 0.68f, 0.25f, 0.26f), 10);
         List<PadRow> rows = PadRows();
-        for (int i = 0; i < 20; i++)
-            DrawPadRow(panel, rows[i], i, i < 10 ? 24f : 552f, 10 + (i % 10) * 34f, 210f, 190f);
-        for (int i = 20; i < 23; i++)
-            DrawPadRow(panel, rows[i], i, 24f, 346f + (i - 20) * 32f, 300f, 620f);
-        DrawBindButton(panel, 24f, L10n.T("keys.reset"), _padIndex == 23);
-        DrawBindButton(panel, 278f, L10n.T("keys.back"), _padIndex == 24);
+        for (int i = 0; i < BindGridCount; i++)
+            DrawPadRow(panel, rows[i], i, i < BindGridRows ? 24f : 552f,
+                6 + (i % BindGridRows) * 28f, 210f, 190f);
+        for (int i = BindGridCount; i < BindGridCount + BindMenuRows; i++)
+            DrawPadRow(panel, rows[i], i, 24f, 330f + (i - BindGridCount) * 30f, 300f, 620f);
+        DrawBindButton(panel, 24f, L10n.T("keys.reset"), _padIndex == BindGridCount + BindMenuRows);
+        DrawBindButton(panel, 278f, L10n.T("keys.back"), _padIndex == BindGridCount + BindMenuRows + 1);
         AddLabel(panel, _padStatus, new Vector2(24, 492), new Vector2(1040, 22), 14, _bold,
             _padStatus.Contains(L10n.T("keys.already"), StringComparison.OrdinalIgnoreCase)
                 ? GameUi.Accent : GameUi.Gold,
@@ -1221,6 +1226,10 @@ public sealed partial class GameRoot
                     _battleSeconds = 0;
                     _trainingLastDamage[0] = _trainingLastDamage[1] = 0;
                     _trainingComboDamage[0] = _trainingComboDamage[1] = 0;
+                    _trainingPrevPower[0] = _trainingPrevPower[1] = -1;
+                    _trainingLastSpend[0] = _trainingLastSpend[1] = 0;
+                    _trainingLastGain[0] = _trainingLastGain[1] = 0;
+                    _trainingHitWindow = 0;
                     _playedEvents.Clear();
                     _hud.HideBanner();
                     _audio.Confirm();
@@ -1282,6 +1291,10 @@ public sealed partial class GameRoot
         {
             _trainingLastDamage[0] = _trainingLastDamage[1] = 0;
             _trainingComboDamage[0] = _trainingComboDamage[1] = 0;
+            _trainingPrevPower[0] = _trainingPrevPower[1] = -1;
+            _trainingLastSpend[0] = _trainingLastSpend[1] = 0;
+            _trainingLastGain[0] = _trainingLastGain[1] = 0;
+            _trainingHitWindow = 0;
         }
         _hud.HideBanner();
         _hud.ShowBanner(_mode == MatchMode.Training ? L10n.T("hud.training") : string.Format(L10n.T("hud.round"), 1),
@@ -1416,6 +1429,7 @@ public sealed partial class GameRoot
             _hud.BindFighters(_roster.Get(_hudTeamP1), _roster.Get(_hudTeamP2));
         }
         _hud.UpdateTeam(state, battleState);
+        PlayMaxTransitions(battleState);
 
         if (state.Phase == TeamMatchPhase.BoutInProgress)
         {
@@ -1539,6 +1553,7 @@ public sealed partial class GameRoot
     {
         MatchState state = battle.CurrentMatchState;
         BattleState? battleState = battle.CurrentBattleState;
+        PlayMaxTransitions(battleState);
         _hud.UpdateDuel(state, battleState);
 
         if (_introRound != state.RoundNumber)
@@ -1582,6 +1597,8 @@ public sealed partial class GameRoot
             return;
         }
         _hud.SetTrainingVisible(true);
+        TrackTrainingPower(battle.CurrentBattleState);
+        PlayMaxTransitions(battle.CurrentBattleState);
         TrainingDirector? director = battle.TrainingDirector;
         string status = director is null ? ""
             : $"{L10n.T("versus.dummy")} {TrainingDirector.StanceName(director.Stance)}  ·  " +
@@ -1633,7 +1650,54 @@ public sealed partial class GameRoot
             $"{L10n.T("train.stun")}  {stun}    {L10n.T("train.combo")} {combo}\n" +
             $"{L10n.T("train.lastHit")}  {_trainingLastDamage[seat]}    " +
             $"{L10n.T("train.comboDamage")}  {_trainingComboDamage[seat]}\n" +
+            $"POWER  {fighter.Power}/{FighterState.MaxPower}   " +
+            $"MAX  {(fighter.MaxModeActive ? $"ON {fighter.MaxModeRemainingFrames}f" : "OFF")}   " +
+            $"COST  {_trainingLastSpend[seat]}   GAIN  {_trainingLastGain[seat]}\n" +
+            $"DMG  x{DamageScale(definition?.DamageRules?.AttackMultiplier)}   " +
+            $"DEF  x{DamageScale(definition?.DamageRules?.DefenseMultiplier)}   " +
             $"POS  {fighter.PositionXUnits},{fighter.PositionYUnits}   HP {fighter.Health}/{fighter.MaxHealth}";
+    }
+
+    private static string DamageScale(DamageRatio? ratio) =>
+        ratio is { } value ? (value.Numerator / (double)value.Denominator).ToString("0.00") : "1.00";
+
+    /// <summary>训练数据：能量变化来自权威状态；命中窗口内记录回气，负变化记录爆气/超必杀消费。</summary>
+    private bool _p1MaxActive, _p2MaxActive;
+
+    /// <summary>MAX 进入瞬间播放爆气音效；计时与状态完全取自权威快照。</summary>
+    private void PlayMaxTransitions(BattleState? state)
+    {
+        if (state is null)
+        {
+            _p1MaxActive = _p2MaxActive = false;
+            return;
+        }
+        bool p1 = state.Fighter(0).MaxModeActive;
+        bool p2 = state.Fighter(1).MaxModeActive;
+        if ((p1 && !_p1MaxActive) || (p2 && !_p2MaxActive))
+            _audio.MaxBurst();
+        _p1MaxActive = p1;
+        _p2MaxActive = p2;
+    }
+
+    private void TrackTrainingPower(BattleState? state)    {
+        if (state is null)
+            return;
+        for (int seat = 0; seat < 2; seat++)
+        {
+            int power = state.Fighter(seat).Power;
+            if (_trainingPrevPower[seat] >= 0)
+            {
+                int delta = power - _trainingPrevPower[seat];
+                if (delta < 0)
+                    _trainingLastSpend[seat] = -delta;
+                else if (delta > 0 && _trainingHitWindow > 0)
+                    _trainingLastGain[seat] = delta;
+            }
+            _trainingPrevPower[seat] = power;
+        }
+        if (_trainingHitWindow > 0)
+            _trainingHitWindow--;
     }
 
     private static string BitsToken(InputBits bits)
@@ -1645,8 +1709,8 @@ public sealed partial class GameRoot
         if ((bits & InputBits.Down) != 0) dir += "↓";
         string buttons = "";
         if ((bits & InputBits.LightPunch) != 0) buttons += "A";
-        if ((bits & InputBits.HeavyPunch) != 0) buttons += "B";
-        if ((bits & InputBits.LightKick) != 0) buttons += "C";
+        if ((bits & InputBits.LightKick) != 0) buttons += "B";
+        if ((bits & InputBits.HeavyPunch) != 0) buttons += "C";
         if ((bits & InputBits.HeavyKick) != 0) buttons += "D";
         if (dir.Length == 0 && buttons.Length == 0)
             return "·";
@@ -2026,8 +2090,8 @@ public sealed partial class GameRoot
         }));
         string buttons = "";
         if ((command.RequiredButtons & InputBits.LightPunch) != 0) buttons += "A";
-        if ((command.RequiredButtons & InputBits.HeavyPunch) != 0) buttons += "B";
-        if ((command.RequiredButtons & InputBits.LightKick) != 0) buttons += "C";
+        if ((command.RequiredButtons & InputBits.LightKick) != 0) buttons += "B";
+        if ((command.RequiredButtons & InputBits.HeavyPunch) != 0) buttons += "C";
         if ((command.RequiredButtons & InputBits.HeavyKick) != 0) buttons += "D";
         return dirs + buttons;
     }
@@ -2086,6 +2150,7 @@ public sealed partial class GameRoot
                     _trainingComboDamage[e.SourceFighterId] = 0;
                 _trainingLastDamage[e.SourceFighterId] = e.Amount;
                 _trainingComboDamage[e.SourceFighterId] += e.Amount;
+                _trainingHitWindow = 8;
             }
         }
         switch (e.Type)

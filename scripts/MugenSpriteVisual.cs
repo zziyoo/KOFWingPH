@@ -8,7 +8,7 @@ namespace NewKOF;
 internal sealed class MugenSpriteVisual
 {
     private readonly Sprite2D _sprite;
-    private readonly ShaderMaterial _flashMaterial;
+    private readonly ShaderMaterial? _flashMaterial;
     private readonly string _directory;
     private readonly float _scale;
     private readonly SpriteBinding _binding;
@@ -20,6 +20,7 @@ internal sealed class MugenSpriteVisual
     private readonly Func<string, Texture2D?> _loadTexture;
     private sealed record ActionData(JsonElement[] Frames, int LoopStart);
     public bool HasClip(string clip) => _clips.ContainsKey(clip);
+    public IReadOnlyList<SpriteEffectBinding> EffectsFor(string moveId) => _binding.EffectsFor(moveId);
     public (string Clip, int Tick)? HitReactionClip(string? moveId, int elapsed, bool crouching = false) =>
         _binding.ResolveHitReaction(moveId, elapsed, crouching) is { } result && HasClip(result.Clip) ? result : null;
     public int LaunchReactionTick(string? moveId, int reactionTicks) =>
@@ -61,10 +62,10 @@ internal sealed class MugenSpriteVisual
                 action.LoopStart, clip.Loop, clip.FirstFrame, clip.LastFrame);
             _clips.Add(name, (clip, action, timeline));
         }
-        (_sprite, _flashMaterial) = CreateSprite(root);
+        (_sprite, _flashMaterial) = CreateSprite(root, additive: false);
     }
 
-    private MugenSpriteVisual(Node2D root, MugenSpriteVisual source)
+    private MugenSpriteVisual(Node2D root, MugenSpriteVisual source, bool additive)
     {
         _directory = source._directory;
         _scale = source._scale;
@@ -72,15 +73,21 @@ internal sealed class MugenSpriteVisual
         _sprites = source._sprites;
         _loadTexture = source._loadTexture;
         _clips = source._clips;
-        (_sprite, _flashMaterial) = CreateSprite(root);
+        (_sprite, _flashMaterial) = CreateSprite(root, additive);
     }
 
-    public MugenSpriteVisual CreateCompanion(Node2D root) => new(root, this);
+    public MugenSpriteVisual CreateCompanion(Node2D root, bool additive = false) => new(root, this, additive);
 
-    private static (Sprite2D Sprite, ShaderMaterial Material) CreateSprite(Node2D root)
+    private static (Sprite2D Sprite, ShaderMaterial? Material) CreateSprite(Node2D root, bool additive)
     {
         var sprite = new Sprite2D { Centered = false, RegionEnabled = true,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };
+        if (additive)
+        {
+            sprite.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
+            root.AddChild(sprite);
+            return (sprite, null);
+        }
         var material = new ShaderMaterial { Shader = new Shader { Code = """
             shader_type canvas_item;
             uniform bool flash = false;
@@ -163,8 +170,8 @@ internal sealed class MugenSpriteVisual
 
     public void Dispose() { _sprite.Visible = false; _sprite.Texture = null; _textures.Clear(); _sprite.QueueFree(); }
     public void Hide() => _sprite.Visible = false;
-    public void SetFlash(bool enabled) => _flashMaterial.SetShaderParameter("flash", enabled);
-    public void SetMaxBlink(bool enabled) => _flashMaterial.SetShaderParameter("max_blink", enabled);
+    public void SetFlash(bool enabled) => _flashMaterial?.SetShaderParameter("flash", enabled);
+    public void SetMaxBlink(bool enabled) => _flashMaterial?.SetShaderParameter("max_blink", enabled);
 
     private bool Missing(string message)
     {
@@ -227,7 +234,7 @@ internal sealed class MugenSpriteVisual
             _sprite.Position = new Vector2(face * (x + _binding.OffsetX + mapped.Clip.OffsetX + (h ? ox : -ox)) * _scale,
                 (y + _binding.OffsetY + mapped.Clip.OffsetY + (v ? oy : -oy)) * _scale);
             _sprite.Scale = new Vector2(face * (h ? -_scale : _scale), v ? -_scale : _scale);
-            _flashMaterial.SetShaderParameter("silhouette", mapped.Clip.SilhouetteColor is string color
+            _flashMaterial?.SetShaderParameter("silhouette", mapped.Clip.SilhouetteColor is string color
                 ? Color.FromHtml(color) : Colors.Transparent);
             _sprite.Visible = true;
             return true;

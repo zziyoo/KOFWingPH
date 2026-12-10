@@ -1,0 +1,160 @@
+[MvpE5] abc physical chord
+[MoveAudit] logic=109 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=0 phase=6 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=109 fighter=0 powerBefore=3000 powerAfter=3000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=0 state=Startup
+[MvpE5] abc-physical input logic=109
+[MoveAudit] logic=110 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=1 phase=5 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=110 fighter=0 powerBefore=3000 powerAfter=3000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=1 state=Startup
+[MoveAudit] logic=111 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=2 phase=4 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=111 fighter=0 powerBefore=3000 powerAfter=3000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=2 state=Startup
+[MoveAudit] logic=112 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=3 phase=3 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=112 fighter=0 powerBefore=3000 powerAfter=3000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=3 state=Startup
+[MoveAudit] logic=113 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=4 phase=2 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=113 fighter=0 powerBefore=3000 powerAfter=3000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=4 state=Startup
+[MoveAudit] logic=114 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=5 phase=1 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=114 fighter=0 powerBefore=3000 powerAfter=3000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=5 state=Startup
+[MoveAudit] logic=115 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=6 phase=14 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=115 fighter=0 powerBefore=3000 powerAfter=2000 maxBefore=0 maxAfter=1200 move=TerryMaxActivate750 elapsed=6 state=Active
+[MoveAudit] logic=116 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=7 phase=13 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=116 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1200 maxAfter=1199 move=TerryMaxActivate750 elapsed=7 state=Active
+[MoveAudit] logic=117 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=8 phase=12 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=117 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1199 maxAfter=1198 move=TerryMaxActivate750 elapsed=8 state=Active
+[MoveAudit] logic=118 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=9 phase=11 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=118 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1198 maxAfter=1197 move=TerryMaxActivate750 elapsed=9 state=Active
+[MoveAudit] logic=119 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=10 phase=10 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=119 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1197 maxAfter=1196 move=TerryMaxActivate750 elapsed=10 state=Active
+[MoveAudit] logic=120 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=11 phase=9 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=120 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1196 maxAfter=1195 move=TerryMaxActivate750 elapsed=11 state=Active
+[MoveAudit] logic=121 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=12 phase=8 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=121 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1195 maxAfter=1194 move=TerryMaxActivate750 elapsed=12 state=Active
+[MoveAudit] logic=122 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=13 phase=7 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=122 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1194 maxAfter=1193 move=TerryMaxActivate750 elapsed=13 state=Active
+[MoveAudit] logic=123 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=14 phase=6 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=123 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1193 maxAfter=1192 move=TerryMaxActivate750 elapsed=14 state=Active
+[MoveAudit] logic=124 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=15 phase=5 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=124 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1192 maxAfter=1191 move=TerryMaxActivate750 elapsed=15 state=Active
+[MoveAudit] logic=125 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=16 phase=4 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=125 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1191 maxAfter=1190 move=TerryMaxActivate750 elapsed=16 state=Active
+[MoveAudit] logic=126 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=17 phase=3 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=126 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1190 maxAfter=1189 move=TerryMaxActivate750 elapsed=17 state=Active
+[MoveAudit] logic=127 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=18 phase=2 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=127 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1189 maxAfter=1188 move=TerryMaxActivate750 elapsed=18 state=Active
+[MoveAudit] logic=128 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxActivate750 elapsed=19 phase=1 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=128 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1188 maxAfter=1187 move=TerryMaxActivate750 elapsed=19 state=Active
+[MoveAudit] logic=129 fighter=0 id=TerryStrongRisingTackle state=Recovery move=TerryMaxActivate750 elapsed=20 phase=7 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=129 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1187 maxAfter=1186 move=TerryMaxActivate750 elapsed=20 state=Recovery
+[MoveAudit] logic=130 fighter=0 id=TerryStrongRisingTackle state=Recovery move=TerryMaxActivate750 elapsed=21 phase=6 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=130 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1186 maxAfter=1185 move=TerryMaxActivate750 elapsed=21 state=Recovery
+[MoveAudit] logic=131 fighter=0 id=TerryStrongRisingTackle state=Recovery move=TerryMaxActivate750 elapsed=22 phase=5 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=131 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1185 maxAfter=1184 move=TerryMaxActivate750 elapsed=22 state=Recovery
+[MoveAudit] logic=132 fighter=0 id=TerryStrongRisingTackle state=Recovery move=TerryMaxActivate750 elapsed=23 phase=4 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=132 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1184 maxAfter=1183 move=TerryMaxActivate750 elapsed=23 state=Recovery
+[MoveAudit] logic=133 fighter=0 id=TerryStrongRisingTackle state=Recovery move=TerryMaxActivate750 elapsed=24 phase=3 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=133 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1183 maxAfter=1182 move=TerryMaxActivate750 elapsed=24 state=Recovery
+[MoveAudit] logic=134 fighter=0 id=TerryStrongRisingTackle state=Recovery move=TerryMaxActivate750 elapsed=25 phase=2 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=134 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1182 maxAfter=1181 move=TerryMaxActivate750 elapsed=25 state=Recovery
+[MoveAudit] logic=135 fighter=0 id=TerryStrongRisingTackle state=Recovery move=TerryMaxActivate750 elapsed=26 phase=1 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MaxModeAudit] logic=135 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1181 maxAfter=1180 move=TerryMaxActivate750 elapsed=26 state=Recovery
+[MaxModeAudit] logic=136 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1180 maxAfter=1179 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=137 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1179 maxAfter=1178 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=138 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1178 maxAfter=1177 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=139 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1177 maxAfter=1176 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=140 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1176 maxAfter=1175 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=141 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1175 maxAfter=1174 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=142 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1174 maxAfter=1173 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=143 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1173 maxAfter=1172 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=144 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1172 maxAfter=1171 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=145 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1171 maxAfter=1170 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=146 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1170 maxAfter=1169 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=147 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1169 maxAfter=1168 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=148 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1168 maxAfter=1167 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=149 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1167 maxAfter=1166 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=150 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1166 maxAfter=1165 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=151 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1165 maxAfter=1164 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=152 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1164 maxAfter=1163 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=153 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1163 maxAfter=1162 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=154 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1162 maxAfter=1161 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=155 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1161 maxAfter=1160 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=156 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1160 maxAfter=1159 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=157 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1159 maxAfter=1158 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=158 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1158 maxAfter=1157 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=159 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1157 maxAfter=1156 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=160 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1156 maxAfter=1155 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=161 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1155 maxAfter=1154 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=162 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1154 maxAfter=1153 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=163 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1153 maxAfter=1152 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=164 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1152 maxAfter=1151 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=165 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1151 maxAfter=1150 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=166 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1150 maxAfter=1149 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=167 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1149 maxAfter=1148 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=168 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1148 maxAfter=1147 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=169 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1147 maxAfter=1146 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=170 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1146 maxAfter=1145 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=171 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1145 maxAfter=1144 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=172 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1144 maxAfter=1143 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=173 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1143 maxAfter=1142 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=174 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1142 maxAfter=1141 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=175 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1141 maxAfter=1140 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=176 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1140 maxAfter=1139 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=177 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1139 maxAfter=1138 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=178 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1138 maxAfter=1137 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=179 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1137 maxAfter=1136 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=180 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1136 maxAfter=1135 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=181 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1135 maxAfter=1134 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=182 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1134 maxAfter=1133 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=183 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1133 maxAfter=1132 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=184 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1132 maxAfter=1131 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=185 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1131 maxAfter=1130 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=186 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1130 maxAfter=1129 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=187 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1129 maxAfter=1128 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=188 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1128 maxAfter=1127 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=189 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1127 maxAfter=1126 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=190 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1126 maxAfter=1125 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=191 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1125 maxAfter=1124 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=192 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1124 maxAfter=1123 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=193 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1123 maxAfter=1122 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=194 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1122 maxAfter=1121 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=195 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1121 maxAfter=1120 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=196 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1120 maxAfter=1119 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=197 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1119 maxAfter=1118 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=198 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1118 maxAfter=1117 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=199 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1117 maxAfter=1116 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=200 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1116 maxAfter=1115 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=201 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1115 maxAfter=1114 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=202 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1114 maxAfter=1113 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=203 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1113 maxAfter=1112 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=204 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1112 maxAfter=1111 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=205 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1111 maxAfter=1110 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=206 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1110 maxAfter=1109 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=207 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1109 maxAfter=1108 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=208 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1108 maxAfter=1107 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=209 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1107 maxAfter=1106 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=210 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1106 maxAfter=1105 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=211 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1105 maxAfter=1104 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=212 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1104 maxAfter=1103 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=213 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1103 maxAfter=1102 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=214 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1102 maxAfter=1101 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=215 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1101 maxAfter=1100 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=216 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1100 maxAfter=1099 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=217 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1099 maxAfter=1098 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=218 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1098 maxAfter=1097 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=219 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1097 maxAfter=1096 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=220 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1096 maxAfter=1095 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=221 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1095 maxAfter=1094 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=222 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1094 maxAfter=1093 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=223 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1093 maxAfter=1092 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=224 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1092 maxAfter=1091 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=225 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1091 maxAfter=1090 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=226 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1090 maxAfter=1089 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=227 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1089 maxAfter=1088 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=228 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1088 maxAfter=1087 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=229 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1087 maxAfter=1086 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=230 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1086 maxAfter=1085 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=231 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1085 maxAfter=1084 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=232 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1084 maxAfter=1083 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=233 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1083 maxAfter=1082 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=234 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1082 maxAfter=1081 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=235 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1081 maxAfter=1080 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=236 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1080 maxAfter=1079 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=237 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1079 maxAfter=1078 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=238 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1078 maxAfter=1077 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=239 fighter=0 powerBefore=2000 powerAfter=2000 maxBefore=1077 maxAfter=1076 move=- elapsed=0 state=Standing

@@ -15,6 +15,10 @@ public sealed record SpriteClipBinding(int Action, bool MoveClock, int StartTick
     }
 }
 
+/// <summary>纯表现 Explod（E5）：在招式 tick 生成一次性视觉实体，不参与战斗判定。</summary>
+public sealed record SpriteEffectBinding(int Tick, string Clip, int OffsetX, int OffsetY, double Scale,
+    double Alpha, int Layer, int Duration, bool Additive, string? Sound);
+
 /// <summary>Validated visual-only mapping. Version 1 integer clips remain supported.</summary>
 public sealed class SpriteBinding
 {
@@ -31,7 +35,10 @@ public sealed class SpriteBinding
     private Dictionary<string, Dictionary<string, string>> _moves = new(StringComparer.Ordinal);
     private Dictionary<string, IReadOnlyList<MoveClipSegment>> _moveTimelines = new(StringComparer.Ordinal);
     private Dictionary<string, HitReactionBinding> _hitReactions = new(StringComparer.Ordinal);
+    private Dictionary<string, IReadOnlyList<SpriteEffectBinding>> _effects = new(StringComparer.Ordinal);
     private Dictionary<string, string> _states = new(StringComparer.Ordinal);
+    public IReadOnlyList<SpriteEffectBinding> EffectsFor(string moveId) =>
+        _effects.TryGetValue(moveId, out var effects) ? effects : Array.Empty<SpriteEffectBinding>();
     public string ResolveClip(string defaultClip, string? moveId, string phase)
     {
         if (moveId is null || !_moves.TryGetValue(moveId, out var stages))
@@ -160,6 +167,41 @@ public sealed class SpriteBinding
                 moveTimelines.Add(move.Name, Array.AsReadOnly(segments.ToArray()));
             }
         }
+        var effectData = new Dictionary<string, IReadOnlyList<SpriteEffectBinding>>(StringComparer.Ordinal);
+        if (root.TryGetProperty("effects", out var effectRoot))
+        {
+            foreach (var move in effectRoot.EnumerateObject())
+            {
+                if (string.IsNullOrWhiteSpace(move.Name) || move.Value.ValueKind != JsonValueKind.Array)
+                    throw new ArgumentException($"Invalid effect list for {move.Name}.");
+                var list = new List<SpriteEffectBinding>();
+                foreach (JsonElement item in move.Value.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object ||
+                        !item.TryGetProperty("tick", out var tickValue) || !tickValue.TryGetInt32(out int tick) ||
+                        !item.TryGetProperty("clip", out var clipValue) || clipValue.GetString() is not string clipName ||
+                        !clips.ContainsKey(clipName) || tick < 0 || tick > 10000)
+                        throw new ArgumentException($"Invalid effect entry for {move.Name}.");
+                    int offsetX = item.TryGetProperty("offsetX", out var eox) ? eox.GetInt32() : 0;
+                    int offsetY = item.TryGetProperty("offsetY", out var eoy) ? eoy.GetInt32() : 0;
+                    double effectScale = item.TryGetProperty("scale", out var esc) ? esc.GetDouble() : 1;
+                    double alpha = item.TryGetProperty("alpha", out var eal) ? eal.GetDouble() : 1;
+                    int layer = item.TryGetProperty("layer", out var ela) ? ela.GetInt32() : 30;
+                    int duration = item.TryGetProperty("duration", out var edu) ? edu.GetInt32() : 30;
+                    bool additive = item.TryGetProperty("additive", out var ead) && ead.GetBoolean();
+                    string? sound = item.TryGetProperty("sound", out var esnd) ? esnd.GetString() : null;
+                    if (Math.Abs((long)offsetX) > 8192 || Math.Abs((long)offsetY) > 8192 ||
+                        !double.IsFinite(effectScale) || effectScale <= 0.05 || effectScale > 8 ||
+                        !double.IsFinite(alpha) || alpha < 0 || alpha > 1 ||
+                        layer is < -100 or > 100 || duration is < 1 or > 600)
+                        throw new ArgumentException($"Invalid effect appearance for {move.Name}.");
+                    list.Add(new SpriteEffectBinding(tick, clipName, offsetX, offsetY, effectScale, alpha, layer,
+                        duration, additive, sound));
+                }
+                if (list.Count > 64) throw new ArgumentException($"Too many effects for {move.Name}.");
+                if (list.Count > 0) effectData.Add(move.Name, Array.AsReadOnly(list.ToArray()));
+            }
+        }
         var reactions = new Dictionary<string, HitReactionBinding>(StringComparer.Ordinal);
         if (root.TryGetProperty("hitReactions", out var reactionData))
         {
@@ -188,7 +230,7 @@ public sealed class SpriteBinding
         }
         return new SpriteBinding { VisualId = id, Scale = scale, OffsetX = x, OffsetY = y, Clips = clips,
             Fallback = fallback, _moves = moves, _moveTimelines = moveTimelines,
-            _hitReactions = reactions, _states = states };
+            _hitReactions = reactions, _effects = effectData, _states = states };
     }
 
     private static ReactionClips ParseReactionClips(JsonElement reaction,

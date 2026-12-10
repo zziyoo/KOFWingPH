@@ -99,7 +99,7 @@
   "device.disconnected": "GAMEPAD (DISCONNECTED)",
   "device.simulated": "SIMULATED PAD",
   "keys.title": "KEY CONFIGURATION",
-  "keys.subtitle": "KEYBOARD AND PAD ARE BOUND PER SEAT; AB/CD SHORTCUTS EMIT COMBINATION BITS",
+  "keys.subtitle": "KEYBOARD AND PAD ARE BOUND PER SEAT; AB/CD/ABC SHORTCUTS EMIT COMBINATION BITS",
   "keys.press": "PRESS A KEY...",
   "keys.reset": "RESET DEFAULTS",
   "keys.back": "BACK",
@@ -116,6 +116,7 @@
   "action.heavyKick": "D · HEAVY KICK",
   "action.avoid": "AB · EMERGENCY EVADE",
   "action.blowback": "CD · BLOWBACK",
+  "action.maxActivate": "ABC · MAX",
   "pad.title": "CONTROLLER BINDINGS",
   "pad.subtitle": "GAMEPADS ARE ASSIGNED BY GUID PER SEAT, NOT BY CONTROLLER INDEX",
   "pad.press": "PRESS A CONTROLLER BUTTON...",
@@ -195,8 +196,6 @@
   "move.TerryPowerWave1000": "POWER WAVE",
   "move.TerryPowerWave1050": "POWER WAVE",
   "move.TerryAirLightPunch600": "AIR LIGHT PUNCH",
-  "move.TerryAirLightKick610": "AIR LIGHT KICK",
-  "move.TerryAirHeavyPunch630": "AIR HEAVY PUNCH",
   "move.TerryAirHeavyKick640": "AIR HEAVY KICK",
   "move.TerryAirBlowback650": "AIR BLOWBACK",
   "move.TerryDodgeForward700": "FORWARD EVADE",
@@ -285,5 +284,7 @@
   "jump.ShortHop": "HOP",
   "jump.HighJump": "JUMP",
   "jump.HyperHop": "HYPER HOP",
-  "jump.SuperJump": "SUPER JUMP"
+  "jump.SuperJump": "SUPER JUMP",
+  "move.TerryAirLightKick630": "AIR LIGHT KICK",
+  "move.TerryAirHeavyPunch610": "AIR HEAVY PUNCH"
 }

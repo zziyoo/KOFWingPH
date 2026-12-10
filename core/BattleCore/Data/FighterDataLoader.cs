@@ -141,7 +141,10 @@ public static class FighterDataLoader
             ? BuildDamageRules(rules, sourceName) : null;
         OriginalPushDefinition? originalPush = dto.OriginalPush is { } push
             ? Guard(() => new OriginalPushDefinition(
-                Fraction(push.Height, sourceName, "originalPush.height")), sourceName, "originalPush")
+                Fraction(push.Height, sourceName, "originalPush.height"),
+                push.AirCrossoverClearance is { } clearance
+                    ? Fraction(clearance, sourceName, "originalPush.airCrossoverClearance") : null),
+                sourceName, "originalPush")
             : null;
 
         FighterDefinition definition = Guard(
@@ -294,7 +297,10 @@ public static class FighterDataLoader
                 ? new GroundReservationTarget(Fraction(target.MaximumBodyDistance, source,
                     path + ".groundReservationTarget.maximumBodyDistance"), target.RequiresGroundedNonHitstun) : null,
             matchInitialCardinalRelease: dto.MatchInitialCardinalRelease,
-            matchHeldDirection: dto.MatchHeldDirection),
+            matchHeldDirection: dto.MatchHeldDirection,
+            aliasOf: dto.AliasOf,
+            neutralGapFrames: dto.NeutralGapFrames,
+            neutralGapEntries: dto.NeutralGapEntries),
         source, path);
 
     private static MoveDefinition BuildMove(MoveDto dto, string source, string path) => Guard(
@@ -356,7 +362,14 @@ public static class FighterDataLoader
                 : null,
             powerCostInMaxMode: dto.PowerCostInMaxMode,
             clearsMaxMode: dto.ClearsMaxMode,
-            requiresMaxMode: dto.RequiresMaxMode),
+            requiresMaxMode: dto.RequiresMaxMode,
+            contactTransition: dto.ContactTransition is { } transition
+                ? new MoveContactTransition(
+                    RequiredString(transition.TargetMoveId, source, path + ".contactTransition.targetMoveId"),
+                    transition.EarliestTick ?? 0,
+                    transition.LatestTick ?? int.MaxValue)
+                : null,
+            isFollowUp: dto.IsFollowUp),
         source, path);
 
     private static MoveInvulnerabilityWindow BuildInvulnerabilityWindow(

@@ -1,0 +1,115 @@
+﻿{
+  "stage": "MVP-E5",
+  "date": "2026-12-10",
+  "build": {
+    "engine": "Godot 4.7.2 mono",
+    "renderer": "Vulkan (default)",
+    "driver": "Godot_v4.7.2-stable_mono_win64_console.exe --path . --",
+    "frozen_bindings": "--frozen-default-bindings"
+  },
+  "p0_1_input_contract": {
+    "root_cause": [
+      "训练历史/出招表把 MUGEN 按钮顺序 LP/HP/LK/HK 当成 KOF A/B/C/D，导致 I（轻脚）显示为 C、J（重拳）显示为 B。",
+      "空中状态映射按 600/610/630/640 升序直接对应 A/B/C/D；原版 Terry.cmd 是 x=600、y=610、a=630、b=640，因此轻脚播了 610（重拳动作），重拳播了 630（轻脚动作）。"
+    ],
+    "fixes": [
+      "InputTrace/BitsToken/CommandNotation/BattleScene 审计统一为 A=LP、B=LK、C=HP、D=HK。",
+      "TerryAirLightKick630（AirB，14 tick Clsn1，伤害 7/8）与 TerryAirHeavyPunch610（AirC，9 tick，伤害 12/14）按原版 AIR/CNS 重新绑定；生成脚本 import_air_moves.py 同步修正。",
+      "训练面板新增 POWER / MAX / COST / GAIN / DMG / DEF 权威数据。"
+    ],
+    "real_vulkan_matrix_far": {
+      "trace": "traces/matrix-far.txt",
+      "stand": {"U": "TerryStandLightPunch200", "I": "TerryStandLightKick230", "J": "TerryStandHeavyPunch210", "K": "TerryStandHeavyKick240"},
+      "crouch": {"U": "TerryCrouchLightPunch400", "I": "TerryCrouchLightKick430", "J": "TerryCrouchHeavyPunch410", "K": "TerryCrouchHeavyKick440"},
+      "air": {"U": "TerryAirLightPunch600", "I": "TerryAirLightKick630", "J": "TerryAirHeavyPunch610", "K": "TerryAirHeavyKick640"}
+    },
+    "real_vulkan_matrix_close": {
+      "trace": "traces/matrix-close.txt",
+      "stand": {"U": "TerryStandLightPunch205", "I": "TerryStandLightKick230", "J": "TerryStandHeavyPunch210", "K": "TerryStandHeavyKick240"},
+      "note": "近身/远身变体按原版距离条件选择，拳脚类型不变。"
+    }
+  },
+  "p0_2_low_air_body": {
+    "rule": "originalPush.airCrossoverClearance=64：脚底低于 64 时禁止从地面对手身位一侧穿到另一侧，帧开始/候选身体框扫掠判定；历史配置无此字段，行为不变。",
+    "real_vulkan": {
+      "trace": "traces/lowhop.txt",
+      "jump": "HyperHop（小影跳）",
+      "vx_raw_per_frame": 344064,
+      "apex_y_raw": 4010820,
+      "clearance_raw": 4194304,
+      "x_raw_blocked": -393216,
+      "result": "小影跳在对手身位前被夹住，不能越过；单元测试同时覆盖高跳（y=80）合法越身。"
+    }
+  },
+  "p0_3_command_tolerance": {
+    "rule": "正式玩家超必杀最多跳过 2 段 Neutral、合计 12 帧；按键容差 4 帧；按命令配置，历史配置仍为 0。",
+    "real_vulkan": {
+      "trace": "traces/neutral-gaps.txt",
+      "observed_dirs": "111:DownForward,112:Forward,113:Neutral,115:Down,116:DownForward,118:Forward,119:Neutral,120:Forward",
+      "matched": "MaxHighAngleGeyserB → TerryMaxHighAngleGeyser3150 (logic=120)"
+    },
+    "negative": "E5InputContractTests.NeutralGapTolerance_IsPerCommandAndBounded：严格命令拒绝、超预算拒绝。"
+  },
+  "p0_4_abc_shortcut": {
+    "action": "FightAction.MaxActivate",
+    "bits": "LightPunch|LightKick|HeavyPunch",
+    "defaults": {"P1": "H", "P2": "Kp3", "padP1": "LeftStick", "padP2": "RightStick"},
+    "migration": "schemaVersion 6；旧配置仅在默认键未被任何战斗/菜单动作占用时补齐，否则显式未绑定。",
+    "real_vulkan": {
+      "shortcut_trace": "traces/abc.txt",
+      "physical_trace": "traces/abc-physical.txt",
+      "observed": "TerryMaxActivate750 elapsed=6: power 3000→2000, max 0→1200",
+      "screenshots": ["screenshots/abc/e5-abc-005.png", "screenshots/abc/e5-abc-010.png", "screenshots/abc/e5-abc-020.png", "screenshots/abc/e5-abc-040.png"]
+    }
+  },
+  "p0_5_simplified_supers": {
+    "aliases": {
+      "MaxPowerGeyserA/C": "246 + A/C → 3050",
+      "MaxHighAngleGeyserB/D": "236236 + B/D → 3150"
+    },
+    "kept_chords": ["246+AC → 3050", "236236+B+D → 3150", "236236+AC → 3250"],
+    "policy": "236236+A/C 在 MAX 内属于 MAX Power Geyser；MAX Buster Wolf 继续使用 AC，避免单键入口永久遮蔽 Power Geyser（最终报告第 8 条）。",
+    "real_vulkan": {
+      "simple_a_trace": "traces/simple-a.txt",
+      "simple_a_observed": "TerryMaxPowerGeyser3050, power 3000→0",
+      "high_b_trace": "traces/high-b.txt",
+      "high_b_observed": "TerryMaxHighAngleGeyser3150, power 3000→0",
+      "screenshots": ["screenshots/simple-a/e5-simple-a-070.png", "screenshots/high-b/e5-high-b-056.png"]
+    }
+  },
+  "p1_6_max_feedback": {
+    "hud": "MAX 剩余秒数 + 橙色剩余时间条 + MAX! 闪光/音效；训练面板 POWER/MAX/COST/GAIN。",
+    "screenshot": "screenshots/abc/e5-abc-010.png"
+  },
+  "p1_7_palette_effects_audio": {
+    "palette": {
+      "root_cause": "效果精灵使用高调色板区（索引 64..127）；act01/act02 在该区为黑色，act03 起才有原版白/橙能量色。",
+      "fix": "tools/MvpEValidation/fix_effect_palette.py 只对 EFFECT_GROUPS 中、当前图集完全为不透明黑色的精灵按 act03 重新解码写回；角色与普通黑色剪影不动。",
+      "screenshot": "screenshots/simple-a/e5-simple-a-070.png"
+    },
+    "explods": "binding.effects：3050/3150/3250 SDM 闪光 7000/7001，3250 冲撞 3201/3202，3255 爆炸 3206/3207；纯表现层 EffectVisualLayer，默认不加攻击判定。",
+    "audio": ["data/audio/battle/max-burst.wav", "data/audio/battle/super-flash.wav", "data/audio/battle/explosion.wav"],
+    "shake": "沿用表现层 HitShake；不改变战斗坐标/碰撞框/投射物。"
+  },
+  "p1_8_buster_wolf_branch": {
+    "original": "State 3250 只有 movecontact 时才 ChangeState 3255；AnimTime=0 挥空回 0。",
+    "implementation": "MoveContactTransition（earliestTick=35, latestTick=60）→ TerryMaxBusterWolf3255（IsFollowUp，5/1/26，爆炸伤害 34）；3250 recovery 不再播放 3205。",
+    "real_vulkan": {
+      "trace": "traces/buster-hit.txt",
+      "observed": "3250 elapsed=35 后 logic=184 进入 3255",
+      "screenshots": ["screenshots/buster/e5-buster-080.png"]
+    },
+    "negative": "E5InputContractTests.BusterWolf_ExplosionOnlyAfterRushContact：远距离挥空不进入 3255。"
+  },
+  "p1_9_damage": {
+    "review": "3050/3150/3250/3255 继续使用 DynamicAttackDamage 基数（42/16×5/42+34 等），没有把任何一次动态结算结果写成固定伤害；接触组、接触减伤、攻防倍率与取整顺序保持 BattleCore 合同。空中轻脚/重拳伤害已按原版类型校正为 7/8 与 12/14。"
+  },
+  "regression": {
+    "csharp": {"passed": 1824, "failed": 0, "skipped": 0},
+    "python_importer": {"passed": 141, "failed": 0, "skipped": 0, "command": "NEWKOF_TERRY_AUDIT=<repo> python -m unittest discover -s tests (cwd tools/MugenImporter)"},
+    "stage31": {"ran": 8, "errors": 2, "reason": "两个冻结用例引用已被磁盘清理的外部目录 D:\\NewKOF-stage30-delivery-r3-stage29，未执行。"},
+    "stage32": {"ran": 13, "skipped": 13, "reason": "冻结审计输入/外部磁盘路径缺失。"},
+    "not_run": ["13C 323+69", "Stage14–26 完整 542 对冻结回放", "Stage29/33 定向回归（缺少可恢复外部归档）", "GPU 像素夹具", "30/60 FPS 实机对局", "PvP/PvC/3v3 完整对局结算"]
+  }
+}
+

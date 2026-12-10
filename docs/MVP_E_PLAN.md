@@ -191,3 +191,22 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
 - 真实 Vulkan：弹幕动画 `projectile_TerryPowerGeyser3020 → action 3020`，
   命中后目标进入 AirHitstun 并掉血。
 - MAX 期间隔帧提亮生效；历史投射物配置逐位不变。
+
+### E5（2026-12-10）
+
+- P0-1 拳脚合同：A/LP、B/LK、C/HP、D/HK；训练与出招表显示统一；
+  AirB=630、AirC=610；生成脚本与运行数据同步。
+- P0-2 低空身位：`originalPush.airCrossoverClearance` 数据驱动，64 单位；
+  扫掠防止高速穿透；历史配置缺省不启用。
+- P0-3 指令容错：按命令的 Neutral 间隔预算与条目上限；正式超必杀 12 帧/2 段，
+  历史配置 0；按键容差 4。
+- P0-4 ABC 爆气快捷键：`FightAction.MaxActivate`，键盘/手柄/schema 6 迁移、
+  输入测试与训练显示自动覆盖。
+- P0-5 简化超必杀：指令别名复用同一招式；246+A/C、236236+B/D；
+  MAX Buster Wolf 保留 AC，避免遮蔽 Power Geyser。
+- P1-6 MAX 反馈：HUD 剩余时间条、MAX! 闪光与音效、训练 POWER/MAX/COST/GAIN。
+- P1-7 表现：效果精灵按 act03 修复高调色板区；数据驱动 Explod 层；
+  max-burst/super-flash/explosion 音效；表现层震动。
+- P1-8 Buster Wolf：`MoveContactTransition` + 3255 follow-up；挥空不爆炸。
+- P1-9 伤害：动态基数与倍率合同不变，空中轻脚/重拳伤害校正。
+- 验收：C# 1824/1824、Python 141/141；Stage31/32 外部归档缺失项如实记录。

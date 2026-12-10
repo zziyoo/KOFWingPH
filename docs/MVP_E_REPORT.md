@@ -1,0 +1,39 @@
+# MVP-E5 最终报告
+
+1. **I/J 键位异常根因**：训练历史与出招表把 MUGEN 的 LP/HP/LK/HK 顺序当作 KOF A/B/C/D；
+   空中状态又按 600/610/630/640 升序错配为 A/B/C/D。原版 CMD 是 x=600、y=610、a=630、b=640，
+   所以轻脚误播 610（重拳动作）、重拳误播 630（轻脚动作）。
+2. **地面/空中映射修复**：A=LP、B=LK、C=HP、D=HK 全链路统一；AirB→TerryAirLightKick630、
+   AirC→TerryAirHeavyPunch610；近远身变体只按距离选择。真实 Vulkan 矩阵见
+   `docs/mvp-e/e5/traces/matrix-far.txt`、`matrix-close.txt`。
+3. **小影跳越身根因与新规则**：原推挤只在尺寸盒 Y 重叠时生效，低空高速影跳可在离散帧间穿过。
+   新增 `originalPush.airCrossoverClearance=64`：脚底低于 64 时用帧开始/候选身体框扫掠阻止换边；
+   高跳/大影跳仍可越身，AB 与特殊招式 PlayerPush 关闭逻辑不变。真实 Vulkan 小影跳被夹在
+   x=-393216 raw，顶点≈61.2 < 64。
+4. **超必杀识别失败原因**：识别器要求方向历史逐条相邻，方向间回中会插入 Neutral 条目，
+   导致 236236/246 匹配失败；测试驱动同帧换向掩盖了真实手感。
+5. **容错策略**：按命令配置 Neutral 间隔（正式超必杀 12 帧/2 段）与按键容差 4 帧；
+   历史 Stage14–33 配置保持 0/严格。真实输入含两段 Neutral 仍能发动 3150。
+6. **ABC 爆气快捷键**：新增 `FightAction.MaxActivate`，默认 P1 H / P2 Kp3，手柄左/右摇杆按下；
+   schema 6 迁移不覆盖玩家已有键位；快捷键与物理 ABC 均实测发动 MAX。
+7. **简化后的实际指令**：246+A/C → 3050；236236+B/D → 3150；原 AC/BD 入口保留。
+8. **普通版与 MAX 版优先级**：MAX 内 236236+A/C 优先 MAX Power Geyser；非 MAX 仍是普通
+   Power Geyser。MAX Buster Wolf 保留 236236+AC，不新增单键 A/C——否则会永久遮蔽
+   Power Geyser（本报告明确的取舍）。
+9. **MAX 视觉反馈**：HUD 显示 MAX 秒数与橙色剩余时间条；进入时 MAX! 闪光/音效；
+   训练面板显示 POWER/MAX/COST/GAIN/DMG/DEF。截图 `docs/mvp-e/e5/screenshots/abc/`。
+10. **Geyser 调色板**：效果精灵使用高调色板区，act01/act02 为黑色，act03 起为原版白/橙；
+    `fix_effect_palette.py` 仅重解码黑色效果组，未统一染色。修复后截图
+    `docs/mvp-e/e5/screenshots/simple-a/e5-simple-a-070.png`。
+11. **Buster Wolf 爆炸规则**：原版只有 movecontact 才进入 3255；现用 `MoveContactTransition`
+    + follow-up 3255。真实 Vulkan logic=184 进入 3255；挥空单元测试不进入，且 3250 recovery
+    不再播放爆炸姿态。
+12. **Explod/音效/震动/伤害**：数据驱动 Explod（SDM 闪光、冲撞爆发、3255 爆炸），
+    纯表现不产生判定；新增 max-burst/super-flash/explosion 音效；震动沿用表现层 HitShake；
+    伤害继续使用 DynamicAttackDamage 基数与攻防/接触倍率，没有硬编码动态结果。
+13. **回归**：C# 1824/1824（0 跳过）；Python 导入器 141/141（0 跳过）；
+    Stage31 6/8（2 个外部目录缺失）；Stage32 13 跳过。未执行 13C 323+69、
+    Stage14–26 完整 542 对、Stage29/33、GPU 像素夹具、30/60FPS 对局、PvP/PvC/3v3 完整结算，
+    原因均为磁盘清理后外部归档缺失，未以旧构建结果冒充当前构建。
+14. **Windows 运行包**：`build/windows-mvp-e`（构建指纹见提交信息/验收记录）。
+15. **Git**：本轮提交与 bundle/推送状态见 `docs/AGENT_HANDOFF.md` 顶部；不强制推送、不改写历史。

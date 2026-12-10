@@ -99,7 +99,7 @@
   "device.disconnected": "手柄（未连接）",
   "device.simulated": "模拟手柄",
   "keys.title": "键盘键位",
-  "keys.subtitle": "键盘与手柄分开绑定；AB/CD 快捷键在输入层生成组合输入",
+  "keys.subtitle": "键盘与手柄分开绑定；AB/CD/ABC 快捷键在输入层生成组合输入",
   "keys.press": "请按键…",
   "keys.reset": "恢复默认",
   "keys.back": "返回",
@@ -116,6 +116,7 @@
   "action.heavyKick": "D · 重脚",
   "action.avoid": "AB · 紧急回避",
   "action.blowback": "CD · 吹飞攻击",
+  "action.maxActivate": "ABC · 爆气",
   "pad.title": "手柄键位",
   "pad.subtitle": "按座位绑定手柄 GUID，不按控制器序号分配",
   "pad.press": "请按手柄按键…",
@@ -195,8 +196,6 @@
   "move.TerryPowerWave1000": "能量波",
   "move.TerryPowerWave1050": "能量波",
   "move.TerryAirLightPunch600": "空中轻拳",
-  "move.TerryAirLightKick610": "空中轻脚",
-  "move.TerryAirHeavyPunch630": "空中重拳",
   "move.TerryAirHeavyKick640": "空中重脚",
   "move.TerryAirBlowback650": "空中吹飞攻击",
   "move.TerryDodgeForward700": "前方紧急回避",
@@ -285,5 +284,7 @@
   "jump.ShortHop": "小跳",
   "jump.HighJump": "普通跳",
   "jump.HyperHop": "小影跳",
-  "jump.SuperJump": "大影跳"
+  "jump.SuperJump": "大影跳",
+  "move.TerryAirLightKick630": "空中轻脚",
+  "move.TerryAirHeavyPunch610": "空中重拳"
 }

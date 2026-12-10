@@ -1,0 +1,160 @@
+[CommandAudit] scope=1 logic=120 fighter=0 direction=Forward dirs=111:DownForward,112:Forward,113:Neutral,115:Down,116:DownForward,118:Forward,119:Neutral,120:Forward before=Standing old=- tick=0 hitpause=0 globalpause=False after=Running committed=- candidates=2C,120,120,-1,False,False;5C,120,120,0,False,False;AirB,120,120,3,False,False;MaxHighAngleGeyserB,120,120,26,False,False
+[MvpE5] gaps input logic=120
+[MoveAudit] logic=121 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=0 phase=35 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[CommandAudit] scope=1 logic=121 fighter=0 direction=Neutral dirs=112:Forward,113:Neutral,115:Down,116:DownForward,118:Forward,119:Neutral,120:Forward,121:Neutral before=Running old=- tick=0 hitpause=0 globalpause=False after=Startup committed=TerryMaxHighAngleGeyser3150 candidates=2C,120,120,-1,False,True;5C,120,120,0,False,True;AirB,120,120,3,False,True;MaxHighAngleGeyserB,120,120,26,False,True
+[MaxModeAudit] logic=121 fighter=0 powerBefore=3000 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=0 state=Startup
+[MoveAudit] logic=122 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=1 phase=34 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[CommandAudit] scope=1 logic=122 fighter=0 direction=Neutral dirs=112:Forward,113:Neutral,115:Down,116:DownForward,118:Forward,119:Neutral,120:Forward,121:Neutral before=Startup old=TerryMaxHighAngleGeyser3150 tick=0 hitpause=0 globalpause=False after=Startup committed=- candidates=2C,120,120,-1,False,True;5C,120,120,0,False,True;AirB,120,120,3,False,True;MaxHighAngleGeyserB,120,120,26,False,True
+[MaxModeAudit] logic=122 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=1 state=Startup
+[MoveAudit] logic=123 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=2 phase=33 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[CommandAudit] scope=1 logic=123 fighter=0 direction=Neutral dirs=112:Forward,113:Neutral,115:Down,116:DownForward,118:Forward,119:Neutral,120:Forward,121:Neutral before=Startup old=TerryMaxHighAngleGeyser3150 tick=1 hitpause=0 globalpause=False after=Startup committed=- candidates=
+[MaxModeAudit] logic=123 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=2 state=Startup
+[MoveAudit] logic=124 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=3 phase=32 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=124 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=3 state=Startup
+[MoveAudit] logic=125 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=4 phase=31 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=125 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=4 state=Startup
+[MoveAudit] logic=126 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=5 phase=30 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=126 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=5 state=Startup
+[MoveAudit] logic=127 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=6 phase=29 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=127 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=6 state=Startup
+[MoveAudit] logic=128 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=7 phase=28 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=128 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=7 state=Startup
+[MoveAudit] logic=129 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=8 phase=27 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=129 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=8 state=Startup
+[MoveAudit] logic=130 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=9 phase=26 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=130 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=9 state=Startup
+[MoveAudit] logic=131 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=10 phase=25 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=131 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=10 state=Startup
+[MoveAudit] logic=132 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=11 phase=24 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=132 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=11 state=Startup
+[MoveAudit] logic=133 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=12 phase=23 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=133 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=12 state=Startup
+[MoveAudit] logic=134 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=13 phase=22 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=134 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=13 state=Startup
+[MoveAudit] logic=135 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=14 phase=21 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=135 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=14 state=Startup
+[MoveAudit] logic=136 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=15 phase=20 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=136 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=15 state=Startup
+[MoveAudit] logic=137 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=16 phase=19 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=137 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=16 state=Startup
+[MoveAudit] logic=138 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=17 phase=18 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=138 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=17 state=Startup
+[MoveAudit] logic=139 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=18 phase=17 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=139 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=18 state=Startup
+[MoveAudit] logic=140 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=19 phase=16 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=140 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=19 state=Startup
+[MoveAudit] logic=141 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=20 phase=15 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=141 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=20 state=Startup
+[MoveAudit] logic=142 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=21 phase=14 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=142 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=21 state=Startup
+[MoveAudit] logic=143 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=22 phase=13 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=143 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=22 state=Startup
+[MoveAudit] logic=144 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=23 phase=12 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=144 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=23 state=Startup
+[MoveAudit] logic=145 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=24 phase=11 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=145 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=24 state=Startup
+[MoveAudit] logic=146 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=25 phase=10 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=146 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=25 state=Startup
+[MoveAudit] logic=147 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=26 phase=9 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=147 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=26 state=Startup
+[MoveAudit] logic=148 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=27 phase=8 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=148 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=27 state=Startup
+[MoveAudit] logic=149 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=28 phase=7 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=149 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=28 state=Startup
+[MoveAudit] logic=150 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=29 phase=6 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=150 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=29 state=Startup
+[MoveAudit] logic=151 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=30 phase=5 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=151 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=30 state=Startup
+[MoveAudit] logic=152 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=31 phase=4 stop=0 stun=0 facing=Right x=-1187123 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3153203,0,778957,7864320
+[MaxModeAudit] logic=152 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=31 state=Startup
+[MoveAudit] logic=153 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=32 phase=3 stop=0 stun=0 facing=Right x=-581243 y=0 vx=0 vy=0 health=1000 attacks= hurt=-2547323,0,1384837,7864320
+[MaxModeAudit] logic=153 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=32 state=Startup
+[MoveAudit] logic=154 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=33 phase=2 stop=0 stun=0 facing=Right x=-60186 y=0 vx=0 vy=0 health=1000 attacks= hurt=-2026266,0,1905894,7864320
+[MaxModeAudit] logic=154 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=33 state=Startup
+[MoveAudit] logic=155 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxHighAngleGeyser3150 elapsed=34 phase=1 stop=0 stun=0 facing=Right x=364355 y=0 vx=0 vy=0 health=1000 attacks= hurt=-1601725,0,2330435,7864320
+[MaxModeAudit] logic=155 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=34 state=Startup
+[MoveAudit] logic=156 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=44 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=156 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=157 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=43 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=157 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=158 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=42 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=158 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=159 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=41 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=159 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=160 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=40 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=160 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=161 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=39 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=161 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=162 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=38 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=162 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=163 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=37 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=163 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=164 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=36 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=164 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=165 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=35 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=165 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=166 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=34 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=166 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=167 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=33 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=167 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=168 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=32 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=168 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=169 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=31 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=169 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=170 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=30 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=170 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=171 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=29 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=171 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=172 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=28 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=172 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=173 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=27 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=173 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=174 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=26 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=174 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=175 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=25 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=175 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=176 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=24 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=176 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=177 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=23 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=177 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=178 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=22 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=178 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=179 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=21 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=179 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=180 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=20 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=180 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=181 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=19 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=181 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=182 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=18 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=182 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=183 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=17 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=183 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=184 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=16 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=184 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=185 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=15 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=185 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=186 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=14 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=186 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=187 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=13 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=187 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=188 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=12 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=188 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=189 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=11 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=189 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=190 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=10 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=190 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=191 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=9 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=191 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=192 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=8 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=192 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=193 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=7 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=193 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=194 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=6 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=194 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=195 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=5 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=195 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=196 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=4 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=196 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=197 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=3 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320
+[MaxModeAudit] logic=197 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxHighAngleGeyser3150 elapsed=35 state=Active
+[MoveAudit] logic=198 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxHighAngleGeyser3150 elapsed=35 phase=112 stop=2 stun=0 facing=Right x=557042 y=0 vx=0 vy=0 health=1000 attacks=2916338,1310720,4751346,4456448 hurt=-1409038,0,2523122,7864320

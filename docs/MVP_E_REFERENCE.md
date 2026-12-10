@@ -1,0 +1,41 @@
+# MVP-E 技术参考（E5 更新）
+
+## 输入层
+
+- KOF 逻辑按钮：A=轻拳（MUGEN x）、B=轻脚（a）、C=重拳（y）、D=重脚（b）。
+  枚举声明顺序与 MUGEN 按钮顺序都不等于逻辑顺序，显示/指令/选招一律使用上述合同。
+- `InputBits` 仍是 LP/HP/LK/HK 位；`InputBindings.ToBits` 负责把 FightAction 映射到逻辑位。
+- 快捷组合：AB=LP|LK，CD=HP|HK，ABC=LP|LK|HP。`FightAction.MaxActivate` 是 ABC 的独立绑定。
+- `user://input_bindings.json` schema 6；空数组 = 显式未绑定；迁移只在默认键空闲时补齐。
+
+## 指令识别
+
+- `CommandDefinition` 新增：`aliasOf`、`neutralGapFrames`、`neutralGapEntries`。
+- 别名只复用目标指令的招式表，不复制 MoveDefinition；禁止链式别名。
+- Neutral 间隔只在序列元素之间生效，受帧预算和条目上限双重限制；0 预算等价于历史严格相邻。
+- 按键容差 `buttonToleranceFrames` 是末方向前后窗口。
+
+## 玩家配置（terry98-mvp-d-default / mode2）
+
+| 指令 | 招式 |
+| --- | --- |
+| 5A/5B/5C/5D | 轻拳/轻脚/重拳/重脚（内部 commandId 保留原 MUGEN 命名，仅作不透明键） |
+| AirA/AirB/AirC/AirD | 600/630/610/640（B=630，C=610） |
+| 246+A/C | MaxPowerGeyser3050（别名） |
+| 236236+B/D | MaxHighAngleGeyser3150（别名） |
+| 246+AC | MaxPowerGeyser3050（原入口） |
+| 236236+BD | MaxHighAngleGeyser3150（原入口） |
+| 236236+AC | MaxBusterWolf3250（原入口；不新增单键） |
+
+- `originalPush.airCrossoverClearance=64`：脚底低于该值时禁止越身；未配置的历史档案不启用。
+- `effects`：binding 中的纯表现 Explod（tick/clip/offset/scale/alpha/layer/duration/additive/sound）。
+- `contactTransition` + `isFollowUp`：原版 movecontact 后续状态；后续招式不参与普通选招。
+
+## 生成/验证脚本
+
+| 脚本 | 作用 |
+| --- | --- |
+| `tools/MvpEValidation/apply_e5_player_controls.py` | 空中映射、简化指令、容错、低空参数、效果数据 |
+| `tools/MvpEValidation/fix_effect_palette.py` | 用 act03 重解码黑色效果剪影 |
+| `tools/MvpEValidation/generate_e5_sfx.py` | max-burst/super-flash/explosion 占位音效 |
+| `tools/MvpAImport/import_air_moves.py` | 已修正为 600/630/610/640 的原版映射 |

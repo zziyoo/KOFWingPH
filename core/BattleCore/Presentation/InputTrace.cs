@@ -76,8 +76,8 @@ public sealed class InputTrace
         if ((bits & InputBits.Left) != 0) text.Append('L');
         if ((bits & InputBits.Right) != 0) text.Append('R');
         if ((bits & InputBits.LightPunch) != 0) text.Append('A');
-        if ((bits & InputBits.HeavyPunch) != 0) text.Append('B');
-        if ((bits & InputBits.LightKick) != 0) text.Append('C');
+        if ((bits & InputBits.LightKick) != 0) text.Append('B');
+        if ((bits & InputBits.HeavyPunch) != 0) text.Append('C');
         if ((bits & InputBits.HeavyKick) != 0) text.Append('D');
         return text.ToString();
     }

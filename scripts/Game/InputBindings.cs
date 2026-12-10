@@ -16,6 +16,7 @@ public enum FightAction
     HeavyKick,
     Avoid,
     Blowback,
+    MaxActivate,
 }
 
 public enum MenuAction
@@ -448,6 +449,7 @@ public sealed class InputBindings
                 [FightAction.HeavyKick] = new() { Key.I },
                 [FightAction.Avoid] = new() { Key.O },
                 [FightAction.Blowback] = new() { Key.P },
+                [FightAction.MaxActivate] = new() { Key.H },
             };
         }
         return new()
@@ -462,6 +464,7 @@ public sealed class InputBindings
             [FightAction.HeavyKick] = new() { Key.Kp5, Key.Semicolon },
             [FightAction.Avoid] = new() { Key.L },
             [FightAction.Blowback] = new() { Key.Apostrophe },
+            [FightAction.MaxActivate] = new() { Key.Kp3 },
         };
     }
 
@@ -477,6 +480,7 @@ public sealed class InputBindings
         [FightAction.HeavyKick] = new() { player == 0 ? JoyButton.Y : JoyButton.B },
         [FightAction.Avoid] = new() { JoyButton.LeftShoulder },
         [FightAction.Blowback] = new() { JoyButton.RightShoulder },
+        [FightAction.MaxActivate] = new() { player == 0 ? JoyButton.LeftStick : JoyButton.RightStick },
     };
 
     public static InputBits ToBits(FightAction action) => action switch
@@ -491,6 +495,7 @@ public sealed class InputBindings
         FightAction.HeavyKick => InputBits.HeavyKick,
         FightAction.Avoid => InputBits.LightPunch | InputBits.LightKick,
         FightAction.Blowback => InputBits.HeavyPunch | InputBits.HeavyKick,
+        FightAction.MaxActivate => InputBits.LightPunch | InputBits.LightKick | InputBits.HeavyPunch,
         _ => InputBits.None,
     };
 
@@ -501,7 +506,7 @@ public sealed class InputBindings
     {
         var root = new Dictionary<string, object>
         {
-            ["schemaVersion"] = 5,
+            ["schemaVersion"] = 6,
             ["p1"] = ToObject(P1),
             ["p2"] = ToObject(P2),
             ["menu"] = Menu.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.Select(k => k.ToString()).ToArray()),
@@ -597,8 +602,16 @@ public sealed class InputBindings
             {
                 FillMissingShortcuts(result.P1, presentP1, result.Menu, Defaults(0));
                 FillMissingShortcuts(result.P2, presentP2, result.Menu, Defaults(1));
-                result.Save();
             }
+            if (schema < 6)
+            {
+                MigrateMaxActivate(result.P1, presentP1, result.P2, result.Menu, 0);
+                MigrateMaxActivate(result.P2, presentP2, result.P1, result.Menu, 1);
+                MigrateMaxActivatePad(result.P1Pad, result.P2Pad, 0);
+                MigrateMaxActivatePad(result.P2Pad, result.P1Pad, 1);
+            }
+            if (schema < 6)
+                result.Save();
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
         {
@@ -639,6 +652,35 @@ public sealed class InputBindings
         }
     }
 
+    // Schema 6 adds the ABC MAX shortcut. The default key is assigned only while it is free
+    // for both seats and the menu; otherwise the action stays explicitly unbound.
+    private static void MigrateMaxActivate(Dictionary<FightAction, List<Key>> map,
+        HashSet<FightAction> present, Dictionary<FightAction, List<Key>> otherSeat,
+        Dictionary<MenuAction, List<Key>> menu, int player)
+    {
+        if (present.Contains(FightAction.MaxActivate))
+            return;
+        Key key = Defaults(player)[FightAction.MaxActivate][0];
+        if (IsKeyUsedByOther(map, FightAction.MaxActivate, key) ||
+            otherSeat[FightAction.MaxActivate].Contains(key) ||
+            otherSeat.Any(pair => pair.Value.Contains(key)) ||
+            menu.Values.Any(keys => keys.Contains(key)))
+        {
+            map[FightAction.MaxActivate] = new List<Key>();
+            return;
+        }
+        map[FightAction.MaxActivate] = new List<Key> { key };
+    }
+
+    private static void MigrateMaxActivatePad(Dictionary<FightAction, List<JoyButton>> map,
+        Dictionary<FightAction, List<JoyButton>> otherSeat, int player)
+    {
+        JoyButton button = PadDefaults(player)[FightAction.MaxActivate][0];
+        bool used = map.Any(pair => pair.Key != FightAction.MaxActivate && pair.Value.Contains(button)) ||
+            otherSeat.Any(pair => pair.Value.Contains(button));
+        map[FightAction.MaxActivate] = used ? new List<JoyButton>() : new List<JoyButton> { button };
+    }
+
     private static HashSet<FightAction> PresentActions(JsonElement root, string player)
     {
         var present = new HashSet<FightAction>();
@@ -647,7 +689,7 @@ public sealed class InputBindings
             return present;
         foreach (FightAction action in Enum.GetValues<FightAction>())
             if (element.TryGetProperty(action.ToString(), out JsonElement keys) &&
-                keys.ValueKind == JsonValueKind.Array && keys.GetArrayLength() > 0)
+                keys.ValueKind == JsonValueKind.Array)
                 present.Add(action);
         return present;
     }
@@ -658,14 +700,14 @@ public sealed class InputBindings
     private static void ReadPlayer(Dictionary<FightAction, List<Key>> target, JsonElement element)
     {        foreach ((FightAction action, List<Key> defaults) in target.ToArray())
         {
-            if (!element.TryGetProperty(action.ToString(), out var keys) || keys.GetArrayLength() == 0)
+            if (!element.TryGetProperty(action.ToString(), out var keys) || keys.ValueKind != JsonValueKind.Array)
                 continue;
             var parsed = new List<Key>();
             foreach (JsonElement key in keys.EnumerateArray())
                 if (Enum.TryParse(key.GetString(), out Key value))
                     parsed.Add(value);
-            if (parsed.Count > 0)
-                target[action] = parsed;
+            // 空数组是显式的“未绑定”（E5 ABC 快捷键允许留空），不能回退到默认键。
+            target[action] = parsed;
         }
     }
 
@@ -688,14 +730,13 @@ public sealed class InputBindings
     {
         foreach ((FightAction action, List<JoyButton> defaults) in target.ToArray())
         {
-            if (!element.TryGetProperty(action.ToString(), out var buttons) || buttons.GetArrayLength() == 0)
+            if (!element.TryGetProperty(action.ToString(), out var buttons) || buttons.ValueKind != JsonValueKind.Array)
                 continue;
             var parsed = new List<JoyButton>();
             foreach (JsonElement button in buttons.EnumerateArray())
                 if (Enum.TryParse(button.GetString(), out JoyButton value))
                     parsed.Add(value);
-            if (parsed.Count > 0)
-                target[action] = parsed;
+            target[action] = parsed;
         }
     }
 

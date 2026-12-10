@@ -90,7 +90,9 @@ public MoveDefinition(
     IReadOnlyList<MoveInvulnerabilityWindow>? invulnerabilityWindows = null,
     int? powerCostInMaxMode = null,
     bool clearsMaxMode = false,
-    bool requiresMaxMode = false)
+    bool requiresMaxMode = false,
+    MoveContactTransition? contactTransition = null,
+    bool isFollowUp = false)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -179,6 +181,15 @@ public MoveDefinition(
         PowerCostInMaxMode = powerCostInMaxMode;
         ClearsMaxMode = clearsMaxMode;
         RequiresMaxMode = requiresMaxMode;
+        if (isFollowUp && contactTransition is not null)
+            throw new ArgumentException("后续招式不能再声明接触分支。", nameof(contactTransition));
+        if (contactTransition is { } transition &&
+            (transition.TargetMoveId == moveId || transition.EarliestTick >= moveLength ||
+             transition.LatestTick >= moveLength))
+            throw new ArgumentException("接触分支必须指向其他招式，且窗口落在本招式时间线内。",
+                nameof(contactTransition));
+        ContactTransition = contactTransition;
+        IsFollowUp = isFollowUp;
         SuperPause = superPause;
         if (invulnerabilityWindows is not null)
         {
@@ -358,6 +369,12 @@ public MoveDefinition(
 
     /// <summary>发动资格要求当前处于 MAX 模式（原版 MAX 期间用普通超必杀指令触发 SDM）。</summary>
     public bool RequiresMaxMode { get; }
+
+    /// <summary>原版 <c>movecontact</c> 之后的后续招式分支；null = 无分支。</summary>
+    public MoveContactTransition? ContactTransition { get; }
+
+    /// <summary>仅作为接触分支的目标存在，不参与普通指令选招。</summary>
+    public bool IsFollowUp { get; }
 
     /// <summary>可选超必杀发动停顿；null = 普通招式。</summary>
     public SuperPauseDefinition? SuperPause { get; }

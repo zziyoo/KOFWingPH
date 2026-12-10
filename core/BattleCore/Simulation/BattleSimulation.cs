@@ -3300,6 +3300,11 @@ public sealed class BattleSimulation
         if (PlayerPushDisabled(state.Fighters[0], firstDefinition) ||
             PlayerPushDisabled(state.Fighters[1], secondDefinition))
             return;
+
+        // E5 低空身位：脚底低于角色配置的越身高度时，禁止水平穿过地面对手身位；
+        // 同时覆盖逐帧推挤与高速离散穿透。普通跳/大影跳高于阈值后仍可合法越身。
+        ApplyAirCrossoverLimit(state, candidates, firstDefinition, secondDefinition);
+
         PushSizeBox first = OriginalPushBox(candidates[0], firstDefinition);
         PushSizeBox second = OriginalPushBox(candidates[1], secondDefinition);
 
@@ -3367,6 +3372,58 @@ public sealed class BattleSimulation
         return move is not null && move.PlayerPushOffFromFrame >= 0 &&
             fighter.MoveElapsedFrames >= move.PlayerPushOffFromFrame;
     }
+
+    /// <summary>
+    /// 低空越身限制（E5）：一名角色在空中、另一名在地面时，若空中角色脚底低于其
+    /// <see cref="OriginalPushDefinition.AirCrossoverClearance"/>，则不允许从对手身位的一侧
+    /// 穿到另一侧。判定使用「帧开始身体框」与「候选身体框」的扫掠关系，因此高速小影跳
+    /// 也无法在离散帧之间漏过。未配置该参数（历史配置）时完全不介入。
+    /// </summary>
+    private void ApplyAirCrossoverLimit(BattleState state, Span<FighterCandidate> candidates,
+        FighterDefinition firstDefinition, FighterDefinition secondDefinition)
+    {
+        bool firstAir = IsAirborneCandidate(candidates[0]);
+        bool secondAir = IsAirborneCandidate(candidates[1]);
+        if (firstAir == secondAir)
+            return;
+
+        int air = firstAir ? 0 : 1;
+        int ground = 1 - air;
+        FighterDefinition airDefinition = air == 0 ? firstDefinition : secondDefinition;
+        FighterDefinition groundDefinition = ground == 0 ? firstDefinition : secondDefinition;
+        if (airDefinition.OriginalPush?.AirCrossoverClearance is not { } clearance ||
+            airDefinition.AirBodyWidths is not { } ownWidths ||
+            groundDefinition.GroundBodyWidths is not { } opponentWidths)
+            return;
+        if (candidates[air].PositionY >= clearance &&
+            state.Fighters[air].PositionY >= clearance)
+            return;
+
+        FixedPoint startX = state.Fighters[air].PositionX;
+        FixedPoint newX = candidates[air].PositionX;
+        FixedPoint opponentX = candidates[ground].PositionX;
+        bool opponentRight = candidates[ground].Facing == Facing.Right;
+        FixedPoint opponentLeft = opponentX - (opponentRight ? opponentWidths.Back : opponentWidths.Front);
+        FixedPoint opponentRightEdge = opponentX + (opponentRight ? opponentWidths.Front : opponentWidths.Back);
+
+        bool ownRight = candidates[air].Facing == Facing.Right;
+        FixedPoint front = ownRight ? ownWidths.Front : ownWidths.Back;
+        FixedPoint back = ownRight ? ownWidths.Back : ownWidths.Front;
+
+        // 帧开始已经与对手身体框重叠（贴身起跳）时不强行回拉；交给常规推挤分离。
+        bool fromLeft = startX + front <= opponentLeft;
+        bool fromRight = startX - back >= opponentRightEdge;
+        if (!fromLeft && !fromRight)
+            return;
+
+        if (fromLeft && newX + front > opponentLeft)
+            candidates[air].PositionX = opponentLeft - front;
+        else if (fromRight && newX - back < opponentRightEdge)
+            candidates[air].PositionX = opponentRightEdge + back;
+    }
+
+    private static bool IsAirborneCandidate(in FighterCandidate candidate) =>
+        candidate.LogicState.IsAirborneLike() || candidate.AuthoredAirMotion || candidate.PositionY > FixedPoint.Zero;
 
     private readonly record struct PushSizeBox(
         FixedPoint Left, FixedPoint Right, FixedPoint Bottom, FixedPoint Top);

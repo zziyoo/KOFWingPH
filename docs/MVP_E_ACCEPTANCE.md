@@ -480,3 +480,75 @@ MAX 中 1000）、`Terry-H.cns:1565-2001`（3150 冲刺 + 3151 上升多段 + 31
   合同；当前不把该分支计入 MVP-E 验收。
 
 结论：E4（MAX 超必杀）在本角色配置内已全部落地；E4d 记录为风格边界而非延期缺陷。
+
+---
+
+## 19. E5：实机输入、超必杀操作与战斗表现
+
+### 19.1 拳脚键位合同（P0-1）
+
+| 项 | 结果 |
+| --- | --- |
+| 根因 | 训练历史/出招表把 MUGEN LP/HP/LK/HK 顺序当作 A/B/C/D；空中状态按 600/610/630/640 升序错配为 A/B/C/D |
+| 修复 | A=LP、B=LK、C=HP、D=HK 全链路统一；AirB→630、AirC→610；`import_air_moves.py` 同步修正 |
+| 真实 Vulkan（远距离） | 站 U/I/J/K → 200/230/210/240；蹲 → 400/430/410/440；空中 → 600/630/610/640 |
+| 真实 Vulkan（近身） | 站 U → 205；I/J/K 类型不变 |
+| P2 | `E5InputContractTests.Player2_AirKickAndPunchUseTheSameContract` 双配置通过 |
+| 证据 | `docs/mvp-e/e5/traces/matrix-far.txt`、`matrix-close.txt`、`docs/mvp-e/e5/evidence.json` |
+
+### 19.2 低空越身（P0-2）
+
+- 新增 `originalPush.airCrossoverClearance=64`（仅正式玩家配置）；脚底低于该高度时，
+  空中角色不能从地面角色身体一侧穿到另一侧，使用帧开始/候选身体框扫掠判定。
+- 真实 Vulkan 小影跳（HyperHop）正面撞站立假人：x 保持 -393216 raw，顶点 y=4010820 raw
+  （≈61.2）< 64，未越过。高跳（y=80）单元测试仍合法越身。
+- 历史研究配置无该字段，保持原行为；AB 回避/特殊招式 PlayerPush 关闭逻辑不受影响。
+
+### 19.3 超必杀指令容错（P0-3）
+
+- 新增按命令配置 `neutralGapFrames/neutralGapEntries`；正式玩家超必杀 12 帧/2 段，
+  历史配置 0（严格相邻）。
+- 真实 Vulkan 实测方向历史含 `113:Neutral`、`119:Neutral` 仍识别
+  `MaxHighAngleGeyserB → TerryMaxHighAngleGeyser3150`。
+- 反例单元测试：严格命令拒绝 Neutral 间隔；超预算拒绝。
+
+### 19.4 ABC 爆气快捷键（P0-4）
+
+- 新增 `FightAction.MaxActivate`，输入层生成 LP|LK|HP；键盘默认 P1 H / P2 Kp3，
+  手柄 LeftStick/RightStick；schema 6 迁移只在默认键空闲时补齐，否则显式未绑定。
+- 真实 Vulkan：快捷键 H 与物理 U+I+J 均发动 `TerryMaxActivate750`；
+  elapsed=6 时 power 3000→2000、MAX 0→1200。
+- 训练面板显示 POWER/MAX/COST/GAIN；MAX! 闪光、音效与剩余时间条截图见
+  `docs/mvp-e/e5/screenshots/abc/`。
+
+### 19.5 简化超必杀与优先级（P0-5）
+
+| 输入 | 结果 |
+| --- | --- |
+| 246+A / 246+C | 3050（非 MAX 3000 气；MAX 1000 气）真实 Vulkan 通过 |
+| 236236+B / 236236+D | 3150 真实 Vulkan 通过 |
+| 246+AC、236236+B+D、236236+AC | 原入口保留 |
+| 236236+A/C | MAX 内优先 MAX Power Geyser；非 MAX 保持普通 Power Geyser |
+| MAX Buster Wolf | 保留 236236+AC，不用单键 A/C，避免永久遮蔽 Power Geyser |
+
+### 19.6 表现与 Buster Wolf（P1-6~P1-9）
+
+- Geyser 调色板：原版效果精灵使用高调色板区，act01/02 为黑色；按 act03 只重解码
+  黑剪影效果组，真实 Vulkan 截图为白/橙能量。
+- Explod：3050/3150/3250 SDM 闪光、3250 冲撞爆发、3255 爆炸（3206/3207），
+  纯表现层不产生攻击判定；新增 max-burst/super-flash/explosion 音效。
+- Buster Wolf：3250 在 `movecontact` 后进入 3255；真实 Vulkan logic=184 进入 3255；
+  挥空单元测试不进入 3255，且 3250 recovery 不再播放 3205 爆炸姿态。
+- 伤害：继续使用 DynamicAttackDamage 基数与接触/攻防倍率，没有硬编码动态结算结果。
+
+### 19.7 回归
+
+| 项 | 结果 |
+| --- | --- |
+| C# 全量 | 1824/1824 PASS，0 跳过 |
+| Python 导入器 | 141/141 PASS，0 跳过（NEWKOF_TERRY_AUDIT=仓库根目录） |
+| Stage31 定向 | 8 项中 6 通过、2 错误（外部目录 D:\NewKOF-stage30-delivery-r3-stage29 已清理） |
+| Stage32 定向 | 13 跳过（冻结输入/外部路径缺失） |
+| 未执行 | 13C 323+69、Stage14–26 完整 542 对、Stage29/33 定向、GPU 像素夹具、30/60FPS 对局、PvP/PvC/3v3 完整结算 |
+
+证据：`docs/mvp-e/e5/evidence.json`、`docs/mvp-e/e5/traces/`、`docs/mvp-e/e5/screenshots/`。

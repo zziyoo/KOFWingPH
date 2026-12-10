@@ -92,6 +92,11 @@ public sealed class CommandDefinition
     /// </param>
     /// <param name="matchHeldMotion">Match the button edge on the held final direction, with neutral releases between motion steps.</param>
     /// <param name="bufferPolicy">Optional independent root and helper clocks.</param>
+    /// <param name="aliasOf">可选：本指令是另一条指令的别名入口，识别后复用目标指令的招式表。
+    /// 用于同一招式接受多种终结按键（如 246+A 与 246+C）。</param>
+    /// <param name="neutralGapFrames">方向序列内部允许被 Neutral 打断的总帧数预算（0 = 严格相邻）。
+    /// 仅对复杂指令启用；历史配置保持 0。</param>
+    /// <param name="neutralGapEntries">方向序列内部允许跳过的 Neutral 条目数上限。</param>
     /// <exception cref="ArgumentException">ID 为空 / 序列为空 / 含非攻击键位 /
     /// 蓄力指令序列不足 2 个元素。</exception>
     /// <exception cref="ArgumentOutOfRangeException">帧数参数为负。</exception>
@@ -112,7 +117,10 @@ public sealed class CommandDefinition
         bool reserveOnEdgeDirection = false,
         GroundReservationTarget? groundReservationTarget = null,
         bool matchInitialCardinalRelease = false,
-        bool matchHeldDirection = false)
+        bool matchHeldDirection = false,
+        string? aliasOf = null,
+        int neutralGapFrames = 0,
+        int neutralGapEntries = 0)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("指令 ID 不能为空。", nameof(commandId));
@@ -197,7 +205,27 @@ public sealed class CommandDefinition
              buttonToleranceFrames != 0 || chargeHoldFrames != 0))
             throw new ArgumentException("保留的地面指令需要一组不重复的相对方向和当帧按键边沿。", nameof(reserveGroundInput));
 
+        if (aliasOf is not null && string.IsNullOrWhiteSpace(aliasOf))
+            throw new ArgumentException("指令别名不能是空白字符串。", nameof(aliasOf));
+        if (aliasOf is not null && string.Equals(aliasOf, commandId, StringComparison.Ordinal))
+            throw new ArgumentException("指令不能以自身为别名。", nameof(aliasOf));
+        if (neutralGapFrames < 0 || neutralGapFrames > 120)
+            throw new ArgumentOutOfRangeException(nameof(neutralGapFrames), neutralGapFrames,
+                "Neutral 间隔预算必须在 0..120 帧内。");
+        if (neutralGapEntries is < 0 or > 8)
+            throw new ArgumentOutOfRangeException(nameof(neutralGapEntries), neutralGapEntries,
+                "Neutral 间隔条目上限必须在 0..8 内。");
+        if ((neutralGapFrames == 0) != (neutralGapEntries == 0))
+            throw new ArgumentException("Neutral 间隔预算与条目上限必须同时为 0 或同时为正。",
+                nameof(neutralGapFrames));
+        if (neutralGapFrames > 0 &&
+            (sequence.Length == 0 || matchHeldMotion || matchHeldDirection || chargeHoldFrames > 0))
+            throw new ArgumentException("Neutral 间隔容错仅用于普通方向序列指令。", nameof(neutralGapFrames));
+
         CommandId = commandId;
+        AliasOf = aliasOf;
+        NeutralGapFrames = neutralGapFrames;
+        NeutralGapEntries = neutralGapEntries;
         DirectionSequence = Array.AsReadOnly(sequence);
         RequiredButtons = requiredButtons;
         MaxSequenceFrames = maxSequenceFrames;
@@ -218,6 +246,15 @@ public sealed class CommandDefinition
 
     /// <summary>唯一标识，如 <c>236A</c>。</summary>
     public string CommandId { get; }
+
+    /// <summary>别名入口指向的目标指令 ID；null = 普通指令。招式表按目标指令解析。</summary>
+    public string? AliasOf { get; }
+
+    /// <summary>方向序列内部允许被 Neutral 打断的总帧数预算；0 = 严格相邻（历史合同）。</summary>
+    public int NeutralGapFrames { get; }
+
+    /// <summary>方向序列内部允许跳过的 Neutral 条目数上限。</summary>
+    public int NeutralGapEntries { get; }
 
     /// <summary>按时间排序的方向序列。保留指令将其解释为消费时允许的相对方向集合。</summary>
     public IReadOnlyList<CommandDirection> DirectionSequence { get; }

@@ -1,0 +1,160 @@
+[MoveAudit] logic=116 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=0 phase=35 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=116 fighter=0 powerBefore=3000 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=0 state=Startup
+[MoveAudit] logic=117 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=1 phase=34 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=117 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=1 state=Startup
+[MoveAudit] logic=118 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=2 phase=33 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=118 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=2 state=Startup
+[MoveAudit] logic=119 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=3 phase=32 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=119 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=3 state=Startup
+[MoveAudit] logic=120 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=4 phase=31 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=120 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=4 state=Startup
+[MoveAudit] logic=121 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=5 phase=30 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=121 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=5 state=Startup
+[MoveAudit] logic=122 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=6 phase=29 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=122 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=6 state=Startup
+[MoveAudit] logic=123 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=7 phase=28 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=123 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=7 state=Startup
+[MoveAudit] logic=124 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=8 phase=27 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=124 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=8 state=Startup
+[MoveAudit] logic=125 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=9 phase=26 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=125 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=9 state=Startup
+[MoveAudit] logic=126 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=10 phase=25 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=126 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=10 state=Startup
+[MoveAudit] logic=127 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=11 phase=24 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=127 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=11 state=Startup
+[MoveAudit] logic=128 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=12 phase=23 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=128 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=12 state=Startup
+[MoveAudit] logic=129 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=13 phase=22 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=129 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=13 state=Startup
+[MoveAudit] logic=130 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=14 phase=21 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=130 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=14 state=Startup
+[MoveAudit] logic=131 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=15 phase=20 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=131 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=15 state=Startup
+[MoveAudit] logic=132 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=16 phase=19 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=132 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=16 state=Startup
+[MoveAudit] logic=133 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=17 phase=18 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=133 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=17 state=Startup
+[MoveAudit] logic=134 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=18 phase=17 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=134 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=18 state=Startup
+[MoveAudit] logic=135 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=19 phase=16 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=135 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=19 state=Startup
+[MoveAudit] logic=136 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=20 phase=15 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=136 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=20 state=Startup
+[MoveAudit] logic=137 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=21 phase=14 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=137 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=21 state=Startup
+[MoveAudit] logic=138 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=22 phase=13 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=138 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=22 state=Startup
+[MoveAudit] logic=139 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=23 phase=12 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=139 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=23 state=Startup
+[MoveAudit] logic=140 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=24 phase=11 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=140 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=24 state=Startup
+[MoveAudit] logic=141 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=25 phase=10 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=141 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=25 state=Startup
+[MoveAudit] logic=142 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=26 phase=9 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=142 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=26 state=Startup
+[MoveAudit] logic=143 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=27 phase=8 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=143 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=27 state=Startup
+[MoveAudit] logic=144 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=28 phase=7 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=144 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=28 state=Startup
+[MoveAudit] logic=145 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=29 phase=6 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=145 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=29 state=Startup
+[MoveAudit] logic=146 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=30 phase=5 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=146 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=30 state=Startup
+[MoveAudit] logic=147 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=31 phase=4 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=147 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=31 state=Startup
+[MoveAudit] logic=148 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=32 phase=3 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=148 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=32 state=Startup
+[MoveAudit] logic=149 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=33 phase=2 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=149 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=33 state=Startup
+[MoveAudit] logic=150 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3250 elapsed=34 phase=1 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=150 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=34 state=Startup
+[MoveAudit] logic=151 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=32 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=151 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=152 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=31 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=152 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=153 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=30 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=153 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=154 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=29 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=154 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=155 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=28 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=155 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=156 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=27 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=156 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=157 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=26 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=157 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=158 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=25 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=158 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=159 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=24 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=159 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=160 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=23 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=160 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=161 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=22 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=161 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=162 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=21 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=162 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=163 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=20 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=163 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=164 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=19 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=164 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=165 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=18 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=165 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=166 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=17 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=166 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=167 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=16 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=167 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=168 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=15 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=168 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=169 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=14 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=169 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=170 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=13 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=170 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=171 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=12 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=171 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=172 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=11 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=172 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=173 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=10 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=173 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=174 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=9 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=174 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=175 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=8 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=175 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=176 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=7 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=176 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=177 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=6 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=177 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=178 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=5 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=178 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=179 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=4 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=179 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=180 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=3 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=180 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=181 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=2 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=181 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=182 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=1 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=182 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=183 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3250 elapsed=35 phase=67 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-1236275,1507328,1581773,6160384 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=183 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3250 elapsed=35 state=Active
+[MoveAudit] logic=184 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3255 elapsed=0 phase=5 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=184 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=0 state=Startup
+[MoveAudit] logic=185 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3255 elapsed=1 phase=4 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=185 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=1 state=Startup
+[MoveAudit] logic=186 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3255 elapsed=2 phase=3 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=186 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=2 state=Startup
+[MoveAudit] logic=187 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3255 elapsed=3 phase=2 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=187 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=3 state=Startup
+[MoveAudit] logic=188 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxBusterWolf3255 elapsed=4 phase=1 stop=0 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=188 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=4 state=Startup
+[MoveAudit] logic=189 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3255 elapsed=5 phase=1 stop=11 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-2546995,0,6496973,9502720 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=189 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=5 state=Active
+[MoveAudit] logic=190 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3255 elapsed=5 phase=1 stop=10 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-2546995,0,6496973,9502720 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=190 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=5 state=Active
+[MoveAudit] logic=191 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3255 elapsed=5 phase=1 stop=9 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-2546995,0,6496973,9502720 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=191 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=5 state=Active
+[MoveAudit] logic=192 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3255 elapsed=5 phase=1 stop=8 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-2546995,0,6496973,9502720 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=192 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=5 state=Active
+[MoveAudit] logic=193 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3255 elapsed=5 phase=1 stop=7 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-2546995,0,6496973,9502720 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=193 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=5 state=Active
+[MoveAudit] logic=194 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3255 elapsed=5 phase=1 stop=6 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-2546995,0,6496973,9502720 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=194 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=5 state=Active
+[MoveAudit] logic=195 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxBusterWolf3255 elapsed=5 phase=1 stop=5 stun=0 facing=Right x=-1891635 y=0 vx=0 vy=0 health=1000 attacks=-2546995,0,6496973,9502720 hurt=-3857715,0,74445,7864320
+[MaxModeAudit] logic=195 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxBusterWolf3255 elapsed=5 state=Active

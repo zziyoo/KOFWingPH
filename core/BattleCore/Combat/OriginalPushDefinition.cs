@@ -20,15 +20,25 @@ public sealed class OriginalPushDefinition
     public const int MaxHeightUnits = 8192;
 
     /// <param name="height">原版 <c>size.height</c>（世界单位，&gt; 0）：站/蹲/空中尺寸盒的垂直高度。</param>
+    /// <param name="airCrossoverClearance">可选：空中角色脚底低于该高度时不得水平越过对手身位。
+    /// null / 0 = 保持历史行为（只按尺寸盒 Y 重叠推挤）。</param>
     /// <exception cref="ArgumentOutOfRangeException">高度不在 (0, 8192] 内。</exception>
-    public OriginalPushDefinition(FixedPoint height)
+    public OriginalPushDefinition(FixedPoint height, FixedPoint? airCrossoverClearance = null)
     {
         if (height <= FixedPoint.Zero || height > FixedPoint.FromInt(MaxHeightUnits))
             throw new ArgumentOutOfRangeException(nameof(height), height,
                 $"原版推挤尺寸盒高度必须在 (0, {MaxHeightUnits}] 内。");
+        if (airCrossoverClearance is { } clearance &&
+            (clearance < FixedPoint.Zero || clearance > FixedPoint.FromInt(MaxHeightUnits)))
+            throw new ArgumentOutOfRangeException(nameof(airCrossoverClearance), clearance,
+                $"空中越身高度必须在 [0, {MaxHeightUnits}] 内。");
         Height = height;
+        AirCrossoverClearance = airCrossoverClearance is { } value && value > FixedPoint.Zero ? value : null;
     }
 
     /// <summary>尺寸盒高度（角色原点到盒顶）。</summary>
     public FixedPoint Height { get; }
+
+    /// <summary>空中越身所需的最低脚底高度；null = 不启用低空身位限制。</summary>
+    public FixedPoint? AirCrossoverClearance { get; }
 }

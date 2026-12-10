@@ -40,28 +40,29 @@ AIR_MOVES = [
         "clip": "air_light_punch",
     },
     {
-        "moveId": "TerryAirLightKick610",
+        # 原版 Terry.cmd：command "a"（轻脚）→ State 630；AIR 630 的 Clsn1 覆盖 14 tick。
+        "moveId": "TerryAirLightKick630",
         "commandId": "AirB",
-        "startup": 4, "active": 9,
-        "box": (28, 53, 28, 12),
-        "damage": (7, 8),
-        "reaction": "LightLow",
-        "hurt": [span(4, box(-20, 33, 19, 96)),
-                 span(9, box(-20, 33, 19, 96), box(0, 41, 39, 80)),
-                 span(1, box(-20, 33, 19, 96))],
-        "clip": "air_light_kick",
-    },
-    {
-        "moveId": "TerryAirHeavyPunch630",
-        "commandId": "AirC",
-        # Original AIR 630 keeps Clsn1 for seven 2-tick elements (14 ticks).
         "startup": 3, "active": 14,
         "box": (40, 77, 32, 12),
-        "damage": (12, 14),
-        "reaction": "CrouchingLight",
+        "damage": (7, 8),
+        "reaction": "LightLow",
         "hurt": [span(3, box(-28, 45, 11, 100))] +
                 [span(2, box(-28, 45, 11, 100), box(-8, 49, 55, 80)) for _ in range(7)] +
                 [span(1, box(-28, 45, 11, 100))],
+        "clip": "air_light_kick",
+    },
+    {
+        # 原版 Terry.cmd：command "y"（重拳）→ State 610。
+        "moveId": "TerryAirHeavyPunch610",
+        "commandId": "AirC",
+        "startup": 4, "active": 9,
+        "box": (28, 53, 28, 12),
+        "damage": (12, 14),
+        "reaction": "CrouchingLight",
+        "hurt": [span(4, box(-20, 33, 19, 96)),
+                 span(9, box(-20, 33, 19, 96), box(0, 41, 39, 80)),
+                 span(1, box(-20, 33, 19, 96))],
         "clip": "air_heavy_punch",
     },
     {
