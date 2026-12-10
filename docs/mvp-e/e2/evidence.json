@@ -102,8 +102,8 @@
       "trimmed_trace": "docs/mvp-e/e2/vulkan_trace.txt",
       "screenshots": [
         "screenshots/e2-super/ui-00421-state-00107.png",
-        "screenshots/e2-super/ui-00426-state-00112.png",
-        "screenshots/e2-super/ui-00454-state-00140.png"
+        "screenshots/e2-super/ui-00425-state-00112.png",
+        "screenshots/e2-super/ui-00453-state-00140.png"
       ],
       "rows": [
         {"logic": 107, "move": "TerryPowerGeyserWeak3000", "elapsed": 0, "power": 0, "pause": 28, "movetime": 28},
