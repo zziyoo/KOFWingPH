@@ -301,3 +301,68 @@ HitDef AnimElem 3..10、pausetime 0,13、ground.hittime 17、velocity -2,-12.5�
 | 13C / Stage14–17 | 按 MVP-E 最终锁定构建统一复跑 |
 
 完整证据：`docs/mvp-e/e3/evidence.json`。
+
+---
+
+## 15. E4a：3050 MAX Power Geyser（SDM）
+
+日期：2026-12-10
+原版依据：`Terry.cmd:595-634`（`~D,B,F,x+y`，`power>=3000 && var(40)=0` 或
+MAX 中 `power>=1000 && var(40)>0`；MAX 期间普通 Power Geyser 指令同样进入 3050）、
+`Terry-H.cns:426-883`（header `poweradd=-1000`、time=0 额外 `PowerAdd -2000`、
+`varset var(40)=0`、NotHitBy 到 AnimElem 7、SuperPause 28/28、AnimElem 7/15/25
+在 16/80/144 生成 State 3060 Helper）、`Terry.air` Action 3050（28 元素 / 145 tick，
+elem7/15/25 = tick 43/64/89，无 Clsn1）。
+
+### 15.1 核心与数据
+
+- `MoveDefinition` 新增三个可选字段（历史配置逐位不变）：
+  - `powerCostInMaxMode`：MAX 期间的实际能量价（3050：非 MAX 3000 / MAX 内 1000）。
+  - `clearsMaxMode`：在 `powerCostFrame` 清除 MAX 计时（原版 `varset var(40)=0`）。
+  - `requiresMaxMode`：同一指令可挂“仅 MAX 期间”的 SDM 变体（与
+    `requiresNoMaxMode` 互斥）。
+- 选招按当前模式计算实际能量价；`FighterDefinition` 的距离变体校验先按
+  MAX 门禁分组，再要求组内按距离阈值递增，避免把互斥变体误判为歧义。
+- 3050 数据：startup 43 / active 101 / recovery 1 = 145 tick，SuperPause 28/28，
+  免疫窗口 0..42，`faceOpponentOnStart`。
+- 三发定点弹幕：`TerryMaxGeyser3000A/B/3001`，在 active 帧 0/21/46（招式 tick
+  43/64/89）生成于前方 16/80/144；生命 24 tick、无速度、命中 age 2..10、
+  Clsn1 高度 40/96/136、动态伤害基数 32。
+  - A/B（Helper 3000）：击飞 4.5/6.5，重力 0.45。
+  - C（Helper 3001）：击飞 6.0/9.0，重力 0.5。
+- binding：`state3050 → action 3050`，三个
+  `projectile_TerryMaxGeyser* → action 3020`。
+
+### 15.2 真实 Vulkan 验收
+
+| logic | 事件 |
+| --- | --- |
+| 110/111/113 | 真实物理键 ↓ / ← / →+轻拳+重拳；`MaxPowerGeyser` 识别并发动 |
+| 113 | power 3000→0；SuperPause 28/28，发起席 0 |
+| 141 | SuperPause 结束 |
+| 156 | 招式进入 Active（elapsed=43） |
+| 157/178/203 | 三发 Geyser 依次生成（同时存在峰值 2） |
+| 158 | P2 AirHitstun，health 1000→754，vx/vy=4.5/6.5，hitstop 13 |
+| 179 | P2 754→531（第二发） |
+| 205 | P2 531→308，vx/vy=6.0/9.0（Helper 3001） |
+| 263/283/308 | 倒地 / 起身 / 站立，合计 692 伤害 |
+
+- 截图：`docs/mvp-e/screenshots/e4-3050/`（01 A 弹、02 B 弹、03 C 弹与击飞、
+  04 倒地）。
+- 日志：`build/mvp-e/e4-max-super/run.log`；裁剪轨迹
+  `docs/mvp-e/e4/vulkan_trace.txt`。
+- 驱动：`--ui-max-super`（训练模式暂停 → 训练菜单“恢复能量” → 关闭 →
+  ↓←→+轻拳+重拳）。
+
+### 15.3 回归与限制
+
+| 项 | 结果 |
+| --- | --- |
+| C# 全量 | 1807/1807 PASS（新增 6 项 E4 测试） |
+| E4 专项 | 6/6 PASS（数据、3000 气门槛、扣气/SuperPause、三弹命中、MAX 折扣价、非 MAX 回退） |
+| 快照版本 | 保持 23（未新增权威字段） |
+| 13C / Stage14–17 | 按 MVP-E 最终锁定构建统一复跑 |
+| 弹幕外观 | Geyser 精灵当前渲染为黑色剪影（E3 证据已存在同一表现），调色板/ownpal 归 E5 |
+| 未完成 | 3150/3250（E4b/E4c）、3300/3350 抓取（E4d）、Explod/音效/震动（E5） |
+
+完整证据：`docs/mvp-e/e4/evidence.json`。

@@ -2833,3 +2833,22 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
   logic 148 P2 health 1000→631 并击飞，logic 151 命中框升至 Y136。
   证据 `docs/mvp-e/e3/evidence.json`、`docs/mvp-e/screenshots/e3-geyser/`。
 - 3050/3150/3250 MAX 超必杀、Explod/音效/震动与伤害细化留给 E4/E5。
+
+### MVP-E E4a MAX Power Geyser 3050（2026-12-10）
+
+- 起点 E3 提交。`MoveDefinition` 新增可选 `powerCostInMaxMode` / `clearsMaxMode` /
+  `requiresMaxMode`；同一指令可按 MAX 门禁挂互斥变体，历史配置逐位不变，快照保持 23。
+- 3050 数据：`~D,B,F,x+y`（`MaxPowerGeyser`），非 MAX 3000 气、MAX 内 1000 气并清除
+  MAX；startup 43 / active 101 / recovery 1，SuperPause 28/28，免疫 0..42；
+  AnimElem 7/15/25（tick 43/64/89）在 16/80/144 生成三发定点 Geyser
+  （`TerryMaxGeyser3000A/B/3001`，伤害基数 32，击飞 4.5/6.5 与 6.0/9.0）。
+  MAX 期间普通 Power Geyser 指令进入 3050 变体（原版 `var(40)>0` 入口）。
+- 数据补丁 `tools/MvpEValidation/apply_e4_max_supers.py`（本轮 default + mode2）。
+- 验收：C# 1807/1807（新增 6 项）；真实 Vulkan logic 113 发动、power 3000→0、
+  SuperPause 28/28；157/178/203 三弹生成；158/179/205 三次命中
+  （1000→754→531→308，第三发 vx/vy=6.0/9.0），263 倒地、283 起身。
+  截图 `docs/mvp-e/screenshots/e4-3050/`，证据 `docs/mvp-e/e4/evidence.json`。
+- 新增开发驱动 `--ui-max-super`（训练菜单恢复能量 → 关闭 → 真实 ↓←→+A+C）。
+  注意：识别器要求方向历史逐条相邻，驱动在切换方向时必须同帧松开上一方向。
+- 已知：Geyser 精灵仍渲染为黑色剪影（E3 已存在），调色板修正归 E5；
+  3150/3250 与抓取型 3300/3350 属 E4b–E4d。

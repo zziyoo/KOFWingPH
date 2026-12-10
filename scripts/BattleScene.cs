@@ -2189,7 +2189,10 @@ public partial class BattleScene
                 return $"{match.CommandId},{match.RecognizedFrame},{match.ButtonFrame},{match.Priority},{reserved},{candidate.Consumed}";
             }));
             CommandDirection direction = after.RecognitionState.Directions.LastOrDefault().Direction;
+            string dirs = string.Join(",", after.RecognitionState.Directions.TakeLast(8)
+                .Select(entry => $"{entry.Frame}:{entry.Direction}"));
             GD.Print($"[CommandAudit] scope={frame.Scope} logic={frame.LogicFrame} fighter={seat} direction={direction} " +
+                $"dirs={dirs} " +
                 $"before={before.LogicState} old={before.MoveId ?? "-"} tick={before.MoveElapsedFrames} " +
                 $"hitpause={before.HitstopRemainingFrames} globalpause={frame.StateBefore.ScriptedPause.IsActive} " +
                 $"after={after.LogicState} committed={committed} candidates={candidates}");

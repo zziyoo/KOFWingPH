@@ -487,7 +487,13 @@ public static class FighterStateMachine
                     (power < maxMode.PowerCost || maxModeRemainingFrames > 0))
                     continue;
                 // 超必杀/普通能量消费（E2）：不足时同样不消费输入。
-                if (move.PowerCost > 0 && power < move.PowerCost)
+                // MAX 超必杀（E4）：MAX 期间按原版折扣价（3050 系列 1000，非 MAX 3000），
+                // 且同一指令的 MAX 变体只在 MAX 期间参与选招。
+                if (move.RequiresMaxMode && maxModeRemainingFrames == 0)
+                    continue;
+                int effectivePowerCost = maxModeRemainingFrames > 0 && move.PowerCostInMaxMode is { } inMaxCost
+                    ? inMaxCost : move.PowerCost;
+                if (effectivePowerCost > 0 && power < effectivePowerCost)
                     continue;
                 if (move.RequiresNoMaxMode && maxModeRemainingFrames > 0)
                     continue;

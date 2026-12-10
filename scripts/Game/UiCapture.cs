@@ -34,6 +34,11 @@ public sealed partial class UiCapture : Node
     private int _trainingCycles;
     private bool _trainingResetTest;
     private bool _maxResetTest;
+    private bool _maxSuperTest;
+    private int _maxSuperStartLogic = -1;
+    private int _maxSuperResumeLogic = -1;
+    private int _maxSuperShot;
+    private readonly List<string> _maxSuperShots = new();
     private string? _navTarget;
     private string _cycleExit = "menu";
     private int _navPhase;
@@ -77,6 +82,8 @@ public sealed partial class UiCapture : Node
                 _trainingResetTest = true;
             else if (arg == "--ui-max-reset")
                 _maxResetTest = true;
+            else if (arg == "--ui-max-super")
+                _maxSuperTest = true;
             else if (arg.StartsWith("--ui-cycle-exit="))
                 _cycleExit = arg["--ui-cycle-exit=".Length..];
             else if (arg.StartsWith("--ui-nav="))
@@ -327,6 +334,8 @@ public sealed partial class UiCapture : Node
             DriveTrainingReset(game);
         else if (_maxResetTest && game is not null)
             DriveMaxModeReset(game);
+        else if (_maxSuperTest && game is not null)
+            DriveMaxSuper(game);
         else if (_trainingCycles > 0 && game is not null)
             DriveTrainingCycle(game);
         if (_quitFrame > 0 && _frame >= _quitFrame)
@@ -649,6 +658,105 @@ public sealed partial class UiCapture : Node
     }
 
     /// <summary>
+    /// E4 验收驱动：训练模式 → 暂停 → 训练菜单“恢复能量”（双方 3000）→ 关闭菜单 →
+    /// 真实输入 MAX Power Geyser（↓←→ + 轻拳 + 重拳），按逻辑帧差截图多弹与命中。
+    /// </summary>
+    private void DriveMaxSuper(GameRoot game)
+    {
+        _cycleTimer++;
+        string screen = game.ShellScreen;
+        switch (_cyclePhase)
+        {
+            case 0:
+                // 等训练开场与 READY 结束（期间输入被锁），再打开暂停。
+                if (screen == "Battle" && game.DebugLogicFrame >= 90)
+                {
+                    SendTap(Key.Escape);
+                    _cyclePhase = 1;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 1: // 暂停菜单第 2 项“训练菜单”
+                if (_cycleTimer == 8)
+                    SendP1Tap(FightAction.Down);
+                else if (_cycleTimer == 18)
+                    SendTap(Key.Enter);
+                if (_cycleTimer >= 30)
+                {
+                    _cyclePhase = 2;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 2: // 训练菜单第 7 项“恢复能量”，随后 Esc 关闭并恢复战斗
+                for (int i = 0; i < 6; i++)
+                    if (_cycleTimer == 6 + i * 6)
+                        SendP1Tap(FightAction.Down);
+                if (_cycleTimer == 48)
+                    SendTap(Key.Enter);
+                if (_cycleTimer == 62)
+                {
+                    _maxSuperResumeLogic = game.DebugLogicFrame;
+                    SendTap(Key.Escape);
+                }
+                if (_cycleTimer >= 78 && _maxSuperResumeLogic >= 0 &&
+                    game.DebugLogicFrame >= _maxSuperResumeLogic + 15)
+                {
+                    _cyclePhase = 3;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 3: // ↓ ← → + 轻拳 + 重拳（原版 ~D, B, F, x+y）
+                // 识别器要求方向历史逐条相邻：同一渲染帧内松开上一方向并按下下一方向，
+                // 避免中间插入 Neutral 条目（真实搓招也不会在方向间回中）。
+                if (_cycleTimer == 10)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 14)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Left);
+                }
+                else if (_cycleTimer == 18)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(FightAction.LightPunch);
+                    HoldTap(FightAction.HeavyPunch);
+                }
+                else if (_cycleTimer == 22)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpMaxSuper] input logic={game.DebugLogicFrame}");
+                }
+                if (_cycleTimer >= 28)
+                {
+                    _cyclePhase = 4;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 4: // 逻辑帧差截图：弹幕生成、命中、举升
+                if (_maxSuperStartLogic < 0)
+                    break;
+                int delta = game.DebugLogicFrame - _maxSuperStartLogic;
+                int[] marks = { 45, 70, 95, 130 };
+                while (_maxSuperShot < marks.Length && delta >= marks[_maxSuperShot])
+                {
+                    Capture($"e4-3050-{marks[_maxSuperShot]:D3}");
+                    _maxSuperShot++;
+                }
+                if (_maxSuperShot >= marks.Length)
+                {
+                    GD.Print($"[MvpMaxSuper] done start={_maxSuperStartLogic} now={game.DebugLogicFrame}");
+                    _cyclePhase = 5;
+                }
+                break;
+        }
+    }
+
+    /// <summary>
     /// E0-9 验收驱动：练习模式 → 暂停 → 主菜单 → 再次练习，连续 N 次。
     /// 每轮记录新会话逻辑帧的推进量；若被暂停残留卡住则计为失败。
     /// </summary>
@@ -743,6 +851,26 @@ public sealed partial class UiCapture : Node
                 _cyclePhase = 7;
                 break;
         }
+    }
+
+    private readonly List<Key> _heldKeys = new();
+
+    private void HoldTap(FightAction action)
+    {
+        foreach (Key key in InputBindings.Current.Keys(0, action))
+        {
+            SendKey(key, true);
+            _heldKeys.Add(key);
+            GD.Print($"[MvpMaxSuper] hold {action} key={key}");
+            return;
+        }
+    }
+
+    private void ReleaseHeld()
+    {
+        foreach (Key key in _heldKeys)
+            SendKey(key, false);
+        _heldKeys.Clear();
     }
 
     private void SendP1Tap(FightAction action)

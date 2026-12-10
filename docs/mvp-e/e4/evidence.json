@@ -1,0 +1,129 @@
+{
+  "stage": "MVP-E E4a",
+  "date": "2026-12-10",
+  "baseline": "015a594",
+  "scope": "State 3050 MAX Power Geyser (SDM): 3000/1000 power, clears MAX, 28/28 SuperPause, three State-3060 helpers at AnimElem 7/15/25",
+  "build": "Godot 4.7.2 mono, Vulkan Forward+ (RTX 3060 Laptop)",
+  "original_source": {
+    "directory": "local-mugen/stage26-native-engine/engine/chars/terry/B1.5泰利（98版）",
+    "command": {
+      "file": "Terry.cmd",
+      "definition": "MAXパワーゲイザー: ~D, B, F, x+y, time = 21",
+      "gate": "power >= 3000 && var(40) = 0, or power >= 1000 && var(40) > 0 (in MAX)",
+      "in_max_shortcut": "the ordinary 弱/強パワーゲイザー commands also enter 3050 while var(40) > 0 (Terry.cmd 608-634)"
+    },
+    "state": {
+      "file": "Terry-H.cns",
+      "statedef": 3050,
+      "poweradd": -1000,
+      "extra_power_add": "-2000 at time = 0 when var(40) = 0",
+      "clears_max": "varset var(40) = 0 at time = 0",
+      "invulnerable": "NotHitBy SCA while AnimElemTime(1) >= 0 && AnimElemTime(7) < 0",
+      "super_pause": "time = 28, movetime = 28, darken = 0"
+    },
+    "helpers": {
+      "state": 3060,
+      "animation": 3020,
+      "spawns": [
+        {"anim_elem": 7, "tick": 43, "helper_id": 3000, "pos": [16, 0]},
+        {"anim_elem": 15, "tick": 64, "helper_id": 3000, "pos": [80, 0]},
+        {"anim_elem": 25, "tick": 89, "helper_id": 3001, "pos": [144, 0]}
+      ],
+      "damage_base": "ifelse(Root,var(6),32,21) -> 32 on the MAX branch",
+      "pausetime": "0,13",
+      "hit_window": "AnimElemTime(3) >= 0 until AnimElemTime(11) < 0 (ages 2..10 of action 3020)",
+      "helper_3000_launch": "-4.5,-6.5 yaccel .45",
+      "helper_3001_launch": "-6,-9 yaccel .5"
+    },
+    "animation": {
+      "file": "Terry.air",
+      "action": 3050,
+      "elements": 28,
+      "total_ticks": 145,
+      "elem7_tick": 43,
+      "elem15_tick": 64,
+      "elem25_tick": 89,
+      "clsn1": "none (damage only from helpers)"
+    }
+  },
+  "core_contract": {
+    "move_fields": {
+      "powerCostInMaxMode": "alternative power cost while MaxModeRemainingFrames > 0 (3050 series: 3000 outside MAX, 1000 inside)",
+      "clearsMaxMode": "clears MaxModeRemainingFrames at PowerCostFrame (original varset var(40)=0)",
+      "requiresMaxMode": "allows the same command to carry a MAX-only SDM variant; mutually exclusive with requiresNoMaxMode"
+    },
+    "selection": "FighterStateMachine evaluates the effective cost from the current mode; FighterDefinition allows same-command variants split by MAX-mode gate before the distance-variant ordering check",
+    "deduction": "BattleSimulation deducts the effective cost at PowerCostFrame and clears MAX in the same tick; snapshot version stays 23 (no new state fields)",
+    "state_timeline": "startup 43, active 101, recovery 1 = 145 ticks; superPause 28/28; invulnerability 0..42",
+    "multi_projectile": "three stationary projectile types spawned at active frames 0/21/46 (move ticks 43/64/89) with offsets 16/80/144"
+  },
+  "data_patch": {
+    "script": "tools/MvpEValidation/apply_e4_max_supers.py",
+    "profiles": [
+      "data/characters/terry98-mvp-d-default/default.fighter.json",
+      "data/characters/terry98-mvp-d-mode2/mode2.fighter.json"
+    ],
+    "command": "MaxPowerGeyser",
+    "moves": [
+      "TerryMaxPowerGeyser3050",
+      "TerryMaxPowerGeyser3050Weak",
+      "TerryMaxPowerGeyser3050Strong"
+    ],
+    "projectile_types": [
+      "TerryMaxGeyser3000A",
+      "TerryMaxGeyser3000B",
+      "TerryMaxGeyser3001"
+    ],
+    "binding": "clip state3050 -> action 3050; projectile_TerryMaxGeyser3000{A,B,3001} -> action 3020"
+  },
+  "gates": {
+    "csharp": {"passed": 1807, "total": 1807, "failed": 0},
+    "e4_tests": {
+      "passed": 6,
+      "total": 6,
+      "cases": [
+        "generated profile contains State 3050 data (cost, invulnerability, three helpers)",
+        "outside MAX, 2999 power does not start the SDM and does not deduct",
+        "3000 power starts 3050, deducts 3000 and raises SuperPause 28/28",
+        "130 logic ticks spawn all three geysers and damage the standing opponent",
+        "MAX-only weak-super variant spends 1000 and clears the MAX timer",
+        "the same weak-super input outside MAX still starts 3000"
+      ]
+    },
+    "vulkan_max_power_geyser": {
+      "pass": true,
+      "log": "build/mvp-e/e4-max-super/run.log",
+      "trimmed_trace": "docs/mvp-e/e4/vulkan_trace.txt",
+      "driver": "--ui-max-super (training: pause -> training menu -> restore power -> close -> real keys D,B,F + LP + HP)",
+      "screenshots": [
+        "screenshots/e4-3050/01-geyser-a.png",
+        "screenshots/e4-3050/02-geyser-b.png",
+        "screenshots/e4-3050/03-geyser-c.png",
+        "screenshots/e4-3050/04-knockdown.png"
+      ],
+      "rows": [
+        {"logic": 110, "event": "direction Down"},
+        {"logic": 111, "event": "direction Back"},
+        {"logic": 113, "event": "direction Forward + LP + HP; MaxPowerGeyser committed=TerryMaxPowerGeyser3050, power 3000->0, SuperPause 28/28 initiator 0"},
+        {"logic": 141, "event": "SuperPause ends"},
+        {"logic": 156, "event": "move reaches Active at elapsed=43"},
+        {"logic": 157, "event": "geyser A spawns (count=1)"},
+        {"logic": 158, "event": "P2 AirHitstun, health 1000->754, vx=294912 vy=425984 raw (4.5 / 6.5), hitstop 13"},
+        {"logic": 178, "event": "geyser B spawns (count=2)"},
+        {"logic": 179, "event": "P2 health 754->531, vx=294912 vy=425984"},
+        {"logic": 203, "event": "geyser C spawns"},
+        {"logic": 205, "event": "P2 health 531->308, vx=393216 vy=589824 raw (6.0 / 9.0)"},
+        {"logic": 263, "event": "P2 Knockdown"},
+        {"logic": 283, "event": "P2 Wakeup"},
+        {"logic": 308, "event": "P2 Standing, total damage 692 (3 hits)"}
+      ]
+    }
+  },
+  "known_gaps": [
+    "3150 MAX High Angle Geyser and 3250 MAX Buster Wolf remain E4b/E4c; 3300/3350 grab supers remain E4d.",
+    "The geyser sprite column renders as a black silhouette; the same rendering was already present in the accepted E3 evidence, so palette/ownpal fixes stay in E5 presentation.",
+    "Damage uses the MAX helper base 32 through the existing dynamic damage pipeline; contact divisor / MAX scaling remain E5.",
+    "Explod 6040, sound, EnvShake and the SDM flash helper 7010 remain E5.",
+    "Projectiles still advance during SuperPause; freeze semantics remain a follow-up."
+  ]
+}

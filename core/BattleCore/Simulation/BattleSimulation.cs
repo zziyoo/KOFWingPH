@@ -699,10 +699,18 @@ public sealed class BattleSimulation
             }
 
             // 通用能量消费（E2）：超必杀在配置的有效 tick 原子扣除。
+            // MAX 超必杀（E4）：按发动时是否处于 MAX 选择折扣价，并在同一 tick 清除
+            // MAX 计时（原版 `varset var(40)=0`）。
             if (tick.MoveId is { } costMoveId && tick.MoveStartedFrame >= 0 &&
                 definition.FindMoveById(costMoveId) is { PowerCost: > 0, MaxMode: null } costMove &&
                 tick.MoveElapsedFrames == costMove.PowerCostFrame)
-                powerAfterCost = Math.Max(0, powerAfterCost - costMove.PowerCost);
+            {
+                int cost = maxModeRemaining > 0 && costMove.PowerCostInMaxMode is { } inMaxCost
+                    ? inMaxCost : costMove.PowerCost;
+                powerAfterCost = Math.Max(0, powerAfterCost - cost);
+                if (costMove.ClearsMaxMode)
+                    maxModeRemaining = 0;
+            }
 
             candidates[i] = new FighterCandidate
             {

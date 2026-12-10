@@ -501,6 +501,15 @@ public sealed class MoveDto
 
     [JsonPropertyName("invulnerabilityWindows")]
     public List<InvulnerabilityWindowDto>? InvulnerabilityWindows { get; set; }
+
+    [JsonPropertyName("powerCostInMaxMode")]
+    public int? PowerCostInMaxMode { get; set; }
+
+    [JsonPropertyName("clearsMaxMode")]
+    public bool ClearsMaxMode { get; set; }
+
+    [JsonPropertyName("requiresMaxMode")]
+    public bool RequiresMaxMode { get; set; }
 }
 
 public sealed class SuperPauseDto

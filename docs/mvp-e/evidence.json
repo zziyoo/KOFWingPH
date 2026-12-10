@@ -110,6 +110,6 @@
   "known_gaps": [
     "No physical gamepad attached; pad bind screen navigated with keyboard events, pad rebind covered by bindings self-test.",
     "Stage18–26 542 frozen archives remain missing on this machine (pre-existing).",
-    "E1/E2 are complete in later commits (docs/mvp-e/e1/evidence.json, docs/mvp-e/e2/evidence.json); E3–E11 remain."
+    "E1/E2/E3 are complete in later commits (docs/mvp-e/e1|e2|e3/evidence.json); E4a (3050) is complete in docs/mvp-e/e4/evidence.json; 3150/3250 and 3300/3350 remain E4b–E4d."
   ]
 }

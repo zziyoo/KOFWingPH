@@ -311,11 +311,19 @@ public sealed class FighterDefinition
                 throw new ArgumentException($"指令 {group.Key} 的身体距离条件需要 groundBodyWidths。", nameof(moves));
             foreach (MoveAllowedStates stance in new[] { MoveAllowedStates.Standing, MoveAllowedStates.Crouching })
             {
-                MoveDefinition[] eligible = variants.Where(move => (move.AllowedFrom & stance) != 0).ToArray();
-                for (int i = 0; i < eligible.Length - 1; i++)
-                    if (eligible[i].MaximumStartBodyDistance is not { } threshold ||
-                        eligible[i + 1].MaximumStartBodyDistance is { } next && threshold >= next)
-                        throw new ArgumentException($"指令 {group.Key} 的距离变体必须按递增阈值排列。", nameof(moves));
+                // E4：同一指令可以同时拥有「仅 MAX 期间」与「仅非 MAX」的互斥变体
+                // （原版 MAX 超必杀借用普通超必杀指令）。模式门禁互斥后，各自仍必须
+                // 按距离阈值递增排列，避免选招歧义。
+                foreach (var modeGroup in variants
+                             .Where(move => (move.AllowedFrom & stance) != 0)
+                             .GroupBy(move => (move.RequiresMaxMode, move.RequiresNoMaxMode)))
+                {
+                    MoveDefinition[] eligible = modeGroup.ToArray();
+                    for (int i = 0; i < eligible.Length - 1; i++)
+                        if (eligible[i].MaximumStartBodyDistance is not { } threshold ||
+                            eligible[i + 1].MaximumStartBodyDistance is { } next && threshold >= next)
+                            throw new ArgumentException($"指令 {group.Key} 的距离变体必须按递增阈值排列。", nameof(moves));
+                }
             }
             _movesByCommandId.Add(group.Key, Array.AsReadOnly(variants));
         }

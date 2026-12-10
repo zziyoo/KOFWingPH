@@ -99,14 +99,34 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
 - MAX 计时、SuperPause、训练重置共用同一清理合同：清投射物/Helper、清临时暂停、
   清连段与事件去重，不重播开场。
 
-### 3.4 E4–E11 概览
+### 3.4 E4a：3050 MAX Power Geyser（DONE 2026-12-10）
 
-- E4：3050/3150/3250 MAX 超必杀与多弹 SDM；抓取型 3300/3350 复用 ThrowTimeline。
-- E5：伤害/防御细化（contact divisor、MAX 缩放）、750 Explod/音效/震动、镜头/闪白。
+原版依据：`Terry.cmd:595-634`、`Terry-H.cns:426-883`、`Terry.air` Action 3050/3020。
+实现与证据：`docs/MVP_E_ACCEPTANCE.md` 第 15 节、`docs/mvp-e/e4/evidence.json`。
+
+| 项 | 冻结值 |
+| --- | --- |
+| 指令 | `~D,B,F,x+y`（21 帧），`MaxPowerGeyser` |
+| 能量 | 非 MAX 3000；MAX 内 1000，并清除 MAX 计时 |
+| MAX 期间快捷入口 | 普通 Power Geyser 指令（`PowerGeyserWeak/Strong`）进入 3050 变体 |
+| 状态 | startup 43 / active 101 / recovery 1 = 145 tick，SuperPause 28/28 |
+| 免疫 | SCA，tick 0..42（AnimElem 7 前） |
+| 弹幕 | AnimElem 7/15/25（tick 43/64/89）在 16/80/144 生成 3 个 State 3060 Helper |
+| Helper 3000 | 命中 age 2..10，击飞 4.5/6.5，重力 0.45，伤害基数 32 |
+| Helper 3001 | 击飞 6.0/9.0，重力 0.5 |
+
+新增可选招式字段：`powerCostInMaxMode`、`clearsMaxMode`、`requiresMaxMode`；
+历史配置缺省逐位不变，快照版本保持 23。
+
+### 3.5 E4–E11 概览
+
+- E4b/E4c：3150 MAX High Angle Geyser（含 3151 上升多段与 3152 五发 Geyser）、
+  3250 MAX Buster Wolf（AnimElem 11..17 冲撞 + 3255 追打）。
+- E4d：抓取型 3300/3350 复用 ThrowTimeline / TargetBind。
+- E5：伤害/防御细化（contact divisor、MAX 缩放）、750 Explod/音效/震动、镜头/闪白、
+  Geyser 调色板修正。
 - E6–E7：取消路径、EX 模式、AI 安全与剩余超必杀指令。
 - E8–E10：练习模式与出招表、全量门禁（C#/Python/13C/冻结回放/Stage29–33）。
-- E11：新包导出、文档与证据归档。
-- E8–E10：练习模式与出招表扩展、AI 安全、全量门禁（C#/Python/13C/冻结回放/Stage29–33）。
 - E11：新包导出、文档与证据归档。
 
 ## 4. E1/E2 验收门禁（本轮）

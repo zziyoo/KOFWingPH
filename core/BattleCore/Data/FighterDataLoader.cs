@@ -353,7 +353,10 @@ public static class FighterDataLoader
                 : null,
             invulnerabilityWindows: dto.InvulnerabilityWindows is { } windows
                 ? BuildArray(windows, source, path + ".invulnerabilityWindows", BuildInvulnerabilityWindow)
-                : null),
+                : null,
+            powerCostInMaxMode: dto.PowerCostInMaxMode,
+            clearsMaxMode: dto.ClearsMaxMode,
+            requiresMaxMode: dto.RequiresMaxMode),
         source, path);
 
     private static MoveInvulnerabilityWindow BuildInvulnerabilityWindow(

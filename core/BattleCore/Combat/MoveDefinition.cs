@@ -87,7 +87,10 @@ public MoveDefinition(
     int powerCostFrame = 0,
     bool requiresNoMaxMode = false,
     SuperPauseDefinition? superPause = null,
-    IReadOnlyList<MoveInvulnerabilityWindow>? invulnerabilityWindows = null)
+    IReadOnlyList<MoveInvulnerabilityWindow>? invulnerabilityWindows = null,
+    int? powerCostInMaxMode = null,
+    bool clearsMaxMode = false,
+    bool requiresMaxMode = false)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -162,6 +165,20 @@ public MoveDefinition(
         PowerCost = powerCost;
         PowerCostFrame = powerCostFrame;
         RequiresNoMaxMode = requiresNoMaxMode;
+        // MAX 超必杀（E4）：原版 3050 系列 `poweradd=-1000` + 非 MAX 时额外 -2000，
+        // 并在进入帧清除 var(40)。MAX 期间使用 1000 的折扣价（变量来自原版
+        // `power >= 3000 && var(40)=0` / `power >= 1000 && var(40)>0` 两条入口）。
+        if (powerCostInMaxMode is { } maxCost && (maxCost < 0 || maxCost > 3000))
+            throw new ArgumentOutOfRangeException(nameof(powerCostInMaxMode), maxCost,
+                "MAX 期间招式能量消费必须在 0..3000 内。");
+        if (powerCostInMaxMode.HasValue && powerCost == 0)
+            throw new ArgumentException("没有基础能量消费时不能指定 MAX 期间折扣价。",
+                nameof(powerCostInMaxMode));
+        if (requiresMaxMode && requiresNoMaxMode)
+            throw new ArgumentException("招式不能同时要求处于与不处于 MAX 模式。", nameof(requiresMaxMode));
+        PowerCostInMaxMode = powerCostInMaxMode;
+        ClearsMaxMode = clearsMaxMode;
+        RequiresMaxMode = requiresMaxMode;
         SuperPause = superPause;
         if (invulnerabilityWindows is not null)
         {
@@ -329,6 +346,18 @@ public MoveDefinition(
 
     /// <summary>发动资格要求当前不处于 MAX 模式（原版 <c>var(40) = 0</c>）。</summary>
     public bool RequiresNoMaxMode { get; }
+
+    /// <summary>
+    /// MAX 模式期间的折扣能量价（原版 3050 系列在 <c>var(40) &gt; 0</c> 时只扣 1000）。
+    /// null = 与 <see cref="PowerCost"/> 相同。资格判定与扣除都使用发动时的实际模式。
+    /// </summary>
+    public int? PowerCostInMaxMode { get; }
+
+    /// <summary>发动时在 <see cref="PowerCostFrame"/> 清除 MAX 计时（原版 <c>varset var(40) = 0</c>）。</summary>
+    public bool ClearsMaxMode { get; }
+
+    /// <summary>发动资格要求当前处于 MAX 模式（原版 MAX 期间用普通超必杀指令触发 SDM）。</summary>
+    public bool RequiresMaxMode { get; }
 
     /// <summary>可选超必杀发动停顿；null = 普通招式。</summary>
     public SuperPauseDefinition? SuperPause { get; }

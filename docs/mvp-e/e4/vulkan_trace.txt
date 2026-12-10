@@ -1,0 +1,46 @@
+﻿[MvpTraining] restore-power
+[MvpTraining] menu close
+[MvpMaxSuper] hold Down key=S
+[MvpMaxSuper] hold Left key=A
+[MvpMaxSuper] hold Right key=D
+[MvpMaxSuper] hold LightPunch key=U
+[MvpMaxSuper] hold HeavyPunch key=J
+[MvpMaxSuper] input logic=113
+[MvpMaxSuper] done start=113 now=243
+[CommandAudit] scope=1 logic=113 fighter=0 direction=Forward dirs=0:Neutral,110:Down,111:Back,113:Forward before=Standing old=- tick=0 hitpause=0 globalpause=False after=Startup committed=TerryMaxPowerGeyser3050 candidates=5A,113,113,2,False,True;5B,113,113,1,False,True;ForwardLightPunch,113,113,4,True,True;HeavyPunchThrow800,113,113,5,True,True;AirA,113,113,4,False,True;AirC,113,113,2,False,True;MaxPowerGeyser,113,113,25,False,True
+[SuperPauseAudit] logic=113 active=True initiator=0 remaining=28 movetime=28
+[SuperPauseAudit] logic=114 active=True initiator=0 remaining=27 movetime=27
+[SuperPauseAudit] logic=141 active=False initiator=0 remaining=0 movetime=0
+[SuperPauseAudit] logic=142 active=False initiator=0 remaining=0 movetime=0
+[MaxModeAudit] logic=112 fighter=0 powerBefore=3000 powerAfter=3000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[MaxModeAudit] logic=113 fighter=0 powerBefore=3000 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxPowerGeyser3050 elapsed=0 state=Startup
+[MaxModeAudit] logic=114 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxPowerGeyser3050 elapsed=1 state=Startup
+[MoveAudit] logic=155 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxPowerGeyser3050 elapsed=42 phase=1 stop=0 stun=0 facing=Right x=-2722099 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4688179,0,-756019,7864320
+[MoveAudit] logic=156 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxPowerGeyser3050 elapsed=43 phase=101 stop=0 stun=0 facing=Right x=-2722099 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4688179,0,-756019,7864320
+[MoveAudit] logic=157 fighter=0 id=TerryStrongRisingTackle state=Active move=TerryMaxPowerGeyser3050 elapsed=44 phase=100 stop=0 stun=0 facing=Right x=-2722099 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4688179,0,-756019,7864320
+[MoveAudit] logic=157 fighter=1 id=TerryStrongRisingTackleMode2 state=Standing move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=1061683,65536,3617587,5767168;1323827,5308416,2831155,6815744
+[MoveAudit] logic=158 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=13 stun=0 facing=Left x=2306867 y=0 vx=294912 vy=425984 health=754 attacks= hurt=340787,0,4272947,7864320
+[MoveAudit] logic=178 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=4371251 y=2362577 vx=294912 vy=219547 health=754 attacks= hurt=2405171,2362577,6337331,10226897
+[MoveAudit] logic=179 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=13 stun=0 facing=Left x=4666163 y=2582124 vx=294912 vy=425984 health=531 attacks= hurt=2700083,2582124,6632243,10446444
+[MoveAudit] logic=204 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=8205107 y=5747526 vx=294912 vy=72092 health=531 attacks= hurt=6239027,5747526,10171187,13611846
+[MoveAudit] logic=205 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=13 stun=0 facing=Left x=8500019 y=5819618 vx=393216 vy=589824 health=308 attacks= hurt=6533939,5819618,10466099,13683938
+[MoveAudit] logic=262 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=10485760 y=773346 vx=393216 vy=-851968 health=308 attacks= hurt=8519680,773346,12451840,8637666
+[MoveAudit] logic=263 fighter=1 id=TerryStrongRisingTackleMode2 state=Knockdown move=- elapsed=0 phase=0 stop=0 stun=20 facing=Left x=10485760 y=0 vx=0 vy=0 health=308 attacks= hurt=8519680,0,12451840,4587520
+[MoveAudit] logic=282 fighter=1 id=TerryStrongRisingTackleMode2 state=Knockdown move=- elapsed=0 phase=0 stop=0 stun=1 facing=Left x=10485760 y=0 vx=0 vy=0 health=308 attacks= hurt=8519680,0,12451840,4587520
+[MoveAudit] logic=283 fighter=1 id=TerryStrongRisingTackleMode2 state=Wakeup move=- elapsed=0 phase=0 stop=0 stun=25 facing=Left x=10485760 y=0 vx=0 vy=0 health=308 attacks= hurt=8519680,0,12451840,7864320
+[MoveAudit] logic=307 fighter=1 id=TerryStrongRisingTackleMode2 state=Wakeup move=- elapsed=0 phase=0 stop=0 stun=1 facing=Left x=10485760 y=0 vx=0 vy=0 health=308 attacks= hurt=8519680,0,12451840,7864320
+[MoveAudit] logic=308 fighter=1 id=TerryStrongRisingTackleMode2 state=Standing move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=10485760 y=0 vx=0 vy=0 health=308 attacks= hurt=9240576,65536,11796480,5767168;9502720,5308416,11010048,6815744
+[ProjectileSetAudit] state=156 count=0
+[ProjectileSetAudit] state=157 count=1
+[ProjectileSetAudit] state=177 count=1
+[ProjectileSetAudit] state=178 count=2
+[ProjectileSetAudit] state=179 count=2
+[ProjectileSetAudit] state=180 count=2
+[ProjectileSetAudit] state=181 count=1
+[ProjectileSetAudit] state=202 count=0
+[ProjectileSetAudit] state=203 count=1
+[ProjectileSetAudit] state=204 count=1
+[UiCapture] shot=e4-3050-045 result=Ok
+[UiCapture] shot=e4-3050-070 result=Ok
+[UiCapture] shot=e4-3050-095 result=Ok
+[UiCapture] shot=e4-3050-130 result=Ok
