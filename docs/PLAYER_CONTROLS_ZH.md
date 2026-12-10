@@ -106,6 +106,7 @@
 | ↓↘→↓↘→ + C | 强 Power Geyser（同上） |
 | ↓←→ + A+C | MAX Power Geyser（E4a）：非 MAX 3000 气；MAX 中 1000 气并结束 MAX |
 | ↓↘→↓↘→ + B+D | MAX High Angle Geyser（E4b）：升龙连段 + 收尾五发 Geyser；能量规则同上 |
+| ↓↘→↓↘→ + A+C | MAX Buster Wolf（E4c）：冲撞 + 爆炸追打；能量规则同上 |
 | C+D | 地面吹飞攻击 |
 | 空中 A/B/C/D | 空中轻拳/轻脚/重拳/重脚 |
 | 空中 C+D | 空中吹飞攻击 |
@@ -118,7 +119,8 @@ Terry-N.cns/Terry.cns 取证）；MAX 模式已接入能量消费、20 秒计时
 Power Geyser（3000/3010）已接入超必杀停顿、1000 气消费、起手无敌与定点多段弹幕；
 MAX Power Geyser（3050）已接入 3000/1000 双价、MAX 清除、28/28 停顿与三发弹幕；
 MAX High Angle Geyser（3150）已接入冲刺、上升连段与收尾五发 Geyser；
-3150/3250 中仅剩 3250 与抓取型 3300/3350、Explod/音效/震动与伤害细化仍待后续阶段。
+MAX Buster Wolf（3250）已接入冲撞与爆炸追打；
+抓取型 3300/3350、Explod/音效/震动与伤害细化仍在后续阶段。
 ROUND/FIGHT/KO 等演出术语按拳皇习惯保留英文。
 
 ## 练习模式（D7）

@@ -418,3 +418,47 @@ MAX 中 1000）、`Terry-H.cns:1565-2001`（3150 冲刺 + 3151 上升多段 + 31
 | 未完成 | 3250（E4c）、3300/3350（E4d）、Explod/音效/震动/调色板（E5） |
 
 完整证据：`docs/mvp-e/e4/evidence.json`。
+
+---
+
+## 17. E4c：3250 MAX Buster Wolf
+
+日期：2026-12-10
+原版依据：`Terry.cmd:637-683`（`~D,DF,F,D,DF,F,x+y`）、`Terry-H.cns:2484-2725`
+（3250 冲撞）、`Terry-H.cns:2727-2915`（3255 收尾）、`Terry.air` Action 3250/3205。
+
+### 17.1 单招编码
+
+- 招式 `TerryMaxBusterWolf3250`：startup 35 / active 67 / recovery 1 = 103 tick。
+- 冲撞：tick 35..46 伤害 42，停顿 32/34，击飞 4.5/6.5，接触组 1。
+- 位置：tick 36 单步 15 单位（原版接触后立刻切 3255 并停止冲刺）。
+- 追打：tick 44 爆炸伤害 34，停顿 11/32，接触组 2；视觉
+  `moveTimelines`：state3250(0) → state3205(38)。
+- 能量与 3050/3150 相同；SuperPause 28/28；免疫 0..36（AnimElem 12 前）。
+- 已知近似：原版 3255 只在 movecontact 后进入；单招编码使用固定 tick，
+  挥空也会播放爆炸姿态并可能命中。
+
+### 17.2 真实 Vulkan 验收
+
+| logic | 事件 |
+| --- | --- |
+| 115 | QCFx2 + 轻拳 + 重拳识别，power 3000→0，SuperPause 28/28 |
+| 150 | 冲撞命中：P2 AirHitstun，health 1000→685，攻方停顿 32 |
+| 191 | 爆炸命中：health 685→447 |
+| 255/275/300 | 倒地 / 起身 / 站立，合计 553 伤害 |
+| 148–260 | 视觉剪辑 state3250（70 行）→ state3205（76 行） |
+
+- 截图：`docs/mvp-e/screenshots/e4-3250/`。
+- 日志：`build/mvp-e/e4-buster-wolf/run.log`；裁剪轨迹
+  `docs/mvp-e/e4/vulkan_trace_3250.txt`。
+- 驱动：`--ui-max-buster`。
+
+### 17.3 回归与限制
+
+| 项 | 结果 |
+| --- | --- |
+| C# 全量 | 1813/1813 PASS（新增 3 项 E4c 测试） |
+| E4 专项 | 12/12 PASS |
+| 未完成 | 3300/3350 抓取（E4d）、Explod/音效/震动/调色板（E5） |
+
+完整证据：`docs/mvp-e/e4/evidence.json`。

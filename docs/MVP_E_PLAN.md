@@ -134,9 +134,22 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
 | 视觉 | `moveTimelines`：3150(0) → 3101(48) → 3152(81) |
 | 停顿上限 | `MaxHitstopFrames` 30 → 60 |
 
-### 3.6 E4–E11 概览
+### 3.6 E4c：3250 MAX Buster Wolf（DONE 2026-12-10）
 
-- E4c：3250 MAX Buster Wolf（AnimElem 11..17 冲撞 + 3255 追打）。
+原版依据：`Terry.cmd:637-683`、`Terry-H.cns:2484-2915`、`Terry.air` Action 3250/3205。
+实现与证据：`docs/MVP_E_ACCEPTANCE.md` 第 17 节、`docs/mvp-e/e4/evidence.json`。
+
+| 项 | 冻结值 |
+| --- | --- |
+| 指令 | `~D,DF,F,D,DF,F,x+y`（30 帧），`MaxBusterWolf` |
+| 状态编码 | 单招 103 tick：startup 35 / active 67 / recovery 1 |
+| 冲撞 | tick 35..46，伤害 42，停顿 32/34，击飞 4.5/6.5 |
+| 追打 | tick 44，伤害 34，停顿 11/32；视觉 3250→3205(38) |
+| 位置 | tick 36 单步 15 单位后停止（原版接触即停） |
+| 已知近似 | 3255 固定 tick，挥空仍播放爆炸姿态 |
+
+### 3.7 E4–E11 概览
+
 - E4d：抓取型 3300/3350 复用 ThrowTimeline / TargetBind。
 - E5：伤害/防御细化（contact divisor、MAX 缩放）、750 Explod/音效/震动、镜头/闪白、
   Geyser 调色板修正。

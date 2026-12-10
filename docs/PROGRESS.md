@@ -2870,3 +2870,17 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
   493→374→262；312 倒地、332 起身、357 站立，合计 738 伤害。
   截图 `docs/mvp-e/screenshots/e4-3150/`，轨迹 `docs/mvp-e/e4/vulkan_trace_3150.txt`。
 - 未完成：3250（E4c）、3300/3350（E4d）、Explod/音效/震动/Geyser 调色板（E5）。
+
+### MVP-E E4c MAX Buster Wolf 3250（2026-12-10）
+
+- 单招编码 3250→3255：startup 35 / active 67 / recovery 1 = 103 tick；
+  冲撞 tick 35..46（伤害 42、停顿 32/34、击飞 4.5/6.5），tick 36 单步 15 后停止；
+  追击爆炸 tick 44（伤害 34、停顿 11/32）；视觉 moveTimelines 3250→3205(38)。
+- 能量 3000/1000、清 MAX、SuperPause 28/28、免疫 0..36。
+- 数据补丁 `tools/MvpEValidation/apply_e4c_buster_wolf.py`；驱动 `--ui-max-buster`。
+- 验收：C# 1813/1813（新增 3 项）；真实 Vulkan logic 115 发动、power 3000→0、
+  SuperPause 28/28；150 冲撞 1000→685（攻方停顿 32）；191 爆炸 685→447；
+  255 倒地、275 起身、300 站立，合计 553 伤害；视觉 state3250 70 行 → state3205 76 行。
+  截图 `docs/mvp-e/screenshots/e4-3250/`，轨迹 `docs/mvp-e/e4/vulkan_trace_3250.txt`。
+- 已知：3255 为固定 tick 追打（挥空也会播放爆炸姿态），条件分支留给后续；
+  3300/3350 抓取（E4d）、Explod/音效/震动/调色板（E5）。

@@ -1,8 +1,8 @@
 {
-  "stage": "MVP-E E4a+E4b",
+  "stage": "MVP-E E4a+E4b+E4c",
   "date": "2026-12-10",
   "baseline": "015a594",
-  "scope": "E4a State 3050 MAX Power Geyser (3000/1000 power, three helpers); E4b State 3150 MAX High Angle Geyser (3150 -> 3151 rise -> 3152 five geysers, single-move encoding)",
+  "scope": "E4a State 3050 MAX Power Geyser (3000/1000 power, three helpers); E4b State 3150 MAX High Angle Geyser (single-move rise chain and five geysers); E4c State 3250 MAX Buster Wolf (rush + 3255 explosion)",
   "build": "Godot 4.7.2 mono, Vulkan Forward+ (RTX 3060 Laptop)",
   "original_source": {
     "directory": "local-mugen/stage26-native-engine/engine/chars/terry/B1.5泰利（98版）",
@@ -170,8 +170,50 @@
       }
     }
   },
+  "e4c": {
+    "original_source": {
+      "command": "MAXバスターウルフ: ~D, DF, F, D, DF, F, x+y, time = 30",
+      "state_3250": "poweradd -1000 + PowerAdd -2000 outside MAX; varset var(40)=0; NotHitBy until AnimElemTime(12)<0 (tick 37); SuperPause 28/28; VelSet x=15 at AnimElem 11 (tick 35) with VelMul .892; VelSet x=0 at AnimElem 17 (tick 47); HitDef window ticks 35..46 (damage 42, pausetime 32,34, velocity -4.5,-6.5); ChangeState 3255 on movecontact",
+      "state_3255": "anim 3205; HitDef at AnimElem 6 (damage 34, pausetime 11,32, velocity -4.5,-6.5)",
+      "animation": "Action 3250 = 78 ticks, elem11 tick 35, elem17 tick 47, Clsn1 (10,-94,53,-23) on elems 11..14; Action 3205 = 65 ticks with Clsn1 (-10,-145,128,0) on elems 6..9"
+    },
+    "encoding": {
+      "move": "TerryMaxBusterWolf3250",
+      "timeline": "startup 35, active 67, recovery 1 = 103 ticks",
+      "dash": "single 15-unit step at tick 36 (3255 stops the original rush on contact)",
+      "attacks": "group 1 rush ticks 35..46 (damage 42, hitstop 32/34); group 2 explosion tick 44 (damage 34, hitstop 11/32)",
+      "visual": "moveTimeline state3250(0) -> state3205(38)",
+      "approximation": "contact-gated 3255 is a fixed tick; a whiff still plays the explosion pose and can hit"
+    },
+    "gates": {
+      "tests": {"passed": 3, "total": 3},
+      "vulkan": {
+        "pass": true,
+        "log": "build/mvp-e/e4-buster-wolf/run.log",
+        "trimmed_trace": "docs/mvp-e/e4/vulkan_trace_3250.txt",
+        "screenshots": [
+          "screenshots/e4-3250/01-rush.png",
+          "screenshots/e4-3250/02-impact-hold.png",
+          "screenshots/e4-3250/03-explosion.png",
+          "screenshots/e4-3250/04-launch.png",
+          "screenshots/e4-3250/05-knockdown.png"
+        ],
+        "rows": [
+          {"logic": 115, "event": "QCFx2 + LP + HP committed TerryMaxBusterWolf3250, power 3000->0, SuperPause 28/28"},
+          {"logic": 143, "event": "SuperPause ends"},
+          {"logic": 150, "event": "rush hit: P2 AirHitstun, health 1000->685, attacker hitstop 32"},
+          {"logic": 191, "event": "explosion hit: health 685->447"},
+          {"logic": 255, "event": "P2 Knockdown"},
+          {"logic": 275, "event": "P2 Wakeup"},
+          {"logic": 300, "event": "P2 Standing, total damage 553"},
+          {"logic": "148-260", "event": "visual clips state3250 (70 rows) then state3205 (76 rows)"}
+        ]
+      }
+    }
+  },
   "known_gaps": [
-    "3250 MAX Buster Wolf remains E4c; 3300/3350 grab supers remain E4d.",
+    "3300/3350 grab supers remain E4d.",
+    "3250's contact-gated 3255 follow-up is encoded at a fixed tick; a whiff still plays the explosion pose and can hit. A conditional state branch remains future work.",
     "3150 is encoded as one move with airMotion plus five geyser spawns; the original ground dash is approximated by 17 per-tick steps from 12.5 * 0.86^k.",
     "Hitstop cap raised from 30 to 60 to represent the original 3150 pausetime 44,46.",
     "The geyser sprite column renders as a black silhouette; the same rendering was already present in the accepted E3 evidence, so palette/ownpal fixes stay in E5 presentation.",

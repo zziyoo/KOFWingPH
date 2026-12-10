@@ -292,6 +292,94 @@ public sealed class MaxSuperTests
         Assert.False(state.SuperPause.IsActive);
     }
 
+    private static readonly InputBits[] MaxBusterWolfInput =
+    {
+        InputBits.Down,
+        InputBits.Down | InputBits.Right,
+        InputBits.Right,
+        InputBits.Down,
+        InputBits.Down | InputBits.Right,
+        InputBits.Right | InputBits.LightPunch | InputBits.HeavyPunch,
+    };
+
+    [Fact]
+    public void GeneratedProfile_ContainsMaxBusterWolf()
+    {
+        if (!File.Exists(Profile()))
+            return;
+        FighterDefinition fighter = Load();
+        MoveDefinition move = fighter.FindMoveById("TerryMaxBusterWolf3250")!;
+        Assert.Equal("MaxBusterWolf", move.CommandId);
+        Assert.Equal(35, move.StartupFrames);
+        Assert.Equal(67, move.ActiveFrames);
+        Assert.Equal(1, move.RecoveryFrames);
+        Assert.Equal(103, move.TotalFrames);
+        Assert.Equal(3000, move.PowerCost);
+        Assert.Equal(1000, move.PowerCostInMaxMode);
+        Assert.True(move.ClearsMaxMode);
+        Assert.Equal(28, move.SuperPause!.TimeFrames);
+        MoveInvulnerabilityWindow window = Assert.Single(move.InvulnerabilityWindows);
+        Assert.Equal((0, 36), (window.FirstFrame, window.LastFrame));
+        MovePositionStep step = Assert.Single(move.PositionSteps);
+        Assert.Equal((36, FixedPoint.FromInt(15)), (step.Frame, step.X));
+        Assert.Equal(2, move.Attacks.Count);
+        Assert.Equal(1, move.Attacks[0].ContactGroup);
+        Assert.Equal((0, 11), (move.Attacks[0].FirstActiveFrame, move.Attacks[0].LastActiveFrame));
+        Assert.Equal(42, move.Attacks[0].DynamicDamage!.NormalBase);
+        Assert.Equal(2, move.Attacks[1].ContactGroup);
+        Assert.Equal(9, move.Attacks[1].FirstActiveFrame);
+        Assert.Equal(34, move.Attacks[1].DynamicDamage!.NormalBase);
+        Assert.Empty(move.Projectiles);
+    }
+
+    [Fact]
+    public void MaxBusterWolf_StartsAndDealsTwoHits()
+    {
+        if (!File.Exists(Profile()))
+            return;
+        FighterDefinition fighter = Load();
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = StepSequence(sim, CreateState(3000), MaxBusterWolfInput);
+        Assert.Equal("TerryMaxBusterWolf3250", state.Fighter(0).MoveId);
+        Assert.Equal(0, state.Fighter(0).Power);
+        Assert.True(state.SuperPause.IsActive);
+
+        var health = new List<int>();
+        for (int i = 0; i < 220; i++)
+        {
+            state = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None)).State;
+            health.Add(state.Fighter(1).Health);
+        }
+
+        Assert.True(health.Min() < 900, $"expected buster wolf damage, min={health.Min()}");
+        int drops = 0;
+        for (int i = 1; i < health.Count; i++)
+            if (health[i] < health[i - 1])
+                drops++;
+        Assert.True(drops >= 2, $"expected two separate hits, drops={drops}");
+        Assert.Equal(0, state.Fighter(0).MaxModeRemainingFrames);
+    }
+
+    [Fact]
+    public void MaxBusterWolf_Requires3000OutsideMaxMode()
+    {
+        if (!File.Exists(Profile()))
+            return;
+        FighterDefinition fighter = Load();
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        var far = new BattleState(0, new[]
+        {
+            FighterState.Create(0, 1000, -300, Facing.Right) with { Power = 2990 },
+            FighterState.Create(1, 1000, 300, Facing.Left),
+        }, BattleState.CurrentStateVersion);
+        BattleState state = StepSequence(sim, far, MaxBusterWolfInput);
+        state = Idle(sim, state, 4);
+        Assert.NotEqual("TerryMaxBusterWolf3250", state.Fighter(0).MoveId);
+        // 2990 不足以发动 3000 气 SDM；同一输入按优先级回退到 1000 气的普通 Power Geyser。
+        Assert.Equal(1990, state.Fighter(0).Power);
+        Assert.StartsWith("TerryPowerGeyser", state.Fighter(0).MoveId);
+    }
+
     [Fact]
     public void MaxModeShortcut_Spends1000AndClearsMaxMode()
     {
