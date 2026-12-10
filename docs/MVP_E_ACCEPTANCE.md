@@ -1,4 +1,4 @@
-# MVP-E 验收记录（E0 前置修复）
+﻿# MVP-E 验收记录（E0 前置修复）
 
 日期：2026-12-10
 基线：MVP-D-Patch2 `6e09c32`（清理提交 `8e6cb8f` 之后）
@@ -545,7 +545,7 @@ MAX 中 1000）、`Terry-H.cns:1565-2001`（3150 冲刺 + 3151 上升多段 + 31
 
 | 项 | 结果 |
 | --- | --- |
-| C# 全量 | 1824/1824 PASS，0 跳过 |
+| C# 全量 | 1824/1824 PASS，0 跳过 |\n| 键位自检 | 13/13 PASS（含 max-shortcut） |
 | Python 导入器 | 141/141 PASS，0 跳过（NEWKOF_TERRY_AUDIT=仓库根目录） |
 | Stage31 定向 | 8 项中 6 通过、2 错误（外部目录 D:\NewKOF-stage30-delivery-r3-stage29 已清理） |
 | Stage32 定向 | 13 跳过（冻结输入/外部路径缺失） |
@@ -560,3 +560,4 @@ MAX 中 1000）、`Terry-H.cns:1565-2001`（3150 冲刺 + 3151 上升多段 + 31
   `NewKOF.pck` 151,937,140 B（`E0DF7FD3…`）；包内冒烟 exit=0，ABC 实测
   `power 3000→2000 / max 0→1200`。
 - Bundle：`build/NewKOF-mvp-e-e5.bundle`（`BF335366…`，verify okay）。
+

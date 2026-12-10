@@ -119,12 +119,13 @@
     }
   },
   "regression": {
-    "csharp": {"passed": 1824, "failed": 0, "skipped": 0},
+    "bindings_selftest": {"passed": 13, "failed": 0},\n    "csharp": {"passed": 1824, "failed": 0, "skipped": 0},
     "python_importer": {"passed": 141, "failed": 0, "skipped": 0, "command": "NEWKOF_TERRY_AUDIT=<repo> python -m unittest discover -s tests (cwd tools/MugenImporter)"},
     "stage31": {"ran": 8, "errors": 2, "reason": "两个冻结用例引用已被磁盘清理的外部目录 D:\\NewKOF-stage30-delivery-r3-stage29，未执行。"},
     "stage32": {"ran": 13, "skipped": 13, "reason": "冻结审计输入/外部磁盘路径缺失。"},
     "not_run": ["13C 323+69", "Stage14–26 完整 542 对冻结回放", "Stage29/33 定向回归（缺少可恢复外部归档）", "GPU 像素夹具", "30/60 FPS 实机对局", "PvP/PvC/3v3 完整对局结算"]
   }
 }
+
 
 
