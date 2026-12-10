@@ -1,8 +1,8 @@
 {
-  "stage": "MVP-E E4a",
+  "stage": "MVP-E E4a+E4b",
   "date": "2026-12-10",
   "baseline": "015a594",
-  "scope": "State 3050 MAX Power Geyser (SDM): 3000/1000 power, clears MAX, 28/28 SuperPause, three State-3060 helpers at AnimElem 7/15/25",
+  "scope": "E4a State 3050 MAX Power Geyser (3000/1000 power, three helpers); E4b State 3150 MAX High Angle Geyser (3150 -> 3151 rise -> 3152 five geysers, single-move encoding)",
   "build": "Godot 4.7.2 mono, Vulkan Forward+ (RTX 3060 Laptop)",
   "original_source": {
     "directory": "local-mugen/stage26-native-engine/engine/chars/terry/B1.5泰利（98版）",
@@ -119,10 +119,63 @@
       ]
     }
   },
+  "e4b": {
+    "original_source": {
+      "command": "MAXハイアングルゲイザー: ~D, DF, F, D, DF, F, a+b, time = 30",
+      "state_3150": "poweradd -1000 + PowerAdd -2000 outside MAX; varset var(40)=0; NotHitBy until AnimElemTime(6)<0; SuperPause 28/28; VelSet x=12.5 at AnimElem 4 with VelMul .86; HitDef at AnimElem 6 (damage 13, pausetime 44,46, ground.velocity 0, air.velocity -4.5,-6.5)",
+      "state_3151": "anim 3101; VelSet 3,-6 at AnimElem 2 then VelAdd .4; HitDef at AnimElem 1 (11,13, -2,-8) and AnimElem 2 re-armed at +4/+8 (3,5, -4.5,-6.5); exits to 3152 when Pos Y >= 0",
+      "state_3152": "anim 3152; Helpers State 3160 at AnimElem 1..5 pos 16/32/48/64/80",
+      "state_3160": "anim 3020, damage base 16, pausetime 0,5, velocity -4.5,-6.5, yaccel .5",
+      "animation": "Action 3150 = 48 ticks (elem4 tick 30, elem6 tick 35); Action 3101 = 28 ticks (elem1 0, elem2 3); Action 3152 = 67 ticks (elems 1..5 at 0/5/10/15/20)"
+    },
+    "encoding": {
+      "move": "TerryMaxHighAngleGeyser3150",
+      "timeline": "startup 35, active 112, recovery 1 = 148 ticks",
+      "air_motion": "takeoff 51, landing 81, forward 3, upward 6, gravity 0.4",
+      "dash": "17 position steps at ticks 31..47 from 12.5 * 0.86^k",
+      "attacks": "5 contact groups: tick 35 (box 36..64 / 20..68, damage 13, hitstop 44/46), ticks 48/51/55/59 (damage 11, hitstop 11/13 then 3/5)",
+      "projectiles": "5 stationary geysers at move ticks 81/86/91/96/101, offsets 16/32/48/64/80, damage base 16, hitstop 0/5",
+      "visual": "moveTimeline state3150(0) -> state3101(48) -> state3152(81)"
+    },
+    "gates": {
+      "tests": {"passed": 3, "total": 3},
+      "vulkan": {
+        "pass": true,
+        "log": "build/mvp-e/e4-high-angle/run.log",
+        "trimmed_trace": "docs/mvp-e/e4/vulkan_trace_3150.txt",
+        "screenshots": [
+          "screenshots/e4-3150/01-first-hit.png",
+          "screenshots/e4-3150/02-rising.png",
+          "screenshots/e4-3150/03-geyser-start.png",
+          "screenshots/e4-3150/04-geyser-chain.png",
+          "screenshots/e4-3150/05-launch.png"
+        ],
+        "rows": [
+          {"logic": 115, "event": "QCFx2 + LK + HK committed TerryMaxHighAngleGeyser3150, power 3000->0, SuperPause 28/28"},
+          {"logic": 143, "event": "SuperPause ends"},
+          {"logic": 150, "event": "first hit: P2 Hitstun, health 1000->908, defender hitstop 46"},
+          {"logic": 207, "event": "rising launcher hit: P2 AirHitstun, health 841, vx/vy 2/8"},
+          {"logic": 221, "event": "rising hit: health 760, vx/vy 4.5/6.5"},
+          {"logic": 228, "event": "rising hit: health 686"},
+          {"logic": 235, "event": "rising hit: health 605"},
+          {"logic": 261, "event": "first finisher geyser spawns"},
+          {"logic": 281, "event": "five geysers alive at once (ProjectileSetAudit count=5)"},
+          {"logic": 263, "event": "geyser hit: health 493"},
+          {"logic": 268, "event": "geyser hit: health 374"},
+          {"logic": 273, "event": "geyser hit: health 262"},
+          {"logic": 312, "event": "P2 Knockdown"},
+          {"logic": 332, "event": "P2 Wakeup"},
+          {"logic": 357, "event": "P2 Standing, total damage 738"}
+        ]
+      }
+    }
+  },
   "known_gaps": [
-    "3150 MAX High Angle Geyser and 3250 MAX Buster Wolf remain E4b/E4c; 3300/3350 grab supers remain E4d.",
+    "3250 MAX Buster Wolf remains E4c; 3300/3350 grab supers remain E4d.",
+    "3150 is encoded as one move with airMotion plus five geyser spawns; the original ground dash is approximated by 17 per-tick steps from 12.5 * 0.86^k.",
+    "Hitstop cap raised from 30 to 60 to represent the original 3150 pausetime 44,46.",
     "The geyser sprite column renders as a black silhouette; the same rendering was already present in the accepted E3 evidence, so palette/ownpal fixes stay in E5 presentation.",
-    "Damage uses the MAX helper base 32 through the existing dynamic damage pipeline; contact divisor / MAX scaling remain E5.",
+    "Damage uses the original helper bases through the existing dynamic damage pipeline; contact divisor / MAX scaling remain E5.",
     "Explod 6040, sound, EnvShake and the SDM flash helper 7010 remain E5.",
     "Projectiles still advance during SuperPause; freeze semantics remain a follow-up."
   ]

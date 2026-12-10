@@ -366,3 +366,55 @@ elem7/15/25 = tick 43/64/89，无 Clsn1）。
 | 未完成 | 3150/3250（E4b/E4c）、3300/3350 抓取（E4d）、Explod/音效/震动（E5） |
 
 完整证据：`docs/mvp-e/e4/evidence.json`。
+
+---
+
+## 16. E4b：3150 MAX High Angle Geyser
+
+日期：2026-12-10
+原版依据：`Terry.cmd:687-729`（`~D,DF,F,D,DF,F,a+b`，`power>=3000 && var(40)=0` 或
+MAX 中 1000）、`Terry-H.cns:1565-2001`（3150 冲刺 + 3151 上升多段 + 3152 五发 Helper）、
+`Terry-H.cns:2005-2120`（State 3160 弹幕）、`Terry.air` Action 3150/3101/3152。
+
+### 16.1 单招编码
+
+- 招式 `TerryMaxHighAngleGeyser3150`：startup 35 / active 112 / recovery 1 = 148 tick。
+- `airMotion`：takeoff 51、landing 81、前进 3、上升 6、重力 0.4；tick 81 落地后继续
+  同一招式直到结束。
+- 3150 地面冲刺 `12.5 × 0.86^k` 用 tick 31..47 的 17 个 `positionSteps` 表达。
+- 5 个接触组：tick 35（首击，伤害 13，停顿 44/46）、tick 48/51/55/59
+  （上升连段，伤害 11，停顿 11/13 与 3/5）。
+- 5 发定点弹幕：move tick 81/86/91/96/101，偏移 16/32/48/64/80，
+  伤害基数 16、停顿 0/5、命中 age 2..10。
+- 视觉 `moveTimelines`：`state3150(0) → state3101(48) → state3152(81)`，
+  无需拆分多个权威状态。
+- `MaxHitstopFrames` 30 → 60（原版 3150 的 pausetime 44,46）。
+- 能量与 3050 相同：非 MAX 3000 / MAX 内 1000、清除 MAX、SuperPause 28/28、
+  免疫 0..34。
+
+### 16.2 真实 Vulkan 验收
+
+| logic | 事件 |
+| --- | --- |
+| 115 | QCFx2 + 轻脚 + 重脚识别，power 3000→0，SuperPause 28/28 |
+| 150 | 首击：P2 Hitstun，health 1000→908，防守方停顿 46 |
+| 207/221/228/235 | 上升连段四次命中：841→760→686→605，击飞 4.5/6.5 |
+| 261..281 | 五发 Geyser 依次生成，同屏峰值 5 |
+| 263/268/273 | 弹幕命中：493→374→262 |
+| 312/332/357 | 倒地 / 起身 / 站立，合计 738 伤害 |
+
+- 截图：`docs/mvp-e/screenshots/e4-3150/`（首击、上升、弹幕、连锁、击飞）。
+- 日志：`build/mvp-e/e4-high-angle/run.log`；裁剪轨迹
+  `docs/mvp-e/e4/vulkan_trace_3150.txt`。
+- 驱动：`--ui-max-high`（训练模式恢复能量 → 真实 QCFx2+轻脚重脚）。
+
+### 16.3 回归与限制
+
+| 项 | 结果 |
+| --- | --- |
+| C# 全量 | 1810/1810 PASS（新增 3 项 E4b 测试） |
+| E4 专项 | 9/9 PASS |
+| 3150 表现 | 单招 + moveTimeline，无新增权威状态/快照字段 |
+| 未完成 | 3250（E4c）、3300/3350（E4d）、Explod/音效/震动/调色板（E5） |
+
+完整证据：`docs/mvp-e/e4/evidence.json`。

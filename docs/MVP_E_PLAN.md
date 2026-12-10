@@ -118,10 +118,25 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
 新增可选招式字段：`powerCostInMaxMode`、`clearsMaxMode`、`requiresMaxMode`；
 历史配置缺省逐位不变，快照版本保持 23。
 
-### 3.5 E4–E11 概览
+### 3.5 E4b：3150 MAX High Angle Geyser（DONE 2026-12-10）
 
-- E4b/E4c：3150 MAX High Angle Geyser（含 3151 上升多段与 3152 五发 Geyser）、
-  3250 MAX Buster Wolf（AnimElem 11..17 冲撞 + 3255 追打）。
+原版依据：`Terry.cmd:687-729`、`Terry-H.cns:1565-2001`、`Terry.air` Action 3150/3101/3152。
+实现与证据：`docs/MVP_E_ACCEPTANCE.md` 第 16 节、`docs/mvp-e/e4/evidence.json`。
+
+| 项 | 冻结值 |
+| --- | --- |
+| 指令 | `~D,DF,F,D,DF,F,a+b`（30 帧），`MaxHighAngleGeyser` |
+| 状态编码 | 单招 148 tick：startup 35 / active 112 / recovery 1 |
+| 空中运动 | takeoff 51、landing 81、前进 3、上升 6、重力 0.4 |
+| 首击 | tick 35，伤害 13，停顿 44/46 |
+| 上升连段 | tick 48/51/55/59，伤害 11，停顿 11/13 与 3/5 |
+| 完结弹幕 | tick 81/86/91/96/101 在 16..80 生成 5 个 State 3160 弹幕（伤害 16） |
+| 视觉 | `moveTimelines`：3150(0) → 3101(48) → 3152(81) |
+| 停顿上限 | `MaxHitstopFrames` 30 → 60 |
+
+### 3.6 E4–E11 概览
+
+- E4c：3250 MAX Buster Wolf（AnimElem 11..17 冲撞 + 3255 追打）。
 - E4d：抓取型 3300/3350 复用 ThrowTimeline / TargetBind。
 - E5：伤害/防御细化（contact divisor、MAX 缩放）、750 Explod/音效/震动、镜头/闪白、
   Geyser 调色板修正。

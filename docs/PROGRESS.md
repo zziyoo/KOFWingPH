@@ -2852,3 +2852,21 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
   注意：识别器要求方向历史逐条相邻，驱动在切换方向时必须同帧松开上一方向。
 - 已知：Geyser 精灵仍渲染为黑色剪影（E3 已存在），调色板修正归 E5；
   3150/3250 与抓取型 3300/3350 属 E4b–E4d。
+
+### MVP-E E4b MAX High Angle Geyser 3150（2026-12-10）
+
+- 单招编码原版 3150→3151→3152：startup 35 / active 112 / recovery 1 = 148 tick；
+  `airMotion` takeoff 51 / landing 81（前进 3、上升 6、重力 0.4）；
+  3150 冲刺 `12.5×0.86^k` 用 tick 31..47 的 17 个 positionSteps。
+- 5 个接触组：tick 35 首击（伤害 13、停顿 44/46）、tick 48/51/55/59 上升连段
+  （伤害 11、停顿 11/13 与 3/5）；tick 81..101 生成 5 发 State 3160 弹幕
+  （偏移 16..80、伤害 16）。视觉 moveTimelines：3150→3101→3152。
+- `MaxHitstopFrames` 30→60（原版 pausetime 44,46）。
+- 数据补丁 `tools/MvpEValidation/apply_e4b_high_angle.py`；
+  驱动 `--ui-max-high`（QCFx2 + 轻脚重脚）。
+- 验收：C# 1810/1810（新增 3 项）；真实 Vulkan logic 115 发动、power 3000→0、
+  SuperPause 28/28；150 首击 1000→908（停顿 46）；207/221/228/235 上升连段
+  841→760→686→605；261..281 五发 Geyser 同屏峰值 5；263/268/273 命中
+  493→374→262；312 倒地、332 起身、357 站立，合计 738 伤害。
+  截图 `docs/mvp-e/screenshots/e4-3150/`，轨迹 `docs/mvp-e/e4/vulkan_trace_3150.txt`。
+- 未完成：3250（E4c）、3300/3350（E4d）、Explod/音效/震动/Geyser 调色板（E5）。

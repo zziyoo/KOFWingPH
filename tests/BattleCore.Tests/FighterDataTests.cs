@@ -1036,7 +1036,7 @@ public class FighterDataTests
     [Theory]
     [InlineData("{\"hit\":{\"attackerFrames\":0,\"defenderFrames\":0}}", ".block")]
     [InlineData("{\"hit\":{\"attackerFrames\":0}}", ".hit.defenderFrames")]
-    [InlineData("{\"hit\":{\"attackerFrames\":31,\"defenderFrames\":0}}", ".hit.attackerFrames")]
+    [InlineData("{\"hit\":{\"attackerFrames\":61,\"defenderFrames\":0}}", ".hit.attackerFrames")]
     public void MeleeHitstop_RejectsMissingOrOutOfRangeFields(string value, string path)
     {
         string json = Mutate(Json("Kai"), o =>
@@ -1850,7 +1850,7 @@ public class FighterDataTests
         Assert.Contains("damage", negativeDamage.Message);
 
         FighterDataException badHitstop = ExpectFailure(Mutate(Json("Kai"),
-            o => o["moves"]![0]!["attacks"]![0]!["hitstopFrames"] = 31));
+            o => o["moves"]![0]!["attacks"]![0]!["hitstopFrames"] = 61));
         Assert.Contains("moves[0].attacks[0]", badHitstop.FieldPath);
         Assert.Contains("hitstopFrames", badHitstop.Message);
 

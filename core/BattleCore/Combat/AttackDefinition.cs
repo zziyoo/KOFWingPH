@@ -339,8 +339,8 @@ public sealed class AttackDefinition
     /// <summary>单帧击飞初速上限（健全性边界）。</summary>
     public const int MaxLaunchUnits = 64;
 
-    /// <summary>命中停顿帧数上限（健全性边界：0.5 秒）。</summary>
-    public const int MaxHitstopFrames = 30;
+    /// <summary>命中停顿帧数上限（健全性边界：1 秒）。原版 3150 的 pausetime 44,46 需要超过 30。</summary>
+    public const int MaxHitstopFrames = 60;
 
     private static void ValidateMagnitude(FixedPoint value, string paramName, int maxUnits)
     {

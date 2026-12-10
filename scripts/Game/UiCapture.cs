@@ -35,6 +35,7 @@ public sealed partial class UiCapture : Node
     private bool _trainingResetTest;
     private bool _maxResetTest;
     private bool _maxSuperTest;
+    private bool _maxSuperHigh;
     private int _maxSuperStartLogic = -1;
     private int _maxSuperResumeLogic = -1;
     private int _maxSuperShot;
@@ -84,6 +85,11 @@ public sealed partial class UiCapture : Node
                 _maxResetTest = true;
             else if (arg == "--ui-max-super")
                 _maxSuperTest = true;
+            else if (arg == "--ui-max-high")
+            {
+                _maxSuperTest = true;
+                _maxSuperHigh = true;
+            }
             else if (arg.StartsWith("--ui-cycle-exit="))
                 _cycleExit = arg["--ui-cycle-exit=".Length..];
             else if (arg.StartsWith("--ui-nav="))
@@ -705,9 +711,58 @@ public sealed partial class UiCapture : Node
                     _cycleTimer = 0;
                 }
                 break;
-            case 3: // ↓ ← → + 轻拳 + 重拳（原版 ~D, B, F, x+y）
+            case 3: // ↓←→+轻拳+重拳（3050）或 ↓↘→↓↘→+轻脚+重脚（3150）
                 // 识别器要求方向历史逐条相邻：同一渲染帧内松开上一方向并按下下一方向，
                 // 避免中间插入 Neutral 条目（真实搓招也不会在方向间回中）。
+                if (_maxSuperHigh)
+                {
+                    if (_cycleTimer == 6)
+                    {
+                        ReleaseHeld();
+                        HoldTap(FightAction.Down);
+                    }
+                    else if (_cycleTimer == 10)
+                    {
+                        ReleaseHeld();
+                        HoldTap(FightAction.Down);
+                        HoldTap(FightAction.Right);
+                    }
+                    else if (_cycleTimer == 14)
+                    {
+                        ReleaseHeld();
+                        HoldTap(FightAction.Right);
+                    }
+                    else if (_cycleTimer == 18)
+                    {
+                        ReleaseHeld();
+                        HoldTap(FightAction.Down);
+                    }
+                    else if (_cycleTimer == 22)
+                    {
+                        ReleaseHeld();
+                        HoldTap(FightAction.Down);
+                        HoldTap(FightAction.Right);
+                    }
+                    else if (_cycleTimer == 26)
+                    {
+                        ReleaseHeld();
+                        HoldTap(FightAction.Right);
+                        HoldTap(FightAction.LightKick);
+                        HoldTap(FightAction.HeavyKick);
+                    }
+                    else if (_cycleTimer == 30)
+                    {
+                        ReleaseHeld();
+                        _maxSuperStartLogic = game.DebugLogicFrame;
+                        GD.Print($"[MvpMaxSuper] high input logic={game.DebugLogicFrame}");
+                    }
+                    if (_cycleTimer >= 36)
+                    {
+                        _cyclePhase = 4;
+                        _cycleTimer = 0;
+                    }
+                    break;
+                }
                 if (_cycleTimer == 10)
                 {
                     ReleaseHeld();
@@ -741,10 +796,11 @@ public sealed partial class UiCapture : Node
                 if (_maxSuperStartLogic < 0)
                     break;
                 int delta = game.DebugLogicFrame - _maxSuperStartLogic;
-                int[] marks = { 45, 70, 95, 130 };
+                int[] marks = _maxSuperHigh ? new[] { 40, 56, 90, 125, 150 } : new[] { 45, 70, 95, 130 };
+                string prefix = _maxSuperHigh ? "e4-3150" : "e4-3050";
                 while (_maxSuperShot < marks.Length && delta >= marks[_maxSuperShot])
                 {
-                    Capture($"e4-3050-{marks[_maxSuperShot]:D3}");
+                    Capture($"{prefix}-{marks[_maxSuperShot]:D3}");
                     _maxSuperShot++;
                 }
                 if (_maxSuperShot >= marks.Length)

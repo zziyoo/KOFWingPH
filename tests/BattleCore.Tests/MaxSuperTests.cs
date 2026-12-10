@@ -189,6 +189,109 @@ public sealed class MaxSuperTests
             $"expected geyser damage, health={state.Fighter(1).Health}");
     }
 
+    private static readonly InputBits[] MaxHighAngleInput =
+    {
+        InputBits.Down,
+        InputBits.Down | InputBits.Right,
+        InputBits.Right,
+        InputBits.Down,
+        InputBits.Down | InputBits.Right,
+        InputBits.Right | InputBits.LightKick | InputBits.HeavyKick,
+    };
+
+    [Fact]
+    public void GeneratedProfile_ContainsMaxHighAngleGeyser()
+    {
+        if (!File.Exists(Profile()))
+            return;
+        FighterDefinition fighter = Load();
+        MoveDefinition move = fighter.FindMoveById("TerryMaxHighAngleGeyser3150")!;
+        Assert.Equal("MaxHighAngleGeyser", move.CommandId);
+        Assert.Equal(35, move.StartupFrames);
+        Assert.Equal(112, move.ActiveFrames);
+        Assert.Equal(1, move.RecoveryFrames);
+        Assert.Equal(148, move.TotalFrames);
+        Assert.Equal(3000, move.PowerCost);
+        Assert.Equal(1000, move.PowerCostInMaxMode);
+        Assert.True(move.ClearsMaxMode);
+        Assert.Equal(28, move.SuperPause!.TimeFrames);
+        Assert.Equal(28, move.SuperPause.MoveTimeFrames);
+        MoveInvulnerabilityWindow window = Assert.Single(move.InvulnerabilityWindows);
+        Assert.Equal((0, 34), (window.FirstFrame, window.LastFrame));
+        Assert.Equal(17, move.PositionSteps.Count);
+        Assert.Equal(31, move.PositionSteps[0].Frame);
+
+        MoveAirMotion flight = move.AirMotion!;
+        Assert.Equal((51, 81), (flight.TakeoffFrame, flight.LandingFrame));
+        Assert.Equal(FixedPoint.FromInt(3), flight.ForwardVelocity);
+        Assert.Equal(FixedPoint.FromInt(6), flight.UpwardVelocity);
+
+        Assert.Equal(5, move.Attacks.Count);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5 }, move.Attacks.Select(attack => attack.ContactGroup));
+        Assert.Equal(new[] { 0, 13, 16, 20, 24 },
+            move.Attacks.Select(attack => attack.FirstActiveFrame));
+
+        Assert.Equal(5, move.Projectiles.Count);
+        for (int i = 0; i < 5; i++)
+        {
+            ProjectileDefinition projectile = move.Projectiles[i];
+            Assert.Equal($"TerryMaxHighAngleGeyser3160{i + 1}", projectile.ProjectileTypeId);
+            Assert.Equal(46 + i * 5, projectile.SpawnAtActiveFrame);
+            Assert.Equal(FixedPoint.FromInt(16 + i * 16), projectile.Hit.OffsetForward);
+            Assert.Equal(16, projectile.Timeline!.HitSpans[0].DynamicDamage!.NormalBase);
+            Assert.Equal(FixedPoint.FromInt(136), projectile.Timeline.HitSpans[2].LocalHitbox.MaxY);
+        }
+    }
+
+    [Fact]
+    public void MaxHighAngle_RisesAndSpawnsFiveGeysers()
+    {
+        if (!File.Exists(Profile()))
+            return;
+        FighterDefinition fighter = Load();
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = StepSequence(sim, CreateState(3000), MaxHighAngleInput);
+        Assert.Equal("TerryMaxHighAngleGeyser3150", state.Fighter(0).MoveId);
+        Assert.Equal(0, state.Fighter(0).Power);
+
+        var seen = new HashSet<string>();
+        bool airborne = false;
+        for (int i = 0; i < 240; i++)
+        {
+            state = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None)).State;
+            airborne |= state.Fighter(0).PositionY > FixedPoint.Zero;
+            foreach (ProjectileState projectile in state.Projectiles)
+                seen.Add(projectile.TypeId);
+        }
+
+        Assert.True(airborne, "expected the rising segment to leave the ground");
+        for (int i = 1; i <= 5; i++)
+            Assert.Contains($"TerryMaxHighAngleGeyser3160{i}", seen);
+        Assert.True(state.Fighter(1).Health < 1000,
+            $"expected high-angle damage, health={state.Fighter(1).Health}");
+        Assert.Equal(FixedPoint.Zero, state.Fighter(0).PositionY);
+    }
+
+    [Fact]
+    public void MaxHighAngle_Requires3000OutsideMaxMode()
+    {
+        if (!File.Exists(Profile()))
+            return;
+        FighterDefinition fighter = Load();
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        // 对手远离：能量不足时退化为普通技也不得命中，避免命中回气干扰断言。
+        var far = new BattleState(0, new[]
+        {
+            FighterState.Create(0, 1000, -300, Facing.Right) with { Power = 2990 },
+            FighterState.Create(1, 1000, 300, Facing.Left),
+        }, BattleState.CurrentStateVersion);
+        BattleState state = StepSequence(sim, far, MaxHighAngleInput);
+        state = Idle(sim, state, 4);
+        Assert.NotEqual("TerryMaxHighAngleGeyser3150", state.Fighter(0).MoveId);
+        Assert.Equal(2990, state.Fighter(0).Power);
+        Assert.False(state.SuperPause.IsActive);
+    }
+
     [Fact]
     public void MaxModeShortcut_Spends1000AndClearsMaxMode()
     {
