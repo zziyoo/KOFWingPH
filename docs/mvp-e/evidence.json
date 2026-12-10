@@ -4,9 +4,10 @@
   "baseline": "fca21f9",
   "checkpoint": {
     "commit": "df0e4fd",
+    "record_commit": "c29daeb",
     "branch": "checkpoint/mvp-e-e0",
     "bundle": "build/NewKOF-mvp-e-e0-checkpoint.bundle",
-    "bundle_sha256": "2E1D65C34FB210F5ACAFF0E64DD21259DEE23C47562EB676C8A7C9BFC017F7D0",
+    "bundle_sha256": "05D21A5D4A740633D6F72674E9B2C8F6E43EDCF4C3E29C8BB26C11754F835CE8",
     "bundle_verified": true
   },
   "build": "Godot 4.7.2 mono, Vulkan Forward+ (RTX 3060 Laptop)",
