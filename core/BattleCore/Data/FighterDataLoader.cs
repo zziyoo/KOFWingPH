@@ -262,7 +262,8 @@ public static class FighterDataLoader
             downPrefixWindowFrames: RequiredInt(dto.DownPrefixWindowFrames, source,
                 "movement.advancedMovement.downPrefixWindowFrames"),
             hyperJumpHorizontalMultiplier: Fraction(dto.HyperJumpHorizontalMultiplier, source,
-                "movement.advancedMovement.hyperJumpHorizontalMultiplier")),
+                "movement.advancedMovement.hyperJumpHorizontalMultiplier"),
+            jumpDirectionBufferFrames: dto.JumpDirectionBufferFrames ?? 0),
             source, "movement.advancedMovement");
     }
 

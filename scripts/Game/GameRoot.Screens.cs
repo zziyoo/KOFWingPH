@@ -192,21 +192,8 @@ public sealed partial class GameRoot
         AddLabel(_ui, "VS", new Vector2(580, 286), new Vector2(120, 60), 48, _extra,
             GameUi.Accent, HorizontalAlignment.Center);
 
-        var foot = AddPanel(new Rect2(36, 558, 1208, 118), new Color(0.02f, 0.02f, 0.06f, 0.72f),
-            new Color(1, 1, 1, 0.12f), 8);
-        AddLabel(foot, "P1  " + KeyList(_bindings.Keys(0, FightAction.Left)) + " / " +
-            KeyList(_bindings.Keys(0, FightAction.Right)) + "  " + L10n.T("select.change") + "    " +
-            L10n.T("select.anyAttack"),
-            new Vector2(24, 18), new Vector2(540, 26), 16, _bold, GameUi.Text);
-        AddLabel(foot, "P2  " + KeyList(_bindings.Keys(1, FightAction.Left)) + " / " +
-            KeyList(_bindings.Keys(1, FightAction.Right)) + "  " + L10n.T("select.change") + "    " +
-            L10n.T("select.anyAttack"),
-            new Vector2(24, 50), new Vector2(540, 26), 16, _bold, GameUi.Text);
-        AddLabel(foot, _p1Ready && _p2Ready ? L10n.T("select.confirmStage") : L10n.T("select.bothConfirm"),
-            new Vector2(560, 18), new Vector2(620, 26), 17, _extra,
-            _p1Ready && _p2Ready ? GameUi.Gold : GameUi.Muted, HorizontalAlignment.Right);
-        AddLabel(foot, L10n.T("select.back"), new Vector2(560, 52), new Vector2(620, 24), 15,
-            _regular, GameUi.Muted, HorizontalAlignment.Right);
+        // 只保留小型返回提示：双方确认后自动进入地图选择。
+        AddCentered(L10n.T("select.back"), 664, 14, _regular, GameUi.Muted);
     }
 
     private void BuildSelectPanel(int seat, Rect2 rect, RosterEntry entry, bool ready, string title,
@@ -517,12 +504,21 @@ public sealed partial class GameRoot
             HorizontalAlignment.Center);
     }
 
+    /// <summary>键位界面固定顺序：方向 → A/B/C/D 拳脚 → AB/CD（不是枚举声明顺序）。</summary>
+    private static readonly FightAction[] BindActionOrder =
+    {
+        FightAction.Up, FightAction.Down, FightAction.Left, FightAction.Right,
+        FightAction.LightPunch, FightAction.LightKick,
+        FightAction.HeavyPunch, FightAction.HeavyKick,
+        FightAction.Avoid, FightAction.Blowback,
+    };
+
     private List<KeyRow> KeyRows()
     {
         var rows = new List<KeyRow>();
-        foreach (FightAction action in Enum.GetValues<FightAction>())
+        foreach (FightAction action in BindActionOrder)
             rows.Add(new KeyRow("P1  " + ActionName(action), 0, action, null));
-        foreach (FightAction action in Enum.GetValues<FightAction>())
+        foreach (FightAction action in BindActionOrder)
             rows.Add(new KeyRow("P2  " + ActionName(action), 1, action, null));
         foreach (MenuAction action in Enum.GetValues<MenuAction>())
             rows.Add(new KeyRow("MENU  " + MenuName(action), -1, null, action));
@@ -554,6 +550,116 @@ public sealed partial class GameRoot
         _ => action.ToString(),
     };
 
+    private const int BindGridRows = 10;
+    private const int BindMenuRows = 3;
+
+    /// <summary>键位光标索引 → (区域, 列, 行)：0=双列战斗区，1=MENU 区，2=底部按钮区。</summary>
+    private static (int Region, int Col, int Row) DecodeBindIndex(int index) =>
+        index < 20 ? (0, index / 10, index % 10)
+        : index < 23 ? (1, 0, index - 20)
+        : (2, index - 23, 0);
+
+    private static int EncodeBindIndex(int region, int col, int row) => region switch
+    {
+        0 => col * 10 + row,
+        1 => 20 + row,
+        _ => 23 + col,
+    };
+
+    /// <summary>
+    /// 按屏幕实际二维布局导航：P1/P2 两列水平对齐，MENU 三项居中，底部两个按钮左右切换。
+    /// <paramref name="navCol"/> 记住离开双列区时的列，返回时保持合理列位置。
+    /// </summary>
+    private static int NavigateBind(int index, MenuCommand command, ref int navCol)
+    {
+        (int region, int col, int row) = DecodeBindIndex(index);
+        switch (region)
+        {
+            case 0:
+                navCol = col;
+                switch (command)
+                {
+                    case MenuCommand.Up:
+                        return row > 0 ? EncodeBindIndex(0, col, row - 1) : index;
+                    case MenuCommand.Down:
+                        return row < BindGridRows - 1 ? EncodeBindIndex(0, col, row + 1)
+                            : EncodeBindIndex(1, 0, 0);
+                    case MenuCommand.Left:
+                        return EncodeBindIndex(0, 0, row);
+                    case MenuCommand.Right:
+                        return EncodeBindIndex(0, 1, row);
+                }
+                break;
+            case 1:
+                switch (command)
+                {
+                    case MenuCommand.Up:
+                        return row > 0 ? EncodeBindIndex(1, 0, row - 1)
+                            : EncodeBindIndex(0, navCol, BindGridRows - 1);
+                    case MenuCommand.Down:
+                        return row < BindMenuRows - 1 ? EncodeBindIndex(1, 0, row + 1)
+                            : EncodeBindIndex(2, 0, 0);
+                    case MenuCommand.Left:
+                        navCol = 0;
+                        return index;
+                    case MenuCommand.Right:
+                        navCol = 1;
+                        return index;
+                }
+                break;
+            default:
+                switch (command)
+                {
+                    case MenuCommand.Up:
+                        return EncodeBindIndex(1, 0, BindMenuRows - 1);
+                    case MenuCommand.Left:
+                        return EncodeBindIndex(2, 0, 0);
+                    case MenuCommand.Right:
+                        return EncodeBindIndex(2, 1, 0);
+                }
+                break;
+        }
+        return index;
+    }
+
+    private void DrawBindButton(Panel panel, float x, string text, bool selected)
+    {
+        var box = new Panel { Position = new Vector2(x, 446), Size = new Vector2(230, 36) };
+        box.AddThemeStyleboxOverride("panel", GameUi.PanelStyle(
+            selected ? new Color(0.26f, 0.10f, 0.10f, 0.95f) : new Color(0.05f, 0.06f, 0.09f, 0.85f),
+            selected ? GameUi.Accent : new Color(1, 1, 1, 0.12f), 8, 2, 8));
+        panel.AddChild(box);
+        Label label = GameUi.Label(text, 17, selected ? _extra : _bold,
+            selected ? GameUi.Gold : GameUi.Text, HorizontalAlignment.Center);
+        label.Position = new Vector2(0, 6);
+        label.Size = new Vector2(230, 28);
+        box.AddChild(label);
+    }
+
+    private void DrawKeyRow(Panel panel, KeyRow row, int index, float x, float y,
+        float labelWidth, float valueWidth)
+    {
+        bool selected = index == _keyIndex;
+        string value;
+        if (row.Special is not null)
+            value = "";
+        else if (selected && _keyListening)
+            value = L10n.T("keys.press");
+        else if (row.Player >= 0 && row.Fight is { } fight)
+            value = KeyList(_bindings.Keys(row.Player, fight));
+        else if (row.Menu is { } menu)
+            value = KeyList(_bindings.Menu[menu]);
+        else
+            value = "";
+        AddLabel(panel, (selected ? "▶  " : "    ") + row.Label, new Vector2(x, y),
+            new Vector2(labelWidth, 30), selected ? 18 : 16, selected ? _extra : _bold,
+            selected ? GameUi.Gold : GameUi.Text);
+        if (value.Length > 0)
+            AddLabel(panel, value, new Vector2(x + labelWidth, y), new Vector2(valueWidth, 30),
+                selected ? 17 : 15, selected ? _extra : _bold,
+                selected ? Colors.White : GameUi.Muted, HorizontalAlignment.Right);
+    }
+
     private void BuildKeyConfig()
     {
         _backdrop.Dimmed = true;
@@ -564,39 +670,17 @@ public sealed partial class GameRoot
         var panel = AddPanel(new Rect2(96, 92, 1088, 566), new Color(0.02f, 0.02f, 0.06f, 0.84f),
             new Color(0.85f, 0.68f, 0.25f, 0.26f), 10);
         List<KeyRow> rows = KeyRows();
-        for (int i = 0; i < rows.Count; i++)
-        {
-            bool selected = i == _keyIndex;
-            KeyRow row = rows[i];
-            string value;
-            if (row.Special == "reset" || row.Special == "back")
-                value = "";
-            else if (selected && _keyListening)
-                value = L10n.T("keys.press");
-            else if (row.Player >= 0 && row.Fight is { } fight)
-                value = KeyList(_bindings.Keys(row.Player, fight));
-            else if (row.Menu is { } menu)
-                value = KeyList(_bindings.Menu[menu]);
-            else
-                value = "";
-
-            float x = i < 10 ? 24 : i < 20 ? 552 : i < 23 ? 24 : 552;
-            float y = i < 10 ? 14 + i * 37 : i < 20 ? 14 + (i - 10) * 37
-                : i < 23 ? 370 + (i - 20) * 34 : 370 + (i - 23) * 34;
-            float labelWidth = i < 20 ? 290 : 500;
-            AddLabel(panel, (selected ? "▶  " : "    ") + row.Label, new Vector2(x, y),
-                new Vector2(labelWidth, 30), selected ? 18 : 16, selected ? _extra : _bold,
-                selected ? GameUi.Gold : GameUi.Text);
-            if (value.Length > 0)
-                AddLabel(panel, value, new Vector2(x + labelWidth, y), new Vector2(i < 20 ? 210 : 520, 30),
-                    selected ? 17 : 15, selected ? _extra : _bold,
-                    selected ? Colors.White : GameUi.Muted, HorizontalAlignment.Right);
-        }
-        AddLabel(panel, _keyStatus, new Vector2(24, 470), new Vector2(1040, 22), 14, _bold,
+        for (int i = 0; i < 20; i++)
+            DrawKeyRow(panel, rows[i], i, i < 10 ? 24f : 552f, 10 + (i % 10) * 34f, 210f, 190f);
+        for (int i = 20; i < 23; i++)
+            DrawKeyRow(panel, rows[i], i, 24f, 346f + (i - 20) * 32f, 300f, 620f);
+        DrawBindButton(panel, 24f, L10n.T("keys.reset"), _keyIndex == 23);
+        DrawBindButton(panel, 278f, L10n.T("keys.back"), _keyIndex == 24);
+        AddLabel(panel, _keyStatus, new Vector2(24, 492), new Vector2(1040, 22), 14, _bold,
             _keyStatus.Contains(L10n.T("keys.already"), StringComparison.OrdinalIgnoreCase)
                 ? GameUi.Accent : GameUi.Gold,
             HorizontalAlignment.Center);
-        AddLabel(panel, L10n.T("keys.help"), new Vector2(24, 534), new Vector2(1040, 22), 14,
+        AddLabel(panel, L10n.T("keys.help"), new Vector2(24, 526), new Vector2(1040, 22), 13,
             _regular, GameUi.Muted, HorizontalAlignment.Center);
     }
 
@@ -606,15 +690,39 @@ public sealed partial class GameRoot
     private List<PadRow> PadRows()
     {
         var rows = new List<PadRow>();
-        foreach (FightAction action in Enum.GetValues<FightAction>())
+        foreach (FightAction action in BindActionOrder)
             rows.Add(new PadRow("P1  " + ActionName(action), 0, action, null));
-        foreach (FightAction action in Enum.GetValues<FightAction>())
+        foreach (FightAction action in BindActionOrder)
             rows.Add(new PadRow("P2  " + ActionName(action), 1, action, null));
         foreach (MenuAction action in Enum.GetValues<MenuAction>())
             rows.Add(new PadRow("MENU  " + MenuName(action), -1, null, action));
         rows.Add(new PadRow(L10n.T("keys.reset"), -2, null, null, "reset"));
         rows.Add(new PadRow(L10n.T("keys.back"), -2, null, null, "back"));
         return rows;
+    }
+
+    private void DrawPadRow(Panel panel, PadRow row, int index, float x, float y,
+        float labelWidth, float valueWidth)
+    {
+        bool selected = index == _padIndex;
+        string value;
+        if (row.Special is not null)
+            value = "";
+        else if (selected && _padListening)
+            value = L10n.T("pad.press");
+        else if (row.Player >= 0 && row.Fight is { } fight)
+            value = string.Join(" / ", _bindings.PadButtons(row.Player, fight));
+        else if (row.Menu is { } menu)
+            value = string.Join(" / ", _bindings.MenuPad[menu]);
+        else
+            value = "";
+        AddLabel(panel, (selected ? "▶  " : "    ") + row.Label, new Vector2(x, y),
+            new Vector2(labelWidth, 30), selected ? 18 : 16, selected ? _extra : _bold,
+            selected ? GameUi.Gold : GameUi.Text);
+        if (value.Length > 0)
+            AddLabel(panel, value, new Vector2(x + labelWidth, y), new Vector2(valueWidth, 30),
+                selected ? 17 : 15, selected ? _extra : _bold,
+                selected ? Colors.White : GameUi.Muted, HorizontalAlignment.Right);
     }
 
     private void BuildPadConfig()
@@ -628,44 +736,26 @@ public sealed partial class GameRoot
         var panel = AddPanel(new Rect2(96, 92, 1088, 566), new Color(0.02f, 0.02f, 0.06f, 0.84f),
             new Color(0.85f, 0.68f, 0.25f, 0.26f), 10);
         List<PadRow> rows = PadRows();
-        for (int i = 0; i < rows.Count; i++)
-        {
-            bool selected = i == _padIndex;
-            PadRow row = rows[i];
-            string value;
-            if (row.Special is not null)
-                value = "";
-            else if (selected && _padListening)
-                value = L10n.T("pad.press");
-            else if (row.Player >= 0 && row.Fight is { } fight)
-                value = string.Join(" / ", _bindings.PadButtons(row.Player, fight));
-            else if (row.Menu is { } menu)
-                value = string.Join(" / ", _bindings.MenuPad[menu]);
-            else
-                value = "";
-            float x = i < 10 ? 24 : i < 20 ? 552 : i < 23 ? 24 : 552;
-            float y = i < 10 ? 14 + i * 37 : i < 20 ? 14 + (i - 10) * 37
-                : i < 23 ? 370 + (i - 20) * 34 : 370 + (i - 23) * 34;
-            float labelWidth = i < 20 ? 290 : 500;
-            AddLabel(panel, (selected ? "▶  " : "    ") + row.Label, new Vector2(x, y),
-                new Vector2(labelWidth, 30), selected ? 18 : 16, selected ? _extra : _bold,
-                selected ? GameUi.Gold : GameUi.Text);
-            if (value.Length > 0)
-                AddLabel(panel, value, new Vector2(x + labelWidth, y), new Vector2(i < 20 ? 210 : 520, 30),
-                    selected ? 17 : 15, selected ? _extra : _bold,
-                    selected ? Colors.White : GameUi.Muted, HorizontalAlignment.Right);
-        }
-        AddLabel(panel, _padStatus, new Vector2(24, 470), new Vector2(1040, 22), 14, _bold,
+        for (int i = 0; i < 20; i++)
+            DrawPadRow(panel, rows[i], i, i < 10 ? 24f : 552f, 10 + (i % 10) * 34f, 210f, 190f);
+        for (int i = 20; i < 23; i++)
+            DrawPadRow(panel, rows[i], i, 24f, 346f + (i - 20) * 32f, 300f, 620f);
+        DrawBindButton(panel, 24f, L10n.T("keys.reset"), _padIndex == 23);
+        DrawBindButton(panel, 278f, L10n.T("keys.back"), _padIndex == 24);
+        AddLabel(panel, _padStatus, new Vector2(24, 492), new Vector2(1040, 22), 14, _bold,
             _padStatus.Contains(L10n.T("keys.already"), StringComparison.OrdinalIgnoreCase)
                 ? GameUi.Accent : GameUi.Gold,
             HorizontalAlignment.Center);
-        AddLabel(panel, L10n.T("pad.help"), new Vector2(24, 534), new Vector2(1040, 22), 14,
+        AddLabel(panel, L10n.T("pad.help"), new Vector2(24, 526), new Vector2(1040, 22), 13,
             _regular, GameUi.Muted, HorizontalAlignment.Center);
     }
 
-    private void MovePadRow(int delta)
+    private void MovePadBind(MenuCommand command)
     {
-        _padIndex = (_padIndex + delta + PadRows().Count) % PadRows().Count;
+        int next = NavigateBind(_padIndex, command, ref _padNavCol);
+        if (next == _padIndex)
+            return;
+        _padIndex = next;
         _padStatus = "";
         _audio.Move();
         Rebuild();
@@ -740,13 +830,13 @@ public sealed partial class GameRoot
         var panel = AddPanel(new Rect2(140, 124, 1000, 520), GameUi.Panel,
             new Color(1, 1, 1, 0.14f), 12);
         AddLabel(panel, $"P1  {_bindings.PadLabel(0)}\nP2  {_bindings.PadLabel(1)}\n" +
-            $"DEADZONE  {_bindings.PadDeadzonePercent}%", new Vector2(30, 18),
+            $"{L10n.T("settings.deadzone")}  {_bindings.PadDeadzonePercent}%", new Vector2(30, 18),
             new Vector2(400, 90), 18, _bold, GameUi.Gold);
         _inputTestBody = AddLabel(panel, "", new Vector2(30, 110), new Vector2(940, 150),
             14, _regular, GameUi.Text);
-        AddLabel(panel, "P1 KEYBOARD", new Vector2(30, 276), new Vector2(440, 24), 15,
+        AddLabel(panel, "P1  " + L10n.T("device.keyboard"), new Vector2(30, 276), new Vector2(440, 24), 15,
             _bold, GameUi.Gold);
-        AddLabel(panel, "P2 KEYBOARD", new Vector2(510, 276), new Vector2(440, 24), 15,
+        AddLabel(panel, "P2  " + L10n.T("device.keyboard"), new Vector2(510, 276), new Vector2(440, 24), 15,
             _bold, GameUi.Gold);
         _inputTestBindsP1 = AddLabel(panel, "", new Vector2(30, 306), new Vector2(440, 220),
             13, _regular, GameUi.Text);
@@ -802,6 +892,33 @@ public sealed partial class GameRoot
                 if (Input.IsKeyPressed(key))
                     keys.Add(key.ToString());
         return keys.Count == 0 ? "-" : string.Join(", ", keys.Distinct());
+    }
+
+    /// <summary>
+    /// 输入测试是专用检测界面：普通拳脚/AB/CD 只用于显示，不触发确认或返回。
+    /// 退出只接受 Esc（不可被绑定）或与战斗键不冲突的菜单返回键。
+    /// </summary>
+    private bool InputTestCanExit(MenuInput input)
+    {
+        if (input.FromEscape)
+            return true;
+        foreach (Key key in _bindings.Menu[MenuAction.Back])
+            for (int seat = 0; seat < 2; seat++)
+                foreach (FightAction action in Enum.GetValues<FightAction>())
+                    if (_bindings.Keys(seat, action).Contains(key))
+                        return false;
+        foreach (JoyButton button in _bindings.MenuPad[MenuAction.Back])
+            for (int seat = 0; seat < 2; seat++)
+                foreach (FightAction action in Enum.GetValues<FightAction>())
+                    if (_bindings.PadButtons(seat, action).Contains(button))
+                        return false;
+        return true;
+    }
+
+    private void ExitInputTest()
+    {
+        _audio.Back();
+        Go(Screen.Settings);
     }
 
     // ── settings / key actions ─────────────────────────────────────
@@ -926,9 +1043,12 @@ public sealed partial class GameRoot
         }
     }
 
-    private void MoveKeyRow(int delta)
+    private void MoveKeyBind(MenuCommand command)
     {
-        _keyIndex = (_keyIndex + delta + KeyRows().Count) % KeyRows().Count;
+        int next = NavigateBind(_keyIndex, command, ref _keyNavCol);
+        if (next == _keyIndex)
+            return;
+        _keyIndex = next;
         _keyStatus = "";
         _audio.Move();
         Rebuild();
@@ -1012,16 +1132,19 @@ public sealed partial class GameRoot
 
     private void HandlePauseInput(MenuInput input)
     {
+        GD.Print($"[MvpPause] input {input.Command} seat={input.Seat}");
         string[] items = PauseItems();
         switch (input.Command)
         {
             case MenuCommand.Up:
                 _pauseIndex = (_pauseIndex - 1 + items.Length) % items.Length;
+                GD.Print($"[MvpPause] up index={_pauseIndex}");
                 _audio.Move();
                 _hud.SetPauseItems(items, _pauseIndex);
                 break;
             case MenuCommand.Down:
                 _pauseIndex = (_pauseIndex + 1) % items.Length;
+                GD.Print($"[MvpPause] down index={_pauseIndex}");
                 _audio.Move();
                 _hud.SetPauseItems(items, _pauseIndex);
                 break;
@@ -1070,6 +1193,7 @@ public sealed partial class GameRoot
 
     private void ConfirmPause()
     {
+        GD.Print($"[MvpPause] confirm index={_pauseIndex} mode={_mode}");
         if (_mode == MatchMode.Training)
         {
             switch (_pauseIndex)
@@ -1085,9 +1209,20 @@ public sealed partial class GameRoot
                     _pauseOpen = false;
                     _hud.ShowPause(false);
                     _battle?.ResetTrainingState();
-                    _battle?.SetManagedPaused(true);
-                    _introActive = true;
-                    ResetBattlePresentation();
+                    _battle?.SetInputLocked(false);
+                    _battle?.SetManagedPaused(false);
+                    // 训练重置不是新建比赛：不重播角色开场、READY 或回合准备，直接可操作。
+                    _introRound = _battle?.CurrentMatchState.RoundNumber ?? 1;
+                    _introTimer = 0;
+                    _introDone = true;
+                    _introActive = false;
+                    _fightPlayed = true;
+                    _phaseSeconds = 0;
+                    _battleSeconds = 0;
+                    _trainingLastDamage[0] = _trainingLastDamage[1] = 0;
+                    _trainingComboDamage[0] = _trainingComboDamage[1] = 0;
+                    _playedEvents.Clear();
+                    _hud.HideBanner();
                     _audio.Confirm();
                     break;
                 case 3:
@@ -1368,6 +1503,7 @@ public sealed partial class GameRoot
             return;
         _resultsShown = true;
         _screen = Screen.Results;
+        _screenEpoch++;
         GD.Print("[MvpScreen] Results");
         _backdrop.Visible = true;
         if (_battle is not null)

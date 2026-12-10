@@ -15,7 +15,7 @@ public enum MenuCommand
 }
 
 /// <summary>一条菜单输入：命令 + 发起席位（-1 = 菜单通用键或双方合并后的公共输入）。</summary>
-public readonly record struct MenuInput(MenuCommand Command, int Seat);
+public readonly record struct MenuInput(MenuCommand Command, int Seat, bool FromEscape = false);
 
 /// <summary>方向解析范围：公共界面合并双方方向，双席独立界面按席位分别解析。</summary>
 public enum MenuInputScope
@@ -67,6 +67,7 @@ public sealed class MenuInputRouter
     private readonly bool[] _pendingConfirm = new bool[2];
     private bool _pendingMenuConfirm;
     private bool _pendingBack;
+    private bool _pendingBackEscape;
     private bool _pendingPause;
 
     private readonly int[] _navDirection = { -1, -1, -1 };
@@ -119,6 +120,7 @@ public sealed class MenuInputRouter
         Array.Clear(_pendingConfirm);
         _pendingMenuConfirm = false;
         _pendingBack = false;
+        _pendingBackEscape = false;
         _pendingPause = false;
         _buffer.Clear();
         for (int scope = 0; scope < 3; scope++)
@@ -190,8 +192,9 @@ public sealed class MenuInputRouter
 
         if (_pendingBack)
         {
-            _buffer.Add(new MenuInput(MenuCommand.Back, -1));
+            _buffer.Add(new MenuInput(MenuCommand.Back, -1, _pendingBackEscape));
             _pendingBack = false;
+            _pendingBackEscape = false;
         }
         if (_pendingPause)
         {
@@ -257,7 +260,11 @@ public sealed class MenuInputRouter
         if (bindings.Matches(MenuAction.Confirm, key) || key == Key.Space)
             _pendingMenuConfirm = true;
         if (bindings.Matches(MenuAction.Back, key) || key == Key.Backspace || key == Key.Escape)
+        {
             _pendingBack = true;
+            if (key == Key.Escape)
+                _pendingBackEscape = true;
+        }
         if (bindings.Matches(MenuAction.Pause, key) || key == Key.Escape)
             _pendingPause = true;
     }

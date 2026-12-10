@@ -251,7 +251,7 @@ public sealed partial class GameHud : Control
         box.AddChild(_pauseItems);
         var hint = new Label
         {
-            Text = "UP/DOWN  MOVE\nENTER  CONFIRM\nESC  RESUME",
+            Text = L10n.T("pause.hint"),
             HorizontalAlignment = HorizontalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };

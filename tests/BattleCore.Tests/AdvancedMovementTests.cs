@@ -451,4 +451,136 @@ public class AdvancedMovementTests
         Assert.Equal(FighterLogicState.Standing, state.Fighter(0).LogicState);
         Assert.True(state.Fighter(0).PositionX < FixedPoint.FromInt(-120));
     }
+
+    // ─────────────────────────────────────────────────────────────
+    // E0-11：快速 268/248 的水平起跳意图
+    // ─────────────────────────────────────────────────────────────
+
+    private static readonly AdvancedMovementDefinition Buffered = new(
+        runForwardSpeed: FixedPoint.FromInt(4),
+        runStartupFrames: 2,
+        runStopFrames: 2,
+        runMinimumFrames: 4,
+        doubleTapWindowFrames: 10,
+        backDashHorizontalSpeed: FixedPoint.FromInt(10),
+        backDashVerticalSpeed: FixedPoint.FromInt(4),
+        backDashGravity: FixedPoint.FromInt(1),
+        backDashHorizontalRetention: FixedPoint.FromFraction(1, 2),
+        backDashStartupFrames: 1,
+        backDashLandingFrames: 2,
+        downPrefixWindowFrames: 12,
+        hyperJumpHorizontalMultiplier: FixedPoint.FromInt(2),
+        jumpDirectionBufferFrames: 6);
+
+    private static FighterDefinition BufferedFighter(string id) => new(
+        id,
+        Array.Empty<CommandDefinition>(),
+        Array.Empty<MoveDefinition>(),
+        movement: new MovementDefinition(
+            walkForwardSpeed: FixedPoint.FromInt(2),
+            walkBackwardSpeed: FixedPoint.FromInt(1),
+            preJumpFrames: FixedPoint.FromInt(3),
+            shortHopInitialVelocity: FixedPoint.FromInt(4),
+            highJumpInitialVelocity: FixedPoint.FromInt(8),
+            jumpGravity: FixedPoint.FromInt(1),
+            horizontalJumpSpeed: FixedPoint.FromInt(2),
+            velocityBeforeGravity: false,
+            advancedMovement: Buffered));
+
+    private static FighterState RunJumpInput(AdvancedMovementDefinition advanced, InputBits[] inputs,
+        bool secondSeat = false)
+    {
+        FighterDefinition fighter = advanced.JumpDirectionBufferFrames > 0
+            ? BufferedFighter("A") : Basic("A");
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = BattleState.CreateDefault();
+        for (int i = 0; i < inputs.Length; i++)
+        {
+            state = sim.Step(state, new FrameInput(state.Frame,
+                secondSeat ? InputBits.None : inputs[i],
+                secondSeat ? inputs[i] : InputBits.None)).State;
+        }
+        return state.Fighter(secondSeat ? 1 : 0);
+    }
+
+    [Fact]
+    public void Fast268_RetainsForwardJumpIntent()
+    {
+        // 2 → 6 → 8：水平键在起跳帧前已松开，但窗口内的前按下边沿仍生效。
+        InputBits[] inputs =
+        {
+            InputBits.Down, InputBits.Right,
+            InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up,
+        };
+        FighterState fighter = RunJumpInput(Buffered, inputs);
+        Assert.Equal(FighterLogicState.Airborne, fighter.LogicState);
+        Assert.Equal(JumpKind.SuperJump, fighter.JumpKind);
+        Assert.Equal(FixedPoint.FromInt(4), fighter.VelocityX); // 2 × 影跳倍率 2
+        Assert.True(fighter.VelocityY > FixedPoint.Zero);
+    }
+
+    [Fact]
+    public void Fast248_RetainsBackJumpIntent()
+    {
+        InputBits[] inputs =
+        {
+            InputBits.Down, InputBits.Left,
+            InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up,
+        };
+        FighterState fighter = RunJumpInput(Buffered, inputs);
+        Assert.Equal(JumpKind.SuperJump, fighter.JumpKind);
+        Assert.Equal(FixedPoint.FromInt(-4), fighter.VelocityX);
+    }
+
+    [Fact]
+    public void PlainUpJump_StaysVertical()
+    {
+        InputBits[] inputs = { InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up };
+        FighterState fighter = RunJumpInput(Buffered, inputs);
+        Assert.Equal(JumpKind.HighJump, fighter.JumpKind);
+        Assert.Equal(FixedPoint.Zero, fighter.VelocityX);
+    }
+
+    [Fact]
+    public void ExpiredHorizontalPress_DoesNotBendVerticalJump()
+    {
+        InputBits[] inputs =
+        {
+            InputBits.Right, InputBits.None, InputBits.None, InputBits.None, InputBits.None,
+            InputBits.None, InputBits.None, InputBits.None, InputBits.None, InputBits.None,
+            InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up,
+        };
+        FighterState fighter = RunJumpInput(Buffered, inputs);
+        Assert.Equal(JumpKind.HighJump, fighter.JumpKind);
+        Assert.Equal(FixedPoint.Zero, fighter.VelocityX);
+    }
+
+    [Fact]
+    public void WithoutBufferConfig_Fast268KeepsOriginalVerticalBehavior()
+    {
+        // 固定原版研究配置（窗口 0）不做方向回退：保持只读起跳帧方向的旧行为。
+        InputBits[] inputs =
+        {
+            InputBits.Down, InputBits.Right,
+            InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up,
+        };
+        FighterState fighter = RunJumpInput(Advanced, inputs);
+        Assert.Equal(JumpKind.SuperJump, fighter.JumpKind);
+        Assert.Equal(FixedPoint.Zero, fighter.VelocityX);
+    }
+
+    [Fact]
+    public void P2Mirror_Fast248_RetainsWorldLeftJumpIntent()
+    {
+        // P2 朝左：相对前 = 左。快速 2 → 4 → 8 应保留世界向左的水平速度。
+        InputBits[] inputs =
+        {
+            InputBits.Down, InputBits.Left,
+            InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up, InputBits.Up,
+        };
+        FighterState fighter = RunJumpInput(Buffered, inputs, secondSeat: true);
+        Assert.Equal(Facing.Left, fighter.Facing);
+        Assert.Equal(JumpKind.SuperJump, fighter.JumpKind);
+        Assert.Equal(FixedPoint.FromInt(-4), fighter.VelocityX);
+    }
 }

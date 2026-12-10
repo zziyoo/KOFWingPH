@@ -54,7 +54,8 @@ public sealed class AdvancedMovementDefinition
         int backDashStartupFrames,
         int backDashLandingFrames,
         int downPrefixWindowFrames,
-        FixedPoint hyperJumpHorizontalMultiplier)
+        FixedPoint hyperJumpHorizontalMultiplier,
+        int jumpDirectionBufferFrames = 0)
     {
         ValidateSpeed(runForwardSpeed, nameof(runForwardSpeed), MaxRunSpeedPerFrameUnits);
         ValidateSpeed(backDashHorizontalSpeed, nameof(backDashHorizontalSpeed), MaxBackDashSpeedUnits);
@@ -74,6 +75,7 @@ public sealed class AdvancedMovementDefinition
         ValidateFrames(backDashStartupFrames, nameof(backDashStartupFrames), 0, 30);
         ValidateFrames(backDashLandingFrames, nameof(backDashLandingFrames), 1, 30);
         ValidateFrames(downPrefixWindowFrames, nameof(downPrefixWindowFrames), 0, 30);
+        ValidateFrames(jumpDirectionBufferFrames, nameof(jumpDirectionBufferFrames), 0, 30);
 
         RunForwardSpeed = runForwardSpeed;
         RunStartupFrames = runStartupFrames;
@@ -88,6 +90,7 @@ public sealed class AdvancedMovementDefinition
         BackDashLandingFrames = backDashLandingFrames;
         DownPrefixWindowFrames = downPrefixWindowFrames;
         HyperJumpHorizontalMultiplier = hyperJumpHorizontalMultiplier;
+        JumpDirectionBufferFrames = jumpDirectionBufferFrames;
     }
 
     /// <summary>原版 <c>velocity.run.fwd.x</c>（世界单位/帧）。</summary>
@@ -128,6 +131,13 @@ public sealed class AdvancedMovementDefinition
 
     /// <summary>影跳（下预输入或奔跑衔接）的水平速度倍率（原版 1.5）。</summary>
     public FixedPoint HyperJumpHorizontalMultiplier { get; }
+
+    /// <summary>
+    /// 起跳方向意图保留窗口（玩家兼容扩展）：快输入 268/248 时，水平键可能在
+    /// 起跳帧之前已经松开；窗口内的最后一次前/后按下边沿仍作为起跳水平方向。
+    /// 0 = 关闭，只读取起跳帧当前方向（原版研究配置行为）。
+    /// </summary>
+    public int JumpDirectionBufferFrames { get; }
 
     /// <summary>起跑启动帧内是否已经产生位移。</summary>
     public FixedPoint RunSpeedAt(int ticks) =>

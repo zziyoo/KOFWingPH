@@ -198,9 +198,32 @@ public static class FighterStateMachine
                 ? (hyper ? JumpKind.SuperJump : JumpKind.HighJump)
                 : (hyper ? JumpKind.HyperHop : JumpKind.ShortHop);
             int forwardSign = facing == Facing.Right ? 1 : -1;
-            FixedPoint horizontal = resolvedInput.Forward == resolvedInput.Back
+            bool forward = resolvedInput.Forward;
+            bool back = resolvedInput.Back;
+            // 玩家兼容（E0-11）：快速 268/248 常在起跳帧前已松开水平键。
+            // 仅在当前没有水平输入时，回退到窗口内最后一次前/后按下边沿；
+            // 窗口为 0（原版研究配置）时保持只读当前方向。
+            if (!forward && !back &&
+                definition.Movement.AdvancedMovement is { JumpDirectionBufferFrames: > 0 } jumpBuffer &&
+                movementInput is { ForwardHeld: false, BackHeld: false } movementHistory)
+            {
+                // 以 PreJump 进入帧为基准：窗口覆盖“先按水平、再按跳跃”的间隔，
+                // 不把起跳预备帧算进窗口（否则短按水平后起跳会被误判过期）。
+                int entryFrame = frame - definition.Movement.PreJumpFrames - 1;
+                int window = jumpBuffer.JumpDirectionBufferFrames;
+                bool recentForward = movementHistory.ForwardPressFrame >= 0 &&
+                    entryFrame - movementHistory.ForwardPressFrame <= window;
+                bool recentBack = movementHistory.BackPressFrame >= 0 &&
+                    entryFrame - movementHistory.BackPressFrame <= window;
+                if (recentForward != recentBack)
+                {
+                    forward = recentForward;
+                    back = recentBack;
+                }
+            }
+            FixedPoint horizontal = forward == back
                 ? FixedPoint.Zero
-                : (resolvedInput.Forward ? forwardSign : -forwardSign) * definition.Movement.HorizontalJumpSpeed;
+                : (forward ? forwardSign : -forwardSign) * definition.Movement.HorizontalJumpSpeed;
             if (hyper)
                 horizontal *= definition.Movement.AdvancedMovement!.HyperJumpHorizontalMultiplier;
             FixedPoint vertical = kind is JumpKind.ShortHop or JumpKind.HyperHop

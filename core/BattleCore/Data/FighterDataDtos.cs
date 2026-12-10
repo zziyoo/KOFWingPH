@@ -298,6 +298,10 @@ public sealed class AdvancedMovementDto
 
     [JsonPropertyName("hyperJumpHorizontalMultiplier")]
     public FractionDto? HyperJumpHorizontalMultiplier { get; set; }
+
+    /// <summary>可选：起跳方向意图保留窗口（0/缺省 = 关闭，只读起跳帧当前方向）。</summary>
+    [JsonPropertyName("jumpDirectionBufferFrames")]
+    public int? JumpDirectionBufferFrames { get; set; }
 }
 
 public sealed class GroundReactionMovementDto

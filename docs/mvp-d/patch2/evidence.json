@@ -2,32 +2,32 @@
   "model": "fixed Terry original B1.5 98",
   "scenarios": {
     "run": {
-      "entry": 115,
+      "entry": 111,
       "steady_speed": 6.14453125,
-      "first_steady_frame": 119,
+      "first_steady_frame": 115,
       "startup_frames": 3,
-      "frames": 1526,
-      "failures": [],
-      "attempts": 2,
-      "shots": [
-        "ui-00351-state-00132.png",
-        "ui-00356-state-00166.png"
-      ]
-    },
-    "run-stop": {
-      "run_entry": 113,
-      "stop": 140,
-      "standing": 143,
-      "run_stop_frames": 3,
-      "frames": 1677,
+      "frames": 1520,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00354-state-00144.png"
+        "ui-00356-state-00131.png",
+        "ui-00361-state-00160.png"
+      ]
+    },
+    "run-stop": {
+      "run_entry": 110,
+      "stop": 140,
+      "standing": 143,
+      "run_stop_frames": 3,
+      "frames": 1400,
+      "failures": [],
+      "attempts": 1,
+      "shots": [
+        "ui-00364-state-00143.png"
       ]
     },
     "run-jump": {
-      "entry": 131,
+      "entry": 132,
       "jump": "SuperJump",
       "initial_vy": 9.44000244140625,
       "initial_vx": 5.25,
@@ -45,44 +45,44 @@
         "clip": "jump_forward",
         "action": 42
       },
-      "landing": 167,
-      "frames": 1819,
+      "landing": 168,
+      "frames": 1684,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00345-state-00134.png"
+        "ui-00343-state-00135.png"
       ]
     },
     "backdash": {
-      "entry": 112,
-      "landed": 130,
-      "standing": 133,
+      "entry": 116,
+      "landed": 134,
+      "standing": 137,
       "apex": 16.380081176757812,
       "distance": -79.40762329101562,
       "air_frames": 18,
-      "frames": 1562,
+      "frames": 1849,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00343-state-00112.png"
+        "ui-00344-state-00116.png"
       ]
     },
     "edge-backdash": {
-      "entry": 110,
-      "landed": 128,
-      "standing": 131,
+      "entry": 108,
+      "landed": 126,
+      "standing": 129,
       "apex": 16.380081176757812,
       "distance": 0.0,
       "air_frames": 18,
-      "frames": 1617,
+      "frames": 1290,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00357-state-00114.png"
+        "ui-00360-state-00114.png"
       ]
     },
     "jump-normal": {
-      "entry": 111,
+      "entry": 110,
       "jump": "HighJump",
       "initial_vy": 9.44000244140625,
       "initial_vx": 0.0,
@@ -100,16 +100,16 @@
         "clip": "jump",
         "action": 41
       },
-      "landing": 147,
-      "frames": 1863,
+      "landing": 146,
+      "frames": 1975,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00344-state-00113.png"
+        "ui-00343-state-00109.png"
       ]
     },
     "jump-hop": {
-      "entry": 111,
+      "entry": 110,
       "jump": "ShortHop",
       "initial_vy": 7.44000244140625,
       "initial_vx": 0.0,
@@ -127,12 +127,12 @@
         "clip": "jump_hop",
         "action": 49
       },
-      "landing": 140,
-      "frames": 1595,
+      "landing": 139,
+      "frames": 1922,
       "failures": [],
-      "attempts": 2,
+      "attempts": 1,
       "shots": [
-        "ui-00345-state-00110.png"
+        "ui-00347-state-00109.png"
       ]
     },
     "jump-hyperhop": {
@@ -155,15 +155,15 @@
         "action": 49
       },
       "landing": 143,
-      "frames": 1796,
+      "frames": 1492,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00364-state-00112.png"
+        "ui-00357-state-00112.png"
       ]
     },
     "jump-super": {
-      "entry": 112,
+      "entry": 111,
       "jump": "SuperJump",
       "initial_vy": 9.44000244140625,
       "initial_vx": 5.25,
@@ -181,16 +181,16 @@
         "clip": "jump_forward",
         "action": 42
       },
-      "landing": 148,
-      "frames": 1673,
+      "landing": 147,
+      "frames": 1573,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00348-state-00115.png"
+        "ui-00359-state-00114.png"
       ]
     },
     "air-normal-ja": {
-      "attack_frame": 117,
+      "attack_frame": 116,
       "move": "TerryAirLightPunch600",
       "active_hitbox_frames": 7,
       "sprite": {
@@ -198,67 +198,67 @@
         "clip": "air_light_punch",
         "action": 600
       },
-      "landing": 146,
-      "frames": 2025,
+      "landing": 145,
+      "frames": 1743,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00347-state-00117.png"
+        "ui-00354-state-00116.png"
       ]
     },
     "air-hop-jb": {
-      "attack_frame": 122,
+      "attack_frame": 112,
       "move": "TerryAirLightKick610",
-      "active_hitbox_frames": 9,
+      "active_hitbox_frames": 20,
       "sprite": {
         "state": "AirAttack",
         "clip": "air_light_kick",
         "action": 610
       },
-      "landing": 149,
-      "frames": 2044,
+      "landing": 150,
+      "frames": 1505,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00350-state-00115.png"
+        "ui-00348-state-00112.png"
       ]
     },
     "air-hyper-jc": {
-      "attack_frame": 119,
+      "attack_frame": 125,
       "move": "TerryAirHeavyPunch630",
-      "active_hitbox_frames": 14,
+      "active_hitbox_frames": 25,
       "sprite": {
         "state": "AirAttack",
         "clip": "air_heavy_punch",
         "action": 630
       },
-      "landing": 145,
-      "frames": 1988,
+      "landing": 157,
+      "frames": 1647,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00347-state-00119.png"
+        "ui-00352-state-00117.png"
       ]
     },
     "air-super-jd": {
-      "attack_frame": 117,
+      "attack_frame": 120,
       "move": "TerryAirHeavyKick640",
-      "active_hitbox_frames": 18,
+      "active_hitbox_frames": 7,
       "sprite": {
         "state": "AirAttack",
         "clip": "air_heavy_kick",
         "action": 640
       },
-      "landing": 162,
-      "frames": 1917,
+      "landing": 149,
+      "frames": 1645,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00345-state-00117.png"
+        "ui-00353-state-00114.png"
       ]
     },
     "air-normal-jcd": {
-      "attack_frame": 123,
+      "attack_frame": 116,
       "move": "TerryAirBlowback650",
       "active_hitbox_frames": 4,
       "sprite": {
@@ -266,138 +266,138 @@
         "clip": "air_blowback",
         "action": 650
       },
-      "landing": 156,
-      "frames": 1826,
+      "landing": 145,
+      "frames": 1529,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00340-state-00115.png"
+        "ui-00354-state-00116.png"
       ]
     },
     "run-hit": {
-      "running": 22,
+      "running": 23,
       "reaction": 29,
       "reaction_state": "Hitstun",
-      "frames": 1843,
+      "frames": 1973,
       "failures": [],
       "attempts": 1,
       "shots": []
     },
     "run-attack": {
-      "running": 113,
-      "attack": 121,
+      "running": 111,
+      "attack": 124,
       "move": "TerryStandLightPunch205",
       "sprite": {
         "state": "Startup",
         "clip": "state205",
         "action": 205
       },
-      "frames": 2015,
+      "frames": 1711,
       "failures": [],
-      "attempts": 2,
+      "attempts": 1,
       "shots": [
-        "ui-00336-state-00121.png"
+        "ui-00355-state-00118.png"
       ]
     },
     "run-special": {
-      "running": 113,
-      "attack": 125,
+      "running": 111,
+      "attack": 127,
       "move": "TerryBackKnuckle300",
       "sprite": {
         "state": "Startup",
         "clip": "state300",
         "action": 300
       },
-      "frames": 1728,
-      "failures": [],
-      "attempts": 2,
-      "shots": [
-        "ui-00339-state-00125.png"
-      ]
-    },
-    "crossup-super": {
-      "jump_entry": 117,
-      "crossed_at": 137,
-      "landing": 153,
-      "facing_after": "Left",
-      "frames": 2260,
+      "frames": 1625,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00349-state-00125.png"
+        "ui-00352-state-00127.png"
+      ]
+    },
+    "crossup-super": {
+      "jump_entry": 113,
+      "crossed_at": 126,
+      "landing": 149,
+      "facing_after": "Left",
+      "frames": 2597,
+      "failures": [],
+      "attempts": 1,
+      "shots": [
+        "ui-00347-state-00120.png"
       ]
     },
     "run-ab": {
-      "running": 111,
-      "attack": 127,
-      "move": "TerryDodgeForward700N",
+      "running": 113,
+      "attack": 125,
+      "move": "TerryDodgeForward700",
       "sprite": {
         "state": "Startup",
         "clip": "dodge_forward",
         "action": 700
       },
-      "frames": 4489,
+      "frames": 2545,
       "failures": [],
-      "attempts": 2,
+      "attempts": 1,
       "shots": [
-        "ui-00353-state-00127.png"
+        "ui-00346-state-00125.png"
       ]
     },
     "run-cd": {
       "running": 117,
-      "attack": 126,
+      "attack": 128,
       "move": "TerryGroundBlowback250",
       "sprite": {
         "state": "Startup",
         "clip": "state250",
         "action": 250
       },
-      "frames": 1994,
-      "failures": [],
-      "attempts": 4,
-      "shots": [
-        "ui-00340-state-00126.png"
-      ]
-    },
-    "run-throw": {
-      "running": 111,
-      "throw_move": -1,
-      "grabbed": -1,
-      "frames": 2055,
+      "frames": 2474,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00350-state-00124.png"
+        "ui-00354-state-00128.png"
+      ]
+    },
+    "run-throw": {
+      "running": 112,
+      "throw_move": -1,
+      "grabbed": -1,
+      "frames": 2912,
+      "failures": [],
+      "attempts": 1,
+      "shots": [
+        "ui-00344-state-00125.png"
       ]
     },
     "dummy-run": {
       "state_frame": 4,
       "jump_frame": -1,
-      "frames": 1902,
+      "frames": 1934,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00374-state-00220.png"
+        "ui-00357-state-00224.png"
       ]
     },
     "dummy-backdash": {
       "state_frame": 4,
       "jump_frame": -1,
-      "frames": 1585,
+      "frames": 1401,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00357-state-00150.png"
+        "ui-00363-state-00150.png"
       ]
     },
     "dummy-superjump": {
       "state_frame": -1,
       "jump_frame": 10,
-      "frames": 1882,
+      "frames": 1745,
       "failures": [],
       "attempts": 1,
       "shots": [
-        "ui-00362-state-00161.png"
+        "ui-00357-state-00160.png"
       ]
     }
   },

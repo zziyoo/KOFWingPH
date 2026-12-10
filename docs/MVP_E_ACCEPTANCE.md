@@ -1,0 +1,128 @@
+# MVP-E 验收记录（E0 前置修复）
+
+日期：2026-12-10
+基线：MVP-D-Patch2 `6e09c32`（清理提交 `8e6cb8f` 之后）
+范围：E0-4 至 E0-11 实机操作与交互问题修复，不包含 E1–E11 的 MAX/超必杀实现。
+
+## 1. E0 结果总览
+
+| 编号 | 结果 | 主要证据 |
+| --- | --- | --- |
+| E0-4 键位双列布局与二维导航 | PASS | 键盘/手柄键位界面各 7 张 Vulkan 截图；`final=24 expected=24` |
+| E0-5 输入测试不退出 | PASS | 12 个战斗输入（双方 A/B/C/D/AB/CD）后仍停在 InputTest |
+| E0-6 选人简化 + 自动选图 | PASS | 删除底部提示块；PvP 双方确认后直接 `StageSelect` |
+| E0-7 P1 完成练习/PvC 选择 | PASS | 练习模式只按 P1 键确认自己与假人后自动进入选图 |
+| E0-8 暂停等界面中文化 | PASS | 暂停菜单中文提示截图；输入测试标题/死区/返回提示接入 L10n |
+| E0-9 重复进入练习不再自动暂停 | PASS | 连续 10 次进出练习，每次新会话逻辑帧推进 `0→50` |
+| E0-10 训练重置跳过开场演出 | PASS | 重置后逻辑帧 `10→50` 连续推进，无开场暂停 |
+| E0-11 快速 268/248 影跳 | PASS | 真实按键 + Vulkan：268 `vx=+5.25`、248 `vx=-5.25`，垂直跳 `vx=0` |
+
+## 2. E0-4 键位界面
+
+布局：P1 左列、P2 右列，十行按 上/下/左/右、A 轻拳、B 轻脚、C 重拳、D 重脚、
+AB 紧急回避、CD 吹飞攻击对齐；MENU 确认/返回/暂停独立在下方；底部“恢复默认”“返回”
+为两个独立按钮，不属于可绑定动作。
+
+导航（真实按键序列，起点索引 0）：
+
+| 操作 | 期望 | 实测 |
+| --- | --- | --- |
+| P1 列下×9 | P1 CD（9） | 9 |
+| → | P2 CD（19） | 19 |
+| ↓ | MENU 确认（20） | 20 |
+| ↓ | MENU 返回（21） | 21 |
+| ↓ | MENU 暂停（22） | 22 |
+| ↓ | 恢复默认（23） | 23 |
+| → | 返回（24） | 24 |
+
+- 键盘键位界面：`[MvpBindNav] target=keyconfig final=24 expected=24 pass=True`
+- 手柄键位界面：`[MvpBindNav] target=padconfig final=24 expected=24 pass=True`
+- 截图：`docs/mvp-e/screenshots/e0-keyconfig/`、`e0-padconfig/`
+
+> 本机无真实手柄，手柄键位界面使用键盘事件驱动菜单光标；手柄按钮重绑路径由
+> `--bindings-selftest` 12/12 覆盖（模拟手柄事件）。
+
+## 3. E0-5 输入测试
+
+`--ui-nav=inputtest` 依次按下 P1 的 A/B/C/D/AB/CD 与 P2 的 A/B/C/D/AB/CD（均为各席位
+当前绑定键）后：
+
+- 界面仍为 `InputTest`（`[MvpInputTest] screen=InputTest pass=True`）。
+- 退出只接受 Esc；若菜单返回键与战斗键复用，则忽略该返回键，只认 Esc，保证战斗键可完整测试。
+- 截图：`docs/mvp-e/screenshots/e0-inputtest/08-inputtest-still-open.png`
+
+## 4. E0-6 / E0-7 选人流程
+
+- 角色选择底部大块提示（P1/P2 换人、任意攻击确认、双方就绪、返回）已删除，
+  仅保留底部居中的小型“Esc 返回”。
+- PvP：P1 确认 → P2 确认 → 直接进入 `StageSelect`，无额外 Enter。
+- 练习：只发送 P1 的确认输入（不按 P2 键），P1 确认自己后焦点自动切到假人，
+  第二次 P1 确认假人后自动进入 `StageSelect`。
+- 3v3：`ConfirmTeamSlot` 双方就绪后同样自动进入选图。
+- 输入穿透：`Go()` 提升界面 epoch，下一帧轮询前清空排队边沿；最后一次确认不会确认默认地图。
+- 截图：`docs/mvp-e/screenshots/e0-select-training/`、`e0-select-pvp/`
+
+## 5. E0-8 中文化
+
+- `GameHud` 暂停提示由硬编码 `UP/DOWN MOVE / ENTER CONFIRM / ESC RESUME`
+  改为 `L10n.T("pause.hint")`：中文“双方 ↑/↓ 移动 · 任意攻击键或 Enter 确认 · Esc 继续”。
+- 输入测试标题、死区、键盘分区标题、返回提示改为 L10n；英文环境保留英文。
+- 截图：`docs/mvp-e/screenshots/e0-pause/10-pause-zh.png`
+- ROUND/FIGHT/KO/SCORE 等拳皇演出术语保持原样。
+
+## 6. E0-9 连续进入练习 10 次
+
+驱动：练习 → 暂停 → 主菜单 → 练习 → …，每轮等待新会话逻辑帧推进。
+
+- `--ui-training-cycles=10`：10/10 `running=True`，每轮新会话 `entry=0 now=50`，
+  `trainingStarts=11`（首次 + 10 次重进），`errors=0`。
+- 根因：`StartBattle` 未重置 `_introRound`，二次进入时训练开场块被跳过，
+  `SetManagedPaused(true)` 无人解除；现在每次新会话重置开场时钟。
+
+## 7. E0-10 训练重置
+
+- 暂停 → 重置状态（索引 2）后：`[MvpReset] logicAfterConfirm=10 now=50 running=True`。
+- 重置路径不再调用 `ResetBattlePresentation`，不显示训练/READY 横幅、不暂停 1.55 秒；
+  同时清空伤害/连段统计与事件去重集合。
+- 普通对战回合开始演出未改动。
+
+## 8. E0-11 快速 268/248
+
+实现：`AdvancedMovementDefinition.jumpDirectionBufferFrames`（可选，0=旧行为；
+玩家配置 10）。PreJump 末帧若当前无水平输入，则以 PreJump 进入帧为基准，回退到窗口内
+最后一次前/后按下边沿；正常垂直跳与过期输入保持否定。
+
+真实键盘 + Vulkan 轨迹（`[MovementAudit]`，raw = 1/65536）：
+
+| 输入 | JumpKind | vx raw | vx 单位 | 说明 |
+| --- | --- | --- | --- | --- |
+| 快速 2→6→8 | SuperJump | +344064 | +5.25 | 保留向右影跳 |
+| 快速 2→4→8 | SuperJump | -344064 | -5.25 | 保留向左影跳 |
+| 快速 2→6→8 短按 8 | HyperHop | +344064 | +5.25 | 小影跳同样保留水平 |
+| 仅 8 | HighJump | 0 | 0 | 正常垂直跳否定样本 |
+| 6 后停留 18 帧再 8 | HighJump | 0 | 0 | 水平历史过期 |
+| 6→8（无下） | HighJump | +229376 | +3.5 | 普通前跳不变 |
+| 按住 6 五帧后 8 | HighJump | +229376 | +3.5 | 5 帧水平持续可保留 |
+| 奔跑中起跳 | SuperJump | +344064 | +5.25 | Patch2 行为未回退 |
+
+截图：`docs/mvp-e/screenshots/e0-jump-268/`、`e0-jump-248/`、`e0-jump-8/`。
+
+## 9. 回归
+
+| 项 | 结果 |
+| --- | --- |
+| C# 全量 | 1781/1781 PASS（新增 6 项 E0-11 测试） |
+| Patch2 移动 24 场景 | 24/24 PASS（`docs/mvp-d/patch2/evidence.json`，全部 attempts=1） |
+| Patch1 键位自检 | 12/12（`--bindings-selftest`） |
+| 历史冻结回放 | 本轮为移动内核改动，按最终 MVP-E 锁定构建统一复跑；E0 阶段先核对 E0-11 相关固定输入 |
+
+## 10. 未完成 / 限制
+
+- E0-9 已跑通“暂停 → 主菜单 → 重新练习”10 次；“暂停 → 重新选人”路径的 10 次循环
+  已实现驱动参数 `--ui-cycle-exit=charselect`，但关机前尚未执行。
+- 未连接真实手柄；手柄相关验收使用模拟事件与键盘驱动。
+- E1–E11（MAX/超必杀）尚未开始。
+- 训练重置的投射物/Helper/投技绑定依赖 `Match.RestartMatch()` 重建权威状态；
+  后续 SuperPause 接入时沿用同一重置合同。
+- `jumpDirectionBufferFrames=10` 写在本机 `data/characters/**`（被 Git 忽略），
+  Git 中保存代码、可选字段契约与测试；恢复开发时需确认该本地配置仍在。

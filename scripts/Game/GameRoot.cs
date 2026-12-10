@@ -1,4 +1,4 @@
-using Godot;
+﻿using Godot;
 using NewKOF.BattleCore.Match;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.Team;
@@ -59,9 +59,11 @@ public sealed partial class GameRoot : Control
     private int _resultIndex;
     private int _settingsIndex;
     private int _keyIndex;
+    private int _keyNavCol;
     private bool _keyListening;
     private string _keyStatus = "";
     private int _padIndex;
+    private int _padNavCol;
     private bool _padListening;
     private string _padStatus = "";
     private Label? _inputTestBody;
@@ -74,6 +76,8 @@ public sealed partial class GameRoot : Control
     private int _p2TeamCursor;
     private bool _pauseOpen;
     private readonly MenuInputRouter _menu = new();
+    private int _screenEpoch;
+    private int _polledEpoch = -1;
 
     private bool _trainingMenu;
     private bool _trainingMoveList;
@@ -228,6 +232,14 @@ public sealed partial class GameRoot : Control
     /// <summary>Currently highlighted stage id (debug drivers only).</summary>
     public string ShellStageId => Stage.StageId;
 
+    /// <summary>Binding screen cursor index (debug drivers only; -1 outside key/pad config).</summary>
+    public int DebugBindIndex => _screen switch
+    {
+        Screen.KeyConfig => _keyIndex,
+        Screen.PadConfig => _padIndex,
+        _ => -1,
+    };
+
     public void PrepareQuit()
     {
         _audio?.Shutdown();
@@ -336,6 +348,13 @@ public sealed partial class GameRoot : Control
             GetTree().Quit(failures == 0 ? 0 : 1);
             return;
         }
+        if (_polledEpoch != _screenEpoch)
+        {
+            // 界面切换后的第一帧丢弃排队边沿：最后一次确认键/同时按下的键
+            // 不得穿透到新界面（例如选人确认直接确认默认地图）。
+            _polledEpoch = _screenEpoch;
+            _menu.ResetLatches();
+        }
         DispatchMenu(_menu.Poll((float)delta, MenuScope()));
 
         _devicePoll -= (float)delta;
@@ -427,11 +446,16 @@ public sealed partial class GameRoot : Control
                 else if (back) Back();
                 break;
             case Screen.CharacterSelect:
-                if (input.Command is MenuCommand.Left or MenuCommand.Right)
-                    MoveCharacter(input.Seat, input.Command == MenuCommand.Left ? -1 : 1);
-                else if (confirm) ConfirmCharacterInput(input.Seat);
-                else if (back) Back();
-                break;
+                {
+                    // 练习模式单人操作：P1 确认自己的角色后，方向/确认自动转到假人席位。
+                    int seat = _mode == MatchMode.Training && input.Seat == 0 && _p1Ready
+                        ? 1 : input.Seat;
+                    if (input.Command is MenuCommand.Left or MenuCommand.Right)
+                        MoveCharacter(seat, input.Command == MenuCommand.Left ? -1 : 1);
+                    else if (confirm) ConfirmCharacterInput(seat);
+                    else if (back) Back();
+                    break;
+                }
             case Screen.TeamSelect:
                 if (input.Command is MenuCommand.Up or MenuCommand.Down)
                     MoveTeamCursor(input.Seat, input.Command == MenuCommand.Up ? -1 : 1);
@@ -455,19 +479,22 @@ public sealed partial class GameRoot : Control
                 else if (back) Back();
                 break;
             case Screen.KeyConfig:
-                if (input.Command == MenuCommand.Up) MoveKeyRow(-1);
-                else if (input.Command == MenuCommand.Down) MoveKeyRow(1);
+                if (input.Command is MenuCommand.Up or MenuCommand.Down or
+                    MenuCommand.Left or MenuCommand.Right)
+                    MoveKeyBind(input.Command);
                 else if (confirm) Confirm();
                 else if (back) Back();
                 break;
             case Screen.PadConfig:
-                if (input.Command == MenuCommand.Up) MovePadRow(-1);
-                else if (input.Command == MenuCommand.Down) MovePadRow(1);
+                if (input.Command is MenuCommand.Up or MenuCommand.Down or
+                    MenuCommand.Left or MenuCommand.Right)
+                    MovePadBind(input.Command);
                 else if (confirm) Confirm();
                 else if (back) Back();
                 break;
             case Screen.InputTest:
-                if (confirm || back) Confirm();
+                if (input.Command == MenuCommand.Back && InputTestCanExit(input))
+                    ExitInputTest();
                 break;
             case Screen.Results:
                 if (input.Command == MenuCommand.Up) MoveResult(-1);
@@ -539,6 +566,7 @@ public sealed partial class GameRoot : Control
     private void Go(Screen screen)
     {
         _screen = screen;
+        _screenEpoch++;
         GD.Print($"[MvpScreen] {screen}");
         _pauseOpen = false;
         _hud.ShowPause(false);
@@ -608,10 +636,6 @@ public sealed partial class GameRoot : Control
                 break;
             case Screen.PadConfig:
                 ConfirmPadRow();
-                break;
-            case Screen.InputTest:
-                _audio.Back();
-                Go(Screen.Settings);
                 break;
             case Screen.Results:
                 ConfirmResult();
@@ -772,9 +796,12 @@ public sealed partial class GameRoot : Control
 
     private void ConfirmCharacter()
     {
-        if (_mode == MatchMode.Cpu && !_p1Ready)
+        if (_mode == MatchMode.Cpu || _mode == MatchMode.Training)
         {
-            ConfirmSeat(0);
+            if (!_p1Ready)
+                ConfirmSeat(0);
+            else if (_mode == MatchMode.Training && !_p2Ready)
+                ConfirmSeat(1);
             return;
         }
         if (_p1Ready && _p2Ready)
@@ -803,6 +830,13 @@ public sealed partial class GameRoot : Control
         }
         GD.Print($"[MvpSelect] confirm seat={seat} p1={_p1Index} p2={_p2Index} " +
             $"ready={_p1Ready}/{_p2Ready}");
+        if (_p1Ready && _p2Ready)
+        {
+            // 全部必需选择完成：直接进入地图选择，不再要求额外按一次确认。
+            // Go() 清空菜单边沿，最后一次确认不会穿透到选图界面。
+            Go(Screen.StageSelect);
+            return;
+        }
         Rebuild();
     }
 
@@ -868,6 +902,12 @@ public sealed partial class GameRoot : Control
             _p2Ready = true;
             _audio.Confirm();
         }
+        if (_p1Ready && _p2Ready)
+        {
+            // 3v3：双方队伍与顺序全部确认后自动进入地图选择。
+            Go(Screen.StageSelect);
+            return;
+        }
         Rebuild();
     }
 
@@ -897,6 +937,7 @@ public sealed partial class GameRoot : Control
     private void StartVersus()
     {
         _screen = Screen.Versus;
+        _screenEpoch++;
         GD.Print("[MvpScreen] Versus");
         _ui.Visible = true;
         _versusTimer = 1.7;
@@ -965,8 +1006,15 @@ public sealed partial class GameRoot : Control
         scene.SetSeatTint(1, new Color(0.74f, 0.84f, 1f));
         scene.SetManagedPaused(true);
         _battle = scene;
+        // 每次新会话都从头开始开场流程：残留的 _introRound 会让 tick 误以为开场已播完，
+        // 从而一直保持 SetManagedPaused(true)（E0-9 二次进入练习自动暂停）。
+        _introRound = 0;
+        _introTimer = 0;
+        _introDone = false;
         _introActive = true;
+        _fightPlayed = false;
         _screen = Screen.Battle;
+        _screenEpoch++;
         GD.Print("[MvpScreen] Battle");
         GD.Print($"[MvpStage] id={Stage.StageId} name={Stage.DisplayName} " +
             $"category={Stage.Category} bgm={Stage.BgmPath}");
@@ -976,6 +1024,8 @@ public sealed partial class GameRoot : Control
         _hud.ShowPause(false);
         _hud.HideBanner();
         _pauseOpen = false;
+        _trainingMenu = false;
+        _trainingMoveList = false;
         _battleSeconds = 0;
         _phaseSeconds = 0;
         _introPlayed = false;
@@ -1014,6 +1064,7 @@ public sealed partial class GameRoot : Control
     {
         FreeBattle();
         _screen = Screen.MainMenu;
+        _screenEpoch++;
         ShowMainMenu();
     }
 
@@ -1025,6 +1076,7 @@ public sealed partial class GameRoot : Control
                 _audio.Confirm();
                 FreeBattle();
                 _screen = Screen.Versus;
+                _screenEpoch++;
                 _versusTimer = 1.2;
                 Rebuild();
                 break;

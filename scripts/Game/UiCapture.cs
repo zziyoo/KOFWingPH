@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Godot;
 
 namespace NewKOF.Game;
@@ -31,6 +31,20 @@ public sealed partial class UiCapture : Node
     private string? _autoStage;
     private int _autoTrainingDowns;
     private int _autoTeamConfirm;
+    private int _trainingCycles;
+    private bool _trainingResetTest;
+    private string? _navTarget;
+    private string _cycleExit = "menu";
+    private int _navPhase;
+    private int _navTimer;
+    private int _navStep;
+    private bool _navMenuInit;
+    private bool _autoStartConsumed;
+    private int _cycleIndex;
+    private int _cyclePhase;
+    private int _cycleTimer;
+    private int _cycleEntryLogic = -1;
+    private int _cycleFailures;
     private readonly List<Key> _autoUps = new();
     private readonly List<(int Device, JoyButton Button)> _autoPadUps = new();
     private int _frame;
@@ -55,6 +69,15 @@ public sealed partial class UiCapture : Node
                 _logLogic = true;
             else if (arg.StartsWith("--ui-auto-start="))
                 _autoStart = arg["--ui-auto-start=".Length..];
+            else if (arg.StartsWith("--ui-training-cycles=") &&
+                int.TryParse(arg["--ui-training-cycles=".Length..], out int cycles))
+                _trainingCycles = Math.Max(0, cycles);
+            else if (arg == "--ui-training-reset")
+                _trainingResetTest = true;
+            else if (arg.StartsWith("--ui-cycle-exit="))
+                _cycleExit = arg["--ui-cycle-exit=".Length..];
+            else if (arg.StartsWith("--ui-nav="))
+                _navTarget = arg["--ui-nav=".Length..];
             else if (arg.StartsWith("--ui-auto-stage="))
                 _autoStage = arg["--ui-auto-stage=".Length..];
             else if (arg.StartsWith("--ui-logic-key="))
@@ -105,6 +128,10 @@ public sealed partial class UiCapture : Node
                         parts.Length > 3 && int.TryParse(parts[3], out int device) ? device : 0));
             }
         }
+        if (_trainingCycles > 0)
+            GD.Print($"[MvpCycle] cycles={_trainingCycles}");
+        if (_navTarget is not null)
+            _autoStart = null;
         if (_directory is null && _keys.Count == 0 && _pads.Count == 0 && _axes.Count == 0 &&
             _logicKeys.Count == 0 && _logicPads.Count == 0 && _quitFrame <= 0)
         {
@@ -151,8 +178,8 @@ public sealed partial class UiCapture : Node
                 SendPad(device, button, false);
             _autoPadUps.Clear();
         }
-        if (_autoStart is not null && game is not null && game.ShellScreen != "Battle" &&
-            _frame % 18 == 0)
+        if (_autoStart is not null && !_autoStartConsumed && game is not null &&
+            game.ShellScreen != "Battle" && _frame % 18 == 0)
         {
             switch (game.ShellScreen)
             {
@@ -160,13 +187,11 @@ public sealed partial class UiCapture : Node
                 {
                     "training" => 3, "team" => 2, "cpu" => 1, _ => 0,
                 }):
-                    SendKey(Key.Down, true);
-                    _autoUps.Add(Key.Down);
+                    SendP1Tap(FightAction.Down);
                     _autoTrainingDowns++;
                     break;
                 case "StageSelect" when _autoStage is not null && game.ShellStageId != _autoStage:
-                    SendKey(Key.Left, true);
-                    _autoUps.Add(Key.Left);
+                    SendP1Tap(FightAction.Left);
                     break;
                 case "TeamSelect" when _autoStart == "team" && _autoTeamConfirm < 2:
                     {
@@ -293,6 +318,12 @@ public sealed partial class UiCapture : Node
             Input.ParseInputEvent(axis);
             GD.Print($"[UiCapture] frame={_frame} axis={step.Axis} dev={step.Device} value={step.Value}");
         }
+        if (_navTarget is not null && game is not null)
+            DriveNav(game);
+        else if (_trainingResetTest && game is not null)
+            DriveTrainingReset(game);
+        else if (_trainingCycles > 0 && game is not null)
+            DriveTrainingCycle(game);
         if (_quitFrame > 0 && _frame >= _quitFrame)
         {
             if (!_shutdownStarted)
@@ -306,11 +337,386 @@ public sealed partial class UiCapture : Node
         }
     }
 
+    /// <summary>E0 界面验收导航：主菜单 → 设置 → 目标界面，并执行固定方向序列。</summary>
+    private void DriveNav(GameRoot game)
+    {
+        _navTimer++;
+        string screen = game.ShellScreen;
+        bool isBinds = _navTarget is "keyconfig" or "padconfig";
+        bool isSelect = _navTarget is "training" or "pvp" or "pause";
+        string target = _navTarget switch
+        {
+            "keyconfig" => "KeyConfig",
+            "padconfig" => "PadConfig",
+            "inputtest" => "InputTest",
+            _ => "CharacterSelect",
+        };
+
+        if (_navPhase == 0)
+        {
+            if (screen == "Title")
+            {
+                if (_navTimer % 30 == 10)
+                    SendTap(Key.Enter);
+                return;
+            }
+            if (screen == "MainMenu")
+            {
+                if (!_navMenuInit)
+                {
+                    _navMenuInit = true;
+                    _navTimer = 0;
+                }
+                int downs = _navTarget is "training" or "pause" ? 3 : _navTarget == "pvp" ? 0 : 4;
+                for (int i = 0; i < downs; i++)
+                    if (_navTimer == 8 + i * 8)
+                        SendP1Tap(FightAction.Down);
+                if (_navTimer == 8 + downs * 8 + 10)
+                    SendTap(Key.Enter);
+            }
+            else if (screen is "Settings" or "CharacterSelect")
+            {
+                _navPhase = 1;
+                _navTimer = 0;
+            }
+            return;
+        }
+
+        if (_navPhase == 1)
+        {
+            if (isSelect)
+            {
+                _navPhase = 2;
+                _navTimer = 0;
+                return;
+            }
+            if (screen == target)
+            {
+                _navPhase = 2;
+                _navTimer = 0;
+                GD.Print($"[MvpNav] reached {target}");
+                return;
+            }
+            if (screen != "Settings")
+                return;
+            int count = _navTarget == "keyconfig" ? 11 : _navTarget == "padconfig" ? 12 : 13;
+            for (int i = 0; i < count; i++)
+                if (_navTimer == 8 + i * 8)
+                    SendP1Tap(FightAction.Down);
+            if (_navTimer == 8 + count * 8 + 10)
+                SendTap(Key.Enter);
+            return;
+        }
+
+        if (_navPhase == 4)
+        {
+            if (_navStep == 0 && _navTimer == 10)
+                SendTap(Key.Enter);
+            if (_navStep == 0 && screen == "Battle" && game.DebugLogicFrame >= 40)
+            {
+                SendTap(Key.Escape);
+                _navStep = 2;
+                _navTimer = 0;
+            }
+            else if (_navStep == 2 && _navTimer >= 20)
+            {
+                Capture("10-pause-zh");
+                GD.Print($"[MvpPauseAudit] screen={screen} logic={game.DebugLogicFrame} done=True");
+                _navPhase = 5;
+            }
+            return;
+        }
+        if (_navPhase >= 3)
+            return;
+        if (isSelect && screen == "StageSelect")
+        {
+            if (_navTarget == "pause")
+            {
+                _navPhase = 4;
+                _navStep = 0;
+                _navTimer = 0;
+                return;
+            }
+            // 最后一次确认后自动进入选图：中间没有额外 Enter。
+            Capture("09-auto-stage-select");
+            GD.Print($"[MvpSelectAuto] target={_navTarget} screen={screen} pass=True");
+            _navPhase = 3;
+            return;
+        }
+        if (screen != target)
+            return;
+
+        if (isBinds)
+        {
+            MenuCommand[] actions =
+            {
+                MenuCommand.Down, MenuCommand.Down, MenuCommand.Down, MenuCommand.Down,
+                MenuCommand.Down, MenuCommand.Down, MenuCommand.Down, MenuCommand.Down,
+                MenuCommand.Down, MenuCommand.Right, MenuCommand.Down, MenuCommand.Down,
+                MenuCommand.Down, MenuCommand.Down, MenuCommand.Right,
+            };
+            string[] names =
+            {
+                "01-p1-cd", "02-p2-cd", "03-menu-confirm", "04-menu-back",
+                "05-menu-pause", "06-button-reset", "07-button-back",
+            };
+            int due = 12 + _navStep * 10;
+            if (_navStep < actions.Length && _navTimer == due)
+            {
+                if (actions[_navStep] == MenuCommand.Right)
+                    SendP1Tap(FightAction.Right);
+                else
+                    SendP1Tap(FightAction.Down);
+            }
+            int shotIndex = _navStep - 8;
+            if (shotIndex >= 0 && shotIndex < names.Length && _navTimer == due + 4)
+                Capture(names[shotIndex]);
+            if (_navStep < actions.Length && _navTimer == due + 7)
+                _navStep++;
+            if (_navStep >= actions.Length && _navTimer == due + 14)
+            {
+                bool pass = game.DebugBindIndex == 24;
+                GD.Print($"[MvpBindNav] target={_navTarget} final={game.DebugBindIndex} " +
+                    $"expected=24 pass={pass}");
+                _navPhase = 3;
+            }
+            return;
+        }
+
+        if (_navTarget == "inputtest")
+        {
+            Key[][] sequence =
+            {
+                InputBindings.Current.Keys(0, FightAction.LightPunch).ToArray(),
+                InputBindings.Current.Keys(0, FightAction.LightKick).ToArray(),
+                InputBindings.Current.Keys(0, FightAction.HeavyPunch).ToArray(),
+                InputBindings.Current.Keys(0, FightAction.HeavyKick).ToArray(),
+                InputBindings.Current.Keys(0, FightAction.Avoid).ToArray(),
+                InputBindings.Current.Keys(0, FightAction.Blowback).ToArray(),
+                InputBindings.Current.Keys(1, FightAction.LightPunch).ToArray(),
+                InputBindings.Current.Keys(1, FightAction.LightKick).ToArray(),
+                InputBindings.Current.Keys(1, FightAction.HeavyPunch).ToArray(),
+                InputBindings.Current.Keys(1, FightAction.HeavyKick).ToArray(),
+                InputBindings.Current.Keys(1, FightAction.Avoid).ToArray(),
+                InputBindings.Current.Keys(1, FightAction.Blowback).ToArray(),
+            };
+            int due = 12 + _navStep * 10;
+            if (_navStep < sequence.Length && _navTimer == due && sequence[_navStep].Length > 0)
+                SendTap(sequence[_navStep][0]);
+            if (_navStep < sequence.Length && _navTimer == due + 7)
+                _navStep++;
+            if (_navStep >= sequence.Length && _navTimer == due + 20)
+            {
+                bool pass = screen == "InputTest";
+                Capture("08-inputtest-still-open");
+                GD.Print($"[MvpInputTest] screen={screen} pass={pass}");
+                _navPhase = 3;
+            }
+            return;
+        }
+
+        // 选人：P1（练习）或 P1+P2（对战）各自确认后应自动进入选图。
+        if (_navTimer == 8)
+            Capture("00-character-select");
+        int seat = _navStep switch { 0 => 0, 1 => 1, _ => -1 };
+        int stepDue = 15 + _navStep * 20;
+        if (seat >= 0 && _navTimer == stepDue)
+        {
+            Key key = InputBindings.Current.Keys(seat, FightAction.LightPunch)[0];
+            SendTap(key);
+        }
+        if (_navStep < 2 && _navTimer == stepDue + 12)
+            _navStep++;
+        if (_navStep >= 2 && _navTimer >= stepDue + 40)
+        {
+            bool pass = screen == "StageSelect";
+            Capture("09-auto-stage-select");
+            GD.Print($"[MvpSelectAuto] target={_navTarget} screen={screen} pass={pass}");
+            _navPhase = 3;
+        }
+    }
+
+    private void Capture(string name)
+    {
+        if (_directory is null)
+            return;
+        Image image = GetViewport().GetTexture().GetImage();
+        string path = System.IO.Path.Combine(_directory, name + ".png");
+        Error result = image.SavePng(path);
+        GD.Print($"[UiCapture] shot={name} result={result}");
+        image.Dispose();
+    }
+
+    /// <summary>
+    /// E0-10 验收驱动：练习中打开暂停 → “重置状态”，随后检查逻辑帧立即恢复推进
+    /// （重置不得重播开场/READY 而再次暂停）。
+    /// </summary>
+    private void DriveTrainingReset(GameRoot game)
+    {
+        _cycleTimer++;
+        string screen = game.ShellScreen;
+        switch (_cyclePhase)
+        {
+            case 0:
+                if (screen == "Battle" && game.DebugLogicFrame >= 40)
+                {
+                    SendTap(Key.Escape);
+                    _cyclePhase = 1;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 1:
+                if (_cycleTimer is 6 or 12)
+                    SendP1Tap(FightAction.Down);
+                else if (_cycleTimer == 24)
+                    SendTap(Key.Enter);
+                if (_cycleTimer == 50)
+                {
+                    _cycleEntryLogic = game.DebugLogicFrame;
+                    _cyclePhase = 2;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 2:
+                if (game.DebugLogicFrame >= _cycleEntryLogic + 40 || _cycleTimer >= 400)
+                {
+                    bool running = game.DebugLogicFrame >= _cycleEntryLogic + 40;
+                    GD.Print($"[MvpReset] logicAfterConfirm={_cycleEntryLogic} " +
+                        $"now={game.DebugLogicFrame} running={running}");
+                    if (!running)
+                        _cycleFailures++;
+                    _cyclePhase = 3;
+                }
+                break;
+            case 3:
+                GD.Print($"[MvpReset] done failures={_cycleFailures}");
+                _cyclePhase = 4;
+                break;
+        }
+    }
+
+    /// <summary>
+    /// E0-9 验收驱动：练习模式 → 暂停 → 主菜单 → 再次练习，连续 N 次。
+    /// 每轮记录新会话逻辑帧的推进量；若被暂停残留卡住则计为失败。
+    /// </summary>
+    private void DriveTrainingCycle(GameRoot game)
+    {
+        if (_cycleIndex >= _trainingCycles)
+            return;
+        _cycleTimer++;
+        string screen = game.ShellScreen;
+        switch (_cyclePhase)
+        {
+            case 0:
+                if (screen == "Battle" && game.DebugLogicFrame >= 40)
+                {
+                    _autoStartConsumed = true;
+                    GD.Print($"[MvpCycle] begin cycle={_cycleIndex + 1}");
+                    SendTap(Key.Escape);
+                    _cyclePhase = 1;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 1: // 暂停菜单：直接主菜单 / 重新选人
+                {
+                    int downs = _cycleExit == "charselect" ? 3 : 4;
+                    for (int i = 0; i < downs; i++)
+                        if (_cycleTimer == 6 + i * 6)
+                            SendP1Tap(FightAction.Down);
+                    if (_cycleTimer == 6 + downs * 6 + 12)
+                        SendTap(Key.Enter);
+                    if (_cycleExit == "charselect" && screen == "CharacterSelect")
+                    {
+                        _cyclePhase = 3;
+                        _cycleTimer = 0;
+                    }
+                    else if (screen == "MainMenu")
+                    {
+                        _cyclePhase = 2;
+                        _cycleTimer = 0;
+                    }
+                    break;
+                }
+            case 2: // 主菜单：下×3 到“练习”，确认
+                if (_cycleTimer is 4 or 10 or 16)
+                    SendP1Tap(FightAction.Down);
+                else if (_cycleTimer == 28)
+                    SendTap(Key.Enter);
+                if (screen == "CharacterSelect")
+                {
+                    _cyclePhase = 3;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 3: // 只按 P1 的拳脚：确认自己 → 自动切到假人 → 再确认
+                if (_cycleTimer == 10 || _cycleTimer == 28)
+                    SendP1Confirm();
+                if (screen == "StageSelect")
+                {
+                    _cyclePhase = 4;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 4: // 选图确认 → 进入新会话
+                if (_cycleTimer == 8)
+                    SendTap(Key.Enter);
+                if (screen == "Battle")
+                {
+                    _cyclePhase = 5;
+                    _cycleEntryLogic = -1;
+                    _cycleTimer = 0;
+                }
+                break;
+            case 5:
+                if (screen != "Battle")
+                    break;
+                if (_cycleEntryLogic < 0)
+                    _cycleEntryLogic = game.DebugLogicFrame;
+                if (game.DebugLogicFrame >= _cycleEntryLogic + 50)
+                {
+                    bool running = game.DebugLogicFrame > _cycleEntryLogic + 20;
+                    if (!running)
+                        _cycleFailures++;
+                    GD.Print($"[MvpCycle] cycle={_cycleIndex + 1} entry={_cycleEntryLogic} " +
+                        $"now={game.DebugLogicFrame} running={running}");
+                    _cycleIndex++;
+                    _cycleEntryLogic = -1;
+                    _cycleTimer = 0;
+                    _cyclePhase = _cycleIndex >= _trainingCycles ? 6 : 0;
+                }
+                break;
+            case 6:
+                GD.Print($"[MvpCycle] done cycles={_cycleIndex} failures={_cycleFailures}");
+                _cyclePhase = 7;
+                break;
+        }
+    }
+
+    private void SendP1Tap(FightAction action)
+    {
+        foreach (Key key in InputBindings.Current.Keys(0, action))
+        {
+            SendTap(key);
+            return;
+        }
+    }
+
+    private void SendP1Confirm()
+    {
+        Key key = InputBindings.Current.Keys(0, FightAction.LightPunch)[0];
+        SendTap(key);
+    }
+
+    private void SendTap(Key key)
+    {
+        SendKey(key, true);
+        _autoUps.Add(key);
+    }
+
     private static void SendPad(int device, JoyButton button, bool down)
     {
         using var input = new InputEventJoypadButton
-        {
-            Device = device,
+        {            Device = device,
             ButtonIndex = button,
             Pressed = down,
         };
