@@ -129,3 +129,16 @@ AB 紧急回避、CD 吹飞攻击对齐；MENU 确认/返回/暂停独立在下�
   后续 SuperPause 接入时沿用同一重置合同。
 - `jumpDirectionBufferFrames=10` 写在本机 `data/characters/**`（被 Git 忽略），
   Git 中保存代码、可选字段契约与测试；恢复开发时需确认该本地配置仍在。
+
+## 11. E0 检查点
+
+| 项 | 值 |
+| --- | --- |
+| 检查点提交 | `df0e4fd`（`MVP-E E0: verify fixes against 13C and Stage14-17 frozen inputs, record evidence`） |
+| 分支 | `checkpoint/mvp-e-e0` |
+| Git bundle | `build/NewKOF-mvp-e-e0-checkpoint.bundle`（complete history 至 `df0e4fd`） |
+| bundle 大小 | 236,429,062 B |
+| bundle SHA-256 | `2E1D65C34FB210F5ACAFF0E64DD21259DEE23C47562EB676C8A7C9BFC017F7D0` |
+| `git bundle verify` | okay |
+
+检查点之后继续 E1–E11；E0 修复随 MVP-E 最终运行包交付，Patch2 运行包保留不动。

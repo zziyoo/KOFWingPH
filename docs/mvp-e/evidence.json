@@ -2,6 +2,13 @@
   "stage": "MVP-E E0",
   "date": "2026-12-10",
   "baseline": "fca21f9",
+  "checkpoint": {
+    "commit": "df0e4fd",
+    "branch": "checkpoint/mvp-e-e0",
+    "bundle": "build/NewKOF-mvp-e-e0-checkpoint.bundle",
+    "bundle_sha256": "2E1D65C34FB210F5ACAFF0E64DD21259DEE23C47562EB676C8A7C9BFC017F7D0",
+    "bundle_verified": true
+  },
   "build": "Godot 4.7.2 mono, Vulkan Forward+ (RTX 3060 Laptop)",
   "gates": {
     "keyboard_bind_nav": {
