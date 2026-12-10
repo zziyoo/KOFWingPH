@@ -1,0 +1,126 @@
+{
+  "stage": "MVP-E E2",
+  "date": "2026-12-10",
+  "baseline": "dede1d8",
+  "build": "Godot 4.7.2 mono, Vulkan Forward+ (RTX 3060 Laptop)",
+  "original_source": {
+    "directory": "local-mugen/stage26-native-engine/engine/chars/terry/B1.5泰利（98版）",
+    "commands": {
+      "file": "Terry.cmd",
+      "weak": "~D, DF, F, D, DF, F, x / time 30",
+      "strong": "~D, DF, F, D, DF, F, y / time 30",
+      "gate": "power >= 1000 && var(40) = 0 && statetype != A"
+    },
+    "states": {
+      "file": "Terry-H.cns",
+      "3000": {
+        "power_add": "-1000 at time=0 when var(40)=0",
+        "max_clear": "var(40)=0 at time=0",
+        "not_hit_by": "SCA from AnimElemTime(1)>=0 until AnimElemTime(7)<0",
+        "super_pause": {"time": 28, "movetime": 28, "darken": 0, "p2defmul": 1.0},
+        "animation": [2, 4, 24, 3, 3, 3, 3, 43, 6, 7],
+        "total_ticks": 98,
+        "elem7_tick": 39
+      },
+      "3010": {
+        "power_add": "-1000 at time=0 when var(40)=0",
+        "max_clear": "var(40)=0 at time=0",
+        "not_hit_by": "SCA from AnimElemTime(1)>=0 until AnimElemTime(7)<0",
+        "super_pause": {"time": 28, "movetime": 28, "darken": 0, "p2defmul": 1.0},
+        "animation": [2, 4, 25, 3, 3, 3, 3, 47, 6, 7],
+        "total_ticks": 103,
+        "elem7_tick": 40
+      }
+    }
+  },
+  "data_patch": {
+    "script": "tools/MvpEValidation/apply_e2_super_pause.py",
+    "profiles": [
+      "data/characters/terry98-mvp-d-default/default.fighter.json",
+      "data/characters/terry98-mvp-d-mode2/mode2.fighter.json"
+    ],
+    "commands": [
+      {"commandId": "PowerGeyserWeak", "buttons": ["LightPunch"], "priority": 20},
+      {"commandId": "PowerGeyserStrong", "buttons": ["HeavyPunch"], "priority": 20}
+    ],
+    "moves": [
+      {
+        "moveId": "TerryPowerGeyserWeak3000",
+        "startupFrames": 39,
+        "activeFrames": 1,
+        "recoveryFrames": 58,
+        "powerCost": 1000,
+        "powerCostFrame": 0,
+        "requiresNoMaxMode": true,
+        "superPause": {"time": 28, "movetime": 28},
+        "invulnerabilityWindows": [{"firstFrame": 0, "lastFrame": 38, "immunity": "All"}]
+      },
+      {
+        "moveId": "TerryPowerGeyserStrong3010",
+        "startupFrames": 40,
+        "activeFrames": 1,
+        "recoveryFrames": 62,
+        "powerCost": 1000,
+        "powerCostFrame": 0,
+        "requiresNoMaxMode": true,
+        "superPause": {"time": 28, "movetime": 28},
+        "invulnerabilityWindows": [{"firstFrame": 0, "lastFrame": 39, "immunity": "All"}]
+      }
+    ],
+    "bindings": ["state3000 -> action 3000", "state3010 -> action 3010"]
+  },
+  "state_contract": {
+    "field": "BattleState.SuperPause",
+    "state_version": 23,
+    "core_version": 23,
+    "inactive": "RemainingFrames = 0",
+    "active": "initiator 0/1, RemainingFrames 1..120, MovetimeRemaining 0..RemainingFrames",
+    "freeze": "opponent frozen for time frames; initiator advances while movetime > 0",
+    "clear": "round end, new round, restart match and training reset normalize to inactive",
+    "immunity": "legacy InvulnerableFrames = strike+projectile prefix; invulnerabilityWindows can add Throw"
+  },
+  "gates": {
+    "csharp": {"passed": 1799, "total": 1799, "failed": 0},
+    "super_pause_tests": {
+      "passed": 9,
+      "total": 9,
+      "cases": [
+        "SuperPause freezes opponent and lets initiator move",
+        "movetime controls when the initiator freezes",
+        "power cost is atomic and requires no MAX mode",
+        "invulnerability window blocks strike then expires",
+        "invulnerability window blocks throw then expires",
+        "generated Terry profiles contain original SuperPause data",
+        "generated Terry profile starts Power Geyser from a real double QCF",
+        "RestartMatch clears SuperPause",
+        "snapshot version 23 required"
+      ]
+    },
+    "vulkan_power_geyser": {
+      "pass": true,
+      "log": "build/mvp-e/e2-super/run.log",
+      "trimmed_trace": "docs/mvp-e/e2/vulkan_trace.txt",
+      "screenshots": [
+        "screenshots/e2-super/ui-00421-state-00107.png",
+        "screenshots/e2-super/ui-00426-state-00112.png",
+        "screenshots/e2-super/ui-00454-state-00140.png"
+      ],
+      "rows": [
+        {"logic": 107, "move": "TerryPowerGeyserWeak3000", "elapsed": 0, "power": 0, "pause": 28, "movetime": 28},
+        {"logic": 108, "pause": 27, "opponent_frozen": true, "opponent_x": -7278336},
+        {"logic": 112, "pause": 23, "opponent_frozen": true, "opponent_clip_tick": 7},
+        {"logic": 135, "pause": 1, "opponent_frozen": true},
+        {"logic": 136, "pause": 0, "opponent_frozen": false, "opponent_clip_tick": 8}
+      ],
+      "initiator_animation": "clip=state3000 action=3000 ticks 0..28 during the same frames",
+      "opponent_freeze_frames": 28
+    }
+  },
+  "known_gaps": [
+    "Projectile Helper at AnimElem 7 (State 3020) is deferred to E3; E2 validates state, energy, freeze and immunity only.",
+    "Existing projectiles still advance during SuperPause; projectile freeze is part of E3 multi-entity work.",
+    "SuperPause visual effects (flash, sound, shake, darken=0) are deferred to E3/E5.",
+    "MAX super variants (3050/3150/3250), grab supers (3300/3350) and EX mode remain E4-E7.",
+    "Stage18-26 frozen archives remain missing on this machine (pre-existing)."
+  ]
+}

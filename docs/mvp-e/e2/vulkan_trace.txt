@@ -1,0 +1,90 @@
+# E2 Power Geyser / SuperPause Vulkan trace (trimmed)
+# full log: build/mvp-e/e2-super/run.log
+# command: training, --power=1000, P1 double QCF + LP at logic 100-105
+[SuperPauseAudit] logic=105 active=False initiator=0 remaining=0 movetime=0
+[MaxModeAudit] logic=105 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Crouching
+[UiCapture] logic=105 target=105 key=S up
+[UiCapture] logic=105 target=105 key=J down
+[SuperPauseAudit] logic=106 active=False initiator=0 remaining=0 movetime=0
+[MaxModeAudit] logic=106 fighter=0 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Crouching
+[UiCapture] frame=421 logic=107 path=docs\mvp-e\screenshots\e2-super\ui-00421-state-00107.png result=Ok
+[SpriteFrameAudit] fighter=0 logic=107 state=Startup move=TerryPowerGeyserWeak3000 frozen=False facing=Right clip=state3000 action=3000 tick=0 frame=0 sprite=1000,0 sprite_index=334 duration=2
+[SpriteFrameAudit] fighter=1 logic=107 state=Running move=- frozen=False facing=Left clip=run action=100 tick=7 frame=2 sprite=100,1 sprite_index=44 duration=4
+[SuperPauseAudit] logic=107 active=True initiator=0 remaining=28 movetime=28
+[MaxModeAudit] logic=107 fighter=0 powerBefore=1000 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=0 state=Startup
+[SuperPauseAudit] logic=108 active=True initiator=0 remaining=27 movetime=27
+[MaxModeAudit] logic=108 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=1 state=Startup
+[UiCapture] logic=108 target=107 key=D up
+[UiCapture] logic=108 target=107 key=J up
+[SuperPauseAudit] logic=109 active=True initiator=0 remaining=26 movetime=26
+[MaxModeAudit] logic=109 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=2 state=Startup
+[SuperPauseAudit] logic=110 active=True initiator=0 remaining=25 movetime=25
+[MaxModeAudit] logic=110 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=3 state=Startup
+[SuperPauseAudit] logic=111 active=True initiator=0 remaining=24 movetime=24
+[MaxModeAudit] logic=111 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=4 state=Startup
+[UiCapture] frame=425 logic=112 path=docs\mvp-e\screenshots\e2-super\ui-00425-state-00112.png result=Ok
+[SpriteFrameAudit] fighter=0 logic=112 state=Startup move=TerryPowerGeyserWeak3000 frozen=False facing=Right clip=state3000 action=3000 tick=5 frame=1 sprite=1000,1 sprite_index=335 duration=4
+[SpriteFrameAudit] fighter=1 logic=112 state=Running move=- frozen=True facing=Left clip=run action=100 tick=7 frame=2 sprite=100,1 sprite_index=44 duration=4
+[SuperPauseAudit] logic=112 active=True initiator=0 remaining=23 movetime=23
+[MaxModeAudit] logic=112 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=5 state=Startup
+[SuperPauseAudit] logic=113 active=True initiator=0 remaining=22 movetime=22
+[MaxModeAudit] logic=113 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=6 state=Startup
+[SuperPauseAudit] logic=114 active=True initiator=0 remaining=21 movetime=21
+[MaxModeAudit] logic=114 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=7 state=Startup
+[SuperPauseAudit] logic=115 active=True initiator=0 remaining=20 movetime=20
+[MaxModeAudit] logic=115 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=8 state=Startup
+[SuperPauseAudit] logic=116 active=True initiator=0 remaining=19 movetime=19
+[MaxModeAudit] logic=116 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=9 state=Startup
+[SuperPauseAudit] logic=117 active=True initiator=0 remaining=18 movetime=18
+[MaxModeAudit] logic=117 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=10 state=Startup
+[SuperPauseAudit] logic=118 active=True initiator=0 remaining=17 movetime=17
+[MaxModeAudit] logic=118 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=11 state=Startup
+[SuperPauseAudit] logic=119 active=True initiator=0 remaining=16 movetime=16
+[MaxModeAudit] logic=119 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=12 state=Startup
+[SuperPauseAudit] logic=120 active=True initiator=0 remaining=15 movetime=15
+[MaxModeAudit] logic=120 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=13 state=Startup
+[SuperPauseAudit] logic=121 active=True initiator=0 remaining=14 movetime=14
+[MaxModeAudit] logic=121 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=14 state=Startup
+[SuperPauseAudit] logic=122 active=True initiator=0 remaining=13 movetime=13
+[MaxModeAudit] logic=122 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=15 state=Startup
+[SuperPauseAudit] logic=123 active=True initiator=0 remaining=12 movetime=12
+[MaxModeAudit] logic=123 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=16 state=Startup
+[SuperPauseAudit] logic=124 active=True initiator=0 remaining=11 movetime=11
+[MaxModeAudit] logic=124 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=17 state=Startup
+[SuperPauseAudit] logic=125 active=True initiator=0 remaining=10 movetime=10
+[MaxModeAudit] logic=125 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=18 state=Startup
+[SuperPauseAudit] logic=126 active=True initiator=0 remaining=9 movetime=9
+[MaxModeAudit] logic=126 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=19 state=Startup
+[SuperPauseAudit] logic=127 active=True initiator=0 remaining=8 movetime=8
+[MaxModeAudit] logic=127 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=20 state=Startup
+[SuperPauseAudit] logic=128 active=True initiator=0 remaining=7 movetime=7
+[MaxModeAudit] logic=128 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=21 state=Startup
+[SuperPauseAudit] logic=129 active=True initiator=0 remaining=6 movetime=6
+[MaxModeAudit] logic=129 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=22 state=Startup
+[SuperPauseAudit] logic=130 active=True initiator=0 remaining=5 movetime=5
+[MaxModeAudit] logic=130 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=23 state=Startup
+[SuperPauseAudit] logic=131 active=True initiator=0 remaining=4 movetime=4
+[MaxModeAudit] logic=131 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=24 state=Startup
+[SuperPauseAudit] logic=132 active=True initiator=0 remaining=3 movetime=3
+[MaxModeAudit] logic=132 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=25 state=Startup
+[SuperPauseAudit] logic=133 active=True initiator=0 remaining=2 movetime=2
+[MaxModeAudit] logic=133 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=26 state=Startup
+[SuperPauseAudit] logic=134 active=True initiator=0 remaining=1 movetime=1
+[MaxModeAudit] logic=134 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=27 state=Startup
+[SpriteFrameAudit] fighter=0 logic=135 state=Startup move=TerryPowerGeyserWeak3000 frozen=False facing=Right clip=state3000 action=3000 tick=28 frame=2 sprite=1000,2 sprite_index=336 duration=24
+[SpriteFrameAudit] fighter=1 logic=135 state=Running move=- frozen=True facing=Left clip=run action=100 tick=7 frame=2 sprite=100,1 sprite_index=44 duration=4
+[SuperPauseAudit] logic=135 active=False initiator=0 remaining=0 movetime=0
+[MaxModeAudit] logic=135 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=28 state=Startup
+[SpriteFrameAudit] fighter=0 logic=136 state=Startup move=TerryPowerGeyserWeak3000 frozen=False facing=Right clip=state3000 action=3000 tick=29 frame=2 sprite=1000,2 sprite_index=336 duration=24
+[SpriteFrameAudit] fighter=1 logic=136 state=Running move=- frozen=False facing=Left clip=run action=100 tick=8 frame=2 sprite=100,1 sprite_index=44 duration=4
+[SuperPauseAudit] logic=136 active=False initiator=0 remaining=0 movetime=0
+[MaxModeAudit] logic=136 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=29 state=Startup
+[SuperPauseAudit] logic=137 active=False initiator=0 remaining=0 movetime=0
+[MaxModeAudit] logic=137 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=30 state=Startup
+[SuperPauseAudit] logic=138 active=False initiator=0 remaining=0 movetime=0
+[MaxModeAudit] logic=138 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=31 state=Startup
+[SuperPauseAudit] logic=139 active=False initiator=0 remaining=0 movetime=0
+[MaxModeAudit] logic=139 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=32 state=Startup
+[UiCapture] frame=453 logic=140 path=docs\mvp-e\screenshots\e2-super\ui-00453-state-00140.png result=Ok
+[SuperPauseAudit] logic=140 active=False initiator=0 remaining=0 movetime=0
+[MaxModeAudit] logic=140 fighter=0 powerBefore=0 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryPowerGeyserWeak3000 elapsed=33 state=Startup

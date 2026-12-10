@@ -70,15 +70,19 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
 
 ### 3.2 E2：SuperPause 与 NotHitBy SCA
 
-- 权威状态新增 `SuperPauseState`（发起席、剩余暂停帧、剩余可动帧、是否已消费），
-  并与 `MatchSession` 回合生命周期、训练重置清理合同绑定。
-- 超必杀进入时按原版 `SuperPause: time=28, movetime=28, darken=0, p2defmul=1.0`
-  冻结对手 28 帧；发起方按 `movetime` 推进。整场暂停、终局冻结、训练重置时清零。
-- 新增状态级无敌窗口：打击/投技/飞行道具三类（`NotHitBy SCA`），
-  以招式 tick 窗口表达，接入命中检测的统一入口而不是各结算分支硬编码。
-- 先接 3000/3010（Power Geyser）：能量在进入时扣 1000（`var(40)=0` 时），
-  弹幕 Helper 仍按 E3 的多实体实现；E2 只验证冻结、无敌窗口与能量。
-- 所有历史招式缺省无 SuperPause/无敌窗口，冻结旧回放不受影响。
+> 状态：DONE（2026-12-10）。实现与证据见 `docs/MVP_E_ACCEPTANCE.md` 第 13 节、
+> `docs/mvp-e/e2/evidence.json`。
+
+- 权威状态 `BattleState.SuperPause`（`SuperPauseState`：发起席、剩余冻结帧、
+  发起方剩余可动帧）；快照版本 23，与回合生命周期/训练重置绑定。
+- 3000/3010 进入时按 `SuperPause: time=28, movetime=28` 冻结对手 28 帧，
+  发起方推进动作；对手的识别时钟保持连续但抑制新指令，视觉时钟同步冻结。
+- 新增 `HitImmunity` 与 `MoveInvulnerabilityWindow`：打击/投技/飞行道具三类，
+  按有效招式 tick 窗口表达；历史 `InvulnerableFrames` 语义保持不变。
+- 3000/3010 数据：弱/强 Power Geyser 双击 QCF 指令，能量进入时扣 1000、
+  `requiresNoMaxMode`，免疫窗口 0..38/0..39，动作 98/103 tick。
+- Helper 弹幕与演出仍由 E3 实现；E2 只验证状态、能量、冻结与免疫。
+- 所有历史招式缺省无 SuperPause/免疫窗口，旧回放不受影响。
 
 ### 3.3 E3：Helper/Explod 多实体与 MAX 演出
 
@@ -95,7 +99,9 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
 - E8–E10：练习模式与出招表扩展、AI 安全、全量门禁（C#/Python/13C/冻结回放/Stage29–33）。
 - E11：新包导出、文档与证据归档。
 
-## 4. E1 验收门禁（本轮）
+## 4. E1/E2 验收门禁（本轮）
+
+### E1
 
 - 能量 1000 发动：tick 6 前不扣、tick 6 扣 1000 并置 1200。
 - 能量 999 不发动、不扣能量、不置计时。
@@ -105,3 +111,12 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
 - 训练重置/新回合 MAX 归零，无需手动重置。
 - `CurrentStateVersion`/`CoreVersion` 21 → 22；旧版本快照携带 MAX 状态被拒绝。
 - 数据加载、绑定动画、HUD 与真实 Vulkan 截图。
+
+### E2
+
+- 双击 QCF + A/C 发动 3000/3010；能量进入帧扣 1000；MAX 中不可发动。
+- 对手冻结 28 帧，发起方动作继续推进；movetime 用尽后发起方也冻结。
+- 免疫窗口覆盖起手 0..38/0..39，打击/投技/飞行道具均被拒绝。
+- 训练重置/新回合/重开比赛清零 SuperPause。
+- `CurrentStateVersion`/`CoreVersion` 22 → 23；旧快照携带 SuperPause 被拒绝。
+- 数据加载、绑定动画（state3000/3010）与真实 Vulkan 截图。

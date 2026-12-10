@@ -82,7 +82,12 @@ public MoveDefinition(
     bool requiresNoActiveProjectiles = false,
     int playerPushOffFromFrame = -1,
     GuardCancelDefinition? guardCancel = null,
-    MaxModeDefinition? maxMode = null)
+    MaxModeDefinition? maxMode = null,
+    int powerCost = 0,
+    int powerCostFrame = 0,
+    bool requiresNoMaxMode = false,
+    SuperPauseDefinition? superPause = null,
+    IReadOnlyList<MoveInvulnerabilityWindow>? invulnerabilityWindows = null)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -146,6 +151,25 @@ public MoveDefinition(
             throw new ArgumentOutOfRangeException(nameof(maxMode), maxMode.PowerCostFrame,
                 $"MAX 扣能量帧必须落在招式 {moveId} 的 0..{moveLength - 1} 内。");
         MaxMode = maxMode;
+        // 通用能量消费（E2）：超必杀在指定有效 tick 原子扣除；0 = 无消费。
+        if (powerCost is < 0 or > 3000)
+            throw new ArgumentOutOfRangeException(nameof(powerCost), powerCost, "招式能量消费必须在 0..3000 内。");
+        if (powerCost == 0 && powerCostFrame != 0)
+            throw new ArgumentException("没有能量消费时不能指定扣除帧。", nameof(powerCostFrame));
+        if (powerCostFrame < 0 || powerCostFrame >= moveLength)
+            throw new ArgumentOutOfRangeException(nameof(powerCostFrame), powerCostFrame,
+                "能量扣除帧必须落在招式时间线内。");
+        PowerCost = powerCost;
+        PowerCostFrame = powerCostFrame;
+        RequiresNoMaxMode = requiresNoMaxMode;
+        SuperPause = superPause;
+        if (invulnerabilityWindows is not null)
+        {
+            MoveInvulnerabilityWindow[] windows = invulnerabilityWindows.ToArray();
+            if (windows.Any(window => window is null || window.LastFrame >= moveLength))
+                throw new ArgumentException("免疫窗口必须完整落在招式时间线内。", nameof(invulnerabilityWindows));
+            InvulnerabilityWindows = Array.AsReadOnly(windows);
+        }
         if (hurtboxTimeline is not null)
         {
             MoveHurtboxSpan[] spans = hurtboxTimeline.ToArray();
@@ -296,6 +320,22 @@ public MoveDefinition(
     /// 原子扣除能量、置位计时。
     /// </summary>
     public MaxModeDefinition? MaxMode { get; }
+
+    /// <summary>普通/超必杀能量消费（0 = 无）；在 <see cref="PowerCostFrame"/> 原子扣除。</summary>
+    public int PowerCost { get; }
+
+    /// <summary>能量扣除的有效招式 tick。</summary>
+    public int PowerCostFrame { get; }
+
+    /// <summary>发动资格要求当前不处于 MAX 模式（原版 <c>var(40) = 0</c>）。</summary>
+    public bool RequiresNoMaxMode { get; }
+
+    /// <summary>可选超必杀发动停顿；null = 普通招式。</summary>
+    public SuperPauseDefinition? SuperPause { get; }
+
+    /// <summary>可选的状态级免疫窗口（原版 NotHitBy SCA）；默认空 = 无额外免疫。</summary>
+    public IReadOnlyList<MoveInvulnerabilityWindow> InvulnerabilityWindows { get; } =
+        Array.Empty<MoveInvulnerabilityWindow>();
     internal bool TracksContactAge { get; }
 
     public FixedPoint MinimumStartDistance { get; }

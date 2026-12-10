@@ -1985,6 +1985,12 @@ public partial class BattleScene
                 PrintReversalAudit(frame, reversalRoster);
             if (HasArg("--throw-audit"))
                 PrintThrowAudit(frame);
+            if (HasArg("--super-pause-audit"))
+                GD.Print($"[SuperPauseAudit] logic={frame.LogicFrame} " +
+                    $"active={frame.StateAfter.SuperPause.IsActive} " +
+                    $"initiator={frame.StateAfter.SuperPause.Initiator} " +
+                    $"remaining={frame.StateAfter.SuperPause.RemainingFrames} " +
+                    $"movetime={frame.StateAfter.SuperPause.MovetimeRemaining}");
             if (HasArg("--max-mode-audit"))
                 for (int seat = 0; seat < 2; seat++)
                 {

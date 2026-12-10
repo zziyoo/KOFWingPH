@@ -486,6 +486,11 @@ public static class FighterStateMachine
                 if (move.MaxMode is { } maxMode &&
                     (power < maxMode.PowerCost || maxModeRemainingFrames > 0))
                     continue;
+                // 超必杀/普通能量消费（E2）：不足时同样不消费输入。
+                if (move.PowerCost > 0 && power < move.PowerCost)
+                    continue;
+                if (move.RequiresNoMaxMode && maxModeRemainingFrames > 0)
+                    continue;
                 eligiblePosture = true;
                 if (!move.CanStartAtDistance(opponentDistance, opponentBodyDistance))
                     continue;

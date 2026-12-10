@@ -342,7 +342,27 @@ public static class FighterDataLoader
                     RequiredInt(maxMode.PowerCost, source, path + ".maxMode.powerCost"),
                     RequiredInt(maxMode.PowerCostFrame, source, path + ".maxMode.powerCostFrame"),
                     RequiredInt(maxMode.DurationFrames, source, path + ".maxMode.durationFrames"))
+                : null,
+            powerCost: dto.PowerCost ?? 0,
+            powerCostFrame: dto.PowerCostFrame ?? 0,
+            requiresNoMaxMode: dto.RequiresNoMaxMode,
+            superPause: dto.SuperPause is { } superPause
+                ? new SuperPauseDefinition(
+                    RequiredInt(superPause.Time, source, path + ".superPause.time"),
+                    RequiredInt(superPause.Movetime, source, path + ".superPause.movetime"))
+                : null,
+            invulnerabilityWindows: dto.InvulnerabilityWindows is { } windows
+                ? BuildArray(windows, source, path + ".invulnerabilityWindows", BuildInvulnerabilityWindow)
                 : null),
+        source, path);
+
+    private static MoveInvulnerabilityWindow BuildInvulnerabilityWindow(
+        InvulnerabilityWindowDto dto, string source, string path) => Guard(
+        () => new MoveInvulnerabilityWindow(
+            RequiredInt(dto.FirstFrame, source, path + ".firstFrame"),
+            RequiredInt(dto.LastFrame, source, path + ".lastFrame"),
+            ParseFlags(RequiredString(dto.Immunity, source, path + ".immunity"),
+                source, path + ".immunity", HitImmunity.All)),
         source, path);
 
     private static MoveAirMotion BuildMoveAirMotion(MoveAirMotionDto dto, string source, string path) =>

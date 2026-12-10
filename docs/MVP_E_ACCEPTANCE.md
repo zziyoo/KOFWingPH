@@ -124,7 +124,8 @@ AB 紧急回避、CD 吹飞攻击对齐；MENU 确认/返回/暂停独立在下�
 - E0-9 已跑通两条 10 次循环：“暂停 → 主菜单 → 重新练习”和
   “暂停 → 重新选人 → 再次练习”，均为 `running=True`。
 - 未连接真实手柄；手柄相关验收使用模拟事件与键盘驱动。
-- E1（MAX 模式）已完成，见第 12 节；E2–E11（SuperPause/超必杀）尚未开始。
+- E1（MAX 模式）与 E2（SuperPause + NotHitBy SCA + 3000/3010）已完成，见第 12/13 节；
+  E3（Helper/Explod 多实体与演出）及 E4–E11 尚未开始。
 - 训练重置的投射物/Helper/投技绑定依赖 `Match.RestartMatch()` 重建权威状态；
   后续 SuperPause 接入时沿用同一重置合同。
 - `jumpDirectionBufferFrames=10` 写在本机 `data/characters/**`（被 Git 忽略），
@@ -211,3 +212,50 @@ A+B+C（J/U/K），`--max-mode-audit` 记录：
 | 13C / Stage14–17 | E1 只新增可选数据字段与权威字段，历史 profile 不变；按 MVP-E 最终锁定构建统一复跑 |
 
 完整证据：`docs/mvp-e/e1/evidence.json`。
+
+## 13. E2：SuperPause 与 NotHitBy SCA（Power Geyser 3000/3010）
+
+日期：2026-12-10
+原版依据：`Terry.cmd`（弱/强 Power Geyser 双击 QCF，time 30）；
+`Terry-H.cns:7-190`（time=0 扣 1000、清 var(40)、NotHitBy SCA、SuperPause 28/28）；
+`Terry.air` Action 3000/3010（98/103 tick，AnimElem 7 在 tick 39/40）。
+
+### 13.1 状态与数据
+
+- `BattleState.SuperPause`（`SuperPauseState`）：发起席、剩余冻结帧、发起方可动帧；
+  快照版本 23。
+- 对手冻结 28 帧；发起方在 `movetime=28` 内继续推进动作，movetime 用尽后同样冻结。
+  对手的识别帧号保持连续（禁止补发暂停输入），视觉时钟同步冻结。
+- `MoveDefinition` 新增通用 `powerCost` / `powerCostFrame` / `requiresNoMaxMode`、
+  `superPause`、`invulnerabilityWindows`。
+- 3000：startup 39 / active 1 / recovery 58，免疫窗口 0..38 All。
+- 3010：startup 40 / active 1 / recovery 62，免疫窗口 0..39 All。
+- 历史 `InvulnerableFrames` 仍是打击+飞行道具前缀；新窗口可覆盖投技。
+- 数据补丁 `tools/MvpEValidation/apply_e2_super_pause.py`，只改本地
+  `terry98-mvp-d-default/mode2`，冻结 stage32/33 不动。
+
+### 13.2 真实 Vulkan 验收
+
+训练模式，P1 默认 Terry，`--power=1000`，真实按键双击 QCF + J：
+
+| logic | 事件 |
+| --- | --- |
+| 100-105 | 输入 ↓、↘、→、↓、↘、→+A |
+| 107 | `TerryPowerGeyserWeak3000` 发动，power 1000→0，SuperPause 28/28 |
+| 108-135 | 对手 Running 冻结（x 不变、精灵 tick 固定 7），P1 动作 tick 1..28 |
+| 136 | 对手恢复（tick 8），SuperPause 结束 |
+
+- 精灵：`clip=state3000 action=3000`；对手 `frozen=True` 共 28 帧。
+- 截图：`docs/mvp-e/screenshots/e2-super/`（logic 107/112/140）。
+- 日志：`build/mvp-e/e2-super/run.log`；裁剪轨迹 `docs/mvp-e/e2/vulkan_trace.txt`。
+
+### 13.3 回归
+
+| 项 | 结果 |
+| --- | --- |
+| C# 全量 | 1799/1799 PASS（新增 9 项 E2 测试） |
+| E2 专项 | 9/9 PASS（冻结/movetime、能量、打击/投技免疫、数据、真实双击 QCF、重开清零、快照版本） |
+| 历史配置 | 未配置 SuperPause/免疫窗口的招式逐位不变 |
+| 13C / Stage14–17 | 按 MVP-E 最终锁定构建统一复跑 |
+
+完整证据：`docs/mvp-e/e2/evidence.json`。

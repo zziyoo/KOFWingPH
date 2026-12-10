@@ -12,10 +12,11 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 22;
+    public const int CurrentStateVersion = 23;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
+    private const int SuperPauseStateVersion = 23;
     /// <summary>下一个待模拟的逻辑帧号。初始为 0。</summary>
     public int Frame { get; }
 
@@ -25,6 +26,9 @@ public sealed record BattleState
     public ThrowLock? ThrowLock { get; }
 
     public ScriptedPauseState ScriptedPause { get; }
+
+    /// <summary>权威 SuperPause（E2）：发起席、剩余冻结帧与发起方可动帧。</summary>
+    public SuperPauseState SuperPause { get; }
 
     /// <summary>1v1 固定两名角色。数组本身在构造时复制，对外只读。</summary>
     public IReadOnlyList<FighterState> Fighters { get; }
@@ -68,7 +72,8 @@ public sealed record BattleState
         int? roundTimerRemainingFrames = null,
         PendingThrow? pendingThrow = null,
         ScriptedPauseState scriptedPause = default,
-        ThrowLock? throwLock = null)
+        ThrowLock? throwLock = null,
+        SuperPauseState superPause = default)
     {
         if (frame < 0)
             throw new ArgumentOutOfRangeException(nameof(frame), frame, "逻辑帧号不能为负。");
@@ -95,6 +100,10 @@ public sealed record BattleState
         Round.Validate();
         scriptedPause.Validate(Round.IsFinished);
         ScriptedPause = scriptedPause;
+        superPause.Validate(Round.IsFinished);
+        if (superPause.IsActive && stateVersion < SuperPauseStateVersion)
+            throw new ArgumentException("SuperPause requires snapshot version 23.", nameof(stateVersion));
+        SuperPause = superPause;
 
         ProjectileState[] projectileCopy = (projectiles ?? Array.Empty<ProjectileState>()).ToArray();
         var seenIds = new HashSet<int>();
@@ -160,7 +169,7 @@ public sealed record BattleState
 
     /// <summary>
     /// 创建默认对局状态：两名满血角色面对面站立（动作待机，无识别历史）。
-    /// 状态格式版本 22 加入 MAX 计时（E1）。16 = 招式实例反制确认。15 = 阶段 11（新增 PendingThrow；14 版扩展空中防御状态）。
+    /// 状态格式版本 23 加入 SuperPause（E2）；22 = MAX 计时。16 = 招式实例反制确认。15 = 阶段 11（新增 PendingThrow；14 版扩展空中防御状态）。
     /// 13 = 阶段 09B（新增权威回合计时器 RoundTimerRemainingFrames；
     /// 08D 的 12 版新增了 Projectiles 实体集合与 NextProjectileId）。
     /// 项目尚无序列化快照，无迁移负担，版本号只标记格式边界。

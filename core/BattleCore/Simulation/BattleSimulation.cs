@@ -233,7 +233,8 @@ public sealed class BattleSimulation
             }
             var frozen = new BattleState(frameAfter, fighters, state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
-                state.ScriptedPause with { IsActive = false }, state.ThrowLock);
+                state.ScriptedPause with { IsActive = false }, state.ThrowLock,
+                AdvanceSuperPause(state.SuperPause));
             return new BattleStepResult(state.Frame, frameAfter, input, frozen);
         }
 
@@ -242,6 +243,7 @@ public sealed class BattleSimulation
         FixedPoint opponentDistance = FixedPoint.FromRaw((long)Int128.Min(Int128.Abs(separation), long.MaxValue));
         var candidates = new FighterCandidate[state.Fighters.Count];
         var frozenThisFrame = new bool[candidates.Length];
+        SuperPauseState? superPauseRequest = null;
         // Authored ground-hitstun exits see an idle opponent's current tick of movement.
         bool secondActsFirst = UsesOrderedGroundHitstunExit(state.Fighters[0], 0) &&
             CanMoveBeforeGroundHitstunExit(state.Fighters[1]);
@@ -251,6 +253,59 @@ public sealed class BattleSimulation
             FighterState fighter = state.Fighters[i];
             FighterDefinition definition = _roster.Fighter(i);
             InputBits bits = input.ForPlayer(i);
+
+            // ── SuperPause（E2）：对手冻结；发起方在 movetime 内继续推进。
+            //    冻结期间不推进识别/动作/移动时钟，也不递减 Hitstop。
+            if (state.SuperPause.Frozen(i))
+            {
+                RelativeInput pausedInput = DirectionResolver.Resolve(bits, fighter.Facing);
+                // 识别帧号必须逐帧连续（快照校验）：冻结期间只推进识别时钟，
+                // 但用 globalPaused 抑制新指令，恢复后不补发暂停期间的输入。
+                RecognitionState pausedRecognition = fighter.RecognitionState.Advance(
+                    bits, fighter.Facing, state.Frame, i, definition.Commands,
+                    useCommandPriority: definition.UseCommandPriority, inHitPause: true, globalPaused: true);
+                candidates[i] = new FighterCandidate
+                {
+                    LogicState = fighter.LogicState,
+                    MoveId = fighter.MoveId,
+                    PhaseRemainingFrames = fighter.PhaseRemainingFrames,
+                    Recognition = pausedRecognition,
+                    PositionX = fighter.PositionX,
+                    PositionY = fighter.PositionY,
+                    VelocityX = fighter.VelocityX,
+                    GuardWalkMomentum = fighter.GuardWalkMomentum,
+                    VelocityY = fighter.VelocityY,
+                    JumpKind = fighter.JumpKind,
+                    AuthoredAirMotion = fighter.AuthoredAirMotion,
+                    Facing = fighter.Facing,
+                    UpHeld = fighter.UpHeldLastFrame,
+                    BackHeld = pausedInput.Back,
+                    DownHeld = pausedInput.Down,
+                    Health = fighter.Health,
+                    Power = fighter.Power,
+                    StunRemainingFrames = fighter.StunRemainingFrames,
+                    MoveStartedFrame = fighter.MoveStartedFrame,
+                    MoveElapsedFrames = fighter.MoveElapsedFrames,
+                    CrouchReturnTicks = fighter.CrouchReturnTicks,
+                    GroundReaction = fighter.GroundReaction,
+                    MoveStartedThisFrame = false,
+                    KnockbackFriction = fighter.KnockbackFriction,
+                    LandingKnockdownFrames = fighter.LandingKnockdownFrames,
+                    LandingWakeupFrames = fighter.LandingWakeupFrames,
+                    HitstopRemainingFrames = fighter.HitstopRemainingFrames,
+                    ProjectileSpawnMask = fighter.ProjectileSpawnMask,
+                    HitLaunchGravity = fighter.HitLaunchGravity,
+                    LaunchReaction = fighter.LaunchReaction,
+                    ProtectWakeup = ProtectsRecovery(fighter.LaunchReaction),
+                    AirAttackUsed = fighter.AirAttackUsed,
+                    MovementInput = fighter.Movement,
+                    MovementTicks = fighter.MovementTicks,
+                    JumpHyper = fighter.JumpHyper,
+                    MaxModeRemainingFrames = fighter.MaxModeRemainingFrames,
+                };
+                frozenThisFrame[i] = true;
+                continue;
+            }
 
             // ── 命中停顿（08A/D96）：本帧<b>整体冻结</b>——动作阶段、硬直计时、击退衰减、
             //    空中积分、取消窗口全部停摆；只有输入识别照常推进（缓冲不丢失、不消费）。
@@ -391,6 +446,14 @@ public sealed class BattleSimulation
                 fighter.MovementInput,
                 fighter.JumpHyper,
                 fighter.MaxModeRemainingFrames);
+
+            // SuperPause（E2）：招式发动帧触发一次；双方同帧发动时按席位 0 优先，
+            // 保证镜像/重放确定性。已有 SuperPause 时忽略新请求。
+            if (!state.SuperPause.IsActive && tick.MoveStartedFrame == state.Frame &&
+                tick.MoveId is { } superMoveId &&
+                definition.FindMoveById(superMoveId) is { SuperPause: { } superPause } &&
+                (superPauseRequest is null || i < superPauseRequest.Value.Initiator))
+                superPauseRequest = new SuperPauseState(i, superPause.TimeFrames, superPause.MoveTimeFrames);
 
             if (tick.State == FighterLogicState.AirAttack && tick.MoveStartedFrame == state.Frame)
                 airAttackUsed = true;
@@ -635,6 +698,12 @@ public sealed class BattleSimulation
                 maxModeActivated = true;
             }
 
+            // 通用能量消费（E2）：超必杀在配置的有效 tick 原子扣除。
+            if (tick.MoveId is { } costMoveId && tick.MoveStartedFrame >= 0 &&
+                definition.FindMoveById(costMoveId) is { PowerCost: > 0, MaxMode: null } costMove &&
+                tick.MoveElapsedFrames == costMove.PowerCostFrame)
+                powerAfterCost = Math.Max(0, powerAfterCost - costMove.PowerCost);
+
             candidates[i] = new FighterCandidate
             {
                 LogicState = logic,
@@ -789,8 +858,8 @@ public sealed class BattleSimulation
             ? Array.Empty<AttackContact>() : HitDetection.Detect(
             nextFighters[0], nextFighters[1], _roster.Fighter(0), _roster.Fighter(1),
             state.Fighters[0].LogicState, state.Fighters[1].LogicState,
-            candidates[0].ProtectStrike || IsMoveInvulnerable(0, nextFighters[0]),
-            candidates[1].ProtectStrike || IsMoveInvulnerable(1, nextFighters[1]),
+            candidates[0].ProtectStrike || IsMoveInvulnerable(_roster.Fighter(0), nextFighters[0], HitImmunity.Strike),
+            candidates[1].ProtectStrike || IsMoveInvulnerable(_roster.Fighter(1), nextFighters[1], HitImmunity.Strike),
             state.Fighters[0].LaunchReaction, state.Fighters[1].LaunchReaction);
 
         // ── 第 6a 阶段：攻击相杀（D98）——两个攻击实例的攻击框正面积重叠，
@@ -1071,8 +1140,15 @@ public sealed class BattleSimulation
             nextFighters[i] = fighter;
         }
 
+        // SuperPause（E2）：已有停顿按帧推进；本帧新发动的招式在无停顿或停顿刚结束时接管。
+        SuperPauseState advancedPause = AdvanceSuperPause(state.SuperPause);
+        SuperPauseState nextSuperPause = nextRound.IsFinished ? default
+            : advancedPause.IsActive ? advancedPause
+            : superPauseRequest ?? default;
+
         int snapshotVersion = reversed.HasValue ? Math.Max(state.StateVersion, BattleState.CurrentStateVersion) : state.StateVersion;
-        if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0))
+        if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0) ||
+            nextSuperPause.IsActive)
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
@@ -1080,7 +1156,8 @@ public sealed class BattleSimulation
             projectileStep.NextProjectileId, timerAfter, nextRound.IsFinished ? null : pending,
             nextRound.IsFinished || !_hasScriptedPause ? default
                 : AdvanceScriptedPause(state, candidates, projectileStep.Events),
-            nextRound.IsFinished ? null : throwLock);
+            nextRound.IsFinished ? null : throwLock,
+            nextSuperPause);
 
         var clashEvents = events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
         var clashPositions = projectileStep.Events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
@@ -1199,6 +1276,17 @@ public sealed class BattleSimulation
                 distance = -distance;
             return distance > 0 && distance < range.RawValue;
         }
+    }
+
+    /// <summary>SuperPause 每逻辑帧推进：冻结帧与发起方可动帧同步 −1。</summary>
+    private static SuperPauseState AdvanceSuperPause(SuperPauseState pause)
+    {
+        if (!pause.IsActive)
+            return default;
+        int remaining = pause.RemainingFrames - 1;
+        if (remaining <= 0)
+            return default;
+        return new SuperPauseState(pause.Initiator, remaining, Math.Max(0, pause.MovetimeRemaining - 1));
     }
 
     private ScriptedPauseState AdvanceScriptedPause(BattleState state, FighterCandidate[] candidates,
@@ -1590,6 +1678,7 @@ public sealed class BattleSimulation
             FighterState defender = fighters[target];
             bool inRange = !candidates[target].ProtectWakeup && definition.AllowsTarget(defender.LogicState)
                 && defender.LastThrowStartFrame != attacker.MoveStartedFrame
+                && !IsMoveInvulnerable(roster.Fighter(target), defender, HitImmunity.Throw)
                 && IsWithinThrowReach(attacker, defender, definition.Range);
 
             attempts[i] = new ThrowAttempt(
@@ -2204,7 +2293,8 @@ public sealed class BattleSimulation
                 continue;
             }
             if (alreadyHit[target] || throwImmune?[target] == true ||
-                candidates[target].ProtectStrike || IsMoveInvulnerable(target, fighters[target]))
+                candidates[target].ProtectStrike ||
+                IsMoveInvulnerable(_roster.Fighter(target), fighters[target], HitImmunity.Projectile))
             {
                 survivors.Add(projectile); // 本帧该目标已被另一枚命中：这枚继续飞（不消失）。
                 continue;
@@ -2325,7 +2415,8 @@ public sealed class BattleSimulation
                 continue;
             int target = 1 - projectile.OwnerFighterId;
             if (projectile.Reversed || projectile.EntityHitstopRemainingFrames > 0 ||
-                alreadyHit[target] || candidates[target].ProtectStrike || IsMoveInvulnerable(target, fighters[target]))
+                alreadyHit[target] || candidates[target].ProtectStrike ||
+                IsMoveInvulnerable(_roster.Fighter(target), fighters[target], HitImmunity.Projectile))
                 continue;
             if (timeline.RespectsAirFollowupRestriction &&
                 before.Fighter(target).LaunchReaction?.RestrictsAirFollowupFrom(projectile.OwnerFighterId) == true)
@@ -3464,7 +3555,22 @@ public sealed class BattleSimulation
         candidates[hi].PositionX = hiFinal;
     }
 
-    private bool IsMoveInvulnerable(int seat, FighterState fighter) => fighter.IsInMove &&
-        _roster.Fighter(seat).FindMoveById(fighter.MoveId!) is { } move &&
-        fighter.MoveElapsedFrames < move.InvulnerableFrames;
+    /// <summary>
+    /// 招式状态级免疫（E2）：历史 <see cref="MoveDefinition.InvulnerableFrames"/> 只覆盖
+    /// 打击/飞行道具；新 <see cref="MoveDefinition.InvulnerabilityWindows"/> 可覆盖投技。
+    /// </summary>
+    private static bool IsMoveInvulnerable(FighterDefinition definition, FighterState fighter, HitImmunity kind)
+    {
+        if (!fighter.IsInMove || fighter.MoveId is not { } moveId ||
+            definition.FindMoveById(moveId) is not { } move)
+            return false;
+        int tick = fighter.MoveElapsedFrames;
+        if ((kind & (HitImmunity.Strike | HitImmunity.Projectile)) != 0 &&
+            tick < move.InvulnerableFrames)
+            return true;
+        foreach (MoveInvulnerabilityWindow window in move.InvulnerabilityWindows)
+            if (window.Covers(tick, kind))
+                return true;
+        return false;
+    }
 }

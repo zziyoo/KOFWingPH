@@ -2803,3 +2803,21 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
   109 `1199`、110 `1198`；训练暂停→重置后新会话 `max=0/power=1000`。
   证据 `docs/mvp-e/e1/evidence.json`、`docs/mvp-e/screenshots/e1-max{,-reset}/`。
 - 未跑 13C/Stage14–17；E1 只新增可选数据字段，按 MVP-E 最终锁定构建统一复跑。
+
+### MVP-E E2 SuperPause 与 NotHitBy SCA（2026-12-10）
+
+- 起点 `dede1d8`（E1 之后）。新增 `BattleState.SuperPause`（`SuperPauseState`，
+  发起席/冻结帧/可动帧），`CurrentStateVersion`/`CoreVersion` 22→23。
+- 新增 `MoveDefinition.powerCost/powerCostFrame/requiresNoMaxMode/superPause/
+  invulnerabilityWindows` 与 `HitImmunity`/`MoveInvulnerabilityWindow`；
+  历史 `InvulnerableFrames` 语义不变，新窗口可覆盖投技。
+- 原版 3000/3010：双击 QCF + A/C；time=0 扣 1000、清 var(40)；NotHitBy SCA
+  覆盖 0..38/0..39；SuperPause 28/28；动作 98/103 tick。
+- 对手冻结 28 帧、发起方按 movetime 推进；对手识别帧号连续但抑制输入，
+  `FighterVisual` 读取 `StateBefore.SuperPause` 同步冻结动画。
+- 数据补丁 `tools/MvpEValidation/apply_e2_super_pause.py`（本地 mvp-d 两 profile，
+  binding state3000/3010；冻结 stage32/33 不变）。
+- 验收：C# 1799/1799（新增 9 项）；真实 Vulkan logic 107 发动、power 0、
+  SuperPause 28/28；logic 108-135 对手冻结 28 帧、P1 tick 1..28；logic 136 恢复。
+  证据 `docs/mvp-e/e2/evidence.json`、`docs/mvp-e/screenshots/e2-super/`。
+- 未跑 13C/Stage14–17；按 MVP-E 最终锁定构建统一复跑。

@@ -486,6 +486,42 @@ public sealed class MoveDto
 
     [JsonPropertyName("maxMode")]
     public MaxModeDto? MaxMode { get; set; }
+
+    [JsonPropertyName("powerCost")]
+    public int? PowerCost { get; set; }
+
+    [JsonPropertyName("powerCostFrame")]
+    public int? PowerCostFrame { get; set; }
+
+    [JsonPropertyName("requiresNoMaxMode")]
+    public bool RequiresNoMaxMode { get; set; }
+
+    [JsonPropertyName("superPause")]
+    public SuperPauseDto? SuperPause { get; set; }
+
+    [JsonPropertyName("invulnerabilityWindows")]
+    public List<InvulnerabilityWindowDto>? InvulnerabilityWindows { get; set; }
+}
+
+public sealed class SuperPauseDto
+{
+    [JsonPropertyName("time")]
+    public int? Time { get; set; }
+
+    [JsonPropertyName("movetime")]
+    public int? Movetime { get; set; }
+}
+
+public sealed class InvulnerabilityWindowDto
+{
+    [JsonPropertyName("firstFrame")]
+    public int? FirstFrame { get; set; }
+
+    [JsonPropertyName("lastFrame")]
+    public int? LastFrame { get; set; }
+
+    [JsonPropertyName("immunity")]
+    public string? Immunity { get; set; }
 }
 
 public sealed class MaxModeDto
