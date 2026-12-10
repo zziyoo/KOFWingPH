@@ -1,0 +1,107 @@
+{
+  "stage": "MVP-E E0",
+  "date": "2026-12-10",
+  "baseline": "fca21f9",
+  "build": "Godot 4.7.2 mono, Vulkan Forward+ (RTX 3060 Laptop)",
+  "gates": {
+    "keyboard_bind_nav": {
+      "pass": true,
+      "final_index": 24,
+      "expected_index": 24,
+      "screenshots": [
+        "screenshots/e0-keyconfig/01-p1-cd.png",
+        "screenshots/e0-keyconfig/02-p2-cd.png",
+        "screenshots/e0-keyconfig/03-menu-confirm.png",
+        "screenshots/e0-keyconfig/04-menu-back.png",
+        "screenshots/e0-keyconfig/05-menu-pause.png",
+        "screenshots/e0-keyconfig/06-button-reset.png",
+        "screenshots/e0-keyconfig/07-button-back.png"
+      ]
+    },
+    "pad_bind_nav": {
+      "pass": true,
+      "final_index": 24,
+      "expected_index": 24,
+      "screenshots_dir": "screenshots/e0-padconfig"
+    },
+    "input_test": {
+      "pass": true,
+      "keys_tested": 12,
+      "final_screen": "InputTest",
+      "screenshots": [
+        "screenshots/e0-inputtest/08-inputtest-still-open.png"
+      ]
+    },
+    "pvp_auto_stage_select": {
+      "pass": true,
+      "final_screen": "StageSelect",
+      "screenshots": [
+        "screenshots/e0-select-pvp/00-character-select.png",
+        "screenshots/e0-select-pvp/09-auto-stage-select.png"
+      ]
+    },
+    "training_p1_only_select": {
+      "pass": true,
+      "final_screen": "StageSelect",
+      "p2_keys_used": false,
+      "screenshots": [
+        "screenshots/e0-select-training/00-character-select.png",
+        "screenshots/e0-select-training/09-auto-stage-select.png"
+      ]
+    },
+    "pause_localization": {
+      "pass": true,
+      "screenshots": [
+        "screenshots/e0-pause/10-pause-zh.png"
+      ]
+    },
+    "training_cycle_10_menu": {
+      "pass": true,
+      "cycles": 10,
+      "running": 10,
+      "training_starts": 11
+    },
+    "training_cycle_10_reselect": {
+      "pass": true,
+      "cycles": 10,
+      "running": 10
+    },
+    "training_reset": {
+      "pass": true,
+      "logic_before": 10,
+      "logic_after": 50,
+      "intro_replayed": false
+    },
+    "quick_268_248": {
+      "pass": true,
+      "cases": {
+        "268": {"jump": "SuperJump", "vx": 5.25, "vy_initial": 10.0},
+        "248": {"jump": "SuperJump", "vx": -5.25, "vy_initial": 10.0},
+        "268_short_up": {"jump": "HyperHop", "vx": 5.25},
+        "only_8": {"jump": "HighJump", "vx": 0},
+        "expired_horizontal": {"jump": "HighJump", "vx": 0},
+        "forward_hold_5": {"jump": "HighJump", "vx": 3.5},
+        "plain_forward": {"jump": "HighJump", "vx": 3.5}
+      },
+      "screenshots_dir": "screenshots/e0-jump-268"
+    }
+  },
+  "regressions": {
+    "csharp": {"passed": 1781, "total": 1781, "failed": 0},
+    "patch2_movement": {"passed": 24, "total": 24, "attempts_total": 24},
+    "patch1_bindings_selftest": {"passed": 12, "total": 12},
+    "stage13c": {"role_entity_frames": 323, "cancel_frames": 69, "pass": true},
+    "stage14_17_frozen": {
+      "pass": true,
+      "pairs": 139,
+      "logic_frames": 13273,
+      "authority_rows": 51586,
+      "output": "local-mugen/stage14-17-e0-check"
+    }
+  },
+  "known_gaps": [
+    "No physical gamepad attached; pad bind screen navigated with keyboard events, pad rebind covered by bindings self-test.",
+    "Stage18–26 542 frozen archives remain missing on this machine (pre-existing).",
+    "E1–E11 MAX/Super implementation not started."
+  ]
+}

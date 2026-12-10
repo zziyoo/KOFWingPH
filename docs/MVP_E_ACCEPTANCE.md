@@ -113,13 +113,16 @@ AB 紧急回避、CD 吹飞攻击对齐；MENU 确认/返回/暂停独立在下�
 | --- | --- |
 | C# 全量 | 1781/1781 PASS（新增 6 项 E0-11 测试） |
 | Patch2 移动 24 场景 | 24/24 PASS（`docs/mvp-d/patch2/evidence.json`，全部 attempts=1） |
+| 13C Vulkan 门禁 | PASS：323 角色/实体帧 + 69 取消帧（当前构建新跑） |
+| Stage14–17 固定输入 | PASS：139 对 / 13,273 逻辑帧 / 51,586 权威行全部 Matched（当前构建无头复跑，`local-mugen/stage14-17-e0-check`） |
+| 快照/状态格式 | 未改 `FighterState`/`MovementInputState` 字段，`CurrentStateVersion` 保持 21；快照测试随 1781 项通过 |
 | Patch1 键位自检 | 12/12（`--bindings-selftest`） |
 | 历史冻结回放 | 本轮为移动内核改动，按最终 MVP-E 锁定构建统一复跑；E0 阶段先核对 E0-11 相关固定输入 |
 
 ## 10. 未完成 / 限制
 
-- E0-9 已跑通“暂停 → 主菜单 → 重新练习”10 次；“暂停 → 重新选人”路径的 10 次循环
-  已实现驱动参数 `--ui-cycle-exit=charselect`，但关机前尚未执行。
+- E0-9 已跑通两条 10 次循环：“暂停 → 主菜单 → 重新练习”和
+  “暂停 → 重新选人 → 再次练习”，均为 `running=True`。
 - 未连接真实手柄；手柄相关验收使用模拟事件与键盘驱动。
 - E1–E11（MAX/超必杀）尚未开始。
 - 训练重置的投射物/Helper/投技绑定依赖 `Match.RestartMatch()` 重建权威状态；
