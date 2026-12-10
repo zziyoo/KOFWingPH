@@ -14,7 +14,7 @@
 | D7 练习模式 | PASS（双方能量/无限/恢复/重置、投技/拆投/防御取消训练） |
 | D8 MAX/超必杀研究 | 完成（只写入 `docs/MVP_E_DEPENDENCIES.md`，未实现） |
 | D9 全量回归 | PASS（锁 Debug 构建，见 §3） |
-| D10 导出/备份 | 包与独立运行 PASS；Git bundle 完整；网络推送被重置阻断 |
+| D10 导出/备份 | 包与独立运行 PASS；Git bundle 完整；Patch2 最终提交已推送 `origin/main` |
 
 ## 2. 关键实现
 
@@ -102,6 +102,8 @@
 | Stage29 地面 CD | PASS | 5 场 Vulkan（hit/crouch-hit/whiff/mirror/trade） |
 | Stage31/32 Rising Tackle | PASS | Stage31 本体 4 + 反制 3；Stage32 强版 13/13 |
 | Stage33 审计/cancel205 | PASS | `audit_mode2_wave.py` exit 0；cancel205 1198 行 |
+| 导出/包内流程 | PASS | `build/windows-mvp-d-patch2`；`--bindings-selftest` 12/12；duel/PvC/3v3 进入 Battle 且 `errors=0`；奔跑每帧 `6.14453125` |
+| 提交/推送 | PASS | `3fdf080` → `origin/main`（`f768ac8..3fdf080`）；bundle `build/NewKOF-mvp-d-patch2.bundle` verify okay |
 
 - 原版合同：`run.fwd=6.14453125`、`run.back=-10,-4.2`、`yaccel=.56`、
   `jump.neu=-10`、`jump.fwd=3.5`、小跳 `-8`、影跳水平 ×1.5、`FF/BB time=10`、
@@ -117,10 +119,15 @@
 
 ## 5. 推送状态
 
-- `git push origin main` 返回
-  `fatal: unable to access 'https://github.com/zziyoo/KOFWingPH.git/': Recv failure: Connection was reset`。
-- 未 force push、未改写历史、未改动/输出凭据；失败原因为网络/远端连接。
-- 本地提交与 bundle 已就绪，可在网络恢复后正常推送。
+- MVP-D 主体曾因网络失败（`Recv failure: Connection was reset`），本轮已恢复。
+- MVP-D-Patch2 最终提交 `3fdf080` 已正常推送：`git push origin main` 输出
+  `f768ac8..3fdf080  main -> main`。
+- Git bundle：`build/NewKOF-mvp-d-patch2.bundle`（complete history 至 `3fdf080`，
+  229,962,977 B，SHA-256
+  `09E933E63C2ACC6FC9EBD67F0CC3672E9100F8C9C5BF776B1D2C57CE7970FC3B`，
+  `git bundle verify` okay）。
+- 未 force push、未改写历史、未改动/输出凭据。旧包 `build/windows-mvp-d`、
+  `build/windows-mvp-d-patch1` 与旧 bundle 均保留。
 
 ## 6. 已知限制
 

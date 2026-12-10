@@ -2778,3 +2778,9 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
   移动状态、跳跃类型、水平/垂直速度、起跳预备帧、空中时间与落地恢复。
 - 出招表新增 66/44 与四种跳跃条目。
 - 完整回归与导出结果见 `docs/MVP_D_PATCH2_ACCEPTANCE.md`。
+- 最终提交 `3fdf080` 已推送 `origin/main`（`f768ac8..3fdf080`，无 force push）；
+  bundle `build/NewKOF-mvp-d-patch2.bundle`（complete history 至 `3fdf080`，
+  SHA-256 `09E933E6…`，verify okay）。
+- 导出 `build/windows-mvp-d-patch2`：`NewKOF.exe` 109,386,752 B
+  `3536F30B…`；`NewKOF.pck` 151,058,220 B `A99561D4…`；包内自检 12/12，
+  duel/PvC/3v3 均进入 Battle 且 `errors=0`，奔跑实机 6.14453125/帧。

@@ -137,7 +137,17 @@ python tools/MvpDPatchValidation/patch2_movement_evidence.py `
 > 导出 PCK 打包；Git 中保存的是代码、可选数据契约、测试、文档与证据。
 > 历史配置缺少该可选对象时保持 Patch1 合同，这是刻意的兼容边界。
 
-提交与 bundle：见 `docs/MVP_D_REPORT.md` §5。
+提交与 bundle：
+
+- 代码与证据提交 `3fdf080`（`MVP-D-Patch2: complete movement kernel, Vulkan
+  evidence and Windows export`），基于 `f768ac8`。
+- Git bundle：`build/NewKOF-mvp-d-patch2.bundle`，complete history（至 `3fdf080`），
+  229,962,977 B，SHA-256
+  `09E933E63C2ACC6FC9EBD67F0CC3672E9100F8C9C5BF776B1D2C57CE7970FC3B`，
+  `git bundle verify` = okay。
+- `git push origin main` 成功：`f768ac8..3fdf080  main -> main`；未 force push、
+  未改写历史、未输出任何凭据。
+- 本文件与 `MVP_D_REPORT.md` §5、`PROGRESS.md` 的交付记录随后单独提交。
 
 ## 8. 未完成/差异
 
