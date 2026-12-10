@@ -237,6 +237,8 @@ public sealed class FighterVisual
             SpriteAuditCost.Print($"[SpriteRenderAudit] fighter={fighter.Id} logic={logicFrame} state={fighter.LogicState} sprite_selected={usedSprite} " +
                 _sprite.Describe(spriteClip, visualFrame, fighter.MoveElapsedFrames, fighter.IsInMove, moveId, fighter.LogicState.ToString()));
         _sprite?.SetFlash(_flash.ActiveAt(logicFrame));
+        // E3 MAX 演出近似：原版 750 期间 PalFX add=60,60,60 隔帧闪烁。
+        _sprite?.SetMaxBlink(usedSprite && fighter.MaxModeRemainingFrames > 0 && (logicFrame & 1) == 0);
         _body.Visible = !usedSprite;
         if (usedSprite)
         {

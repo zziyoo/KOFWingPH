@@ -24,7 +24,7 @@ public sealed class ProjectileDefinition
 {
     /// <param name="projectileTypeId">投掷物类型 ID（同一招式内唯一；也写进事件 MoveId）。</param>
     /// <param name="hit">命中载荷 + 出生偏移 + 碰撞盒尺寸（见类型说明）。</param>
-    /// <param name="speedX">沿发射者朝向的水平速度（世界单位/帧，&gt; 0；朝向在生成时镜像）。</param>
+    /// <param name="speedX">沿发射者朝向的水平速度（世界单位/帧，≥ 0；0 = 定点 Helper，朝向在生成时镜像）。</param>
     /// <param name="speedY">垂直速度（世界单位/帧，默认 0 = 水平飞行）。</param>
     /// <param name="lifetimeFrames">存活帧数（≥ 1；每帧 −1，归零即消失）。</param>
     /// <param name="maxAlive">同一发射者、同一类型同时存在的上限（≥ 1）。</param>
@@ -56,9 +56,11 @@ public sealed class ProjectileDefinition
             throw new ArgumentException("contactGroup 仅用于近身攻击。", nameof(hit));
         if (hit.DynamicDamage is not null)
             throw new ArgumentException("dynamicDamage 仅用于近身攻击。", nameof(hit));
-        if (speedX <= FixedPoint.Zero)
+        // E3：原版 State 3020 是固定在发射者前方升起的 Helper（无水平/垂直速度）。
+        // 0 = 定点实体；负值仍拒绝。
+        if (speedX < FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(speedX), speedX,
-                "投掷物水平速度必须为正（方向由发射者朝向决定）。");
+                "投掷物水平速度不能为负（0 = 定点实体，方向由发射者朝向决定）。");
         if (speedX > FixedPoint.FromInt(MaxSpeedUnits))
             throw new ArgumentOutOfRangeException(nameof(speedX), speedX,
                 $"投掷物水平速度超过上限 {MaxSpeedUnits} 世界单位/帧。");
@@ -105,7 +107,7 @@ public sealed class ProjectileDefinition
     /// <summary>命中载荷（伤害/硬直/防御高度/击退/击飞/停顿）+ 出生偏移 + 碰撞盒尺寸。</summary>
     public AttackDefinition Hit { get; }
 
-    /// <summary>沿发射者朝向的水平速度（世界单位/帧，&gt; 0）。</summary>
+    /// <summary>沿发射者朝向的水平速度（世界单位/帧，≥ 0；0 = 定点 Helper）。</summary>
     public FixedPoint SpeedX { get; }
 
     /// <summary>垂直速度（世界单位/帧）。</summary>

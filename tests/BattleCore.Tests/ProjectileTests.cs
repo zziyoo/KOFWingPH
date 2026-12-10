@@ -544,8 +544,10 @@ public class ProjectileTests
 
         Assert.Throws<ArgumentException>(() =>
             new ProjectileDefinition(" ", Hit(), FixedPoint.FromInt(5)));
+        // E3: 0 is the stationary State 3020 helper; only a negative speed is invalid.
+        _ = new ProjectileDefinition("P", Hit(), FixedPoint.Zero);
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new ProjectileDefinition("P", Hit(), FixedPoint.Zero));
+            new ProjectileDefinition("P", Hit(), FixedPoint.FromInt(-1)));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ProjectileDefinition("P", Hit(), FixedPoint.FromInt(ProjectileDefinition.MaxSpeedUnits + 1)));
         Assert.Throws<ArgumentOutOfRangeException>(() =>

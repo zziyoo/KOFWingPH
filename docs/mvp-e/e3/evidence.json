@@ -1,0 +1,85 @@
+{
+  "stage": "MVP-E E3",
+  "date": "2026-12-10",
+  "baseline": "447435f",
+  "build": "Godot 4.7.2 mono, Vulkan Forward+ (RTX 3060 Laptop)",
+  "original_source": {
+    "directory": "local-mugen/stage26-native-engine/engine/chars/terry/B1.5泰利（98版）",
+    "helper": {
+      "file": "Terry-H.cns",
+      "state": 3020,
+      "velocity": "none (fixed helper at pos 16,0)",
+      "destroy": "AnimTime = 0",
+      "hit_window": "AnimElemTime(3)>=0 until AnimElemTime(11)<0",
+      "pausetime": "0,13",
+      "ground_hittime": 17,
+      "ground_velocity": "-2,-12.5"
+    },
+    "animation": {
+      "file": "Terry.air",
+      "action": 3020,
+      "durations": [1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3],
+      "total_ticks": 24,
+      "hit_ages": [2, 10],
+      "boxes": {
+        "age2": [28, 1, 107, 40],
+        "age3": [28, 1, 99, 96],
+        "age4_10": [28, 1, 99, 136]
+      }
+    }
+  },
+  "core_contract": {
+    "stationary_projectile": "ProjectileDefinition.SpeedX may be 0 (State 3020 fixed helper); negative still rejected",
+    "stationary_spawn": "ProjectileState.PositionX/Y = fighter + hit.offset, VelocityX/Y = 0",
+    "multi_hit": "ProjectileTimeline spans ages 2..2, 3..3, 4..10",
+    "damage": "dynamic damage normalBase/counterBase 48 through existing pipeline; contact-divisor and MAX scaling remain E5",
+    "visual": "binding clip projectile_TerryPowerGeyser3020 -> action 3020",
+    "max_blink": "FighterVisual alternates a +0.22 RGB shader blink every other logic frame while MaxModeRemainingFrames > 0"
+  },
+  "data_patch": {
+    "script": "tools/MvpEValidation/apply_e3_geyser.py",
+    "profiles": [
+      "data/characters/terry98-mvp-d-default/default.fighter.json",
+      "data/characters/terry98-mvp-d-mode2/mode2.fighter.json"
+    ],
+    "moves": ["TerryPowerGeyserWeak3000", "TerryPowerGeyserStrong3010"],
+    "projectile_type": "TerryPowerGeyser3020",
+    "lifetime": 24,
+    "spawn_at_active_frame": 0
+  },
+  "gates": {
+    "csharp": {"passed": 1801, "total": 1801, "failed": 0},
+    "e3_tests": {
+      "passed": 2,
+      "total": 2,
+      "cases": [
+        "generated profile contains stationary geyser data",
+        "geyser hits and launches a standing opponent"
+      ]
+    },
+    "vulkan_geyser": {
+      "pass": true,
+      "log": "build/mvp-e/e3-geyser/run.log",
+      "trimmed_trace": "docs/mvp-e/e3/vulkan_trace.txt",
+      "screenshots": [
+        "screenshots/e3-geyser/ui-00460-state-00147.png",
+        "screenshots/e3-geyser/ui-00462-state-00151.png",
+        "screenshots/e3-geyser/ui-00485-state-00175.png"
+      ],
+      "rows": [
+        {"logic": 107, "event": "TerryPowerGeyserWeak3000 starts, power 1000->0, SuperPause 28/28"},
+        {"logic": 146, "event": "move reaches Active (tick 39)"},
+        {"logic": 147, "event": "projectile id=1 spawns, age=0, clip=projectile_TerryPowerGeyser3020 action=3020"},
+        {"logic": 148, "event": "P2 AirHitstun, health 1000->631, vx=131072 vy=819200 raw"},
+        {"logic": 151, "event": "projectile age=4, hitbox rises to y=136"}
+      ]
+    }
+  },
+  "known_gaps": [
+    "3050/3150/3250 MAX supers and their multi-projectile SDM waves remain E4.",
+    "State 750 Explod 751/6061, sound, EnvShake and full PalFX timing remain E5; E3 only adds a shader blink approximation.",
+    "Geyser damage still uses the first-hit base 48 without contact-divisor/MAX scaling; E5 refines dynamic damage.",
+    "Existing projectiles still advance during SuperPause; projectile freeze remains a follow-up in E4/E5.",
+    "Stage18-26 frozen archives remain missing on this machine (pre-existing)."
+  ]
+}

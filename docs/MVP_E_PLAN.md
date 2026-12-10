@@ -84,18 +84,28 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
 - Helper 弹幕与演出仍由 E3 实现；E2 只验证状态、能量、冻结与免疫。
 - 所有历史招式缺省无 SuperPause/免疫窗口，旧回放不受影响。
 
-### 3.3 E3：Helper/Explod 多实体与 MAX 演出
+### 3.3 E3：Helper 多实体与 Power Geyser 弹幕
 
-- 通用多实体发射：可配置生成 tick、数量、相对位置、速度、生命、动画与命中数据；
-  快照携带实体身份与确定性顺序。
-- 接 3050/3150/3250 的 SDM 表现与多弹（3000/3001/3002），以及 750 的 751/6061 特效、
-  PalFX 闪烁、音效与镜头震动；表现层只读，不得写回战斗状态。
+> 状态：DONE（2026-12-10，Geyser 部分）。证据见 `docs/MVP_E_ACCEPTANCE.md` 第 14 节、
+> `docs/mvp-e/e3/evidence.json`。
+
+- 允许 `ProjectileDefinition.SpeedX = 0`（原版 State 3020 定点 Helper）；负值仍拒绝。
+- 3000/3010 在 Active tick 0 生成 `TerryPowerGeyser3020`：24 tick 生命、无速度、
+  命中窗口 age 2..2 / 3..3 / 4..10，Clsn1 随动画升高，动态伤害基数 48。
+- binding 新增 `projectile_TerryPowerGeyser3020 → action 3020`。
+- `FighterVisual` 在 MAX 期间按原版 PalFX add=60 近似隔帧提亮（表现层只读）。
+- 3050/3150/3250 的多弹 SDM、750 的 Explod/音效/震动归 E4/E5；E3 先把定点多段实体、
+  动画绑定与真实命中链路打通。
 - MAX 计时、SuperPause、训练重置共用同一清理合同：清投射物/Helper、清临时暂停、
   清连段与事件去重，不重播开场。
 
 ### 3.4 E4–E11 概览
 
-- E4–E7：超必杀指令、取消路径、伤害与防御、镜头/闪白/语音。
+- E4：3050/3150/3250 MAX 超必杀与多弹 SDM；抓取型 3300/3350 复用 ThrowTimeline。
+- E5：伤害/防御细化（contact divisor、MAX 缩放）、750 Explod/音效/震动、镜头/闪白。
+- E6–E7：取消路径、EX 模式、AI 安全与剩余超必杀指令。
+- E8–E10：练习模式与出招表、全量门禁（C#/Python/13C/冻结回放/Stage29–33）。
+- E11：新包导出、文档与证据归档。
 - E8–E10：练习模式与出招表扩展、AI 安全、全量门禁（C#/Python/13C/冻结回放/Stage29–33）。
 - E11：新包导出、文档与证据归档。
 
@@ -120,3 +130,11 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
 - 训练重置/新回合/重开比赛清零 SuperPause。
 - `CurrentStateVersion`/`CoreVersion` 22 → 23；旧快照携带 SuperPause 被拒绝。
 - 数据加载、绑定动画（state3000/3010）与真实 Vulkan 截图。
+
+### E3
+
+- `speedX=0` 定点实体可生成、可命中、24 tick 后消失。
+- Geyser 命中窗口 age 2..10、Clsn1 高度与动画元素一致。
+- 真实 Vulkan：弹幕动画 `projectile_TerryPowerGeyser3020 → action 3020`，
+  命中后目标进入 AirHitstun 并掉血。
+- MAX 期间隔帧提亮生效；历史投射物配置逐位不变。

@@ -124,8 +124,8 @@ AB 紧急回避、CD 吹飞攻击对齐；MENU 确认/返回/暂停独立在下�
 - E0-9 已跑通两条 10 次循环：“暂停 → 主菜单 → 重新练习”和
   “暂停 → 重新选人 → 再次练习”，均为 `running=True`。
 - 未连接真实手柄；手柄相关验收使用模拟事件与键盘驱动。
-- E1（MAX 模式）与 E2（SuperPause + NotHitBy SCA + 3000/3010）已完成，见第 12/13 节；
-  E3（Helper/Explod 多实体与演出）及 E4–E11 尚未开始。
+- E1（MAX 模式）、E2（SuperPause + NotHitBy SCA + 3000/3010）与 E3（Geyser 定点多段实体）
+  已完成，见第 12/13/14 节；E4–E11 尚未开始。
 - 训练重置的投射物/Helper/投技绑定依赖 `Match.RestartMatch()` 重建权威状态；
   后续 SuperPause 接入时沿用同一重置合同。
 - `jumpDirectionBufferFrames=10` 写在本机 `data/characters/**`（被 Git 忽略），
@@ -259,3 +259,45 @@ A+B+C（J/U/K），`--max-mode-audit` 记录：
 | 13C / Stage14–17 | 按 MVP-E 最终锁定构建统一复跑 |
 
 完整证据：`docs/mvp-e/e2/evidence.json`。
+
+## 14. E3：Power Geyser Helper 与定点多段实体
+
+日期：2026-12-10
+原版依据：`Terry-H.cns:271-420`（State 3020 无速度、AnimTime=0 销毁、
+HitDef AnimElem 3..10、pausetime 0,13、ground.hittime 17、velocity -2,-12.5）；
+`Terry.air` Action 3020（24 tick，Clsn1 随元素升高）。
+
+### 14.1 核心与数据
+
+- `ProjectileDefinition.SpeedX` 允许 0（定点 Helper），负值仍拒绝；
+  历史投射物速度 >0 的路径不变。
+- 3000/3010 在 Active tick 0 生成 `TerryPowerGeyser3020`：
+  - 生命 24 tick，`maxAlive=1`，无水平/垂直速度。
+  - 命中窗口 age 2..2 / 3..3 / 4..10，局部框 X 28..107/99，Y 1..40/96/136。
+  - 动态伤害基数 48，17 帧硬直，击飞 2/12.5，重力 0.55，倒地 20/起身 25。
+- binding 新增 `projectile_TerryPowerGeyser3020 → action 3020`。
+- `FighterVisual` 在 MAX 期间按原版 PalFX add=60 近似隔帧提亮；表现层只读。
+
+### 14.2 真实 Vulkan 验收
+
+| logic | 事件 |
+| --- | --- |
+| 107 | `TerryPowerGeyserWeak3000` 发动，power 1000→0，SuperPause 28/28 |
+| 146 | 招式进入 Active（tick 39） |
+| 147 | 实体 id=1 生成，`clip=projectile_TerryPowerGeyser3020 action=3020` |
+| 148 | P2 AirHitstun，health 1000→631，vx/vy 击飞 |
+| 151 | 实体 age=4，命中框升至 Y 136 |
+
+- 截图：`docs/mvp-e/screenshots/e3-geyser/`（logic 147/151/175）。
+- 日志：`build/mvp-e/e3-geyser/run.log`；裁剪轨迹 `docs/mvp-e/e3/vulkan_trace.txt`。
+
+### 14.3 回归
+
+| 项 | 结果 |
+| --- | --- |
+| C# 全量 | 1801/1801 PASS（新增 2 项 E3 测试） |
+| E3 专项 | 2/2 PASS（定点实体数据、真实命中/击飞） |
+| 历史投射物 | `speedX>0` 配置逐位不变；仅新增 `speedX=0` 合法值 |
+| 13C / Stage14–17 | 按 MVP-E 最终锁定构建统一复跑 |
+
+完整证据：`docs/mvp-e/e3/evidence.json`。

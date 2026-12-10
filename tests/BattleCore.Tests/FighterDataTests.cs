@@ -1896,7 +1896,7 @@ public class FighterDataTests
         Assert.Contains("moves[0]", badWindow.FieldPath);
 
         FighterDataException badSpeed = ExpectFailure(Mutate(Json("Kai"),
-            o => o["moves"]![4]!["projectiles"]![0]!["speedX"]!["numerator"] = 0));
+            o => o["moves"]![4]!["projectiles"]![0]!["speedX"]!["numerator"] = -1));
         Assert.Contains("moves[4].projectiles[0]", badSpeed.FieldPath);
         Assert.Contains("speedX", badSpeed.Message);
 

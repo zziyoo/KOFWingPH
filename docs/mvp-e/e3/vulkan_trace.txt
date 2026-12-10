@@ -1,0 +1,99 @@
+# E3 Power Geyser helper / stationary multi-hit entity (trimmed)
+# full log: build/mvp-e/e3-geyser/run.log
+# P1 double QCF + LP, P2 standing dummy; super starts logic 107
+[SpriteFrameAudit] fighter=1 logic=145 state=Standing move=- frozen=False facing=Left clip=idle action=1 tick=117 frame=7 sprite=1,7 sprite_index=13 duration=5
+[MoveAudit] logic=145 fighter=1 id=TerryStrongRisingTackleMode2 state=Standing move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=1061683,65536,3617587,5767168;1323827,5308416,2831155,6815744
+[MaxModeAudit] logic=145 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[SpriteFrameAudit] fighter=1 logic=146 state=Standing move=- frozen=False facing=Left clip=idle action=1 tick=118 frame=7 sprite=1,7 sprite_index=13 duration=5
+[MoveAudit] logic=146 fighter=1 id=TerryStrongRisingTackleMode2 state=Standing move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=1061683,65536,3617587,5767168;1323827,5308416,2831155,6815744
+[MaxModeAudit] logic=146 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[UiCapture] frame=460 logic=147 path=docs\mvp-e\screenshots\e3-geyser\ui-00460-state-00147.png result=Ok
+[SpriteFrameAudit] fighter=1 logic=147 state=Standing move=- frozen=False facing=Left clip=idle action=1 tick=119 frame=7 sprite=1,7 sprite_index=13 duration=5
+[MoveAudit] logic=147 fighter=1 id=TerryStrongRisingTackleMode2 state=Standing move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=1061683,65536,3617587,5767168;1323827,5308416,2831155,6815744
+[MaxModeAudit] logic=147 fighter=1 powerBefore=1000 powerAfter=1000 maxBefore=0 maxAfter=0 move=- elapsed=0 state=Standing
+[SpriteFrameAudit] fighter=1 logic=148 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=148 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=13 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=148 fighter=1 powerBefore=1000 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=149 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=149 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=12 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=149 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=150 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=150 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=11 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=150 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[UiCapture] frame=462 logic=151 path=docs\mvp-e\screenshots\e3-geyser\ui-00462-state-00151.png result=Ok
+[SpriteFrameAudit] fighter=1 logic=151 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=151 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=10 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=151 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=152 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=152 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=9 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=152 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=153 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=153 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=8 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=153 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=154 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=154 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=7 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=154 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=155 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=155 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=6 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=155 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=156 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=156 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=5 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=156 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=157 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=157 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=4 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=157 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=158 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=158 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=3 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=158 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=159 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=159 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=2 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=159 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=160 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=160 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=1 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=160 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=161 state=AirHitstun move=- frozen=True facing=Left clip=launch_Fall action=5050 tick=0 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=161 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=2306867 y=0 vx=131072 vy=819200 health=631 attacks= hurt=340787,0,4272947,7864320
+[MaxModeAudit] logic=161 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=162 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=1 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=162 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=2437939 y=819200 vx=131072 vy=783156 health=631 attacks= hurt=471859,819200,4404019,8683520
+[MaxModeAudit] logic=162 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=163 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=2 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=163 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=2569011 y=1602356 vx=131072 vy=747112 health=631 attacks= hurt=602931,1602356,4535091,9466676
+[MaxModeAudit] logic=163 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=164 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=3 frame=0 sprite=5030,10 sprite_index=687 duration=4
+[MoveAudit] logic=164 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=2700083 y=2349468 vx=131072 vy=711068 health=631 attacks= hurt=734003,2349468,4666163,10213788
+[MaxModeAudit] logic=164 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=165 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=4 frame=1 sprite=5030,30 sprite_index=689 duration=5
+[MoveAudit] logic=165 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=2831155 y=3060536 vx=131072 vy=675024 health=631 attacks= hurt=865075,3060536,4797235,10924856
+[MaxModeAudit] logic=165 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=166 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=5 frame=1 sprite=5030,30 sprite_index=689 duration=5
+[MoveAudit] logic=166 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=2962227 y=3735560 vx=131072 vy=638980 health=631 attacks= hurt=996147,3735560,4928307,11599880
+[MaxModeAudit] logic=166 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=167 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=6 frame=1 sprite=5030,30 sprite_index=689 duration=5
+[MoveAudit] logic=167 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=3093299 y=4374540 vx=131072 vy=602936 health=631 attacks= hurt=1127219,4374540,5059379,12238860
+[MaxModeAudit] logic=167 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=168 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=7 frame=1 sprite=5030,30 sprite_index=689 duration=5
+[MoveAudit] logic=168 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=3224371 y=4977476 vx=131072 vy=566892 health=631 attacks= hurt=1258291,4977476,5190451,12841796
+[MaxModeAudit] logic=168 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=169 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=8 frame=1 sprite=5030,30 sprite_index=689 duration=5
+[MoveAudit] logic=169 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=3355443 y=5544368 vx=131072 vy=530848 health=631 attacks= hurt=1389363,5544368,5321523,13408688
+[MaxModeAudit] logic=169 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=170 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=9 frame=2 sprite=5030,40 sprite_index=690 duration=-1
+[MoveAudit] logic=170 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=3486515 y=6075216 vx=131072 vy=494804 health=631 attacks= hurt=1520435,6075216,5452595,13939536
+[MaxModeAudit] logic=170 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=171 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=10 frame=2 sprite=5030,40 sprite_index=690 duration=-1
+[MoveAudit] logic=171 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=3617587 y=6570020 vx=131072 vy=458760 health=631 attacks= hurt=1651507,6570020,5583667,14434340
+[MaxModeAudit] logic=171 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=172 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=11 frame=2 sprite=5030,40 sprite_index=690 duration=-1
+[MoveAudit] logic=172 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=3748659 y=7028780 vx=131072 vy=422716 health=631 attacks= hurt=1782579,7028780,5714739,14893100
+[MaxModeAudit] logic=172 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=173 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=12 frame=2 sprite=5030,40 sprite_index=690 duration=-1
+[MoveAudit] logic=173 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=3879731 y=7451496 vx=131072 vy=386672 health=631 attacks= hurt=1913651,7451496,5845811,15315816
+[MaxModeAudit] logic=173 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[SpriteFrameAudit] fighter=1 logic=174 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=13 frame=2 sprite=5030,40 sprite_index=690 duration=-1
+[MoveAudit] logic=174 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=4010803 y=7838168 vx=131072 vy=350628 health=631 attacks= hurt=2044723,7838168,5976883,15702488
+[MaxModeAudit] logic=174 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun
+[UiCapture] frame=485 logic=175 path=docs\mvp-e\screenshots\e3-geyser\ui-00485-state-00175.png result=Ok
+[SpriteFrameAudit] fighter=1 logic=175 state=AirHitstun move=- frozen=False facing=Left clip=launch_Fall action=5050 tick=14 frame=2 sprite=5030,40 sprite_index=690 duration=-1
+[MoveAudit] logic=175 fighter=1 id=TerryStrongRisingTackleMode2 state=AirHitstun move=- elapsed=0 phase=0 stop=0 stun=0 facing=Left x=4141875 y=8188796 vx=131072 vy=314584 health=631 attacks= hurt=2175795,8188796,6107955,16053116
+[MaxModeAudit] logic=175 fighter=1 powerBefore=1015 powerAfter=1015 maxBefore=0 maxAfter=0 move=- elapsed=0 state=AirHitstun

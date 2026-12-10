@@ -84,12 +84,15 @@ internal sealed class MugenSpriteVisual
         var material = new ShaderMaterial { Shader = new Shader { Code = """
             shader_type canvas_item;
             uniform bool flash = false;
+            uniform bool max_blink = false;
             uniform vec4 silhouette : source_color = vec4(0.0);
             void fragment() {
                 if (flash) {
                     COLOR.rgb = vec3(1.0);
                 } else if (silhouette.a > 0.0) {
                     COLOR.rgb = silhouette.rgb;
+                } else if (max_blink) {
+                    COLOR.rgb = min(COLOR.rgb + vec3(0.22), vec3(1.0));
                 }
             }
             """ } };
@@ -161,6 +164,7 @@ internal sealed class MugenSpriteVisual
     public void Dispose() { _sprite.Visible = false; _sprite.Texture = null; _textures.Clear(); _sprite.QueueFree(); }
     public void Hide() => _sprite.Visible = false;
     public void SetFlash(bool enabled) => _flashMaterial.SetShaderParameter("flash", enabled);
+    public void SetMaxBlink(bool enabled) => _flashMaterial.SetShaderParameter("max_blink", enabled);
 
     private bool Missing(string message)
     {

@@ -2821,3 +2821,15 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
   SuperPause 28/28；logic 108-135 对手冻结 28 帧、P1 tick 1..28；logic 136 恢复。
   证据 `docs/mvp-e/e2/evidence.json`、`docs/mvp-e/screenshots/e2-super/`。
 - 未跑 13C/Stage14–17；按 MVP-E 最终锁定构建统一复跑。
+
+### MVP-E E3 Power Geyser 定点多段 Helper（2026-12-10）
+
+- 起点 E2 提交。`ProjectileDefinition.SpeedX` 允许 0（原版 State 3020 无速度）；
+  3000/3010 在 Active tick 0 生成 `TerryPowerGeyser3020`，24 tick、命中 age 2..10。
+- binding 新增 `projectile_TerryPowerGeyser3020 → action 3020`；
+  `FighterVisual` 在 MAX 期间按 PalFX add=60 近似隔帧提亮。
+- 数据补丁 `tools/MvpEValidation/apply_e3_geyser.py`（本地 mvp-d 两 profile）。
+- 验收：C# 1801/1801（新增 2 项）；真实 Vulkan logic 147 实体生成、action 3020，
+  logic 148 P2 health 1000→631 并击飞，logic 151 命中框升至 Y136。
+  证据 `docs/mvp-e/e3/evidence.json`、`docs/mvp-e/screenshots/e3-geyser/`。
+- 3050/3150/3250 MAX 超必杀、Explod/音效/震动与伤害细化留给 E4/E5。
