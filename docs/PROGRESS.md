@@ -2884,3 +2884,10 @@ HUD 的 `Event:` 行仍显示「最近一帧」的 `LastEvents`（调试文本�
   截图 `docs/mvp-e/screenshots/e4-3250/`，轨迹 `docs/mvp-e/e4/vulkan_trace_3250.txt`。
 - 已知：3255 为固定 tick 追打（挥空也会播放爆炸姿态），条件分支留给后续；
   3300/3350 抓取（E4d）、Explod/音效/震动/调色板（E5）。
+
+### MVP-E E4d 风格边界（2026-12-10）
+
+- 3300/3350 在原版要求 `var(10)=1`（另一风格分支）；本项目按
+  `MVP_E_DEPENDENCIES.md` 固定 `var(10)=0`，故不新增非原版指令。
+- 本风格 MAX 超必杀 3050/3150/3250 已全部实现（E4a–E4c）。
+- 后续若加入 MOW 风格选择，再接入抓取型 TargetBind 合同。

@@ -212,7 +212,7 @@
     }
   },
   "known_gaps": [
-    "3300/3350 grab supers remain E4d.",
+    "3300/3350 require the original var(10)=1 style selector; this project fixes var(10)=0 per docs/MVP_E_DEPENDENCIES.md, so the dunk branch is outside this character profile and no non-original command was added (see MVP_E_ACCEPTANCE.md section 18).",
     "3250's contact-gated 3255 follow-up is encoded at a fixed tick; a whiff still plays the explosion pose and can hit. A conditional state branch remains future work.",
     "3150 is encoded as one move with airMotion plus five geyser spawns; the original ground dash is approximated by 17 per-tick steps from 12.5 * 0.86^k.",
     "Hitstop cap raised from 30 to 60 to represent the original 3150 pausetime 44,46.",
