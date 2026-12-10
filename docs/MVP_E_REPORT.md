@@ -35,5 +35,9 @@
     Stage31 6/8（2 个外部目录缺失）；Stage32 13 跳过。未执行 13C 323+69、
     Stage14–26 完整 542 对、Stage29/33、GPU 像素夹具、30/60FPS 对局、PvP/PvC/3v3 完整结算，
     原因均为磁盘清理后外部归档缺失，未以旧构建结果冒充当前构建。
-14. **Windows 运行包**：`build/windows-mvp-e`（构建指纹见提交信息/验收记录）。
-15. **Git**：本轮提交与 bundle/推送状态见 `docs/AGENT_HANDOFF.md` 顶部；不强制推送、不改写历史。
+14. **Windows 运行包**：`build/windows-mvp-e`；`NewKOF.exe` 109,386,752 B（SHA-256
+    `3536F30B…`）、`NewKOF.pck` 151,937,140 B（`E0DF7FD3…`）；包内 `--ui-quit-frame` 冒烟
+    exit=0，包内 ABC 实测 3000→2000、MAX 0→1200。
+15. **Git**：提交 `177c226`；`fca21f9..177c226` 已推送 `origin/main`，
+    `checkpoint/mvp-e-e0` 已推送；未 force push、未改写历史。
+    完整 bundle `build/NewKOF-mvp-e-e5.bundle`（SHA-256 `BF335366…`，verify okay）。

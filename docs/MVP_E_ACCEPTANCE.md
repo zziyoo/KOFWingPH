@@ -552,3 +552,11 @@ MAX 中 1000）、`Terry-H.cns:1565-2001`（3150 冲刺 + 3151 上升多段 + 31
 | 未执行 | 13C 323+69、Stage14–26 完整 542 对、Stage29/33 定向、GPU 像素夹具、30/60FPS 对局、PvP/PvC/3v3 完整结算 |
 
 证据：`docs/mvp-e/e5/evidence.json`、`docs/mvp-e/e5/traces/`、`docs/mvp-e/e5/screenshots/`。
+
+### 19.8 交付
+
+- 提交 `177c226` 已推送 `origin/main`（`fca21f9..177c226`）；`checkpoint/mvp-e-e0` 已推送。
+- Windows：`build/windows-mvp-e`，`NewKOF.exe` 109,386,752 B（`3536F30B…`）、
+  `NewKOF.pck` 151,937,140 B（`E0DF7FD3…`）；包内冒烟 exit=0，ABC 实测
+  `power 3000→2000 / max 0→1200`。
+- Bundle：`build/NewKOF-mvp-e-e5.bundle`（`BF335366…`，verify okay）。
