@@ -79,4 +79,6 @@
     A→B→松开 A→C 发动 750，同帧三键与 A+B→+C 仍发动，AB 仍出闪避；
     回归 C# 1864/1864、Python 141/141；证据 `docs/mvp-e/e5/r5/traces/`。
     交付：包 `build/windows-mvp-e`（EXE `3536F30B…`、PCK 152,019,556 B `EAD70A…`、
-    `NewKOF.BattleCore.dll` `78D757…`），上一版备份 `windows-mvp-e-e5-r4`。
+    `NewKOF.BattleCore.dll` `78D757…`），上一版备份 `windows-mvp-e-e5-r4`；
+    提交 `d8a28ad` 已推送 `72cf99c..d8a28ad`；bundle `build/NewKOF-mvp-e-e5-r5.bundle`
+    （`4082004E…`，verify okay）。

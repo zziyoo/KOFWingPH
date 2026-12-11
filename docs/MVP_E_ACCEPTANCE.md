@@ -661,6 +661,8 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 交付：Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` `3536F30B…`、`NewKOF.pck`
 152,019,556 B `EAD70A…`、`NewKOF.BattleCore.dll` `78D757…`；包内冒烟 exit=0，
 进入训练战斗）；上一版备份 `build/windows-mvp-e-e5-r4`，更早备份 `r3-supercancel`/`r3`。
+提交 `d8a28ad` 已推送 `72cf99c..d8a28ad main -> main`；bundle
+`build/NewKOF-mvp-e-e5-r5.bundle`（`4082004E…`，complete history，verify okay）。
 
 
 
