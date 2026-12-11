@@ -111,10 +111,11 @@
     `BufferedResult.InputAge` 在 HitStop 中冻结，取消 `maximumInputAge` 使用该年龄；
     识别候选不再中途删除/标记按键，消费在仲裁后统一提交。新增权威 `BattleState.RoundOutro`
     （StateVersion 24），KO 中段快照跨模拟器实例重放同帧结束；KO 后残留飞行道具只表现、
-    不结算伤害，不会把单方胜利改成 Double KO。ABC 快捷键取消 4 帧组合等待（真实 Vulkan
-    按键后下一帧发动），普通拳脚保留 2 帧让路窗口。回归 C# 1882/1882、Python 141/141、
+    不结算伤害，不会把单方胜利改成 Double KO；投技 KO 保留 ThrowLock 到收尾完成。
+    ABC 快捷键取消 4 帧组合等待（真实 Vulkan
+    按键后下一帧发动），普通拳脚保留 2 帧让路窗口。回归 C# 1883/1883、Python 141/141、
     键位自检 14/14、P6 专项 70/70。Stage14 冻结回放 8 对/640 帧/2,560 行 Matched；
     Stage15 headless 在完整日志后遭遇已知 Godot Mono 关闭竞态（`0xC0000005`，重试两次），
     Stage16–26 未完成，未记为战斗不一致。包 `build/windows-mvp-e`（EXE `3536F30B…`、
-    PCK 152,014,740 B `435EDCB3…`、`NewKOF.BattleCore.dll` `242013E5…`，总 342,787,353 B，
+    PCK 152,014,740 B `9BC0B6B9…`、`NewKOF.BattleCore.dll` `B0188E9B…`，总 342,787,405 B，
     冒烟 exit=0），上一版 `windows-mvp-e-e5-r7`；证据 `docs/mvp-e/e5/r8/`。

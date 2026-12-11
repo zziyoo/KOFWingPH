@@ -711,12 +711,12 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 | 真实 Vulkan 正/负向 | 5A 命中后 logic 42 输入、logic 43 取消成 `TerryPowerGeyserWeak3000`，power 3000→2000；能量波 Recovery 中输入超必杀不取消、不扣气（`r8/normal-cancel.log`、`r8/special-no-cancel.log`） |
 | HitStop 输入年龄 | `BufferedResult.InputAge` 在 `preserveDuringHitPause` 命令的停顿期间冻结；`maximumInputAge` 改用该年龄。单测覆盖长 HitStop、真正过期输入拒绝、无策略历史命令保持全局帧差 |
 | 识别消费分离 | 候选识别期间不删除/不提前标记按键；滚动组合与窗口裸键消费索引在仲裁后统一提交。新增候选顺序无关与 AB 等待 ABC 滚动窗口测试 |
-| 终局权威状态 | 新增 `BattleState.RoundOutro`（StateVersion 24）：KO 成立帧/结果/原因/最大帧数；年龄由帧号推导。新模拟器实例从 KO 中段快照恢复与连续运行同帧结束、结果一致（`KnockoutOutro_AuthoritativeReplayAcrossSimulatorInstances`） |
+| 终局权威状态 | 新增 `BattleState.RoundOutro`（StateVersion 24）：KO 成立帧/结果/原因/最大帧数；年龄由帧号推导。新模拟器实例从 KO 中段快照恢复与连续运行同帧结束、结果一致（`KnockoutOutro_AuthoritativeReplayAcrossSimulatorInstances`）。投技 KO 保留 `ThrowLock` 直到绑定/释放收尾完成，再进入倒地与结算 |
 | KO 后残留实体 | 终局阶段停止飞行道具对角色伤害结算；对照单测证明同一枚弹在非终局会扣血，终局中 P1 保持 1000 且结果为 P1Win（`KnockoutOutro_ResidualProjectileDoesNotDamageWinner`） |
 | 输入延迟 | ABC 快捷键 `chordWindowFrames: 4→0`（保留 4 帧滚动窗口）：真实 Vulkan logic 20 按 H，logic 21 进入 `TerryMaxActivate750`；普通拳脚仍保留 2 帧让路窗口，AB 保留 4 帧手动组合等待 |
-| 回归 | C# 1882/1882（新增 12 项）；Python 141/141；键位自检 14/14；P6 拳脚/推挤/防御姿态专项 70/70 |
+| 回归 | C# 1883/1883（新增 13 项）；Python 141/141；键位自检 14/14；P6 拳脚/推挤/防御姿态专项 70/70 |
 | 历史冻结回放 | Stage14：8 对 / 640 帧 / 2,560 行 Matched；Stage15 headless 回放产生完整权威日志后在 Godot Mono 关闭阶段出现 `0xC0000005` GC 终结器崩溃（已知引擎竞态，重试两次均在不同场景关闭时崩溃），未记为战斗不一致；Stage16–26 未完成。详见 `build/stage33-frozen-r8-check.log` 与 `r8-*` 日志 |
-| 运行包 | `build/windows-mvp-e`：EXE 109,386,752 B `3536F30B…`、PCK 152,014,740 B `435EDCB3…`、`NewKOF.BattleCore.dll` `242013E5…`，总 342,787,353 B；包内训练冒烟 exit=0。上一版备份 `build/windows-mvp-e-e5-r7` |
+| 运行包 | `build/windows-mvp-e`：EXE 109,386,752 B `3536F30B…`、PCK 152,014,740 B `9BC0B6B9…`、`NewKOF.BattleCore.dll` `B0188E9B…`，总 342,787,405 B；包内训练冒烟 exit=0。上一版备份 `build/windows-mvp-e-e5-r7` |
 | 磁盘清理 | 删除旧 E4/E5-r3..r6/MVP-D 导出包与 r2..r6、E0、MVP-D bundle，释放约 3.7 GB；保留 r8 包、r7 回退包、最新 bundle、Git 历史、`local-mugen` 冻结归档与 docs 证据；docs 生成 `.import` 不再入库（`.gitignore`） |
 
 证据：`docs/mvp-e/e5/r8/`（`normal-cancel.log`、`special-no-cancel.log`、
