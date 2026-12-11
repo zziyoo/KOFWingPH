@@ -290,10 +290,10 @@
         "build/windows-mvp-e-e5-r7"
       ]
     },
-    "r8_commit": "pending",
+    "r8_commit": "d9f3225",
     "r8_bundle": {
       "path": "build/NewKOF-mvp-e-e5-r8.bundle",
-      "sha256": "pending",
+      "sha256": "D6FED82F44BD023FBB8583BB31B9517878F5AE691851920218702B10C03E90F9",
       "verify": "complete history, okay"
     },
     "r8_disk_cleanup": {
