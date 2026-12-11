@@ -639,6 +639,13 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 `push`、`wall-knockback` 全部 exit=0。
 证据：`docs/mvp-e/e5/r4/traces/`。
 
+交付：提交 `8679a7d` 已推送 `9c3415c..8679a7d main -> main`；Windows 包覆盖
+`build/windows-mvp-e`（`NewKOF.exe` 109,386,752 B `3536F30B…`、`NewKOF.pck`
+152,019,492 B `FC1EB904…`、`data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll`
+648,192 B `177F3804…`；包内冒烟 exit=0，并进入训练战斗）；上一版备份
+`build/windows-mvp-e-e5-r3-supercancel`，更早备份 `r3`/`r2`；bundle
+`build/NewKOF-mvp-e-e5-r4.bundle`（`8A446911…`，complete history，verify okay）。
+
 
 
 

@@ -68,3 +68,7 @@
     `originalPush.wallKnockbackTransfer`（历史配置缺省 false）：板边普通拳脚把被墙
     钳制掉的击退位移转给攻击方，实测 P2 钉在墙边 x=160 时 P1 从 x≈130 后退到 x≈66。
     回归 C# 1860/1860、Python 141/141；证据 `docs/mvp-e/e5/r4/traces/`。
+    交付：提交 `8679a7d` 已推送 `9c3415c..8679a7d main -> main`；包
+    `build/windows-mvp-e`（EXE `3536F30B…`、PCK `152,019,492 B / FC1EB904…`、
+    `NewKOF.BattleCore.dll` `177F3804…`），上一版备份 `windows-mvp-e-e5-r3-supercancel`；
+    bundle `build/NewKOF-mvp-e-e5-r4.bundle`（`8A446911…`，verify okay）。

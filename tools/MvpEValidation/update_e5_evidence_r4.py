@@ -103,6 +103,13 @@ def main() -> None:
             "build/windows-mvp-e-e5-r3-supercancel",
         ],
     }
+    data["delivery"]["r4_commit"] = "8679a7d"
+    data["delivery"]["r4_push"] = "9c3415c..8679a7d main -> main"
+    data["delivery"]["r4_bundle"] = {
+        "path": "build/NewKOF-mvp-e-e5-r4.bundle",
+        "sha256": "8A446911CEC401498F19A8DE7178488F0003225ECB4D87F9D931C2160349E3A0",
+        "verify": "complete history, okay",
+    }
     io.open(PATH, "w", encoding="utf-8-sig").write(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     print("updated", PATH)
