@@ -921,7 +921,7 @@ public sealed partial class UiCapture : Node
 
     /// <summary>
     /// E5 拳脚映射矩阵：U/I/J/K 在站立、蹲姿、空中的真实按键。
-    /// 期望值由 --move-audit 日志核对（5A/5B/5C/5D、2A/2B/2C/2D、AirA..AirD）。
+    /// 期望值由 --move-audit 日志核对（5A/5B/5C/5D、蹲姿 400/430/410/440、AirA..AirD）。
     /// </summary>
     private void DriveE5Matrix(GameRoot game)
     {

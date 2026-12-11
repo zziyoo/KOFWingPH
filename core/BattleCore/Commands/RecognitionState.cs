@@ -584,7 +584,7 @@ public sealed class RecognitionState
             {
                 // 按住组合：用边沿发生时的按住集合判断组合是否成立；
                 // 窗口内已经松开也能完成，避免点按 AB/ABC 被释放抢先。
-                barePressIndex = FindChordEdge(presses, definition.RequiredButtons, frame,
+                barePressIndex = FindChordEdge(presses, definition.RequiredButtons, heldAttacks, frame,
                     definition.ChordWindowFrames, ignoreConsumed: windowed,
                     exact: definition.ExactButtons);
             }
@@ -921,9 +921,15 @@ public sealed class RecognitionState
     }
 
     /// <summary>按住组合的边沿：边沿发生时的按住集合覆盖所需按钮（同一次按住只触发一次）。</summary>
-    private static int FindChordEdge(List<PressRecord> presses, InputBits requiredButtons, int frame, int window,
+    private static int FindChordEdge(List<PressRecord> presses, InputBits requiredButtons,
+        InputBits heldAttacks, int frame, int window,
         bool ignoreConsumed = false, bool exact = false)
     {
+        // 当前仍按住更长的组合（例如 ABC）时，子集组合（AB）不得从更早的子集边沿成立，
+        // 否则爆气条件不满足会错误回落成闪避。松开后的点按仍由边沿快照容忍。
+        if (exact && (heldAttacks & DirectionResolver.AttackButtons & ~requiredButtons) != InputBits.None)
+            return -1;
+
         for (int i = presses.Count - 1; i >= 0; i--)
         {
             PressRecord press = presses[i];

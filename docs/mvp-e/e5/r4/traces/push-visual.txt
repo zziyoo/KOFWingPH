@@ -1,0 +1,8 @@
+﻿[SpriteFrameAudit] fighter=0 logic=150 state=Standing move=- frozen=False facing=Right clip=walk action=20 tick=49 frame=3 sprite=20,3 sprite_index=22 duration=5
+[SpriteFrameAudit] fighter=1 logic=150 state=Standing move=- frozen=False facing=Left clip=idle action=1 tick=150 frame=6 sprite=1,6 sprite_index=12 duration=5
+[MovementAudit] logic=150 fighter=0 state=Standing jump=None mt=0 phase=0 stun=0 x=4207360 y=0 vx=0 vy=0
+[MovementAudit] logic=150 fighter=1 state=Standing jump=None mt=0 phase=0 stun=0 x=6173440 y=0 vx=0 vy=0
+[SpriteFrameAudit] fighter=0 logic=191 state=Standing move=- frozen=False facing=Right clip=walk action=20 tick=90 frame=0 sprite=20,0 sprite_index=19 duration=5
+[SpriteFrameAudit] fighter=1 logic=191 state=Standing move=- frozen=False facing=Left clip=idle action=1 tick=191 frame=6 sprite=1,6 sprite_index=12 duration=5
+[MovementAudit] logic=191 fighter=0 state=Standing jump=None mt=0 phase=0 stun=0 x=8463488 y=0 vx=0 vy=0
+[MovementAudit] logic=191 fighter=1 state=Standing jump=None mt=0 phase=0 stun=0 x=10429568 y=0 vx=0 vy=0

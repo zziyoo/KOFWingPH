@@ -64,6 +64,9 @@ public sealed class BattleSimulation
     // 原版推挤是双方交互规则：只有两名角色都显式配置时才整场启用，
     // 混用配置保持既有 D73/D94，且与 P1/P2 座位无关（对称谓词）。
     private readonly bool _useOriginalPush;
+    // 板边击退转嫁（E5）：受击/防御者已被墙挡住时，把未能应用的击退位移转给攻击方。
+    // 只在双方配置都显式开启时生效；历史配置保持逐位不变。
+    private readonly bool _wallKnockbackTransfer;
     private readonly TrainingRules? _training;
 
     /// <param name="roster">双方角色配置；null 表示空配置（双方无指令无招式，
@@ -77,6 +80,9 @@ public sealed class BattleSimulation
         _roster = roster ?? FightRoster.CreateEmpty();
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
         _useOriginalPush = _roster.Player1.OriginalPush is not null && _roster.Player2.OriginalPush is not null;
+        _wallKnockbackTransfer = _useOriginalPush &&
+            _roster.Player1.OriginalPush!.WallKnockbackTransfer &&
+            _roster.Player2.OriginalPush!.WallKnockbackTransfer;
         _hasScriptedPause = new[] { _roster.Player1, _roster.Player2 }.Any(fighter => fighter.Moves.Any(move =>
             move.Projectiles.Any(projectile => projectile.Timeline?.RequestPauseOnHit == true)));
         _stage = stage ?? StageDefinition.CreateDefault(_roster.FacingGroundSeparation);
@@ -763,8 +769,36 @@ public sealed class BattleSimulation
         }
 
         // ── 第 3 阶段：场地边界（D70）——双方候选统一钳制（含空中）。
+        // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
+        // 双方分离距离保持不变，表现为攻击方被向后推开（不再需要贴墙抖动）。
         for (int i = 0; i < candidates.Length; i++)
-            candidates[i].PositionX = _stage.ClampX(candidates[i].PositionX);
+        {
+            FixedPoint rawX = candidates[i].PositionX;
+            FixedPoint clampedX = _stage.ClampX(rawX);
+            candidates[i].PositionX = clampedX;
+            if (!_wallKnockbackTransfer || rawX == clampedX)
+                continue;
+
+            FighterState defenderBefore = state.Fighters[i];
+            if (defenderBefore.LogicState is not (FighterLogicState.Hitstun or FighterLogicState.Blockstun) ||
+                defenderBefore.PositionY != FixedPoint.Zero || defenderBefore.LastHitAttackStartFrame < 0)
+                continue;
+
+            int attacker = 1 - i;
+            if (frozenThisFrame[attacker])
+                continue;
+            FighterState attackerBefore = state.Fighters[attacker];
+            if (!attackerBefore.IsInMove || attackerBefore.MoveStartedFrame != defenderBefore.LastHitAttackStartFrame ||
+                attackerBefore.MoveId is not string attackMoveId)
+                continue;
+
+            // 只处理地面拳脚（5A–5D）：普通技在板边把攻击方推开；必杀/超必杀保持原行为。
+            MoveDefinition? attackMove = _roster.Fighter(attacker).FindMoveById(attackMoveId);
+            if (attackMove?.CommandId is not ("5A" or "5B" or "5C" or "5D"))
+                continue;
+
+            candidates[attacker].PositionX = _stage.ClampX(candidates[attacker].PositionX - (rawX - clampedX));
+        }
 
         // ── 第 4 阶段：双人最小间距（D71 修订：帧开始顺序约束 + 墙角残差再分配）。
         // 「双方都在地面」= 双方都不是空中状态（D94 统一判定：Airborne | AirHitstun）。

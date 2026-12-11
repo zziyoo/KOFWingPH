@@ -22,8 +22,11 @@ public sealed class OriginalPushDefinition
     /// <param name="height">原版 <c>size.height</c>（世界单位，&gt; 0）：站/蹲/空中尺寸盒的垂直高度。</param>
     /// <param name="airCrossoverClearance">可选：空中角色脚底低于该高度时不得水平越过对手身位。
     /// null / 0 = 保持历史行为（只按尺寸盒 Y 重叠推挤）。</param>
+    /// <param name="wallKnockbackTransfer">可选：受击/防御击退被场地边界挡住时，把未能应用的
+    /// 位移转给攻击方（攻击方被向后推开）。false = 保持历史行为。</param>
     /// <exception cref="ArgumentOutOfRangeException">高度不在 (0, 8192] 内。</exception>
-    public OriginalPushDefinition(FixedPoint height, FixedPoint? airCrossoverClearance = null)
+    public OriginalPushDefinition(FixedPoint height, FixedPoint? airCrossoverClearance = null,
+        bool wallKnockbackTransfer = false)
     {
         if (height <= FixedPoint.Zero || height > FixedPoint.FromInt(MaxHeightUnits))
             throw new ArgumentOutOfRangeException(nameof(height), height,
@@ -34,6 +37,7 @@ public sealed class OriginalPushDefinition
                 $"空中越身高度必须在 [0, {MaxHeightUnits}] 内。");
         Height = height;
         AirCrossoverClearance = airCrossoverClearance is { } value && value > FixedPoint.Zero ? value : null;
+        WallKnockbackTransfer = wallKnockbackTransfer;
     }
 
     /// <summary>尺寸盒高度（角色原点到盒顶）。</summary>
@@ -41,4 +45,7 @@ public sealed class OriginalPushDefinition
 
     /// <summary>空中越身所需的最低脚底高度；null = 不启用低空身位限制。</summary>
     public FixedPoint? AirCrossoverClearance { get; }
+
+    /// <summary>击退被墙挡住时是否把未应用位移转给攻击方；false = 历史行为。</summary>
+    public bool WallKnockbackTransfer { get; }
 }

@@ -297,7 +297,7 @@ public sealed class E5PlayerFeedbackTests
 
     [Theory]
     [MemberData(nameof(Profiles))]
-    public void Simplified246_AlsoWorksFromBackForwardOnly(string relative)
+    public void Simplified246_RequiresTheDownDirection(string relative)
     {
         FighterDefinition fighter = Load(relative);
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
@@ -309,11 +309,100 @@ public sealed class E5PlayerFeedbackTests
                 InputBits.Left,
                 InputBits.Right,
                 InputBits.Right | button,
+                InputBits.None,
+                InputBits.None,
             };
             foreach (InputBits bits in input)
                 state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
 
-            Assert.Equal("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
+            Assert.NotEqual("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void GroundLightKick_StartsTheStandKickMove(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = P1With(fighter, power: 0);
+        for (int frame = 0; frame < 3; frame++)
+            state = sim.Step(state, new FrameInput(state.Frame, InputBits.LightKick, InputBits.None)).State;
+
+        Assert.StartsWith("TerryStandLightKick", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void GroundHeavyPunch_StartsTheStandHeavyPunchMove(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = P1With(fighter, power: 0);
+        for (int frame = 0; frame < 3; frame++)
+            state = sim.Step(state, new FrameInput(state.Frame, InputBits.HeavyPunch, InputBits.None)).State;
+
+        Assert.StartsWith("TerryStandHeavyPunch", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void HeldAbc_DoesNotFallBackToAbDodge(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = P1With(fighter, power: 0);
+        InputBits chord = InputBits.LightPunch | InputBits.LightKick | InputBits.HeavyPunch;
+        for (int frame = 0; frame < 6; frame++)
+            state = sim.Step(state, new FrameInput(state.Frame, chord, InputBits.None)).State;
+
+        Assert.Null(state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void WallBlockedKnockback_PushesTheAttackerBack(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = new(0, new[]
+        {
+            FighterState.Create(0, 1000, 590, Facing.Right) with
+            {
+                LogicState = FighterLogicState.Recovery,
+                MoveId = "TerryStandLightPunch200",
+                MoveStartedFrame = 5,
+                PhaseRemainingFrames = 3,
+            },
+            FighterState.Create(1, 1000, 640, Facing.Left) with
+            {
+                LogicState = FighterLogicState.Hitstun,
+                StunRemainingFrames = 10,
+                VelocityX = FixedPoint.FromInt(10),
+                KnockbackFriction = FixedPoint.FromInt(1),
+                LastHitAttackStartFrame = 5,
+            },
+        }, BattleState.CurrentStateVersion);
+
+        BattleState next = sim.Step(state, new FrameInput(0, InputBits.None, InputBits.None)).State;
+        Assert.True(next.Fighter(1).PositionX <= FixedPoint.FromInt(640));
+        Assert.True(next.Fighter(0).PositionX < FixedPoint.FromInt(590),
+            $"attacker should recoil from the wall: {next.Fighter(0).PositionX}");
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void CrouchingLightKick_StillStartsTheCrouchKick(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = P1With(fighter, power: 0);
+        for (int frame = 0; frame < 2; frame++)
+            state = sim.Step(state, new FrameInput(state.Frame, InputBits.Down, InputBits.None)).State;
+        for (int frame = 0; frame < 3; frame++)
+            state = sim.Step(state,
+                new FrameInput(state.Frame, InputBits.Down | InputBits.LightKick, InputBits.None)).State;
+
+        Assert.Equal("TerryCrouchLightKick430", state.Fighter(0).MoveId);
     }
 }

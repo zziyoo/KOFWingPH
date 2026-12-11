@@ -23,8 +23,10 @@
 - `chordWindowFrames` 让地面 A/B/C 与 AB 等待 2 帧，给物理 ABC 的三键逐帧按下让路；
   空中单键保持 0 帧，避免与空中保留指令争用同一次按键边沿。组合候选存在时，其子集候选
   （AB/单键/投技）在同一帧被丢弃，条件不足也不会误出招。
-- 246 简化指令的正式配置只要求 `Back → Forward`（Down 为可选前置），
-  按键容差 8 帧、序列窗口 48 帧；历史配置仍为原严格序列。
+- 按住组合额外检查<b>当前</b>按住集合：仍按住更长组合（ABC）时，子集组合（AB）不能再从
+  更早的子集边沿成立；松开后的点按仍由边沿快照容忍。
+- 246 简化指令的正式配置必须输入下方向：`Down → Back → Forward`，保留 Neutral 间隔
+  与过渡方向容错（8 帧/2 条、序列窗口 48 帧、按键容差 8 帧）；历史配置仍为原严格序列。
 - 超必杀取消：`CancelDefinition` 目标为 3000/3010/3050/3150/3250/3050Weak/3050Strong；
   来源为地面拳脚/特殊技/普通必杀。窗口 1..总帧-1、Active/Recovery、
   `requiresHitConfirm/requiresBlockConfirm`，`maximumInputAge=24`。取消目标与普通选招
@@ -36,7 +38,7 @@
 
 | 指令 | 招式 |
 | --- | --- |
-| 5A/5B/5C/5D | 轻拳/轻脚/重拳/重脚（内部 commandId 保留原 MUGEN 命名，仅作不透明键） |
+| 5A/5B/5C/5D | 轻拳/轻脚/重拳/重脚；蹲姿变体 400/430/410/440 并入同一组，`2C/2D` 已删除 |
 | AirA/AirB/AirC/AirD | 600/630/610/640（B=630，C=610） |
 | 246+A/C | MaxPowerGeyser3050（别名） |
 | 236236+B/D | MaxHighAngleGeyser3150（别名） |
@@ -47,9 +49,14 @@
 - `originalPush.airCrossoverClearance=64`：脚底低于该值时禁止越身；未配置的历史档案不启用。
   触发时按原版等权推挤分离：空中角色退回原侧、地面对手被推向另一侧，墙角剩余由空中
   角色承担，因此低空跳跃会推动对手而不会穿过。
-- 裸键命令（5A/5B/5C/5D、2C/2D、空中四键、AB/CD、ABC）在正式配置中启用
-  `exactButtons`；单键与空中技 `chordWindowFrames=0`（按下即出招），
-  AB/`DodgeNeutral` 为 1 帧，`MaxActivate` 为 0。
+- `originalPush.wallKnockbackTransfer=true`（正式配置；历史缺省 false）：地面普通拳脚
+  命中/防御时，受击者被场地边界钳制掉的击退位移转给攻击方，攻击方真实后退；只作用于
+  5A–5D 普通拳脚，必杀/超必杀保持原行为。
+- 地面步行表现只由 `MovementInputState.ForwardHeld/BackHeld` 驱动：推进方播放 walk，
+  被推方无输入保持 idle；不再根据被动位移或贴墙推断步态。
+- 裸键命令（5A/5B/5C/5D、空中四键、AB/CD、ABC）在正式配置中启用
+  `exactButtons`；A/B/C 与 `DodgeNeutral` 等待 2 帧，D 与空中技 0 帧，
+  `MaxActivate` 为 0。
 - `effects`：binding 中的纯表现 Explod（tick/clip/offset/scale/alpha/layer/duration/additive/sound）。
 - `contactTransition` + `isFollowUp`：原版 movecontact 后续状态；后续招式不参与普通选招。
 
@@ -57,7 +64,7 @@
 
 | 脚本 | 作用 |
 | --- | --- |
-| `tools/MvpEValidation/apply_e5_player_controls.py` | 空中映射、简化指令、容错、低空参数、效果数据 |
+| `tools/MvpEValidation/apply_e5_player_controls.py` | 地面/空中映射、简化指令、容错、低空参数、板边击退转嫁、效果数据 |
 | `tools/MvpEValidation/fix_effect_palette.py` | 用 act03 重解码黑色效果剪影 |
 | `tools/MvpEValidation/generate_e5_sfx.py` | max-burst/super-flash/explosion 占位音效 |
 | `tools/MvpAImport/import_air_moves.py` | 已修正为 600/630/610/640 的原版映射 |

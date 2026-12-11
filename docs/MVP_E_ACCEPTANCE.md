@@ -624,6 +624,21 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 - 提交 `c6d3554` 已推送；完整 bundle `build/NewKOF-mvp-e-e5-r3.bundle`
   （`701D81A0…`，complete history，verify okay）。
 
+### 19.12 实机反馈修正 r4（2026-12-11）
+
+| 反馈 | 根因 | 修正与实测 |
+| --- | --- | --- |
+| 站 B 无动作但能识别 | 旧命令表按 MUGEN LP/HP/LK/HK 顺序生成：`5B` 绑定重拳、`5C` 与 `2C` 都绑定轻脚。按 B 时 `2C`（蹲轻脚）先匹配并删除按键边沿，站立姿态又拒绝蹲姿招式，最终无招可出 | 生成器 `fix_ground_commands`：`5A=LP、5B=LK、5C=HP、5D=HK`；蹲姿变体并入 `5A–5D`（400/430/410/440），删除会抢占 B 键的 `2C/2D` 命令；`binding.moves` 按 MoveId 不受影响。真实 Vulkan：按 I → `5B` → `TerryStandLightKick230`；九宫格矩阵站/蹲/空全部正确 |
+| 手动 ABC 仍无效/识别不出 | ① 上述 B 键边沿被 `2C` 抢走；② 按住 ABC 时 `AB` 仍可从更早的 A+B 子集边沿成立，条件不足时回落成闪避 | `FindChordEdge` 增加当前按住集合检查：仍按住更长组合（ABC）时，子集组合（AB）不得再由旧子集边沿成立；松开后的点按仍由边沿快照容忍。真实 Vulkan：物理三键、A+B 后 +C、O 快捷键均发动 `TerryMaxActivate750`；0 气时按住 ABC 不再出 AB 闪避 |
+| 246+C 可以发动 | r3 为了让输入更容易，临时改成只要求 Back→Forward | 按实机要求恢复 **下方向必须输入**：`MaxPowerGeyser*` 方向 `Down → Back → Forward`，保留 Neutral 间隔与过渡方向容错；真实 Vulkan `simple-c` 仍发动 3050 |
+| 推挤时双方动作不对 | r3 的“被动位移播放 walk_back”和“贴墙被挤保持 walk_back”会把被推方/互相推挤双方都判断成后退 | 步行/后退动画完全由玩家前后输入驱动；删除被动位移推断与贴墙推断。真实 Vulkan：P1 顶住 P2 时 `clip=walk`，P2 无输入被推时 `clip=idle`；贴墙后 P1 仍 `walk`、P2 仍 `idle` |
+| 板边拳脚没有击退 | r3 用纯表现贴墙抖动，理解错误 | 删除贴墙抖动；新增数据开关 `originalPush.wallKnockbackTransfer`（历史配置缺省 false）：地面普通拳脚命中/防御时，受击者被墙钳制掉的位移转给攻击方，攻击方真实后退。真实 Vulkan：P2 在 x=160 被重拳命中，P1 从 x≈130 后退到 x≈66；P2 保持钉在墙边 |
+
+回归：C# 1860/1860（新增站 B、蹲 B、ABC 不回落、板边后退等 6 项）；Python 141/141。
+真实 Vulkan：`stand-b`、`abc-physical`、`abc-chord`、`abc`、`ab`、`simple-c`、`matrix`、
+`push`、`wall-knockback` 全部 exit=0。
+证据：`docs/mvp-e/e5/r4/traces/`。
+
 
 
 

@@ -143,7 +143,8 @@ public static class FighterDataLoader
             ? Guard(() => new OriginalPushDefinition(
                 Fraction(push.Height, sourceName, "originalPush.height"),
                 push.AirCrossoverClearance is { } clearance
-                    ? Fraction(clearance, sourceName, "originalPush.airCrossoverClearance") : null),
+                    ? Fraction(clearance, sourceName, "originalPush.airCrossoverClearance") : null,
+                push.WallKnockbackTransfer),
                 sourceName, "originalPush")
             : null;
 

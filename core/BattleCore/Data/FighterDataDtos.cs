@@ -221,6 +221,10 @@ public sealed class OriginalPushDto
     /// <summary>可选：空中越身所需的最低脚底高度（0 = 不启用低空身位限制）。</summary>
     [JsonPropertyName("airCrossoverClearance")]
     public FractionDto? AirCrossoverClearance { get; set; }
+
+    /// <summary>可选：击退被墙挡住时把未应用位移转给攻击方（默认 false = 历史行为）。</summary>
+    [JsonPropertyName("wallKnockbackTransfer")]
+    public bool WallKnockbackTransfer { get; set; }
 }
 
 /// <summary>运动配置（7 个定点分数，全部必填）。</summary>

@@ -86,9 +86,28 @@ CHORD_COMMANDS = {
     "DodgeNeutral": 2,
     "AirCD": 0,
 }
+# 地面 A/B/C/D 逻辑按键合同：A=轻拳、B=轻脚、C=重拳、D=重脚。
+# 旧数据按 MUGEN LP/HP/LK/HK 的枚举顺序把 B 当成重拳、C 当成轻脚，导致
+# 按 B 时命令 2C（轻脚·蹲姿）先匹配并消费按键边沿，站 B 无招可出。
+GROUND_COMMANDS = {
+    "5A": ["LightPunch"],
+    "5B": ["LightKick"],
+    "5C": ["HeavyPunch"],
+    "5D": ["HeavyKick"],
+}
+GROUND_MOVE_COMMANDS = {
+    "TerryStandLightPunch": "5A",
+    "TerryCrouchLightPunch": "5A",
+    "TerryStandLightKick": "5B",
+    "TerryCrouchLightKick": "5B",
+    "TerryStandHeavyPunch": "5C",
+    "TerryCrouchHeavyPunch": "5C",
+    "TerryStandHeavyKick": "5D",
+    "TerryCrouchHeavyKick": "5D",
+}
 # 地面 A/B/C 键参与物理 ABC；等待 2 帧，让同一组合的后续按键有机会加入。
-GROUND_WINDOW_COMMANDS = {"5A", "5B", "5C", "2C"}
-# 246 简化指令只要求「后 → 前」（原 246 中的下方向为可选前置），并放宽按键容差。
+GROUND_WINDOW_COMMANDS = {"5A", "5B", "5C"}
+# 246 简化指令必须输入下方向（2→4→6），不再接受只按 46。
 SIMPLIFIED_246 = {"MaxPowerGeyser", "MaxPowerGeyserA", "MaxPowerGeyserC"}
 SUPER_INPUT = ("PowerGeyserWeak", "PowerGeyserStrong",
                "MaxPowerGeyser", "MaxPowerGeyserA", "MaxPowerGeyserC",
@@ -199,6 +218,29 @@ def fix_air_moves(fighter: dict, binding: dict) -> list[str]:
     return changes
 
 
+def fix_ground_commands(fighter: dict) -> list[str]:
+    """统一地面 A/B/C/D：命令按键、蹲姿变体归属，删除会抢占 B 键的 2C/2D 命令。"""
+    changes: list[str] = []
+    before = len(fighter["commands"])
+    fighter["commands"] = [command for command in fighter["commands"]
+                           if command["commandId"] not in ("2C", "2D")]
+    if len(fighter["commands"]) != before:
+        changes.append("removed shadowing 2C/2D commands")
+
+    for command in fighter["commands"]:
+        expected = GROUND_COMMANDS.get(command["commandId"])
+        if expected is not None and command.get("buttons") != expected:
+            command["buttons"] = list(expected)
+            changes.append(f"{command['commandId']}.buttons={expected}")
+
+    for move in fighter["moves"]:
+        for prefix, command_id in GROUND_MOVE_COMMANDS.items():
+            if move["moveId"].startswith(prefix) and move["commandId"] != command_id:
+                move["commandId"] = command_id
+                changes.append(f"{move['moveId']} -> {command_id}")
+    return changes
+
+
 def patch_commands(fighter: dict) -> list[str]:
     changes: list[str] = []
     commands = {command["commandId"]: command for command in fighter["commands"]}
@@ -223,7 +265,7 @@ def patch_commands(fighter: dict) -> list[str]:
                 else CHORD_COMMANDS.get(command["commandId"], 0))
             command["matchHeldChord"] = command["commandId"] in CHORD_COMMANDS
         if command["commandId"] in SIMPLIFIED_246:
-            command["directions"] = ["Back", "Forward"]
+            command["directions"] = list(D246)
         if command["commandId"] in SUPER_INPUT:
             command["maxSequenceFrames"] = 48
             command["buttonToleranceFrames"] = 8
@@ -376,10 +418,14 @@ def patch_effects(binding: dict) -> list[str]:
 
 def patch_clearance(fighter: dict) -> list[str]:
     push = fighter.setdefault("originalPush", {"height": {"numerator": 60, "denominator": 1}})
-    if push.get("airCrossoverClearance") == AIR_CROSSOVER_CLEARANCE:
-        return []
-    push["airCrossoverClearance"] = dict(AIR_CROSSOVER_CLEARANCE)
-    return ["originalPush.airCrossoverClearance=64"]
+    changes: list[str] = []
+    if push.get("airCrossoverClearance") != AIR_CROSSOVER_CLEARANCE:
+        push["airCrossoverClearance"] = dict(AIR_CROSSOVER_CLEARANCE)
+        changes.append("originalPush.airCrossoverClearance=64")
+    if push.get("wallKnockbackTransfer") is not True:
+        push["wallKnockbackTransfer"] = True
+        changes.append("originalPush.wallKnockbackTransfer=true")
+    return changes
 
 
 def patch_super_cancels(fighter: dict) -> list[str]:
@@ -424,6 +470,7 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     before_binding = json.dumps(binding, sort_keys=True)
 
     changes = fix_air_moves(fighter, binding)
+    changes += fix_ground_commands(fighter)
     changes += patch_commands(fighter)
     changes += patch_buster_wolf(fighter, binding)
     changes += patch_effects(binding)

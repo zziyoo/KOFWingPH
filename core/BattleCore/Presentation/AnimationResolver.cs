@@ -178,20 +178,22 @@ public static class AnimationResolver
         return set.FallbackClip.Name;
     }
 
-    /// <summary>识别当前提交帧的地面步行，排除无方向输入的推挤与落地位移。</summary>
+    /// <summary>
+    /// 识别当前提交帧的地面步行：只看玩家的前后输入意图，不看实际位移。
+    ///
+    /// <para>推挤、贴墙顶住与互相推挤时位置可能完全不变，但推进方仍应播放前进/后退
+    /// 步态；被推的一方没有方向输入则保持待机，不再被误判成“主动后退”。</para>
+    /// </summary>
     public static CommandDirection? ResolveWalkDirection(FighterState before, FighterState after)
     {
         if (after.LogicState != FighterLogicState.Standing || after.PositionY != FixedPoint.Zero ||
-            before.LogicState.IsAirborneLike() || before.PositionX == after.PositionX)
+            before.LogicState.IsAirborneLike())
             return null;
 
-        var directions = after.RecognitionState.Directions;
-        if (directions.Count == 0)
+        bool forward = after.Movement.ForwardHeld;
+        bool back = after.Movement.BackHeld;
+        if (forward == back)
             return null;
-
-        // 识别记录使用帧开始朝向，位移也必须用同一朝向解释。
-        bool forward = (after.PositionX > before.PositionX) == (before.Facing == Facing.Right);
-        CommandDirection expected = forward ? CommandDirection.Forward : CommandDirection.Back;
-        return directions[^1].Direction == expected ? expected : null;
+        return forward ? CommandDirection.Forward : CommandDirection.Back;
     }
 }

@@ -1,0 +1,48 @@
+﻿[MvpE5Matrix] phase=0 action=LightPunch logic=110
+[MvpE5Matrix] phase=0 action=LightPunch logic=110
+[MvpE5Matrix] phase=0 action=LightPunch logic=110
+[MvpE5Matrix] phase=0 action=LightPunch end logic=125
+[MvpE5Matrix] phase=0 action=LightKick logic=160
+[MvpE5Matrix] phase=0 action=LightKick logic=160
+[MvpE5Matrix] phase=0 action=LightKick logic=160
+[MvpE5Matrix] phase=0 action=LightKick end logic=175
+[MvpE5Matrix] phase=0 action=HeavyPunch logic=210
+[MvpE5Matrix] phase=0 action=HeavyPunch logic=210
+[MvpE5Matrix] phase=0 action=HeavyPunch logic=210
+[MvpE5Matrix] phase=0 action=HeavyPunch end logic=225
+[MvpE5Matrix] phase=0 action=HeavyKick logic=260
+[MvpE5Matrix] phase=0 action=HeavyKick logic=260
+[MvpE5Matrix] phase=0 action=HeavyKick logic=260
+[MvpE5Matrix] phase=0 action=HeavyKick end logic=275
+[MvpE5Matrix] phase=1 action=LightPunch logic=310
+[MvpE5Matrix] phase=1 action=LightPunch logic=310
+[MvpE5Matrix] phase=1 action=LightPunch logic=310
+[MvpE5Matrix] phase=1 action=LightPunch end logic=325
+[MvpE5Matrix] phase=1 action=LightKick logic=360
+[MvpE5Matrix] phase=1 action=LightKick logic=360
+[MvpE5Matrix] phase=1 action=LightKick logic=360
+[MvpE5Matrix] phase=1 action=LightKick end logic=375
+[MvpE5Matrix] phase=1 action=HeavyPunch logic=410
+[MvpE5Matrix] phase=1 action=HeavyPunch logic=410
+[MvpE5Matrix] phase=1 action=HeavyPunch logic=410
+[MvpE5Matrix] phase=1 action=HeavyPunch end logic=425
+[MvpE5Matrix] phase=1 action=HeavyKick logic=460
+[MvpE5Matrix] phase=1 action=HeavyKick logic=460
+[MvpE5Matrix] phase=1 action=HeavyKick logic=460
+[MvpE5Matrix] phase=1 action=HeavyKick end logic=475
+[MvpE5Matrix] phase=2 action=LightPunch logic=510
+[MvpE5Matrix] phase=2 action=LightPunch logic=510
+[MvpE5Matrix] phase=2 action=LightPunch logic=510
+[MvpE5Matrix] phase=2 action=LightPunch end logic=535
+[MvpE5Matrix] phase=2 action=LightKick logic=560
+[MvpE5Matrix] phase=2 action=LightKick logic=560
+[MvpE5Matrix] phase=2 action=LightKick logic=560
+[MvpE5Matrix] phase=2 action=LightKick end logic=585
+[MvpE5Matrix] phase=2 action=HeavyPunch logic=610
+[MvpE5Matrix] phase=2 action=HeavyPunch logic=610
+[MvpE5Matrix] phase=2 action=HeavyPunch logic=610
+[MvpE5Matrix] phase=2 action=HeavyPunch end logic=635
+[MvpE5Matrix] phase=2 action=HeavyKick logic=660
+[MvpE5Matrix] phase=2 action=HeavyKick logic=660
+[MvpE5Matrix] phase=2 action=HeavyKick logic=660
+[MvpE5Matrix] phase=2 action=HeavyKick end logic=685

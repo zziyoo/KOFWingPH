@@ -1496,33 +1496,16 @@ public partial class BattleScene : Node2D
         var shake = new Vector2(_shakeOffset.X, _shakeOffset.Y);
         if (_fighter1Node is not null)
             _fighter1Node.Position = new Vector2(
-                originX + (float)p1.PositionX.ToDouble() + WallHitShake(p1, logicFrame),
+                originX + (float)p1.PositionX.ToDouble(),
                 groundY - (float)p1.PositionY.ToDouble()) + shake;
         if (_fighter2Node is not null)
             _fighter2Node.Position = new Vector2(
-                originX + (float)p2.PositionX.ToDouble() + WallHitShake(p2, logicFrame),
+                originX + (float)p2.PositionX.ToDouble(),
                 groundY - (float)p2.PositionY.ToDouble()) + shake;
 
         // 只读投影：状态 → 动画 → 姿态（不写回任何战斗状态）。
         _visual1?.Apply(p1, logicFrame);
         _visual2?.Apply(p2, logicFrame);
-    }
-
-    /// <summary>
-    /// 板边受击的贴墙抖动（纯表现）：击退速度仍指向墙、但权威位置已被边界钳制时，
-    /// 节点左右交替 2px，传达“撞墙”反馈；不改变坐标、碰撞框或任何战斗状态。
-    /// </summary>
-    private float WallHitShake(FighterState fighter, int logicFrame)
-    {
-        if (fighter.LogicState is not (FighterLogicState.Hitstun or FighterLogicState.Blockstun) ||
-            fighter.VelocityX == FixedPoint.Zero || _stageRuntime is null)
-            return 0f;
-        StageDefinition stage = _stageRuntime.Definition;
-        bool atRight = fighter.PositionX >= stage.MaxX && fighter.VelocityX > FixedPoint.Zero;
-        bool atLeft = fighter.PositionX <= stage.MinX && fighter.VelocityX < FixedPoint.Zero;
-        if (!atRight && !atLeft)
-            return 0f;
-        return (logicFrame & 1) == 0 ? 2f : -2f;
     }
 }
 
