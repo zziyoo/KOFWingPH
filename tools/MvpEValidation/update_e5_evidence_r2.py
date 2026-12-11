@@ -64,6 +64,16 @@ def main() -> None:
         "scenes": ["abc", "abc-physical", "abc-chord", "simple-c", "matrix", "lowhop", "keyconfig"],
         "result": "全部 exit=0",
     }
+    data["delivery"]["r2_commit"] = "4173df7"
+    data["delivery"]["r2_push"] = "6478be7..4173df7 main -> main"
+    data["delivery"]["r2_bundle"] = {
+        "path": "build/NewKOF-mvp-e-e5-r2.bundle",
+        "sha256": "DD70F7459BBEDDE82AA5DD11F80E887A41D4B323996FAAFD51DD9A3B3407C6FC",
+        "verify": "complete history, okay",
+    }
+    data["delivery"]["windows"]["pck_bytes"] = 151940724
+    data["delivery"]["windows"]["pck_sha256"] = (
+        "6839AD099272DAE4B865C14266E41B6429AAF1BF9A2DAE0FCD57DC5B4125716B")
     io.open(PATH, "w", encoding="utf-8-sig").write(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     print("updated", PATH)

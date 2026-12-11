@@ -577,3 +577,8 @@ MAX 中 1000）、`Terry-H.cns:1565-2001`（3150 冲刺 + 3151 上升多段 + 31
 `abc`、`abc-physical`、`abc-chord`、`simple-c`、`matrix`、`lowhop`、`keyconfig` 全部 exit=0。
 证据：`docs/mvp-e/e5/r2/screenshots/`、`docs/mvp-e/e5/r2/traces/`。
 
+交付：提交 `4173df7` 已推送 `6478be7..4173df7 main -> main`；Windows 包覆盖
+`build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`NewKOF.pck` 151,940,724 B
+`6839AD09…`），上一版完整备份 `build/windows-mvp-e-e5-r1`；bundle
+`build/NewKOF-mvp-e-e5-r2.bundle`（`DD70F745…`，complete history，verify okay）。
+

@@ -159,10 +159,17 @@
       "directory": "build/windows-mvp-e",
       "exe_bytes": 109386752,
       "exe_sha256": "3536F30BD2C88886202BBC2D5B487D808D97B9F3D2C05434F357709C18EC234B",
-      "pck_bytes": 151937140,
-      "pck_sha256": "E0DF7FD31466EC2CB3DEECA67AD56086123EAE0C76EBB1231515FFB069F1807E",
+      "pck_bytes": 151940724,
+      "pck_sha256": "6839AD099272DAE4B865C14266E41B6429AAF1BF9A2DAE0FCD57DC5B4125716B",
       "smoke_exit": 0,
       "package_abc": "TerryMaxActivate750 elapsed=6 power 3000→2000 max 0→1200"
+    },
+    "r2_commit": "4173df7",
+    "r2_push": "6478be7..4173df7 main -> main",
+    "r2_bundle": {
+      "path": "build/NewKOF-mvp-e-e5-r2.bundle",
+      "sha256": "DD70F7459BBEDDE82AA5DD11F80E887A41D4B323996FAAFD51DD9A3B3407C6FC",
+      "verify": "complete history, okay"
     }
   },
   "regression": {
