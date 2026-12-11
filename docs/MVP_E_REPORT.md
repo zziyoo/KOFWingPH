@@ -72,3 +72,11 @@
     `build/windows-mvp-e`（EXE `3536F30B…`、PCK `152,019,492 B / FC1EB904…`、
     `NewKOF.BattleCore.dll` `177F3804…`），上一版备份 `windows-mvp-e-e5-r3-supercancel`；
     bundle `build/NewKOF-mvp-e-e5-r4.bundle`（`8A446911…`，verify okay）。
+20. **r5 手动 ABC**：真实键盘无法同时保持三键时，第三键边沿不满足 `Held` 三键快照。
+    `CommandDefinition` 新增 `rollingChordFrames`：窗口内的按下边沿合并覆盖所需按键即可，
+    不要求同时按住；`MaxActivate` 使用 4 帧滚动窗口，A/B/C 与 AB 等待 4 帧让路。
+    `KeyboardInputMap` 在 `Keycode` 为空时回退 `PhysicalKeycode`。真实 Vulkan：
+    A→B→松开 A→C 发动 750，同帧三键与 A+B→+C 仍发动，AB 仍出闪避；
+    回归 C# 1864/1864、Python 141/141；证据 `docs/mvp-e/e5/r5/traces/`。
+    交付：包 `build/windows-mvp-e`（EXE `3536F30B…`、PCK 152,019,556 B `EAD70A…`、
+    `NewKOF.BattleCore.dll` `78D757…`），上一版备份 `windows-mvp-e-e5-r4`。

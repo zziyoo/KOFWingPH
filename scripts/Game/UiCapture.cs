@@ -100,7 +100,8 @@ public sealed partial class UiCapture : Node
             else if (arg.StartsWith("--ui-e5="))
             {
                 _e5Case = arg["--ui-e5=".Length..];
-                if (_e5Case is "abc" or "abc-physical" or "abc-chord" or "ab" or "simple-a" or "simple-c" or "high-b" or "high-d" or "gaps")
+                if (_e5Case is "abc" or "abc-physical" or "abc-chord" or "abc-rolling" or "ab"
+                    or "simple-a" or "simple-c" or "high-b" or "high-d" or "gaps")
                     _maxSuperTest = true;
             }
             else if (arg.StartsWith("--ui-cycle-exit="))
@@ -810,6 +811,37 @@ public sealed partial class UiCapture : Node
                 if (_cycleTimer == 20)
                 {
                     ReleaseHeld();
+                    return true;
+                }
+                break;
+            case "abc-rolling":
+                // 模拟无法同时保持三键的键盘：A、B 后松开 A，再按 C；依靠滚动边沿完成 ABC。
+                if (_cycleTimer == 8)
+                {
+                    HoldTap(FightAction.LightPunch);
+                    GD.Print("[MvpE5] abc-rolling A");
+                }
+                if (_cycleTimer == 10)
+                {
+                    HoldTap(FightAction.LightKick);
+                    GD.Print("[MvpE5] abc-rolling +B");
+                }
+                if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.LightKick);
+                    GD.Print("[MvpE5] abc-rolling -A");
+                }
+                if (_cycleTimer == 14)
+                {
+                    HoldTap(FightAction.HeavyPunch);
+                    GD.Print("[MvpE5] abc-rolling +C");
+                }
+                if (_cycleTimer == 18)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] abc-rolling input logic={game.DebugLogicFrame}");
                     return true;
                 }
                 break;

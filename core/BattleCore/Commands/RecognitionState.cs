@@ -572,6 +572,25 @@ public sealed class RecognitionState
         // 仅当帧的未消费按键边沿可完成（旧边沿已被消费或按容差裁剪）。
         if (sequence.Count == 0)
         {
+            // 滚动组合（实机按键冲突）：窗口内出现全部所需按键的按下边沿即可，
+            // 不要求三键在同一帧同时按住；用于无法物理保持 A+B+C 的键盘。
+            if (definition.RollingChordFrames > 0 &&
+                TryMatchRollingChord(presses, definition, frame, out int rollingButtonFrame,
+                    out List<int> rollingIndexes) &&
+                !buffer.Any(result =>
+                    string.Equals(result.Match.CommandId, definition.CommandId, StringComparison.Ordinal) &&
+                    result.Match.ButtonFrame == rollingButtonFrame))
+            {
+                match = CreateMatch(definition, playerIndex, frame, sequenceStartFrame: frame,
+                    directions, endIndex: 0, matchElementCount: 0, rollingButtonFrame);
+                // 不删除条目：其他候选已记录的 pressIndex 必须保持有效；改为标记已消费，
+                // 同一组边沿由 buffer 去重防止逐帧重复识别。
+                foreach (int index in rollingIndexes)
+                    presses[index] = presses[index] with { Consumed = true };
+                pressIndex = -1;
+                matchedEndFrame = -1;
+                return true;
+            }
             // E5 组合窗口：最近一次攻击键按下后先等待若干帧，让更长的组合（ABC）
             // 有机会在本键被单键/双键指令抢走之前完成。0 = 立即匹配（历史行为）。
             if (definition.ChordWindowFrames > 0 && presses.Count > 0 &&
@@ -920,6 +939,39 @@ public sealed class RecognitionState
         return bestIndex;
     }
 
+    /// <summary>
+    /// 滚动组合：窗口内的未消费按下边沿合并后覆盖全部所需按键即可成立。
+    /// 不要求这些按键在同一帧同时按住，因此真实键盘无法保持三键时仍可依次点按。
+    /// <see cref="CommandDefinition.ExactButtons"/> 时合并集合必须恰好等于所需按键。
+    /// </summary>
+    private static bool TryMatchRollingChord(List<PressRecord> presses, CommandDefinition definition,
+        int frame, out int buttonFrame, out List<int> indexes)
+    {
+        buttonFrame = -1;
+        indexes = new List<int>();
+        InputBits union = InputBits.None;
+        for (int i = 0; i < presses.Count; i++)
+        {
+            PressRecord press = presses[i];
+            // 与窗口命令一致：空中单键等即时指令可能先占位消费边沿，滚动组合仍可复用。
+            if (frame - press.Frame > definition.RollingChordFrames)
+                continue;
+            InputBits bits = press.Bits & DirectionResolver.AttackButtons;
+            if (bits == InputBits.None)
+                continue;
+            union |= bits;
+            indexes.Add(i);
+            if (press.Frame > buttonFrame)
+                buttonFrame = press.Frame;
+        }
+
+        if ((union & definition.RequiredButtons) != definition.RequiredButtons)
+            return false;
+        if (definition.ExactButtons && union != definition.RequiredButtons)
+            return false;
+        return indexes.Count > 0;
+    }
+
     /// <summary>按住组合的边沿：边沿发生时的按住集合覆盖所需按钮（同一次按住只触发一次）。</summary>
     private static int FindChordEdge(List<PressRecord> presses, InputBits requiredButtons,
         InputBits heldAttacks, int frame, int window,
@@ -1014,7 +1066,8 @@ public sealed class RecognitionState
             : definitions.Max(d => d.MaxSequenceFrames);
         int maxButtonTolerance = definitions.Count == 0
             ? 0
-            : definitions.Max(d => d.ButtonToleranceFrames);
+            : definitions.Max(d => Math.Max(d.ButtonToleranceFrames,
+                Math.Max(d.RollingChordFrames, d.ChordWindowFrames)));
         int oldestUsefulFrame = frame - maxSequenceFrames - maxButtonTolerance;
         bool includesHeldMotion = definitions.Any(definition => definition.MatchHeldMotion);
 

@@ -1,5 +1,6 @@
 using System.IO;
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Data;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Numerics;
@@ -140,9 +141,30 @@ public sealed class E5PlayerFeedbackTests
 
     [Theory]
     [MemberData(nameof(Profiles))]
+    public void RollingAbc_MatchesWithoutHoldingAllThree(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var recognizer = new CommandRecognizer(fighter.Commands);
+        InputBits[] script =
+        {
+            InputBits.LightPunch,
+            InputBits.LightPunch | InputBits.LightKick,
+            InputBits.LightKick,
+            InputBits.LightKick | InputBits.HeavyPunch,
+        };
+        for (int frame = 0; frame < script.Length; frame++)
+            recognizer.Observe(new FrameInput(frame, script[frame], InputBits.None),
+                Facing.Right, Facing.Left);
+        Assert.Contains(recognizer.BufferedMatches(0),
+            match => match.CommandId == "MaxActivate");
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
     public void PhysicalAbc_CanBePressedOneKeyPerFrame(string relative)
     {
         FighterDefinition fighter = Load(relative);
+        Assert.Equal(4, fighter.Commands.Single(command => command.CommandId == "MaxActivate").RollingChordFrames);
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
         BattleState state = P1With(fighter);
         InputBits[] input =
@@ -165,10 +187,31 @@ public sealed class E5PlayerFeedbackTests
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
         BattleState state = P1With(fighter, power: 0);
         InputBits avoid = InputBits.LightPunch | InputBits.LightKick;
-        for (int frame = 0; frame < 4; frame++)
+        for (int frame = 0; frame < 6; frame++)
             state = sim.Step(state, new FrameInput(state.Frame, avoid, InputBits.None)).State;
 
         Assert.Equal("TerryDodgeForward700N", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void PhysicalAbc_WorksWhenTheFirstKeyIsReleasedBeforeTheThird(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = P1With(fighter);
+        // A 先按下，B 加入后松开 A，最后按 C：真实键盘三键冲突时也能靠滚动边沿完成 ABC。
+        InputBits[] input =
+        {
+            InputBits.LightPunch,
+            InputBits.LightPunch | InputBits.LightKick,
+            InputBits.LightKick,
+            InputBits.LightKick | InputBits.HeavyPunch,
+        };
+        foreach (InputBits bits in input)
+            state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
+
+        Assert.Equal("TerryMaxActivate750", state.Fighter(0).MoveId);
     }
 
     [Theory]

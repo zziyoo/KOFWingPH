@@ -83,7 +83,7 @@ CHORD_COMMANDS = {
     # MAX 爆气只在 GroundIdle 发动，空中组合没有意义；空中单键不设窗口，
     # 避免与空中保留指令（如 HeavyPunchThrow800）争用同一次按键边沿。
     "MaxActivate": 0,
-    "DodgeNeutral": 2,
+    "DodgeNeutral": 4,
     "AirCD": 0,
 }
 # 地面 A/B/C/D 逻辑按键合同：A=轻拳、B=轻脚、C=重拳、D=重脚。
@@ -105,7 +105,8 @@ GROUND_MOVE_COMMANDS = {
     "TerryStandHeavyKick": "5D",
     "TerryCrouchHeavyKick": "5D",
 }
-# 地面 A/B/C 键参与物理 ABC；等待 2 帧，让同一组合的后续按键有机会加入。
+# 地面 A/B/C 键参与物理 ABC；A/B/C 与 AB 等待 4 帧，给快速点按 A→B→C 让路
+# （真实键盘无法保持三键时，滚动窗口用按下边沿完成组合）。
 GROUND_WINDOW_COMMANDS = {"5A", "5B", "5C"}
 # 246 简化指令必须输入下方向（2→4→6），不再接受只按 46。
 SIMPLIFIED_246 = {"MaxPowerGeyser", "MaxPowerGeyserA", "MaxPowerGeyserC"}
@@ -264,6 +265,12 @@ def patch_commands(fighter: dict) -> list[str]:
                 2 if command["commandId"] in GROUND_WINDOW_COMMANDS
                 else CHORD_COMMANDS.get(command["commandId"], 0))
             command["matchHeldChord"] = command["commandId"] in CHORD_COMMANDS
+            # 物理 ABC：4 帧滚动窗口，允许 A→B→C 依次点按（不必三键同时按住）。
+            if command["commandId"] == "MaxActivate":
+                command["chordWindowFrames"] = 4
+                command["rollingChordFrames"] = 4
+            else:
+                command.pop("rollingChordFrames", None)
         if command["commandId"] in SIMPLIFIED_246:
             command["directions"] = list(D246)
         if command["commandId"] in SUPER_INPUT:

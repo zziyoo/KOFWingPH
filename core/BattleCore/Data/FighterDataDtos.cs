@@ -393,6 +393,10 @@ public sealed class CommandDto
     [JsonPropertyName("chordWindowFrames")]
     public int ChordWindowFrames { get; set; }
 
+    /// <summary>滚动组合窗口：窗口内的按下边沿可依次完成组合（不要求同时按住）。</summary>
+    [JsonPropertyName("rollingChordFrames")]
+    public int RollingChordFrames { get; set; }
+
     /// <summary>方向元素之间允许跳过的过渡方向总帧数。</summary>
     [JsonPropertyName("transitionGapFrames")]
     public int TransitionGapFrames { get; set; }

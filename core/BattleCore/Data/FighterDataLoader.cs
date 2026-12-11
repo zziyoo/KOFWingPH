@@ -306,7 +306,8 @@ public static class FighterDataLoader
             matchHeldChord: dto.MatchHeldChord,
             chordWindowFrames: dto.ChordWindowFrames,
             transitionGapFrames: dto.TransitionGapFrames,
-            transitionGapEntries: dto.TransitionGapEntries),
+            transitionGapEntries: dto.TransitionGapEntries,
+            rollingChordFrames: dto.RollingChordFrames),
         source, path);
 
     private static MoveDefinition BuildMove(MoveDto dto, string source, string path) => Guard(

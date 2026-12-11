@@ -224,3 +224,8 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
   删除贴墙抖动，新增 `originalPush.wallKnockbackTransfer`（历史缺省 false）把板边被墙
   钳制掉的普通拳脚击退位移转给攻击方。验收 C# 1860/1860、Python 141/141，真实 Vulkan
   场景 `stand-b/abc-physical/abc-chord/abc/ab/simple-c/matrix/push/wall-knockback` 通过。
+- r5 实机修正（2026-12-11）：手动 ABC 新增 4 帧滚动组合 `rollingChordFrames`，
+  窗口内的按下边沿合并覆盖 A+B+C 即可（不必同时按住）；A/B/C 与 AB 等待 4 帧给第三键让路；
+  `KeyboardInputMap` 在 `Keycode` 为空时回退 `PhysicalKeycode`。真实 Vulkan
+  `abc-rolling`（A→B→松开 A→C）发动 750，同帧三键与 A+B→+C 仍发动，AB 仍闪避；
+  验收 C# 1864/1864、Python 141/141。

@@ -646,6 +646,22 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 `build/windows-mvp-e-e5-r3-supercancel`，更早备份 `r3`/`r2`；bundle
 `build/NewKOF-mvp-e-e5-r4.bundle`（`8A446911…`，complete history，verify okay）。
 
+### 19.13 实机反馈修正 r5（2026-12-11）
+
+| 反馈 | 根因 | 修正与实测 |
+| --- | --- | --- |
+| 手动 ABC 仍识别不出；练习模式读不到三键 | 真实键盘常无法同时保持三键（按键冲突）：第三键的按下边沿不满足“三键同时按住”的 `Held` 快照，训练输入只显示实际收到的两键。另有少数布局下 Godot 的 `Keycode` 为空，第三键被静默丢弃 | `CommandDefinition` 新增 `rollingChordFrames`：窗口内出现全部所需按键的**按下边沿**即可完成组合，不要求同时按住；`MaxActivate` 用 4 帧滚动窗口，地面 A/B/C 与 AB 也等待 4 帧给第三键让路。`KeyboardInputMap` 在 `Keycode` 为空时回退 `PhysicalKeycode`。真实 Vulkan：A→B→松开 A→C（滚动）发动 `TerryMaxActivate750`；同帧三键与 A+B→+C 仍发动；AB 无第三键时仍发动闪避 |
+
+回归：C# 1864/1864（新增滚动组合、AB 窗口等 4 项）；Python 141/141。
+真实 Vulkan：`abc-rolling`、`abc-physical`、`ab` 全部 exit=0。
+证据：`docs/mvp-e/e5/r5/traces/`。
+说明：如果键盘在硬件层完全不发送第三键（操作系统收不到任何 keydown），软件无法凭该键识别；
+此时请使用 A+B→C、A→B→C 快速点按，或 ABC 快捷键（默认 P1 O / P2 小键盘 3）。
+
+交付：Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` `3536F30B…`、`NewKOF.pck`
+152,019,556 B `EAD70A…`、`NewKOF.BattleCore.dll` `78D757…`；包内冒烟 exit=0，
+进入训练战斗）；上一版备份 `build/windows-mvp-e-e5-r4`，更早备份 `r3-supercancel`/`r3`。
+
 
 
 

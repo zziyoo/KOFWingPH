@@ -48,10 +48,15 @@ public sealed class KeyboardInputMap
         if (@event is not InputEventKey key || key.Echo)
             return false;
 
+        // 某些键盘/布局在多键同按时只报告 PhysicalKeycode，Keycode 可能为空；
+        // 绑定按 Key 值保存，因此空 Keycode 时回退到物理键，避免第三键被静默丢弃。
+        Key code = key.Keycode != Key.None ? key.Keycode : key.PhysicalKeycode;
+        if (code == Key.None)
+            return false;
         if (key.Pressed)
-            _down.Add(key.Keycode);
+            _down.Add(code);
         else
-            _down.Remove(key.Keycode);
+            _down.Remove(code);
 
         Publish();
         return true;

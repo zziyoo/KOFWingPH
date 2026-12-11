@@ -25,6 +25,11 @@
   （AB/单键/投技）在同一帧被丢弃，条件不足也不会误出招。
 - 按住组合额外检查<b>当前</b>按住集合：仍按住更长组合（ABC）时，子集组合（AB）不能再从
   更早的子集边沿成立；松开后的点按仍由边沿快照容忍。
+- `rollingChordFrames`：窗口内出现全部所需按键的<b>按下边沿</b>即可完成组合（合并边沿，
+  不要求同时按住），用于真实键盘无法保持三键；`MaxActivate` 为 4 帧，边沿由缓冲去重。
+  激活/AB 等待窗口为 4 帧，给第三键让路；`Prune` 同时按 `rollingChordFrames` 保留边沿。
+- `KeyboardInputMap` 在 `InputEventKey.Keycode` 为空时回退 `PhysicalKeycode`，
+  避免多键同按时第三键被静默丢弃。
 - 246 简化指令的正式配置必须输入下方向：`Down → Back → Forward`，保留 Neutral 间隔
   与过渡方向容错（8 帧/2 条、序列窗口 48 帧、按键容差 8 帧）；历史配置仍为原严格序列。
 - 超必杀取消：`CancelDefinition` 目标为 3000/3010/3050/3150/3250/3050Weak/3050Strong；
@@ -55,8 +60,8 @@
 - 地面步行表现只由 `MovementInputState.ForwardHeld/BackHeld` 驱动：推进方播放 walk，
   被推方无输入保持 idle；不再根据被动位移或贴墙推断步态。
 - 裸键命令（5A/5B/5C/5D、空中四键、AB/CD、ABC）在正式配置中启用
-  `exactButtons`；A/B/C 与 `DodgeNeutral` 等待 2 帧，D 与空中技 0 帧，
-  `MaxActivate` 为 0。
+  `exactButtons`；A/B/C 与 `DodgeNeutral` 等待 4 帧，D 与空中技 0 帧，
+  `MaxActivate` 滚动窗口 4 帧。
 - `effects`：binding 中的纯表现 Explod（tick/clip/offset/scale/alpha/layer/duration/additive/sound）。
 - `contactTransition` + `isFollowUp`：原版 movecontact 后续状态；后续招式不参与普通选招。
 

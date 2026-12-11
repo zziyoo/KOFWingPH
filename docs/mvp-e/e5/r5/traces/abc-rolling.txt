@@ -1,0 +1,12 @@
+﻿[MoveAudit] logic=108 fighter=0 id=TerryStrongRisingTackle state=Standing move=- elapsed=0 phase=0 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3617587,65536,-1061683,5767168;-2831155,5308416,-1323827,6815744
+[MvpE5] abc-rolling A
+[MvpE5] abc-rolling +B
+[MoveAudit] logic=109 fighter=0 id=TerryStrongRisingTackle state=Standing move=- elapsed=0 phase=0 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3617587,65536,-1061683,5767168;-2831155,5308416,-1323827,6815744
+[MvpE5] abc-rolling -A
+[MoveAudit] logic=110 fighter=0 id=TerryStrongRisingTackle state=Standing move=- elapsed=0 phase=0 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-3617587,65536,-1061683,5767168;-2831155,5308416,-1323827,6815744
+[MvpE5] abc-rolling +C
+[MoveAudit] logic=111 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=0 phase=6 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MoveAudit] logic=112 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=1 phase=5 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MoveAudit] logic=113 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=2 phase=4 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MoveAudit] logic=114 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=3 phase=3 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000 attacks= hurt=-4272947,0,-340787,7864320
+[MvpE5] abc-rolling input logic=114

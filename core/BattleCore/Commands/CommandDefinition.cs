@@ -125,7 +125,8 @@ public sealed class CommandDefinition
         bool matchHeldChord = false,
         int chordWindowFrames = 0,
         int transitionGapFrames = 0,
-        int transitionGapEntries = 0)
+        int transitionGapEntries = 0,
+        int rollingChordFrames = 0)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("指令 ID 不能为空。", nameof(commandId));
@@ -236,6 +237,11 @@ public sealed class CommandDefinition
                 "组合等待窗口必须在 0..8 帧内。");
         if (chordWindowFrames > 0 && sequence.Length != 0)
             throw new ArgumentException("组合等待窗口仅用于裸按键指令。", nameof(chordWindowFrames));
+        if (rollingChordFrames is < 0 or > 8)
+            throw new ArgumentOutOfRangeException(nameof(rollingChordFrames), rollingChordFrames,
+                "滚动组合窗口必须在 0..8 帧内。");
+        if (rollingChordFrames > 0 && sequence.Length != 0)
+            throw new ArgumentException("滚动组合窗口仅用于裸按键指令。", nameof(rollingChordFrames));
         if (transitionGapFrames is < 0 or > 120)
             throw new ArgumentOutOfRangeException(nameof(transitionGapFrames), transitionGapFrames,
                 "过渡方向预算必须在 0..120 帧内。");
@@ -256,6 +262,7 @@ public sealed class CommandDefinition
         ExactButtons = exactButtons;
         MatchHeldChord = matchHeldChord;
         ChordWindowFrames = chordWindowFrames;
+        RollingChordFrames = rollingChordFrames;
         TransitionGapFrames = transitionGapFrames;
         TransitionGapEntries = transitionGapEntries;
         DirectionSequence = Array.AsReadOnly(sequence);
@@ -296,6 +303,13 @@ public sealed class CommandDefinition
 
     /// <summary>组合等待窗口：最近一次攻击键按下后至少经过该帧数才允许匹配（给更长组合让路）。</summary>
     public int ChordWindowFrames { get; }
+
+    /// <summary>
+    /// 滚动组合窗口：窗口内出现全部所需按键的<b>按下边沿</b>即可完成组合，
+    /// 不要求这些按键在同一帧同时按住。用于真实键盘无法同时保持三键（按键冲突）
+    /// 时仍能通过快速依次点按 A→B→C 完成 ABC。0 = 历史严格行为。
+    /// </summary>
+    public int RollingChordFrames { get; }
 
     /// <summary>方向元素之间允许跳过的过渡方向总帧数预算；0 = 不容忍过渡方向。</summary>
     public int TransitionGapFrames { get; }
