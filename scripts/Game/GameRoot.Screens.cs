@@ -834,7 +834,7 @@ public sealed partial class GameRoot
         AddCentered(L10n.T("input.title"), 42, 44, _extra, Colors.White);
         AddCentered(L10n.T("input.subtitle"), 88, 15,
             _bold, GameUi.Muted);
-        var panel = AddPanel(new Rect2(140, 124, 1000, 520), GameUi.Panel,
+        var panel = AddPanel(new Rect2(140, 124, 1000, 560), GameUi.Panel,
             new Color(1, 1, 1, 0.14f), 12);
         AddLabel(panel, $"P1  {_bindings.PadLabel(0)}\nP2  {_bindings.PadLabel(1)}\n" +
             $"{L10n.T("settings.deadzone")}  {_bindings.PadDeadzonePercent}%", new Vector2(30, 18),
@@ -851,7 +851,7 @@ public sealed partial class GameRoot
             13, _regular, GameUi.Text);
         _inputTestBindsP1.AddThemeConstantOverride("line_spacing", -5);
         _inputTestBindsP2.AddThemeConstantOverride("line_spacing", -5);
-        AddCentered(L10n.T("input.back"), 674, 14, _regular, GameUi.Muted);
+        AddCentered(L10n.T("input.back"), 688, 14, _regular, GameUi.Muted);
         UpdateInputTest();
     }
 

@@ -68,6 +68,11 @@ public sealed class BattleSimulation
     // 只在双方配置都显式开启时生效；历史配置保持逐位不变。
     private readonly bool _wallKnockbackTransfer;
     private readonly TrainingRules? _training;
+    // 回合终局演出（可选）：KO 后先让当前动作/击飞/倒地自然结束，再冻结并进入过渡。
+    // 仅正式玩家对局启用；历史配置与测试缺省 false，D89 立即冻结语义不变。
+    private readonly bool _playRoundEndOutro;
+    private int _roundOutroFrames;
+    private const int MaxRoundOutroFrames = 240;
 
     /// <param name="roster">双方角色配置；null 表示空配置（双方无指令无招式，
     /// 等价于阶段 01–03 的默认行为——识别状态仍随帧推进，只是没有可匹配指令）。</param>
@@ -75,7 +80,7 @@ public sealed class BattleSimulation
     /// （X ∈ [-640, 640]、地面 0、最小间距 60）。</param>
     /// <param name="training">可选训练规则；null 保持所有历史战斗路径逐位不变。</param>
     public BattleSimulation(FightRoster? roster = null, StageDefinition? stage = null,
-        TrainingRules? training = null)
+        TrainingRules? training = null, bool playRoundEndOutro = false)
     {
         _roster = roster ?? FightRoster.CreateEmpty();
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
@@ -88,6 +93,7 @@ public sealed class BattleSimulation
         _stage = stage ?? StageDefinition.CreateDefault(_roster.FacingGroundSeparation);
         training?.Validate();
         _training = training;
+        _playRoundEndOutro = playRoundEndOutro;
     }
 
     /// <summary>对局双方的角色配置。</summary>
@@ -209,6 +215,15 @@ public sealed class BattleSimulation
         }
 
         int frameAfter = state.Frame + 1;
+
+        // 回合终局演出（可选）：体力已归零的帧之后，锁住双方输入并让当前动作继续完成。
+        // 回合仍保持 InProgress，直到招式/击飞/倒地全部停止才按 KO 结算。
+        bool roundOutroPending = _playRoundEndOutro && !state.Round.IsFinished &&
+            (state.Fighters[0].Health == 0 || state.Fighters[1].Health == 0);
+        if (roundOutroPending)
+            input = new FrameInput(input.Frame, InputBits.None, InputBits.None);
+        else
+            _roundOutroFrames = 0;
 
         // ── 终局冻结（D89）：帧号照常前进，角色、回合状态与事件逐位不变。
         //    选择「允许 Step 但冻结」而非「禁止 Step」：BattleSession 的
@@ -371,6 +386,9 @@ public sealed class BattleSimulation
             RecognitionState recognition = fighter.RecognitionState.Advance(
                 bits, fighter.Facing, state.Frame, i, definition.Commands,
                 useCommandPriority: definition.UseCommandPriority);
+            // 终局演出：不再消费任何已缓冲指令，只让当前动作/受击继续推进。
+            if (roundOutroPending)
+                recognition = recognition.WithoutBufferedResults();
 
             // 2) 动作状态机 + 起跳 + 指令消费（D58/D60/D67/D68）；硬直倒计时（D78）。
             RelativeInput resolved = DirectionResolver.Resolve(bits, fighter.Facing);
@@ -768,6 +786,14 @@ public sealed class BattleSimulation
             };
         }
 
+        // 终局演出：双方不再参与攻击/投掷物接触，只完成当前动作与受击运动。
+        if (roundOutroPending)
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                candidates[i].ProtectWakeup = true;
+                candidates[i].ProtectGroundStunExit = true;
+            }
+
         // ── 第 3 阶段：场地边界（D70）——双方候选统一钳制（含空中）。
         // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
         // 双方分离距离保持不变，表现为攻击方被向后推开（不再需要贴墙抖动）。
@@ -887,7 +913,8 @@ public sealed class BattleSimulation
 
         AttackActiveSnapshot[] attackActive = CollectAttackActive(nextFighters, _roster, frozenThisFrame);
         string? reversingMoveId = null;
-        MoveReversalContact? reversed = state.PendingThrow is null ? FindMoveReversal(nextFighters) : null;
+        MoveReversalContact? reversed = state.PendingThrow is null && !roundOutroPending
+            ? FindMoveReversal(nextFighters) : null;
         if (reversed is { } reversal)
         {
             reversingMoveId = nextFighters[reversal.SourceId].MoveId;
@@ -896,8 +923,10 @@ public sealed class BattleSimulation
 
         // ── 第 6 阶段：命中结算（D78/D79/D80/D81）——接触检测 + 双方同时判定（互不先手）
         //    + 攻击实例去重（同一发动对同一目标只结算一次，被防御亦算已结算）。
-        IReadOnlyList<AttackContact> contacts = state.PendingThrow is not null || lockActiveThisFrame
-            ? Array.Empty<AttackContact>() : HitDetection.Detect(
+        IReadOnlyList<AttackContact> contacts = roundOutroPending
+            ? Array.Empty<AttackContact>()
+            : state.PendingThrow is not null || lockActiveThisFrame
+                ? Array.Empty<AttackContact>() : HitDetection.Detect(
             nextFighters[0], nextFighters[1], _roster.Fighter(0), _roster.Fighter(1),
             state.Fighters[0].LogicState, state.Fighters[1].LogicState,
             candidates[0].ProtectStrike || IsMoveInvulnerable(_roster.Fighter(0), nextFighters[0], HitImmunity.Strike),
@@ -907,7 +936,8 @@ public sealed class BattleSimulation
         // ── 第 6a 阶段：攻击相杀（D98）——两个攻击实例的攻击框正面积重叠，
         //    且双方都<b>没有</b>打中对方受击框（攻击在空中对撞）。任一方真正命中的帧
         //    按 D80 正常结算（互中/单方命中），不判相杀：同一帧不能既相杀又命中。
-        bool strikeClash = state.PendingThrow is null && !lockActiveThisFrame && reversed is null && contacts.Count == 0
+        bool strikeClash = !roundOutroPending && state.PendingThrow is null && !lockActiveThisFrame &&
+            reversed is null && contacts.Count == 0
             && _roster.Player1.AllowStrikeClash && _roster.Player2.AllowStrikeClash
             && FighterBoxes.HitboxesOverlap(
                 nextFighters[0], _roster.Fighter(0), nextFighters[1], _roster.Fighter(1));
@@ -915,7 +945,9 @@ public sealed class BattleSimulation
         // 结算前事件快照必须早于<b>任何</b>状态改写（D87 / D102）：ApplyStrikeClash 会把双方
         // 从 Active 直接改成 Recovery，若先改写再采集，首个 Active 帧相杀时两条 AttackActive
         // （以及投技尝试）会全部丢失。事件组装只读这两份快照，绝不回读改写后的状态。
-        ThrowAttempt[] throwAttempts = CollectThrowAttempts(nextFighters, _roster, frozenThisFrame, candidates);
+        ThrowAttempt[] throwAttempts = roundOutroPending
+            ? new ThrowAttempt[2]
+            : CollectThrowAttempts(nextFighters, _roster, frozenThisFrame, candidates);
 
         if (strikeClash)
             ApplyStrikeClash(nextFighters, _roster);
@@ -1079,7 +1111,21 @@ public sealed class BattleSimulation
 
         // ── 第 7 阶段：KO 裁决（D89）——只依据<b>全部结算完成之后</b>的双方体力，
         //    双方同帧归零即 DoubleKO（不存在先手优势）；已结束的回合原样保留。
-        RoundState nextRound = RoundState.FromFinalHealth(state.Round, nextFighters[0].Health, nextFighters[1].Health);
+        //    终局演出（可选）：KO 帧先不结束回合，等招式/击飞/倒地全部停止后再结算。
+        bool koDetected = _playRoundEndOutro && !state.Round.IsFinished &&
+            (nextFighters[0].Health == 0 || nextFighters[1].Health == 0);
+        bool outroActionsStopped = RoundOutroActionsStopped(nextFighters, projectileStep.Projectiles);
+        RoundState nextRound;
+        if (koDetected && !outroActionsStopped && _roundOutroFrames < MaxRoundOutroFrames)
+        {
+            _roundOutroFrames++;
+            nextRound = state.Round;
+        }
+        else
+        {
+            _roundOutroFrames = 0;
+            nextRound = RoundState.FromFinalHealth(state.Round, nextFighters[0].Health, nextFighters[1].Health);
+        }
 
         // ── 第 7b 阶段：权威回合计时（09B，D107/D108）——计时器是 BattleState 的一部分，
         //    只有「成功推进一个进行中战斗逻辑帧」才递减 1（Step 成功即代表该帧已提交）。
@@ -1091,12 +1137,12 @@ public sealed class BattleSimulation
         //    裁决 Time Over —— 绝不因为计时归零就取消同帧已经合法成立的攻击。
         int? timerAfter = state.RoundTimerRemainingFrames;
         bool timeOverThisFrame = false;
-        if (timerAfter.HasValue)
+        if (timerAfter.HasValue && !roundOutroPending)
         {
             int decremented = Math.Max(0, timerAfter.Value - 1);
             timerAfter = decremented;
 
-            if (decremented == 0 && !nextRound.IsFinished)
+            if (decremented == 0 && !nextRound.IsFinished && !koDetected)
             {
                 FighterState p1 = nextFighters[0];
                 FighterState p2 = nextFighters[1];
@@ -1110,8 +1156,12 @@ public sealed class BattleSimulation
             }
         }
 
-        if (nextRound.IsFinished)
+        if (nextRound.IsFinished || koDetected)
         {
+            // 角色死亡时必须倒地：地面受击/防御致死的 KO 直接转入倒地，
+            // 击飞中的目标保持原轨迹，落地后自然进入倒地。
+            if (_playRoundEndOutro)
+                ForceKnockoutFall(nextFighters);
             for (int i = 0; i < nextFighters.Length; i++)
                 if (nextFighters[i].DamageScript.RandomState != 0)
                     nextFighters[i] = nextFighters[i] with
@@ -1184,7 +1234,7 @@ public sealed class BattleSimulation
 
         // SuperPause（E2）：已有停顿按帧推进；本帧新发动的招式在无停顿或停顿刚结束时接管。
         SuperPauseState advancedPause = AdvanceSuperPause(state.SuperPause);
-        SuperPauseState nextSuperPause = nextRound.IsFinished ? default
+        SuperPauseState nextSuperPause = nextRound.IsFinished || koDetected ? default
             : advancedPause.IsActive ? advancedPause
             : superPauseRequest ?? default;
 
@@ -1195,10 +1245,11 @@ public sealed class BattleSimulation
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
                 : projectileStep.Projectiles,
-            projectileStep.NextProjectileId, timerAfter, nextRound.IsFinished ? null : pending,
-            nextRound.IsFinished || !_hasScriptedPause ? default
+            projectileStep.NextProjectileId, timerAfter,
+            nextRound.IsFinished || koDetected ? null : pending,
+            nextRound.IsFinished || koDetected || !_hasScriptedPause ? default
                 : AdvanceScriptedPause(state, candidates, projectileStep.Events),
-            nextRound.IsFinished ? null : throwLock,
+            nextRound.IsFinished || koDetected ? null : throwLock,
             nextSuperPause);
 
         var clashEvents = events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
@@ -3396,6 +3447,67 @@ public sealed class BattleSimulation
 
         candidates[lo].PositionX = loFinal;
         candidates[hi].PositionX = hiFinal;
+    }
+
+    /// <summary>
+    /// KO 倒地：体力归零且仍在地面的受击/防御角色转为倒地（长硬直，不再起身）。
+    /// 空中受击保持原轨迹，落地时按攻击配置进入倒地。仅终局演出启用。
+    /// </summary>
+    private static void ForceKnockoutFall(FighterState[] fighters)
+    {
+        for (int i = 0; i < fighters.Length; i++)
+        {
+            FighterState fighter = fighters[i];
+            if (fighter.Health != 0 || fighter.PositionY != FixedPoint.Zero)
+                continue;
+            if (fighter.LogicState is not (FighterLogicState.Hitstun or FighterLogicState.Blockstun
+                or FighterLogicState.Standing or FighterLogicState.Crouching))
+                continue;
+            fighters[i] = fighter with
+            {
+                LogicState = FighterLogicState.Knockdown,
+                MoveId = null,
+                PhaseRemainingFrames = 0,
+                StunRemainingFrames = 240,
+                PositionY = FixedPoint.Zero,
+                VelocityX = FixedPoint.Zero,
+                VelocityY = FixedPoint.Zero,
+                KnockbackFriction = FixedPoint.Zero,
+                JumpKind = JumpKind.None,
+                HitLaunchGravity = null,
+                LaunchReaction = null,
+                LandingKnockdownFrames = 0,
+                LandingWakeupFrames = 0,
+                MoveStartedFrame = -1,
+                MoveElapsedFrames = 0,
+                HitConfirmFrame = -1,
+                BlockConfirmFrame = -1,
+            };
+        }
+    }
+
+    /// <summary>
+    /// 终局演出是否已等到「所有动作停止」：没有招式、击飞、受击硬直、速度或残留实体，
+    /// 且双方已落地（站立/蹲姿/倒地/起身）。Hitstop 未结束时继续等待。
+    /// </summary>
+    private static bool RoundOutroActionsStopped(FighterState[] fighters,
+        IReadOnlyList<ProjectileState> projectiles)
+    {
+        if (projectiles.Count > 0)
+            return false;
+        for (int i = 0; i < fighters.Length; i++)
+        {
+            FighterState fighter = fighters[i];
+            if (fighter.HitstopRemainingFrames > 0 || fighter.IsInMove || fighter.LaunchReaction is not null)
+                return false;
+            if (fighter.PositionY != FixedPoint.Zero || fighter.VelocityX != FixedPoint.Zero ||
+                fighter.VelocityY != FixedPoint.Zero)
+                return false;
+            if (fighter.LogicState is not (FighterLogicState.Standing or FighterLogicState.Crouching
+                or FighterLogicState.Knockdown or FighterLogicState.Wakeup))
+                return false;
+        }
+        return true;
     }
 
     private static bool PlayerPushDisabled(in FighterState fighter, FighterDefinition definition)

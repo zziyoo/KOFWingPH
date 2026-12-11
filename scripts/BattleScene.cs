@@ -245,7 +245,8 @@ public partial class BattleScene : Node2D
             maxStepsPerAdvance: CatchUpSteps,
             framePresented: _frameBuffer.Enqueue,
             stageFactory: stageFactory,
-            trainingRules: trainingRules);
+            trainingRules: trainingRules,
+            roundEndOutro: true);
         RebindInput(_match.RoundInputBuffer);
     }
 
@@ -257,7 +258,8 @@ public partial class BattleScene : Node2D
             CreateBoutInitialState,
             maxStepsPerAdvance: CatchUpSteps,
             framePresented: _frameBuffer.Enqueue,
-            stageFactory: managedStage is null ? null : _ => managedStage);
+            stageFactory: managedStage is null ? null : _ => managedStage,
+            roundEndOutro: true);
     }
 
     private FightRoster BuildRoster(string p1FighterId, string p2FighterId) =>

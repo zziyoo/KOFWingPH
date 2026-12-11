@@ -1,0 +1,5 @@
+﻿[PowerStart] round=1 p1=0 p2=0
+[PowerAudit] logic=171 fighter=0 before=0 after=93 delta=93 event=Hit attacker=0 move=TerryStandHeavyPunch215 moveStarted=168 lastHitStart=-1 groups=0
+[PowerAudit] logic=171 fighter=1 before=0 after=15 delta=15 event=Hit attacker=0 move=TerryStandHeavyPunch215 moveStarted=-1 lastHitStart=168 groups=1
+[PowerAudit] logic=185 fighter=0 before=93 after=186 delta=93 event=Hit attacker=0 move=TerryStandHeavyPunch215 moveStarted=168 lastHitStart=-1 groups=0
+[PowerAudit] logic=185 fighter=1 before=15 after=30 delta=15 event=Hit attacker=0 move=TerryStandHeavyPunch215 moveStarted=-1 lastHitStart=168 groups=3

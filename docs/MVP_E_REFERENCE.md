@@ -57,6 +57,13 @@
 - `originalPush.wallKnockbackTransfer=true`（正式配置；历史缺省 false）：地面普通拳脚
   命中/防御时，受击者被场地边界钳制掉的击退位移转给攻击方，攻击方真实后退；只作用于
   5A–5D 普通拳脚，必杀/超必杀保持原行为。
+- 回合终局演出 `BattleSimulation(playRoundEndOutro)` / `MatchSession(roundEndOutro)` /
+  `TeamMatchSession(roundEndOutro)`：玩家对局启用，历史配置默认 false。KO 后回合保持
+  InProgress、锁输入并禁用新命中/投技/相杀，当前招式/击飞/倒地/实体继续；双方
+  Hitstop=0、无招式/击飞、落地且速度为零后结算 KO。体力归零的地面角色强制
+  `Knockdown`（240 帧），空中击飞落地后自然倒地。
+- Power Geyser 3000/3010 的 `effects`：`sdm_flash_a` tick 0、`sdm_flash_b` tick 12；
+  所有 SDM 闪光使用 `additive`，黑色底不显示，只保留白/橙能量闪光。
 - 地面步行表现只由 `MovementInputState.ForwardHeld/BackHeld` 驱动：推进方播放 walk，
   被推方无输入保持 idle；不再根据被动位移或贴墙推断步态。
 - 裸键命令（5A/5B/5C/5D、空中四键、AB/CD、ABC）在正式配置中启用

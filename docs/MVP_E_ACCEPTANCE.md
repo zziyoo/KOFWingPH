@@ -664,6 +664,23 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 提交 `d8a28ad` 已推送 `72cf99c..d8a28ad main -> main`；bundle
 `build/NewKOF-mvp-e-e5-r5.bundle`（`4082004E…`，complete history，verify okay）。
 
+### 19.14 实机反馈修正 r6（2026-12-11）
+
+| 反馈 | 根因 | 修正与实测 |
+| --- | --- | --- |
+| 输入测试页文字不在框内 | 面板高度 520 不足，11 行键位列表最后几行（CD/ABC）落到圆角框外 | 面板高度 520→560，底部返回提示下移到 688；真实 Vulkan 截图 `r6/inputtest.png` 中所有键位都在框内 |
+| KO 后立即冻结画面播报，下一场开始过早 | D89 终局冻结在 KO 帧立刻生效，当前招式/击飞/倒地没有播完 | 新增可选 `playRoundEndOutro`（玩家对局启用，历史配置默认 false）：KO 后回合保持进行中、锁输入并禁用新命中，当前动作/击飞/倒地/实体继续；双方动作停止后才结算 KO 并进入原有胜利播报（时长不变）。真实 PvP：P1 在 KO 后继续 Active/Recovery，随后才进入下一回合 |
+| 角色死亡时站立 | 地面受击致死的 KO 仍走 Hitstun 倒计时并站起 | 体力归零且在地面的受击/防御角色强制转入 Knockdown（240 帧），空中击飞落地后自然倒地；真实 PvP：P2 health=0 当帧 `state=Knockdown stun=240` |
+| 2626+A/C 没有闪光 | 普通 Power Geyser 3000/3010 的 `binding.effects` 为空 | 为 3000/3010 增加 `sdm_flash_a(tick 0)`/`sdm_flash_b(tick 12)`；所有 SDM 闪光改为 additive，消除黑色底圈。`EffectAudit` 与 `r6/geyser-flash-*.png` 通过 |
+| 集气系统似乎没实装 | 实际已按原版 getpower/givepower 在命中/防御时增长，只是单次数值较小 | 真实 PvP 审计：P1 重拳命中 0→93（两个接触组），P2 被击 0→15；证据 `r6/power-audit.txt`。当前没有随时间/空挥自动集气 |
+
+回归：C# 1867/1867（新增终局演出与 KO 倒地 3 项）；Python 141/141。
+真实 Vulkan：`inputtest`、`geyser-a`、PvP KO 流程、`power-audit` 全部 exit=0。
+证据：`docs/mvp-e/e5/r6/`。
+交付：Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` `3536F30B…`、`NewKOF.pck`
+152,021,588 B `466A46…`、`NewKOF.BattleCore.dll` `80471E…`；包内冒烟 exit=0）；
+上一版备份 `build/windows-mvp-e-e5-r5`，更早 `r4`/`r3-supercancel`。
+
 
 
 

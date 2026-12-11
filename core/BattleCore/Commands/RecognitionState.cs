@@ -449,6 +449,11 @@ public sealed class RecognitionState
             ? chosen.WithResultConsumed(frame) : chosen;
     }
 
+    /// <summary>丢弃全部识别结果缓冲（回合终局演出期间禁止再启动新招式）。</summary>
+    internal RecognitionState WithoutBufferedResults() => new(LastObservedFrame, HeldAttacks, Directions, Presses,
+        new ReadOnlyCollection<BufferedResult>(Array.Empty<BufferedResult>()),
+        ConsumedEndFrames, ChargePendings, Last, ReservationDirections);
+
     /// <summary>
     /// 更新每条蓄力指令的「释放挂起」状态（D51/D52/D54，规则与 03B 一致）：
     /// 1) 当前方向 == 蓄力方向 → 挂起作废、重新计数；

@@ -82,3 +82,12 @@
     `NewKOF.BattleCore.dll` `78D757…`），上一版备份 `windows-mvp-e-e5-r4`；
     提交 `d8a28ad` 已推送 `72cf99c..d8a28ad`；bundle `build/NewKOF-mvp-e-e5-r5.bundle`
     （`4082004E…`，verify okay）。
+21. **r6 流程与表现修正**：输入测试面板加高，P1/P2 键位全部收进框内；新增可选
+    `playRoundEndOutro`，KO 后先让当前招式/击飞/倒地/实体播完，再进入胜利播报与下一回合
+    （播报时长不变）；体力归零的地面角色强制进入 Knockdown，死亡不再站立；
+    普通 Power Geyser 3000/3010 增加 `sdm_flash_a/b` 起手闪光并把 SDM 闪光改为 additive。
+    集气系统按原版 getpower/givepower 在命中/防御时生效（PvP 审计 +93/+15），
+    当前没有随时间/空挥自动集气。回归 C# 1867/1867、Python 141/141；
+    证据 `docs/mvp-e/e5/r6/`。交付：包 `build/windows-mvp-e`（EXE `3536F30B…`、
+    PCK 152,021,588 B `466A46…`、`NewKOF.BattleCore.dll` `80471E…`），
+    上一版备份 `windows-mvp-e-e5-r5`。

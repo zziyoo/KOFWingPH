@@ -385,17 +385,36 @@ EFFECTS = {
     "TerryMaxActivate750": [
         {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -60, "layer": 40, "duration": 12},
     ],
+    # 普通 Power Geyser（236236+A/C）：起手与 MAX 版一致的白/橙闪光。
+    "TerryPowerGeyserWeak3000": [
+        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12,
+         "additive": True},
+        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16,
+         "additive": True},
+    ],
+    "TerryPowerGeyserStrong3010": [
+        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12,
+         "additive": True},
+        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16,
+         "additive": True},
+    ],
     "TerryMaxPowerGeyser3050": [
-        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12},
-        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16},
+        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12,
+         "additive": True},
+        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16,
+         "additive": True},
     ],
     "TerryMaxHighAngleGeyser3150": [
-        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12},
-        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16},
+        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12,
+         "additive": True},
+        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16,
+         "additive": True},
     ],
     "TerryMaxBusterWolf3250": [
-        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12},
-        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16},
+        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12,
+         "additive": True},
+        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16,
+         "additive": True},
         {"tick": 34, "clip": "buster_burst", "offsetX": 0, "offsetY": -40, "layer": 45, "duration": 10},
         {"tick": 34, "clip": "buster_burst_b", "offsetX": 0, "offsetY": -40, "layer": 46, "duration": 10},
     ],

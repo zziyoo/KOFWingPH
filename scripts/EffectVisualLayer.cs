@@ -95,6 +95,10 @@ internal sealed partial class EffectVisualLayer : Node2D
         });
         if (!string.IsNullOrEmpty(effect.Sound))
             PlaySound?.Invoke(effect.Sound!);
+        if (SpriteAuditCost.Enabled())
+            SpriteAuditCost.Print($"[EffectAudit] fighter={seat} move={fighter.MoveId} " +
+                $"tick={fighter.MoveElapsedFrames} clip={effect.Clip} pos=" +
+                $"{root.Position.X:0.##},{root.Position.Y:0.##} duration={effect.Duration}");
     }
 
     private void Advance()

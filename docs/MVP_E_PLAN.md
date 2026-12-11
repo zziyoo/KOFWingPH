@@ -229,3 +229,9 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
   `KeyboardInputMap` 在 `Keycode` 为空时回退 `PhysicalKeycode`。真实 Vulkan
   `abc-rolling`（A→B→松开 A→C）发动 750，同帧三键与 A+B→+C 仍发动，AB 仍闪避；
   验收 C# 1864/1864、Python 141/141。
+- r6 流程与表现修正（2026-12-11）：输入测试面板加高让键位列表完整入框；
+  新增可选 `playRoundEndOutro`：KO 后保持回合进行中、锁输入并禁用新命中，
+  等当前招式/击飞/倒地/实体结束再结算并进入原有胜利播报；死亡角色强制 Knockdown；
+  普通 Power Geyser 3000/3010 增加 SDM 起手闪光（additive）。集气按原版
+  getpower/givepower 在命中/防御时生效（PvP 审计 +93/+15）。验收 C# 1867/1867、
+  Python 141/141。

@@ -101,7 +101,7 @@ public sealed partial class UiCapture : Node
             {
                 _e5Case = arg["--ui-e5=".Length..];
                 if (_e5Case is "abc" or "abc-physical" or "abc-chord" or "abc-rolling" or "ab"
-                    or "simple-a" or "simple-c" or "high-b" or "high-d" or "gaps")
+                    or "simple-a" or "simple-c" or "geyser-a" or "high-b" or "high-d" or "gaps")
                     _maxSuperTest = true;
             }
             else if (arg.StartsWith("--ui-cycle-exit="))
@@ -845,9 +845,51 @@ public sealed partial class UiCapture : Node
                     return true;
                 }
                 break;
-            case "simple-a":
-            case "simple-c":
+            case "geyser-a":
+                // 236236+A → 普通 Power Geyser（3000），用于验证起手闪光。
                 if (_cycleTimer == 8)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 16)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 20)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 24)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 28)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(FightAction.LightPunch);
+                }
+                if (_cycleTimer == 32)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] geyser-a input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "simple-a":
+            case "simple-c":                if (_cycleTimer == 8)
                 {
                     ReleaseHeld();
                     HoldTap(FightAction.Down);
@@ -1139,6 +1181,7 @@ public sealed partial class UiCapture : Node
                 int delta = game.DebugLogicFrame - _maxSuperStartLogic;
                 int[] marks = _e5Case is "abc" or "abc-physical" or "abc-chord" or "ab" ? new[] { 5, 10, 20, 40 }
                     : _e5Case is "simple-a" or "simple-c" ? new[] { 45, 70, 95, 130 }
+                    : _e5Case is "geyser-a" ? new[] { 4, 12, 30, 60, 100 }
                     : _e5Case is "high-b" or "high-d" or "gaps" ? new[] { 40, 56, 90, 125, 150 }
                     : _maxSuperHigh ? new[] { 40, 56, 90, 125, 150 }
                     : _maxSuperBuster ? new[] { 40, 60, 80, 100, 130 }
