@@ -577,8 +577,10 @@ MAX 中 1000）、`Terry-H.cns:1565-2001`（3150 冲刺 + 3151 上升多段 + 31
 `abc`、`abc-physical`、`abc-chord`、`simple-c`、`matrix`、`lowhop`、`keyconfig` 全部 exit=0。
 证据：`docs/mvp-e/e5/r2/screenshots/`、`docs/mvp-e/e5/r2/traces/`。
 
-交付：提交 `4173df7` 已推送 `6478be7..4173df7 main -> main`；Windows 包覆盖
-`build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`NewKOF.pck` 151,940,724 B
-`6839AD09…`），上一版完整备份 `build/windows-mvp-e-e5-r1`；bundle
-`build/NewKOF-mvp-e-e5-r2.bundle`（`DD70F745…`，complete history，verify okay）。
+交付：提交 `4173df7`（代码）与 `528a657`（交付记录）已推送 `6478be7..528a657 main -> main`；
+Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`NewKOF.pck`
+151,940,724 B `6839AD09…`），上一版完整备份 `build/windows-mvp-e-e5-r1`；bundle
+`build/NewKOF-mvp-e-e5-r2.bundle`（`8FF0C329…`，complete history，verify okay）。
+包内启动可进入训练战斗；导出包内的自动输入驱动未完成，输入/表现验收以开发树
+真实 Vulkan 场景为准（未以旧构建结果冒充）。
 

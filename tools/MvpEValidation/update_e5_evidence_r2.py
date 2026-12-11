@@ -64,11 +64,11 @@ def main() -> None:
         "scenes": ["abc", "abc-physical", "abc-chord", "simple-c", "matrix", "lowhop", "keyconfig"],
         "result": "全部 exit=0",
     }
-    data["delivery"]["r2_commit"] = "4173df7"
-    data["delivery"]["r2_push"] = "6478be7..4173df7 main -> main"
+    data["delivery"]["r2_commit"] = "4173df7 (code), 528a657 (delivery record)"
+    data["delivery"]["r2_push"] = "6478be7..528a657 main -> main"
     data["delivery"]["r2_bundle"] = {
         "path": "build/NewKOF-mvp-e-e5-r2.bundle",
-        "sha256": "DD70F7459BBEDDE82AA5DD11F80E887A41D4B323996FAAFD51DD9A3B3407C6FC",
+        "sha256": "8FF0C329CEBE90C360DE6A27BA5006B52FF0DF9010371983E0D34BCD811A115F",
         "verify": "complete history, okay",
     }
     data["delivery"]["windows"]["pck_bytes"] = 151940724
