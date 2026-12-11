@@ -269,10 +269,10 @@
         "build/windows-mvp-e-e5-r6"
       ]
     },
-    "r7_commit": "pending",
+    "r7_commit": "edb5235",
     "r7_bundle": {
       "path": "build/NewKOF-mvp-e-e5-r7.bundle",
-      "sha256": "pending",
+      "sha256": "F5B481C212427F145BFC700373D79FFDEFEA3D712A7DECA1E8A6D57FEA678434",
       "verify": "complete history, okay"
     }
   },

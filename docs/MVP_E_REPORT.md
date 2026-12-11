@@ -92,3 +92,15 @@
     PCK 152,021,588 B `466A46…`、`NewKOF.BattleCore.dll` `80471E…`），
     上一版备份 `windows-mvp-e-e5-r5`；提交 `53732aa` 已推送
     `99db26f..53732aa`；bundle `build/NewKOF-mvp-e-e5-r6.bundle`（`3951F1…`，verify okay）。
+22. **r7 KO/能量槽/防御姿态修正**：KO 后死者不再起身——终局演出期间每帧重置倒地计时并把
+    `Wakeup/Landing` 转回 `Knockdown`（真实 PvP hp=20 同一回合内始终倒地到结算）；
+    移除结算帧延迟出现的红色 `Knockout` 火花（音效/播报保留）。HUD 能量槽补每帧
+    `QueueRedraw`，修复 PvP 气条不变化与练习模式设置能量后需重进菜单才显示
+    （PvP 命中后 `[PowerAudit] 0→93`，截图可见填充）。新增 `ResolveGuardStance`：
+    拉后且走位被非普通拳脚招式/前向范围飞行道具冻结时播放 `guard`，普通拳脚与仍能
+    实际后退时保持 walk/walk_back（真实 Vulkan logic 54 行走、logic 68 防御）。
+    回归 C# 1870/1870、Python 141/141；证据 `docs/mvp-e/e5/r7/`。
+    交付：包 `build/windows-mvp-e`（EXE `3536F30B…`、PCK 152,021,588 B `B66A4C04…`、
+    `NewKOF.BattleCore.dll` `6D161A8F…`，总 342,788,317 B，包内冒烟 exit=0），
+    上一版备份 `windows-mvp-e-e5-r6`；提交 `edb5235` 已推送 `9d8ec44..edb5235`；
+    bundle `build/NewKOF-mvp-e-e5-r7.bundle`（`F5B481C2…`，verify okay）。
