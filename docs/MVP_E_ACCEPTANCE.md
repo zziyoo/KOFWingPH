@@ -597,4 +597,9 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 回归：C# 1843/1843（新增 7 项）；Python 141/141；键位自检 14/14。
 证据：`docs/mvp-e/e5/r3/traces/`（AB、ABC、246C、推挤步态）。
 
+交付：提交 `1cd7771` 已推送 `da6da64..1cd7771 main -> main`；Windows 包覆盖
+`build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`NewKOF.pck` 151,940,628 B
+`5FCF3B30…`），上一版备份 `build/windows-mvp-e-e5-r2`。包内已确认可启动、加载玩家键位、
+进入训练战斗并恢复能量；包内自动输入驱动未完成，输入验证以开发树真实 Vulkan 为准。
+
 

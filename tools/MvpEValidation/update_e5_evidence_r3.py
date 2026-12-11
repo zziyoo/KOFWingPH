@@ -49,6 +49,14 @@ def main() -> None:
         "scenes": ["ab", "abc-physical", "abc-chord", "simple-c", "push"],
         "result": "全部 exit=0",
     }
+    data["delivery"]["r3_commit"] = "1cd7771"
+    data["delivery"]["r3_push"] = "da6da64..1cd7771 main -> main"
+    data["delivery"]["windows"]["pck_bytes"] = 151940628
+    data["delivery"]["windows"]["pck_sha256"] = (
+        "5FCF3B307B797E920763C86982DDE5FC0264D661C6CEC8FDE1347142062B5EFC")
+    data["delivery"]["windows"]["package_smoke"] = (
+        "启动、键位加载、进入训练战斗、训练菜单恢复能量成功；包内自动输入驱动未完成，"
+        "输入验证以开发树真实 Vulkan 为准。")
     io.open(PATH, "w", encoding="utf-8-sig").write(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     print("updated", PATH)
