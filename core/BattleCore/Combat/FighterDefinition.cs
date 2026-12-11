@@ -234,10 +234,10 @@ public sealed class FighterDefinition
                 throw new ArgumentException(
                     $"角色 {fighterId} 的指令别名 {command.CommandId} 不能指向另一个别名 {target}。",
                     nameof(commands));
-            if (command.ReserveGroundInput || command.BufferPolicy is not null ||
+            if (command.ReserveGroundInput ||
                 command.ChargeHoldFrames > 0 || command.MatchHeldMotion || command.MatchHeldDirection)
                 throw new ArgumentException(
-                    $"角色 {fighterId} 的指令别名 {command.CommandId} 不能配置保留指令、缓冲策略、蓄力或按住解析。",
+                    $"角色 {fighterId} 的指令别名 {command.CommandId} 不能配置保留指令、蓄力或按住解析。",
                     nameof(commands));
             commandAliases.Add(command.CommandId, target);
         }

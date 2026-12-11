@@ -159,8 +159,8 @@
       "directory": "build/windows-mvp-e",
       "exe_bytes": 109386752,
       "exe_sha256": "3536F30BD2C88886202BBC2D5B487D808D97B9F3D2C05434F357709C18EC234B",
-      "pck_bytes": 151940628,
-      "pck_sha256": "5FCF3B307B797E920763C86982DDE5FC0264D661C6CEC8FDE1347142062B5EFC",
+      "pck_bytes": 152021364,
+      "pck_sha256": "13B84006893744A902C193792294FA576E9016FD245018BF9A4998CFD4F631A9",
       "smoke_exit": 0,
       "package_abc": "TerryMaxActivate750 elapsed=6 power 3000→2000 max 0→1200",
       "package_smoke": "启动、键位加载、进入训练战斗、训练菜单恢复能量成功；包内自动输入驱动未完成，输入验证以开发树真实 Vulkan 为准。"
@@ -181,7 +181,7 @@
       "failed": 0
     },
     "csharp": {
-      "passed": 1843,
+      "passed": 1850,
       "failed": 0,
       "skipped": 0
     },
@@ -294,6 +294,19 @@
     "corner_knockback": {
       "fix": "板边 Hitstun/Blockstun 且击退速度指向墙时，节点左右交替 2px 贴墙抖动（纯表现）。",
       "note": "不改变权威坐标、碰撞框或击退规则；墙角位置仍由场地边界钳制。"
+    },
+    "super_cancel": {
+      "sources": "地面拳脚（5A/5B/5C/5D/2C/2D 各变体）、特殊技 300/310、普通必杀 1000/1200/1210、地面 CD 250",
+      "targets": "3000/3010/3050/3150/3250/3050Weak/3050Strong",
+      "rule": "命中或防御确认后 Active/Recovery 可取消；window 1..总帧-1；maximumInputAge 24",
+      "gate": "CanStartTarget 与普通选招共用能量/MAX 门禁；别名按目标招式表匹配",
+      "hitstop": "超必杀命令 bufferPolicy.preserveDuringHitPause；停顿中输入保留到结束",
+      "tests": [
+        "NormalAttack_CanCancelIntoMaxSuper",
+        "SpecialMove_CanCancelIntoMaxSuper",
+        "NormalAttack_WithoutHit_CannotCancelIntoSuper",
+        "NormalAttack_WithoutPower_CannotCancelIntoSuper"
+      ]
     }
   }
 }

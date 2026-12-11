@@ -173,6 +173,115 @@ public sealed class E5PlayerFeedbackTests
 
     [Theory]
     [MemberData(nameof(Profiles))]
+    public void NormalAttack_CanCancelIntoMaxSuper(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = new(0, new[]
+        {
+            FighterState.Create(0, 1000, -15, Facing.Right) with { Power = 3000 },
+            FighterState.Create(1, 1000, 15, Facing.Left),
+        }, BattleState.CurrentStateVersion);
+        (InputBits Bits, int Frames)[] script =
+        {
+            (InputBits.LightPunch, 2), // 5A（等待 2 帧后发动）
+            (InputBits.None, 2),       // 命中并进入取消窗口
+            (InputBits.Down, 1),
+            (InputBits.Left, 1),
+            (InputBits.Right | InputBits.HeavyPunch, 1), // 246C
+            (InputBits.None, 16),
+        };
+        foreach ((InputBits bits, int frames) in script)
+            for (int i = 0; i < frames; i++)
+                state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
+
+        Assert.Equal("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
+        Assert.Equal(0, state.Fighter(0).Power);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void SpecialMove_CanCancelIntoMaxSuper(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = new(0, new[]
+        {
+            FighterState.Create(0, 1000, -30, Facing.Right) with { Power = 3000 },
+            FighterState.Create(1, 1000, 30, Facing.Left),
+        }, BattleState.CurrentStateVersion);
+        (InputBits Bits, int Frames)[] script =
+        {
+            (InputBits.Right | InputBits.LightPunch, 1), // 6A（Back Knuckle）
+            (InputBits.None, 8),
+            (InputBits.Down, 1),
+            (InputBits.Left, 1),
+            (InputBits.Right | InputBits.HeavyPunch, 1),
+            (InputBits.None, 16),
+        };
+        foreach ((InputBits bits, int frames) in script)
+            for (int i = 0; i < frames; i++)
+                state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
+
+        Assert.Equal("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void NormalAttack_WithoutHit_CannotCancelIntoSuper(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = new(0, new[]
+        {
+            FighterState.Create(0, 1000, -120, Facing.Right) with { Power = 3000 },
+            FighterState.Create(1, 1000, 120, Facing.Left),
+        }, BattleState.CurrentStateVersion);
+        (InputBits Bits, int Frames)[] script =
+        {
+            (InputBits.LightPunch, 2),
+            (InputBits.None, 1),
+            (InputBits.Down, 1),
+            (InputBits.Left, 1),
+            (InputBits.Right | InputBits.HeavyPunch, 1),
+            (InputBits.None, 3),
+        };
+        foreach ((InputBits bits, int frames) in script)
+            for (int i = 0; i < frames; i++)
+                state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
+
+        Assert.NotEqual("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void NormalAttack_WithoutPower_CannotCancelIntoSuper(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = new(0, new[]
+        {
+            FighterState.Create(0, 1000, -15, Facing.Right) with { Power = 0 },
+            FighterState.Create(1, 1000, 15, Facing.Left),
+        }, BattleState.CurrentStateVersion);
+        (InputBits Bits, int Frames)[] script =
+        {
+            (InputBits.LightPunch, 2),
+            (InputBits.None, 2),
+            (InputBits.Down, 1),
+            (InputBits.Left, 1),
+            (InputBits.Right | InputBits.HeavyPunch, 1),
+            (InputBits.None, 3),
+        };
+        foreach ((InputBits bits, int frames) in script)
+            for (int i = 0; i < frames; i++)
+                state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
+
+        Assert.NotEqual("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
     public void SingleAttack_StartsAfterChordWindow(string relative)
     {
         FighterDefinition fighter = Load(relative);

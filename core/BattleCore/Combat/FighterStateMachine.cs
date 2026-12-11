@@ -157,7 +157,7 @@ public static class FighterStateMachine
                 state, move, definition, ref recognition, resolvedInput, frame,
                 moveStartedFrame, moveElapsedFrames, hitConfirmFrame, blockConfirmFrame,
                 opponentDistance, opponentBodyDistance, opponentGroundedNonHitstun, lastContactMoveTick, reversed,
-                activeProjectiles);
+                activeProjectiles, power, maxModeRemainingFrames);
             if (cancel is FighterActionTick cancelled)
                 return cancelled;
 
@@ -616,6 +616,21 @@ public static class FighterStateMachine
     /// 第一个满足全部条件的组合胜出并被消费，其余缓冲结果保持原样（不消费、不破坏）。
     /// 每帧至多取消一次（本函数返回后 Tick 立即结束），因此不存在同帧连锁取消。</para>
     /// </summary>
+    /// <summary>取消目标的能量与 MAX 门禁：与普通选招使用同一规则，防止免费取消超必杀。</summary>
+    private static bool CanStartTarget(MoveDefinition target, int power, int maxModeRemainingFrames)
+    {
+        if (target.MaxMode is { } maxMode &&
+            (power < maxMode.PowerCost || maxModeRemainingFrames > 0))
+            return false;
+        if (target.RequiresMaxMode && maxModeRemainingFrames == 0)
+            return false;
+        int effectiveCost = maxModeRemainingFrames > 0 && target.PowerCostInMaxMode is { } inMaxCost
+            ? inMaxCost : target.PowerCost;
+        if (effectiveCost > 0 && power < effectiveCost)
+            return false;
+        return !(target.RequiresNoMaxMode && maxModeRemainingFrames > 0);
+    }
+
     private static FighterActionTick? TryCancel(
         FighterLogicState state,
         MoveDefinition move,
@@ -632,7 +647,9 @@ public static class FighterStateMachine
         bool opponentGroundedNonHitstun,
         int? lastContactMoveTick,
         ReversalConfirmation? reversed,
-        int activeProjectiles)
+        int activeProjectiles,
+        int power,
+        int maxModeRemainingFrames)
     {
         if ((move.Cancels.Count == 0 && move.ReservedCancels.Count == 0) || moveStartedFrame < 0)
             return null;
@@ -645,7 +662,8 @@ public static class FighterStateMachine
         if (definition.UseCommandPriority)
             return TryPriorityCancel(state, move, definition, ref recognition, input, frame, moveStartedFrame,
                 elapsed, hitConfirmFrame, blockConfirmFrame, opponentDistance, opponentBodyDistance,
-                opponentGroundedNonHitstun, lastContactMoveTick, reversed, activeProjectiles);
+                opponentGroundedNonHitstun, lastContactMoveTick, reversed, activeProjectiles,
+                power, maxModeRemainingFrames);
 
         HashSet<int>? rejectedStandingInputs = null;
         foreach (CancelDefinition cancel in move.Cancels)
@@ -658,7 +676,8 @@ public static class FighterStateMachine
 
             MoveDefinition? target = definition.FindMoveById(cancel.TargetMoveId);
             if (target is null || (target.RequiresNoActiveProjectiles && activeProjectiles > 0) ||
-                !target.CanStartAtDistance(opponentDistance, opponentBodyDistance))
+                !target.CanStartAtDistance(opponentDistance, opponentBodyDistance) ||
+                !CanStartTarget(target, power, maxModeRemainingFrames))
                 continue;
             if (target.AllowedFrom == MoveAllowedStates.Crouching && !input.Down)
                 continue;
@@ -667,7 +686,9 @@ public static class FighterStateMachine
             {
                 if (result.Consumed)
                     continue;
-                if (!string.Equals(result.Match.CommandId, target.CommandId, StringComparison.Ordinal))
+                // 别名命令（如 246+C）复用目标指令的招式表；按招式表匹配而不是命令名。
+                if (!definition.FindMoves(result.Match.CommandId)
+                        .Any(candidate => candidate.MoveId == target.MoveId))
                     continue;
                 if (cancel.MaximumInputAge is { } age &&
                     (result.Match.ButtonFrame < 0 || frame - result.Match.ButtonFrame > age))
@@ -711,7 +732,8 @@ public static class FighterStateMachine
         FighterDefinition definition, ref RecognitionState recognition, RelativeInput input, int frame,
         int moveStartedFrame, int elapsed, int hitConfirmFrame, int blockConfirmFrame,
         FixedPoint opponentDistance, FixedPoint opponentBodyDistance, bool opponentGroundedNonHitstun,
-        int? lastContactMoveTick, ReversalConfirmation? reversed, int activeProjectiles)
+        int? lastContactMoveTick, ReversalConfirmation? reversed, int activeProjectiles,
+        int power, int maxModeRemainingFrames)
     {
         HashSet<int>? rejectedStandingInputs = null;
         foreach (BufferedResult result in CommandCandidates(recognition, definition))
@@ -755,9 +777,11 @@ public static class FighterStateMachine
                 MoveDefinition? target = definition.FindMoveById(cancel.TargetMoveId);
                 if (target?.GuardCancel is not null)
                     continue;
-                if (target is null || !string.Equals(match.CommandId, target.CommandId, StringComparison.Ordinal) ||
-                    (target.RequiresNoActiveProjectiles && activeProjectiles > 0) ||
-                    !target.CanStartAtDistance(opponentDistance, opponentBodyDistance))
+                if (target is null || (target.RequiresNoActiveProjectiles && activeProjectiles > 0) ||
+                    !target.CanStartAtDistance(opponentDistance, opponentBodyDistance) ||
+                    !CanStartTarget(target, power, maxModeRemainingFrames))
+                    continue;
+                if (!definition.FindMoves(match.CommandId).Any(candidate => candidate.MoveId == target.MoveId))
                     continue;
                 if (target.AllowedFrom == MoveAllowedStates.Crouching && !input.Down)
                     continue;

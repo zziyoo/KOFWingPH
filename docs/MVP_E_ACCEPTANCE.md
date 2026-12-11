@@ -602,4 +602,26 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 `5FCF3B30…`），上一版备份 `build/windows-mvp-e-e5-r2`。包内已确认可启动、加载玩家键位、
 进入训练战斗并恢复能量；包内自动输入驱动未完成，输入验证以开发树真实 Vulkan 为准。
 
+### 19.11 超必杀取消（2026-12-11）
+
+- 正式玩家配置：地面拳脚（5A/5B/5C/5D/2C/2D 各近远/蹲姿变体）、特殊技
+  （Back Knuckle 300、Rising Upper 310）、普通必杀（Power Wave 1000、Rising Tackle 1200/1210）
+  与地面 CD（250）在**命中或防御确认后**可以取消成超必杀：
+  普通 3000/3010、MAX 3050/3150/3250，以及 MAX 内的 3050Weak/3050Strong。
+- 取消规则：`windowFirstFrame=1`、`windowLastFrame=总帧-1`、`phases=Active,Recovery`、
+  `requiresHitConfirm/requiresBlockConfirm=true`、`maximumInputAge=24`；空挥不可取消。
+- 取消目标与普通选招共用同一能量/MAX 门禁（新增 `CanStartTarget`）：3000/3010 需 1000 气，
+  3050/3150/3250 非 MAX 3000 气、MAX 内 1000 气，MAX 版只在 MAX 内可选；
+  能量不足或模式不符时取消失败，不会免费发动。
+- 别名命令（246+A/C 等）按目标招式表匹配，因此可以用简化指令取消。
+- 超必杀输入命令配置 `bufferPolicy.preserveDuringHitPause`：命中停顿中输入仍保留，
+  停顿结束后立即取消；`maximumInputAge=24` 覆盖轻/重攻击停顿。
+- 验证：`NormalAttack_CanCancelIntoMaxSuper`、`SpecialMove_CanCancelIntoMaxSuper`
+  通过；无命中、无气反例拒绝；C# 1850/1850、Python 141/141。
+- 历史 Stage32/33 配置未添加这些取消；只改正式玩家配置与共享内核门禁。
+- 最终包（含取消）：`build/windows-mvp-e` 覆盖导出，`NewKOF.pck` 152,021,364 B
+  `13B84006…`；上一版 r3 包备份 `build/windows-mvp-e-e5-r3`。
+
+
+
 

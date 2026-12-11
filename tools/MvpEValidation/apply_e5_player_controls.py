@@ -62,6 +62,22 @@ ALIAS_COMMANDS = (
 
 AIR_CROSSOVER_CLEARANCE = {"numerator": 64, "denominator": 1}
 
+# 超必杀取消：正式玩家配置中，地面拳脚/特殊技/普通必杀命中或防御后可以取消成超必杀。
+SUPER_CANCEL_SOURCES = (
+    "TerryStandLightPunch205", "TerryStandLightPunch200", "TerryCrouchLightPunch400",
+    "TerryStandHeavyPunch215", "TerryStandHeavyPunch210", "TerryCrouchHeavyPunch410",
+    "TerryStandLightKick235", "TerryStandLightKick230", "TerryCrouchLightKick430",
+    "TerryStandHeavyKick245", "TerryStandHeavyKick240", "TerryCrouchHeavyKick440",
+    "TerryBackKnuckle300", "TerryRisingUpper310",
+    "TerryPowerWave1000", "TerryRisingTackle1200", "TerryRisingTackle1210",
+    "TerryGroundBlowback250",
+)
+SUPER_CANCEL_TARGETS = (
+    "TerryPowerGeyserWeak3000", "TerryPowerGeyserStrong3010",
+    "TerryMaxPowerGeyser3050", "TerryMaxHighAngleGeyser3150", "TerryMaxBusterWolf3250",
+    "TerryMaxPowerGeyser3050Weak", "TerryMaxPowerGeyser3050Strong",
+)
+
 # E5 输入组合：裸按键命令精确匹配（ABC 不落成 AB/单键），组合键允许跨帧陆续按下。
 CHORD_COMMANDS = {
     # MAX 爆气只在 GroundIdle 发动，空中组合没有意义；空中单键不设窗口，
@@ -213,6 +229,14 @@ def patch_commands(fighter: dict) -> list[str]:
             command["buttonToleranceFrames"] = 8
             command["transitionGapFrames"] = 8
             command["transitionGapEntries"] = 2
+            # 命中停顿中输入超必杀：保留识别结果，停顿结束后仍可取消发动。
+            command["bufferPolicy"] = {
+                "preserveDuringHitPause": True,
+                "helperTicks": 2,
+                "helperHeldDecay": 1,
+                "helperReleasedDecay": 1,
+                "helperRunsDuringGlobalPause": True,
+            }
         else:
             command.pop("transitionGapFrames", None)
             command.pop("transitionGapEntries", None)
@@ -358,6 +382,39 @@ def patch_clearance(fighter: dict) -> list[str]:
     return ["originalPush.airCrossoverClearance=64"]
 
 
+def patch_super_cancels(fighter: dict) -> list[str]:
+    """普通拳脚/特殊技/普通必杀命中或防御后可以取消成超必杀（含 MAX 版）。
+
+    只改正式玩家配置；历史 Stage32/33 配置不包含这些取消规则。取消目标仍由
+    FighterStateMachine 的能量/MAX 门禁检查（不能免费发动）。
+    """
+    changes: list[str] = []
+    moves = {move["moveId"]: move for move in fighter["moves"]}
+    for source_id in SUPER_CANCEL_SOURCES:
+        source = moves.get(source_id)
+        if source is None:
+            continue
+        cancels = source.setdefault("cancels", [])
+        total = source["startupFrames"] + source["activeFrames"] + source["recoveryFrames"]
+        for target_id in SUPER_CANCEL_TARGETS:
+            if target_id not in moves or target_id == source_id:
+                continue
+            if any(rule.get("targetMoveId") == target_id for rule in cancels):
+                continue
+            cancels.append({
+                "targetMoveId": target_id,
+                "windowFirstFrame": 1,
+                "windowLastFrame": max(1, total - 1),
+                "phases": "Active,Recovery",
+                "requiresHitConfirm": True,
+                "requiresBlockConfirm": True,
+                "allowWhiff": False,
+                "maximumInputAge": 24,
+            })
+            changes.append(f"super cancel {source_id} -> {target_id}")
+    return changes
+
+
 def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     fighter_path = CHARACTERS / folder / name
     binding_path = CHARACTERS / folder / "binding.json"
@@ -371,6 +428,7 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     changes += patch_buster_wolf(fighter, binding)
     changes += patch_effects(binding)
     changes += patch_clearance(fighter)
+    changes += patch_super_cancels(fighter)
 
     if write and json.dumps(fighter, sort_keys=True) != before_fighter:
         fighter_path.write_text(json.dumps(fighter, ensure_ascii=False, indent=2) + "\n", encoding="utf-8-sig")

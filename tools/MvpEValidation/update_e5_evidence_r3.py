@@ -38,22 +38,35 @@ R3 = {
         "fix": "板边 Hitstun/Blockstun 且击退速度指向墙时，节点左右交替 2px 贴墙抖动（纯表现）。",
         "note": "不改变权威坐标、碰撞框或击退规则；墙角位置仍由场地边界钳制。",
     },
+    "super_cancel": {
+        "sources": "地面拳脚（5A/5B/5C/5D/2C/2D 各变体）、特殊技 300/310、普通必杀 1000/1200/1210、地面 CD 250",
+        "targets": "3000/3010/3050/3150/3250/3050Weak/3050Strong",
+        "rule": "命中或防御确认后 Active/Recovery 可取消；window 1..总帧-1；maximumInputAge 24",
+        "gate": "CanStartTarget 与普通选招共用能量/MAX 门禁；别名按目标招式表匹配",
+        "hitstop": "超必杀命令 bufferPolicy.preserveDuringHitPause；停顿中输入保留到结束",
+        "tests": [
+            "NormalAttack_CanCancelIntoMaxSuper",
+            "SpecialMove_CanCancelIntoMaxSuper",
+            "NormalAttack_WithoutHit_CannotCancelIntoSuper",
+            "NormalAttack_WithoutPower_CannotCancelIntoSuper",
+        ],
+    },
 }
 
 
 def main() -> None:
     data = json.load(io.open(PATH, encoding="utf-8-sig"))
     data["feedback_r3"] = R3
-    data["regression"]["csharp"] = {"passed": 1843, "failed": 0, "skipped": 0}
+    data["regression"]["csharp"] = {"passed": 1850, "failed": 0, "skipped": 0}
     data["regression"]["r3_vulkan"] = {
         "scenes": ["ab", "abc-physical", "abc-chord", "simple-c", "push"],
         "result": "全部 exit=0",
     }
     data["delivery"]["r3_commit"] = "1cd7771"
     data["delivery"]["r3_push"] = "da6da64..1cd7771 main -> main"
-    data["delivery"]["windows"]["pck_bytes"] = 151940628
+    data["delivery"]["windows"]["pck_bytes"] = 152021364
     data["delivery"]["windows"]["pck_sha256"] = (
-        "5FCF3B307B797E920763C86982DDE5FC0264D661C6CEC8FDE1347142062B5EFC")
+        "13B84006893744A902C193792294FA576E9016FD245018BF9A4998CFD4F631A9")
     data["delivery"]["windows"]["package_smoke"] = (
         "启动、键位加载、进入训练战斗、训练菜单恢复能量成功；包内自动输入驱动未完成，"
         "输入验证以开发树真实 Vulkan 为准。")

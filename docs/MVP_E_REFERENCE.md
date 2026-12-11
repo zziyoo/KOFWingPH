@@ -25,6 +25,11 @@
   （AB/单键/投技）在同一帧被丢弃，条件不足也不会误出招。
 - 246 简化指令的正式配置只要求 `Back → Forward`（Down 为可选前置），
   按键容差 8 帧、序列窗口 48 帧；历史配置仍为原严格序列。
+- 超必杀取消：`CancelDefinition` 目标为 3000/3010/3050/3150/3250/3050Weak/3050Strong；
+  来源为地面拳脚/特殊技/普通必杀。窗口 1..总帧-1、Active/Recovery、
+  `requiresHitConfirm/requiresBlockConfirm`，`maximumInputAge=24`。取消目标与普通选招
+  共用 `CanStartTarget`（能量/MAX 门禁）；别名命令按目标招式表匹配。
+  超必杀命令配置 `bufferPolicy.preserveDuringHitPause`，Hitstop 中的输入保留到停顿结束。
 - 按键容差 `buttonToleranceFrames` 是末方向前后窗口。
 
 ## 玩家配置（terry98-mvp-d-default / mode2）
