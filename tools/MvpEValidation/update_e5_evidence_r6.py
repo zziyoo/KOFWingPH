@@ -81,6 +81,13 @@ def main() -> None:
             "build/windows-mvp-e-e5-r5",
         ],
     }
+    data["delivery"]["r6_commit"] = "53732aa"
+    data["delivery"]["r6_push"] = "99db26f..53732aa main -> main"
+    data["delivery"]["r6_bundle"] = {
+        "path": "build/NewKOF-mvp-e-e5-r6.bundle",
+        "sha256": "3951F14BAD000A9F9A2B4778448DCB7B27CFA32361F41BEFDF1F9675FB4DAAD1",
+        "verify": "complete history, okay",
+    }
     io.open(PATH, "w", encoding="utf-8-sig").write(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     print("updated", PATH)

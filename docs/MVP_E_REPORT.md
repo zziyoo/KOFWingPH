@@ -90,4 +90,5 @@
     当前没有随时间/空挥自动集气。回归 C# 1867/1867、Python 141/141；
     证据 `docs/mvp-e/e5/r6/`。交付：包 `build/windows-mvp-e`（EXE `3536F30B…`、
     PCK 152,021,588 B `466A46…`、`NewKOF.BattleCore.dll` `80471E…`），
-    上一版备份 `windows-mvp-e-e5-r5`。
+    上一版备份 `windows-mvp-e-e5-r5`；提交 `53732aa` 已推送
+    `99db26f..53732aa`；bundle `build/NewKOF-mvp-e-e5-r6.bundle`（`3951F1…`，verify okay）。
