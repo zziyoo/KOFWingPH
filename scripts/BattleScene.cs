@@ -50,6 +50,7 @@ public partial class BattleScene : Node2D
     private FighterCatalogEntry? _duelP1Override;
     private FighterCatalogEntry? _duelP2Override;
     private FightRoster? _duelRoster;
+    private FightRoster? _activeRoster;
 
     private MatchSession _match = null!;
     private TeamMatchSession _team = null!;
@@ -1287,6 +1288,7 @@ public partial class BattleScene : Node2D
         {
             FightRoster roster = BuildDuelRoster(p1, p2);
             _duelRoster = roster;
+            _activeRoster = roster;
             BindAiInput(_match.RoundInputBuffer,()=>_match.CurrentBattleState!,roster,_match.State.RoundNumber,0,"1v1");
             _debugBoxes.Bind(round, roster);
             _visual1?.SetAnimationSet(SetFor(p1));
@@ -1306,9 +1308,11 @@ public partial class BattleScene : Node2D
         TeamSideState? p2 = _team.State.P2;
         if (_team.CurrentBout is BattleSession bout && p1 is not null && p2 is not null)
         {
-            BindAiInput(_team.BoutInputBuffer,()=>_team.CurrentBattleState!,BuildRoster(p1.ActiveFighterId,p2.ActiveFighterId),
+            FightRoster roster = BuildRoster(p1.ActiveFighterId, p2.ActiveFighterId);
+            _activeRoster = roster;
+            BindAiInput(_team.BoutInputBuffer,()=>_team.CurrentBattleState!,roster,
                 _team.State.BoutNumber,p1.ActiveSlot*3+p2.ActiveSlot,"3v3");
-            _debugBoxes.Bind(bout, BuildRoster(p1.ActiveFighterId, p2.ActiveFighterId));
+            _debugBoxes.Bind(bout, roster);
             _visual1?.SetAnimationSet(SetFor(p1.ActiveFighterId));
             _visual2?.SetAnimationSet(SetFor(p2.ActiveFighterId));
             _visual1?.Reset();
@@ -1985,8 +1989,8 @@ public partial class BattleScene
             var frame = frames[i];
             _throwVisual.Observe(frame.StateAfter, frame.Events);
             _projectileVisuals.Observe(frame.StateAfter);
-            _visual1?.ObserveFrame(frame, 0);
-            _visual2?.ObserveFrame(frame, 1);
+            _visual1?.ObserveFrame(frame, 0, ResolveGuardStance(frame, 0));
+            _visual2?.ObserveFrame(frame, 1, ResolveGuardStance(frame, 1));
             SpriteAuditCost.Flush();
             if (_moveAudit && !TeamActive && _duelRoster is { } roster)
             {
@@ -2104,6 +2108,24 @@ public partial class BattleScene
             }
             _shakeOffset = _shake.Tick();
         }
+    }
+
+    /// <summary>
+    /// 拉后防御姿态（E5-r7）：走位被非拳脚招式/飞行道具的防御威胁冻结时播放防御动作；
+    /// 普通拳脚、未被冻结的后退步态保持原表现。只读取权威状态，不参与判定。
+    /// </summary>
+    private bool ResolveGuardStance(in PresentationFrame frame, int seat)
+    {
+        FightRoster? roster = _activeRoster;
+        if (roster is null)
+            return false;
+        return AnimationResolver.ResolveGuardStance(
+            frame.StateBefore.Fighter(seat),
+            frame.StateAfter.Fighter(seat),
+            frame.StateAfter.Fighter(1 - seat),
+            roster.Fighter(1 - seat),
+            roster.Fighter(seat).ForwardGuardDistance,
+            frame.StateAfter.Projectiles);
     }
 
     private static void PrintReversalAudit(in PresentationFrame frame, FightRoster roster)
@@ -2256,8 +2278,8 @@ public partial class BattleScene
         FeedbackKind.ProjectileBlocked => (Color.FromHtml("#8FD3FF"), 20, 1),
         FeedbackKind.ThrowTech => (Color.FromHtml("#7EFAFF"), 24, 1),
         FeedbackKind.ProjectileClash => (Color.FromHtml("#FFFFFF"), 28, 2),
-        FeedbackKind.Knockout => (Color.FromHtml("#FF3B3B"), 48, 6),
-        FeedbackKind.DoubleKnockout => (Color.FromHtml("#FF3B3B"), 48, 6),
+        FeedbackKind.Knockout => (Colors.Transparent, 0, 0),
+        FeedbackKind.DoubleKnockout => (Colors.Transparent, 0, 0),
         FeedbackKind.TimeOver => (Colors.Transparent, 0, 0),
         _ => (Colors.Transparent, 0, 0),
     };

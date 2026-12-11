@@ -14,7 +14,7 @@ public sealed class RoundEndOutroTests
     private const string Launch = "Launch";
     private const string Jab = "Jab";
 
-    private static BattleSimulation Sim(bool roundEndOutro)
+    private static BattleSimulation Sim(bool roundEndOutro, int launchRecovery = 4)
     {
         FighterDefinition Build(string id) => new(
             id,
@@ -32,7 +32,7 @@ public sealed class RoundEndOutroTests
                         FixedPoint.FromInt(30), FixedPoint.FromInt(30),
                         0, 0, AttackHeight.Mid, damage: 20, hitstunFrames: 20, blockstunFrames: 10),
                 }),
-                new MoveDefinition(Launch, "5B", 1, 3, 4, attacks: new[]
+                new MoveDefinition(Launch, "5B", 1, 3, launchRecovery, attacks: new[]
                 {
                     new AttackDefinition(
                         FixedPoint.FromInt(45), FixedPoint.FromInt(60),
@@ -107,5 +107,27 @@ public sealed class RoundEndOutroTests
         Assert.Equal(0, state.Fighter(1).Health);
         Assert.True(state.Round.IsFinished);
         Assert.Equal(RoundOutcome.P1Win, state.Round.Outcome);
+    }
+
+    [Fact]
+    public void KnockoutOutro_DeadFighterDoesNotGetUpBeforeRoundEnds()
+    {
+        // 长收招让终局演出持续足够久：倒地/起身计时若继续推进，死者会提前起身。
+        var sim = Sim(roundEndOutro: true, launchRecovery: 120);
+        BattleState state = Hit(sim);
+
+        int frames = 0;
+        while (!state.Round.IsFinished && frames < 200)
+        {
+            state = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None)).State;
+            frames++;
+            if (state.Round.IsFinished)
+                break;
+            FighterState dead = state.Fighter(1);
+            if (dead.PositionY == FixedPoint.Zero && !dead.IsAirborne)
+                Assert.Equal(FighterLogicState.Knockdown, dead.LogicState);
+        }
+
+        Assert.True(state.Round.IsFinished);
     }
 }

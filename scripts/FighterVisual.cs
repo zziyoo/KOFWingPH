@@ -30,6 +30,7 @@ public sealed class FighterVisual
     private readonly GuardVisualPose _guardPose = new();
     private readonly HitReactionVisualPose _hitReaction = new();
     private CommandDirection? _walkDirection;
+    private bool _guardStance;
     private readonly ThrowVisual? _throwVisual;
 
     private readonly string? _visualOverride;
@@ -112,6 +113,8 @@ public sealed class FighterVisual
         // AirAttack -> jump must not replace them.
         if (!fighter.IsInMove)
             clip = _sprite?.StateClip(clip, state) ?? clip;
+        if (clip == "walk" && _guardStance && _sprite?.HasClip("guard") == true)
+            return ("guard", null);
         if (clip == "walk" && _walkDirection == CommandDirection.Back &&
             _sprite?.HasClip("walk_back") == true)
             return ("walk_back", null);
@@ -165,6 +168,7 @@ public sealed class FighterVisual
         _guardPose.Reset();
         _hitReaction.Reset();
         _walkDirection = null;
+        _guardStance = false;
         _sprite?.SetFlash(false);
     }
 
@@ -186,7 +190,7 @@ public sealed class FighterVisual
     /// <para>必须按时间顺序、<b>每个逻辑帧调用一次</b>（不管该帧有没有事件）。冻结判据取
     /// <b>帧开始状态</b>的 <c>HitstopRemainingFrames</c>——递减到 0 的那一帧仍是冻结帧。</para>
     /// </summary>
-    public void ObserveFrame(in PresentationFrame frame, int fighterIndex)
+    public void ObserveFrame(in PresentationFrame frame, int fighterIndex, bool guardStance = false)
     {
         FighterState before = frame.StateBefore.Fighter(fighterIndex);
         FighterState after = frame.StateAfter.Fighter(fighterIndex);
@@ -194,6 +198,7 @@ public sealed class FighterVisual
             || frame.StateBefore.ScriptedPause.IsActive || frame.StateBefore.SuperPause.Frozen(fighterIndex);
         if (!frozen || after.LogicState != before.LogicState)
             _walkDirection = AnimationResolver.ResolveWalkDirection(before, after);
+        _guardStance = guardStance;
         bool blocked = frame.Events.Any(e => e.TargetFighterId == fighterIndex &&
             e.Type is BattleEventType.Blocked or BattleEventType.ProjectileBlocked);
         var directions = after.RecognitionState.Directions;

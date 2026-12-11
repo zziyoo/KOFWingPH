@@ -1177,7 +1177,7 @@ public sealed class BattleSimulation
                     LogicState = FighterLogicState.Knockdown,
                     MoveId = null,
                     PhaseRemainingFrames = 0,
-                    StunRemainingFrames = 1,
+                    StunRemainingFrames = 240,
                     MoveStartedFrame = -1,
                     MoveElapsedFrames = 0,
                     PositionY = FixedPoint.Zero,
@@ -3450,7 +3450,8 @@ public sealed class BattleSimulation
     }
 
     /// <summary>
-    /// KO 倒地：体力归零且仍在地面的受击/防御角色转为倒地（长硬直，不再起身）。
+    /// KO 倒地：体力归零且仍在地面的角色转为倒地，并在终局演出期间持续保持倒地
+    /// （每帧重置倒地计时，倒地/起身都不会在回合结算前提前起身）。
     /// 空中受击保持原轨迹，落地时按攻击配置进入倒地。仅终局演出启用。
     /// </summary>
     private static void ForceKnockoutFall(FighterState[] fighters)
@@ -3461,7 +3462,8 @@ public sealed class BattleSimulation
             if (fighter.Health != 0 || fighter.PositionY != FixedPoint.Zero)
                 continue;
             if (fighter.LogicState is not (FighterLogicState.Hitstun or FighterLogicState.Blockstun
-                or FighterLogicState.Standing or FighterLogicState.Crouching))
+                or FighterLogicState.Standing or FighterLogicState.Crouching
+                or FighterLogicState.Landing or FighterLogicState.Knockdown or FighterLogicState.Wakeup))
                 continue;
             fighters[i] = fighter with
             {

@@ -574,6 +574,8 @@ public sealed partial class GameHud : Control
         _p2Bar.Trail = _p2Trail;
         _p1Bar.QueueRedraw();
         _p2Bar.QueueRedraw();
+        _p1Power.QueueRedraw();
+        _p2Power.QueueRedraw();
         _p1MaxBar.QueueRedraw();
         _p2MaxBar.QueueRedraw();
         if (_maxFlashTimer > 0f)

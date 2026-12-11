@@ -235,3 +235,10 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
   普通 Power Geyser 3000/3010 增加 SDM 起手闪光（additive）。集气按原版
   getpower/givepower 在命中/防御时生效（PvP 审计 +93/+15）。验收 C# 1867/1867、
   Python 141/141。
+- r7 实机修正（2026-12-11）：KO 后死者不再起身——终局演出期间每帧重置倒地计时并把
+  `Wakeup` 转回 `Knockdown`；移除 KO 帧的红色 `Knockout` 打击火花（播报/音效保留）。
+  HUD 能量槽每帧 `QueueRedraw`，修复 PvP 看不到气条变化与练习模式设置后需重进菜单
+  才刷新。新增 `AnimationResolver.ResolveGuardStance`：拉后且走位被非拳脚招式/飞行道具
+  的防御威胁冻结时播放 `guard`，普通拳脚与仍能实际后退时保持 walk/walk_back。
+  验收 C# 1870/1870、Python 141/141，真实 Vulkan `guard-stance`（logic 54 行走、
+  logic 68 防御姿态）与 PvP/练习包内冒烟通过。

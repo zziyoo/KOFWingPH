@@ -683,6 +683,26 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 提交 `53732aa` 已推送 `99db26f..53732aa main -> main`；bundle
 `build/NewKOF-mvp-e-e5-r6.bundle`（`3951F1…`，complete history，verify okay）。
 
+### 19.15 实机反馈修正 r7（2026-12-11）
+
+| 反馈 | 根因 | 修正与实测 |
+| --- | --- | --- |
+| 角色死亡倒地后仍可能起身 | r6 只把地面致死角色强制为 `Knockdown`（240 帧），倒地/起身计时仍按帧递减；长收招或残留实体使终局演出超过「倒地 + 起身」帧数时，死者进入 `Wakeup`，随后又被强制倒地 | 终局演出期间每帧重置倒地计时：`ForceKnockoutFall` 把 `Knockdown/Wakeup/Landing` 等地面状态统一转回 `Knockdown` 并重置 240 帧。真实 PvP（hp=20）：KO 后同一回合内死者始终 `state=Knockdown`、`clip=launch_Lying`，直到回合结算；新增单测 `KnockoutOutro_DeadFighterDoesNotGetUpBeforeRoundEnds`（长收招 120 帧） |
+| 倒地/结算时出现红色打击火花 | `Knockout` 事件只在回合真正结算帧发出（终局演出后），其红色 `FeedbackKind.Knockout` 火花被延迟到倒地之后，看起来像一次奇怪的受击火花 | KO 的红色火花不再生成（`CueStyle` 返回透明/0），KO 音效与胜利播报保持不变；真实 PvP 日志中不再出现 `FeedbackAudit kind=Knockout` 视觉火花 |
+| PvP 看不到气条变化；练习模式设置气条后需重进菜单才刷新 | HUD `PowerBar` 只更新 `Value`，`_Process` 每帧只对生命条/MAX 条 `QueueRedraw`，能量槽没有重绘，首次绘制后一直显示旧值 | `GameHud._Process` 补上 `_p1Power/_p2Power.QueueRedraw()`。真实 PvP：P1 重拳命中后 `[PowerAudit] 0→93`，截图 `r7/ui-00795-state-00090.png` 中 P1 能量槽左端出现填充；练习模式能量设置同样实时刷新 |
+| 对方出飞行道具时拉后，人物定在原地却播放行走动画 | 防御威胁使后退走位被冻结（`HasForwardGuardThreat`），但表现层仍按 `BackHeld` 选择 `walk_back`；普通拳脚与必杀/飞行道具共用同一步态规则 | 新增 `AnimationResolver.ResolveGuardStance`：拉后、站立且本帧未实际位移时，若威胁来自非普通拳脚招式（特殊技/必杀/超必杀/投技/回避/MAX）或前向范围内的飞行道具，播放 `guard`；普通拳脚与仍能实际后退时保持 walk/walk_back。真实 Vulkan `guard-stance`：logic 54 拉后仍在行走，logic 68（Power Wave 威胁）切换为防御姿态 |
+
+回归：C# 1870/1870（新增 KO 不提前起身 1 项、防御姿态 2 项）；Python 141/141。
+真实 Vulkan：`guard-stance`、PvP KO 终局、`power-hud`、训练包内冒烟全部 exit=0。
+证据：`docs/mvp-e/e5/r7/`（`guard-stance-r7.log`、`ko-outro-r7.log`、
+`power-hud-r7.log`、`ui-00718-state-00054.png`、`ui-00721-state-00068.png`、
+`ui-00795-state-00090.png`、`ui-00837-state-00110.png`、`package-smoke.log`）。
+交付：Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` `3536F30B…`、
+`NewKOF.pck` 152,021,588 B `B66A4C04…`、`NewKOF.BattleCore.dll` `6D161A8F…`，
+总 342,788,317 B；包内冒烟 exit=0 并进入训练战斗）；上一版备份
+`build/windows-mvp-e-e5-r6`，更早 `r5`/`r4`/`r3-supercancel`。
+
+
 
 
 

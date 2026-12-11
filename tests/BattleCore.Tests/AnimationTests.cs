@@ -283,6 +283,63 @@ public class AnimationTests
         Assert.Equal(before, fighter); // readonly record struct：逐位相等
     }
 
+    private static FighterDefinition GuardDefinition() => new(
+        "Kai",
+        new[]
+        {
+            new CommandDefinition("5A", Array.Empty<CommandDirection>(), InputBits.LightPunch, priority: 5),
+            new CommandDefinition("236A", Array.Empty<CommandDirection>(), InputBits.LightPunch, priority: 5),
+        },
+        new[]
+        {
+            new MoveDefinition("Jab", "5A", 1, 3, 4),
+            new MoveDefinition("Wave", "236A", 1, 3, 4),
+        },
+        MovementDefinition.CreateDefault(),
+        forwardGuardDistance: FixedPoint.FromInt(200));
+
+    [Fact]
+    public void GuardStance_HoldingBackAgainstNonNormalThreat_WhenWalkIsFrozen()
+    {
+        FighterDefinition definition = GuardDefinition();
+        FighterState holdingBack = Fighter() with
+        {
+            MovementInput = new MovementInputState(-1, -1, -1, false, true, false),
+        };
+        FighterState special = Fighter(state: FighterLogicState.Active, moveId: "Wave", elapsed: 2);
+        FighterState jab = Fighter(state: FighterLogicState.Active, moveId: "Jab", elapsed: 1);
+
+        // 拉后且走位被特殊技冻结 → 防御姿态。
+        Assert.True(AnimationResolver.ResolveGuardStance(holdingBack, holdingBack, special, definition,
+            definition.ForwardGuardDistance, Array.Empty<ProjectileState>()));
+        // 普通拳脚不触发防御姿态（仍播放后退步态）。
+        Assert.False(AnimationResolver.ResolveGuardStance(holdingBack, holdingBack, jab, definition,
+            definition.ForwardGuardDistance, Array.Empty<ProjectileState>()));
+        // 没有被冻结（位置仍在后退）时保持步态。
+        FighterState retreating = holdingBack with { PositionX = holdingBack.PositionX - FixedPoint.One };
+        Assert.False(AnimationResolver.ResolveGuardStance(holdingBack, retreating, special, definition,
+            definition.ForwardGuardDistance, Array.Empty<ProjectileState>()));
+    }
+
+    [Fact]
+    public void GuardStance_HoldingBackAgainstProjectile_AheadOnly()
+    {
+        FighterDefinition definition = GuardDefinition();
+        FighterState holdingBack = Fighter() with
+        {
+            MovementInput = new MovementInputState(-1, -1, -1, false, true, false),
+        };
+        var ahead = new ProjectileState(1, 0, "wave", "TerryPowerWave1000",
+            FixedPoint.FromInt(-60), FixedPoint.FromInt(10), FixedPoint.FromInt(4), FixedPoint.Zero,
+            60, SpawnFacing: Facing.Right);
+        var behind = ahead with { PositionX = FixedPoint.FromInt(60) };
+
+        Assert.True(AnimationResolver.ResolveGuardStance(holdingBack, holdingBack, Fighter(), definition,
+            definition.ForwardGuardDistance, new[] { ahead }));
+        Assert.False(AnimationResolver.ResolveGuardStance(holdingBack, holdingBack, Fighter(), definition,
+            definition.ForwardGuardDistance, new[] { behind }));
+    }
+
     [Fact]
     public void TwoClocks_DoNotShareProgress()
     {

@@ -61,11 +61,19 @@
   `TeamMatchSession(roundEndOutro)`：玩家对局启用，历史配置默认 false。KO 后回合保持
   InProgress、锁输入并禁用新命中/投技/相杀，当前招式/击飞/倒地/实体继续；双方
   Hitstop=0、无招式/击飞、落地且速度为零后结算 KO。体力归零的地面角色强制
-  `Knockdown`（240 帧），空中击飞落地后自然倒地。
+  `Knockdown`（240 帧），终局期间每帧重置倒地计时并把 `Wakeup` 转回 `Knockdown`，
+  死者不会在回合结算前起身；空中击飞落地后自然倒地。KO 帧的红色 `Knockout` 打击火花
+  已移除（胜利播报与 KO 音效保留），避免在倒地/结算时出现误导性的红色火花。
 - Power Geyser 3000/3010 的 `effects`：`sdm_flash_a` tick 0、`sdm_flash_b` tick 12；
   所有 SDM 闪光使用 `additive`，黑色底不显示，只保留白/橙能量闪光。
 - 地面步行表现只由 `MovementInputState.ForwardHeld/BackHeld` 驱动：推进方播放 walk，
   被推方无输入保持 idle；不再根据被动位移或贴墙推断步态。
+- 地面防御姿态 `AnimationResolver.ResolveGuardStance`：拉后且在防御威胁下走位被冻结
+  （本帧 `PositionX` 未变化）时，若威胁来自非普通拳脚的招式（特殊技/必杀/超必杀/
+  投技/回避/MAX）或前向范围内的飞行道具，则播放 `guard`；普通拳脚与仍能实际后退的
+  情况继续播放 walk/walk_back。只读权威状态，不写回判定。
+- HUD 能量槽 `PowerBar` 每帧 `QueueRedraw`（此前只更新 `Value` 不重绘，导致 PvP 与
+  练习模式设置能量后气条不刷新）；血条/MAX 条原本已每帧重绘。
 - 裸键命令（5A/5B/5C/5D、空中四键、AB/CD、ABC）在正式配置中启用
   `exactButtons`；A/B/C 与 `DodgeNeutral` 等待 4 帧，D 与空中技 0 帧，
   `MaxActivate` 滚动窗口 4 帧。

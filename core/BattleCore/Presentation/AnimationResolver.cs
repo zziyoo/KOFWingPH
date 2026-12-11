@@ -196,4 +196,46 @@ public static class AnimationResolver
             return null;
         return forward ? CommandDirection.Forward : CommandDirection.Back;
     }
+
+    /// <summary>
+    /// 地面防御姿态（E5-r7）：拉后且走位被<b>非拳脚招式或飞行道具</b>的防御威胁冻结时，
+    /// 显示防御动作而不是后退步态。普通拳脚不触发该姿态（仍播放前进/后退步态），
+    /// 未被冻结（仍能实际后退）时也保持步态。纯表现判定，不写回任何权威状态。
+    /// </summary>
+    public static bool ResolveGuardStance(FighterState before, FighterState after, FighterState attacker,
+        FighterDefinition attackerDefinition, FixedPoint? guardDistance,
+        IReadOnlyList<ProjectileState> projectiles)
+    {
+        ArgumentNullException.ThrowIfNull(attackerDefinition);
+        ArgumentNullException.ThrowIfNull(projectiles);
+
+        if (before.LogicState != FighterLogicState.Standing ||
+            after.LogicState != FighterLogicState.Standing ||
+            after.PositionY != FixedPoint.Zero || after.IsInMove ||
+            !after.Movement.BackHeld || before.PositionX != after.PositionX)
+            return false;
+
+        if (attacker.MoveId is string moveId && attackerDefinition.FindMoveById(moveId) is { } move &&
+            !IsNormalAttackCommand(move.CommandId))
+            return true;
+
+        if (guardDistance is not { } range)
+            return false;
+        foreach (ProjectileState entity in projectiles)
+        {
+            if (entity.OwnerFighterId != attacker.Id || entity.SpawnFacing is not { } facing)
+                continue;
+            Int128 distance = (Int128)after.PositionX.RawValue - entity.PositionX.RawValue;
+            if (facing == Facing.Left)
+                distance = -distance;
+            if (distance > 0 && distance < range.RawValue)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>普通拳脚（含 CD/空中攻击）；其余指令（特殊技、必杀、超必杀、投技、回避、MAX）都不是。</summary>
+    public static bool IsNormalAttackCommand(string commandId) => commandId is
+        "5A" or "5B" or "5C" or "5D" or "GroundBlowback" or
+        "AirA" or "AirB" or "AirC" or "AirD" or "AirCD";
 }

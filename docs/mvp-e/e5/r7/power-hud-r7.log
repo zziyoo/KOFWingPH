@@ -1,0 +1,23 @@
+﻿Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+
+[Input] pads= p1=Keyboard#-1 p2=Keyboard#-1
+[MvpScreen] Title
+[MvpScreen] MainMenu
+[MvpScreen] CharacterSelect
+[MvpSelect] confirm seat=0 p1=0 p2=1 ready=True/False
+[MvpSelect] confirm seat=1 p1=0 p2=1 ready=True/True
+[MvpScreen] StageSelect
+[MvpScreen] Versus
+[PowerStart] round=1 p1=0 p2=0
+[MvpScreen] Battle
+[MvpStage] id=wing-twin-dragon-tower name=双龙之塔 category=competitive bgm=res://data/audio/bgm/wing-twin-dragon-tower.mp3
+[UiCapture] logic=40 target=40 key=D down
+[UiCapture] logic=58 target=58 key=D up
+[UiCapture] logic=60 target=60 key=K down
+[UiCapture] logic=62 target=62 key=K up
+[PowerAudit] logic=68 fighter=0 before=0 after=93 delta=93 event=Hit attacker=0 move=TerryStandHeavyPunch210 moveStarted=63 lastHitStart=-1 groups=0
+[PowerAudit] logic=68 fighter=1 before=0 after=15 delta=15 event=Hit attacker=0 move=TerryStandHeavyPunch210 moveStarted=-1 lastHitStart=63 groups=0
+[UiCapture] frame=753 logic=71 path=docs/mvp-e/e5/r7\ui-00753-state-00071.png result=Ok
+[UiCapture] frame=795 logic=90 path=docs/mvp-e/e5/r7\ui-00795-state-00090.png result=Ok
+[UiCapture] frame=837 logic=110 path=docs/mvp-e/e5/r7\ui-00837-state-00110.png result=Ok
