@@ -293,7 +293,7 @@
     "r8_commit": "d72b979",
     "r8_bundle": {
       "path": "build/NewKOF-mvp-e-e5-r8.bundle",
-      "sha256": "FD27EEA7E480C7821CD09643F84AD3DC4E643CC98DB74B82C9EC513B1BD982D6",
+      "sha256": "18A90633C4D1D4458B132E1E90D61DEDED204205CD34F317F57E3DE598E60B91",
       "verify": "complete history, okay"
     },
     "r8_disk_cleanup": {
