@@ -1181,9 +1181,15 @@ public sealed class BattleSimulation
                     {
                         DamageScript = ClearDamageMove(nextFighters[i].DamageScript) with { CounterAge = 0 },
                     };
-            if (throwLock is not null)
+            bool retainThrow = throwLock is not null && !nextRound.IsFinished &&
+                nextFighters[throwLock.Thrower].Health > 0 &&
+                nextFighters[throwLock.Thrower].LogicState is
+                    FighterLogicState.Active or FighterLogicState.Recovery &&
+                nextFighters[throwLock.Target].LogicState == FighterLogicState.Thrown;
+            if (throwLock is not null && !retainThrow)
             {
-                // KO during capture: the round freeze cannot retain an in-progress throw.
+                // 已结束的回合或投技双方状态不再满足锁定时，直接收尾到倒地。
+                // 否则保留 ThrowLock，让投技绑定/释放/爆炸收尾完整播放。
                 int victim = throwLock.Target;
                 nextFighters[victim] = nextFighters[victim] with
                 {
@@ -1262,7 +1268,7 @@ public sealed class BattleSimulation
             nextRound.IsFinished || koDetected ? null : pending,
             nextRound.IsFinished || koDetected || !_hasScriptedPause ? default
                 : AdvanceScriptedPause(state, candidates, projectileStep.Events),
-            nextRound.IsFinished || koDetected ? null : throwLock,
+            nextRound.IsFinished ? null : throwLock,
             nextSuperPause,
             nextOutro.IsActive ? nextOutro : null);
 
