@@ -631,6 +631,11 @@ public static class FighterStateMachine
         return !(target.RequiresNoMaxMode && maxModeRemainingFrames > 0);
     }
 
+    /// <summary>取消输入年龄：有作用域时钟的命令使用 HitStop 感知的 <see cref="BufferedResult.InputAge"/>，
+    /// 历史无策略命令保持原有的全局帧差合同。</summary>
+    private static int EffectiveInputAge(in BufferedResult result, int frame) =>
+        result.HasScopedClock ? result.InputAge : frame - result.Match.ButtonFrame;
+
     private static FighterActionTick? TryCancel(
         FighterLogicState state,
         MoveDefinition move,
@@ -691,7 +696,7 @@ public static class FighterStateMachine
                         .Any(candidate => candidate.MoveId == target.MoveId))
                     continue;
                 if (cancel.MaximumInputAge is { } age &&
-                    (result.Match.ButtonFrame < 0 || frame - result.Match.ButtonFrame > age))
+                    (result.Match.ButtonFrame < 0 || EffectiveInputAge(result, frame) > age))
                     continue;
                 if (cancel.StandingInputOnly && input.Down)
                 {
@@ -785,7 +790,8 @@ public static class FighterStateMachine
                     continue;
                 if (target.AllowedFrom == MoveAllowedStates.Crouching && !input.Down)
                     continue;
-                if (cancel.MaximumInputAge is { } age && (match.ButtonFrame < 0 || frame - match.ButtonFrame > age))
+                if (cancel.MaximumInputAge is { } age &&
+                    (match.ButtonFrame < 0 || EffectiveInputAge(result, frame) > age))
                     continue;
                 if (cancel.StandingInputOnly && input.Down)
                 {

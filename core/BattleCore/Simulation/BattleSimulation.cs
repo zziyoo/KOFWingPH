@@ -71,7 +71,6 @@ public sealed class BattleSimulation
     // 回合终局演出（可选）：KO 后先让当前动作/击飞/倒地自然结束，再冻结并进入过渡。
     // 仅正式玩家对局启用；历史配置与测试缺省 false，D89 立即冻结语义不变。
     private readonly bool _playRoundEndOutro;
-    private int _roundOutroFrames;
     private const int MaxRoundOutroFrames = 240;
 
     /// <param name="roster">双方角色配置；null 表示空配置（双方无指令无招式，
@@ -216,14 +215,13 @@ public sealed class BattleSimulation
 
         int frameAfter = state.Frame + 1;
 
-        // 回合终局演出（可选）：体力已归零的帧之后，锁住双方输入并让当前动作继续完成。
-        // 回合仍保持 InProgress，直到招式/击飞/倒地全部停止才按 KO 结算。
-        bool roundOutroPending = _playRoundEndOutro && !state.Round.IsFinished &&
-            (state.Fighters[0].Health == 0 || state.Fighters[1].Health == 0);
+        // 回合终局演出（可选）：KO 成立后锁住双方输入并让当前动作继续完成。
+        // 演出状态本身属于 BattleState.RoundOutro（权威快照），模拟器实例不保存计时。
+        bool roundOutroPending = state.RoundOutro.IsActive ||
+            (_playRoundEndOutro && !state.Round.IsFinished &&
+                (state.Fighters[0].Health == 0 || state.Fighters[1].Health == 0));
         if (roundOutroPending)
             input = new FrameInput(input.Frame, InputBits.None, InputBits.None);
-        else
-            _roundOutroFrames = 0;
 
         // ── 终局冻结（D89）：帧号照常前进，角色、回合状态与事件逐位不变。
         //    选择「允许 Step 但冻结」而非「禁止 Step」：BattleSession 的
@@ -232,7 +230,8 @@ public sealed class BattleSimulation
         if (state.Round.IsFinished)
         {
             var frozen = new BattleState(frameAfter, state.Fighters, state.StateVersion, state.Round,
-                state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames);
+                state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames,
+                roundOutro: state.RoundOutro);
             return new BattleStepResult(state.Frame, frameAfter, input, frozen);
         }
 
@@ -255,7 +254,7 @@ public sealed class BattleSimulation
             var frozen = new BattleState(frameAfter, fighters, state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
                 state.ScriptedPause with { IsActive = false }, state.ThrowLock,
-                AdvanceSuperPause(state.SuperPause));
+                AdvanceSuperPause(state.SuperPause), state.RoundOutro);
             return new BattleStepResult(state.Frame, frameAfter, input, frozen);
         }
 
@@ -1006,7 +1005,7 @@ public sealed class BattleSimulation
         //    一枚投掷物命中（按 ID 升序取第一枚）。
         bool throwImmune = lockActiveThisFrame || throwLock is not null;
         ProjectileStep projectileStep = StepProjectiles(state, nextFighters, candidates,
-            new[] { throwImmune, throwImmune });
+            new[] { throwImmune, throwImmune }, resolveFighterContacts: !roundOutroPending);
 
         // Independent projectiles remain active. A hit to either participant cancels the unresolved grab.
         if (pending is not null && projectileStep.Events.Any(e => e.Type == BattleEventType.ProjectileHit))
@@ -1114,16 +1113,30 @@ public sealed class BattleSimulation
         //    终局演出（可选）：KO 帧先不结束回合，等招式/击飞/倒地全部停止后再结算。
         bool koDetected = _playRoundEndOutro && !state.Round.IsFinished &&
             (nextFighters[0].Health == 0 || nextFighters[1].Health == 0);
+        RoundOutroState nextOutro = state.RoundOutro;
+        if (koDetected && !nextOutro.IsActive)
+        {
+            RoundState decided = RoundState.FromFinalHealth(state.Round,
+                nextFighters[0].Health, nextFighters[1].Health);
+            nextOutro = RoundOutroState.Start(state.Frame, decided.Outcome, MaxRoundOutroFrames);
+        }
         bool outroActionsStopped = RoundOutroActionsStopped(nextFighters, projectileStep.Projectiles);
         RoundState nextRound;
-        if (koDetected && !outroActionsStopped && _roundOutroFrames < MaxRoundOutroFrames)
+        if (nextOutro.IsActive)
         {
-            _roundOutroFrames++;
-            nextRound = state.Round;
+            // 演出年龄完全由权威帧号推导：同快照 + 同输入在任何模拟器实例上同时结束。
+            if (outroActionsStopped || nextOutro.ExpiredAt(state.Frame))
+            {
+                nextRound = RoundState.ForOutcome(nextOutro.Outcome, nextOutro.Reason);
+                nextOutro = RoundOutroState.None;
+            }
+            else
+            {
+                nextRound = state.Round;
+            }
         }
         else
         {
-            _roundOutroFrames = 0;
             nextRound = RoundState.FromFinalHealth(state.Round, nextFighters[0].Health, nextFighters[1].Health);
         }
 
@@ -1240,7 +1253,7 @@ public sealed class BattleSimulation
 
         int snapshotVersion = reversed.HasValue ? Math.Max(state.StateVersion, BattleState.CurrentStateVersion) : state.StateVersion;
         if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0) ||
-            nextSuperPause.IsActive)
+            nextSuperPause.IsActive || nextOutro.IsActive)
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
@@ -1250,7 +1263,8 @@ public sealed class BattleSimulation
             nextRound.IsFinished || koDetected || !_hasScriptedPause ? default
                 : AdvanceScriptedPause(state, candidates, projectileStep.Events),
             nextRound.IsFinished || koDetected ? null : throwLock,
-            nextSuperPause);
+            nextSuperPause,
+            nextOutro.IsActive ? nextOutro : null);
 
         var clashEvents = events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
         var clashPositions = projectileStep.Events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
@@ -2215,7 +2229,7 @@ public sealed class BattleSimulation
     /// 动态 HitDef 从结算前的角色快照读取所属席位的伤害变量。</para>
     /// </summary>
     private ProjectileStep StepProjectiles(BattleState before, FighterState[] fighters,
-        FighterCandidate[] candidates, bool[]? throwImmune = null)
+        FighterCandidate[] candidates, bool[]? throwImmune = null, bool resolveFighterContacts = true)
     {
         IReadOnlyList<ProjectileState> incoming = before.Projectiles;
         int nextProjectileId = before.NextProjectileId;
@@ -2317,6 +2331,8 @@ public sealed class BattleSimulation
         // The Helper keeps its own lifetime/position clock and pause; its owner is not frozen.
         for (int source = 0; source < fighters.Length; source++)
         {
+            if (!resolveFighterContacts)
+                break; // KO 已成立：不再产生新的反制/接触状态。
             FighterState reverser = fighters[source];
             MoveDefinition? move = reverser.MoveId is { } moveId
                 ? _roster.Fighter(source).FindMoveById(moveId) : null;
@@ -2377,6 +2393,13 @@ public sealed class BattleSimulation
         {
             if (destroyed[i])
                 continue;
+            if (!resolveFighterContacts)
+            {
+                // KO 已成立：实体只继续飞行/寿命/表现，不再产生新的伤害或受击结算。
+                // 这样残留飞行道具无法把单方胜利改写成 Double KO。
+                survivors.Add(alive[i]);
+                continue;
+            }
 
             ProjectileState projectile = alive[i];
             int target = 1 - projectile.OwnerFighterId;

@@ -62,21 +62,30 @@ ALIAS_COMMANDS = (
 
 AIR_CROSSOVER_CLEARANCE = {"numerator": 64, "denominator": 1}
 
-# 超必杀取消：正式玩家配置中，地面拳脚/特殊技/普通必杀命中或防御后可以取消成超必杀。
+# 超必杀取消（r8 最终合同）：正式玩家配置中只有
+#   普通拳脚（5A–5D / 蹲姿变体）、特殊技（6A State300 / 3C State310）
+#   以及保持既有合同的地面 CD，可以在命中/防御确认后取消成超必杀（含 MAX 版）。
+# 普通必杀技（能量波、Rising Tackle）禁止取消超必杀；超必杀之间也禁止。
+# 历史 Stage32/33 配置不包含这些规则。
 SUPER_CANCEL_SOURCES = (
     "TerryStandLightPunch205", "TerryStandLightPunch200", "TerryCrouchLightPunch400",
     "TerryStandHeavyPunch215", "TerryStandHeavyPunch210", "TerryCrouchHeavyPunch410",
     "TerryStandLightKick235", "TerryStandLightKick230", "TerryCrouchLightKick430",
     "TerryStandHeavyKick245", "TerryStandHeavyKick240", "TerryCrouchHeavyKick440",
     "TerryBackKnuckle300", "TerryRisingUpper310",
-    "TerryPowerWave1000", "TerryRisingTackle1200", "TerryRisingTackle1210",
     "TerryGroundBlowback250",
+)
+# 普通必杀指令：即使旧配置里残留取消关系，也必须在生成时清除超必杀目标。
+SPECIAL_MOVE_COMMAND_IDS = (
+    "236A", "TerryPowerWave1050", "TerryRisingTackle1200", "TerryRisingTackle1210",
 )
 SUPER_CANCEL_TARGETS = (
     "TerryPowerGeyserWeak3000", "TerryPowerGeyserStrong3010",
     "TerryMaxPowerGeyser3050", "TerryMaxHighAngleGeyser3150", "TerryMaxBusterWolf3250",
     "TerryMaxPowerGeyser3050Weak", "TerryMaxPowerGeyser3050Strong",
 )
+# MAX 发动本身与 3250 的追击分支不是独立超必杀入口，不进入取消目标。
+SUPER_CANCEL_EXCLUDE = ("TerryMaxActivate750", "TerryMaxBusterWolf3255")
 
 # E5 输入组合：裸按键命令精确匹配（ABC 不落成 AB/单键），组合键允许跨帧陆续按下。
 CHORD_COMMANDS = {
@@ -244,59 +253,15 @@ def fix_ground_commands(fighter: dict) -> list[str]:
 
 def patch_commands(fighter: dict) -> list[str]:
     changes: list[str] = []
-    commands = {command["commandId"]: command for command in fighter["commands"]}
     # 清理早期试运行留下的 Buster Wolf 单键别名（会遮蔽 MAX Power Geyser）。
     before = len(fighter["commands"])
     fighter["commands"] = [command for command in fighter["commands"]
                            if command["commandId"] not in ("MaxBusterWolfA", "MaxBusterWolfC")]
     if len(fighter["commands"]) != before:
         changes.append("removed obsolete MaxBusterWolfA/C aliases")
-    for command in fighter["commands"]:
-        command.pop("requiresMaxMode", None)
-        # 裸按键：只接受与声明完全一致的按下集合，避免 ABC 快捷键退化成 AB 闪避
-        # 或单键普通技；单键等待 1 帧，让物理 ABC 跨帧组合有机会完成。
-        if command.get("directions"):
-            command.pop("exactButtons", None)
-            command.pop("matchHeldChord", None)
-            command.pop("chordWindowFrames", None)
-        else:
-            command["exactButtons"] = True
-            command["chordWindowFrames"] = (
-                2 if command["commandId"] in GROUND_WINDOW_COMMANDS
-                else CHORD_COMMANDS.get(command["commandId"], 0))
-            command["matchHeldChord"] = command["commandId"] in CHORD_COMMANDS
-            # 物理 ABC：4 帧滚动窗口，允许 A→B→C 依次点按（不必三键同时按住）。
-            if command["commandId"] == "MaxActivate":
-                command["chordWindowFrames"] = 4
-                command["rollingChordFrames"] = 4
-            else:
-                command.pop("rollingChordFrames", None)
-        if command["commandId"] in SIMPLIFIED_246:
-            command["directions"] = list(D246)
-        if command["commandId"] in SUPER_INPUT:
-            command["maxSequenceFrames"] = 48
-            command["buttonToleranceFrames"] = 8
-            command["transitionGapFrames"] = 8
-            command["transitionGapEntries"] = 2
-            # 命中停顿中输入超必杀：保留识别结果，停顿结束后仍可取消发动。
-            command["bufferPolicy"] = {
-                "preserveDuringHitPause": True,
-                "helperTicks": 2,
-                "helperHeldDecay": 1,
-                "helperReleasedDecay": 1,
-                "helperRunsDuringGlobalPause": True,
-            }
-        else:
-            command.pop("transitionGapFrames", None)
-            command.pop("transitionGapEntries", None)
-    for command_id, values in TOLERANCE.items():
-        command = commands.get(command_id)
-        if command is None:
-            raise SystemExit(f"missing command {command_id}")
-        for key, value in values.items():
-            if command.get(key) != value:
-                command[key] = value
-                changes.append(f"{command_id}.{key}={value}")
+    # 先创建缺失的简化指令别名，再统一做容错/缓冲/窗口规范化——
+    # 否则首次生成时别名会跳过后面的统一配置（P7 幂等性要求）。
+    commands = {command["commandId"]: command for command in fighter["commands"]}
     for command_id, directions, buttons, priority, target in ALIAS_COMMANDS:
         if command_id in commands:
             continue
@@ -321,6 +286,61 @@ def patch_commands(fighter: dict) -> list[str]:
             "aliasOf": target,
         })
         changes.append(f"alias {command_id} -> {target}")
+    commands = {command["commandId"]: command for command in fighter["commands"]}
+    for command in fighter["commands"]:
+        command.pop("requiresMaxMode", None)
+        # 裸按键：只接受与声明完全一致的按下集合，避免 ABC 快捷键退化成 AB 闪避
+        # 或单键普通技；单键等待 1 帧，让物理 ABC 跨帧组合有机会完成。
+        if command.get("directions"):
+            command.pop("exactButtons", None)
+            command.pop("matchHeldChord", None)
+            command.pop("chordWindowFrames", None)
+        else:
+            command["exactButtons"] = True
+            command["chordWindowFrames"] = (
+                2 if command["commandId"] in GROUND_WINDOW_COMMANDS
+                else CHORD_COMMANDS.get(command["commandId"], 0))
+            command["matchHeldChord"] = command["commandId"] in CHORD_COMMANDS
+            # 物理 ABC / ABC 快捷键：按下边沿即可成立（滚动窗口处理无法同时按住三键的键盘）。
+            # 独立快捷键不再额外等待 4 帧；手动物理三键仍由滚动窗口与普通拳脚的 2 帧
+            # 让路窗口保证不误出单键。
+            if command["commandId"] == "MaxActivate":
+                command["chordWindowFrames"] = 0
+                command["rollingChordFrames"] = 4
+            else:
+                command.pop("rollingChordFrames", None)
+        if command["commandId"] in SIMPLIFIED_246:
+            command["directions"] = list(D246)
+        if command["commandId"] in SUPER_INPUT:
+            command["maxSequenceFrames"] = 48
+            command["buttonToleranceFrames"] = 8
+            command["transitionGapFrames"] = 8
+            command["transitionGapEntries"] = 2
+            # 命中停顿中输入超必杀：保留识别结果，停顿结束后仍可取消发动。
+            command["bufferPolicy"] = {
+                "preserveDuringHitPause": True,
+                "helperTicks": 2,
+                "helperHeldDecay": 1,
+                "helperReleasedDecay": 1,
+                "helperRunsDuringGlobalPause": True,
+            }
+        else:
+            command.pop("transitionGapFrames", None)
+            command.pop("transitionGapEntries", None)
+        # 别名与目标指令共享同一套方向/按键容错参数。
+        target_tolerance = TOLERANCE.get(command.get("aliasOf", ""))
+        if target_tolerance is not None:
+            for key, value in target_tolerance.items():
+                if command.get(key) != value:
+                    command[key] = value
+    for command_id, values in TOLERANCE.items():
+        command = commands.get(command_id)
+        if command is None:
+            raise SystemExit(f"missing command {command_id}")
+        for key, value in values.items():
+            if command.get(key) != value:
+                command[key] = value
+                changes.append(f"{command_id}.{key}={value}")
     return changes
 
 
@@ -454,26 +474,66 @@ def patch_clearance(fighter: dict) -> list[str]:
     return changes
 
 
-def patch_super_cancels(fighter: dict) -> list[str]:
-    """普通拳脚/特殊技/普通必杀命中或防御后可以取消成超必杀（含 MAX 版）。
+def is_super_move(move: dict) -> bool:
+    """超必杀（含 MAX 变体）判定：消费能量或 MAX 门禁。"""
+    return bool(
+        move.get("powerCost", 0) > 0
+        or move.get("powerCostInMaxMode") is not None
+        or move.get("maxMode") is not None
+        or move.get("requiresMaxMode") is True
+    )
 
-    只改正式玩家配置；历史 Stage32/33 配置不包含这些取消规则。取消目标仍由
-    FighterStateMachine 的能量/MAX 门禁检查（不能免费发动）。
+
+def patch_super_cancels(fighter: dict) -> list[str]:
+    """只允许普通拳脚/特殊技取消超必杀，并清理旧配置中的非法关系。
+
+    仅改正式玩家配置；历史 Stage32/33 配置不包含这些取消规则。取消目标仍由
+    FighterStateMachine 的能量/MAX 门禁检查（不能免费发动）。生成器同时承担
+    “纠正旧配置”的职责：普通必杀/超必杀来源上的超必杀目标会被删除，允许来源上的
+    超必杀规则会被规范化为唯一一条（幂等）。
     """
     changes: list[str] = []
     moves = {move["moveId"]: move for move in fighter["moves"]}
+    super_targets = [target for target in SUPER_CANCEL_TARGETS if target in moves]
+    missing = [target for target, move in moves.items()
+               if is_super_move(move) and target not in super_targets
+               and target not in SUPER_CANCEL_EXCLUDE]
+    if missing:
+        raise SystemExit(f"super moves missing from cancel targets: {sorted(missing)}")
+    super_target_set = set(super_targets)
+    allowed_sources = set(SUPER_CANCEL_SOURCES)
+
+    for move_id, move in moves.items():
+        command_id = move.get("commandId")
+        cancels = move.get("cancels")
+        if not cancels:
+            continue
+        is_allowed_source = move_id in allowed_sources
+        is_special_source = command_id in SPECIAL_MOVE_COMMAND_IDS
+        kept = []
+        for rule in cancels:
+            target = rule.get("targetMoveId")
+            if target in super_target_set:
+                # 允许来源上的旧规则随后统一重建；其他来源一律删除。
+                if not is_allowed_source:
+                    changes.append(f"remove forbidden super cancel {move_id} -> {target}")
+                continue
+            kept.append(rule)
+        if is_special_source and is_allowed_source:
+            raise SystemExit(f"special move cannot be an allowed super-cancel source: {move_id}")
+        if len(kept) != len(cancels):
+            move["cancels"] = kept
+
     for source_id in SUPER_CANCEL_SOURCES:
         source = moves.get(source_id)
         if source is None:
             continue
         cancels = source.setdefault("cancels", [])
         total = source["startupFrames"] + source["activeFrames"] + source["recoveryFrames"]
-        for target_id in SUPER_CANCEL_TARGETS:
-            if target_id not in moves or target_id == source_id:
+        for target_id in super_targets:
+            if target_id == source_id:
                 continue
-            if any(rule.get("targetMoveId") == target_id for rule in cancels):
-                continue
-            cancels.append({
+            rule = {
                 "targetMoveId": target_id,
                 "windowFirstFrame": 1,
                 "windowLastFrame": max(1, total - 1),
@@ -482,7 +542,8 @@ def patch_super_cancels(fighter: dict) -> list[str]:
                 "requiresBlockConfirm": True,
                 "allowWhiff": False,
                 "maximumInputAge": 24,
-            })
+            }
+            cancels.append(rule)
             changes.append(f"super cancel {source_id} -> {target_id}")
     return changes
 

@@ -57,6 +57,21 @@
 - `originalPush.wallKnockbackTransfer=true`（正式配置；历史缺省 false）：地面普通拳脚
   命中/防御时，受击者被场地边界钳制掉的击退位移转给攻击方，攻击方真实后退；只作用于
   5A–5D 普通拳脚，必杀/超必杀保持原行为。
+- 超必杀取消（r8 最终合同）：只有普通拳脚（5A–5D/蹲姿变体）、特殊技
+  （6A State300 / 3C State310）与保持既有合同的地面 CD 可以在命中/防御确认后取消成
+  普通或 MAX 超必杀；普通必杀（能量波 1000/1050、Rising Tackle 1200/1210）与超必杀
+  来源一律禁止。生成器 `patch_super_cancels` 会删除旧配置中的非法关系并重建允许来源的
+  唯一规范化规则（`maximumInputAge=24`、命中/防御确认、禁空挥），重复执行内容不变。
+- 取消输入年龄（r8）：启用 `bufferPolicy.preserveDuringHitPause` 的命令，其
+  `BufferedResult.InputAge` 在 HitStop 期间冻结、解冻后按非冻结帧增长；
+  `CancelDefinition.maximumInputAge` 使用该年龄，而不是全局 `frame - ButtonFrame`。
+  无缓冲策略的历史命令继续使用全局帧差，历史 Stage 合同不变。
+- 指令识别（r8）：候选识别期间不删除/不提前标记按键记录；滚动组合与窗口裸键的
+  消费索引先收集，仲裁后统一提交，消除索引偏移与候选顺序依赖。组合独占仍生效。
+- 终局演出权威状态（r8）：`BattleState.RoundOutro`（版本 24）记录 KO 成立帧、结果、
+  原因与最大帧数；年龄由权威帧号推导，同快照 + 同输入在任何 `BattleSimulation` 实例
+  上同时结束。KO 已成立后的终局阶段停止新的近战/投技/反制/飞行道具伤害结算，
+  残留实体只继续表现与寿命，不会把单方胜利改写成 Double KO。
 - 回合终局演出 `BattleSimulation(playRoundEndOutro)` / `MatchSession(roundEndOutro)` /
   `TeamMatchSession(roundEndOutro)`：玩家对局启用，历史配置默认 false。KO 后回合保持
   InProgress、锁输入并禁用新命中/投技/相杀，当前招式/击飞/倒地/实体继续；双方

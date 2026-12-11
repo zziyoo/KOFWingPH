@@ -50,3 +50,5 @@ docs/mvp-d0/screenshots/*.import
 
 # Godot 生成的截图导入元数据（另存于 docs 目录，不需要入库）
 docs/mvp-d/screenshots/**/*.import
+# 验收证据截图不是游戏资源：docs 下的 PNG 保留，Godot 导入元数据不入库
+docs/**/*.import

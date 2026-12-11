@@ -12,11 +12,13 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 23;
+    public const int CurrentStateVersion = 24;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
     private const int SuperPauseStateVersion = 23;
+    /// <summary>终局演出权威状态加入快照的版本（MVP-E5-r8）。</summary>
+    public const int RoundOutroStateVersion = 24;
     /// <summary>下一个待模拟的逻辑帧号。初始为 0。</summary>
     public int Frame { get; }
 
@@ -29,6 +31,12 @@ public sealed record BattleState
 
     /// <summary>权威 SuperPause（E2）：发起席、剩余冻结帧与发起方可动帧。</summary>
     public SuperPauseState SuperPause { get; }
+
+    /// <summary>
+    /// 权威终局演出状态（MVP-E5-r8）：KO 成立后、正式结算前的可重放窗口。
+    /// 未进入演出时为 <see cref="RoundOutroState.None"/>。
+    /// </summary>
+    public RoundOutroState RoundOutro { get; }
 
     /// <summary>1v1 固定两名角色。数组本身在构造时复制，对外只读。</summary>
     public IReadOnlyList<FighterState> Fighters { get; }
@@ -73,7 +81,8 @@ public sealed record BattleState
         PendingThrow? pendingThrow = null,
         ScriptedPauseState scriptedPause = default,
         ThrowLock? throwLock = null,
-        SuperPauseState superPause = default)
+        SuperPauseState superPause = default,
+        RoundOutroState? roundOutro = null)
     {
         if (frame < 0)
             throw new ArgumentOutOfRangeException(nameof(frame), frame, "逻辑帧号不能为负。");
@@ -104,6 +113,8 @@ public sealed record BattleState
         if (superPause.IsActive && stateVersion < SuperPauseStateVersion)
             throw new ArgumentException("SuperPause requires snapshot version 23.", nameof(stateVersion));
         SuperPause = superPause;
+        RoundOutro = roundOutro ?? RoundOutroState.None;
+        RoundOutro.Validate(frame, Round, stateVersion);
 
         ProjectileState[] projectileCopy = (projectiles ?? Array.Empty<ProjectileState>()).ToArray();
         var seenIds = new HashSet<int>();

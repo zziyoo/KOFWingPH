@@ -19,18 +19,19 @@ public readonly record struct PressRecord(int Frame, InputBits Bits, bool Consum
 public readonly struct BufferedResult
 {
     public BufferedResult(CommandMatch match, bool consumed)
-        : this(match, consumed, null, 0, 0, InputBits.None)
+        : this(match, consumed, null, 0, 0, 0, InputBits.None)
     {
     }
 
     private BufferedResult(CommandMatch match, bool consumed, CommandBufferPolicy? policy,
-        int rootTicks, int helperTicks, InputBits buttons, bool helperActive = false)
+        int rootTicks, int helperTicks, int inputAge, InputBits buttons, bool helperActive = false)
     {
         Match = match;
         Consumed = consumed;
         Policy = policy;
         RootTicks = rootTicks;
         HelperTicks = helperTicks;
+        InputAge = inputAge;
         Buttons = buttons;
         HelperActive = helperActive;
     }
@@ -44,13 +45,24 @@ public readonly struct BufferedResult
     private CommandBufferPolicy? Policy { get; }
     private int RootTicks { get; }
     private int HelperTicks { get; }
+
+    /// <summary>
+    /// 有效输入年龄（帧）：启用缓冲策略的命令从识别帧起按「非 HitStop 帧」累计；
+    /// <c>preserveDuringHitPause</c> 的命令在停顿期间不增长，使取消规则的
+    /// <c>maximumInputAge</c> 与指令缓冲使用同一时间基准。无策略的历史命令
+    /// 继续使用 <c>frame - ButtonFrame</c>（见 FighterStateMachine）。
+    /// </summary>
+    internal int InputAge { get; }
+
+    internal bool HasScopedClock => Policy is not null;
+
     private InputBits Buttons { get; }
     private bool HelperActive { get; }
     internal bool HasRootClock => RootTicks > 0;
     internal bool HasHelperClock => HelperTicks > 0 || HelperActive;
 
     internal static BufferedResult Recognized(CommandMatch match, CommandDefinition definition, bool inHitPause,
-        bool globalPaused, bool qualifiesForHelper)
+        bool globalPaused, bool qualifiesForHelper, int frame)
     {
         if (definition.BufferPolicy is not { } policy)
             return new BufferedResult(match, false);
@@ -59,7 +71,8 @@ public readonly struct BufferedResult
         int root = checked(definition.BufferLifetimeFrames + 1 + (inHitPause && policy.PreserveDuringHitPause ? 1 : 0));
         int helper = !qualifiesForHelper || (globalPaused && !policy.HelperRunsDuringGlobalPause)
             ? 0 : Math.Max(0, policy.HelperTicks - policy.HelperHeldDecay);
-        return new BufferedResult(match, false, policy, root, helper, definition.RequiredButtons);
+        int age = match.ButtonFrame >= 0 ? Math.Max(0, frame - match.ButtonFrame) : 0;
+        return new BufferedResult(match, false, policy, root, helper, age, definition.RequiredButtons);
     }
 
     internal BufferedResult AdvanceClock(InputBits held, bool inHitPause, bool globalPaused)
@@ -68,30 +81,45 @@ public readonly struct BufferedResult
             return this;
 
         int root = inHitPause && policy.PreserveDuringHitPause ? RootTicks : Math.Max(0, RootTicks - 1);
+        int age = InputAge + (inHitPause && policy.PreserveDuringHitPause ? 0 : 1);
         int decay = (held & Buttons) == Buttons ? policy.HelperHeldDecay : policy.HelperReleasedDecay;
         int helper = globalPaused && !policy.HelperRunsDuringGlobalPause ? HelperTicks : Math.Max(0, HelperTicks - decay);
-        return new BufferedResult(Match, Consumed, policy, root, helper, Buttons, HelperTicks > 0);
+        return new BufferedResult(Match, Consumed, policy, root, helper, age, Buttons, HelperTicks > 0);
     }
 
     internal bool IsExpiredAt(int frame) => Policy is null ? Match.IsExpiredAt(frame) : RootTicks == 0 && !HelperActive;
 
-    internal BufferedResult WithoutRootClock() => new(Match, Consumed, Policy, 0, HelperTicks, Buttons, HelperActive);
+    internal BufferedResult WithoutRootClock() =>
+        new(Match, Consumed, Policy, 0, HelperTicks, InputAge, Buttons, HelperActive);
     internal BufferedResult RetainHelperOrConsume() => Policy is { HelperTicks: > 0 } && HelperTicks > 0
-        ? new(Match, Consumed, Policy, 0, HelperTicks, Buttons, helperActive: true)
+        ? new(Match, Consumed, Policy, 0, HelperTicks, InputAge, Buttons, helperActive: true)
         : Consume();
-    internal BufferedResult Consume() => new(Match, true, Policy, RootTicks, HelperTicks, Buttons, HelperActive);
+    internal BufferedResult Consume() =>
+        new(Match, true, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive);
 
     public bool Equals(BufferedResult other) =>
         Consumed == other.Consumed &&
         Match.RecognizedFrame == other.Match.RecognizedFrame &&
         string.Equals(Match.CommandId, other.Match.CommandId, StringComparison.Ordinal) &&
         Policy == other.Policy && RootTicks == other.RootTicks && HelperTicks == other.HelperTicks &&
-        Buttons == other.Buttons && HelperActive == other.HelperActive;
+        InputAge == other.InputAge && Buttons == other.Buttons && HelperActive == other.HelperActive;
 
     public override bool Equals(object? obj) => obj is BufferedResult other && Equals(other);
 
-    public override int GetHashCode() =>
-        HashCode.Combine(Match.CommandId, Match.RecognizedFrame, Consumed, Policy, RootTicks, HelperTicks, Buttons, HelperActive);
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Match.CommandId);
+        hash.Add(Match.RecognizedFrame);
+        hash.Add(Consumed);
+        hash.Add(Policy);
+        hash.Add(RootTicks);
+        hash.Add(HelperTicks);
+        hash.Add(InputAge);
+        hash.Add(Buttons);
+        hash.Add(HelperActive);
+        return hash.ToHashCode();
+    }
 
     public static bool operator ==(BufferedResult left, BufferedResult right) => left.Equals(right);
 
@@ -302,6 +330,7 @@ public sealed class RecognitionState
         CommandMatch? best = null;
         int bestEndFrame = -1;
         var candidatePressIndexes = new List<int>();
+        var deferredConsumedPresses = new HashSet<int>();
         var candidateChargeIndexes = new List<int>();
         List<(CommandMatch Match, CommandDefinition Definition, int EndFrame)>? candidates =
             useCommandPriority ? new() : null;
@@ -309,7 +338,7 @@ public sealed class RecognitionState
         {
             CommandDefinition definition = definitions[definitionIndex];
             if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, directions, presses, buffer,
-                    attacks, rootDirection, inHitPause,
+                    deferredConsumedPresses, attacks, rootDirection, inHitPause,
                     frame, playerIndex, out CommandMatch? match, out int pressIndex, out int endFrame))
                 continue;
 
@@ -338,6 +367,13 @@ public sealed class RecognitionState
                 candidate.Definition.RequiredButtons));
         }
 
+        // 候选识别期间不修改按键集合：所有本帧应消费的边沿在仲裁前后统一提交，
+        // 避免索引偏移、候选顺序依赖与重复消费（P2）。
+        foreach (int pressIndex in deferredConsumedPresses)
+            presses[pressIndex] = presses[pressIndex] with { Consumed = true };
+        foreach (int pressIndex in candidatePressIndexes)
+            presses[pressIndex] = presses[pressIndex] with { Consumed = true };
+
         if (best is null)
         {
             return new RecognitionState(frame, attacks,
@@ -348,10 +384,6 @@ public sealed class RecognitionState
                 new ReadOnlyCollection<ChargePending>(pendings),
                 Last, reservationDirections);
         }
-
-        // 一次按键边沿只允许完成一条指令：胜者与落败候选的边沿都消费（D47）。
-        foreach (int pressIndex in candidatePressIndexes)
-            presses[pressIndex] = presses[pressIndex] with { Consumed = true };
 
         // 蓄力是一次性资源（D53）：产生过候选的蓄力指令其释放挂起立即作废。
         foreach (int definitionIndex in candidateChargeIndexes)
@@ -388,7 +420,7 @@ public sealed class RecognitionState
                 if (candidate.EndFrame >= 0 && !consumedEndFrames.Contains(candidate.EndFrame))
                     consumedEndFrames.Add(candidate.EndFrame);
                 buffer.Add(BufferedResult.Recognized(candidate.Match, candidate.Definition, inHitPause, globalPaused,
-                    qualifiesForHelper));
+                    qualifiesForHelper, frame));
             }
         }
 
@@ -539,6 +571,7 @@ public sealed class RecognitionState
         List<DirectionEntry> directions,
         List<PressRecord> presses,
         List<BufferedResult> buffer,
+        HashSet<int> deferredConsumedPresses,
         InputBits heldAttacks,
         CommandDirection rootDirection,
         bool inHitPause,
@@ -588,10 +621,9 @@ public sealed class RecognitionState
             {
                 match = CreateMatch(definition, playerIndex, frame, sequenceStartFrame: frame,
                     directions, endIndex: 0, matchElementCount: 0, rollingButtonFrame);
-                // 不删除条目：其他候选已记录的 pressIndex 必须保持有效；改为标记已消费，
-                // 同一组边沿由 buffer 去重防止逐帧重复识别。
+                // 不删除/不立即改标记：统一在候选仲裁后提交消费，避免索引偏移与顺序依赖。
                 foreach (int index in rollingIndexes)
-                    presses[index] = presses[index] with { Consumed = true };
+                    deferredConsumedPresses.Add(index);
                 pressIndex = -1;
                 matchedEndFrame = -1;
                 return true;
@@ -633,7 +665,7 @@ public sealed class RecognitionState
                 directions, endIndex: 0, matchElementCount: 0, bareButtonFrame);
             if (windowed)
             {
-                presses.RemoveAt(barePressIndex);
+                deferredConsumedPresses.Add(barePressIndex);
                 pressIndex = -1;
             }
             else
