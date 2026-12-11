@@ -1,0 +1,4 @@
+[MoveAudit] logic=511 fighter=0 state=AirAttack move=TerryAirLightPunch600 elapsed=0
+[MoveAudit] logic=561 fighter=0 state=AirAttack move=TerryAirLightKick630 elapsed=0
+[MoveAudit] logic=611 fighter=0 state=AirAttack move=TerryAirHeavyPunch610 elapsed=0
+[MoveAudit] logic=661 fighter=0 state=AirAttack move=TerryAirHeavyKick640 elapsed=0

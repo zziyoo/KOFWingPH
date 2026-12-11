@@ -48,7 +48,8 @@ public sealed class InputBindings
     public Dictionary<FightAction, List<Key>> P2 { get; } = Defaults(1);
     public Dictionary<MenuAction, List<Key>> Menu { get; } = new()
     {
-        [MenuAction.Confirm] = new() { Key.Enter },
+        // 小键盘 Enter 与主键盘 Enter 是同一确认动作的物理别名。
+        [MenuAction.Confirm] = new() { Key.Enter, Key.KpEnter },
         [MenuAction.Back] = new() { Key.Escape },
         [MenuAction.Pause] = new() { Key.F1 },
     };
@@ -403,7 +404,7 @@ public sealed class InputBindings
         Replace(P2, Defaults(1));
         ReplacePad(P1Pad, PadDefaults(0));
         ReplacePad(P2Pad, PadDefaults(1));
-        Menu[MenuAction.Confirm] = new() { Key.Enter };
+        Menu[MenuAction.Confirm] = new() { Key.Enter, Key.KpEnter };
         Menu[MenuAction.Back] = new() { Key.Escape };
         Menu[MenuAction.Pause] = new() { Key.F1 };
         MenuPad[MenuAction.Confirm] = new() { JoyButton.A };
@@ -582,6 +583,10 @@ public sealed class InputBindings
                 ReadPlayer(result.P2, p2);
             if (root.TryGetProperty("menu", out var menu))
                 ReadMenu(result.Menu, menu);
+            // 旧配置只有主键盘 Enter：补上小键盘 Enter 的物理别名（不改动其它自定义键）。
+            if (result.Menu[MenuAction.Confirm].Contains(Key.Enter) &&
+                !result.Menu[MenuAction.Confirm].Contains(Key.KpEnter))
+                result.Menu[MenuAction.Confirm].Add(Key.KpEnter);
             if (root.TryGetProperty("p1Pad", out var p1Pad))
                 ReadPad(result.P1Pad, p1Pad);
             if (root.TryGetProperty("p2Pad", out var p2Pad))

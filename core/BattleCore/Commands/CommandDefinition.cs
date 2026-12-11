@@ -120,7 +120,12 @@ public sealed class CommandDefinition
         bool matchHeldDirection = false,
         string? aliasOf = null,
         int neutralGapFrames = 0,
-        int neutralGapEntries = 0)
+        int neutralGapEntries = 0,
+        bool exactButtons = false,
+        bool matchHeldChord = false,
+        int chordWindowFrames = 0,
+        int transitionGapFrames = 0,
+        int transitionGapEntries = 0)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("指令 ID 不能为空。", nameof(commandId));
@@ -222,10 +227,37 @@ public sealed class CommandDefinition
             (sequence.Length == 0 || matchHeldMotion || matchHeldDirection || chargeHoldFrames > 0))
             throw new ArgumentException("Neutral 间隔容错仅用于普通方向序列指令。", nameof(neutralGapFrames));
 
+        if ((exactButtons || matchHeldChord) && requiredButtons == InputBits.None)
+            throw new ArgumentException("精确按键/按住组合仅用于带攻击键的指令。", nameof(exactButtons));
+        if ((exactButtons || matchHeldChord) && sequence.Length != 0)
+            throw new ArgumentException("精确按键/按住组合仅用于裸按键指令。", nameof(matchHeldChord));
+        if (chordWindowFrames is < 0 or > 8)
+            throw new ArgumentOutOfRangeException(nameof(chordWindowFrames), chordWindowFrames,
+                "组合等待窗口必须在 0..8 帧内。");
+        if (chordWindowFrames > 0 && sequence.Length != 0)
+            throw new ArgumentException("组合等待窗口仅用于裸按键指令。", nameof(chordWindowFrames));
+        if (transitionGapFrames is < 0 or > 120)
+            throw new ArgumentOutOfRangeException(nameof(transitionGapFrames), transitionGapFrames,
+                "过渡方向预算必须在 0..120 帧内。");
+        if (transitionGapEntries is < 0 or > 8)
+            throw new ArgumentOutOfRangeException(nameof(transitionGapEntries), transitionGapEntries,
+                "过渡方向条目上限必须在 0..8 内。");
+        if ((transitionGapFrames == 0) != (transitionGapEntries == 0))
+            throw new ArgumentException("过渡方向预算与条目上限必须同时为 0 或同时为正。",
+                nameof(transitionGapFrames));
+        if (transitionGapFrames > 0 &&
+            (sequence.Length == 0 || matchHeldMotion || matchHeldDirection || chargeHoldFrames > 0))
+            throw new ArgumentException("过渡方向容错仅用于普通方向序列指令。", nameof(transitionGapFrames));
+
         CommandId = commandId;
         AliasOf = aliasOf;
         NeutralGapFrames = neutralGapFrames;
         NeutralGapEntries = neutralGapEntries;
+        ExactButtons = exactButtons;
+        MatchHeldChord = matchHeldChord;
+        ChordWindowFrames = chordWindowFrames;
+        TransitionGapFrames = transitionGapFrames;
+        TransitionGapEntries = transitionGapEntries;
         DirectionSequence = Array.AsReadOnly(sequence);
         RequiredButtons = requiredButtons;
         MaxSequenceFrames = maxSequenceFrames;
@@ -255,6 +287,21 @@ public sealed class CommandDefinition
 
     /// <summary>方向序列内部允许跳过的 Neutral 条目数上限。</summary>
     public int NeutralGapEntries { get; }
+
+    /// <summary>裸按键指令要求按下边沿的按键集合恰好等于 <see cref="RequiredButtons"/>（禁止超集匹配）。</summary>
+    public bool ExactButtons { get; }
+
+    /// <summary>裸按键指令按当前按住集合匹配（允许组合键跨帧陆续按下）。</summary>
+    public bool MatchHeldChord { get; }
+
+    /// <summary>组合等待窗口：最近一次攻击键按下后至少经过该帧数才允许匹配（给更长组合让路）。</summary>
+    public int ChordWindowFrames { get; }
+
+    /// <summary>方向元素之间允许跳过的过渡方向总帧数预算；0 = 不容忍过渡方向。</summary>
+    public int TransitionGapFrames { get; }
+
+    /// <summary>方向元素之间允许跳过的过渡方向条目数上限。</summary>
+    public int TransitionGapEntries { get; }
 
     /// <summary>按时间排序的方向序列。保留指令将其解释为消费时允许的相对方向集合。</summary>
     public IReadOnlyList<CommandDirection> DirectionSequence { get; }

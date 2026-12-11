@@ -10,9 +10,17 @@
 
 ## 指令识别
 
-- `CommandDefinition` 新增：`aliasOf`、`neutralGapFrames`、`neutralGapEntries`。
+- `CommandDefinition` 新增：`aliasOf`、`neutralGapFrames`、`neutralGapEntries`、
+  `transitionGapFrames`、`transitionGapEntries`、`exactButtons`、`matchHeldChord`、
+  `chordWindowFrames`。
 - 别名只复用目标指令的招式表，不复制 MoveDefinition；禁止链式别名。
 - Neutral 间隔只在序列元素之间生效，受帧预算和条目上限双重限制；0 预算等价于历史严格相邻。
+- 过渡方向容错只跳过「不属于该序列」的方向（如 246 中的 DownBack），序列内方向乱序仍拒绝；
+  正式超必杀 8 帧/2 条，历史配置 0。
+- `exactButtons`：裸按键按下集合必须与声明完全一致，ABC 不再匹配 AB 或单键。
+- `matchHeldChord`：按住集合满足即可，允许组合键跨帧陆续按下；`chordWindowFrames`
+  让 AB/CD 等组合等待 1 帧，给物理 ABC 的第三键让路。组合候选存在时，其子集候选
+  （AB/单键/投技）在同一帧被丢弃，条件不足也不会误出招。
 - 按键容差 `buttonToleranceFrames` 是末方向前后窗口。
 
 ## 玩家配置（terry98-mvp-d-default / mode2）
@@ -28,6 +36,11 @@
 | 236236+AC | MaxBusterWolf3250（原入口；不新增单键） |
 
 - `originalPush.airCrossoverClearance=64`：脚底低于该值时禁止越身；未配置的历史档案不启用。
+  触发时按原版等权推挤分离：空中角色退回原侧、地面对手被推向另一侧，墙角剩余由空中
+  角色承担，因此低空跳跃会推动对手而不会穿过。
+- 裸键命令（5A/5B/5C/5D、2C/2D、空中四键、AB/CD、ABC）在正式配置中启用
+  `exactButtons`；单键与空中技 `chordWindowFrames=0`（按下即出招），
+  AB/`DodgeNeutral` 为 1 帧，`MaxActivate` 为 0。
 - `effects`：binding 中的纯表现 Explod（tick/clip/offset/scale/alpha/layer/duration/additive/sound）。
 - `contactTransition` + `isFollowUp`：原版 movecontact 后续状态；后续招式不参与普通选招。
 

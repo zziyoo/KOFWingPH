@@ -377,6 +377,26 @@ public sealed class CommandDto
     [JsonPropertyName("neutralGapEntries")]
     public int NeutralGapEntries { get; set; }
 
+    /// <summary>裸按键要求精确匹配按键集合（禁止 ABC 输入触发 AB/单键）。</summary>
+    [JsonPropertyName("exactButtons")]
+    public bool ExactButtons { get; set; }
+
+    /// <summary>裸按键按当前按住集合匹配（组合键可跨帧陆续按下）。</summary>
+    [JsonPropertyName("matchHeldChord")]
+    public bool MatchHeldChord { get; set; }
+
+    /// <summary>组合等待窗口：最近一次攻击键按下后先等待的帧数。</summary>
+    [JsonPropertyName("chordWindowFrames")]
+    public int ChordWindowFrames { get; set; }
+
+    /// <summary>方向元素之间允许跳过的过渡方向总帧数。</summary>
+    [JsonPropertyName("transitionGapFrames")]
+    public int TransitionGapFrames { get; set; }
+
+    /// <summary>方向元素之间允许跳过的过渡方向条目数。</summary>
+    [JsonPropertyName("transitionGapEntries")]
+    public int TransitionGapEntries { get; set; }
+
     [JsonPropertyName("bufferPolicy")]
     public CommandBufferPolicyDto? BufferPolicy { get; set; }
 

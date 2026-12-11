@@ -545,7 +545,8 @@ MAX 中 1000）、`Terry-H.cns:1565-2001`（3150 冲刺 + 3151 上升多段 + 31
 
 | 项 | 结果 |
 | --- | --- |
-| C# 全量 | 1824/1824 PASS，0 跳过 |\n| 键位自检 | 13/13 PASS（含 max-shortcut） |
+| C# 全量 | 1824/1824 PASS，0 跳过 |
+| 键位自检 | 13/13 PASS（含 max-shortcut） |
 | Python 导入器 | 141/141 PASS，0 跳过（NEWKOF_TERRY_AUDIT=仓库根目录） |
 | Stage31 定向 | 8 项中 6 通过、2 错误（外部目录 D:\NewKOF-stage30-delivery-r3-stage29 已清理） |
 | Stage32 定向 | 13 跳过（冻结输入/外部路径缺失） |
@@ -560,4 +561,19 @@ MAX 中 1000）、`Terry-H.cns:1565-2001`（3150 冲刺 + 3151 上升多段 + 31
   `NewKOF.pck` 151,937,140 B（`E0DF7FD3…`）；包内冒烟 exit=0，ABC 实测
   `power 3000→2000 / max 0→1200`。
 - Bundle：`build/NewKOF-mvp-e-e5.bundle`（`BF335366…`，verify okay）。
+
+### 19.9 实机反馈修正 r2（2026-12-11）
+
+| 反馈 | 根因 | 修正与实测 |
+| --- | --- | --- |
+| 空中 JB 播成 JC 动作 | E5 重命名 610/630 条目时 `binding.moves` 图集交叉：630 指向 air_heavy_punch（610 图），610 指向 air_light_kick（630 图） | 生成器 `fix_air_moves` 按按键语义显式校正：AirB(630)→air_light_kick、AirC(610)→air_heavy_punch；真实 Vulkan matrix 空中 U/I/J/K = 600/630/610/640，且 `AirKickAndPunchUseTheirOwnSpriteClips` 断言绑定 |
+| 跳跃完全不推动对手 X | `airCrossoverClearance` 越界时把空中角色单方面钳在对手身位外，推挤重叠被提前消掉 | clearance 触发改为原版等权推挤分离（空中退回原侧、对手被推向另一侧，墙角剩余由空中承担）；真实 Vulkan HyperHop：P1 未越身，P2 x 从 35.2 被推到 75.5；单元测试断言对手位置变化 |
+| 246+C 无效变成普通拳 | 真实 246 会经过 DownBack 过渡方向，序列 `[Down,Back,Forward]` 严格相邻无法匹配；A 与 C 均受影响（A 落到 BackKnuckle300） | 新增按命令 `transitionGapFrames/transitionGapEntries`（正式超必杀 8 帧/2 条，历史 0）；真实 Vulkan 246+C = `TerryMaxPowerGeyser3050`，power 3000→0；单元测试 A/C 双键通过 |
+| ABC 快捷键实际出 AB 闪避；物理三键不爆气 | 裸键匹配允许超集（ABC 边沿同时匹配 AB/单键）；MAX 条件不足时状态机回退到 AB 候选；三键跨帧时 A+B 先被消费 | 新增 `exactButtons`（按下集合必须完全一致）、`matchHeldChord`（按住组合跨帧）、`chordWindowFrames`（AB 等 1 帧）与组合独占过滤（ABC 候选存在时丢弃其子集候选）；真实 Vulkan：O 快捷键、U+I+J 同帧、A+B 后下一帧 +C 均发动 750，elapsed=6 时 3000→2000 / MAX 0→1200；0 气/已 MAX 时不再出 AB 或普通技 |
+| 小键盘 Enter 无法识别 | 菜单确认只绑定 `Key.Enter` | 默认 Confirm = `Enter/KpEnter`；旧配置仅在 Confirm 含 Enter 时补 KpEnter（不改其它自定义键）；`MenuInputRouter` 将 KpEnter 作为固定确认别名；键位自检 14/14（`kp-enter`） |
+| 设置界面按钮不对称 | 恢复默认与返回都排在左侧 | 恢复默认 x=24、返回 x=834（面板宽 1088、按钮宽 230），相对中心对称；真实 Vulkan keyconfig 截图与 24 项导航通过 |
+
+回归：C# 1836/1836（新增 12 项）；Python 141/141；键位自检 14/14；真实 Vulkan 场景
+`abc`、`abc-physical`、`abc-chord`、`simple-c`、`matrix`、`lowhop`、`keyconfig` 全部 exit=0。
+证据：`docs/mvp-e/e5/r2/screenshots/`、`docs/mvp-e/e5/r2/traces/`。
 

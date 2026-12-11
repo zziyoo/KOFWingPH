@@ -257,7 +257,7 @@ public sealed class MenuInputRouter
                 if (bindings.Keys(seat, ConfirmActions[i]).Contains(key))
                     _pendingConfirm[seat] = true;
         }
-        if (bindings.Matches(MenuAction.Confirm, key) || key == Key.Space)
+        if (bindings.Matches(MenuAction.Confirm, key) || key is Key.Space or Key.KpEnter)
             _pendingMenuConfirm = true;
         if (bindings.Matches(MenuAction.Back, key) || key == Key.Backspace || key == Key.Escape)
         {

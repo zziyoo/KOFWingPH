@@ -3416,10 +3416,38 @@ public sealed class BattleSimulation
         if (!fromLeft && !fromRight)
             return;
 
+        // 低空撞到对手身位时按原版玩家推挤等权分离：双方各让一半，而不是把
+        // 空中角色单方面钉在原地。这样跳跃会真实推动对手 X 轴，同时仍不能越身。
         if (fromLeft && newX + front > opponentLeft)
-            candidates[air].PositionX = opponentLeft - front;
+            PushAirCrossover(candidates, air, ground, newX + front - opponentLeft, pushLeft: true);
         else if (fromRight && newX - back < opponentRightEdge)
-            candidates[air].PositionX = opponentRightEdge + back;
+            PushAirCrossover(candidates, air, ground, opponentRightEdge - (newX - back), pushLeft: false);
+    }
+
+    /// <summary>
+    /// 低空越身推挤：<paramref name="overlap"/> 为空中角色越入对手身体框的宽度。
+    /// 先按等权各半分配（空中退回原侧、对手被推向另一侧），场地边界钳制后的
+    /// 剩余重叠全部由空中角色承担，保证不会从一侧穿到另一侧。
+    /// </summary>
+    private void PushAirCrossover(Span<FighterCandidate> candidates, int air, int ground,
+        FixedPoint overlap, bool pushLeft)
+    {
+        FixedPoint airShare = overlap / FixedPoint.FromInt(2);
+        FixedPoint groundShare = overlap - airShare; // 奇数原始单位给对手，镜像一致。
+        FixedPoint airX = candidates[air].PositionX;
+        FixedPoint groundX = candidates[ground].PositionX;
+
+        FixedPoint airNew = _stage.ClampX(pushLeft ? airX - airShare : airX + airShare);
+        FixedPoint groundNew = _stage.ClampX(pushLeft ? groundX + groundShare : groundX - groundShare);
+
+        // 对手被墙挡住时，剩余重叠全部由空中角色退回。
+        FixedPoint appliedGround = pushLeft ? groundNew - groundX : groundX - groundNew;
+        FixedPoint residual = groundShare - appliedGround;
+        if (residual > FixedPoint.Zero)
+            airNew = _stage.ClampX(pushLeft ? airNew - residual : airNew + residual);
+
+        candidates[air].PositionX = airNew;
+        candidates[ground].PositionX = groundNew;
     }
 
     private static bool IsAirborneCandidate(in FighterCandidate candidate) =>

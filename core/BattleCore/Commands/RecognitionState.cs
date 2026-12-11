@@ -308,7 +308,7 @@ public sealed class RecognitionState
         {
             CommandDefinition definition = definitions[definitionIndex];
             if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, directions, presses,
-                    rootDirection, inHitPause,
+                    attacks, rootDirection, inHitPause,
                     frame, playerIndex, out CommandMatch? match, out int pressIndex, out int endFrame))
                 continue;
 
@@ -323,6 +323,18 @@ public sealed class RecognitionState
                 best = match;
                 bestEndFrame = endFrame;
             }
+        }
+
+        // E5 组合独占：同一帧存在更长的精确组合（如 ABC）时，不再保留其子集
+        // 裸键候选（AB/单键），避免爆气条件不满足时退化成闪避或普通技。
+        if (candidates is { Count: > 1 })
+        {
+            candidates.RemoveAll(candidate => candidates.Any(other =>
+                !string.Equals(other.Definition.CommandId, candidate.Definition.CommandId, StringComparison.Ordinal) &&
+                other.Definition.ExactButtons &&
+                other.Definition.RequiredButtons != candidate.Definition.RequiredButtons &&
+                (other.Definition.RequiredButtons & candidate.Definition.RequiredButtons) ==
+                candidate.Definition.RequiredButtons));
         }
 
         if (best is null)
@@ -520,6 +532,7 @@ public sealed class RecognitionState
         CommandDefinition definition,
         List<DirectionEntry> directions,
         List<PressRecord> presses,
+        InputBits heldAttacks,
         CommandDirection rootDirection,
         bool inHitPause,
         int frame,
@@ -557,7 +570,31 @@ public sealed class RecognitionState
         // 仅当帧的未消费按键边沿可完成（旧边沿已被消费或按容差裁剪）。
         if (sequence.Count == 0)
         {
-            int barePressIndex = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0);
+            // E5 组合窗口：最近一次攻击键按下后先等待若干帧，让更长的组合（ABC）
+            // 有机会在本键被单键/双键指令抢走之前完成。0 = 立即匹配（历史行为）。
+            if (definition.ChordWindowFrames > 0 && presses.Count > 0 &&
+                frame - presses[^1].Frame < definition.ChordWindowFrames)
+                return false;
+
+            int barePressIndex;
+            if (definition.MatchHeldChord)
+            {
+                // 按住组合：当前按住集合必须覆盖所需按钮；本帧任一新按下的相关按钮
+                // 提供一次边沿，避免按住期间重复触发。
+                if ((heldAttacks & definition.RequiredButtons) != definition.RequiredButtons)
+                    return false;
+                if (definition.ExactButtons &&
+                    (heldAttacks & DirectionResolver.AttackButtons) != definition.RequiredButtons)
+                    return false;
+                barePressIndex = FindChordEdge(presses, definition.RequiredButtons, frame,
+                    definition.ChordWindowFrames);
+            }
+            else
+            {
+                // 组合窗口内的按下边沿仍然有效（窗口 = 允许的最大帧距）。
+                barePressIndex = FindPressIndex(presses, definition.RequiredButtons, frame,
+                    tolerance: definition.ChordWindowFrames, exact: definition.ExactButtons);
+            }
             if (barePressIndex < 0)
                 return false;
 
@@ -633,6 +670,7 @@ public sealed class RecognitionState
                 // 0 预算时与历史严格相邻合同完全一致。
                 if (!TryMatchDirections(directions, endIndex, sequence, matchElementCount,
                         definition.NeutralGapFrames, definition.NeutralGapEntries,
+                        definition.TransitionGapFrames, definition.TransitionGapEntries,
                         out int startIndex, out _, out _, out matchedFrames))
                     continue;
                 startFrame = directions[startIndex].Frame;
@@ -765,6 +803,8 @@ public sealed class RecognitionState
         int elementCount,
         int gapFrames,
         int gapEntries,
+        int transitionFrames,
+        int transitionEntries,
         out int startIndex,
         out int skippedEntries,
         out int skippedFrames,
@@ -775,23 +815,42 @@ public sealed class RecognitionState
         skippedFrames = 0;
         matchedFrames = null;
         int cursor = endIndex;
+        int transitionEntryCount = 0;
+        int transitionFrameCount = 0;
         var frames = new int[elementCount];
 
         for (int k = 0; k < elementCount; k++)
         {
-            // 只允许元素之间的 Neutral 间隔（k > 0）；末元素必须直接命中，
+            // 只允许元素之间的间隔（k > 0）；末元素必须直接命中，
             // 否则由外层 endIndex 继续向前尝试（既有的按键容差窗口）。
-            if (k > 0 && gapEntries > 0)
+            if (k > 0 && (gapEntries > 0 || transitionEntries > 0))
             {
-                while (cursor >= 0 && directions[cursor].Direction == CommandDirection.Neutral)
+                while (cursor >= 0 && directions[cursor].Direction != sequence[sequence.Count - 1 - k])
                 {
-                    if (skippedEntries >= gapEntries)
-                        return false;
-                    int length = directions[cursor].EndFrame - directions[cursor].Frame + 1;
-                    if (skippedFrames + length > gapFrames)
-                        return false;
-                    skippedFrames += length;
-                    skippedEntries++;
+                    DirectionEntry skipped = directions[cursor];
+                    int length = skipped.EndFrame - skipped.Frame + 1;
+                    if (skipped.Direction == CommandDirection.Neutral)
+                    {
+                        // Neutral 间隔有独立预算，历史配置（0）完全不允许跳过。
+                        if (gapEntries == 0 || skippedEntries >= gapEntries)
+                            return false;
+                        if (skippedFrames + length > gapFrames)
+                            return false;
+                        skippedFrames += length;
+                        skippedEntries++;
+                    }
+                    else
+                    {
+                        // 过渡方向（不属于序列的额外方向条目）有独立预算。
+                        // 序列内方向出现在错误位置时立即拒绝，不消耗预算。
+                        if (transitionEntries == 0 || transitionEntryCount >= transitionEntries ||
+                            sequence.Contains(skipped.Direction))
+                            return false;
+                        if (transitionFrameCount + length > transitionFrames)
+                            return false;
+                        transitionFrameCount += length;
+                        transitionEntryCount++;
+                    }
                     cursor--;
                 }
             }
@@ -816,7 +875,8 @@ public sealed class RecognitionState
         List<PressRecord> presses,
         InputBits requiredButtons,
         int endFrame,
-        int tolerance)
+        int tolerance,
+        bool exact = false)
     {
         int bestIndex = -1;
         int bestDistance = int.MaxValue;
@@ -826,7 +886,7 @@ public sealed class RecognitionState
             PressRecord press = presses[i];
             if (press.Consumed)
                 continue;
-            if ((press.Bits & requiredButtons) != requiredButtons)
+            if (exact ? press.Bits != requiredButtons : (press.Bits & requiredButtons) != requiredButtons)
                 continue;
 
             int distance = Math.Abs(press.Frame - endFrame);
@@ -842,6 +902,22 @@ public sealed class RecognitionState
         }
 
         return bestIndex;
+    }
+
+    /// <summary>按住组合的边沿：任意相关按钮在窗口内新按下即可（同一次按住只触发一次）。</summary>
+    private static int FindChordEdge(List<PressRecord> presses, InputBits requiredButtons, int frame, int window)
+    {
+        for (int i = presses.Count - 1; i >= 0; i--)
+        {
+            PressRecord press = presses[i];
+            if (press.Consumed)
+                continue;
+            if (frame - press.Frame > window)
+                continue;
+            if ((press.Bits & requiredButtons) != InputBits.None)
+                return i;
+        }
+        return -1;
     }
 
     private static CommandMatch CreateMatch(

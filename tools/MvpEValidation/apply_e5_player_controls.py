@@ -62,6 +62,28 @@ ALIAS_COMMANDS = (
 
 AIR_CROSSOVER_CLEARANCE = {"numerator": 64, "denominator": 1}
 
+# E5 输入组合：裸按键命令精确匹配（ABC 不落成 AB/单键），组合键允许跨帧陆续按下。
+CHORD_COMMANDS = {
+    # MAX 爆气只在 GroundIdle 发动，空中组合没有意义；空中单键不设窗口，
+    # 避免与空中保留指令（如 HeavyPunchThrow800）争用同一次按键边沿。
+    "MaxActivate": 0,
+    "DodgeNeutral": 1,
+    "AirCD": 0,
+}
+# 单键普通技保持 0 帧窗口（按下即出招）；只有 AB/CD 组合等待 1 帧，
+# 让物理 ABC 的第三键在下一帧到达时仍能抢在 AB 闪避之前完成。
+NO_WINDOW_COMMANDS = {
+    "5A", "5B", "5C", "5D", "2C", "2D", "AirA", "AirB", "AirC", "AirD",
+}
+
+# 超必杀方向序列允许跳过简短过渡方向（例如 246 中的 DownBack），按命令配置。
+TRANSITION_COMMANDS = (
+    "PowerGeyserWeak", "PowerGeyserStrong",
+    "MaxPowerGeyser", "MaxPowerGeyserA", "MaxPowerGeyserC",
+    "MaxHighAngleGeyser", "MaxHighAngleGeyserB", "MaxHighAngleGeyserD",
+    "MaxBusterWolf",
+)
+
 
 def read_original_cmd() -> str:
     return (ORIGINAL / "Terry.cmd").read_text(encoding="cp932", errors="replace")
@@ -137,15 +159,30 @@ def fix_air_moves(fighter: dict, binding: dict) -> list[str]:
         changes.append("air heavy punch reaction=CrouchingLight")
 
     clips = binding.setdefault("clips", {})
-    if "air_light_kick" in clips:
+    clip_changed = False
+    if "air_light_kick" in clips and clips["air_light_kick"].get("action") != 630:
         clips["air_light_kick"]["action"] = 630
-    if "air_heavy_punch" in clips:
+        clip_changed = True
+    if "air_heavy_punch" in clips and clips["air_heavy_punch"].get("action") != 610:
         clips["air_heavy_punch"]["action"] = 610
+        clip_changed = True
     move_map = binding.setdefault("moves", {})
-    for old, new in ((AIR_OLD_LIGHT, AIR_NEW_HEAVY), (AIR_OLD_HEAVY, AIR_NEW_LIGHT)):
+    # 旧条目的动作名与状态号交叉：610 使用 air_light_kick 图（原轻脚），
+    # 630 使用 air_heavy_punch 图（原重拳）。重命名条目时保持原图，随后按
+    # 正确按键语义显式校正，避免 630/610 的动作互换。
+    for old, new in ((AIR_OLD_LIGHT, AIR_NEW_LIGHT), (AIR_OLD_HEAVY, AIR_NEW_HEAVY)):
         if old in move_map:
             move_map[new] = move_map.pop(old)
-    changes.append("binding clips: air_light_kick=630, air_heavy_punch=610")
+    punch_clip = {"Startup": "air_heavy_punch", "Active": "air_heavy_punch", "Recovery": "air_heavy_punch"}
+    kick_clip = {"Startup": "air_light_kick", "Active": "air_light_kick", "Recovery": "air_light_kick"}
+    if move_map.get(AIR_NEW_HEAVY) != punch_clip:
+        move_map[AIR_NEW_HEAVY] = dict(punch_clip)
+        changes.append("TerryAirHeavyPunch610 uses air_heavy_punch clip")
+    if move_map.get(AIR_NEW_LIGHT) != kick_clip:
+        move_map[AIR_NEW_LIGHT] = dict(kick_clip)
+        changes.append("TerryAirLightKick630 uses air_light_kick clip")
+    if clip_changed:
+        changes.append("binding clips: air_light_kick=630, air_heavy_punch=610")
     return changes
 
 
@@ -160,6 +197,24 @@ def patch_commands(fighter: dict) -> list[str]:
         changes.append("removed obsolete MaxBusterWolfA/C aliases")
     for command in fighter["commands"]:
         command.pop("requiresMaxMode", None)
+        # 裸按键：只接受与声明完全一致的按下集合，避免 ABC 快捷键退化成 AB 闪避
+        # 或单键普通技；单键等待 1 帧，让物理 ABC 跨帧组合有机会完成。
+        if command.get("directions"):
+            command.pop("exactButtons", None)
+            command.pop("matchHeldChord", None)
+            command.pop("chordWindowFrames", None)
+        else:
+            command["exactButtons"] = True
+            command["chordWindowFrames"] = (
+                0 if command["commandId"] in NO_WINDOW_COMMANDS
+                else CHORD_COMMANDS.get(command["commandId"], 1))
+            command["matchHeldChord"] = command["commandId"] in CHORD_COMMANDS
+        if command["commandId"] in TRANSITION_COMMANDS:
+            command["transitionGapFrames"] = 8
+            command["transitionGapEntries"] = 2
+        else:
+            command.pop("transitionGapFrames", None)
+            command.pop("transitionGapEntries", None)
     for command_id, values in TOLERANCE.items():
         command = commands.get(command_id)
         if command is None:

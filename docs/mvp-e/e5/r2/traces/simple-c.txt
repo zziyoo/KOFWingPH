@@ -1,0 +1,3 @@
+[MoveAudit] logic=112 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxPowerGeyser3050 elapsed=0 phase=43 stop=0 stun=0 facing=Right x=-2722099 y=0 vx=0 vy=0 health=1000
+[MaxModeAudit] logic=112 fighter=0 powerBefore=3000 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxPowerGeyser3050 elapsed=0 state=Startup
+[MvpE5] simple-c input logic=112

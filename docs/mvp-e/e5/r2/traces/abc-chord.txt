@@ -1,0 +1,6 @@
+[MvpE5] abc-chord A+B
+[MvpE5] abc-chord +C
+[MvpE5] abc-chord input logic=109
+[MoveAudit] logic=110 fighter=0 id=TerryStrongRisingTackle state=Startup move=TerryMaxActivate750 elapsed=0 phase=6 stop=0 stun=0 facing=Right x=-2306867 y=0 vx=0 vy=0 health=1000
+[MaxModeAudit] logic=115 fighter=0 powerBefore=3000 powerAfter=3000 maxBefore=0 maxAfter=0 move=TerryMaxActivate750 elapsed=5 state=Startup
+[MaxModeAudit] logic=116 fighter=0 powerBefore=3000 powerAfter=2000 maxBefore=0 maxAfter=1200 move=TerryMaxActivate750 elapsed=6 state=Active

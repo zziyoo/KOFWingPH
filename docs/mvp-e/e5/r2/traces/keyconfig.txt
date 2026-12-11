@@ -1,0 +1,4 @@
+[UiCapture] shot=06-button-reset result=Ok
+[UiCapture] shot=07-button-back result=Ok
+[MvpBindNav] target=keyconfig final=24 expected=24 pass=True
+MENU 确认 = ENTER / KPENTER

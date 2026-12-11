@@ -19,13 +19,33 @@
     ],
     "real_vulkan_matrix_far": {
       "trace": "traces/matrix-far.txt",
-      "stand": {"U": "TerryStandLightPunch200", "I": "TerryStandLightKick230", "J": "TerryStandHeavyPunch210", "K": "TerryStandHeavyKick240"},
-      "crouch": {"U": "TerryCrouchLightPunch400", "I": "TerryCrouchLightKick430", "J": "TerryCrouchHeavyPunch410", "K": "TerryCrouchHeavyKick440"},
-      "air": {"U": "TerryAirLightPunch600", "I": "TerryAirLightKick630", "J": "TerryAirHeavyPunch610", "K": "TerryAirHeavyKick640"}
+      "stand": {
+        "U": "TerryStandLightPunch200",
+        "I": "TerryStandLightKick230",
+        "J": "TerryStandHeavyPunch210",
+        "K": "TerryStandHeavyKick240"
+      },
+      "crouch": {
+        "U": "TerryCrouchLightPunch400",
+        "I": "TerryCrouchLightKick430",
+        "J": "TerryCrouchHeavyPunch410",
+        "K": "TerryCrouchHeavyKick440"
+      },
+      "air": {
+        "U": "TerryAirLightPunch600",
+        "I": "TerryAirLightKick630",
+        "J": "TerryAirHeavyPunch610",
+        "K": "TerryAirHeavyKick640"
+      }
     },
     "real_vulkan_matrix_close": {
       "trace": "traces/matrix-close.txt",
-      "stand": {"U": "TerryStandLightPunch205", "I": "TerryStandLightKick230", "J": "TerryStandHeavyPunch210", "K": "TerryStandHeavyKick240"},
+      "stand": {
+        "U": "TerryStandLightPunch205",
+        "I": "TerryStandLightKick230",
+        "J": "TerryStandHeavyPunch210",
+        "K": "TerryStandHeavyKick240"
+      },
       "note": "近身/远身变体按原版距离条件选择，拳脚类型不变。"
     }
   },
@@ -53,13 +73,23 @@
   "p0_4_abc_shortcut": {
     "action": "FightAction.MaxActivate",
     "bits": "LightPunch|LightKick|HeavyPunch",
-    "defaults": {"P1": "H", "P2": "Kp3", "padP1": "LeftStick", "padP2": "RightStick"},
+    "defaults": {
+      "P1": "H",
+      "P2": "Kp3",
+      "padP1": "LeftStick",
+      "padP2": "RightStick"
+    },
     "migration": "schemaVersion 6；旧配置仅在默认键未被任何战斗/菜单动作占用时补齐，否则显式未绑定。",
     "real_vulkan": {
       "shortcut_trace": "traces/abc.txt",
       "physical_trace": "traces/abc-physical.txt",
       "observed": "TerryMaxActivate750 elapsed=6: power 3000→2000, max 0→1200",
-      "screenshots": ["screenshots/abc/e5-abc-005.png", "screenshots/abc/e5-abc-010.png", "screenshots/abc/e5-abc-020.png", "screenshots/abc/e5-abc-040.png"]
+      "screenshots": [
+        "screenshots/abc/e5-abc-005.png",
+        "screenshots/abc/e5-abc-010.png",
+        "screenshots/abc/e5-abc-020.png",
+        "screenshots/abc/e5-abc-040.png"
+      ]
     }
   },
   "p0_5_simplified_supers": {
@@ -67,14 +97,21 @@
       "MaxPowerGeyserA/C": "246 + A/C → 3050",
       "MaxHighAngleGeyserB/D": "236236 + B/D → 3150"
     },
-    "kept_chords": ["246+AC → 3050", "236236+B+D → 3150", "236236+AC → 3250"],
+    "kept_chords": [
+      "246+AC → 3050",
+      "236236+B+D → 3150",
+      "236236+AC → 3250"
+    ],
     "policy": "236236+A/C 在 MAX 内属于 MAX Power Geyser；MAX Buster Wolf 继续使用 AC，避免单键入口永久遮蔽 Power Geyser（最终报告第 8 条）。",
     "real_vulkan": {
       "simple_a_trace": "traces/simple-a.txt",
       "simple_a_observed": "TerryMaxPowerGeyser3050, power 3000→0",
       "high_b_trace": "traces/high-b.txt",
       "high_b_observed": "TerryMaxHighAngleGeyser3150, power 3000→0",
-      "screenshots": ["screenshots/simple-a/e5-simple-a-070.png", "screenshots/high-b/e5-high-b-056.png"]
+      "screenshots": [
+        "screenshots/simple-a/e5-simple-a-070.png",
+        "screenshots/high-b/e5-high-b-056.png"
+      ]
     }
   },
   "p1_6_max_feedback": {
@@ -88,7 +125,11 @@
       "screenshot": "screenshots/simple-a/e5-simple-a-070.png"
     },
     "explods": "binding.effects：3050/3150/3250 SDM 闪光 7000/7001，3250 冲撞 3201/3202，3255 爆炸 3206/3207；纯表现层 EffectVisualLayer，默认不加攻击判定。",
-    "audio": ["data/audio/battle/max-burst.wav", "data/audio/battle/super-flash.wav", "data/audio/battle/explosion.wav"],
+    "audio": [
+      "data/audio/battle/max-burst.wav",
+      "data/audio/battle/super-flash.wav",
+      "data/audio/battle/explosion.wav"
+    ],
     "shake": "沿用表现层 HitShake；不改变战斗坐标/碰撞框/投射物。"
   },
   "p1_8_buster_wolf_branch": {
@@ -97,7 +138,9 @@
     "real_vulkan": {
       "trace": "traces/buster-hit.txt",
       "observed": "3250 elapsed=35 后 logic=184 进入 3255",
-      "screenshots": ["screenshots/buster/e5-buster-080.png"]
+      "screenshots": [
+        "screenshots/buster/e5-buster-080.png"
+      ]
     },
     "negative": "E5InputContractTests.BusterWolf_ExplosionOnlyAfterRushContact：远距离挥空不进入 3255。"
   },
@@ -107,7 +150,11 @@
   "delivery": {
     "commit": "177c226 (code), 0a5b6d3 (delivery record)",
     "push": "fca21f9..177c226 main -> main; checkpoint/mvp-e-e0 pushed",
-    "bundle": {"path": "build/NewKOF-mvp-e-e5.bundle", "sha256": "BF335366931500AC5CC1F3284A86A28B45E6533288C7778EC6EA2CC95F0DCC90", "verify": "complete history, okay"},
+    "bundle": {
+      "path": "build/NewKOF-mvp-e-e5.bundle",
+      "sha256": "BF335366931500AC5CC1F3284A86A28B45E6533288C7778EC6EA2CC95F0DCC90",
+      "verify": "complete history, okay"
+    },
     "windows": {
       "directory": "build/windows-mvp-e",
       "exe_bytes": 109386752,
@@ -119,13 +166,87 @@
     }
   },
   "regression": {
-    "bindings_selftest": {"passed": 13, "failed": 0},\n    "csharp": {"passed": 1824, "failed": 0, "skipped": 0},
-    "python_importer": {"passed": 141, "failed": 0, "skipped": 0, "command": "NEWKOF_TERRY_AUDIT=<repo> python -m unittest discover -s tests (cwd tools/MugenImporter)"},
-    "stage31": {"ran": 8, "errors": 2, "reason": "两个冻结用例引用已被磁盘清理的外部目录 D:\\NewKOF-stage30-delivery-r3-stage29，未执行。"},
-    "stage32": {"ran": 13, "skipped": 13, "reason": "冻结审计输入/外部磁盘路径缺失。"},
-    "not_run": ["13C 323+69", "Stage14–26 完整 542 对冻结回放", "Stage29/33 定向回归（缺少可恢复外部归档）", "GPU 像素夹具", "30/60 FPS 实机对局", "PvP/PvC/3v3 完整对局结算"]
+    "bindings_selftest": {
+      "passed": 14,
+      "failed": 0
+    },
+    "csharp": {
+      "passed": 1836,
+      "failed": 0,
+      "skipped": 0
+    },
+    "python_importer": {
+      "passed": 141,
+      "failed": 0,
+      "skipped": 0,
+      "command": "NEWKOF_TERRY_AUDIT=<repo> python -m unittest discover -s tests (cwd tools/MugenImporter)"
+    },
+    "stage31": {
+      "ran": 8,
+      "errors": 2,
+      "reason": "两个冻结用例引用已被磁盘清理的外部目录 D:\\NewKOF-stage30-delivery-r3-stage29，未执行。"
+    },
+    "stage32": {
+      "ran": 13,
+      "skipped": 13,
+      "reason": "冻结审计输入/外部磁盘路径缺失。"
+    },
+    "not_run": [
+      "13C 323+69",
+      "Stage14–26 完整 542 对冻结回放",
+      "Stage29/33 定向回归（缺少可恢复外部归档）",
+      "GPU 像素夹具",
+      "30/60 FPS 实机对局",
+      "PvP/PvC/3v3 完整对局结算"
+    ],
+    "r2_vulkan": {
+      "scenes": [
+        "abc",
+        "abc-physical",
+        "abc-chord",
+        "simple-c",
+        "matrix",
+        "lowhop",
+        "keyconfig"
+      ],
+      "result": "全部 exit=0"
+    }
+  },
+  "feedback_r2": {
+    "air_clip_binding": {
+      "root_cause": "E5 重命名 610/630 条目时 binding.moves 图集交叉：630 指 air_heavy_punch，610 指 air_light_kick。",
+      "fix": "生成器 fix_air_moves 按按键语义显式校正 AirB(630)->air_light_kick、AirC(610)->air_heavy_punch。",
+      "trace": "r2/traces/matrix-air.txt",
+      "observed": "空中 U/I/J/K = 600/630/610/640"
+    },
+    "jump_push": {
+      "root_cause": "airCrossoverClearance 直接把空中角色钳在对手身位外，推挤重叠被提前消掉。",
+      "fix": "clearance 触发改为原版等权推挤分离；墙角剩余由空中角色承担，仍不允许越身。",
+      "trace": "r2/traces/lowhop-push.txt",
+      "observed": "HyperHop 正面：P1 未越身，P2 x 35.20 -> 75.50"
+    },
+    "simplified_246_transition": {
+      "root_cause": "真实 246 含 DownBack 过渡方向，严格相邻序列无法匹配。",
+      "fix": "按命令 transitionGapFrames/transitionGapEntries（正式超必杀 8 帧/2 条，历史 0）。",
+      "trace": "r2/traces/simple-c.txt",
+      "observed": "246+C = TerryMaxPowerGeyser3050, power 3000->0"
+    },
+    "abc_chord": {
+      "root_cause": "裸键允许超集匹配；MAX 条件不足时回退 AB；三键跨帧被 A+B 抢占。",
+      "fix": "exactButtons + matchHeldChord + chordWindowFrames + 组合独占过滤。",
+      "trace": "r2/traces/abc-chord.txt",
+      "observed": "O 快捷键、U+I+J 同帧、A+B 后 +C 均发动 750；elapsed=6 3000->2000 / MAX 0->1200",
+      "no_fallback": "0 气或已 MAX 时不再出 AB 闪避或普通技"
+    },
+    "kp_enter": {
+      "fix": "菜单 Confirm 默认 Enter/KpEnter；旧配置仅在 Confirm 含 Enter 时补 KpEnter。",
+      "trace": "r2/traces/keyconfig.txt",
+      "observed": "键位界面显示 ENTER / KPENTER；键位自检 14/14"
+    },
+    "settings_buttons": {
+      "fix": "恢复默认 x=24、返回 x=834（面板 1088、按钮 230），相对中心对称。",
+      "screenshot": "r2/screenshots/07-button-back.png",
+      "observed": "keyconfig 导航 final=24 pass=True"
+    }
   }
 }
-
-
-

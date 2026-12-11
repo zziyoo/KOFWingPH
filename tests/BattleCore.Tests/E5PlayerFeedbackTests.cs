@@ -1,0 +1,151 @@
+using System.IO;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Data;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+using Xunit;
+
+namespace NewKOF.BattleCore.Tests;
+
+/// <summary>E5 实机反馈回归：246 过渡方向、物理 ABC 组合与快捷键不回退。</summary>
+public sealed class E5PlayerFeedbackTests
+{
+    public static TheoryData<string> Profiles => new()
+    {
+        Path.Combine("data", "characters", "terry98-mvp-d-default", "default.fighter.json"),
+        Path.Combine("data", "characters", "terry98-mvp-d-mode2", "mode2.fighter.json"),
+    };
+
+    private static string Root => Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..");
+
+    private static FighterDefinition Load(string relative)
+    {
+        string path = Path.GetFullPath(Path.Combine(Root, relative));
+        return FighterDataLoader.Load(File.ReadAllText(path), path);
+    }
+
+    private static BattleState P1With(FighterDefinition fighter, int power = 3000, int max = 0) => new(0, new[]
+    {
+        FighterState.Create(0, 1000, -120, Facing.Right) with
+        {
+            Power = power, MaxModeRemainingFrames = max,
+        },
+        FighterState.Create(1, 1000, 120, Facing.Left),
+    }, BattleState.CurrentStateVersion);
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void Simplified246_ToleratesBackDownTransition(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        foreach (InputBits button in new[] { InputBits.LightPunch, InputBits.HeavyPunch })
+        {
+            BattleState state = P1With(fighter);
+            InputBits[] input =
+            {
+                InputBits.Down,
+                InputBits.Down | InputBits.Left, // 2 → 4 之间的过渡方向↙
+                InputBits.Left,
+                InputBits.Right,
+                InputBits.Right | button,
+                InputBits.None,
+            };
+            foreach (InputBits bits in input)
+                state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
+
+            Assert.Equal("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
+            Assert.Equal(0, state.Fighter(0).Power);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void PhysicalAbc_CanBePressedAcrossFrames(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = P1With(fighter);
+        InputBits[] input =
+        {
+            // A+B 先按住（AB 组合等待 1 帧），C 在下一帧加入完成物理 ABC。
+            InputBits.LightPunch | InputBits.LightKick,
+            InputBits.LightPunch | InputBits.LightKick | InputBits.HeavyPunch,
+        };
+        foreach (InputBits bits in input)
+            state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
+
+        Assert.Equal("TerryMaxActivate750", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void AbcShortcut_DoesNotFallBackToAvoidOrNormals(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        foreach ((int power, int max) in new[] { (3000, 500), (0, 0), (500, 0) })
+        {
+            BattleState state = P1With(fighter, power, max);
+            InputBits chord = InputBits.LightPunch | InputBits.LightKick | InputBits.HeavyPunch;
+            state = sim.Step(state, new FrameInput(0, chord, InputBits.None)).State;
+            state = sim.Step(state, new FrameInput(1, chord, InputBits.None)).State;
+            Assert.True(state.Fighter(0).MoveId is null,
+                $"power={power} max={max} fell back to {state.Fighter(0).MoveId}");
+        }
+    }
+
+    [Theory]
+    [InlineData("terry98-mvp-d-default", "default.fighter.json")]
+    [InlineData("terry98-mvp-d-mode2", "mode2.fighter.json")]
+    public void AirKickAndPunchUseTheirOwnSpriteClips(string folder, string fighterName)
+    {
+        _ = fighterName;
+        string bindingPath = Path.Combine(Root, "data", "characters", folder, "binding.json");
+        using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(bindingPath));
+        var moves = document.RootElement.GetProperty("moves");
+        Assert.Equal("air_light_kick",
+            moves.GetProperty("TerryAirLightKick630").GetProperty("Startup").GetString());
+        Assert.Equal("air_heavy_punch",
+            moves.GetProperty("TerryAirHeavyPunch610").GetProperty("Startup").GetString());
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void LowAirCrossoverPushesTheGroundedOpponent(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = new(0, new[]
+        {
+            FighterState.Create(0, 1000, -25, Facing.Right) with
+            {
+                LogicState = FighterLogicState.Airborne,
+                PositionY = FixedPoint.FromInt(20),
+                VelocityX = FixedPoint.FromInt(50),
+                VelocityY = FixedPoint.Zero,
+                JumpKind = JumpKind.HyperHop,
+            },
+            FighterState.Create(1, 1000, 10, Facing.Left),
+        }, BattleState.CurrentStateVersion);
+
+        BattleState next = sim.Step(state, new FrameInput(0, InputBits.None, InputBits.None)).State;
+        Assert.True(next.Fighter(0).PositionX < next.Fighter(1).PositionX,
+            $"low hop crossed: {next.Fighter(0).PositionX} vs {next.Fighter(1).PositionX}");
+        Assert.True(next.Fighter(1).PositionX > FixedPoint.FromInt(10),
+            $"grounded opponent was not pushed: {next.Fighter(1).PositionX}");
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void SingleAttack_StartsOnThePressFrame(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = P1With(fighter);
+        state = sim.Step(state, new FrameInput(0, InputBits.LightPunch, InputBits.None)).State;
+        Assert.Equal("TerryStandLightPunch200", state.Fighter(0).MoveId);
+    }
+}

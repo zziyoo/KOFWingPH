@@ -300,7 +300,12 @@ public static class FighterDataLoader
             matchHeldDirection: dto.MatchHeldDirection,
             aliasOf: dto.AliasOf,
             neutralGapFrames: dto.NeutralGapFrames,
-            neutralGapEntries: dto.NeutralGapEntries),
+            neutralGapEntries: dto.NeutralGapEntries,
+            exactButtons: dto.ExactButtons,
+            matchHeldChord: dto.MatchHeldChord,
+            chordWindowFrames: dto.ChordWindowFrames,
+            transitionGapFrames: dto.TransitionGapFrames,
+            transitionGapEntries: dto.TransitionGapEntries),
         source, path);
 
     private static MoveDefinition BuildMove(MoveDto dto, string source, string path) => Guard(

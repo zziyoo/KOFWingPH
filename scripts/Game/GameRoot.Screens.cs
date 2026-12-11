@@ -678,8 +678,9 @@ public sealed partial class GameRoot
                 6 + (i % BindGridRows) * 28f, 210f, 190f);
         for (int i = BindGridCount; i < BindGridCount + BindMenuRows; i++)
             DrawKeyRow(panel, rows[i], i, 24f, 330f + (i - BindGridCount) * 30f, 300f, 620f);
+        // 恢复默认靠左、返回靠右，相对面板中心左右对称。
         DrawBindButton(panel, 24f, L10n.T("keys.reset"), _keyIndex == BindGridCount + BindMenuRows);
-        DrawBindButton(panel, 278f, L10n.T("keys.back"), _keyIndex == BindGridCount + BindMenuRows + 1);
+        DrawBindButton(panel, 834f, L10n.T("keys.back"), _keyIndex == BindGridCount + BindMenuRows + 1);
         AddLabel(panel, _keyStatus, new Vector2(24, 492), new Vector2(1040, 22), 14, _bold,
             _keyStatus.Contains(L10n.T("keys.already"), StringComparison.OrdinalIgnoreCase)
                 ? GameUi.Accent : GameUi.Gold,
@@ -745,8 +746,9 @@ public sealed partial class GameRoot
                 6 + (i % BindGridRows) * 28f, 210f, 190f);
         for (int i = BindGridCount; i < BindGridCount + BindMenuRows; i++)
             DrawPadRow(panel, rows[i], i, 24f, 330f + (i - BindGridCount) * 30f, 300f, 620f);
+        // 恢复默认靠左、返回靠右，相对面板中心左右对称。
         DrawBindButton(panel, 24f, L10n.T("keys.reset"), _padIndex == BindGridCount + BindMenuRows);
-        DrawBindButton(panel, 278f, L10n.T("keys.back"), _padIndex == BindGridCount + BindMenuRows + 1);
+        DrawBindButton(panel, 834f, L10n.T("keys.back"), _padIndex == BindGridCount + BindMenuRows + 1);
         AddLabel(panel, _padStatus, new Vector2(24, 492), new Vector2(1040, 22), 14, _bold,
             _padStatus.Contains(L10n.T("keys.already"), StringComparison.OrdinalIgnoreCase)
                 ? GameUi.Accent : GameUi.Gold,

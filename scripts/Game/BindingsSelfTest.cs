@@ -26,6 +26,7 @@ public static class BindingsSelfTest
         failures += CheckMenuReuse();
         failures += CheckUnboundSource();
         failures += CheckMaxShortcut();
+        failures += CheckKpEnter();
         failures += CheckPersistence();
         failures += CheckResetDefaults();
         GD.Print($"[BindingsSelfTest] result failures={failures}");
@@ -149,7 +150,7 @@ public static class BindingsSelfTest
         InputBindings.RebindResult result = b.RebindKey(0, FightAction.LightPunch, Key.Enter);
         bool ok = result.Ok && !result.Swapped &&
             b.Keys(0, FightAction.LightPunch).SequenceEqual(new[] { Key.Enter }) &&
-            b.Menu[MenuAction.Confirm].SequenceEqual(new[] { Key.Enter });
+            b.Menu[MenuAction.Confirm].Contains(Key.Enter);
         return Report("menu-reuse", ok,
             $"lp={Describe(b, 0, FightAction.LightPunch)} menu={string.Join("/", b.Menu[MenuAction.Confirm])}");
     }
@@ -176,6 +177,14 @@ public static class BindingsSelfTest
         return Report("max-shortcut", ok,
             $"bits={bits} key={Describe(b, 0, FightAction.MaxActivate)} " +
             $"pad={string.Join("/", b.PadButtons(0, FightAction.MaxActivate))}");
+    }
+
+    private static int CheckKpEnter()
+    {
+        InputBindings b = Fresh();
+        bool ok = b.Menu[MenuAction.Confirm].Contains(Key.Enter) &&
+            b.Menu[MenuAction.Confirm].Contains(Key.KpEnter);
+        return Report("kp-enter", ok, $"confirm={string.Join("/", b.Menu[MenuAction.Confirm])}");
     }
 
     private static int CheckPersistence()
