@@ -1,0 +1,9 @@
+logic=142 f0 x=125.62 | f1 x=158.00
+logic=143 f0 x=128.39 | f1 x=158.39
+logic=144 f0 x=129.98 | f1 x=159.98
+logic=145 f0 x=130.00 | f1 x=160.00
+logic=150 f0 x=130.00 | f1 x=160.00
+[SpriteFrameAudit] fighter=0 logic=145 clip=walk action=20
+[SpriteFrameAudit] fighter=1 logic=146 clip=walk_back action=21
+[SpriteFrameAudit] fighter=1 logic=150 clip=walk_back action=21
+[SpriteFrameAudit] fighter=1 logic=153 clip=walk_back action=21

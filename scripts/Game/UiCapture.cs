@@ -100,7 +100,7 @@ public sealed partial class UiCapture : Node
             else if (arg.StartsWith("--ui-e5="))
             {
                 _e5Case = arg["--ui-e5=".Length..];
-                if (_e5Case is "abc" or "abc-physical" or "abc-chord" or "simple-a" or "simple-c" or "high-b" or "high-d" or "gaps")
+                if (_e5Case is "abc" or "abc-physical" or "abc-chord" or "ab" or "simple-a" or "simple-c" or "high-b" or "high-d" or "gaps")
                     _maxSuperTest = true;
             }
             else if (arg.StartsWith("--ui-cycle-exit="))
@@ -774,6 +774,19 @@ public sealed partial class UiCapture : Node
                     return true;
                 }
                 break;
+            case "ab":
+                if (_cycleTimer == 8)
+                {
+                    HoldTap(FightAction.Avoid);
+                    GD.Print($"[MvpE5] ab shortcut logic={game.DebugLogicFrame}");
+                }
+                if (_cycleTimer == 14)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    return true;
+                }
+                break;
             case "abc-chord":
                 // 物理三键跨帧：先按住 A+B（AB 组合等待 1 帧），下一帧 C 加入。
                 if (_cycleTimer == 8)
@@ -1092,7 +1105,7 @@ public sealed partial class UiCapture : Node
                 if (_maxSuperStartLogic < 0)
                     break;
                 int delta = game.DebugLogicFrame - _maxSuperStartLogic;
-                int[] marks = _e5Case is "abc" or "abc-physical" or "abc-chord" ? new[] { 5, 10, 20, 40 }
+                int[] marks = _e5Case is "abc" or "abc-physical" or "abc-chord" or "ab" ? new[] { 5, 10, 20, 40 }
                     : _e5Case is "simple-a" or "simple-c" ? new[] { 45, 70, 95, 130 }
                     : _e5Case is "high-b" or "high-d" or "gaps" ? new[] { 40, 56, 90, 125, 150 }
                     : _maxSuperHigh ? new[] { 40, 56, 90, 125, 150 }

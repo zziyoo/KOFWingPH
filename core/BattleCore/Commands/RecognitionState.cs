@@ -7,8 +7,9 @@ namespace NewKOF.BattleCore.Commands;
 /// <summary>压缩后的方向条目：只在方向变化时产生；<see cref="EndFrame"/> 记录该方向持续到的最后一帧。</summary>
 public readonly record struct DirectionEntry(int Frame, CommandDirection Direction, int EndFrame);
 
-/// <summary>一次按键按下边沿记录；<see cref="Consumed"/> 保证同一次按下不重复触发（不可变值，消费 = 替换）。</summary>
-public readonly record struct PressRecord(int Frame, InputBits Bits, bool Consumed);
+/// <summary>一次按键按下边沿记录；<see cref="Consumed"/> 保证同一次按下不重复触发（不可变值，消费 = 替换）。
+/// <see cref="Held"/> 记录该边沿发生时的按住集合，用于组合键在窗口内松开后仍能完成匹配。</summary>
+public readonly record struct PressRecord(int Frame, InputBits Bits, bool Consumed, InputBits Held = InputBits.None);
 
 /// <summary>
 /// 缓冲中的一条识别结果及其消费状态（不可变值类型）。<see cref="Match"/> 本身不可变；
@@ -286,7 +287,7 @@ public sealed class RecognitionState
         InputBits attacks = bits & DirectionResolver.AttackButtons;
         InputBits pressed = attacks & ~HeldAttacks;
         if (pressed != InputBits.None)
-            presses.Add(new PressRecord(frame, pressed, false));
+            presses.Add(new PressRecord(frame, pressed, false, attacks));
 
         // 3) 裁剪过旧历史（内存上界；被裁条目已不可能参与任何匹配）。
         Prune(directions, presses, consumedEndFrames, definitions, frame);
@@ -307,7 +308,7 @@ public sealed class RecognitionState
         for (int definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
         {
             CommandDefinition definition = definitions[definitionIndex];
-            if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, directions, presses,
+            if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, directions, presses, buffer,
                     attacks, rootDirection, inHitPause,
                     frame, playerIndex, out CommandMatch? match, out int pressIndex, out int endFrame))
                 continue;
@@ -532,6 +533,7 @@ public sealed class RecognitionState
         CommandDefinition definition,
         List<DirectionEntry> directions,
         List<PressRecord> presses,
+        List<BufferedResult> buffer,
         InputBits heldAttacks,
         CommandDirection rootDirection,
         bool inHitPause,
@@ -577,30 +579,43 @@ public sealed class RecognitionState
                 return false;
 
             int barePressIndex;
+            bool windowed = definition.ChordWindowFrames > 0;
             if (definition.MatchHeldChord)
             {
-                // 按住组合：当前按住集合必须覆盖所需按钮；本帧任一新按下的相关按钮
-                // 提供一次边沿，避免按住期间重复触发。
-                if ((heldAttacks & definition.RequiredButtons) != definition.RequiredButtons)
-                    return false;
-                if (definition.ExactButtons &&
-                    (heldAttacks & DirectionResolver.AttackButtons) != definition.RequiredButtons)
-                    return false;
+                // 按住组合：用边沿发生时的按住集合判断组合是否成立；
+                // 窗口内已经松开也能完成，避免点按 AB/ABC 被释放抢先。
                 barePressIndex = FindChordEdge(presses, definition.RequiredButtons, frame,
-                    definition.ChordWindowFrames);
+                    definition.ChordWindowFrames, ignoreConsumed: windowed,
+                    exact: definition.ExactButtons);
             }
             else
             {
                 // 组合窗口内的按下边沿仍然有效（窗口 = 允许的最大帧距）。
                 barePressIndex = FindPressIndex(presses, definition.RequiredButtons, frame,
-                    tolerance: definition.ChordWindowFrames, exact: definition.ExactButtons);
+                    tolerance: definition.ChordWindowFrames, exact: definition.ExactButtons,
+                    ignoreConsumed: windowed);
             }
             if (barePressIndex < 0)
                 return false;
+            // 等待窗口结束的命令可以复用已被占位/单键消费的边沿；同一边沿只能
+            // 完成一次该命令，因此用已识别缓冲去重，并在命中后移除边沿。
+            int bareButtonFrame = presses[barePressIndex].Frame;
+            if (windowed && buffer.Any(result =>
+                    string.Equals(result.Match.CommandId, definition.CommandId, StringComparison.Ordinal) &&
+                    result.Match.ButtonFrame == bareButtonFrame))
+                return false;
 
             match = CreateMatch(definition, playerIndex, frame, sequenceStartFrame: frame,
-                directions, endIndex: 0, matchElementCount: 0, presses[barePressIndex].Frame);
-            pressIndex = barePressIndex;
+                directions, endIndex: 0, matchElementCount: 0, bareButtonFrame);
+            if (windowed)
+            {
+                presses.RemoveAt(barePressIndex);
+                pressIndex = -1;
+            }
+            else
+            {
+                pressIndex = barePressIndex;
+            }
             matchedEndFrame = -1; // 裸按键没有方向手势；按键边沿消费已防止重复触发。
             return true;
         }
@@ -876,7 +891,8 @@ public sealed class RecognitionState
         InputBits requiredButtons,
         int endFrame,
         int tolerance,
-        bool exact = false)
+        bool exact = false,
+        bool ignoreConsumed = false)
     {
         int bestIndex = -1;
         int bestDistance = int.MaxValue;
@@ -884,7 +900,7 @@ public sealed class RecognitionState
         for (int i = 0; i < presses.Count; i++)
         {
             PressRecord press = presses[i];
-            if (press.Consumed)
+            if (press.Consumed && !ignoreConsumed)
                 continue;
             if (exact ? press.Bits != requiredButtons : (press.Bits & requiredButtons) != requiredButtons)
                 continue;
@@ -904,18 +920,23 @@ public sealed class RecognitionState
         return bestIndex;
     }
 
-    /// <summary>按住组合的边沿：任意相关按钮在窗口内新按下即可（同一次按住只触发一次）。</summary>
-    private static int FindChordEdge(List<PressRecord> presses, InputBits requiredButtons, int frame, int window)
+    /// <summary>按住组合的边沿：边沿发生时的按住集合覆盖所需按钮（同一次按住只触发一次）。</summary>
+    private static int FindChordEdge(List<PressRecord> presses, InputBits requiredButtons, int frame, int window,
+        bool ignoreConsumed = false, bool exact = false)
     {
         for (int i = presses.Count - 1; i >= 0; i--)
         {
             PressRecord press = presses[i];
-            if (press.Consumed)
+            if (press.Consumed && !ignoreConsumed)
                 continue;
             if (frame - press.Frame > window)
                 continue;
-            if ((press.Bits & requiredButtons) != InputBits.None)
-                return i;
+            InputBits held = press.Held == InputBits.None ? press.Bits : press.Held;
+            if ((held & requiredButtons) != requiredButtons)
+                continue;
+            if (exact && (held & DirectionResolver.AttackButtons) != requiredButtons)
+                continue;
+            return i;
         }
         return -1;
     }

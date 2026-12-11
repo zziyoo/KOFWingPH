@@ -1,0 +1,3 @@
+[MoveAudit] logic=112 fighter=0 state=Startup move=TerryMaxPowerGeyser3050 elapsed=0
+[MaxModeAudit] logic=112 fighter=0 powerBefore=3000 powerAfter=0 maxBefore=0 maxAfter=0 move=TerryMaxPowerGeyser3050 elapsed=0 state=Startup
+[MvpE5] simple-c input logic=112

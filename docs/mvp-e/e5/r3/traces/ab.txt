@@ -1,0 +1,4 @@
+[MvpMaxSuper] hold Avoid key=L
+[MvpE5] ab shortcut logic=108
+[MoveAudit] logic=111 fighter=0 state=Startup move=TerryDodgeForward700N elapsed=0
+[MoveAudit] logic=119 fighter=0 state=Active move=TerryDodgeForward700N elapsed=8 x=-1979187

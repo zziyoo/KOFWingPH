@@ -140,12 +140,71 @@ public sealed class E5PlayerFeedbackTests
 
     [Theory]
     [MemberData(nameof(Profiles))]
-    public void SingleAttack_StartsOnThePressFrame(string relative)
+    public void PhysicalAbc_CanBePressedOneKeyPerFrame(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = P1With(fighter);
+        InputBits[] input =
+        {
+            InputBits.LightPunch,
+            InputBits.LightPunch | InputBits.LightKick,
+            InputBits.LightPunch | InputBits.LightKick | InputBits.HeavyPunch,
+        };
+        foreach (InputBits bits in input)
+            state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
+
+        Assert.Equal("TerryMaxActivate750", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void AbShortcut_StartsAvoidAfterTheChordWindow(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = P1With(fighter, power: 0);
+        InputBits avoid = InputBits.LightPunch | InputBits.LightKick;
+        for (int frame = 0; frame < 4; frame++)
+            state = sim.Step(state, new FrameInput(state.Frame, avoid, InputBits.None)).State;
+
+        Assert.Equal("TerryDodgeForward700N", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void SingleAttack_StartsAfterChordWindow(string relative)
     {
         FighterDefinition fighter = Load(relative);
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
         BattleState state = P1With(fighter);
         state = sim.Step(state, new FrameInput(0, InputBits.LightPunch, InputBits.None)).State;
+        Assert.Null(state.Fighter(0).MoveId);
+        state = sim.Step(state, new FrameInput(1, InputBits.LightPunch, InputBits.None)).State;
+        Assert.Null(state.Fighter(0).MoveId);
+        state = sim.Step(state, new FrameInput(2, InputBits.LightPunch, InputBits.None)).State;
         Assert.Equal("TerryStandLightPunch200", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void Simplified246_AlsoWorksFromBackForwardOnly(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        foreach (InputBits button in new[] { InputBits.LightPunch, InputBits.HeavyPunch })
+        {
+            BattleState state = P1With(fighter);
+            InputBits[] input =
+            {
+                InputBits.Left,
+                InputBits.Right,
+                InputBits.Right | button,
+            };
+            foreach (InputBits bits in input)
+                state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
+
+            Assert.Equal("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
+        }
     }
 }

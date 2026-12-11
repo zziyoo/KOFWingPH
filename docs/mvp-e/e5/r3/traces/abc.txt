@@ -1,0 +1,9 @@
+[MvpE5] abc physical chord
+[MoveAudit] logic=109 fighter=0 state=Startup move=TerryMaxActivate750 elapsed=0
+[MaxModeAudit] logic=115 fighter=0 powerBefore=3000 powerAfter=2000 maxBefore=0 maxAfter=1200 move=TerryMaxActivate750 elapsed=6 state=Active
+
+[MvpE5] abc-chord A+B
+[MvpE5] abc-chord +C
+[MvpE5] abc-chord input logic=109
+[MoveAudit] logic=110 fighter=0 state=Startup move=TerryMaxActivate750 elapsed=0
+[MaxModeAudit] logic=116 fighter=0 powerBefore=3000 powerAfter=2000 maxBefore=0 maxAfter=1200 move=TerryMaxActivate750 elapsed=6 state=Active

@@ -40,11 +40,11 @@ AIR_NEW_HEAVY = "TerryAirHeavyPunch610"
 
 # Commands that receive player-facing tolerance. Historical profiles never enter this table.
 TOLERANCE = {
-    "PowerGeyserWeak": {"maxSequenceFrames": 36, "buttonToleranceFrames": 4, "neutralGapFrames": 12, "neutralGapEntries": 2},
-    "PowerGeyserStrong": {"maxSequenceFrames": 36, "buttonToleranceFrames": 4, "neutralGapFrames": 12, "neutralGapEntries": 2},
-    "MaxPowerGeyser": {"maxSequenceFrames": 24, "buttonToleranceFrames": 4, "neutralGapFrames": 12, "neutralGapEntries": 2},
-    "MaxHighAngleGeyser": {"maxSequenceFrames": 36, "buttonToleranceFrames": 4, "neutralGapFrames": 12, "neutralGapEntries": 2},
-    "MaxBusterWolf": {"maxSequenceFrames": 36, "buttonToleranceFrames": 4, "neutralGapFrames": 12, "neutralGapEntries": 2},
+    "PowerGeyserWeak": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
+    "PowerGeyserStrong": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
+    "MaxPowerGeyser": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
+    "MaxHighAngleGeyser": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
+    "MaxBusterWolf": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
 }
 
 D246 = ["Down", "Back", "Forward"]
@@ -67,22 +67,19 @@ CHORD_COMMANDS = {
     # MAX 爆气只在 GroundIdle 发动，空中组合没有意义；空中单键不设窗口，
     # 避免与空中保留指令（如 HeavyPunchThrow800）争用同一次按键边沿。
     "MaxActivate": 0,
-    "DodgeNeutral": 1,
+    "DodgeNeutral": 2,
     "AirCD": 0,
 }
-# 单键普通技保持 0 帧窗口（按下即出招）；只有 AB/CD 组合等待 1 帧，
-# 让物理 ABC 的第三键在下一帧到达时仍能抢在 AB 闪避之前完成。
-NO_WINDOW_COMMANDS = {
-    "5A", "5B", "5C", "5D", "2C", "2D", "AirA", "AirB", "AirC", "AirD",
-}
+# 地面 A/B/C 键参与物理 ABC；等待 2 帧，让同一组合的后续按键有机会加入。
+GROUND_WINDOW_COMMANDS = {"5A", "5B", "5C", "2C"}
+# 246 简化指令只要求「后 → 前」（原 246 中的下方向为可选前置），并放宽按键容差。
+SIMPLIFIED_246 = {"MaxPowerGeyser", "MaxPowerGeyserA", "MaxPowerGeyserC"}
+SUPER_INPUT = ("PowerGeyserWeak", "PowerGeyserStrong",
+               "MaxPowerGeyser", "MaxPowerGeyserA", "MaxPowerGeyserC",
+               "MaxHighAngleGeyser", "MaxHighAngleGeyserB", "MaxHighAngleGeyserD",
+               "MaxBusterWolf")
 
 # 超必杀方向序列允许跳过简短过渡方向（例如 246 中的 DownBack），按命令配置。
-TRANSITION_COMMANDS = (
-    "PowerGeyserWeak", "PowerGeyserStrong",
-    "MaxPowerGeyser", "MaxPowerGeyserA", "MaxPowerGeyserC",
-    "MaxHighAngleGeyser", "MaxHighAngleGeyserB", "MaxHighAngleGeyserD",
-    "MaxBusterWolf",
-)
 
 
 def read_original_cmd() -> str:
@@ -206,10 +203,14 @@ def patch_commands(fighter: dict) -> list[str]:
         else:
             command["exactButtons"] = True
             command["chordWindowFrames"] = (
-                0 if command["commandId"] in NO_WINDOW_COMMANDS
-                else CHORD_COMMANDS.get(command["commandId"], 1))
+                2 if command["commandId"] in GROUND_WINDOW_COMMANDS
+                else CHORD_COMMANDS.get(command["commandId"], 0))
             command["matchHeldChord"] = command["commandId"] in CHORD_COMMANDS
-        if command["commandId"] in TRANSITION_COMMANDS:
+        if command["commandId"] in SIMPLIFIED_246:
+            command["directions"] = ["Back", "Forward"]
+        if command["commandId"] in SUPER_INPUT:
+            command["maxSequenceFrames"] = 48
+            command["buttonToleranceFrames"] = 8
             command["transitionGapFrames"] = 8
             command["transitionGapEntries"] = 2
         else:

@@ -194,6 +194,32 @@ public sealed class FighterVisual
             || frame.StateBefore.ScriptedPause.IsActive || frame.StateBefore.SuperPause.Frozen(fighterIndex);
         if (!frozen || after.LogicState != before.LogicState)
             _walkDirection = AnimationResolver.ResolveWalkDirection(before, after);
+        // 推挤等被动位移没有方向输入：按实际位移方向播放步行，避免角色滑步却保持待机站姿。
+        if (_walkDirection is null && !after.IsInMove &&
+            after.LogicState == FighterLogicState.Standing &&
+            before.LogicState == FighterLogicState.Standing &&
+            before.PositionY == FixedPoint.Zero && after.PositionY == FixedPoint.Zero &&
+            before.PositionX != after.PositionX)
+        {
+            bool forward = (after.PositionX > before.PositionX) == (before.Facing == Facing.Right);
+            _walkDirection = forward ? CommandDirection.Forward : CommandDirection.Back;
+        }
+        // 贴墙或贴身被挤住时位置不再变化：只要对手仍朝自己按住前进，就保持“被推挤”
+        // 的后退步态，避免双方都显示待机站姿。
+        if (_walkDirection is null && !after.IsInMove &&
+            after.LogicState == FighterLogicState.Standing && after.PositionY == FixedPoint.Zero)
+        {
+            FighterState opponent = frame.StateAfter.Fighter(1 - fighterIndex);
+            var opponentDirections = opponent.RecognitionState.Directions;
+            bool opponentForward = opponentDirections.Count > 0 &&
+                opponentDirections[^1].Direction == CommandDirection.Forward;
+            FixedPoint dx = opponent.PositionX - after.PositionX;
+            FixedPoint range = FixedPoint.FromInt(48);
+            bool towardMe = (dx < FixedPoint.Zero && opponent.Facing == Facing.Right) ||
+                (dx > FixedPoint.Zero && opponent.Facing == Facing.Left);
+            if (opponentForward && towardMe && dx > -range && dx < range)
+                _walkDirection = CommandDirection.Back;
+        }
         bool blocked = frame.Events.Any(e => e.TargetFighterId == fighterIndex &&
             e.Type is BattleEventType.Blocked or BattleEventType.ProjectileBlocked);
         var directions = after.RecognitionState.Directions;
