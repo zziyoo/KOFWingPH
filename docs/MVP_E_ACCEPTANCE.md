@@ -621,6 +621,9 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 - 历史 Stage32/33 配置未添加这些取消；只改正式玩家配置与共享内核门禁。
 - 最终包（含取消）：`build/windows-mvp-e` 覆盖导出，`NewKOF.pck` 152,021,364 B
   `13B84006…`；上一版 r3 包备份 `build/windows-mvp-e-e5-r3`。
+- 提交 `c6d3554` 已推送；完整 bundle `build/NewKOF-mvp-e-e5-r3.bundle`
+  （`701D81A0…`，complete history，verify okay）。
+
 
 
 

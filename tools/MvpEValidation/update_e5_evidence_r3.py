@@ -62,8 +62,13 @@ def main() -> None:
         "scenes": ["ab", "abc-physical", "abc-chord", "simple-c", "push"],
         "result": "全部 exit=0",
     }
-    data["delivery"]["r3_commit"] = "1cd7771"
-    data["delivery"]["r3_push"] = "da6da64..1cd7771 main -> main"
+    data["delivery"]["r3_commit"] = "1cd7771 (code), b11e27a (record), c6d3554 (super cancel)"
+    data["delivery"]["r3_push"] = "da6da64..c6d3554 main -> main"
+    data["delivery"]["r3_bundle"] = {
+        "path": "build/NewKOF-mvp-e-e5-r3.bundle",
+        "sha256": "701D81A0473E0C2902C0DA820C4EAE5FB93A3C10EFAC5CB6A134DF7BE24BE56A",
+        "verify": "complete history, okay",
+    }
     data["delivery"]["windows"]["pck_bytes"] = 152021364
     data["delivery"]["windows"]["pck_sha256"] = (
         "13B84006893744A902C193792294FA576E9016FD245018BF9A4998CFD4F631A9")

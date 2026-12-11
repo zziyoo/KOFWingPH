@@ -172,8 +172,13 @@
       "sha256": "8FF0C329CEBE90C360DE6A27BA5006B52FF0DF9010371983E0D34BCD811A115F",
       "verify": "complete history, okay"
     },
-    "r3_commit": "1cd7771",
-    "r3_push": "da6da64..1cd7771 main -> main"
+    "r3_commit": "1cd7771 (code), b11e27a (record), c6d3554 (super cancel)",
+    "r3_push": "da6da64..c6d3554 main -> main",
+    "r3_bundle": {
+      "path": "build/NewKOF-mvp-e-e5-r3.bundle",
+      "sha256": "701D81A0473E0C2902C0DA820C4EAE5FB93A3C10EFAC5CB6A134DF7BE24BE56A",
+      "verify": "complete history, okay"
+    }
   },
   "regression": {
     "bindings_selftest": {
