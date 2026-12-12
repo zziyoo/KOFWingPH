@@ -323,8 +323,8 @@
     },
     "r9_bundle": {
       "path": "build/NewKOF-mvp-e-e5-r9.bundle",
-      "bytes": 248986481,
-      "sha256": "222ACE21741AA3709D9629857C42EB1665F7113681D5478DC34DF9DF89CE5F7F"
+      "bytes": 249008939,
+      "sha256": "1D3229085CB1F5DCFD362A0758E41806AC8EA2A8358B3F67B502015D1157C0AC"
     }
   },
   "regression": {
@@ -796,7 +796,7 @@
   "r9_frozen_replay": {
     "stage13c": "Matched 323 role/entity frames and 69 cancel frames",
     "stage14": "Matched 8 pairs, 640 logic frames, 2560 authority rows",
-    "stage15": "Matched 28 pairs, 2710 logic frames, 10840 authority rows",
+    "stage15": "Matched 28 pairs, 2710 logic frames, 10840 authority rows (2 bounded shutdown retries)",
     "stage16": "Matched 58 pairs, 5676 logic frames, 22704 authority rows",
     "stage17": "Matched 45 pairs, 4247 logic frames, 25482 authority rows",
     "stage18": "Matched 53 pairs, 4972 logic frames, 39776 authority rows",

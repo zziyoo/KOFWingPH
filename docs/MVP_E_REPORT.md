@@ -164,5 +164,5 @@
       PCK 152,183,532 B `AB945BE9…`、`NewKOF.BattleCore.dll` 662,016 B `743335AD…`，
       总计 342,967,369 B；包内 `high-b` 真实 Vulkan exit=0），上一版
       `build/windows-mvp-e-e5-r8`；bundle `build/NewKOF-mvp-e-e5-r9.bundle`
-      （248,981,675 B `1D359474…`，complete history，verify okay）。
-      本地提交 `f7dbcfc`；推送因 GitHub 连接重置暂未完成。
+      （249,008,939 B `1D322908…`，complete history，verify okay，含提交 `3e587ab`）。
+      推送因 GitHub 连接重置暂未完成。

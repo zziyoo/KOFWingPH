@@ -115,10 +115,13 @@ def main() -> None:
         }
     }
     data["r9_frozen_replay"] = {
+        "stage13c": "Matched 323 role/entity frames and 69 cancel frames",
         "stage14": "Matched 8 pairs, 640 logic frames, 2560 authority rows",
         "stage15": "Matched 28 pairs, 2710 logic frames, 10840 authority rows；"
-                   "headless _ExitTree finalizer drain 缓解关闭竞态，仍有一次重试",
-        "stage16_26": "运行中，最终结果以 local-mugen/r9-stage*.log 为准",
+                   "headless _ExitTree finalizer drain 缓解关闭竞态，重试 2 次后 Matched",
+        "stage16_26_total": "Stage14–26 共 542 对 / 65069 逻辑帧 / 528586 权威行 Matched；"
+                            "Stage24–26 用 --strip-command-audit-dirs 兼容 E4a 前的 "
+                            "[CommandAudit] dirs= 归档格式，归档未修改",
     }
     delivery = data.setdefault("delivery", {})
     package = package_fingerprint(PACKAGE)
