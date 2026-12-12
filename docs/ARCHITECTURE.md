@@ -882,3 +882,18 @@ CurrentState.Frame - 初始帧号  ==  Scheduler.TotalSteps
   `[MovementAudit]`，冻结回放只读历史行。
 - **可选数据**：`movement.advancedMovement` 缺失 = 旧合同；`CurrentStateVersion` /
   `CoreVersion` 21 只在启用时产生新字段非默认值。
+
+## R9 增量（MVP-E5-r9）
+
+- `CommandDefinition.ExactButtons` 现在也适用于方向指令：正式玩家配置的所有超必杀
+  单键/AC/BD 入口精确匹配按键集合，禁止子集/超集互相抢占；裸按键 ABC/AB 的独占
+  合同保持不变，且「组合独占」只作用于裸按键（方向 AC 不足时不吞掉单键回退）。
+- `MoveDefinition.MaxModeCommandIds`：仅在 MAX 模式生效的附加指令 ID。
+  `FighterDefinition.FindMaxModeMoves` 提供候选，`FighterStateMachine` 在
+  `maxModeRemainingFrames > 0` 时追加；非 MAX 完全不参与，因此普通单键版不会被遮蔽。
+- `SpriteBinding.moveSounds`：`{ tick, sound, original }` 的纯表现音效表，
+  `EffectVisualLayer` 按招式 tick 播放并可用 `--audio-audit` 审计原版 SND 身份。
+  战斗权威状态不变。
+- 正式玩家配置所有攻击/投射物 `rejectsLyingTargets=true`，公共 `HitDetection.CanHitTarget`
+  拒绝 Knockdown/Wakeup/躺地阶段；空中/下落/击飞途中不受影响。
+- HUD `PowerBar` P2 镜像分段并从右缘填充；`MaxBar.Visible` 跟随 MAX 剩余帧。
