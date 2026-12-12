@@ -49,7 +49,8 @@ R8 = {
     "authoritative_round_outro": {
         "fix": "新增 BattleState.RoundOutro（StateVersion 24）：记录 KO 成立帧、结果、原因与"
                "最大演出帧数；年龄由权威帧号推导。同快照 + 同输入在新 BattleSimulation "
-               "实例上同一帧结束。",
+               "实例上同一帧结束。投技 KO 保留 ThrowLock 直到绑定/释放收尾完成，"
+               "再进入倒地与结算，不再瞬间中断投技动画。",
         "tests": ["KnockoutOutro_AuthoritativeReplayAcrossSimulatorInstances",
                   "KnockoutOutro_ResidualProjectileDoesNotDamageWinner",
                   "KnockoutOutro_DeadFighterDoesNotGetUpBeforeRoundEnds"],
@@ -78,7 +79,7 @@ def main() -> None:
     frozen = sys.argv[3] if len(sys.argv) > 3 else "pending"
     data = json.load(io.open(PATH, encoding="utf-8-sig"))
     data["feedback_r8"] = R8
-    data["regression"]["csharp"] = {"passed": 1882, "failed": 0, "skipped": 0}
+    data["regression"]["csharp"] = {"passed": 1883, "failed": 0, "skipped": 0}
     data["regression"]["python"] = {"passed": 141, "failed": 0, "skipped": 0}
     data["regression"]["bindings_selftest"] = {"passed": 14, "failed": 0}
     data["regression"]["r8_vulkan"] = {
@@ -90,13 +91,13 @@ def main() -> None:
     data["delivery"]["r8_evidence"] = "docs/mvp-e/e5/r8/"
     data["delivery"]["r8_windows"] = {
         "path": "build/windows-mvp-e",
-        "total_bytes": 342787353,
+        "total_bytes": 342787405,
         "exe_bytes": 109386752,
         "exe_sha256": "3536F30BD2C88886202BBC2D5B487D808D97B9F3D2C05434F357709C18EC234B",
         "pck_bytes": 152014740,
-        "pck_sha256": "435EDCB37C90BDB4A3541954D2A5639B91F9227215C8BA11F6CAD59724179AF2",
+        "pck_sha256": "9BC0B6B9C48811852B42C4FD45FD2D4A4B33796AEC65732AC5EB884562D02254",
         "assembly_dir": "data_NewKOF_windows_x86_64",
-        "battlecore_sha256": "242013E5BDD6CDE57B3F63A13F696FF318A04389271950D553FDD326E128A914",
+        "battlecore_sha256": "B0188E9B471AE547FF3E89B3191DCDB0F92EC70276BAF8548D5B4A08CD18E348",
         "smoke": "exit=0；进入训练战斗",
         "backups": ["build/windows-mvp-e-e5-r7"],
     }
