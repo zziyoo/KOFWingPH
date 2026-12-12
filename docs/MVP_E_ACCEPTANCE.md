@@ -763,4 +763,4 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 | 选人 BGM | PASS | `select.mp3` 改为 `loop=False`；日志确认只播一次 |
 | 回归 | PASS | C# 1918/1918、Python 141/141、键位自检 14/14；生成器连续两次 0 changes |
 | 历史冻结回放 | PASS（542 对） | r10 构建上 Stage14–26 共 542 对 / 65,069 逻辑帧 / 528,586 权威行全部 Matched，零关闭重试；Stage24–26 仍用 `--strip-command-audit-dirs` 兼容 E4a 前归档格式，归档未修改。日志 `local-mugen/r10-final.log` |
-| 交付包 | PASS | `build/windows-mvp-e` PCK 154,147,132 B `7938EAE4…`、DLL 662,528 B `FA5A5117…`、总 344,933,117 B；headless exit=0；上一版 `build/windows-mvp-e-e5-r9` |
+| 交付包 | PASS | `build/windows-mvp-e` PCK 154,147,132 B `7938EAE4…`、DLL 662,528 B `FA5A5117…`、总 344,933,117 B；headless exit=0；上一版 `build/windows-mvp-e-e5-r9`；bundle `build/NewKOF-mvp-e-e5-r10.bundle` 252,978,582 B `7FB58A55…`，verify okay；已推送 origin/main |

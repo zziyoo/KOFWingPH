@@ -189,4 +189,7 @@
       528,586 权威行全部 Matched（零关闭重试，日志 `local-mugen/r10-final.log`）。
     - **交付**：`build/windows-mvp-e`（EXE 109,386,752 B `3536F30B…`、PCK
       154,147,132 B `7938EAE4…`、DLL 662,528 B `FA5A5117…`，总 344,933,117 B；
-      headless exit=0），上一版 `build/windows-mvp-e-e5-r9`。
+      headless exit=0），上一版 `build/windows-mvp-e-e5-r9`；
+      bundle `build/NewKOF-mvp-e-e5-r10.bundle`（252,978,582 B `7FB58A55…`，
+      complete history，verify okay，含提交 `2e2ef25`）。推送 `2f2d649..2e2ef25`
+      已成功到 origin/main。

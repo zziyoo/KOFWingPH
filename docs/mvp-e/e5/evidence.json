@@ -344,7 +344,15 @@
       "pck_sha256": "AB945BE9FD94BA745B9768A98D72E17675536FEE504F7B29221C08C033DF59C5",
       "battlecore_dll_sha256": "743335ADC85A6A141BC9C41BEB2996DE157F27CE5F21370F92E425B824467C74",
       "total_bytes": 342967369
-    }
+    },
+    "r10_bundle": {
+      "path": "build/NewKOF-mvp-e-e5-r10.bundle",
+      "bytes": 252978582,
+      "sha256": "7FB58A5522C90DEF83BABA2F261E0C946626FBDCE27BDD970A1FD7069BAA1949",
+      "verify": "complete history, okay",
+      "head": "2e2ef25"
+    },
+    "r10_push": "2f2d649..2e2ef25 main -> main"
   },
   "regression": {
     "bindings_selftest": {
