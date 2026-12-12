@@ -320,6 +320,11 @@
       "battlecore_dll_bytes": 656896,
       "battlecore_dll_sha256": "B0188E9B471AE547FF3E89B3191DCDB0F92EC70276BAF8548D5B4A08CD18E348",
       "total_bytes": 342787405
+    },
+    "r9_bundle": {
+      "path": "build/NewKOF-mvp-e-e5-r9.bundle",
+      "bytes": 248981675,
+      "sha256": "1D359474BD6253DBD1AC4AE53B26DF1E0A14D495AC2D6DD539E98F9B2289AFA3"
     }
   },
   "regression": {
