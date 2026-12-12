@@ -323,8 +323,8 @@
     },
     "r9_bundle": {
       "path": "build/NewKOF-mvp-e-e5-r9.bundle",
-      "bytes": 248983110,
-      "sha256": "D895323B90765380F49CEB5493337A6061F2B94ADF883035F89D256D9C65F87E"
+      "bytes": 248986481,
+      "sha256": "222ACE21741AA3709D9629857C42EB1665F7113681D5478DC34DF9DF89CE5F7F"
     }
   },
   "regression": {
@@ -795,10 +795,7 @@
   },
   "r9_frozen_replay": {
     "stage14": "Matched 8 pairs, 640 logic frames, 2560 authority rows",
-    "stage15": "Matched 28 pairs, 2710 logic frames, 10840 authority rows",
-    "stage16": "Matched 58 pairs, 5676 logic frames, 22704 authority rows",
-    "stage17": "Matched 45 pairs, 4247 logic frames, 25482 authority rows（研究回放禁用 KO 终局演出后与黄金日志一致）",
-    "stage18": "Matched 53 pairs, 4972 logic frames, 39776 authority rows",
-    "stage19_26": "运行中，以 local-mugen/r9-stage*b.log 为准"
+    "stage15": "Matched 28 pairs, 2710 logic frames, 10840 authority rows；headless _ExitTree finalizer drain 缓解关闭竞态，仍有一次重试",
+    "stage16_26": "运行中，最终结果以 local-mugen/r9-stage*.log 为准"
   }
 }
