@@ -352,7 +352,7 @@
       "verify": "complete history, okay",
       "head": "2e2ef25"
     },
-    "r10_push": "2f2d649..2e2ef25 main -> main"
+    "r10_push": "2f2d649..c77fdff main -> main (bundle HEAD 2e2ef25)"
   },
   "regression": {
     "bindings_selftest": {

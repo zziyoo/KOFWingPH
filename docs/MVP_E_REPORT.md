@@ -1,4 +1,4 @@
-# MVP-E5 最终报告
+﻿# MVP-E5 最终报告
 
 1. **I/J 键位异常根因**：训练历史与出招表把 MUGEN 的 LP/HP/LK/HK 顺序当作 KOF A/B/C/D；
    空中状态又按 600/610/630/640 升序错配为 A/B/C/D。原版 CMD 是 x=600、y=610、a=630、b=640，
@@ -191,5 +191,5 @@
       154,147,132 B `7938EAE4…`、DLL 662,528 B `FA5A5117…`，总 344,933,117 B；
       headless exit=0），上一版 `build/windows-mvp-e-e5-r9`；
       bundle `build/NewKOF-mvp-e-e5-r10.bundle`（252,978,582 B `7FB58A55…`，
-      complete history，verify okay，含提交 `2e2ef25`）。推送 `2f2d649..2e2ef25`
-      已成功到 origin/main。
+      complete history，verify okay，含提交 `2e2ef25`）。推送 `2f2d649..c77fdff`
+      已成功到 origin/main（r10 bundle HEAD `2e2ef25`）。
