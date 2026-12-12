@@ -66,6 +66,7 @@ public sealed partial class GameAudio : Node
         }
         _bgm!.Stream = stream;
         _bgmPath = path;
+        GD.Print($"[Bgm] path={path} loop={loop}");
         _bgm.Play();
     }
 

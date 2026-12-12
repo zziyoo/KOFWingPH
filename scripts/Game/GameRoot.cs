@@ -761,7 +761,8 @@ public sealed partial class GameRoot : Control
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
         _backdrop.Dimmed = true;
-        _audio.PlayBgm("res://data/audio/bgm/select.mp3");
+        // 玩家反馈：选人 BGM 只播一次，不循环。
+        _audio.PlayBgm("res://data/audio/bgm/select.mp3", loop: false);
         Go(Screen.CharacterSelect);
     }
 
@@ -772,7 +773,7 @@ public sealed partial class GameRoot : Control
         _p1TeamCursor = _p2TeamCursor = 0;
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Dimmed = true;
-        _audio.PlayBgm("res://data/audio/bgm/select.mp3");
+        _audio.PlayBgm("res://data/audio/bgm/select.mp3", loop: false);
         Go(Screen.TeamSelect);
     }
 
@@ -1051,7 +1052,8 @@ public sealed partial class GameRoot : Control
         _lastRoundNumber = 0;
         _lastBoutNumber = 0;
         _playedEvents.Clear();
-        _audio.PlayBgm(Stage.BgmPath);
+        // 玩家指定：对战 BGM 暂时统一使用《拂晓》，循环播放，后续再按舞台调整。
+        _audio.PlayBgm("res://data/audio/bgm/battle-dawn.mp3");
     }
 
     private void FreeBattle()

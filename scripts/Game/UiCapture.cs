@@ -102,7 +102,8 @@ public sealed partial class UiCapture : Node
                 _e5Case = arg["--ui-e5=".Length..];
                 if (_e5Case is "abc" or "abc-physical" or "abc-chord" or "abc-rolling" or "ab"
                     or "simple-a" or "simple-c" or "geyser-a" or "high-b" or "high-d" or "gaps"
-                    or "buster-a" or "max-geyser" or "max-high" or "max-buster")
+                    or "buster-a" or "max-geyser" or "max-high" or "max-buster"
+                    or "simple-a-held-back" or "wall-max-geyser" or "buster-whiff")
                     _maxSuperTest = true;
             }
             else if (arg.StartsWith("--ui-cycle-exit="))
@@ -886,6 +887,111 @@ public sealed partial class UiCapture : Node
                     ReleaseHeld();
                     _maxSuperStartLogic = game.DebugLogicFrame;
                     GD.Print($"[MvpE5] geyser-a input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "simple-a-held-back":
+                // 246 收尾时保持 ← 不松，验证 ←+→ 仍能识别 →。
+                if (_cycleTimer == 8)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Left);
+                }
+                else if (_cycleTimer == 16)
+                {
+                    HoldTap(FightAction.Right);
+                    HoldTap(FightAction.LightPunch);
+                }
+                if (_cycleTimer == 20)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] {_e5Case} input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "wall-max-geyser":
+                // 先向右走到板边，再输入 246+AC；验证角落喷泉不再生成到墙外。
+                if (_cycleTimer == 8)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 160)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 164)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Left);
+                }
+                else if (_cycleTimer == 168)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(FightAction.LightPunch);
+                    HoldTap(FightAction.HeavyPunch);
+                }
+                if (_cycleTimer == 172)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] {_e5Case} input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "buster-whiff":
+                // 先向后拉开距离，再输入 236236+A；验证挥空不切爆炸姿态/语音。
+                if (_cycleTimer == 8)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Left);
+                }
+                else if (_cycleTimer == 100)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 104)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 108)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 112)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 116)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 120)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(FightAction.LightPunch);
+                }
+                if (_cycleTimer == 124)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] {_e5Case} input logic={game.DebugLogicFrame}");
                     return true;
                 }
                 break;
