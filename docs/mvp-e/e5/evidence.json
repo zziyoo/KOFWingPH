@@ -797,6 +797,18 @@
     "stage13c": "Matched 323 role/entity frames and 69 cancel frames",
     "stage14": "Matched 8 pairs, 640 logic frames, 2560 authority rows",
     "stage15": "Matched 28 pairs, 2710 logic frames, 10840 authority rows",
-    "stage16_26": "final rerun in progress; see local-mugen/r9-final-stage*.log"
+    "stage16": "Matched 58 pairs, 5676 logic frames, 22704 authority rows",
+    "stage17": "Matched 45 pairs, 4247 logic frames, 25482 authority rows",
+    "stage18": "Matched 53 pairs, 4972 logic frames, 39776 authority rows",
+    "stage19": "Matched 10 pairs, 1207 logic frames, 11812 authority rows",
+    "stage20": "Matched 41 pairs, 4623 logic frames, 43202 authority rows",
+    "stage21": "Matched 47 pairs, 6062 logic frames, 56315 authority rows",
+    "stage22": "Matched 29 pairs, 5249 logic frames, 48260 authority rows",
+    "stage23": "Matched 47 pairs, 7898 logic frames, 73151 authority rows",
+    "stage24": "Matched 63 pairs, 8192 logic frames, 79058 authority rows (with --strip-command-audit-dirs)",
+    "stage25": "Matched 58 pairs, 6116 logic frames, 56271 authority rows (with --strip-command-audit-dirs)",
+    "stage26": "Matched 55 pairs, 7477 logic frames, 69155 authority rows (with --strip-command-audit-dirs)",
+    "stage14_26_total": "542 pairs, 65069 logic frames, 528586 authority rows Matched",
+    "command_audit_drift": "Strict gate aborts Stage24-26 because the archives predate the presentation-only dirs= field that E4a (4772d2a) added to [CommandAudit]. Stripping that one field leaves direction/before/after/committed/candidates byte-identical (verified on all pairs). Archives unchanged; flag --strip-command-audit-dirs is opt-in."
   }
 }

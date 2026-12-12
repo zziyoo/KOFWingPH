@@ -268,6 +268,7 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
 - 取消合同保持 r8：仅普通拳脚/特殊技可取消超必杀，普通必杀与超必杀来源禁止。
 - 生成器 `apply_e5_player_controls.py` 扩展：moveSounds、倒地资格、新招式/指令/
   本地化；连续两次执行 0 changes，四份配置哈希不变。
-- 回归：C# 1909/1909、Python 141/141、键位自检 14/14；Stage14 8 对/640 帧/
-  2,560 行；Stage15 28 对/2,710 帧/10,840 行（headless 退出增加 finalizer drain，
-  仍有一次重试）；Stage16–26 继续运行/记录。
+- 回归：C# 1909/1909、Python 141/141、键位自检 14/14；Stage13C 323+69 帧与
+  Stage14–26 全 542 对/65,069 逻辑帧/528,586 权威行 Matched（Stage15 关闭竞态重试
+  2 次后通过；Stage24–26 用 `--strip-command-audit-dirs` 兼容 E4a 前的归档格式，
+  只剥离 `[CommandAudit] dirs=` 诊断字段，归档未修改）。

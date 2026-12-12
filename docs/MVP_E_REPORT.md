@@ -151,9 +151,13 @@
     - **真实 Vulkan**：simple-a/high-b/high-d/buster-a/max-geyser/max-high/
       max-buster/abc 全部 exit=0；AudioAudit 记录 tick/路径/原版编号；
       普通 5C 无 AudioAudit，CD 播放 snd(10,11)。
-    - **历史回放**：Stage13C 323+69 帧 Matched；Stage14 8 对/640 帧/2,560 行；Stage15 28 对/2,710 帧/
-      10,840 行；Stage16 58 对/5,676 帧/22,704 行、Stage17 45 对/4,247 帧/25,482 行、Stage18 53 对/4,972 帧/39,776 行；历史研究回放禁用 KO 终局演出，Stage17 与黄金日志一致；Stage19–26 运行中。Godot Mono 退出竞态通过
-      headless `_ExitTree` finalizer drain 缓解，但仍保留一次重试。
+    - **历史回放**：Stage13C 323+69 帧 Matched；Stage14–26 共 542 对 / 65,069 逻辑帧 /
+      528,586 权威行全部 Matched（14/15/16/17/18/19/20/21/22/23/24/25/26 对数依次为
+      8/28/58/45/53/10/41/47/29/47/63/58/55）。Stage24–26 归档早于 E4a 的
+      `[CommandAudit] dirs=` 诊断字段，使用显式 `--strip-command-audit-dirs` 仅剥离该字段后
+      逐字节一致（direction/before/after/committed/candidates 全部比较），未修改归档。
+      Godot Mono 退出竞态通过 headless `_ExitTree` finalizer drain 缓解，Stage15 仍保留
+      2 次有界重试，重试后 Matched。
     - **限制**：未新增抓取型 3300/3350；练习模式假人无法通过 CLI 直接设置倒地
       姿态，5C 追地以权威单测（无 Hit/Block、无扣血/连击/hitstop）为证据。
     - **交付**：包 `build/windows-mvp-e`（EXE 109,386,752 B `3536F30B…`、
