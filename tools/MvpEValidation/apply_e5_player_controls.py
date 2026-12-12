@@ -753,9 +753,9 @@ def patch_normal_supers(fighter: dict, binding: dict) -> list[str]:
             {"startTick": 51, "clip": "state3101"},
             {"startTick": 81, "clip": "state3102"},
         ],
+        # 玩家反馈：挥空时不能提前切到爆炸姿态/语音；3205 只由 movecontact 进入。
         "TerryPowerBusterWolf3200": [
             {"startTick": 0, "clip": "state3200"},
-            {"startTick": 38, "clip": "state3205"},
         ],
         "TerryPowerBusterWolf3205": [
             {"startTick": 0, "clip": "state3205"},
@@ -827,8 +827,6 @@ EFFECTS = {
          "additive": True},
         {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16,
          "additive": True},
-        {"tick": 34, "clip": "buster_burst", "offsetX": 0, "offsetY": -40, "layer": 45, "duration": 10},
-        {"tick": 34, "clip": "buster_burst_b", "offsetX": 0, "offsetY": -40, "layer": 46, "duration": 10},
     ],
     "TerryMaxBusterWolf3255": [
         {"tick": 2, "clip": "buster_explosion", "offsetX": -28, "offsetY": -10, "layer": 46,
@@ -853,8 +851,6 @@ EFFECTS = {
          "additive": True},
         {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16,
          "additive": True},
-        {"tick": 34, "clip": "buster_burst", "offsetX": 0, "offsetY": -40, "layer": 45, "duration": 10},
-        {"tick": 34, "clip": "buster_burst_b", "offsetX": 0, "offsetY": -40, "layer": 46, "duration": 10},
     ],
     "TerryPowerBusterWolf3205": [
         {"tick": 2, "clip": "buster_explosion", "offsetX": -28, "offsetY": -10, "layer": 46,
@@ -937,21 +933,61 @@ MOVE_SOUNDS = {
     ],
     # Buster Wolf：原版 State 3200/3250 起手 s10,49 + 冲撞 s12,9；
     # 3205/3255 爆炸 s10,50 + s12,10。
+    # 冲撞段只保留起手语音；命中/爆炸语音属于 movecontact 后的 3205。
     "TerryPowerBusterWolf3200": [
         {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
         {"tick": 8, "sound": "res://data/audio/voice/terry-buster.wav", "original": "10,49"},
-        {"tick": 35, "sound": "res://data/audio/voice/terry-buster-hit.wav", "original": "12,9"},
-        {"tick": 44, "sound": "res://data/audio/voice/terry-buster-finish.wav", "original": "10,50"},
-        {"tick": 45, "sound": "res://data/audio/voice/terry-buster-explosion.wav", "original": "12,10"},
+    ],
+    "TerryPowerBusterWolf3205": [
+        {"tick": 0, "sound": "res://data/audio/voice/terry-buster-finish.wav", "original": "10,50"},
+        {"tick": 2, "sound": "res://data/audio/voice/terry-buster-explosion.wav", "original": "12,10"},
     ],
     "TerryMaxBusterWolf3250": [
         {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
         {"tick": 8, "sound": "res://data/audio/voice/terry-buster.wav", "original": "10,49"},
-        {"tick": 35, "sound": "res://data/audio/voice/terry-buster-hit.wav", "original": "12,9"},
-        {"tick": 44, "sound": "res://data/audio/voice/terry-buster-finish.wav", "original": "10,50"},
-        {"tick": 45, "sound": "res://data/audio/voice/terry-buster-explosion.wav", "original": "12,10"},
+    ],
+    "TerryMaxBusterWolf3255": [
+        {"tick": 0, "sound": "res://data/audio/voice/terry-buster-finish.wav", "original": "10,50"},
+        {"tick": 2, "sound": "res://data/audio/voice/terry-buster-explosion.wav", "original": "12,10"},
     ],
 }
+
+
+def patch_damage_variance(fighter: dict) -> list[str]:
+    """玩家反馈：删除伤害浮动，每个招式的伤害固定。
+
+    原版 Terry 的 damageRules.varianceMaximum=2；正式玩家配置统一设为 0，
+    使同一招式在相同条件下始终造成相同伤害。counter/combo 倍率属于独立机制，不在此列。
+    """
+    rules = fighter.get("damageRules")
+    if rules is None:
+        return []
+    if rules.get("varianceMaximum") == 0:
+        return []
+    rules["varianceMaximum"] = 0
+    return ["damageRules.varianceMaximum=0"]
+
+
+def patch_wave_reach(fighter: dict) -> list[str]:
+    """模式 2 能量波从手前 64 单位生成，近身/板边会越过对手导致无判定。
+
+    保持原版生成位置与飞行速度，只把 timeline 判定的后缘延伸到角色身前，
+    使贴身的对手也能被波穿过并命中。
+    """
+    changes: list[str] = []
+    for move in fighter["moves"]:
+        if move.get("moveId") != "TerryPowerWave1050":
+            continue
+        for projectile in move.get("projectiles", []):
+            if projectile.get("projectileTypeId") != "TerryPowerWave1070":
+                continue
+            for span in projectile.get("timeline", {}).get("hitSpans", []):
+                box = span.get("localHitbox")
+                if box is None or box.get("minX") == frac(-76):
+                    continue
+                box["minX"] = frac(-76)
+                changes.append("TerryPowerWave1070 localHitbox.minX=-76")
+    return changes
 
 
 def patch_sounds(binding: dict) -> list[str]:
@@ -1108,6 +1144,8 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     changes += patch_lying_rejection(fighter)
     changes += patch_clearance(fighter)
     changes += patch_super_cancels(fighter)
+    changes += patch_damage_variance(fighter)
+    changes += patch_wave_reach(fighter)
 
     if write and json.dumps(fighter, sort_keys=True) != before_fighter:
         fighter_path.write_text(json.dumps(fighter, ensure_ascii=False, indent=2) + "\n", encoding="utf-8-sig")

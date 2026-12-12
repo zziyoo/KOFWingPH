@@ -1,0 +1,177 @@
+using System.IO;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Data;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+using Xunit;
+
+namespace NewKOF.BattleCore.Tests;
+
+/// <summary>R9 实机反馈回归：板边投射物、近身能量波、High Angle 击飞、Buster Wolf 挥空、固定伤害。</summary>
+public sealed class R9FeedbackTests
+{
+    private static string Root => Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..");
+
+    private static FighterDefinition Load(string relative)
+    {
+        string path = Path.GetFullPath(Path.Combine(Root, relative));
+        return FighterDataLoader.Load(File.ReadAllText(path), path);
+    }
+
+    private static readonly string DefaultProfile =
+        Path.Combine("data", "characters", "terry98-mvp-d-default", "default.fighter.json");
+
+    private static readonly string Mode2Profile =
+        Path.Combine("data", "characters", "terry98-mvp-d-mode2", "mode2.fighter.json");
+
+    private static StageDefinition NarrowStage() =>
+        new(FixedPoint.FromInt(-200), FixedPoint.FromInt(200), FixedPoint.Zero, FixedPoint.FromInt(60));
+
+    private static BattleState CreateState(int p1X, int p2X, int power = 1000) => new(0, new[]
+    {
+        FighterState.Create(0, 1000, p1X, Facing.Right) with { Power = power },
+        FighterState.Create(1, 1000, p2X, Facing.Left),
+    }, BattleState.CurrentStateVersion);
+
+    private static BattleState Step(BattleSimulation sim, BattleState state, params InputBits[] sequence)
+    {
+        foreach (InputBits input in sequence)
+            state = sim.Step(state, new FrameInput(state.Frame, input, InputBits.None)).State;
+        return state;
+    }
+
+    private static readonly InputBits[] QcfPunch =
+    {
+        InputBits.Down, InputBits.Down | InputBits.Right, InputBits.Right | InputBits.LightPunch,
+    };
+
+    private static readonly InputBits[] DqcfKick =
+    {
+        InputBits.Down, InputBits.Down | InputBits.Right, InputBits.Right,
+        InputBits.Down, InputBits.Down | InputBits.Right, InputBits.Right | InputBits.LightKick,
+    };
+
+    private static readonly InputBits[] DqcfPunch =
+    {
+        InputBits.Down, InputBits.Down | InputBits.Right, InputBits.Right,
+        InputBits.Down, InputBits.Down | InputBits.Right, InputBits.Right | InputBits.LightPunch,
+    };
+
+    [Theory]
+    [InlineData("data/characters/terry98-mvp-d-default/default.fighter.json")]
+    [InlineData("data/characters/terry98-mvp-d-mode2/mode2.fighter.json")]
+    public void DamageVariance_IsZero(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        Assert.NotNull(fighter.DamageRules);
+        Assert.Equal(0, fighter.DamageRules!.VarianceMaximum);
+    }
+
+    [Fact]
+    public void Mode2PowerWave_AtWall_HitsCloseOpponent()
+    {
+        FighterDefinition fighter = Load(Mode2Profile);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter), NarrowStage());
+        BattleState state = Step(sim, CreateState(170, 192), QcfPunch);
+
+        Assert.Equal("TerryPowerWave1050", state.Fighter(0).MoveId);
+        bool hit = false;
+        for (int i = 0; i < 60; i++)
+        {
+            BattleStepResult result = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None));
+            state = result.State;
+            hit |= result.Events.Any(e => e.Type == BattleEventType.ProjectileHit);
+        }
+
+        Assert.True(hit, "近身/板边能量波必须命中，不能在墙边直接消失");
+        Assert.True(state.Fighter(1).Health < 1000);
+    }
+
+    [Fact]
+    public void MaxPowerGeyser_AtWall_SpawnsInsideStageAndHits()
+    {
+        FighterDefinition fighter = Load(DefaultProfile);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter), NarrowStage());
+        BattleState state = Step(sim, CreateState(160, 190, power: 3000),
+            InputBits.Down, InputBits.Left, InputBits.Right | InputBits.LightPunch | InputBits.HeavyPunch);
+
+        Assert.Equal("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
+        var spawnXs = new List<FixedPoint>();
+        for (int i = 0; i < 120; i++)
+        {
+            BattleStepResult result = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None));
+            state = result.State;
+            foreach (ProjectileState projectile in state.Projectiles)
+                if (projectile.TypeId.StartsWith("TerryMaxGeyser", StringComparison.Ordinal))
+                    spawnXs.Add(projectile.PositionX);
+        }
+
+        Assert.NotEmpty(spawnXs);
+        Assert.All(spawnXs, x => Assert.InRange(x.ToDouble(), -200, 200));
+        Assert.True(state.Fighter(1).Health < 1000, "板边 MAX 能量喷泉必须仍能命中角落对手");
+    }
+
+    [Fact]
+    public void HighAngleGeyser_AtWall_LaunchesOpponent()
+    {
+        FighterDefinition fighter = Load(DefaultProfile);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter), NarrowStage());
+        BattleState state = Step(sim, CreateState(160, 190), DqcfKick);
+
+        Assert.Equal("TerryPowerHighAngleGeyser3100", state.Fighter(0).MoveId);
+        bool projectileHit = false;
+        bool launched = false;
+        for (int i = 0; i < 180; i++)
+        {
+            BattleStepResult result = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None));
+            state = result.State;
+            if (!result.Events.Any(e => e.Type == BattleEventType.ProjectileHit))
+                continue;
+            projectileHit = true;
+            FighterState target = state.Fighter(1);
+            launched |= target.LogicState == FighterLogicState.AirHitstun && target.VelocityY > FixedPoint.Zero;
+        }
+
+        Assert.True(projectileHit, "High Angle 喷泉必须产生命中");
+        Assert.True(launched, "High Angle 喷泉命中后必须带击飞");
+    }
+
+    [Fact]
+    public void BusterWolf_Whiff_DoesNotEnterExplosionFollowup()
+    {
+        FighterDefinition fighter = Load(DefaultProfile);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = Step(sim, CreateState(-300, 300), DqcfPunch);
+
+        Assert.Equal("TerryPowerBusterWolf3200", state.Fighter(0).MoveId);
+        bool followup = false;
+        for (int i = 0; i < 130; i++)
+        {
+            state = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None)).State;
+            followup |= state.Fighter(0).MoveId == "TerryPowerBusterWolf3205";
+        }
+
+        Assert.False(followup, "挥空的 Buster Wolf 不得进入 3205 爆炸姿态");
+    }
+
+    [Fact]
+    public void BusterWolf_Hit_EntersExplosionFollowup()
+    {
+        FighterDefinition fighter = Load(DefaultProfile);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = Step(sim, CreateState(-40, 20), DqcfPunch);
+
+        Assert.Equal("TerryPowerBusterWolf3200", state.Fighter(0).MoveId);
+        bool followup = false;
+        for (int i = 0; i < 130; i++)
+        {
+            state = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None)).State;
+            followup |= state.Fighter(0).MoveId == "TerryPowerBusterWolf3205";
+        }
+
+        Assert.True(followup, "命中的 Buster Wolf 必须进入 3205 爆炸");
+        Assert.True(state.Fighter(1).Health < 1000);
+    }
+}

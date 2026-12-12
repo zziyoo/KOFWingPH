@@ -308,6 +308,19 @@ public sealed class RecognitionState
         else
             directions[^1] = directions[^1] with { EndFrame = frame };
 
+        // 玩家反馈：246 收尾时若 ← 仍残留，SOCD 会把 ←+→ 解析成中立，导致 → 永远无法
+        // 完成指令。这里只为「指令匹配」追加一条当帧 Forward 视图；真实方向历史保持
+        // SOCD 中立，移动、防御动作与历史回放都不受影响。
+        List<DirectionEntry> commandDirections = directions;
+        if (direction == CommandDirection.Neutral &&
+            (bits & (InputBits.Left | InputBits.Right)) == (InputBits.Left | InputBits.Right))
+        {
+            commandDirections = new List<DirectionEntry>(directions)
+            {
+                new(frame, CommandDirection.Forward, frame),
+            };
+        }
+
         // 1b) 蓄力释放挂起（D51/D52/D54）：在方向历史更新后、裁剪前更新。
         UpdateChargeStates(pendings, definitions, directions, frame, direction, directionChanged);
 
@@ -337,7 +350,7 @@ public sealed class RecognitionState
         for (int definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
         {
             CommandDefinition definition = definitions[definitionIndex];
-            if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, directions, presses, buffer,
+            if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, commandDirections, presses, buffer,
                     deferredConsumedPresses, attacks, rootDirection, inHitPause,
                     frame, playerIndex, out CommandMatch? match, out int pressIndex, out int endFrame))
                 continue;

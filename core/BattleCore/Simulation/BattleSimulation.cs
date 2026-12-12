@@ -2465,6 +2465,18 @@ public sealed class BattleSimulation
             int elapsed = move.ActiveFrames - fighter.PhaseRemainingFrames;
             int mask = fighter.ProjectileSpawnMask;
 
+            // 玩家反馈：板边时定点喷泉会整组生成到墙外，看起来“固定/消失”且打不到角落对手。
+            // 只在角色与墙之间的空间不足时，按整组最大前向偏移等比压缩到可用空间内；
+            // 离开板边时比例恒为 1，不改变正常距离。飞行类投射物不受影响。
+            FixedPoint formationMax = FixedPoint.Zero;
+            for (int p = 0; p < move.Projectiles.Count; p++)
+            {
+                ProjectileDefinition candidate = move.Projectiles[p];
+                if (candidate.Timeline is not null && candidate.SpeedX == FixedPoint.Zero &&
+                    candidate.SpeedY == FixedPoint.Zero && candidate.Hit.OffsetForward > formationMax)
+                    formationMax = candidate.Hit.OffsetForward;
+            }
+
             for (int k = 0; k < move.Projectiles.Count; k++)
             {
                 ProjectileDefinition definition = move.Projectiles[k];
@@ -2488,7 +2500,19 @@ public sealed class BattleSimulation
                     ? FixedPoint.One
                     : -FixedPoint.One;
                 bool usesTimeline = definition.Timeline is not null;
-                FixedPoint spawnX = fighter.PositionX + forwardSign * definition.Hit.OffsetForward;
+                FixedPoint spawnOffset = definition.Hit.OffsetForward;
+                if (usesTimeline && definition.SpeedX == FixedPoint.Zero && definition.SpeedY == FixedPoint.Zero &&
+                    formationMax > FixedPoint.Zero)
+                {
+                    FixedPoint room = forwardSign > FixedPoint.Zero
+                        ? _stage.MaxX - fighter.PositionX
+                        : fighter.PositionX - _stage.MinX;
+                    if (room < FixedPoint.Zero)
+                        room = FixedPoint.Zero;
+                    if (spawnOffset > room)
+                        spawnOffset = spawnOffset * room / formationMax;
+                }
+                FixedPoint spawnX = fighter.PositionX + forwardSign * spawnOffset;
                 FixedPoint spawnY = fighter.PositionY + definition.Hit.OffsetUp;
                 FixedPoint velocityX = forwardSign * definition.SpeedX;
 

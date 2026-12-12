@@ -75,6 +75,27 @@ public sealed class E5R9SuperTests
         Assert.Equal("TerryPowerBusterWolf3200", busterC.Fighter(0).MoveId);
     }
 
+    /// <summary>
+    /// 玩家反馈：246 收尾时仍按住 ←（←+→ 被 SOCD 解析为中立）也应识别 →，
+    /// 不能强制玩家先松开后退方向。
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void PowerGeyser_ToleratesHeldBackWhilePressingForward(string relative)
+    {
+        FighterDefinition fighter = Load(relative);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+
+        BattleState state = Step(sim, CreateState(1000),
+            InputBits.Down,
+            InputBits.Down | InputBits.Left,
+            InputBits.Left,
+            InputBits.Left | InputBits.Right | InputBits.LightPunch);
+
+        Assert.Equal("TerryPowerGeyserWeak3000", state.Fighter(0).MoveId);
+        Assert.Equal(0, state.Fighter(0).Power);
+    }
+
     [Theory]
     [MemberData(nameof(Profiles))]
     public void SingleButton_InMaxMode_StartsMaxVariants(string relative)
