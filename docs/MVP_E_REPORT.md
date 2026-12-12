@@ -151,7 +151,7 @@
     - **真实 Vulkan**：simple-a/high-b/high-d/buster-a/max-geyser/max-high/
       max-buster/abc 全部 exit=0；AudioAudit 记录 tick/路径/原版编号；
       普通 5C 无 AudioAudit，CD 播放 snd(10,11)。
-    - **历史回放**：Stage14 8 对/640 帧/2,560 行；Stage15 28 对/2,710 帧/
+    - **历史回放**：Stage13C 323+69 帧 Matched；Stage14 8 对/640 帧/2,560 行；Stage15 28 对/2,710 帧/
       10,840 行；Stage16 58 对/5,676 帧/22,704 行、Stage17 45 对/4,247 帧/25,482 行、Stage18 53 对/4,972 帧/39,776 行；历史研究回放禁用 KO 终局演出，Stage17 与黄金日志一致；Stage19–26 运行中。Godot Mono 退出竞态通过
       headless `_ExitTree` finalizer drain 缓解，但仍保留一次重试。
     - **限制**：未新增抓取型 3300/3350；练习模式假人无法通过 CLI 直接设置倒地

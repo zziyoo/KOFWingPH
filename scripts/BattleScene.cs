@@ -257,7 +257,12 @@ public partial class BattleScene : Node2D
         arg == "--headless-authority" || arg == "--stage-bounds" ||
         arg.StartsWith("--stage-bounds=", StringComparison.Ordinal) ||
         arg.StartsWith("--p1-fighter-file", StringComparison.Ordinal) ||
-        arg.StartsWith("--p2-fighter-file", StringComparison.Ordinal));
+        arg.StartsWith("--p2-fighter-file", StringComparison.Ordinal) ||
+        // Stage13C–26 冻结回放使用固定帧/截图/--duel 驱动；正式游戏走 MatchSession 的
+        // UI 流程，不会带这些开发参数。
+        arg.StartsWith("--fixed-fps", StringComparison.Ordinal) ||
+        arg.StartsWith("--shot=", StringComparison.Ordinal) ||
+        arg.StartsWith("--duel=", StringComparison.Ordinal));
 
     private void CreateTeamSession(StageDefinition? managedStage = null)
     {
