@@ -3,6 +3,7 @@
 import argparse
 from hashlib import file_digest
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import sys
@@ -35,6 +36,10 @@ TOTALS = {14: (8, 640, 2560), 15: (28, 2710, 10840), 16: (58, 5676, 22704),
           17: (45, 4247, 25482), 18: (53, 4972, 39776), **wave_history.TOTALS,
           23: (47, 7898, 73151), 24: (63, 8192, 79058), 25: crouch_light_history.TOTAL,
           26: (55, 7477, 69155)}
+# E4a 给 [CommandAudit] 增加了仅用于诊断的 dirs= 方向历史字段；Stage 24–26 的冻结归档
+# 早于该字段。--strip-command-audit-dirs 只移除这一个字段，其余权威列（direction、
+# before/after、committed、candidates）仍然逐字节比较，归档本身不修改。
+COMMAND_AUDIT_DIRS = re.compile(rb' dirs=[^ ]* ')
 STAGE26_GROUPS = {
     'release': ('far-hit', 'far-wave-whiff-13', 'far-wave-whiff-24', 'near-hit', 'near-reenter-guard-release-back-23',
                 'near-reenter-guard-release-down-23', 'near-to-crouch-jab-wave-free-release',
@@ -262,12 +267,20 @@ def verify_headless_keys(saved, archived, lines, args):
 
 def replay_stage(options, stage, output):
     roots, scenes, row_filter = frozen_cases(options.archive, stage)
+
+    def filtered(path, data):
+        length, rows = row_filter(path, data)
+        if options.strip_command_audit_dirs:
+            rows = [COMMAND_AUDIT_DIRS.sub(b' ', row) if row.startswith(b'[CommandAudit] ') else row
+                    for row in rows]
+        return length, rows
+
     frames = records = 0
     for scene in scenes:
         expected = None
         for variant in ('sprite', 'plain'):
             saved, archived = archived_variant(roots, scene, variant)
-            length, golden = row_filter(saved, archived)
+            length, golden = filtered(saved, archived)
             if expected is None:
                 expected = golden
                 frames += length
@@ -289,7 +302,7 @@ def replay_stage(options, stage, output):
                     folder = output / scene / variant
                     comparison = SimpleNamespace(godot=options.godot, resolution='320x180')
                     log, data = sweep_history.candidate(comparison, saved, folder)
-                sweep_history.require_same(expected, row_filter(log, data)[1], f'{scene} current {variant}')
+                sweep_history.require_same(expected, filtered(log, data)[1], f'{scene} current {variant}')
             print(f'{scene.as_posix()}/{variant} <- {saved}', flush=True)
     total = (len(scenes), frames, records)
     if total != TOTALS[stage]:
@@ -310,6 +323,9 @@ def main():
     parser.add_argument('--resume-headless-from', type=Path, action='append', default=[],
                         help='reuse previously matched headless variants from a same-build output directory and its log')
     parser.add_argument('--headless-authority', action='store_true', help='replay Stage 14–26 fixed inputs without frame readback')
+    parser.add_argument('--strip-command-audit-dirs', action='store_true',
+                        help='ignore the presentation-only dirs= field added to [CommandAudit] in E4a; '
+                             'Stage 24–26 archives predate it')
     options = parser.parse_args()
     if options.godot and options.output is None:
         parser.error('--godot requires a new --output directory under local-mugen')
