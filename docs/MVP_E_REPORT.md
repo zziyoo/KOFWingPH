@@ -119,3 +119,40 @@
     Stage16–26 未完成，未记为战斗不一致。包 `build/windows-mvp-e`（EXE `3536F30B…`、
     PCK 152,014,740 B `9BC0B6B9…`、`NewKOF.BattleCore.dll` `B0188E9B…`，总 342,787,405 B，
     冒烟 exit=0），上一版 `windows-mvp-e-e5-r7`；证据 `docs/mvp-e/e5/r8/`。
+
+24. **MVP-E5-r9 战斗细节与超必杀补全**：
+    - **普通攻击错误音效根因**：`HandleEvent` 的 `MoveStarted` 分支按 MoveId 子串
+      （Heavy/Blowback/Rising/PowerWave）播放 `terry-attack.wav`；该文件是
+      `Terry.snd (9,0)`，原版仅作为 Helper 7000/7010 的超必杀起手闪光。
+      5C/5D/CD/2C/2D/JC/JD/JCD 因此全部错误共用该音效。
+    - **MAX 爆气音效**：改用 `s10,13`（voice）+ `s8,1`（burst）；
+      普通拳脚不再回落爆气音，CD/JCD 使用 `s10,11`。
+    - **5C 非法追地根因**：正式配置攻击数据未声明 `rejectsLyingTargets`，
+      公共过滤虽已存在但默认放行。现统一为所有攻击/投射物写入该标志，
+      完全倒地/起身拒绝命中，空中/下落/合法追击保留。
+    - **全部招式倒地资格检查**：5A–5D、2A–2D、JA–JD、CD、JCD、6A、3C、
+      能量波、Rising Tackle、普通/MAX 超必杀均拒绝倒地目标；未删除倒地受击框。
+    - **HUD**：PowerBar P2 镜像分段；1943 实测 P1 100/94.3/0%、P2 0/94.3/100%；
+      MaxBar 未激活隐藏、激活显示剩余秒数与橙色条，P2 镜像。
+    - **超必杀清单**：普通 3000/3010 Power Geyser、3100/3110 High Angle、
+      3200/3205 Buster Wolf；MAX 3050（含 Weak/Strong 自动变体）、3150、3250。
+    - **最终指令**：Power Geyser 246+A/C；High Angle 236236+B/D；
+      Buster Wolf 236236+A/C；MAX 246+AC、236236+BD、236236+AC。
+      单键=普通版（MAX 中自动 MAX 变体），AC/BD=MAX 版；所有入口精确匹配按键集合。
+    - **能量消费**：普通 1000；MAX 非 MAX 3000、MAX 中 1000 并结束 MAX；
+      不足不发动；同一招式只扣一次；非法取消不扣。
+    - **原版依据/扩展**：3100/3110/3200/3205 均来自固定 Terry 原版 State；
+      MAX 3150 五发 Geyser、普通 3100/3110 一发；Buster Wolf 普通/MAX 为原版
+      单次冲撞+爆炸，MAX 伤害更高。简化指令为正式玩家入口，不复制招式数据。
+    - **取消回归**：普通拳脚/特殊技可取消全部新普通/MAX 超必杀；普通必杀与
+      超必杀来源仍禁止；命中/防御确认、窗口、能量、MAX 门禁不变。
+    - **测试**：C# 1909/1909、Python 141/141、键位自检 14/14；生成器连续两次
+      `0 changes`，四份配置哈希不变。
+    - **真实 Vulkan**：simple-a/high-b/high-d/buster-a/max-geyser/max-high/
+      max-buster/abc 全部 exit=0；AudioAudit 记录 tick/路径/原版编号；
+      普通 5C 无 AudioAudit，CD 播放 snd(10,11)。
+    - **历史回放**：Stage14 8 对/640 帧/2,560 行；Stage15 28 对/2,710 帧/
+      10,840 行；Stage16–26 运行中/按实际结果记录。Godot Mono 退出竞态通过
+      headless `_ExitTree` finalizer drain 缓解，但仍保留一次重试。
+    - **限制**：未新增抓取型 3300/3350；练习模式假人无法通过 CLI 直接设置倒地
+      姿态，5C 追地以权威单测（无 Hit/Block、无扣血/连击/hitstop）为证据。

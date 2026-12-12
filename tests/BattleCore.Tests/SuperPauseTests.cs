@@ -237,7 +237,7 @@ public sealed class SuperPauseTests
     }
 
     [Fact]
-    public void GeneratedTerryProfile_DoubleQcfStartsPowerGeyser()
+    public void GeneratedTerryProfile_Simplified246StartsPowerGeyser()
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
             "..", "..", "..", "..", "..",
@@ -248,13 +248,11 @@ public sealed class SuperPauseTests
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
         BattleState state = Initial(p1Power: 1000, p2PreJump: true);
 
+        // R9：普通 Power Geyser 使用原版 246+A；236236+A 属于 Buster Wolf。
         InputBits[] sequence =
         {
             InputBits.Down,
-            InputBits.Down | InputBits.Right,
-            InputBits.Right,
-            InputBits.Down,
-            InputBits.Down | InputBits.Right,
+            InputBits.Left,
             InputBits.Right | InputBits.LightPunch,
         };
         foreach (InputBits input in sequence)

@@ -42,7 +42,11 @@ public sealed class E5PlayerFeedbackTests
     {
         FighterDefinition fighter = Load(relative);
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
-        foreach (InputBits button in new[] { InputBits.LightPunch, InputBits.HeavyPunch })
+        foreach ((InputBits button, string moveId) in new[]
+                 {
+                     (InputBits.LightPunch, "TerryPowerGeyserWeak3000"),
+                     (InputBits.HeavyPunch, "TerryPowerGeyserStrong3010"),
+                 })
         {
             BattleState state = P1With(fighter);
             InputBits[] input =
@@ -57,8 +61,8 @@ public sealed class E5PlayerFeedbackTests
             foreach (InputBits bits in input)
                 state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
 
-            Assert.Equal("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
-            Assert.Equal(0, state.Fighter(0).Power);
+            Assert.Equal(moveId, state.Fighter(0).MoveId);
+            Assert.Equal(2000, state.Fighter(0).Power);
         }
     }
 
@@ -231,7 +235,7 @@ public sealed class E5PlayerFeedbackTests
             (InputBits.None, 2),       // 命中并进入取消窗口
             (InputBits.Down, 1),
             (InputBits.Left, 1),
-            (InputBits.Right | InputBits.HeavyPunch, 1), // 246C
+            (InputBits.Right | InputBits.LightPunch | InputBits.HeavyPunch, 1), // 246+AC
             (InputBits.None, 16),
         };
         foreach ((InputBits bits, int frames) in script)
@@ -259,7 +263,7 @@ public sealed class E5PlayerFeedbackTests
             (InputBits.None, 8),
             (InputBits.Down, 1),
             (InputBits.Left, 1),
-            (InputBits.Right | InputBits.HeavyPunch, 1),
+            (InputBits.Right | InputBits.LightPunch | InputBits.HeavyPunch, 1),
             (InputBits.None, 16),
         };
         foreach ((InputBits bits, int frames) in script)

@@ -21,6 +21,7 @@ internal sealed class MugenSpriteVisual
     private sealed record ActionData(JsonElement[] Frames, int LoopStart);
     public bool HasClip(string clip) => _clips.ContainsKey(clip);
     public IReadOnlyList<SpriteEffectBinding> EffectsFor(string moveId) => _binding.EffectsFor(moveId);
+    public IReadOnlyList<SpriteSoundBinding> SoundsFor(string moveId) => _binding.SoundsFor(moveId);
     public (string Clip, int Tick)? HitReactionClip(string? moveId, int elapsed, bool crouching = false) =>
         _binding.ResolveHitReaction(moveId, elapsed, crouching) is { } result && HasClip(result.Clip) ? result : null;
     public int LaunchReactionTick(string? moveId, int reactionTicks) =>

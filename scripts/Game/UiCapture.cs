@@ -101,7 +101,8 @@ public sealed partial class UiCapture : Node
             {
                 _e5Case = arg["--ui-e5=".Length..];
                 if (_e5Case is "abc" or "abc-physical" or "abc-chord" or "abc-rolling" or "ab"
-                    or "simple-a" or "simple-c" or "geyser-a" or "high-b" or "high-d" or "gaps")
+                    or "simple-a" or "simple-c" or "geyser-a" or "high-b" or "high-d" or "gaps"
+                    or "buster-a" or "max-geyser" or "max-high" or "max-buster")
                     _maxSuperTest = true;
             }
             else if (arg.StartsWith("--ui-cycle-exit="))
@@ -846,7 +847,7 @@ public sealed partial class UiCapture : Node
                 }
                 break;
             case "geyser-a":
-                // 236236+A → 普通 Power Geyser（3000），用于验证起手闪光。
+                // R9：236236+A → 普通 Buster Wolf（3200）；Power Geyser 改用 246+A（simple-a）。
                 if (_cycleTimer == 8)
                 {
                     ReleaseHeld();
@@ -910,6 +911,163 @@ public sealed partial class UiCapture : Node
                     ReleaseHeld();
                     _maxSuperStartLogic = game.DebugLogicFrame;
                     GD.Print($"[MvpE5] {_e5Case} input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "buster-a":
+                if (_cycleTimer == 8)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 16)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 20)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 24)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 28)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(FightAction.LightPunch);
+                }
+                if (_cycleTimer == 32)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] buster-a input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "max-geyser":
+                // 246+AC：MAX Power Geyser（3000 气，非 MAX 也可作为 SDM 入口）。
+                if (_cycleTimer == 8)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Left);
+                }
+                else if (_cycleTimer == 16)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(FightAction.LightPunch);
+                    HoldTap(FightAction.HeavyPunch);
+                }
+                if (_cycleTimer == 20)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] max-geyser input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "max-high":
+                // 236236+BD：MAX High Angle Geyser。
+                if (_cycleTimer == 8)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 16)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 20)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 24)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 28)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(FightAction.LightKick);
+                    HoldTap(FightAction.HeavyKick);
+                }
+                if (_cycleTimer == 32)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] max-high input logic={game.DebugLogicFrame}");
+                    return true;
+                }
+                break;
+            case "max-buster":
+                // 236236+AC：MAX Buster Wolf。
+                if (_cycleTimer == 8)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 12)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 16)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 20)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                }
+                else if (_cycleTimer == 24)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Down);
+                    HoldTap(FightAction.Right);
+                }
+                else if (_cycleTimer == 28)
+                {
+                    ReleaseHeld();
+                    HoldTap(FightAction.Right);
+                    HoldTap(FightAction.LightPunch);
+                    HoldTap(FightAction.HeavyPunch);
+                }
+                if (_cycleTimer == 32)
+                {
+                    ReleaseHeld();
+                    _maxSuperStartLogic = game.DebugLogicFrame;
+                    GD.Print($"[MvpE5] max-buster input logic={game.DebugLogicFrame}");
                     return true;
                 }
                 break;
@@ -1180,9 +1338,11 @@ public sealed partial class UiCapture : Node
                     break;
                 int delta = game.DebugLogicFrame - _maxSuperStartLogic;
                 int[] marks = _e5Case is "abc" or "abc-physical" or "abc-chord" or "ab" ? new[] { 5, 10, 20, 40 }
-                    : _e5Case is "simple-a" or "simple-c" ? new[] { 45, 70, 95, 130 }
+                    : _e5Case is "simple-a" or "simple-c" or "max-geyser" ? new[] { 45, 70, 95, 130 }
                     : _e5Case is "geyser-a" ? new[] { 4, 12, 30, 60, 100 }
-                    : _e5Case is "high-b" or "high-d" or "gaps" ? new[] { 40, 56, 90, 125, 150 }
+                    : _e5Case is "high-b" or "high-d" or "buster-a" or "gaps" or "max-high"
+                        ? new[] { 40, 56, 90, 125, 150 }
+                    : _e5Case is "max-buster" ? new[] { 40, 60, 80, 100, 130 }
                     : _maxSuperHigh ? new[] { 40, 56, 90, 125, 150 }
                     : _maxSuperBuster ? new[] { 40, 60, 80, 100, 130 }
                     : new[] { 45, 70, 95, 130 };

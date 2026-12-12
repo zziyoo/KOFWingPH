@@ -53,7 +53,9 @@ public sealed partial class GameHud : Control
             float segment = Size.X / 3f;
             for (int i = 0; i < 3; i++)
             {
-                var cell = new Rect2(i * segment + 1, 1, segment - 2, Size.Y - 2);
+                // P2 镜像：第 0 格在最右侧，并从每格右缘向左填充，与血条方向一致。
+                float segmentX = RightToLeft ? Size.X - (i + 1) * segment : i * segment;
+                var cell = new Rect2(segmentX + 1, 1, segment - 2, Size.Y - 2);
                 DrawRect(cell, new Color(0.08f, 0.09f, 0.14f, 1));
                 float start = i / 3f;
                 float fill = Mathf.Clamp((Value - start) * 3f, 0f, 1f);
@@ -180,8 +182,11 @@ public sealed partial class GameHud : Control
         _p2Power = new PowerBar { Position = new Vector2(688, 101), Size = new Vector2(478, 12), RightToLeft = true };
         AddChild(_p1Power);
         AddChild(_p2Power);
-        _p1MaxBar = new MaxBar { Position = new Vector2(114, 137), Size = new Vector2(478, 6) };
-        _p2MaxBar = new MaxBar { Position = new Vector2(688, 137), Size = new Vector2(478, 6), RightToLeft = true };
+        _p1MaxBar = new MaxBar { Position = new Vector2(114, 137), Size = new Vector2(478, 6), Visible = false };
+        _p2MaxBar = new MaxBar
+        {
+            Position = new Vector2(688, 137), Size = new Vector2(478, 6), RightToLeft = true, Visible = false,
+        };
         AddChild(_p1MaxBar);
         AddChild(_p2MaxBar);
         _p1Max = Text(new Rect2(354, 115, 238, 20), 16, _bold, HorizontalAlignment.Right,
@@ -495,6 +500,8 @@ public sealed partial class GameHud : Control
         {
             int frames = fighter.MaxModeRemainingFrames;
             label.Visible = frames > 0;
+            // 未激活/已结束时隐藏整条 MAX 时间槽，不留下无意义的黑色空槽。
+            bar.Visible = frames > 0;
             if (frames > 0)
             {
                 peak = Math.Max(peak, frames);

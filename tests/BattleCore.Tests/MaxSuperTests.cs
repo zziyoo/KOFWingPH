@@ -67,6 +67,13 @@ public sealed class MaxSuperTests
         InputBits.Right | InputBits.LightPunch,
     };
 
+    private static readonly InputBits[] WeakPowerGeyserInput =
+    {
+        InputBits.Down,
+        InputBits.Left,
+        InputBits.Right | InputBits.LightPunch,
+    };
+
     [Fact]
     public void GeneratedProfile_ContainsMaxPowerGeyser()
     {
@@ -140,7 +147,7 @@ public sealed class MaxSuperTests
             return;
         FighterDefinition fighter = Load();
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
-        // 同一输入在能量不足时退化为普通技，但不得发动 SDM、不得扣气、不得停顿。
+        // R9：AC 是 MAX 版专用入口；3000 气不足时不发动，也不得歧义回落成单键普通版。
         BattleState state = StepSequence(sim, CreateState(2999), MaxPowerGeyserInput);
         state = Idle(sim, state, 4);
         Assert.NotEqual("TerryMaxPowerGeyser3050", state.Fighter(0).MoveId);
@@ -279,7 +286,7 @@ public sealed class MaxSuperTests
             return;
         FighterDefinition fighter = Load();
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
-        // 对手远离：能量不足时退化为普通技也不得命中，避免命中回气干扰断言。
+        // 对手远离：BD 是 MAX 版专用入口，能量不足时不得发动或回落。
         var far = new BattleState(0, new[]
         {
             FighterState.Create(0, 1000, -300, Facing.Right) with { Power = 2990 },
@@ -376,10 +383,11 @@ public sealed class MaxSuperTests
         }, BattleState.CurrentStateVersion);
         BattleState state = StepSequence(sim, far, MaxBusterWolfInput);
         state = Idle(sim, state, 4);
+        // 2990 不足以发动 3000 气 SDM；AC 是 MAX 专用入口，不回落普通单键版。
+        // 同帧的 236 前缀仍可能被普通必杀消费（如 Rising Tackle），但不得启动 3250。
         Assert.NotEqual("TerryMaxBusterWolf3250", state.Fighter(0).MoveId);
-        // 2990 不足以发动 3000 气 SDM；同一输入按优先级回退到 1000 气的普通 Power Geyser。
-        Assert.Equal(1990, state.Fighter(0).Power);
-        Assert.StartsWith("TerryPowerGeyser", state.Fighter(0).MoveId);
+        Assert.Equal(2990, state.Fighter(0).Power);
+        Assert.False(state.SuperPause.IsActive);
     }
 
     [Fact]
@@ -389,7 +397,7 @@ public sealed class MaxSuperTests
             return;
         FighterDefinition fighter = Load();
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
-        BattleState state = StepSequence(sim, CreateState(1000, maxMode: 1200), WeakGeyserInput);
+        BattleState state = StepSequence(sim, CreateState(1000, maxMode: 1200), WeakPowerGeyserInput);
         Assert.Equal("TerryMaxPowerGeyser3050Weak", state.Fighter(0).MoveId);
         Assert.Equal(0, state.Fighter(0).Power);
         Assert.Equal(0, state.Fighter(0).MaxModeRemainingFrames);
@@ -403,7 +411,7 @@ public sealed class MaxSuperTests
             return;
         FighterDefinition fighter = Load();
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
-        BattleState state = StepSequence(sim, CreateState(1000), WeakGeyserInput);
+        BattleState state = StepSequence(sim, CreateState(1000), WeakPowerGeyserInput);
         Assert.Equal("TerryPowerGeyserWeak3000", state.Fighter(0).MoveId);
         Assert.Equal(0, state.Fighter(0).Power);
     }

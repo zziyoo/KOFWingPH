@@ -58,16 +58,31 @@ public sealed class E5InputContractTests
     public void SimplifiedSuperAliases_ReuseTheSameMoves(string relative)
     {
         FighterDefinition fighter = Load(relative);
-        Assert.Same(fighter.FindMoves("MaxPowerGeyser"), fighter.FindMoves("MaxPowerGeyserA"));
-        Assert.Same(fighter.FindMoves("MaxPowerGeyser"), fighter.FindMoves("MaxPowerGeyserC"));
-        Assert.Equal("TerryMaxPowerGeyser3050", Assert.Single(fighter.FindMoves("MaxPowerGeyserA")).MoveId);
-        Assert.Equal("TerryMaxHighAngleGeyser3150",
-            Assert.Single(fighter.FindMoves("MaxHighAngleGeyserB")).MoveId);
-        Assert.Equal("TerryMaxHighAngleGeyser3150",
-            Assert.Single(fighter.FindMoves("MaxHighAngleGeyserD")).MoveId);
-        // MAX Buster Wolf 保留 AC 入口，避免单键入口永久遮蔽 MAX Power Geyser。
-        Assert.Empty(fighter.FindMoves("MaxBusterWolfA"));
+        // R9：单键 = 普通版；MAX 期间同一指令自动选 MAX 变体（不复制招式数据）。
+        Assert.Equal(new[] { "TerryPowerGeyserWeak3000", "TerryMaxPowerGeyser3050Weak" },
+            fighter.FindMoves("PowerGeyserWeak").Select(move => move.MoveId));
+        Assert.Equal(new[] { "TerryPowerGeyserStrong3010", "TerryMaxPowerGeyser3050Strong" },
+            fighter.FindMoves("PowerGeyserStrong").Select(move => move.MoveId));
+        Assert.Equal("TerryPowerHighAngleGeyser3100",
+            Assert.Single(fighter.FindMoves("HighAngleGeyserB")).MoveId);
+        Assert.Equal("TerryPowerHighAngleGeyser3110",
+            Assert.Single(fighter.FindMoves("HighAngleGeyserD")).MoveId);
+        Assert.Same(fighter.FindMoves("MaxHighAngleGeyser")[0],
+            fighter.FindMaxModeMoves("HighAngleGeyserB").Single());
+        Assert.Same(fighter.FindMoves("MaxHighAngleGeyser")[0],
+            fighter.FindMaxModeMoves("HighAngleGeyserD").Single());
+        Assert.Equal("TerryPowerBusterWolf3200",
+            Assert.Single(fighter.FindMoves("BusterWolfA")).MoveId);
+        Assert.Same(fighter.FindMoves("BusterWolfA")[0], fighter.FindMoves("BusterWolfC")[0]);
+        Assert.Same(fighter.FindMoves("MaxBusterWolf")[0],
+            fighter.FindMaxModeMoves("BusterWolfA").Single());
+        Assert.Same(fighter.FindMoves("MaxBusterWolf")[0],
+            fighter.FindMaxModeMoves("BusterWolfC").Single());
+        // AC/BD 仍是 MAX 版本的原始入口。
+        Assert.Equal("TerryMaxPowerGeyser3050", Assert.Single(fighter.FindMoves("MaxPowerGeyser")).MoveId);
         Assert.Equal("TerryMaxBusterWolf3250", Assert.Single(fighter.FindMoves("MaxBusterWolf")).MoveId);
+        Assert.Empty(fighter.FindMoves("MaxPowerGeyserA"));
+        Assert.Empty(fighter.FindMoves("MaxHighAngleGeyserB"));
     }
 
     [Fact]

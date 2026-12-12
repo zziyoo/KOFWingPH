@@ -103,3 +103,45 @@
 | `tools/MvpEValidation/fix_effect_palette.py` | 用 act03 重解码黑色效果剪影 |
 | `tools/MvpEValidation/generate_e5_sfx.py` | max-burst/super-flash/explosion 占位音效 |
 | `tools/MvpAImport/import_air_moves.py` | 已修正为 600/630/610/640 的原版映射 |
+| `tools/MvpEValidation/extract_terry_voice_r9.py` | R9：从 `Terry.snd` 提取原版语音/音效采样（s9,0、s10,11、s8,1、s10,13、s10,30-32、s10,49-50、s12,9-10 等） |
+
+## R9：战斗细节与超必杀补全
+
+### 音效
+
+- 根因：`GameRoot.Screens.HandleEvent` 的 `MoveStarted` 分支对 MoveId 含
+  `Heavy`/`Blowback`/`Rising`/`PowerWave` 的招式统一播放 `terry-attack.wav`；
+  该文件的真实身份是 `Terry.snd (9,0)`，原版只在 Helper 7000/7010 的
+  `time=4` 作为**超必杀起手闪光**播放（`Helper.cns`），不是普通拳脚挥击音。
+- 修复：删除 MoveId 子串回落；`SpriteBinding` 新增 `moveSounds`（tick、sound、
+  original），`EffectVisualLayer` 按招式 tick 播放并通过 `--audio-audit` 打印
+  `[AudioAudit] source=move tick=... move=... sound=... original=snd(g,i)`。
+  CD/JCD 使用 `s10,11`；MAX 爆气使用 `s10,13` + `s8,1`；超必杀使用
+  `s9,0`、`s10,30-32`、`s3,1`、`s4,0`、`s6,1`、`s12,8`、`s10,49-50`、`s12,9-10`。
+- 普通拳脚不再拥有通用爆气音；命中/防御仍由 `hit.wav`/`guard.wav` 结算。
+
+### 倒地目标资格
+
+- 原版 Terry 所有 HitDef 的 `hitflag` 均为 `MAF`（不含 L），正式配置统一写入
+  `rejectsLyingTargets: true`（攻击与投射物 timeline span 均覆盖）。
+- 过滤仍在公共 `HitDetection.CanHitTarget` 执行：完全倒地/起身拒绝，
+  空中受击、下落、击飞途中仍可命中；没有为 5C 写单独硬编码。
+
+### HUD
+
+- `PowerBar` 的 P2 改为镜像分段（第 0 格在最右并从右缘填充），与血条方向一致。
+- `MaxBar` 由 `frames > 0` 控制 `Visible`；未激活/结束时不再保留黑色空槽，
+  激活时显示实际剩余秒数与橙色比例条，P2 同样镜像。
+
+### 超必杀与指令
+
+- 新增普通 High Angle Geyser 3100/3110（1 发收尾 Geyser）与普通 Buster Wolf
+  3200/3205（冲撞 + movecontact 后爆炸），保留 MAX 3150（5 发 Geyser）与 3250。
+- 指令：Power Geyser 246+A/C；High Angle 236236+B/D；Buster Wolf 236236+A/C；
+  MAX 入口 246+AC / 236236+BD / 236236+AC。所有超必杀入口精确匹配按键集合，
+  单键=普通版、AC/BD=MAX 版；MAX 期间单键通过 `maxModeCommandIds` 复用同一指令
+  自动选 MAX 变体，非 MAX 时完全不参与，因此满气也能主动选普通版。
+- 能量：普通 1000；MAX 非 MAX 状态 3000、MAX 中 1000 并结束 MAX；
+  同一招式只扣一次，能量不足/非法取消不扣。
+- 取消合同保持 r8：普通拳脚/特殊技可取消全部新普通超必杀与 MAX 版；
+  普通必杀/超必杀来源禁止；命中或防御确认、窗口、能量、MAX 门禁不变。

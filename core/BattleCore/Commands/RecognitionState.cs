@@ -359,7 +359,11 @@ public sealed class RecognitionState
         // 裸键候选（AB/单键），避免爆气条件不满足时退化成闪避或普通技。
         if (candidates is { Count: > 1 })
         {
+            // R9：该独占只针对裸按键组合（ABC vs AB/单键）。方向指令中的 AC/BD 是
+            // 可选的 MAX 入口，能量不足时仍需保留同方向的单键普通版候选。
             candidates.RemoveAll(candidate => candidates.Any(other =>
+                other.Definition.DirectionSequence.Count == 0 &&
+                candidate.Definition.DirectionSequence.Count == 0 &&
                 !string.Equals(other.Definition.CommandId, candidate.Definition.CommandId, StringComparison.Ordinal) &&
                 other.Definition.ExactButtons &&
                 other.Definition.RequiredButtons != candidate.Definition.RequiredButtons &&
@@ -768,7 +772,7 @@ public sealed class RecognitionState
             }
 
             int foundPressIndex = FindPressIndex(presses, definition.RequiredButtons, endFrame,
-                definition.ButtonToleranceFrames);
+                definition.ButtonToleranceFrames, exact: definition.ExactButtons);
             if (foundPressIndex < 0)
                 continue;
 

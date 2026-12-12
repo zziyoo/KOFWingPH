@@ -376,7 +376,11 @@ public static class FighterDataLoader
                     transition.EarliestTick ?? 0,
                     transition.LatestTick ?? int.MaxValue)
                 : null,
-            isFollowUp: dto.IsFollowUp),
+            isFollowUp: dto.IsFollowUp,
+            maxModeCommandIds: dto.MaxModeCommandIds is { Count: > 0 }
+                ? dto.MaxModeCommandIds.Select(id => RequiredString(id, source, path + ".maxModeCommandIds"))
+                    .ToArray()
+                : null),
         source, path);
 
     private static MoveInvulnerabilityWindow BuildInvulnerabilityWindow(

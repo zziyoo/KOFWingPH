@@ -230,8 +230,10 @@ public sealed class CommandDefinition
 
         if ((exactButtons || matchHeldChord) && requiredButtons == InputBits.None)
             throw new ArgumentException("精确按键/按住组合仅用于带攻击键的指令。", nameof(exactButtons));
-        if ((exactButtons || matchHeldChord) && sequence.Length != 0)
-            throw new ArgumentException("精确按键/按住组合仅用于裸按键指令。", nameof(matchHeldChord));
+        // 精确按键可用于方向指令（R9：区分 AC/BD 组合与单键超必杀入口）；
+        // 「按住组合」仍只用于裸按键指令。
+        if (matchHeldChord && sequence.Length != 0)
+            throw new ArgumentException("按住组合仅用于裸按键指令。", nameof(matchHeldChord));
         if (chordWindowFrames is < 0 or > 8)
             throw new ArgumentOutOfRangeException(nameof(chordWindowFrames), chordWindowFrames,
                 "组合等待窗口必须在 0..8 帧内。");

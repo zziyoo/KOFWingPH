@@ -60,6 +60,11 @@ internal sealed partial class EffectVisualLayer : Node2D
                     if (effect.Tick > from && effect.Tick <= tick)
                         Spawn(seat, fighter, source, effect, origin);
                 }
+                foreach (SpriteSoundBinding sound in source.SoundsFor(moveId))
+                {
+                    if (sound.Tick > from && sound.Tick <= tick)
+                        PlayMoveSound(seat, moveId, sound);
+                }
             }
             _previousTick[seat] = tick;
             _previousStart[seat] = fighter.MoveStartedFrame;
@@ -99,6 +104,15 @@ internal sealed partial class EffectVisualLayer : Node2D
             SpriteAuditCost.Print($"[EffectAudit] fighter={seat} move={fighter.MoveId} " +
                 $"tick={fighter.MoveElapsedFrames} clip={effect.Clip} pos=" +
                 $"{root.Position.X:0.##},{root.Position.Y:0.##} duration={effect.Duration}");
+    }
+
+    /// <summary>纯表现音效：按招式 tick 播放原版 SND 采样，AudioAudit 打印身份与原因。</summary>
+    private void PlayMoveSound(int seat, string moveId, SpriteSoundBinding sound)
+    {
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--audio-audit") >= 0)
+            GD.Print($"[AudioAudit] source=move tick={sound.Tick} move={moveId} seat={seat} " +
+                $"sound={sound.Sound} original=snd({sound.Original ?? "?"})");
+        PlaySound?.Invoke(sound.Sound);
     }
 
     private void Advance()

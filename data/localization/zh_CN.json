@@ -286,5 +286,21 @@
   "jump.HyperHop": "小影跳",
   "jump.SuperJump": "大影跳",
   "move.TerryAirLightKick630": "空中轻脚",
-  "move.TerryAirHeavyPunch610": "空中重拳"
+  "move.TerryAirHeavyPunch610": "空中重拳",
+  "move.TerryMaxActivate750": "MAX 爆气",
+  "move.TerryHeavyPunchThrow800": "重拳投",
+  "move.TerryHeavyKickThrow805": "重脚投",
+  "move.TerryGuardCancelBlowback255": "防御取消吹飞",
+  "move.TerryPowerGeyserWeak3000": "能量喷泉·弱",
+  "move.TerryPowerGeyserStrong3010": "能量喷泉·强",
+  "move.TerryPowerHighAngleGeyser3100": "高角喷泉·弱",
+  "move.TerryPowerHighAngleGeyser3110": "高角喷泉·强",
+  "move.TerryPowerBusterWolf3200": "狼獾冲击",
+  "move.TerryPowerBusterWolf3205": "狼獾冲击·爆炸",
+  "move.TerryMaxPowerGeyser3050": "MAX 能量喷泉",
+  "move.TerryMaxPowerGeyser3050Weak": "MAX 能量喷泉·弱",
+  "move.TerryMaxPowerGeyser3050Strong": "MAX 能量喷泉·强",
+  "move.TerryMaxHighAngleGeyser3150": "MAX 高角喷泉",
+  "move.TerryMaxBusterWolf3250": "MAX 狼獾冲击",
+  "move.TerryMaxBusterWolf3255": "MAX 狼獾冲击·爆炸"
 }

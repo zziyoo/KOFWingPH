@@ -1666,7 +1666,8 @@ public sealed partial class GameRoot
     /// <summary>训练数据：能量变化来自权威状态；命中窗口内记录回气，负变化记录爆气/超必杀消费。</summary>
     private bool _p1MaxActive, _p2MaxActive;
 
-    /// <summary>MAX 进入瞬间播放爆气音效；计时与状态完全取自权威快照。</summary>
+    /// <summary>MAX 进入瞬间由 TerryMaxActivate750 的 moveSounds 播放原版爆气采样；
+    /// 这里只同步训练面板的显示状态，计时完全取自权威快照。</summary>
     private void PlayMaxTransitions(BattleState? state)
     {
         if (state is null)
@@ -1674,12 +1675,8 @@ public sealed partial class GameRoot
             _p1MaxActive = _p2MaxActive = false;
             return;
         }
-        bool p1 = state.Fighter(0).MaxModeActive;
-        bool p2 = state.Fighter(1).MaxModeActive;
-        if ((p1 && !_p1MaxActive) || (p2 && !_p2MaxActive))
-            _audio.MaxBurst();
-        _p1MaxActive = p1;
-        _p2MaxActive = p2;
+        _p1MaxActive = state.Fighter(0).MaxModeActive;
+        _p2MaxActive = state.Fighter(1).MaxModeActive;
     }
 
     private void TrackTrainingPower(BattleState? state)    {
@@ -2025,7 +2022,7 @@ public sealed partial class GameRoot
 
     private void AddMoveLines(Node panel, FighterDefinition definition)
     {
-        const int perColumn = 13;
+        const int perColumn = 16;
         int i = 0;
         int skip = _moveListScroll;
 
@@ -2041,12 +2038,12 @@ public sealed partial class GameRoot
                 return;
             int row = i % perColumn;
             float x = column == 0 ? 14 : 306;
-            float y = 44 + row * 36;
-            AddLabel(panel, notation, new Vector2(x, y), new Vector2(110, 24), 15,
+            float y = 44 + row * 30;
+            AddLabel(panel, notation, new Vector2(x, y), new Vector2(110, 22), 14,
                 _bold, GameUi.Gold);
-            AddLabel(panel, name, new Vector2(x + 112, y), new Vector2(150, 24), 14,
+            AddLabel(panel, name, new Vector2(x + 112, y), new Vector2(150, 22), 13,
                 _bold, GameUi.Text);
-            AddLabel(panel, detail, new Vector2(x + 112, y + 17), new Vector2(150, 18), 11,
+            AddLabel(panel, detail, new Vector2(x + 112, y + 15), new Vector2(150, 16), 10,
                 _regular, GameUi.Muted);
             i++;
         }
@@ -2064,7 +2061,24 @@ public sealed partial class GameRoot
         AddRow("↓↑(短)", L10n.T("move.jumpHyperHop"), L10n.T("move.movementHeader"));
         AddRow("↓↑(长)", L10n.T("move.jumpSuperJump"), L10n.T("move.movementHeader"));
 
-        foreach (MoveDefinition move in definition.Moves)
+        // R9：超必杀与必杀技优先展示；MAX 自动变体（RequiresMaxMode）与接触分支
+        // 不作为独立指令列出，避免出招表出现同一输入的两行。
+        static int Rank(MoveDefinition move, FighterDefinition fighter)
+        {
+            if (move.PowerCost > 0 || move.MaxMode is not null || move.RequiresMaxMode ||
+                move.PowerCostInMaxMode is not null)
+                return 0;
+            CommandDefinition? command = fighter.Commands
+                .FirstOrDefault(c => c.CommandId == move.CommandId);
+            if (move.Throws.Count > 0 || command is { DirectionSequence.Count: > 0 })
+                return 1;
+            return 2;
+        }
+
+        foreach (MoveDefinition move in definition.Moves
+                     .Where(move => !move.IsFollowUp && !move.RequiresMaxMode)
+                     .OrderBy(move => Rank(move, definition))
+                     .ThenBy(move => move.MoveId, StringComparer.Ordinal))
         {
             CommandDefinition? command = definition.Commands
                 .FirstOrDefault(c => c.CommandId == move.CommandId);
@@ -2157,14 +2171,6 @@ public sealed partial class GameRoot
         }
         switch (e.Type)
         {
-            case BattleEventType.MoveStarted:
-                if (e.MoveId is { } move &&
-                    (move.Contains("Rising", StringComparison.Ordinal) ||
-                     move.Contains("PowerWave", StringComparison.Ordinal) ||
-                     move.Contains("Blowback", StringComparison.Ordinal) ||
-                     move.Contains("Heavy", StringComparison.Ordinal)))
-                    _audio.Voice();
-                break;
             case BattleEventType.Hit:
             case BattleEventType.ThrowHit:
             case BattleEventType.ThrowDamage:

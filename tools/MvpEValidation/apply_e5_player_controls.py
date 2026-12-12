@@ -16,6 +16,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 from pathlib import Path
@@ -42,6 +43,9 @@ AIR_NEW_HEAVY = "TerryAirHeavyPunch610"
 TOLERANCE = {
     "PowerGeyserWeak": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
     "PowerGeyserStrong": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
+    "HighAngleGeyserB": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
+    "HighAngleGeyserD": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
+    "BusterWolfA": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
     "MaxPowerGeyser": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
     "MaxHighAngleGeyser": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
     "MaxBusterWolf": {"maxSequenceFrames": 48, "buttonToleranceFrames": 8, "neutralGapFrames": 12, "neutralGapEntries": 2},
@@ -50,15 +54,18 @@ TOLERANCE = {
 D246 = ["Down", "Back", "Forward"]
 D236236 = ["Down", "DownForward", "Forward", "Down", "DownForward", "Forward"]
 
-ALIAS_COMMANDS = (
-    # 简化指令（正式玩家）：同一招式接受单键终结，不复制招式数据。
-    ("MaxPowerGeyserA", D246, ["LightPunch"], 26, "MaxPowerGeyser"),
-    ("MaxPowerGeyserC", D246, ["HeavyPunch"], 26, "MaxPowerGeyser"),
-    ("MaxHighAngleGeyserB", D236236, ["LightKick"], 26, "MaxHighAngleGeyser"),
-    ("MaxHighAngleGeyserD", D236236, ["HeavyKick"], 26, "MaxHighAngleGeyser"),
-    # MAX Buster Wolf 保留 236236+AC：单键 A/C 已被 MAX Power Geyser 占用，
-    # 强行加入会永久遮蔽 Power Geyser 的 MAX 入口（E5 最终报告第 8 条说明）。
+# R9：单键 = 普通版（非 MAX）/ MAX 版（MAX 期间）；AC/BD = 原始 MAX 组合入口。
+# 所有超必杀入口都精确匹配按键集合，避免 AC/BD 与单键之间互相超集抢占。
+
+# 新普通超必杀单键入口（不复制招式数据；MAX 版本通过 maxModeCommandIds 复用同一指令）。
+SUPER_COMMANDS = (
+    ("HighAngleGeyserB", D236236, ["LightKick"], 20, None),
+    ("HighAngleGeyserD", D236236, ["HeavyKick"], 20, None),
+    ("BusterWolfA", D236236, ["LightPunch"], 20, None),
+    ("BusterWolfC", D236236, ["HeavyPunch"], 20, "BusterWolfA"),
 )
+
+ALIAS_COMMANDS = ()
 
 AIR_CROSSOVER_CLEARANCE = {"numerator": 64, "denominator": 1}
 
@@ -81,6 +88,8 @@ SPECIAL_MOVE_COMMAND_IDS = (
 )
 SUPER_CANCEL_TARGETS = (
     "TerryPowerGeyserWeak3000", "TerryPowerGeyserStrong3010",
+    "TerryPowerHighAngleGeyser3100", "TerryPowerHighAngleGeyser3110",
+    "TerryPowerBusterWolf3200",
     "TerryMaxPowerGeyser3050", "TerryMaxHighAngleGeyser3150", "TerryMaxBusterWolf3250",
     "TerryMaxPowerGeyser3050Weak", "TerryMaxPowerGeyser3050Strong",
 )
@@ -118,11 +127,11 @@ GROUND_MOVE_COMMANDS = {
 # （真实键盘无法保持三键时，滚动窗口用按下边沿完成组合）。
 GROUND_WINDOW_COMMANDS = {"5A", "5B", "5C"}
 # 246 简化指令必须输入下方向（2→4→6），不再接受只按 46。
-SIMPLIFIED_246 = {"MaxPowerGeyser", "MaxPowerGeyserA", "MaxPowerGeyserC"}
+SIMPLIFIED_246 = {"PowerGeyserWeak", "PowerGeyserStrong"}
 SUPER_INPUT = ("PowerGeyserWeak", "PowerGeyserStrong",
-               "MaxPowerGeyser", "MaxPowerGeyserA", "MaxPowerGeyserC",
-               "MaxHighAngleGeyser", "MaxHighAngleGeyserB", "MaxHighAngleGeyserD",
-               "MaxBusterWolf")
+               "HighAngleGeyserB", "HighAngleGeyserD",
+               "BusterWolfA", "BusterWolfC",
+               "MaxPowerGeyser", "MaxHighAngleGeyser", "MaxBusterWolf")
 
 # 超必杀方向序列允许跳过简短过渡方向（例如 246 中的 DownBack），按命令配置。
 
@@ -253,46 +262,58 @@ def fix_ground_commands(fighter: dict) -> list[str]:
 
 def patch_commands(fighter: dict) -> list[str]:
     changes: list[str] = []
-    # 清理早期试运行留下的 Buster Wolf 单键别名（会遮蔽 MAX Power Geyser）。
+    # 清理 R8 及更早的简化别名：R9 改为「单键=普通版 / AC·BD=MAX 组合」，
+    # 旧别名会遮蔽普通版或重复占用同一输入。
+    obsolete = (
+        "MaxPowerGeyserA", "MaxPowerGeyserC",
+        "MaxHighAngleGeyserB", "MaxHighAngleGeyserD",
+        "MaxBusterWolfA", "MaxBusterWolfC",
+    )
     before = len(fighter["commands"])
     fighter["commands"] = [command for command in fighter["commands"]
-                           if command["commandId"] not in ("MaxBusterWolfA", "MaxBusterWolfC")]
+                           if command["commandId"] not in obsolete]
     if len(fighter["commands"]) != before:
-        changes.append("removed obsolete MaxBusterWolfA/C aliases")
-    # 先创建缺失的简化指令别名，再统一做容错/缓冲/窗口规范化——
-    # 否则首次生成时别名会跳过后面的统一配置（P7 幂等性要求）。
+        changes.append("removed obsolete simplified alias commands")
+    # 先创建缺失的单键超必杀指令，再统一做容错/缓冲/窗口规范化——
+    # 否则首次生成时新指令会跳过后面的统一配置（P7 幂等性要求）。
     commands = {command["commandId"]: command for command in fighter["commands"]}
-    for command_id, directions, buttons, priority, target in ALIAS_COMMANDS:
-        if command_id in commands:
-            continue
-        fighter["commands"].append({
-            "commandId": command_id,
-            "directions": directions,
-            "buttons": buttons,
-            "maxSequenceFrames": 36,
-            "buttonToleranceFrames": 4,
-            "priority": priority,
-            "bufferLifetimeFrames": 2,
-            "chargeHoldFrames": 0,
-            "chargeReleaseToleranceFrames": 0,
-            "matchHeldMotion": False,
-            "matchCompletedMotion": False,
-            "matchInitialCardinalRelease": False,
-            "matchHeldDirection": False,
-            "reserveGroundInput": False,
-            "reserveOnEdgeDirection": False,
-            "neutralGapFrames": 12,
-            "neutralGapEntries": 2,
-            "aliasOf": target,
-        })
-        changes.append(f"alias {command_id} -> {target}")
+    for command_id, directions, buttons, priority, target in SUPER_COMMANDS:
+        if command_id not in commands:
+            entry = {
+                "commandId": command_id,
+                "directions": directions,
+                "buttons": buttons,
+                "maxSequenceFrames": 36,
+                "buttonToleranceFrames": 4,
+                "priority": priority,
+                "bufferLifetimeFrames": 2,
+                "chargeHoldFrames": 0,
+                "chargeReleaseToleranceFrames": 0,
+                "matchHeldMotion": False,
+                "matchCompletedMotion": False,
+                "matchInitialCardinalRelease": False,
+                "matchHeldDirection": False,
+                "reserveGroundInput": False,
+                "reserveOnEdgeDirection": False,
+                "neutralGapFrames": 12,
+                "neutralGapEntries": 2,
+            }
+            if target is not None:
+                entry["aliasOf"] = target
+            fighter["commands"].append(entry)
+            changes.append(f"super command {command_id}")
     commands = {command["commandId"]: command for command in fighter["commands"]}
     for command in fighter["commands"]:
         command.pop("requiresMaxMode", None)
         # 裸按键：只接受与声明完全一致的按下集合，避免 ABC 快捷键退化成 AB 闪避
-        # 或单键普通技；单键等待 1 帧，让物理 ABC 跨帧组合有机会完成。
+        # 或单键普通技；方向指令中的 AC/BD 组合同样精确匹配，避免 A 被 AC 超集抢走。
         if command.get("directions"):
-            command.pop("exactButtons", None)
+            # 超必杀单键与 AC/BD 组合都精确匹配：A = 普通版，AC = MAX 版，
+            # 不会因为按下 AC 而在能量不足时歧义地回落成 A 或 C。
+            if command["commandId"] in SUPER_INPUT:
+                command["exactButtons"] = True
+            else:
+                command.pop("exactButtons", None)
             command.pop("matchHeldChord", None)
             command.pop("chordWindowFrames", None)
         else:
@@ -392,6 +413,377 @@ def patch_buster_wolf(fighter: dict, binding: dict) -> list[str]:
     return changes
 
 
+def frac(numerator: int, denominator: int = 1) -> dict:
+    return {"numerator": numerator, "denominator": denominator}
+
+
+def exact(value: float) -> dict:
+    return frac(round(value * 1_000_000), 1_000_000)
+
+
+def build_super_attack(box: tuple[int, int, int, int], first: int, last: int, group: int,
+                       damage: int, counter: int, hitstop: dict, velocity: tuple[float, float],
+                       launch_airborne_only: bool) -> dict:
+    x0, y0, x1, y1 = box
+    return {
+        "offsetForward": frac((x0 + x1), 2),
+        "offsetUp": frac((-y0 + -y1), 2),
+        "halfWidth": frac((x1 - x0), 2),
+        "halfHeight": frac(abs(y1 - y0), 2),
+        "firstActiveFrame": first,
+        "lastActiveFrame": last,
+        "height": "Mid",
+        "damage": 0,
+        "hitstunFrames": 17,
+        "blockstunFrames": 17,
+        "groundKnockback": frac(0),
+        "groundKnockbackFriction": frac(0),
+        "blockKnockback": frac(0),
+        "launchVelocityX": exact(velocity[0]),
+        "launchVelocityY": exact(velocity[1]),
+        "knockdownFrames": 20,
+        "wakeupFrames": 25,
+        "hitstopFrames": 0,
+        "hitstopByOutcome": hitstop,
+        "contactOnEdge": True,
+        "contactGroup": group,
+        "dynamicDamage": {"normalBase": damage, "counterBase": counter, "useContactDivisor": False},
+        "launchGravity": frac(1, 2),
+        "launchOnAirborneOnly": launch_airborne_only,
+        "getPowerHit": 0,
+        "getPowerGuard": 0,
+        "givePowerHit": 15,
+        "givePowerGuard": 15,
+        "rejectsLyingTargets": True,
+    }
+
+
+def build_high_angle_geyser(template: dict, spawn_tick: int, startup: int) -> dict:
+    top = copy.deepcopy(template)
+    top["projectileTypeId"] = "TerryPowerHighAngleGeyser3120"
+    top["speedX"] = frac(0)
+    top["speedY"] = frac(0)
+    top["lifetimeFrames"] = 24
+    top["maxAlive"] = 1
+    top["spawnAtActiveFrame"] = spawn_tick - startup
+    top["edgeBound"] = None
+    hit = copy.deepcopy(template["hit"])
+    for key in ("hitstopByOutcome", "contactOnEdge", "counterDamage", "contactGroup", "dynamicDamage"):
+        hit.pop(key, None)
+    hit.update({
+        "offsetForward": frac(16),
+        "offsetUp": frac(0),
+        "halfWidth": frac(40),
+        "halfHeight": frac(68),
+        "firstActiveFrame": 0,
+        "lastActiveFrame": 0,
+        "height": "Mid",
+        "damage": 0,
+        "hitstunFrames": 17,
+        "blockstunFrames": 17,
+        "groundKnockback": frac(0),
+        "groundKnockbackFriction": frac(0),
+        "blockKnockback": frac(0),
+        "launchVelocityX": frac(9, 2),
+        "launchVelocityY": frac(13, 2),
+        "knockdownFrames": 20,
+        "wakeupFrames": 25,
+        "hitstopFrames": 5,
+        "getPowerHit": 0,
+        "getPowerGuard": 0,
+        "givePowerHit": 15,
+        "givePowerGuard": 15,
+        "rejectsLyingTargets": True,
+    })
+    top["hit"] = hit
+    span = copy.deepcopy(hit)
+    span["offsetForward"] = frac(16)
+    span["hitstopByOutcome"] = {
+        "hit": {"attackerFrames": 0, "defenderFrames": 5},
+        "block": {"attackerFrames": 0, "defenderFrames": 3},
+    }
+    top["timeline"] = {
+        "movementFrames": 24,
+        "hitSpans": [
+            {
+                "firstFrame": 2, "lastFrame": 2,
+                "localHitbox": {"minX": frac(28), "minY": frac(1), "maxX": frac(107), "maxY": frac(40)},
+                "hit": copy.deepcopy(span), "guardDamage": 0,
+                "dynamicDamage": {"normalBase": 16, "counterBase": 16, "useContactDivisor": False},
+                "contactOnEdge": True, "launchGravity": frac(1, 2),
+            },
+            {
+                "firstFrame": 3, "lastFrame": 3,
+                "localHitbox": {"minX": frac(28), "minY": frac(1), "maxX": frac(99), "maxY": frac(96)},
+                "hit": copy.deepcopy(span), "guardDamage": 0,
+                "dynamicDamage": {"normalBase": 16, "counterBase": 16, "useContactDivisor": False},
+                "contactOnEdge": True, "launchGravity": frac(1, 2),
+            },
+            {
+                "firstFrame": 4, "lastFrame": 10,
+                "localHitbox": {"minX": frac(28), "minY": frac(1), "maxX": frac(99), "maxY": frac(136)},
+                "hit": copy.deepcopy(span), "guardDamage": 0,
+                "dynamicDamage": {"normalBase": 16, "counterBase": 16, "useContactDivisor": False},
+                "contactOnEdge": True, "launchGravity": frac(1, 2),
+            },
+        ],
+        "requestPauseOnHit": False,
+        "guardThreatFrames": 5,
+        "contactOnSpawnFrame": False,
+        "removeAfterFirstContact": False,
+        "projectileClash": False,
+        "latchesDynamicDamageAtSpawn": False,
+        "respectsAirFollowupRestriction": False,
+    }
+    return top
+
+
+def high_angle_dash_steps(start: int, end: int) -> list[dict]:
+    steps = []
+    value = 12.5
+    for tick in range(start + 1, end):
+        value *= 0.86
+        steps.append({"frame": tick, "x": exact(value)})
+    return steps
+
+
+def build_high_angle_move(strong: bool, projectile: dict) -> dict:
+    startup = 38 if strong else 33
+    takeoff = 51 if strong else 43
+    landing = takeoff + 30
+    total = landing + 44
+    first = startup
+    rise1 = takeoff
+    rise2 = takeoff + 3
+    rise3 = takeoff + 7
+    hitstop_dash = {"hit": {"attackerFrames": 44, "defenderFrames": 46},
+                    "block": {"attackerFrames": 32, "defenderFrames": 32}}
+    hitstop_rise = {"hit": {"attackerFrames": 11, "defenderFrames": 13},
+                    "block": {"attackerFrames": 32, "defenderFrames": 32}}
+    hitstop_repeat = {"hit": {"attackerFrames": 3, "defenderFrames": 5},
+                      "block": {"attackerFrames": 3, "defenderFrames": 3}}
+    attacks = [
+        build_super_attack((36, -68, 64, -20), 0, 0, 1, 11, 16, hitstop_dash, (4.5, 6.5), True),
+        build_super_attack((12, -84, 56, -30), rise1 - first, rise1 - first, 2, 11, 11,
+                           hitstop_rise, (2.0, 8.0), False),
+        build_super_attack((8, -36, 44, -124), rise2 - first, rise2 - first, 3, 11, 11,
+                           hitstop_repeat, (4.5, 6.5), False),
+        build_super_attack((8, -36, 44, -124), rise3 - first, rise3 - first, 4, 11, 11,
+                           hitstop_repeat, (4.5, 6.5), False),
+    ]
+    move_id = "TerryPowerHighAngleGeyser3110" if strong else "TerryPowerHighAngleGeyser3100"
+    return {
+        "moveId": move_id,
+        "commandId": "HighAngleGeyserD" if strong else "HighAngleGeyserB",
+        "startupFrames": startup,
+        "activeFrames": total - startup - 1,
+        "recoveryFrames": 1,
+        "allowedFrom": "GroundIdle",
+        "minimumStartDistance": None,
+        "maximumStartBodyDistance": None,
+        "guardThreatFrames": None,
+        "hurtboxTimeline": None,
+        "positionSteps": high_angle_dash_steps(startup - 3, takeoff - 1),
+        "returnsToCrouch": False,
+        "walkOnCrouchRecovery": False,
+        "faceOpponentOnStart": True,
+        "deferCrouchOnNaturalExit": False,
+        "airMotion": {
+            "takeoffFrame": takeoff,
+            "landingFrame": landing,
+            "forwardVelocity": frac(3),
+            "upwardVelocity": frac(6),
+            "gravity": frac(2, 5),
+            "horizontalRetention": frac(1),
+        },
+        "invulnerableFrames": 0,
+        "playerPushOffFromFrame": -1,
+        "reversals": None,
+        "contactResetTicks": None,
+        "attacks": attacks,
+        "cancels": [],
+        "reservedCancels": None,
+        "throws": [],
+        "projectiles": [build_high_angle_geyser(projectile, landing, startup)],
+        "requiresNoActiveProjectiles": False,
+        "guardCancel": None,
+        "powerCost": 1000,
+        "powerCostFrame": 0,
+        "requiresNoMaxMode": True,
+        "superPause": {"time": 28, "movetime": 28},
+        "invulnerabilityWindows": [
+            {"firstFrame": 0, "lastFrame": startup - 1, "immunity": "All"},
+        ],
+    }
+
+
+def build_normal_buster_wolf() -> tuple[dict, dict]:
+    hitstop_rush = {"hit": {"attackerFrames": 32, "defenderFrames": 34},
+                    "block": {"attackerFrames": 32, "defenderFrames": 32}}
+    hitstop_explosion = {"hit": {"attackerFrames": 11, "defenderFrames": 32},
+                         "block": {"attackerFrames": 11, "defenderFrames": 11}}
+    rush_attack = build_super_attack((10, -94, 53, -23), 0, 11, 1, 20, 28,
+                                     hitstop_rush, (4.5, 6.5), False)
+    explosion = build_super_attack((-10, -145, 128, 0), 0, 0, 1, 20, 20,
+                                   hitstop_explosion, (4.5, 6.5), False)
+    move = {
+        "moveId": "TerryPowerBusterWolf3200",
+        "commandId": "BusterWolfA",
+        "startupFrames": 35,
+        "activeFrames": 67,
+        "recoveryFrames": 1,
+        "allowedFrom": "GroundIdle",
+        "minimumStartDistance": None,
+        "maximumStartBodyDistance": None,
+        "guardThreatFrames": None,
+        "hurtboxTimeline": None,
+        "positionSteps": [{"frame": 36, "x": frac(15)}],
+        "returnsToCrouch": False,
+        "walkOnCrouchRecovery": False,
+        "faceOpponentOnStart": True,
+        "deferCrouchOnNaturalExit": False,
+        "airMotion": None,
+        "invulnerableFrames": 0,
+        "playerPushOffFromFrame": -1,
+        "reversals": None,
+        "contactResetTicks": None,
+        "attacks": [rush_attack],
+        "cancels": [],
+        "reservedCancels": None,
+        "throws": [],
+        "projectiles": [],
+        "requiresNoActiveProjectiles": False,
+        "guardCancel": None,
+        "powerCost": 1000,
+        "powerCostFrame": 0,
+        "requiresNoMaxMode": True,
+        "superPause": {"time": 28, "movetime": 28},
+        "invulnerabilityWindows": [
+            {"firstFrame": 0, "lastFrame": 31, "immunity": "All"},
+        ],
+        "contactTransition": {
+            "targetMoveId": "TerryPowerBusterWolf3205",
+            "earliestTick": 35,
+            "latestTick": 46,
+        },
+    }
+    followup = {
+        "moveId": "TerryPowerBusterWolf3205",
+        "commandId": "BusterWolfA",
+        "startupFrames": 6,
+        "activeFrames": 1,
+        "recoveryFrames": 58,
+        "allowedFrom": "GroundIdle",
+        "faceOpponentOnStart": False,
+        "isFollowUp": True,
+        "attacks": [explosion],
+        "cancels": [],
+        "throws": [],
+        "projectiles": [],
+        "powerCost": 0,
+    }
+    return move, followup
+
+
+def install_move(fighter: dict, desired: dict, changes: list[str]) -> None:
+    moves = fighter["moves"]
+    index = next((i for i, move in enumerate(moves) if move.get("moveId") == desired["moveId"]), None)
+    if index is None:
+        moves.append(desired)
+        changes.append(f"move {desired['moveId']}")
+    elif moves[index] != desired:
+        moves[index] = desired
+        changes.append(f"refresh move {desired['moveId']}")
+
+
+def patch_normal_supers(fighter: dict, binding: dict) -> list[str]:
+    """R9：补齐普通 High Angle Geyser（3100/3110）与普通 Buster Wolf（3200/3205）。
+
+    原版依据（Terry-H.cns / Terry.air / Terry.cmd）：
+    * 3100/3110 普通 High Angle：poweradd -1000、SuperPause 28/28、NotHitBy SCA
+      到 elem5、elem4 起步 x=12.5×.86^k、elem6 首击，3101 上升击中，3102 落地后
+      由 Helper 3120 喷出单道喷泉。
+    * 3200 普通 Buster Wolf：26 帧起手、elem11 冲撞（damage 20/28）、movecontact
+      进入 3205 爆炸（damage 20），挥空自然结束。
+    * 普通版与 MAX 版差异来自原版：High Angle 普通版仅 1 道喷泉（MAX 5 道），
+      Buster Wolf 普通版为单次冲撞+爆炸（MAX 伤害更高）。
+    """
+    changes: list[str] = []
+    moves = {move["moveId"]: move for move in fighter["moves"]}
+    template_move = next((move for move in fighter["moves"] if move.get("projectiles")), None)
+    require(template_move is not None, "PowerWave projectile template missing")
+    projectile_template = template_move["projectiles"][0]
+    install_move(fighter, build_high_angle_move(False, projectile_template), changes)
+    install_move(fighter, build_high_angle_move(True, projectile_template), changes)
+    rush, followup = build_normal_buster_wolf()
+    install_move(fighter, rush, changes)
+    install_move(fighter, followup, changes)
+
+    # MAX 版本在 MAX 期间复用普通单键入口（原版 State -1 的 var(40)>0 分支）。
+    for move_id, command_ids in (
+        ("TerryMaxHighAngleGeyser3150", ["HighAngleGeyserB", "HighAngleGeyserD"]),
+        ("TerryMaxBusterWolf3250", ["BusterWolfA", "BusterWolfC"]),
+    ):
+        move = moves.get(move_id)
+        if move is None:
+            raise SystemExit(f"missing {move_id}")
+        if move.get("maxModeCommandIds") != command_ids:
+            move["maxModeCommandIds"] = list(command_ids)
+            changes.append(f"{move_id}.maxModeCommandIds={command_ids}")
+
+    clips = binding.setdefault("clips", {})
+    for state in (3100, 3110, 3101, 3102, 3200, 3205):
+        clip = f"state{state}"
+        if clip not in clips:
+            clips[clip] = {"action": state, "loop": False}
+            changes.append(f"clip {clip} -> action {state}")
+    if "projectile_TerryPowerHighAngleGeyser3120" not in clips:
+        clips["projectile_TerryPowerHighAngleGeyser3120"] = {"action": 3020, "loop": False}
+        changes.append("clip projectile_TerryPowerHighAngleGeyser3120 -> action 3020")
+
+    timelines = binding.setdefault("moveTimelines", {})
+    desired_timelines = {
+        "TerryPowerHighAngleGeyser3100": [
+            {"startTick": 0, "clip": "state3100"},
+            {"startTick": 43, "clip": "state3101"},
+            {"startTick": 73, "clip": "state3102"},
+        ],
+        "TerryPowerHighAngleGeyser3110": [
+            {"startTick": 0, "clip": "state3110"},
+            {"startTick": 51, "clip": "state3101"},
+            {"startTick": 81, "clip": "state3102"},
+        ],
+        "TerryPowerBusterWolf3200": [
+            {"startTick": 0, "clip": "state3200"},
+            {"startTick": 38, "clip": "state3205"},
+        ],
+        "TerryPowerBusterWolf3205": [
+            {"startTick": 0, "clip": "state3205"},
+        ],
+    }
+    for move_id, timeline in desired_timelines.items():
+        if timelines.get(move_id) != timeline:
+            timelines[move_id] = timeline
+            changes.append(f"moveTimeline {move_id}")
+
+    move_bindings = binding.setdefault("moves", {})
+    desired_moves = {
+        "TerryPowerHighAngleGeyser3100": {
+            "Startup": "state3100", "Active": "state3100", "Recovery": "state3102"},
+        "TerryPowerHighAngleGeyser3110": {
+            "Startup": "state3110", "Active": "state3110", "Recovery": "state3102"},
+        "TerryPowerBusterWolf3200": {
+            "Startup": "state3200", "Active": "state3200", "Recovery": "state3205"},
+        "TerryPowerBusterWolf3205": {
+            "Startup": "state3205", "Active": "state3205", "Recovery": "state3205"},
+    }
+    for move_id, entry in desired_moves.items():
+        if move_bindings.get(move_id) != entry:
+            move_bindings[move_id] = entry
+            changes.append(f"binding move {move_id}")
+    return changes
+
+
 EFFECT_CLIPS = {
     "sdm_flash_a": 7000,
     "sdm_flash_b": 7001,
@@ -440,11 +832,137 @@ EFFECTS = {
     ],
     "TerryMaxBusterWolf3255": [
         {"tick": 2, "clip": "buster_explosion", "offsetX": -28, "offsetY": -10, "layer": 46,
-         "duration": 24, "sound": "res://data/audio/battle/explosion.wav"},
+         "duration": 24, "sound": "res://data/audio/voice/terry-buster-explosion.wav"},
+        {"tick": 2, "clip": "buster_shock", "offsetX": -28, "offsetY": -10, "layer": 44, "duration": 24,
+         "additive": True},
+    ],
+    "TerryPowerHighAngleGeyser3100": [
+        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12,
+         "additive": True},
+        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16,
+         "additive": True},
+    ],
+    "TerryPowerHighAngleGeyser3110": [
+        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12,
+         "additive": True},
+        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16,
+         "additive": True},
+    ],
+    "TerryPowerBusterWolf3200": [
+        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 12,
+         "additive": True},
+        {"tick": 12, "clip": "sdm_flash_b", "offsetX": 0, "offsetY": -85, "layer": 40, "duration": 16,
+         "additive": True},
+        {"tick": 34, "clip": "buster_burst", "offsetX": 0, "offsetY": -40, "layer": 45, "duration": 10},
+        {"tick": 34, "clip": "buster_burst_b", "offsetX": 0, "offsetY": -40, "layer": 46, "duration": 10},
+    ],
+    "TerryPowerBusterWolf3205": [
+        {"tick": 2, "clip": "buster_explosion", "offsetX": -28, "offsetY": -10, "layer": 46,
+         "duration": 24, "sound": "res://data/audio/voice/terry-buster-explosion.wav"},
         {"tick": 2, "clip": "buster_shock", "offsetX": -28, "offsetY": -10, "layer": 44, "duration": 24,
          "additive": True},
     ],
 }
+
+
+MOVE_SOUNDS = {
+    # MAX 爆气：原版 State 750 AnimElem=1 语音 + AnimElem=3 爆气声（s10,13 / s8,1）。
+    "TerryMaxActivate750": [
+        {"tick": 0, "sound": "res://data/audio/voice/terry-max-voice.wav", "original": "10,13"},
+        {"tick": 8, "sound": "res://data/audio/voice/terry-max-burst.wav", "original": "8,1"},
+    ],
+    # 地面 CD / 空中 CD：原版 State 250/255/650 AnimElem=1 的挥击语音（s10,11）。
+    "TerryGroundBlowback250": [
+        {"tick": 0, "sound": "res://data/audio/voice/terry-blowback.wav", "original": "10,11"},
+    ],
+    "TerryAirBlowback650": [
+        {"tick": 0, "sound": "res://data/audio/voice/terry-blowback.wav", "original": "10,11"},
+    ],
+    # 超必杀起手闪光：原版 Helper 7000/7010 time=4 的 s9,0。
+    "TerryPowerGeyserWeak3000": [
+        {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
+        {"tick": 10, "sound": "res://data/audio/voice/terry-geyser.wav", "original": "10,30"},
+        {"tick": 39, "sound": "res://data/audio/voice/terry-geyser-finish.wav", "original": "10,31"},
+        {"tick": 40, "sound": "res://data/audio/voice/terry-geyser-hit.wav", "original": "6,1"},
+    ],
+    "TerryPowerGeyserStrong3010": [
+        {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
+        {"tick": 10, "sound": "res://data/audio/voice/terry-geyser.wav", "original": "10,30"},
+        {"tick": 40, "sound": "res://data/audio/voice/terry-geyser-finish.wav", "original": "10,31"},
+        {"tick": 41, "sound": "res://data/audio/voice/terry-geyser-hit.wav", "original": "6,1"},
+    ],
+    "TerryMaxPowerGeyser3050": [
+        {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
+        {"tick": 10, "sound": "res://data/audio/voice/terry-geyser.wav", "original": "10,30"},
+        {"tick": 43, "sound": "res://data/audio/voice/terry-geyser-finish.wav", "original": "10,31"},
+        {"tick": 44, "sound": "res://data/audio/voice/terry-geyser-hit.wav", "original": "6,1"},
+    ],
+    "TerryMaxPowerGeyser3050Weak": [
+        {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
+        {"tick": 10, "sound": "res://data/audio/voice/terry-geyser.wav", "original": "10,30"},
+        {"tick": 43, "sound": "res://data/audio/voice/terry-geyser-finish.wav", "original": "10,31"},
+        {"tick": 44, "sound": "res://data/audio/voice/terry-geyser-hit.wav", "original": "6,1"},
+    ],
+    "TerryMaxPowerGeyser3050Strong": [
+        {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
+        {"tick": 10, "sound": "res://data/audio/voice/terry-geyser.wav", "original": "10,30"},
+        {"tick": 43, "sound": "res://data/audio/voice/terry-geyser-finish.wav", "original": "10,31"},
+        {"tick": 44, "sound": "res://data/audio/voice/terry-geyser-hit.wav", "original": "6,1"},
+    ],
+    # High Angle Geyser：原版 State 3100/3110/3150 起手 s10,32；3101/3151 上升 s3,1；
+    # 3102/3152 落地 s4,0 + 最终喷发 s10,31 + s6,1。
+    "TerryPowerHighAngleGeyser3100": [
+        {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
+        {"tick": 8, "sound": "res://data/audio/voice/terry-highangle.wav", "original": "10,32"},
+        {"tick": 48, "sound": "res://data/audio/voice/terry-rise.wav", "original": "3,1"},
+        {"tick": 81, "sound": "res://data/audio/voice/terry-land.wav", "original": "4,0"},
+        {"tick": 82, "sound": "res://data/audio/voice/terry-geyser-finish.wav", "original": "10,31"},
+        {"tick": 83, "sound": "res://data/audio/voice/terry-geyser-hit.wav", "original": "6,1"},
+    ],
+    "TerryPowerHighAngleGeyser3110": [
+        {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
+        {"tick": 8, "sound": "res://data/audio/voice/terry-highangle.wav", "original": "10,32"},
+        {"tick": 48, "sound": "res://data/audio/voice/terry-rise.wav", "original": "3,1"},
+        {"tick": 81, "sound": "res://data/audio/voice/terry-land.wav", "original": "4,0"},
+        {"tick": 82, "sound": "res://data/audio/voice/terry-geyser-finish.wav", "original": "10,31"},
+        {"tick": 83, "sound": "res://data/audio/voice/terry-geyser-hit.wav", "original": "6,1"},
+    ],
+    "TerryMaxHighAngleGeyser3150": [
+        {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
+        {"tick": 8, "sound": "res://data/audio/voice/terry-highangle.wav", "original": "10,32"},
+        {"tick": 48, "sound": "res://data/audio/voice/terry-rise.wav", "original": "3,1"},
+        {"tick": 81, "sound": "res://data/audio/voice/terry-land.wav", "original": "4,0"},
+        {"tick": 82, "sound": "res://data/audio/voice/terry-geyser-finish.wav", "original": "10,31"},
+        {"tick": 83, "sound": "res://data/audio/voice/terry-geyser-hit.wav", "original": "6,1"},
+    ],
+    # Buster Wolf：原版 State 3200/3250 起手 s10,49 + 冲撞 s12,9；
+    # 3205/3255 爆炸 s10,50 + s12,10。
+    "TerryPowerBusterWolf3200": [
+        {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
+        {"tick": 8, "sound": "res://data/audio/voice/terry-buster.wav", "original": "10,49"},
+        {"tick": 35, "sound": "res://data/audio/voice/terry-buster-hit.wav", "original": "12,9"},
+        {"tick": 44, "sound": "res://data/audio/voice/terry-buster-finish.wav", "original": "10,50"},
+        {"tick": 45, "sound": "res://data/audio/voice/terry-buster-explosion.wav", "original": "12,10"},
+    ],
+    "TerryMaxBusterWolf3250": [
+        {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
+        {"tick": 8, "sound": "res://data/audio/voice/terry-buster.wav", "original": "10,49"},
+        {"tick": 35, "sound": "res://data/audio/voice/terry-buster-hit.wav", "original": "12,9"},
+        {"tick": 44, "sound": "res://data/audio/voice/terry-buster-finish.wav", "original": "10,50"},
+        {"tick": 45, "sound": "res://data/audio/voice/terry-buster-explosion.wav", "original": "12,10"},
+    ],
+}
+
+
+def patch_sounds(binding: dict) -> list[str]:
+    """R9: per-move authentic SND samples replace the old MoveId substring heuristic."""
+    changes: list[str] = []
+    sounds = binding.setdefault("moveSounds", {})
+    for move_id, entries in MOVE_SOUNDS.items():
+        if sounds.get(move_id) != entries:
+            sounds[move_id] = entries
+            changes.append(f"moveSounds for {move_id}")
+    return changes
 
 
 def patch_effects(binding: dict) -> list[str]:
@@ -459,6 +977,33 @@ def patch_effects(binding: dict) -> list[str]:
         if effects.get(move_id) != entries:
             effects[move_id] = entries
             changes.append(f"effects for {move_id}")
+    return changes
+
+
+# R9：原版 Terry 所有攻击的 hitflag 均为 MAF（不含 L），即不能命中已经完全倒地的
+# 目标；但允许命中仍在空中/下落（F）的目标。正式玩家配置统一写入数据驱动的
+# `rejectsLyingTargets`，由公共命中资格过滤（HitDetection.CanHitTarget）执行，
+# 不为 5C 单独硬编码。若未来确有原版证据支持追地，在此登记例外即可。
+ALLOWS_LYING_TARGETS: set[str] = set()
+
+
+def patch_lying_rejection(fighter: dict) -> list[str]:
+    changes: list[str] = []
+    for move in fighter["moves"]:
+        move_id = move["moveId"]
+        if move_id in ALLOWS_LYING_TARGETS:
+            continue
+        targets = list(move.get("attacks") or [])
+        for projectile in move.get("projectiles") or []:
+            if projectile.get("hit"):
+                targets.append(projectile["hit"])
+            for span in (projectile.get("timeline") or {}).get("hitSpans") or []:
+                if span.get("hit"):
+                    targets.append(span["hit"])
+        for attack in targets:
+            if attack.get("rejectsLyingTargets") is not True:
+                attack["rejectsLyingTargets"] = True
+                changes.append(f"{move_id}: rejectsLyingTargets=true")
     return changes
 
 
@@ -492,8 +1037,8 @@ def patch_super_cancels(fighter: dict) -> list[str]:
     “纠正旧配置”的职责：普通必杀/超必杀来源上的超必杀目标会被删除，允许来源上的
     超必杀规则会被规范化为唯一一条（幂等）。
     """
-    changes: list[str] = []
     moves = {move["moveId"]: move for move in fighter["moves"]}
+    before = {move_id: copy.deepcopy(move.get("cancels")) for move_id, move in moves.items()}
     super_targets = [target for target in SUPER_CANCEL_TARGETS if target in moves]
     missing = [target for target, move in moves.items()
                if is_super_move(move) and target not in super_targets
@@ -506,21 +1051,12 @@ def patch_super_cancels(fighter: dict) -> list[str]:
     for move_id, move in moves.items():
         command_id = move.get("commandId")
         cancels = move.get("cancels")
+        if command_id in SPECIAL_MOVE_COMMAND_IDS and move_id in allowed_sources:
+            raise SystemExit(f"special move cannot be an allowed super-cancel source: {move_id}")
         if not cancels:
             continue
         is_allowed_source = move_id in allowed_sources
-        is_special_source = command_id in SPECIAL_MOVE_COMMAND_IDS
-        kept = []
-        for rule in cancels:
-            target = rule.get("targetMoveId")
-            if target in super_target_set:
-                # 允许来源上的旧规则随后统一重建；其他来源一律删除。
-                if not is_allowed_source:
-                    changes.append(f"remove forbidden super cancel {move_id} -> {target}")
-                continue
-            kept.append(rule)
-        if is_special_source and is_allowed_source:
-            raise SystemExit(f"special move cannot be an allowed super-cancel source: {move_id}")
+        kept = [rule for rule in cancels if rule.get("targetMoveId") not in super_target_set]
         if len(kept) != len(cancels):
             move["cancels"] = kept
 
@@ -528,12 +1064,12 @@ def patch_super_cancels(fighter: dict) -> list[str]:
         source = moves.get(source_id)
         if source is None:
             continue
-        cancels = source.setdefault("cancels", [])
         total = source["startupFrames"] + source["activeFrames"] + source["recoveryFrames"]
+        desired = []
         for target_id in super_targets:
             if target_id == source_id:
                 continue
-            rule = {
+            desired.append({
                 "targetMoveId": target_id,
                 "windowFirstFrame": 1,
                 "windowLastFrame": max(1, total - 1),
@@ -542,9 +1078,15 @@ def patch_super_cancels(fighter: dict) -> list[str]:
                 "requiresBlockConfirm": True,
                 "allowWhiff": False,
                 "maximumInputAge": 24,
-            }
-            cancels.append(rule)
-            changes.append(f"super cancel {source_id} -> {target_id}")
+            })
+        existing = source.get("cancels") or []
+        kept = [rule for rule in existing if rule.get("targetMoveId") not in super_target_set]
+        source["cancels"] = kept + desired
+
+    changes: list[str] = []
+    for move_id, move in moves.items():
+        if before.get(move_id) != move.get("cancels"):
+            changes.append(f"super cancel rules updated for {move_id}")
     return changes
 
 
@@ -559,8 +1101,11 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     changes = fix_air_moves(fighter, binding)
     changes += fix_ground_commands(fighter)
     changes += patch_commands(fighter)
+    changes += patch_normal_supers(fighter, binding)
     changes += patch_buster_wolf(fighter, binding)
     changes += patch_effects(binding)
+    changes += patch_sounds(binding)
+    changes += patch_lying_rejection(fighter)
     changes += patch_clearance(fighter)
     changes += patch_super_cancels(fighter)
 
@@ -569,6 +1114,46 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     if write and json.dumps(binding, sort_keys=True) != before_binding:
         binding_path.write_text(json.dumps(binding, ensure_ascii=False, indent=2) + "\n", encoding="utf-8-sig")
     return changes
+
+
+MOVE_NAMES = {
+    "zh_CN.json": {
+        "move.TerryMaxActivate750": "MAX 爆气",
+        "move.TerryHeavyPunchThrow800": "重拳投",
+        "move.TerryHeavyKickThrow805": "重脚投",
+        "move.TerryGuardCancelBlowback255": "防御取消吹飞",
+        "move.TerryPowerGeyserWeak3000": "能量喷泉·弱",
+        "move.TerryPowerGeyserStrong3010": "能量喷泉·强",
+        "move.TerryPowerHighAngleGeyser3100": "高角喷泉·弱",
+        "move.TerryPowerHighAngleGeyser3110": "高角喷泉·强",
+        "move.TerryPowerBusterWolf3200": "狼獾冲击",
+        "move.TerryPowerBusterWolf3205": "狼獾冲击·爆炸",
+        "move.TerryMaxPowerGeyser3050": "MAX 能量喷泉",
+        "move.TerryMaxPowerGeyser3050Weak": "MAX 能量喷泉·弱",
+        "move.TerryMaxPowerGeyser3050Strong": "MAX 能量喷泉·强",
+        "move.TerryMaxHighAngleGeyser3150": "MAX 高角喷泉",
+        "move.TerryMaxBusterWolf3250": "MAX 狼獾冲击",
+        "move.TerryMaxBusterWolf3255": "MAX 狼獾冲击·爆炸",
+    },
+    "en.json": {
+        "move.TerryMaxActivate750": "MAX Activation",
+        "move.TerryHeavyPunchThrow800": "Heavy Punch Throw",
+        "move.TerryHeavyKickThrow805": "Heavy Kick Throw",
+        "move.TerryGuardCancelBlowback255": "Guard Cancel Blowback",
+        "move.TerryPowerGeyserWeak3000": "Power Geyser (Weak)",
+        "move.TerryPowerGeyserStrong3010": "Power Geyser (Strong)",
+        "move.TerryPowerHighAngleGeyser3100": "High Angle Geyser (Weak)",
+        "move.TerryPowerHighAngleGeyser3110": "High Angle Geyser (Strong)",
+        "move.TerryPowerBusterWolf3200": "Buster Wolf",
+        "move.TerryPowerBusterWolf3205": "Buster Wolf (Explosion)",
+        "move.TerryMaxPowerGeyser3050": "MAX Power Geyser",
+        "move.TerryMaxPowerGeyser3050Weak": "MAX Power Geyser (Weak)",
+        "move.TerryMaxPowerGeyser3050Strong": "MAX Power Geyser (Strong)",
+        "move.TerryMaxHighAngleGeyser3150": "MAX High Angle Geyser",
+        "move.TerryMaxBusterWolf3250": "MAX Buster Wolf",
+        "move.TerryMaxBusterWolf3255": "MAX Buster Wolf (Explosion)",
+    },
+}
 
 
 def patch_localization(write: bool) -> list[str]:
@@ -582,8 +1167,13 @@ def patch_localization(write: bool) -> list[str]:
             if old in data:
                 data[new] = data.pop(old)
                 renamed = True
-        if renamed:
-            changes.append(f"{name}: air move localization keys renamed")
+        added = False
+        for key, value in MOVE_NAMES[name].items():
+            if data.get(key) != value:
+                data[key] = value
+                added = True
+        if renamed or added:
+            changes.append(f"{name}: move localization refreshed")
             if write:
                 path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return changes

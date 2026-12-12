@@ -727,3 +727,21 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 
 
 
+
+## 19.17 R9 战斗细节与超必杀补全
+
+| 项目 | 结果 | 证据 |
+| --- | --- | --- |
+| 普通拳脚错误爆气音 | PASS | 删除 MoveId 子串回落；5C 真实 Vulkan 无 AudioAudit，CD 播放 `terry-blowback.wav` snd(10,11)；`moveSounds` 数据驱动 |
+| MAX 爆气音 | PASS | `TerryMaxActivate750` tick 0 `terry-max-voice.wav` snd(10,13)、tick 8 `terry-max-burst.wav` snd(8,1)；真实 Vulkan `--ui-e5=abc` |
+| 5C 非法追地 | PASS | 正式配置全部攻击/投射物 `rejectsLyingTargets=true`；单测 5C 对 Knockdown 无 Hit/Block、无扣血、无连击、无 hitstop；空中受击仍可命中 |
+| 能量槽显示 | PASS | 1943 能量像素测量：P1 100%/94.3%/0%，P2 0%/94.3%/100%（镜像）；训练面板 POWER 1943/3000 一致 |
+| MAX 时间条 | PASS | 激活后显示 `MAX 19.x` + 橙色条；未激活/结束隐藏，无黑色空槽；P2 同样镜像 |
+| 普通 High Angle | PASS | 3100（B）/3110（D）真实 Vulkan 发动，1 发 3120 Geyser；1000 气；与 MAX 3150 的 5 发差异来自原版 |
+| 普通 Buster Wolf | PASS | 3200（A/C）真实 Vulkan 发动；movecontact 后进入 3205；挥空不进入爆炸；1000 气 |
+| 普通/MAX 独立入口 | PASS | 单键=普通版、AC/BD=MAX；满气单键仍普通版（2000 气余量）；MAX 内单键自动 MAX 变体；全部 14 项单测通过 |
+| 能量消费 | PASS | 普通 1000；MAX 非 MAX 3000、MAX 中 1000 并清 MAX；不足不发动、不回落 |
+| 取消合同 | PASS | 新普通超必杀均进入允许来源取消目标；普通必杀/超必杀来源仍无超必杀目标；E5R8 测试全通过 |
+| 生成器幂等 | PASS | 连续两次 `--write` 后 dry-run `0 changes`；四份配置 SHA-256 不变 |
+| 回归 | PASS | C# 1909/1909、Python 141/141、键位自检 14/14 |
+| 历史冻结回放 | 部分 | Stage14 8 对/640 帧/2,560 行 Matched；Stage15 28 对/2,710 帧/10,840 行 Matched（退出 finalizer drain，仍有一次重试）；Stage16–26 运行中 |

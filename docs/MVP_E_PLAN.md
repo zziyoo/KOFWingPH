@@ -250,3 +250,24 @@ E1 先落地，E2/E3 的实现必须复用同一权威状态与训练重置清�
   ABC 快捷键取消 4 帧组合等待（`chordWindowFrames=0`，保留 4 帧滚动窗口），普通拳脚
   仍保留 2 帧让路窗口。验收 C# 1883/1883、Python 141/141；真实 Vulkan 5A→3000 取消、
   能量波→超必杀不取消、ABC 快捷键下一帧发动。
+
+## R9（MVP-E5-r9）：战斗细节修复与超必杀补全
+
+- 普通拳脚错误音效：删除 MoveId 子串回落，改为 `moveSounds` 数据驱动；从
+  `Terry.snd` 提取原版采样。CD/JCD `s10,11`；MAX 爆气 `s10,13` + `s8,1`；
+  超必杀 `s9,0` + 各招式语音/爆炸音。`--audio-audit` 逐条记录 tick/路径/原版编号。
+- 5C 追地：正式配置所有攻击与投射物统一 `rejectsLyingTargets=true`，由公共
+  `HitDetection.CanHitTarget` 过滤；保留空中/下落合法追击，不删除倒地受击框。
+- 练习模式 HUD：PowerBar P2 镜像分段与右向左填充；MaxBar 未激活隐藏，
+  激活显示剩余秒数与比例条；P1 1943 实测 100%/94.3%/0%，P2 0%/94.3%/100%。
+- 超必杀：新增普通 High Angle 3100/3110、普通 Buster Wolf 3200/3205；
+  Power Geyser 246+A/C、High Angle 236236+B/D、Buster Wolf 236236+A/C；
+  MAX 246+AC、236236+BD、236236+AC；MAX 内单键经 `maxModeCommandIds` 自动选
+  MAX 变体。所有超必杀入口精确匹配按键集合，满气时单键普通版与 AC/BD MAX 版
+  互不遮蔽。普通 1000 气；MAX 非 MAX 3000、MAX 中 1000 并结束 MAX。
+- 取消合同保持 r8：仅普通拳脚/特殊技可取消超必杀，普通必杀与超必杀来源禁止。
+- 生成器 `apply_e5_player_controls.py` 扩展：moveSounds、倒地资格、新招式/指令/
+  本地化；连续两次执行 0 changes，四份配置哈希不变。
+- 回归：C# 1909/1909、Python 141/141、键位自检 14/14；Stage14 8 对/640 帧/
+  2,560 行；Stage15 28 对/2,710 帧/10,840 行（headless 退出增加 finalizer drain，
+  仍有一次重试）；Stage16–26 继续运行/记录。

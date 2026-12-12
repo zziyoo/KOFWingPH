@@ -92,7 +92,8 @@ public MoveDefinition(
     bool clearsMaxMode = false,
     bool requiresMaxMode = false,
     MoveContactTransition? contactTransition = null,
-    bool isFollowUp = false)
+    bool isFollowUp = false,
+    IReadOnlyList<string>? maxModeCommandIds = null)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -183,6 +184,27 @@ public MoveDefinition(
         RequiresMaxMode = requiresMaxMode;
         if (isFollowUp && contactTransition is not null)
             throw new ArgumentException("后续招式不能再声明接触分支。", nameof(contactTransition));
+        // R9：MAX 超必杀保留 AC/BD 原始组合入口，同时在 MAX 期间复用普通超必杀的
+        // 单键指令（原版 State -1 的 `command = "弱..."` + `var(40) > 0` 分支）。
+        // 这些附加指令只在 MAX 生效，且不会遮蔽非 MAX 的普通版。
+        if (maxModeCommandIds is { Count: > 0 })
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string id in maxModeCommandIds)
+            {
+                if (string.IsNullOrWhiteSpace(id))
+                    throw new ArgumentException("MAX 模式附加指令不能为空。", nameof(maxModeCommandIds));
+                if (string.Equals(id, commandId, StringComparison.Ordinal))
+                    throw new ArgumentException("MAX 模式附加指令不能与主指令相同。", nameof(maxModeCommandIds));
+                if (!seen.Add(id))
+                    throw new ArgumentException($"MAX 模式附加指令重复：{id}。", nameof(maxModeCommandIds));
+            }
+            MaxModeCommandIds = Array.AsReadOnly(maxModeCommandIds.ToArray());
+        }
+        else
+        {
+            MaxModeCommandIds = Array.Empty<string>();
+        }
         if (contactTransition is { } transition &&
             (transition.TargetMoveId == moveId || transition.EarliestTick >= moveLength ||
              transition.LatestTick >= moveLength))
@@ -375,6 +397,10 @@ public MoveDefinition(
 
     /// <summary>仅作为接触分支的目标存在，不参与普通指令选招。</summary>
     public bool IsFollowUp { get; }
+
+    /// <summary>仅当处于 MAX 模式时额外接受的指令 ID（R9）：保留 AC/BD 原始组合，
+    /// 同时让 MAX 期间复用普通超必杀的单键入口。</summary>
+    public IReadOnlyList<string> MaxModeCommandIds { get; }
 
     /// <summary>可选超必杀发动停顿；null = 普通招式。</summary>
     public SuperPauseDefinition? SuperPause { get; }

@@ -574,6 +574,10 @@ public sealed class MoveDto
     /// <summary>仅作为接触分支目标，不参与普通选招。</summary>
     [JsonPropertyName("isFollowUp")]
     public bool IsFollowUp { get; set; }
+
+    /// <summary>仅当处于 MAX 模式时额外接受的指令 ID（R9）。</summary>
+    [JsonPropertyName("maxModeCommandIds")]
+    public List<string>? MaxModeCommandIds { get; set; }
 }
 
 public sealed class SuperPauseDto

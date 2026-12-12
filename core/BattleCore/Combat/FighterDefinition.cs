@@ -369,6 +369,24 @@ public sealed class FighterDefinition
                 ? targetMoves : Array.Empty<MoveDefinition>();
         }
         _moveById = moveCopy.ToDictionary(move => move.MoveId, StringComparer.Ordinal);
+        var maxModeLists = new Dictionary<string, List<MoveDefinition>>(StringComparer.Ordinal);
+        foreach (MoveDefinition move in moveCopy)
+        {
+            if (move.IsFollowUp)
+                continue;
+            foreach (string maxCommandId in move.MaxModeCommandIds)
+            {
+                if (!maxModeLists.TryGetValue(maxCommandId, out List<MoveDefinition>? list))
+                {
+                    list = new List<MoveDefinition>();
+                    maxModeLists.Add(maxCommandId, list);
+                }
+                list.Add(move);
+            }
+        }
+        _maxModeMovesByCommandId = new(StringComparer.Ordinal);
+        foreach ((string commandId, List<MoveDefinition> list) in maxModeLists)
+            _maxModeMovesByCommandId[commandId] = list.AsReadOnly();
     }
 
     /// <summary>角色唯一标识。</summary>
@@ -410,6 +428,7 @@ public sealed class FighterDefinition
     public DynamicDamageRules? DamageRules { get; }
 
     private readonly Dictionary<string, IReadOnlyList<MoveDefinition>> _movesByCommandId;
+    private readonly Dictionary<string, IReadOnlyList<MoveDefinition>> _maxModeMovesByCommandId;
     private readonly Dictionary<string, MoveDefinition> _moveById;
 
     /// <summary>按指令 ID 查第一个配置的招式。</summary>
@@ -418,6 +437,10 @@ public sealed class FighterDefinition
     /// <summary>按配置优先级返回该指令的招式候选。</summary>
     public IReadOnlyList<MoveDefinition> FindMoves(string commandId) =>
         _movesByCommandId.GetValueOrDefault(commandId) ?? Array.Empty<MoveDefinition>();
+
+    /// <summary>仅 MAX 模式生效的附加指令候选（R9）；非 MAX 时忽略。</summary>
+    public IReadOnlyList<MoveDefinition> FindMaxModeMoves(string commandId) =>
+        _maxModeMovesByCommandId.GetValueOrDefault(commandId) ?? Array.Empty<MoveDefinition>();
 
     /// <summary>按招式 ID 查招式；未配置时抛出异常由调用方处理（状态携带的 MoveId 必须已配置）。</summary>
     public MoveDefinition? FindMoveById(string moveId) =>

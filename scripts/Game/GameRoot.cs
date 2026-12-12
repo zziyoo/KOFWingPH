@@ -210,6 +210,15 @@ public sealed partial class GameRoot : Control
     public override void _ExitTree()
     {
         _audio?.Shutdown();
+        // Godot Mono headless 退出竞态：引擎先释放 native 对象、GC 再运行
+        // GodotObject.Finalize() 时会访问已失效的 gchandle（0xC0000005）。
+        // 在场景树销毁阶段主动排空终结器，避免把「战斗权威日志已完整」误判为失败。
+        if (DisplayServer.GetName() == "headless")
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
     }
 
     public override void _Notification(int what)

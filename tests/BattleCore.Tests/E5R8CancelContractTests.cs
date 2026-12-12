@@ -128,18 +128,26 @@ public sealed class E5R8CancelContractTests
     {
         foreach (FighterDefinition fighter in Profiles())
         {
-            foreach (string alias in new[]
+            foreach (string single in new[]
                      {
-                         "MaxPowerGeyserA", "MaxPowerGeyserC",
-                         "MaxHighAngleGeyserB", "MaxHighAngleGeyserD",
+                         "HighAngleGeyserB", "HighAngleGeyserD",
+                         "BusterWolfA", "BusterWolfC",
                      })
             {
-                CommandDefinition command = Assert.Single(fighter.Commands, c => c.CommandId == alias);
+                CommandDefinition command = Assert.Single(fighter.Commands, c => c.CommandId == single);
                 Assert.NotNull(command.BufferPolicy);
                 Assert.Equal(48, command.MaxSequenceFrames);
                 Assert.Equal(8, command.ButtonToleranceFrames);
                 Assert.Equal(8, command.TransitionGapFrames);
                 Assert.Equal(12, command.NeutralGapFrames);
+                Assert.True(command.ExactButtons);
+            }
+
+            // R9：AC/BD 原始组合必须精确匹配，避免 A/B 单键被超集抢走。
+            foreach (string chord in new[] { "MaxPowerGeyser", "MaxHighAngleGeyser", "MaxBusterWolf" })
+            {
+                CommandDefinition command = Assert.Single(fighter.Commands, c => c.CommandId == chord);
+                Assert.True(command.ExactButtons, $"{chord} must use exact chord buttons");
             }
 
             CommandDefinition activate = Assert.Single(fighter.Commands, c => c.CommandId == "MaxActivate");
@@ -252,19 +260,19 @@ public sealed class E5R8CancelContractTests
         for (int frame = 0; frame < motion.Length; frame++)
             recognition = recognition.Advance(motion[frame], Facing.Right, frame, 0, fighter.Commands,
                 useCommandPriority: fighter.UseCommandPriority);
-        Assert.Contains(recognition.Buffer, entry => entry.Match.CommandId == "PowerGeyserWeak");
+        Assert.Contains(recognition.Buffer, entry => entry.Match.CommandId == "BusterWolfA");
 
         FighterActionTick normal = FighterStateMachine.Tick(FighterLogicState.Active,
             "TerryStandLightPunch205", phaseRemainingFrames: 4,
             DirectionResolver.Resolve(InputBits.None, Facing.Right), recognition, fighter, frame: 10,
             moveStartedFrame: 0, hitConfirmFrame: 1, moveElapsedFrames: 3, power: 3000);
-        Assert.Equal("TerryPowerGeyserWeak3000", normal.MoveId);
+        Assert.Equal("TerryPowerBusterWolf3200", normal.MoveId);
 
         FighterActionTick special = FighterStateMachine.Tick(FighterLogicState.Active,
             "TerryPowerWave1000", phaseRemainingFrames: 4,
             DirectionResolver.Resolve(InputBits.None, Facing.Right), recognition, fighter, frame: 10,
             moveStartedFrame: 0, hitConfirmFrame: 1, moveElapsedFrames: 3, power: 3000);
-        Assert.NotEqual("TerryPowerGeyserWeak3000", special.MoveId);
+        Assert.NotEqual("TerryPowerBusterWolf3200", special.MoveId);
     }
 
     private static FighterDefinition AgeFighter() => new(

@@ -19,6 +19,10 @@ public sealed record SpriteClipBinding(int Action, bool MoveClock, int StartTick
 public sealed record SpriteEffectBinding(int Tick, string Clip, int OffsetX, int OffsetY, double Scale,
     double Alpha, int Layer, int Duration, bool Additive, string? Sound);
 
+/// <summary>纯表现音效（R9）：在招式 tick 播放一次原版采样，不参与战斗判定。
+/// <paramref name="Original"/> 记录 MUGEN SND 的 group,index 身份，供 AudioAudit 审计。</summary>
+public sealed record SpriteSoundBinding(int Tick, string Sound, string? Original);
+
 /// <summary>Validated visual-only mapping. Version 1 integer clips remain supported.</summary>
 public sealed class SpriteBinding
 {
@@ -36,9 +40,12 @@ public sealed class SpriteBinding
     private Dictionary<string, IReadOnlyList<MoveClipSegment>> _moveTimelines = new(StringComparer.Ordinal);
     private Dictionary<string, HitReactionBinding> _hitReactions = new(StringComparer.Ordinal);
     private Dictionary<string, IReadOnlyList<SpriteEffectBinding>> _effects = new(StringComparer.Ordinal);
+    private Dictionary<string, IReadOnlyList<SpriteSoundBinding>> _sounds = new(StringComparer.Ordinal);
     private Dictionary<string, string> _states = new(StringComparer.Ordinal);
     public IReadOnlyList<SpriteEffectBinding> EffectsFor(string moveId) =>
         _effects.TryGetValue(moveId, out var effects) ? effects : Array.Empty<SpriteEffectBinding>();
+    public IReadOnlyList<SpriteSoundBinding> SoundsFor(string moveId) =>
+        _sounds.TryGetValue(moveId, out var sounds) ? sounds : Array.Empty<SpriteSoundBinding>();
     public string ResolveClip(string defaultClip, string? moveId, string phase)
     {
         if (moveId is null || !_moves.TryGetValue(moveId, out var stages))
@@ -202,6 +209,36 @@ public sealed class SpriteBinding
                 if (list.Count > 0) effectData.Add(move.Name, Array.AsReadOnly(list.ToArray()));
             }
         }
+        var soundData = new Dictionary<string, IReadOnlyList<SpriteSoundBinding>>(StringComparer.Ordinal);
+        if (root.TryGetProperty("moveSounds", out var soundRoot))
+        {
+            foreach (var move in soundRoot.EnumerateObject())
+            {
+                if (string.IsNullOrWhiteSpace(move.Name) || move.Value.ValueKind != JsonValueKind.Array)
+                    throw new ArgumentException($"Invalid sound list for {move.Name}.");
+                if (move.Name.Length > 80 || !ValidId(move.Name))
+                    throw new ArgumentException($"Invalid sound move id for {move.Name}.");
+                var list = new List<SpriteSoundBinding>();
+                foreach (JsonElement item in move.Value.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object ||
+                        !item.TryGetProperty("tick", out var tickValue) || !tickValue.TryGetInt32(out int tick) ||
+                        !item.TryGetProperty("sound", out var soundValue) ||
+                        soundValue.GetString() is not string sound ||
+                        tick < 0 || tick > 10000 ||
+                        !sound.StartsWith("res://", StringComparison.Ordinal) || !sound.EndsWith(".wav", StringComparison.Ordinal))
+                        throw new ArgumentException($"Invalid sound entry for {move.Name}.");
+                    string? original = item.TryGetProperty("original", out var originalValue)
+                        ? originalValue.GetString() : null;
+                    if (original is { Length: > 32 })
+                        throw new ArgumentException($"Invalid original sound id for {move.Name}.");
+                    list.Add(new SpriteSoundBinding(tick, sound, original));
+                }
+                if (list.Count is < 1 or > 16) throw new ArgumentException($"Too many sounds for {move.Name}.");
+                list.Sort(static (a, b) => a.Tick.CompareTo(b.Tick));
+                soundData.Add(move.Name, Array.AsReadOnly(list.ToArray()));
+            }
+        }
         var reactions = new Dictionary<string, HitReactionBinding>(StringComparer.Ordinal);
         if (root.TryGetProperty("hitReactions", out var reactionData))
         {
@@ -230,7 +267,7 @@ public sealed class SpriteBinding
         }
         return new SpriteBinding { VisualId = id, Scale = scale, OffsetX = x, OffsetY = y, Clips = clips,
             Fallback = fallback, _moves = moves, _moveTimelines = moveTimelines,
-            _hitReactions = reactions, _effects = effectData, _states = states };
+            _hitReactions = reactions, _effects = effectData, _sounds = soundData, _states = states };
     }
 
     private static ReactionClips ParseReactionClips(JsonElement reaction,

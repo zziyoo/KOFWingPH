@@ -286,5 +286,21 @@
   "jump.HyperHop": "HYPER HOP",
   "jump.SuperJump": "SUPER JUMP",
   "move.TerryAirLightKick630": "AIR LIGHT KICK",
-  "move.TerryAirHeavyPunch610": "AIR HEAVY PUNCH"
+  "move.TerryAirHeavyPunch610": "AIR HEAVY PUNCH",
+  "move.TerryMaxActivate750": "MAX Activation",
+  "move.TerryHeavyPunchThrow800": "Heavy Punch Throw",
+  "move.TerryHeavyKickThrow805": "Heavy Kick Throw",
+  "move.TerryGuardCancelBlowback255": "Guard Cancel Blowback",
+  "move.TerryPowerGeyserWeak3000": "Power Geyser (Weak)",
+  "move.TerryPowerGeyserStrong3010": "Power Geyser (Strong)",
+  "move.TerryPowerHighAngleGeyser3100": "High Angle Geyser (Weak)",
+  "move.TerryPowerHighAngleGeyser3110": "High Angle Geyser (Strong)",
+  "move.TerryPowerBusterWolf3200": "Buster Wolf",
+  "move.TerryPowerBusterWolf3205": "Buster Wolf (Explosion)",
+  "move.TerryMaxPowerGeyser3050": "MAX Power Geyser",
+  "move.TerryMaxPowerGeyser3050Weak": "MAX Power Geyser (Weak)",
+  "move.TerryMaxPowerGeyser3050Strong": "MAX Power Geyser (Strong)",
+  "move.TerryMaxHighAngleGeyser3150": "MAX High Angle Geyser",
+  "move.TerryMaxBusterWolf3250": "MAX Buster Wolf",
+  "move.TerryMaxBusterWolf3255": "MAX Buster Wolf (Explosion)"
 }

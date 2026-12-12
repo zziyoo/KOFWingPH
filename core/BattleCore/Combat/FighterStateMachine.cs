@@ -485,7 +485,16 @@ public static class FighterStateMachine
                 ? MoveAllowedStates.Crouching
                 : MoveAllowedStates.Standing;
             bool eligiblePosture = false;
-            foreach (MoveDefinition move in definition.FindMoves(match.CommandId))
+            // R9：MAX 期间普通超必杀的单键指令额外接受 MAX 变体（原版 State -1 的
+            // `var(40) > 0` 分支）。非 MAX 时这些附加候选完全不参与，普通版不会被遮蔽。
+            IEnumerable<MoveDefinition> commandMoves = definition.FindMoves(match.CommandId);
+            if (maxModeRemainingFrames > 0)
+            {
+                IReadOnlyList<MoveDefinition> maxMoves = definition.FindMaxModeMoves(match.CommandId);
+                if (maxMoves.Count > 0)
+                    commandMoves = commandMoves.Concat(maxMoves);
+            }
+            foreach (MoveDefinition move in commandMoves)
             {
                 if (move.GuardCancel is not null)
                     continue;
