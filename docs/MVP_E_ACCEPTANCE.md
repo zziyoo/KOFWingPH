@@ -746,3 +746,21 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 | 回归 | PASS | C# 1909/1909、Python 141/141、键位自检 14/14 |
 | 历史冻结回放 | PASS（542 对） | Stage13C 323 角色/实体帧 + 69 取消帧 Matched。Stage14–26 共 542 对 / 65,069 逻辑帧 / 528,586 权威行全部 Matched：14 8 对、15 28 对（重试 2 次关闭竞态）、16 58、17 45、18 53、19 10、20 41、21 47、22 29、23 47、24 63、25 58、26 55。Stage24–26 归档早于 E4a 新增的 `[CommandAudit] dirs=` 诊断字段；用显式 `--strip-command-audit-dirs` 仅剥离该字段后逐字节一致（direction/before/after/committed/candidates 均比较），归档未修改。日志 `local-mugen/r9-final-stage14..26.log`、`local-mugen/r9-final-normalized.log` |
 | 退出竞态 | 已缓解 | headless `_ExitTree` 做 GC/finalizer drain 后，Stage15 仍触发 2 次 finalizer 重试，其余 stage 无重试；重试后全部 Matched，未出现战斗不一致。harness 保留一次有界重试 |
+
+## 19.18 R10 实机反馈修订
+
+| 项目 | 结果 | 证据 |
+| --- | --- | --- |
+| 模式 2 板边 26A | PASS | `TerryPowerWave1070` timeline 判定后缘延伸到 -76，保留生成点与速度；单测贴墙 170/192 命中，不再是“无判定直接消失” |
+| MAX 喷泉板边 | PASS | 定点 timeline 投射物在空间不足时按整组最大偏移等比压缩；单测 3050 在 [-200,200] 墙边全部生成在界内并命中 |
+| 板边贴画面 | PASS | `StageCatalog` 改用摄像机停住后的画面边缘计算可走边界，去掉 [Bound] screenLeft/Right 内缩；真实 Vulkan 墙角截图 `docs/mvp-e/e5/r9-feedback/wall-max-geyser/` |
+| 246 残留 ← | PASS | 指令匹配视图在 ←+→ 同时存在时接受当帧 →；真实 Vulkan `--ui-e5=simple-a-held-back` 发动 3000，AudioAudit snd(9,0)/10,30/10,31/6,1 |
+| High Angle 击飞 | PASS | 真实 Vulkan `--ui-e5=high-b` 命中后对手空中受击并击飞；单测板边喷泉 ProjectileHit 后 AirHitstun、VelocityY=6.5 |
+| Buster Wolf 挥空 | PASS | 3200 不再 tick 38 切 3205；挥空仅 snd(9,0)/10,49，无爆炸姿态/语音；单测确认不进入 3205 |
+| Buster Wolf 命中 | PASS | movecontact 进入 3205，tick0 s10,50、tick2 s12,10；单测与真实 Vulkan 一致 |
+| 固定伤害 | PASS | 正式配置 `damageRules.varianceMaximum=0`；两种模式单测断言；不再随机浮动 |
+| 对战 BGM | PASS | 统一循环 `data/audio/bgm/battle-dawn.mp3`；日志 `[Bgm] ... loop=True` |
+| 选人 BGM | PASS | `select.mp3` 改为 `loop=False`；日志确认只播一次 |
+| 回归 | PASS | C# 1918/1918、Python 141/141、键位自检 14/14；生成器连续两次 0 changes |
+| 历史冻结回放 | PASS（542 对） | r10 构建上 Stage14–26 共 542 对 / 65,069 逻辑帧 / 528,586 权威行全部 Matched，零关闭重试；Stage24–26 仍用 `--strip-command-audit-dirs` 兼容 E4a 前归档格式，归档未修改。日志 `local-mugen/r10-final.log` |
+| 交付包 | PASS | `build/windows-mvp-e` PCK 154,147,132 B `7938EAE4…`、DLL 662,528 B `FA5A5117…`、总 344,933,117 B；headless exit=0；上一版 `build/windows-mvp-e-e5-r9` |

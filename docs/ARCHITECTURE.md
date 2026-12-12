@@ -1,4 +1,4 @@
-# ARCHITECTURE.md — NewKOF 架构说明
+﻿# ARCHITECTURE.md — NewKOF 架构说明
 
 > 2026-12-02 阶段32 WIP：CoreVersion/CurrentStateVersion=18。AttackDefinition.RetainedHitDef 是可选执行时刻合同，旧数据不启用时继续在接触求值。FighterState.HitDefPayloads 持有实例归属、显式HitDef身份、执行tick、普通伤害/削血原始表达式载荷、Counter与Disabled；不是整个DamageScript或最终HP缓存。DynamicDamageRules.EvaluatePayload 与 ApplyPayload 分离，目标防御/受击倍率及攻击倍率留在接触。多个框共享identity；冲突配置拒绝。MoveDefinition.ContactResetTicks独立重置招式确认，不重置去重资格；反制Disabled由重新执行解除。冻结不执行，换实例/退出清理，结构相等/防御复制及v18恢复校验进入权威快照。当前仅完成底层WIP，强版末tick Y=0但仍A的运动合同仍缺失；详情见STAGE32_REFERENCE.md末节。以下2026-12-01缺口描述为历史。
 
@@ -897,3 +897,15 @@ CurrentState.Frame - 初始帧号  ==  Scheduler.TotalSteps
 - 正式玩家配置所有攻击/投射物 `rejectsLyingTargets=true`，公共 `HitDetection.CanHitTarget`
   拒绝 Knockdown/Wakeup/躺地阶段；空中/下落/击飞途中不受影响。
 - HUD `PowerBar` P2 镜像分段并从右缘填充；`MaxBar.Visible` 跟随 MAX 剩余帧。
+
+### R10 实机反馈增量（权威边界不变）
+
+- `RecognitionState` 新增只用于匹配的当事帧 Forward 视图：当原始位同时含
+  Left/Right 时，`Directions` 历史仍记录 SOCD 中立，移动/防御/回放不受影响。
+- `BattleSimulation.SpawnProjectiles` 对速度 0 的 timeline 投射物做整组偏移压缩：
+  仅当 `room < max(offsetForward)` 时按 `room / max` 缩放，普通位移/飞行投射物不参与。
+- `StageCatalog` 可走边界由 `cameraBound ∓ screenHalfWidth` 计算，不再叠加 MUGEN
+  `screenLeft/Right` 内缩；`--stage-bounds` 历史回放路径不变。
+- 伤害浮动由正式配置 `damageRules.varianceMaximum=0` 关闭；`DynamicDamageRules`
+  的随机公式未改，历史研究配置仍保留原值。
+- BGM 属于表现层 `GameAudio`；Buster Wolf 的视觉/音效只改 binding，不动权威招式。

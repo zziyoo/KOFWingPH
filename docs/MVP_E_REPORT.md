@@ -166,3 +166,27 @@
       `build/windows-mvp-e-e5-r8`；bundle `build/NewKOF-mvp-e-e5-r9.bundle`
       （249,008,939 B `1D322908…`，complete history，verify okay，含提交 `3e587ab`）。
       推送因 GitHub 连接重置暂未完成。
+
+25. **R10 实机反馈修订**：
+    - **模式 2 板边 26A**：`TerryPowerWave1070` 生成点仍在手前 64，但 timeline 判定
+      后缘延伸到 -76；贴墙/近身对手不再被越过，波不会在 edgeBound 外无判定消失。
+    - **MAX 喷泉贴墙**：定点 timeline 投射物在角色与墙之间空间不足时，按整组最大
+      前向偏移等比压缩（离墙比例恒 1）；3050 三发、3150 五发都留在画面内并命中角落。
+    - **板边贴画面**：`StageCatalog` 用摄像机停住后的画面边缘计算可走边界，去掉
+      MUGEN `[Bound]` screenLeft/Right 的额外内缩。
+    - **246 残留 ←**：指令匹配视图在 ←+→ 同时存在时接受当帧 →；真实 Vulkan
+      `--ui-e5=simple-a-held-back` 发动 3000。移动/防御仍保持 SOCD 中立。
+    - **High Angle 喷泉击飞**：真实 Vulkan 命中后对手 AirHitstun 并被击飞；板边单测
+      ProjectileHit 后 VelocityY=6.5。
+    - **Buster Wolf**：3200 不再 tick 38 提前切 3205，也不在冲撞段播放命中/爆炸语音/
+      burst；挥空只保留 snd(9,0)/10,49。命中 movecontact 进入 3205，tick0 s10,50、
+      tick2 s12,10。
+    - **固定伤害**：正式配置 `damageRules.varianceMaximum=0`，同一招式固定伤害。
+    - **BGM**：对战统一循环 `data/audio/bgm/battle-dawn.mp3`；选人 `select.mp3`
+      改为只播一次（`loop=False`），日志已确认。
+    - **回归**：C# 1918/1918、Python 141/141、键位自检 14/14；生成器连续两次
+      `0 changes`；13C 323+69 Matched；Stage14–26 共 542 对 / 65,069 逻辑帧 /
+      528,586 权威行全部 Matched（零关闭重试，日志 `local-mugen/r10-final.log`）。
+    - **交付**：`build/windows-mvp-e`（EXE 109,386,752 B `3536F30B…`、PCK
+      154,147,132 B `7938EAE4…`、DLL 662,528 B `FA5A5117…`，总 344,933,117 B；
+      headless exit=0），上一版 `build/windows-mvp-e-e5-r9`。

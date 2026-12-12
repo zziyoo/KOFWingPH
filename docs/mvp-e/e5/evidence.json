@@ -325,6 +325,25 @@
       "path": "build/NewKOF-mvp-e-e5-r9.bundle",
       "bytes": 249008939,
       "sha256": "1D3229085CB1F5DCFD362A0758E41806AC8EA2A8358B3F67B502015D1157C0AC"
+    },
+    "r10_windows": {
+      "path": "build/windows-mvp-e",
+      "exe_bytes": 109386752,
+      "exe_sha256": "3536F30BD2C88886202BBC2D5B487D808D97B9F3D2C05434F357709C18EC234B",
+      "pck_bytes": 154147132,
+      "pck_sha256": "7938EAE46B9305117A1CA6AD2A01A918D89BCF7BE4BB6AF253B5CA3CA94ED240",
+      "battlecore_dll_bytes": 662528,
+      "battlecore_dll_sha256": "FA5A5117A0B079D2A886D2B2DAD99C311D94E76EA117635CD0152BBAFCA31AE3",
+      "total_bytes": 344933117,
+      "smoke": "headless exit=0；菜单 BGM menu.mp3、选人 select.mp3 loop=False、对战 battle-dawn.mp3 loop=True"
+    },
+    "r9_backup": {
+      "path": "build/windows-mvp-e-e5-r9",
+      "exe_bytes": 109386752,
+      "pck_bytes": 152183532,
+      "pck_sha256": "AB945BE9FD94BA745B9768A98D72E17675536FEE504F7B29221C08C033DF59C5",
+      "battlecore_dll_sha256": "743335ADC85A6A141BC9C41BEB2996DE157F27CE5F21370F92E425B824467C74",
+      "total_bytes": 342967369
     }
   },
   "regression": {
@@ -451,7 +470,22 @@
       "passed": 14,
       "failures": 0
     },
-    "r9_generator_idempotent": true
+    "r9_generator_idempotent": true,
+    "r10_csharp": {
+      "passed": 1918,
+      "failed": 0,
+      "skipped": 0
+    },
+    "r10_python": {
+      "passed": 141,
+      "failed": 0
+    },
+    "r10_bindings_selftest": {
+      "passed": 14,
+      "failures": 0
+    },
+    "r10_generator_idempotent": true,
+    "r10_13c": "Matched 323 role/entity frames and 69 cancel frames"
   },
   "feedback_r2": {
     "air_clip_binding": {
@@ -810,5 +844,94 @@
     "stage26": "Matched 55 pairs, 7477 logic frames, 69155 authority rows (with --strip-command-audit-dirs)",
     "stage14_26_total": "542 pairs, 65069 logic frames, 528586 authority rows Matched",
     "command_audit_drift": "Strict gate aborts Stage24-26 because the archives predate the presentation-only dirs= field that E4a (4772d2a) added to [CommandAudit]. Stripping that one field leaves direction/before/after/committed/candidates byte-identical (verified on all pairs). Archives unchanged; flag --strip-command-audit-dirs is opt-in."
+  },
+  "feedback_r10": {
+    "mode2_wave_wall": "模式 2 能量波从手前 64 单位生成，贴墙/近身会越过对手后在 edgeBound 外消失。保持原生成点与速度，把 timeline 判定后缘延伸到 -76，近身/板边也能命中。",
+    "max_geyser_wall": "MAX Power Geyser / MAX High Angle 的定点喷泉在墙边整组生成到墙外。核心生成器在可用空间不足时按整组最大前向偏移等比压缩；离墙时比例恒为 1。",
+    "stage_wall_edges": "可走边界改为摄像机停住后的画面左右边缘，去掉 MUGEN [Bound] screenLeft/right 的内缩。",
+    "command_246_held_back": "246 收尾时仍按住 ←（←+→ 被 SOCD 解析为中立）也识别 →；只影响指令匹配视图，移动/防御方向保持 SOCD 中立。",
+    "buster_whiff": "3200 不再在 tick 38 提前切 3205 姿态，也不在冲撞段播放命中/爆炸语音与 burst；命中后由 movecontact 进入 3205，tick 0/2 播放 s10,50 + s12,10。",
+    "fixed_damage": "正式配置 damageRules.varianceMaximum=0，同一招式固定伤害。",
+    "bgm": "对战统一循环 data/audio/bgm/battle-dawn.mp3；选人 select.mp3 只播一次。"
+  },
+  "r10_vulkan": {
+    "simple-a-held-back": "按住 ← 同时按 →+A：TerryPowerGeyserWeak3000 发动；AudioAudit snd(9,0)/10,30/10,31/6,1",
+    "wall-max-geyser": "走到板边后 246+AC：TerryMaxPowerGeyser3050 发动，喷泉留在画面内并命中",
+    "buster-whiff": "远距离 236236+A：仅 3200 起手 snd(9,0)/10,49，无 3205 语音/爆炸",
+    "buster-hit": "近距离 236236+A：3200 起手后进入 3205，tick0 s10,50、tick2 s12,10",
+    "high-b": "236236+B：3100 命中并击飞，喷泉判定生效",
+    "evidence": "docs/mvp-e/e5/r9-feedback/"
+  },
+  "r10_frozen_replay": {
+    "stage14_26_total": "542 pairs, 65069 logic frames, 528586 authority rows Matched",
+    "stages": {
+      "14": [
+        8,
+        640,
+        2560
+      ],
+      "15": [
+        28,
+        2710,
+        10840
+      ],
+      "16": [
+        58,
+        5676,
+        22704
+      ],
+      "17": [
+        45,
+        4247,
+        25482
+      ],
+      "18": [
+        53,
+        4972,
+        39776
+      ],
+      "19": [
+        10,
+        1207,
+        11812
+      ],
+      "20": [
+        41,
+        4623,
+        43202
+      ],
+      "21": [
+        47,
+        6062,
+        56315
+      ],
+      "22": [
+        29,
+        5249,
+        48260
+      ],
+      "23": [
+        47,
+        7898,
+        73151
+      ],
+      "24": [
+        63,
+        8192,
+        79058
+      ],
+      "25": [
+        58,
+        6116,
+        56271
+      ],
+      "26": [
+        55,
+        7477,
+        69155
+      ]
+    },
+    "log": "local-mugen/r10-final.log",
+    "note": "Stage24-26 use --strip-command-audit-dirs for the E4a presentation-only dirs= field; archive unchanged. No shutdown retries in this run."
   }
 }

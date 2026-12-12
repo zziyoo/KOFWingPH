@@ -148,3 +148,19 @@
 - 历史研究回放兼容：BattleScene 在检测到 --p1-fighter-file/--p2-fighter-file/--stage-bounds/
   --headless-authority/--fixed-fps/--shot=/--duel= 时关闭 r6 的 KO 终局演出，保持 D89 即时结算；
   正式玩家对局仍启用 KO 演出。
+
+## R10 实机反馈修订（2026-12-12）
+
+- 模式 2 Power Wave（1050/1070）：生成点仍在手前 64，timeline 判定 localHitbox.minX=-76，
+  贴墙/近身也能命中；飞行速度、寿命与 edgeBound 不变。
+- 定点喷泉（3050 三发、3150 五发、3000/3100 单发）：角色与墙空间不足时按整组最大
+  前向偏移等比压缩，离墙时比例恒 1；保证全部喷泉留在画面内并命中角落对手。
+- 可走边界：StageCatalog 使用摄像机画面边缘（camera bound ± 半宽），去掉 MUGEN
+  [Bound] screenLeft/Right 的额外内缩。
+- 指令容错：识别器在 ←+→ 同时按住（SOCD 中立）时为指令匹配追加当帧 Forward 视图；
+  移动/防御/历史方向仍保持 SOCD 中立。
+- Buster Wolf 3200：视觉 timeline 仅 state3200；命中/爆炸语音与 burst 只在 3205/3255；
+  3200 挥空仅 snd(9,0)/10,49。
+- 伤害：正式配置 damageRules.varianceMaximum=0。
+- BGM：对战统一 battle-dawn.mp3（循环）；选人 select.mp3 loop=False。
+- 13C 仍 323+69 Matched；Stage14–26 的 r10 重跑记录在 local-mugen/r10-final.log。
