@@ -794,8 +794,9 @@
     }
   },
   "r9_frozen_replay": {
+    "stage13c": "Matched 323 role/entity frames and 69 cancel frames",
     "stage14": "Matched 8 pairs, 640 logic frames, 2560 authority rows",
-    "stage15": "Matched 28 pairs, 2710 logic frames, 10840 authority rows；headless _ExitTree finalizer drain 缓解关闭竞态，仍有一次重试",
-    "stage16_26": "运行中，最终结果以 local-mugen/r9-stage*.log 为准"
+    "stage15": "Matched 28 pairs, 2710 logic frames, 10840 authority rows",
+    "stage16_26": "final rerun in progress; see local-mugen/r9-final-stage*.log"
   }
 }

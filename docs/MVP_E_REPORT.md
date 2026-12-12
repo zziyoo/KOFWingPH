@@ -157,7 +157,7 @@
     - **限制**：未新增抓取型 3300/3350；练习模式假人无法通过 CLI 直接设置倒地
       姿态，5C 追地以权威单测（无 Hit/Block、无扣血/连击/hitstop）为证据。
     - **交付**：包 `build/windows-mvp-e`（EXE 109,386,752 B `3536F30B…`、
-      PCK 152,183,532 B `99D6A185…`、`NewKOF.BattleCore.dll` 662,016 B `15DAE7DD…`，
+      PCK 152,183,532 B `AB945BE9…`、`NewKOF.BattleCore.dll` 662,016 B `743335AD…`，
       总计 342,967,369 B；包内 `high-b` 真实 Vulkan exit=0），上一版
       `build/windows-mvp-e-e5-r8`；bundle `build/NewKOF-mvp-e-e5-r9.bundle`
       （248,981,675 B `1D359474…`，complete history，verify okay）。
