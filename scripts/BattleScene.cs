@@ -247,9 +247,17 @@ public partial class BattleScene : Node2D
             framePresented: _frameBuffer.Enqueue,
             stageFactory: stageFactory,
             trainingRules: trainingRules,
-            roundEndOutro: true);
+            roundEndOutro: !UsesResearchReplayArgs());
         RebindInput(_match.RoundInputBuffer);
     }
+
+    /// <summary>历史研究回放（固定角色 JSON/舞台边界）保持 D89 即时结算，
+    /// 不启用 r6 的 KO 终局演出，避免改写 Stage14–33 黄金日志。</summary>
+    private static bool UsesResearchReplayArgs() => OS.GetCmdlineUserArgs().Any(arg =>
+        arg == "--headless-authority" || arg == "--stage-bounds" ||
+        arg.StartsWith("--stage-bounds=", StringComparison.Ordinal) ||
+        arg.StartsWith("--p1-fighter-file", StringComparison.Ordinal) ||
+        arg.StartsWith("--p2-fighter-file", StringComparison.Ordinal));
 
     private void CreateTeamSession(StageDefinition? managedStage = null)
     {
@@ -260,7 +268,7 @@ public partial class BattleScene : Node2D
             maxStepsPerAdvance: CatchUpSteps,
             framePresented: _frameBuffer.Enqueue,
             stageFactory: managedStage is null ? null : _ => managedStage,
-            roundEndOutro: true);
+            roundEndOutro: !UsesResearchReplayArgs());
     }
 
     private FightRoster BuildRoster(string p1FighterId, string p2FighterId) =>

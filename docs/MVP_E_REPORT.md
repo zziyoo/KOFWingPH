@@ -152,13 +152,13 @@
       max-buster/abc 全部 exit=0；AudioAudit 记录 tick/路径/原版编号；
       普通 5C 无 AudioAudit，CD 播放 snd(10,11)。
     - **历史回放**：Stage14 8 对/640 帧/2,560 行；Stage15 28 对/2,710 帧/
-      10,840 行；Stage16–26 运行中/按实际结果记录。Godot Mono 退出竞态通过
+      10,840 行；Stage16 58 对/5,676 帧/22,704 行、Stage17 45 对/4,247 帧/25,482 行、Stage18 53 对/4,972 帧/39,776 行；历史研究回放禁用 KO 终局演出，Stage17 与黄金日志一致；Stage19–26 运行中。Godot Mono 退出竞态通过
       headless `_ExitTree` finalizer drain 缓解，但仍保留一次重试。
     - **限制**：未新增抓取型 3300/3350；练习模式假人无法通过 CLI 直接设置倒地
       姿态，5C 追地以权威单测（无 Hit/Block、无扣血/连击/hitstop）为证据。
     - **交付**：包 `build/windows-mvp-e`（EXE 109,386,752 B `3536F30B…`、
-      PCK 152,342,476 B `461393CE…`、`NewKOF.BattleCore.dll` 662,016 B `CF6B5A4F…`，
-      总计 343,125,581 B；包内 `high-b` 真实 Vulkan exit=0），上一版
+      PCK 152,183,532 B `99D6A185…`、`NewKOF.BattleCore.dll` 662,016 B `15DAE7DD…`，
+      总计 342,967,369 B；包内 `high-b` 真实 Vulkan exit=0），上一版
       `build/windows-mvp-e-e5-r8`；bundle `build/NewKOF-mvp-e-e5-r9.bundle`
       （248,981,675 B `1D359474…`，complete history，verify okay）。
       本地提交 `f7dbcfc`；推送因 GitHub 连接重置暂未完成。

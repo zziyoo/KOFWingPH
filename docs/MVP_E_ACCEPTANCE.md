@@ -744,4 +744,4 @@ Windows 包覆盖 `build/windows-mvp-e`（`NewKOF.exe` 不变 `3536F30B…`、`N
 | 取消合同 | PASS | 新普通超必杀均进入允许来源取消目标；普通必杀/超必杀来源仍无超必杀目标；E5R8 测试全通过 |
 | 生成器幂等 | PASS | 连续两次 `--write` 后 dry-run `0 changes`；四份配置 SHA-256 不变 |
 | 回归 | PASS | C# 1909/1909、Python 141/141、键位自检 14/14 |
-| 历史冻结回放 | 部分 | Stage14 8 对/640 帧/2,560 行 Matched；Stage15 28 对/2,710 帧/10,840 行 Matched（退出 finalizer drain，仍有一次重试）；Stage16–26 运行中 |
+| 历史冻结回放 | 部分 | Stage14 8 对/640 帧/2,560 行 Matched；Stage15 28 对/2,710 帧/10,840 行 Matched（退出 finalizer drain，仍有一次重试）；Stage16 58 对/5,676 帧/22,704 行；Stage17 45 对/4,247 帧/25,482 行；Stage18 53 对/4,972 帧/39,776 行；Stage19–26 运行中 |

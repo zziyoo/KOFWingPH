@@ -145,3 +145,6 @@
   同一招式只扣一次，能量不足/非法取消不扣。
 - 取消合同保持 r8：普通拳脚/特殊技可取消全部新普通超必杀与 MAX 版；
   普通必杀/超必杀来源禁止；命中或防御确认、窗口、能量、MAX 门禁不变。
+- 历史研究回放兼容：BattleScene 在检测到 --p1-fighter-file/--p2-fighter-file/--stage-bounds/
+  --headless-authority 时关闭 r6 的 KO 终局演出，保持 D89 即时结算；
+  正式玩家对局仍启用 KO 演出。
