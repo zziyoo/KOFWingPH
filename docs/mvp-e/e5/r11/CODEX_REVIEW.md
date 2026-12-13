@@ -137,3 +137,6 @@ Stage29/31/32/33、GPU像素、30/60零积压、PvP/PvC/3v3完整结算、快捷
 - 原版ADV动态轨迹已取得：3000/3010均hitVel=(2,-12.5)、fall=true；3050多段分别出现(4.5,-6.5)/(2,-10)/(6,-9)，详见native-motion-results.json和native-*-ticks.csv。原版3200/3250挥空位移均103.648084，候选权威positionSteps固定点位移与之误差<0.01；原版3205防御保持State152。
 - 原版Buster实际入口在mode2以236236+踢发动，正式玩家默认模式236236+拳是既定简化入口。此前默认原版以拳输入的探针进入1200，已明确弃作Buster证据。
 - 新导出包30/60实跑Buster挥空均进入3200、无3205、无帧积压警告；启动/截图时FPS曾降至7/3，不能据此冒称全程稳定30/60。开发树冷启动60FPS丢帧仍待定位。
+
+- OS窗口截图screenshots/native-window-both-walls.png由Computer Use真实Windows窗口取得，不是Viewport.GetImage。返回窗口逻辑截图856x511（含标题栏），不擅自将其标为1280物理像素；双方同时处于左右板边，脚尖可能贴到截图最外缘，主体可见。窗口参数记录在local-mugen/r11-native-window-walls.args.json。
+- 60FPS诊断另装本地dotnet-trace工具，6秒有效EventPipe报告已取得；最初15秒采集遇Godot退出时截断，不能用损坏trace下结论。6秒报告显示Godot Variant/类型句柄转换、运行时初始化、打印与托管原生桥开销，尚不能单凭采样断言积压根因；不会以放大CatchUpSteps或忽略警告通过门禁。
