@@ -6,6 +6,17 @@ namespace NewKOF.BattleCore.Tests;
 public class SpriteBindingTests
 {
     [Fact]
+    public void MoveSoundGain_DefaultsToUnityAndAcceptsPerSampleAttenuation()
+    {
+        var binding = SpriteBinding.Parse("""
+            {"clips":{"idle":0},"moveSounds":{"Rush":[
+            {"tick":0,"sound":"res://voice.wav"},
+            {"tick":2,"sound":"res://explosion.wav","volumeDb":-6}]}}
+            """, "gain");
+        Assert.Equal(0, binding.SoundsFor("Rush")[0].VolumeDb);
+        Assert.Equal(-6, binding.SoundsFor("Rush")[1].VolumeDb);
+    }
+    [Fact]
     public void AuthoredLaunchStartsAtVisualTickZeroWithoutChangingOtherReactions()
     {
         SpriteBinding binding = SpriteBinding.Parse("""

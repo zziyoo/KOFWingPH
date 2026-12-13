@@ -1,4 +1,4 @@
-﻿using Godot;
+using Godot;
 using NewKOF.BattleCore.Match;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.Team;
@@ -128,6 +128,9 @@ public sealed partial class GameRoot : Control
         // Menu-art composites and local test stages stay loadable but no longer sit in the
         // formal competitive carousel; training rooms get their own list.
         _versusStages = _stages.Where(stage => stage.Category == "competitive").ToArray();
+        // Explicit boundary fixture only: exercise training maps with two keyboard-controlled seats.
+        if (HasArg("--ui-all-stage-fixtures") && HasArg("--ui-e5=walls"))
+            _versusStages = _stages;
         _trainingStages = _stages.Where(stage => stage.Category == "training").ToArray();
         if (_versusStages.Count == 0)
             _versusStages = _stages;
@@ -1018,7 +1021,7 @@ public sealed partial class GameRoot : Control
             _hud.BindFighters(P1Entry, P2Entry);
         }
         scene.SetSeatTint(1, new Color(0.74f, 0.84f, 1f));
-        scene.EffectSound = path => _audio.Sfx(path);
+        scene.EffectSound = (path, gain) => _audio.Sfx(path, gain);
         scene.SetManagedPaused(true);
         _battle = scene;
         // 每次新会话都从头开始开场流程：残留的 _introRound 会让 tick 误以为开场已播完，

@@ -98,7 +98,7 @@ def selected_groups(groups):
                 yield Path(group, name)
 
 
-def frozen_cases(archive, stage):
+def frozen_cases(archive, stage, pruned_images=False):
     def archived(*suffixes):
         return tuple(archive / f'NewKOF-stage26-{suffix}' for suffix in suffixes)
 
@@ -110,7 +110,7 @@ def frozen_cases(archive, stage):
         if stage == 18:
             roots += (archived('resume-18')[0] / 'stage18',)
         cases = sorted({path.parent.parent.relative_to(root) for root in roots
-                        for path in root.glob('**/sprite/duel.args.txt') if (path.parent / 'end.png').is_file()})
+                        for path in root.glob('**/sprite/duel.args.txt') if (path.parent / ('duel.log' if pruned_images else 'end.png')).is_file()})
         if stage <= 16:
             def row_filter(path, data):
                 return ground_history.audit_rows(data, path.parent.name == 'sprite', path)
@@ -129,7 +129,7 @@ def frozen_cases(archive, stage):
             cases = map(Path, wave_history.STAGE19_FIXTURES)
         else:
             found = {path.parent.parent.relative_to(root) for root in roots
-                     for path in root.glob('**/sprite/duel.args.txt') if (path.parent / 'end.png').is_file()}
+                     for path in root.glob('**/sprite/duel.args.txt') if (path.parent / ('duel.log' if pruned_images else 'end.png')).is_file()}
             for group, expected in wave_history.GROUPS[stage].items():
                 if sum(path.parts[0] == group for path in found) != expected:
                     raise ValueError(f'invalid Stage {stage} archive group: {group}')
@@ -154,11 +154,11 @@ def frozen_cases(archive, stage):
     return roots, tuple(cases), row_filter
 
 
-def archived_variant(roots, scene, variant):
+def archived_variant(roots, scene, variant, pruned_images=False):
     for root in roots:
         path = root / scene / variant
         shot, log, command = (path / name for name in ('end.png', 'duel.log', 'duel.args.txt'))
-        if not all(file.is_file() for file in (shot, log, command)):
+        if not all(file.is_file() for file in ((log, command) if pruned_images else (shot, log, command))):
             continue
         data = log.read_bytes()
         if data.startswith(b'Godot Engine v4.7.2.stable.mono.') and not any(
@@ -266,7 +266,7 @@ def verify_headless_keys(saved, archived, lines, args):
 
 
 def replay_stage(options, stage, output):
-    roots, scenes, row_filter = frozen_cases(options.archive, stage)
+    roots, scenes, row_filter = frozen_cases(options.archive, stage, options.pruned_archive_images)
 
     def filtered(path, data):
         length, rows = row_filter(path, data)
@@ -279,7 +279,7 @@ def replay_stage(options, stage, output):
     for scene in scenes:
         expected = None
         for variant in ('sprite', 'plain'):
-            saved, archived = archived_variant(roots, scene, variant)
+            saved, archived = archived_variant(roots, scene, variant, options.pruned_archive_images)
             length, golden = filtered(saved, archived)
             if expected is None:
                 expected = golden
@@ -326,7 +326,11 @@ def main():
     parser.add_argument('--strip-command-audit-dirs', action='store_true',
                         help='ignore the presentation-only dirs= field added to [CommandAudit] in E4a; '
                              'Stage 24–26 archives predate it')
+    parser.add_argument("--pruned-archive-images", action="store_true",
+                        help="authority-only: allow archived images removed by disk cleanup; logs and input args remain mandatory")
     options = parser.parse_args()
+    if options.pruned_archive_images and not (options.archive_only or options.headless_authority):
+        parser.error("pruned archive images requires archive-only or headless-authority")
     if options.godot and options.output is None:
         parser.error('--godot requires a new --output directory under local-mugen')
     requested = options.stage or (STAGES if options.godot else STAGES[1:])

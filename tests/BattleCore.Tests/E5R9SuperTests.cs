@@ -97,6 +97,75 @@ public sealed class E5R9SuperTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(6)]
+    public void PowerGeyser_OverlapHistorySurvivesReleaseAndDelayedButton(int delay)
+    {
+        var fighter = Load("data/characters/terry98-mvp-d-default/default.fighter.json");
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        var state = Step(sim, CreateState(1000), InputBits.Down, InputBits.Left,
+            InputBits.Left | InputBits.Right);
+        state = Step(sim, state, Enumerable.Repeat(InputBits.Left | InputBits.Right, delay).ToArray());
+        state = Step(sim, state, InputBits.None, InputBits.HeavyPunch);
+        Assert.Equal("TerryPowerGeyserStrong3010", state.Fighter(0).MoveId);
+    }
+
+    [Fact]
+    public void OverlapSnapshot_RestoresInAnotherSimulationWithoutChangingTheResult()
+    {
+        var fighter = Load("data/characters/terry98-mvp-d-mode2/mode2.fighter.json");
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        var snapshot = Step(sim, CreateState(1000), InputBits.Down, InputBits.Left,
+            InputBits.Left | InputBits.Right);
+        var restored = new BattleSimulation(new FightRoster(fighter, fighter));
+        var a = Step(sim, snapshot, InputBits.None, InputBits.HeavyPunch);
+        var b = Step(restored, snapshot, InputBits.None, InputBits.HeavyPunch);
+        Assert.Equal("TerryPowerGeyserStrong3010", a.Fighter(0).MoveId);
+        Assert.Equal(a.Fighter(0), b.Fighter(0));
+        Assert.Equal(a.Fighter(1), b.Fighter(1));
+        Assert.Equal(a.Projectiles, b.Projectiles);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OverlapWithoutDown_NeverStartsPowerGeyser(bool mirror)
+    {
+        var fighter = Load("data/characters/terry98-mvp-d-mode2/mode2.fighter.json");
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        InputBits back = mirror ? InputBits.Right : InputBits.Left;
+        var state = CreateState(3000);
+        if (mirror)
+            state = new BattleState(0, new[] { state.Fighter(0) with { Facing = Facing.Left, PositionX = 60 },
+                state.Fighter(1) with { Facing = Facing.Right, PositionX = -60 } }, BattleState.CurrentStateVersion);
+        state = Step(sim, state, back, InputBits.Left | InputBits.Right,
+            InputBits.None, InputBits.HeavyPunch);
+        Assert.DoesNotContain("Geyser", state.Fighter(0).MoveId ?? "");
+        Assert.Equal(3000, state.Fighter(0).Power);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void OverlapHistory_PlayerSeatsMirrorAndReservationsKeepSocd(int seat)
+    {
+        var fighter = Load("data/characters/terry98-mvp-d-mode2/mode2.fighter.json");
+        foreach (var command in fighter.Commands.Where(c => c.MaxSequenceFrames == 1))
+            Assert.False(command.KeyboardOverlapDirections);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        var initial = CreateState(1000);
+        var state = new BattleState(0, new[] { initial.Fighter(0), initial.Fighter(1) with { Power = 1000 } },
+            BattleState.CurrentStateVersion);
+        foreach (var bits in new[] { InputBits.Down, seat == 0 ? InputBits.Left : InputBits.Right,
+                     InputBits.Left | InputBits.Right, InputBits.None, InputBits.HeavyPunch })
+            state = sim.Step(state, new FrameInput(state.Frame,
+                seat == 0 ? bits : InputBits.None, seat == 1 ? bits : InputBits.None)).State;
+        Assert.Equal("TerryPowerGeyserStrong3010", state.Fighter(seat).MoveId);
+        Assert.Equal(0, state.Fighter(seat).Power);
+    }
+
+    [Theory]
     [MemberData(nameof(Profiles))]
     public void SingleButton_InMaxMode_StartsMaxVariants(string relative)
     {

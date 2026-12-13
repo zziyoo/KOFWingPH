@@ -1,0 +1,124 @@
+# MVP-E5-r11 Codex 接管审查与候选修复
+
+状态：**候选修复，尚未完成 r11 验收，不得据此宣布全项 PASS**。
+接管基线：07430dc1fc65f17caafeecbd07f96b733cf5da59。没有开启 MVP-F/阶段34。
+
+## 已查明的缺陷
+
+1. 模式2 Power Geyser 使用能量波模板；模板中的 `launchOnAirborneOnly=true`
+   被复制到 3000/3010/3050 及互斥变体的 fallback hit 和每个 timeline HitSpan。
+   `ApplyProjectileHit` 实际读取 span.Hit，地面 `LaunchesAgainst(false)` 因而为 false。
+   默认模式没有相同的标志污染。此前 High Angle/default 的通过记录不能证明模式2 Power Geyser。
+2. r10 的重叠方向补丁在 SOCD 中立时为所有命令生成当帧 Forward，未保存物理方向历史。
+   重叠后双方向松开、再按拳的固定样本在旧版稳定失败。
+3. 普通/MAX Buster Wolf 均只有一个 15 单位 positionStep；原版持续减速部分缺失。
+   旧总长103 tick 还保留了合并爆炸阶段时期的时间。分离接触后续招式后，冲刺本体应回到 AIR 78 tick。
+4. 3205/3255 的 `effects.sound` 和 `moveSounds` 在 tick2 重复播放相同爆炸采样。
+   单改 moveSounds 增益不能消除未衰减的另一份声音。
+5. 舞台 localCoord 半宽与 290 单位高、16:9 的实际视野不是同一宽度；摄像机跟随还把
+   已是权威世界单位的位置再次乘 WorldScale。±190 中心边界不能自动对应515.56单位视野的边缘。
+6. r10 喷泉压缩只处理超过 room 的点，界内点保留原位置；共享内核还无配置许可。
+7. r10 模式2能量波整个有效期后缘 -76，近身补偿没有限定在生成阶段。
+8. 当前正式选图目录实际为19竞技+3训练，另有4张classic隐藏图；用户交接所称20竞技与当前数据不一致。尚未据此擅自把隐藏图改成竞技地图。
+
+## 原版只读取证
+
+固定目录：`local-mugen/stage26-native-engine/engine/chars/terry/B1.5泰利（98版）/`。
+没有修改 CNS/AIR/SND。
+
+- Terry-H.cns 3020:332/336：地面/空中速度 (-2,-12.5)，339重力 .55，340 fall=1。
+- 3060:722/726：首组 (-4.5,-6.5)，重力 .45；761/765：第二组 (-6,-9)，重力 .5；
+  805/809：第三组 (-2,-10)，重力 .5。原版负Y向上；BattleCore正Y向上。
+- 3200/3250：AnimElem11 VelSet15；AnimElemTime(11)>0 VelMul .892；AnimElem17 VelSet0；
+  movecontact进入3205/3255。当前固定 AIR 两者 elem11=t35、elem17=t47、总长78。
+  旧 E4 文档的“elem17=t56”与当前固定 AIR 不符。
+- 动态 Ikemen 逐tick对照尚未补齐，不能用 CNS 静态核对冒充动态合同已验收。
+
+## 当前 Wing 源码与差异
+
+只读来源：用户指定目录的 `wing.exe`，读取 Flash projector 尾部长度后将嵌入 SWF
+复制到 NewKOF 的 local-mugen，再用本机 JPEXS 解码。Wing目录未写入文件。
+当前 KeyControl 解码文件 SHA256：
+`650aaf859741e98529b8b84e2d8eefde38a1b653741a38c94dcd6c98916829aa`。
+工具输出称 selectclass，但实际导出了全部脚本，临时目录不能当成必须永久保存的证据。
+
+| 项目 | Wing 当前实际实现 | NewKOF 正式玩家候选 |
+|---|---|---|
+| 方向来源 | KeyDown物理事件，wingHeldKeys去重 | 每tick物理电平差分，按下边沿决定重叠方向 |
+| 松开 | KeyUp删除held，不清input_array | SOCD移动历史与独立指令历史分别更新 |
+| 相反方向重叠 | 新KeyDown进入方向链，不要求先松旧键 | 两键重叠时新边沿优先；首次同时按下中立；继续按住保留已选方向 |
+| 序列 | 最多6个方向事件；按面对方向映射f/b | 原有九宫格序列、明确窗口和过渡预算 |
+| 时间 | 相邻方向事件 >10ms且<200ms；否则清链重起 | 保留既有每命令tick窗口，没有照抄墙钟时间 |
+| 攻击 | 等待20ms聚合，之后skillCheck | 现有攻击边沿、2帧普通技让路、4帧ABC组合 |
+| 优先级 | skill_mapping数组首个匹配；失败回普通技 | 全候选仲裁及招式资格、能量、取消门禁 |
+| 消费 | 成功toSkill后keyClear | 方向完成帧/攻击边沿/识别结果消费 |
+| 暂停 | onKeyDown在control/control2关闭时直接返回 | 原有HitStop保留缓冲合同 |
+| 摄像机 | Stage_control2中点跟随，背景bgCheck限制滚动；Role.egdecheck限制屏幕角色位置 | 权威坐标不随窗口改变，表现投影单独计算 |
+
+来源函数：KeyControl.onKeyDown/onKeyUp/keyChain_dir/keyChain_act/sendKey/skillCheck；
+Stage_control2.camera_center/bgCheck；Role.egdecheck。
+尚未完成全部 Wing 移动、碰撞、取消与实际运动曲线的逐场景对照。
+
+## 已实施的候选合同
+
+- `keyboardOverlapDirections` 默认关闭，仅由正式玩家生成器给非蓄力、多方向命令开启。
+  不再向历史配置追加全局 Forward。移动、防御和蓄力继续读SOCD方向。
+  `PhysicalDirections`、`ResolvedPhysicalDirections` 与 `KeyboardDirections` 随不可变 RecognitionState 保存并参与相等判断。
+  BattleState版本提升至25；跨模拟器恢复重叠历史的定向测试已加入。
+- 喷泉修复仅针对 Power Geyser 家族所有 fallback/timeline 载荷，保留各组速度、重力、
+  伤害、防御、倒地/起身值，不对所有攻击统一添加击飞。
+- Buster Wolf冲刺本体35+12+31=78 tick。t35..46使用15×.892^k的权威positionSteps；
+  位移受HitStop、墙和接触状态切换控制。VelocityX字段仍是既有positionSteps合同下的0，
+  不能把该字段单独当作“人物未移动”的判断；应比较每tick PositionX增量。
+- 删除视觉效果内的重复爆炸音，由moveSounds单次播放；仅爆炸采样-6dB。
+  finish语音、MAX、闪光、普通音效和用户总线音量不变。原WAV未重编码。
+- 玩家相机根据确定的舞台边界和双方权威位置计算投影；窗口只改变渲染比例。
+  站立身体外缘16单位，外轮廓留28单位包络；平滑跟随后再约束身体可见。
+  当前1280教堂双墙实测身体边缘29.20/1250.80px，主要轮廓可见。
+- 喷泉整组使用同一比例，新增 `compressProjectileFormation` 默认关闭，由正式喷泉招式许可。
+  新增权威 ProjectileFormationOriginX，在第一生成tick锁存锚点；后续点不再随人物位移重算。
+  生成首点后移动角色50单位的失败样本已修复，实机阵型完整矩阵仍待验证。
+- 模式2能量波只在实体age1保留-76近身补偿，age2起恢复原AIR后缘-12。
+  近墙既有定向测试通过；AB穿身、背后目标及相杀专项矩阵尚待完成。
+- 生成器连续执行返回0 changes；所有修改均有受Git管理的生成路径。
+
+## 当前实测证据（不等同最终验收）
+
+- C#2480/2480；Python141/141，设置NEWKOF_TERRY_AUDIT后零跳过。
+- 264个喷泉专项：两模式、所有Power Geyser实体/HitSpan、站/蹲、双席镜像，断言真实伤害、
+  AirHitstun、X/Y速度、上升、落地、倒地、起身。修前模式2的132项全部失败，默认132项通过；修后264通过。
+  随后扩展到全部High Angle喷泉，共432项；另有模式2的84项复现同一污染，修复后432项全部通过。
+- 重叠后双向松开再延迟按拳：旧版3/3失败，修后通过；新增缺少下方向镜像反例及快照恢复。
+- 真实Vulkan开发树246+A模式2：3000，地面命中时X=2/Y=12.5，后续起身；
+  `screenshots/mode2-a/`。包内246+C模式2：3010；`screenshots/package-mode2-c/`。
+  两者均经UiCapture注入真实Godot按键事件，并通过玩家键位映射，未用直接StartMove代替输入。
+  未完成OS物理键盘全矩阵，不能称所有固定输入已验收。
+- 包内Buster命中进入3205，AudioAudit中tick2爆炸只出现一次、gainDb=-6；
+  `screenshots/package-buster/`。声音仍需人工听感确认。
+- `static-audit.json`含22张玩家地图（实际目录19竞技+3训练）的投影算术及PCM幅度测量。
+  爆炸PCM RMS约-4.84dBFS，单次-6dB后预测-10.84dBFS；这是源PCM/增益测量，**不是声卡回录**。
+- r10各Stage权威行数之和为538586；528586是报告汇总错误，并非减少了10000行。
+  原始数字保存在 `local-mugen/r10-final.log`。本轮归档静态检查恢复542对/65069帧/538586行。
+- 历史截图清理造成原工具漏选。新增显式`--pruned-archive-images`只允许archive-only/headless，
+  仍要求原日志、原输入、sprite/plain一致、完整行数。没有新增任何被剥离的权威字段。
+  `--strip-command-audit-dirs`仍仅剥离既有dirs诊断字段。
+
+## 未完成门禁，禁止用旧版结果代替
+
+历史当前构建回放仍在执行（锁定指纹见candidate-build.json，r11-locked-a/b/c/d.log）；详见本轮各history日志，未有最终542对通过结论。
+尚需：原版动态轨迹、完整距离/姿态/防御/镜像喷泉矩阵；236/214/623/426/双236/奔跑/急退/影跳
+真实键盘及取消矩阵；Buster A/C/MAX挥空/命中/防御/中断逐tick轨迹；音频回录或人工试听；
+训练地图与20竞技地图真实Vulkan边界、多分辨率/resize/平滑过程；阵型锚点和能量波反例；
+Stage29/31/32/33、GPU像素、30/60零积压、PvP/PvC/3v3完整结算、快捷键及完整练习流程。
+
+当前 `build/windows-mvp-e` 为候选包；`build/windows-mvp-e-e5-r10` 保存接管时运行包。
+最终提交/推送/bundle和构建指纹应在门禁收口后填写，不能把本候选包装成最终r11。
+
+## 后续核验补记
+
+- 108项通用方向矩阵覆盖236/214/623/426/246/双236、双向镜像、1/2/3 tick速度、0/2/4 tick按钮延迟和物理重叠过渡。成功后重复按拳不能再次消费旧序列。
+- 过渡斜方向只能在相邻所需基准方向之间作为短暂桥接，并消耗预算；错误基准方向顺序仍拒绝。正式普通必杀采用4帧/4条过渡预算，超必杀保持已有8帧/2条；历史配置不启用新策略。
+- training-hd原SFF背景轴点(1600,460)/(1600,0)曾被忽略，导致角色超出背景。repair_stage_axes.py校验DEF/SFF原始SHA后重算start为(-960,-460)/(-960,612)，不改WorldScale、背景资源或舞台权威边界。脚本重复执行0 changes。
+- 22张实际玩家地图均已有包内真实Vulkan双墙截图及CameraAudit。runtime-stage-audit.json逐项验证双方分别到MinX/MaxX；这只完成双墙场景，不冒充14种边界行为矩阵。
+- 用户已明确回答：没有旧Stage29/31依赖归档的备份。严格来源恢复查找未命中固定candidate SHA，对应门禁未执行。Stage32来源审计13项通过；Stage33来源审计通过，均不代替当前构建动态战斗门禁。
+- 旧工作阶段的r11-history*为中断的中间候选回放，不得复用为最终通过。当前仅r11-locked-*对应锁定DLL。

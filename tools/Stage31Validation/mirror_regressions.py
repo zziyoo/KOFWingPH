@@ -298,6 +298,7 @@ def main():
     parser.add_argument('--archive', default=Path('D:/'), type=Path)
     parser.add_argument('--profile', default='data/imported-characters/terry98-stage31-recovery-r2')
     parser.add_argument('--suite', choices=('stage29', 'old-wave'), action='append')
+    parser.add_argument('--candidate-build', type=Path, help='Explicit pinned candidate DLL hashes for a new build; reference hashes stay unchanged')
     options = parser.parse_args()
     options.profile_dir = options.profile
     options.output = options.output.resolve()
@@ -315,7 +316,14 @@ def main():
         for relative in identity:
             record(ROOT / relative, report['hashes'])
         record(options.output / 'candidate.json', report['hashes'])
-        s29.assert_equal(CURRENT_BUILD, build_hashes(), 'pinned recovered current DLLs')
+        expected_build = CURRENT_BUILD
+        if options.candidate_build:
+            expected_build = json.loads(options.candidate_build.read_text(encoding='utf-8'))
+            if set(expected_build) != set(CURRENT_BUILD) or any(not isinstance(v, str) or len(v) != 64 or any(c not in '0123456789abcdef' for c in v) for v in expected_build.values()):
+                raise ValueError('candidate-build must contain exactly the two pinned lowercase DLL SHA256 hashes')
+            record(options.candidate_build, report['hashes'])
+            report['candidate_build'] = expected_build
+        s29.assert_equal(expected_build, build_hashes(), 'pinned candidate DLLs')
         inherited_configs(options, report['hashes'])
         for suite in options.suite or ('stage29', 'old-wave'):
             report['totals'][suite] = (stage29 if suite == 'stage29' else old_wave)(options, report['hashes'], report['runs'])

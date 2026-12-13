@@ -1,4 +1,6 @@
-﻿# AGENT_HANDOFF.md — Agent 交接说明
+> MVP-E5-r11 Codex候选修复（尚未最终验收）：见 [接管审查与证据](mvp-e/e5/r11/CODEX_REVIEW.md)。模式2 Power Geyser模板污染、输入重叠历史、Buster运动及重复爆炸音已修正并做定向验证；相机等专项仍需完整验收。当前权威版本25。历史正确总数为538,586行，r9/r10报告的528,586为汇总错误。不得引用本段为最终PASS。
+
+# AGENT_HANDOFF.md — Agent 交接说明
 
 > 2026-12-12 MVP-E5-r10：**实机反馈修订**。`RecognitionState` 在 ←+→ 同时按住（SOCD 中立）时，仅为指令匹配追加当帧 Forward 视图，真实方向历史/移动/防御不变，246 不再强制松开 ←。`BattleSimulation` 对定点 timeline 投射物（速度 0）在角色与墙空间不足时按整组最大 `offsetForward` 等比压缩，离墙比例恒 1；模式 2 `TerryPowerWave1070` timeline 判定后缘 -76，贴墙/近身波不再越过对手消失。`StageCatalog` 可走边界改为摄像机画面边缘，去掉 `[Bound]` screenLeft/Right 内缩。Buster Wolf：3200 移除 tick38→3205 视觉切换与 tick34 burst/命中爆炸语音，3205/3255 在 tick0/2 播 s10,50/s12,10；挥空只有 s9,0/s10,49。正式配置 `damageRules.varianceMaximum=0` 固定伤害。对战 BGM 统一循环 `data/audio/bgm/battle-dawn.mp3`，选人 `select.mp3` loop=False。回归 C# 1918/1918、Python 141/141、键位自检 14/14、13C 323+69；生成器连续两次 0 changes；Stage14–26 共 542 对/65,069 帧/528,586 行全部 Matched（零关闭重试，`local-mugen/r10-final.log`）。交付：包 `build/windows-mvp-e`（EXE `3536F30B…`、PCK 154,147,132 B `7938EAE4…`、DLL 662,528 B `FA5A5117…`，总 344,933,117 B；headless exit=0），上一版 `build/windows-mvp-e-e5-r9`；bundle `build/NewKOF-mvp-e-e5-r10.bundle`（252,978,582 B `7FB58A55…`，complete history，verify okay，含提交 `2e2ef25`）。已推送 `2f2d649..c77fdff` 到 origin/main（r10 bundle HEAD `2e2ef25`）。未开启 MVP-F/阶段34。
 

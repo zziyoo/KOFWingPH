@@ -126,7 +126,8 @@ public sealed class CommandDefinition
         int chordWindowFrames = 0,
         int transitionGapFrames = 0,
         int transitionGapEntries = 0,
-        int rollingChordFrames = 0)
+        int rollingChordFrames = 0,
+        bool keyboardOverlapDirections = false)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("指令 ID 不能为空。", nameof(commandId));
@@ -254,11 +255,14 @@ public sealed class CommandDefinition
             throw new ArgumentException("过渡方向预算与条目上限必须同时为 0 或同时为正。",
                 nameof(transitionGapFrames));
         if (transitionGapFrames > 0 &&
-            (sequence.Length == 0 || matchHeldMotion || matchHeldDirection || chargeHoldFrames > 0))
+            (sequence.Length == 0 || (matchHeldMotion && !keyboardOverlapDirections) || matchHeldDirection || chargeHoldFrames > 0))
             throw new ArgumentException("过渡方向容错仅用于普通方向序列指令。", nameof(transitionGapFrames));
 
         CommandId = commandId;
         AliasOf = aliasOf;
+        if (keyboardOverlapDirections && chargeHoldFrames > 0)
+            throw new ArgumentException("Keyboard overlap history cannot be used for charge commands.");
+        KeyboardOverlapDirections = keyboardOverlapDirections;
         NeutralGapFrames = neutralGapFrames;
         NeutralGapEntries = neutralGapEntries;
         ExactButtons = exactButtons;
@@ -292,6 +296,8 @@ public sealed class CommandDefinition
     public string? AliasOf { get; }
 
     /// <summary>方向序列内部允许被 Neutral 打断的总帧数预算；0 = 严格相邻（历史合同）。</summary>
+    public bool KeyboardOverlapDirections { get; }
+
     public int NeutralGapFrames { get; }
 
     /// <summary>方向序列内部允许跳过的 Neutral 条目数上限。</summary>

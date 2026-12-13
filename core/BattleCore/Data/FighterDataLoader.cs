@@ -300,6 +300,7 @@ public static class FighterDataLoader
             matchInitialCardinalRelease: dto.MatchInitialCardinalRelease,
             matchHeldDirection: dto.MatchHeldDirection,
             aliasOf: dto.AliasOf,
+            keyboardOverlapDirections: dto.KeyboardOverlapDirections,
             neutralGapFrames: dto.NeutralGapFrames,
             neutralGapEntries: dto.NeutralGapEntries,
             exactButtons: dto.ExactButtons,
@@ -377,6 +378,7 @@ public static class FighterDataLoader
                     transition.LatestTick ?? int.MaxValue)
                 : null,
             isFollowUp: dto.IsFollowUp,
+            compressProjectileFormation: dto.CompressProjectileFormation,
             maxModeCommandIds: dto.MaxModeCommandIds is { Count: > 0 }
                 ? dto.MaxModeCommandIds.Select(id => RequiredString(id, source, path + ".maxModeCommandIds"))
                     .ToArray()

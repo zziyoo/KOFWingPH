@@ -28,7 +28,7 @@ internal sealed partial class EffectVisualLayer : Node2D
     private readonly string?[] _previousMove = { null, null };
     private int _lastFrame = -1;
 
-    public Action<string>? PlaySound { get; set; }
+    public Action<string, float>? PlaySound { get; set; }
 
     public void Apply(BattleState state, FighterVisual? p1, FighterVisual? p2, Vector2 origin)
     {
@@ -99,7 +99,7 @@ internal sealed partial class EffectVisualLayer : Node2D
             Left = fighter.Facing == BattleCore.State.Facing.Left,
         });
         if (!string.IsNullOrEmpty(effect.Sound))
-            PlaySound?.Invoke(effect.Sound!);
+            PlaySound?.Invoke(effect.Sound!, 0);
         if (SpriteAuditCost.Enabled())
             SpriteAuditCost.Print($"[EffectAudit] fighter={seat} move={fighter.MoveId} " +
                 $"tick={fighter.MoveElapsedFrames} clip={effect.Clip} pos=" +
@@ -111,8 +111,8 @@ internal sealed partial class EffectVisualLayer : Node2D
     {
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--audio-audit") >= 0)
             GD.Print($"[AudioAudit] source=move tick={sound.Tick} move={moveId} seat={seat} " +
-                $"sound={sound.Sound} original=snd({sound.Original ?? "?"})");
-        PlaySound?.Invoke(sound.Sound);
+                $"sound={sound.Sound} gainDb={sound.VolumeDb} original=snd({sound.Original ?? "?"})");
+        PlaySound?.Invoke(sound.Sound, sound.VolumeDb);
     }
 
     private void Advance()

@@ -346,8 +346,9 @@ def patch_commands(fighter: dict) -> list[str]:
                 "helperRunsDuringGlobalPause": True,
             }
         else:
-            command.pop("transitionGapFrames", None)
-            command.pop("transitionGapEntries", None)
+            if not command.get("keyboardOverlapDirections"):
+                command.pop("transitionGapFrames", None)
+                command.pop("transitionGapEntries", None)
         # 别名与目标指令共享同一套方向/按键容错参数。
         target_tolerance = TOLERANCE.get(command.get("aliasOf", ""))
         if target_tolerance is not None:
@@ -486,6 +487,7 @@ def build_high_angle_geyser(template: dict, spawn_tick: int, startup: int) -> di
         "blockKnockback": frac(0),
         "launchVelocityX": frac(9, 2),
         "launchVelocityY": frac(13, 2),
+        "launchOnAirborneOnly": False,
         "knockdownFrames": 20,
         "wakeupFrames": 25,
         "hitstopFrames": 5,
@@ -605,6 +607,7 @@ def build_high_angle_move(strong: bool, projectile: dict) -> dict:
         "reservedCancels": None,
         "throws": [],
         "projectiles": [build_high_angle_geyser(projectile, landing, startup)],
+        "compressProjectileFormation": True,
         "requiresNoActiveProjectiles": False,
         "guardCancel": None,
         "powerCost": 1000,
@@ -615,6 +618,18 @@ def build_high_angle_move(strong: bool, projectile: dict) -> dict:
             {"firstFrame": 0, "lastFrame": startup - 1, "immunity": "All"},
         ],
     }
+
+
+def buster_rush_steps() -> list[dict]:
+    # Terry.air 3200/3250 elem11 tick35, elem17 tick47. CNS VelSet 15,
+    # followed by VelMul .892 each effective tick; contact changes move early.
+    from fractions import Fraction
+    velocity = Fraction(15)
+    result = []
+    for tick in range(35, 47):
+        result.append({"frame": tick, "x": frac(round(velocity * 1_000_000), 1_000_000)})
+        velocity *= Fraction(223, 250)
+    return result
 
 
 def build_normal_buster_wolf() -> tuple[dict, dict]:
@@ -630,14 +645,14 @@ def build_normal_buster_wolf() -> tuple[dict, dict]:
         "moveId": "TerryPowerBusterWolf3200",
         "commandId": "BusterWolfA",
         "startupFrames": 35,
-        "activeFrames": 67,
-        "recoveryFrames": 1,
+        "activeFrames": 12,
+        "recoveryFrames": 31,
         "allowedFrom": "GroundIdle",
         "minimumStartDistance": None,
         "maximumStartBodyDistance": None,
         "guardThreatFrames": None,
         "hurtboxTimeline": None,
-        "positionSteps": [{"frame": 36, "x": frac(15)}],
+        "positionSteps": buster_rush_steps(),
         "returnsToCrouch": False,
         "walkOnCrouchRecovery": False,
         "faceOpponentOnStart": True,
@@ -830,7 +845,7 @@ EFFECTS = {
     ],
     "TerryMaxBusterWolf3255": [
         {"tick": 2, "clip": "buster_explosion", "offsetX": -28, "offsetY": -10, "layer": 46,
-         "duration": 24, "sound": "res://data/audio/voice/terry-buster-explosion.wav"},
+         "duration": 24},
         {"tick": 2, "clip": "buster_shock", "offsetX": -28, "offsetY": -10, "layer": 44, "duration": 24,
          "additive": True},
     ],
@@ -854,7 +869,7 @@ EFFECTS = {
     ],
     "TerryPowerBusterWolf3205": [
         {"tick": 2, "clip": "buster_explosion", "offsetX": -28, "offsetY": -10, "layer": 46,
-         "duration": 24, "sound": "res://data/audio/voice/terry-buster-explosion.wav"},
+         "duration": 24},
         {"tick": 2, "clip": "buster_shock", "offsetX": -28, "offsetY": -10, "layer": 44, "duration": 24,
          "additive": True},
     ],
@@ -940,7 +955,7 @@ MOVE_SOUNDS = {
     ],
     "TerryPowerBusterWolf3205": [
         {"tick": 0, "sound": "res://data/audio/voice/terry-buster-finish.wav", "original": "10,50"},
-        {"tick": 2, "sound": "res://data/audio/voice/terry-buster-explosion.wav", "original": "12,10"},
+        {"tick": 2, "sound": "res://data/audio/voice/terry-buster-explosion.wav", "original": "12,10", "volumeDb": -6},
     ],
     "TerryMaxBusterWolf3250": [
         {"tick": 4, "sound": "res://data/audio/voice/terry-attack.wav", "original": "9,0"},
@@ -948,9 +963,30 @@ MOVE_SOUNDS = {
     ],
     "TerryMaxBusterWolf3255": [
         {"tick": 0, "sound": "res://data/audio/voice/terry-buster-finish.wav", "original": "10,50"},
-        {"tick": 2, "sound": "res://data/audio/voice/terry-buster-explosion.wav", "original": "12,10"},
+        {"tick": 2, "sound": "res://data/audio/voice/terry-buster-explosion.wav", "original": "12,10", "volumeDb": -6},
     ],
 }
+
+
+def patch_power_geyser_launch(fighter: dict) -> list[str]:
+    """Terry-H.cns 3020/3060: ground.velocity has Y and fall=1.
+
+    Mode2 inherited 1070's airborne-only flag through the projectile template.
+    Timeline payloads override the fallback hit, so repair both explicitly.
+    This patch is restricted to the player Power Geyser family.
+    """
+    changes: list[str] = []
+    for move in fighter["moves"]:
+        if not move["moveId"].startswith(("TerryPowerGeyser", "TerryMaxPowerGeyser",
+                                               "TerryPowerHighAngleGeyser", "TerryMaxHighAngleGeyser")):
+            continue
+        for projectile in move.get("projectiles", []):
+            hits = [projectile["hit"]] + [s["hit"] for s in projectile["timeline"]["hitSpans"]]
+            for hit in hits:
+                if hit.get("launchOnAirborneOnly") is not False:
+                    hit["launchOnAirborneOnly"] = False
+                    changes.append(f"{move['moveId']}/{projectile['projectileTypeId']}: ground launch")
+    return changes
 
 
 def patch_damage_variance(fighter: dict) -> list[str]:
@@ -981,12 +1017,22 @@ def patch_wave_reach(fighter: dict) -> list[str]:
         for projectile in move.get("projectiles", []):
             if projectile.get("projectileTypeId") != "TerryPowerWave1070":
                 continue
-            for span in projectile.get("timeline", {}).get("hitSpans", []):
-                box = span.get("localHitbox")
-                if box is None or box.get("minX") == frac(-76):
-                    continue
-                box["minX"] = frac(-76)
-                changes.append("TerryPowerWave1070 localHitbox.minX=-76")
+            spans = projectile["timeline"]["hitSpans"]
+            desired = []
+            for span in spans:
+                normal = copy.deepcopy(span)
+                normal["localHitbox"]["minX"] = frac(-12)
+                if span["firstFrame"] == 1:
+                    initial = copy.deepcopy(normal)
+                    initial["lastFrame"] = 1
+                    initial["localHitbox"]["minX"] = frac(-76)
+                    desired.append(initial)
+                    normal["firstFrame"] = 2
+                if normal["firstFrame"] <= normal["lastFrame"]:
+                    desired.append(normal)
+            if spans != desired:
+                projectile["timeline"]["hitSpans"] = desired
+                changes.append("TerryPowerWave1070: spawn-only close contact compensation")
     return changes
 
 
@@ -1144,7 +1190,37 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     changes += patch_lying_rejection(fighter)
     changes += patch_clearance(fighter)
     changes += patch_super_cancels(fighter)
+    for command in fighter["commands"]:
+        motion = (len(command.get("directions", [])) > 1
+                  and command.get("maxSequenceFrames", 1) > 1
+                  and "Neutral" not in command["directions"]
+                  and not command.get("chargeHoldFrames", 0))
+        if motion:
+            if not command.get("transitionGapFrames", 0):
+                command["transitionGapFrames"] = 4
+                command["transitionGapEntries"] = 4
+                changes.append(f"{command['commandId']}: bounded diagonal transitions")
+            if command.get("keyboardOverlapDirections") is not True:
+                command["keyboardOverlapDirections"] = True
+                changes.append(f"{command['commandId']}: keyboard overlap history")
+        elif "keyboardOverlapDirections" in command:
+            del command["keyboardOverlapDirections"]
+            changes.append(f"{command['commandId']}: retain SOCD reservation direction")
     changes += patch_damage_variance(fighter)
+    changes += patch_power_geyser_launch(fighter)
+    for move in fighter["moves"]:
+        if move.get("projectiles") and "Geyser" in move["moveId"]:
+            if move.get("compressProjectileFormation") is not True:
+                move["compressProjectileFormation"] = True
+                changes.append(f"{move['moveId']}: opt-in formation compression")
+    for move in fighter["moves"]:
+        if move["moveId"] in ("TerryPowerBusterWolf3200", "TerryMaxBusterWolf3250"):
+            move["activeFrames"] = 12
+            move["recoveryFrames"] = 31
+            desired = buster_rush_steps()
+            if move.get("positionSteps") != desired:
+                move["positionSteps"] = desired
+                changes.append(f"{move['moveId']}: original decaying rush")
     changes += patch_wave_reach(fighter)
 
     if write and json.dumps(fighter, sort_keys=True) != before_fighter:

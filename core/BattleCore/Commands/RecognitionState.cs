@@ -204,7 +204,10 @@ public sealed class RecognitionState
         IReadOnlyList<int> consumedEndFrames,
         IReadOnlyList<ChargePending> chargePendings,
         CommandMatch? last,
-        HeldGroundDirections heldReservationDirections = default)
+        HeldGroundDirections heldReservationDirections = default,
+        InputBits physicalDirections = InputBits.None,
+        IReadOnlyList<DirectionEntry>? keyboardDirections = null,
+        InputBits resolvedPhysicalDirections = InputBits.None)
     {
         LastObservedFrame = lastObservedFrame;
         HeldAttacks = heldAttacks;
@@ -215,6 +218,9 @@ public sealed class RecognitionState
         ChargePendings = chargePendings;
         Last = last;
         ReservationDirections = heldReservationDirections;
+        PhysicalDirections = physicalDirections;
+        ResolvedPhysicalDirections = resolvedPhysicalDirections;
+        KeyboardDirections = keyboardDirections ?? Array.AsReadOnly(Array.Empty<DirectionEntry>());
     }
 
     /// <summary>最后一次观察的逻辑帧号（-1 = 尚未观察）。</summary>
@@ -222,6 +228,10 @@ public sealed class RecognitionState
 
     /// <summary>上一帧的攻击键按住状态（用于按下边沿判定）。</summary>
     public InputBits HeldAttacks { get; }
+
+    public InputBits PhysicalDirections { get; }
+    public InputBits ResolvedPhysicalDirections { get; }
+    public IReadOnlyList<DirectionEntry> KeyboardDirections { get; }
 
     /// <summary>按「变化」压缩的方向历史（只读）。</summary>
     public IReadOnlyList<DirectionEntry> Directions { get; }
@@ -308,17 +318,38 @@ public sealed class RecognitionState
         else
             directions[^1] = directions[^1] with { EndFrame = frame };
 
-        // 玩家反馈：246 收尾时若 ← 仍残留，SOCD 会把 ←+→ 解析成中立，导致 → 永远无法
-        // 完成指令。这里只为「指令匹配」追加一条当帧 Forward 视图；真实方向历史保持
-        // SOCD 中立，移动、防御动作与历史回放都不受影响。
-        List<DirectionEntry> commandDirections = directions;
-        if (direction == CommandDirection.Neutral &&
-            (bits & (InputBits.Left | InputBits.Right)) == (InputBits.Left | InputBits.Right))
+        // Opt-in player command history. Movement/guard and charge keep SOCD history.
+        bool keyboardPolicy = definitions.Any(d => d.KeyboardOverlapDirections);
+        InputBits physical = keyboardPolicy ? bits & (InputBits.Left | InputBits.Right | InputBits.Up | InputBits.Down) : InputBits.None;
+        var keyboardDirections = new List<DirectionEntry>(KeyboardDirections);
+        InputBits resolved = physical;
+        if (keyboardPolicy)
         {
-            commandDirections = new List<DirectionEntry>(directions)
+            InputBits pressedDirections = physical & ~PhysicalDirections;
+            ResolveOpposites(InputBits.Left, InputBits.Right);
+            ResolveOpposites(InputBits.Down, InputBits.Up);
+            var commandDirection = ToCommandDirection(DirectionResolver.Resolve(resolved, facing));
+            if (keyboardDirections.Count == 0 || keyboardDirections[^1].Direction != commandDirection)
+                keyboardDirections.Add(new DirectionEntry(frame, commandDirection, frame));
+            else
+                keyboardDirections[^1] = keyboardDirections[^1] with { EndFrame = frame };
+            while (keyboardDirections.Count > MaxDirectionEntries)
+                keyboardDirections.RemoveAt(0);
+
+            void ResolveOpposites(InputBits a, InputBits b)
             {
-                new(frame, CommandDirection.Forward, frame),
-            };
+                if ((physical & (a | b)) != (a | b)) return;
+                var edge = pressedDirections & (a | b);
+                if (edge == a) resolved &= ~b;
+                else if (edge == b) resolved &= ~a;
+                else
+                {
+                    // Keep the last winner while both remain held; simultaneous initial edges neutralize.
+                    resolved &= ~(a | b);
+                    if (edge == InputBits.None)
+                        resolved |= ResolvedPhysicalDirections & (a | b);
+                }
+            }
         }
 
         // 1b) 蓄力释放挂起（D51/D52/D54）：在方向历史更新后、裁剪前更新。
@@ -350,7 +381,7 @@ public sealed class RecognitionState
         for (int definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
         {
             CommandDefinition definition = definitions[definitionIndex];
-            if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, commandDirections, presses, buffer,
+            if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, definition.KeyboardOverlapDirections ? keyboardDirections : directions, presses, buffer,
                     deferredConsumedPresses, attacks, rootDirection, inHitPause,
                     frame, playerIndex, out CommandMatch? match, out int pressIndex, out int endFrame))
                 continue;
@@ -399,7 +430,7 @@ public sealed class RecognitionState
                 new ReadOnlyCollection<BufferedResult>(buffer),
                 new ReadOnlyCollection<int>(consumedEndFrames),
                 new ReadOnlyCollection<ChargePending>(pendings),
-                Last, reservationDirections);
+                Last, reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved);
         }
 
         // 蓄力是一次性资源（D53）：产生过候选的蓄力指令其释放挂起立即作废。
@@ -447,7 +478,7 @@ public sealed class RecognitionState
             new ReadOnlyCollection<BufferedResult>(buffer),
             new ReadOnlyCollection<int>(consumedEndFrames),
             new ReadOnlyCollection<ChargePending>(pendings),
-            best, reservationDirections);
+            best, reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved);
     }
 
     /// <summary>
@@ -488,7 +519,7 @@ public sealed class RecognitionState
 
         // 其余四个集合复用旧状态的只读包装（只读实例可安全共享）；Buffer 换新包装。
         return new RecognitionState(LastObservedFrame, HeldAttacks, Directions, Presses,
-            new ReadOnlyCollection<BufferedResult>(buffer), ConsumedEndFrames, ChargePendings, Last, ReservationDirections);
+            new ReadOnlyCollection<BufferedResult>(buffer), ConsumedEndFrames, ChargePendings, Last, ReservationDirections, PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections);
     }
 
     internal RecognitionState WithReservedGroundInputConsumed(int recognizedFrame, int frame)
@@ -501,7 +532,7 @@ public sealed class RecognitionState
     /// <summary>丢弃全部识别结果缓冲（回合终局演出期间禁止再启动新招式）。</summary>
     internal RecognitionState WithoutBufferedResults() => new(LastObservedFrame, HeldAttacks, Directions, Presses,
         new ReadOnlyCollection<BufferedResult>(Array.Empty<BufferedResult>()),
-        ConsumedEndFrames, ChargePendings, Last, ReservationDirections);
+        ConsumedEndFrames, ChargePendings, Last, ReservationDirections, PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections);
 
     /// <summary>
     /// 更新每条蓄力指令的「释放挂起」状态（D51/D52/D54，规则与 03B 一致）：
@@ -759,7 +790,8 @@ public sealed class RecognitionState
                 if (!TryMatchDirections(directions, endIndex, sequence, matchElementCount,
                         definition.NeutralGapFrames, definition.NeutralGapEntries,
                         definition.TransitionGapFrames, definition.TransitionGapEntries,
-                        out int startIndex, out _, out _, out matchedFrames))
+                        out int startIndex, out _, out _, out matchedFrames,
+                        keyboardTransitions: definition.KeyboardOverlapDirections))
                     continue;
                 startFrame = directions[startIndex].Frame;
 
@@ -816,7 +848,7 @@ public sealed class RecognitionState
             if (frame - directions[end].Frame > definition.MaxSequenceFrames)
                 break;
             if (directions[end].Direction == sequence[^1] &&
-                MatchHeldDirections(directions, sequence, end, matched, definition.MatchInitialCardinalRelease))
+                MatchHeldDirections(directions, sequence, end, matched, definition))
             {
                 // The newest completed motion owns the button, including when it was already used.
                 if (frame - matched[0] > definition.MaxSequenceFrames || consumedEndFrames.Contains(matched[^1]))
@@ -834,6 +866,22 @@ public sealed class RecognitionState
     }
 
     private static bool MatchHeldDirections(List<DirectionEntry> directions, IReadOnlyList<CommandDirection> sequence,
+        int cursor, int[] matched, CommandDefinition definition)
+    {
+        if (MatchStrictHeldDirections(directions, sequence, cursor, matched, definition.MatchInitialCardinalRelease))
+            return true;
+        if (!definition.KeyboardOverlapDirections || !TryMatchDirections(directions, cursor, sequence, sequence.Count,
+                definition.NeutralGapFrames, definition.NeutralGapEntries,
+                definition.TransitionGapFrames, definition.TransitionGapEntries,
+                out int start, out _, out _, out var frames, keyboardTransitions: true,
+                initialCardinalRelease: definition.MatchInitialCardinalRelease))
+            return false;
+        Array.Copy(frames!, matched, matched.Length);
+        matched[0] = directions[start].EndFrame + 1;
+        return true;
+    }
+
+    private static bool MatchStrictHeldDirections(List<DirectionEntry> directions, IReadOnlyList<CommandDirection> sequence,
         int cursor, int[] matched, bool matchInitialCardinalRelease)
     {
         for (int element = sequence.Count - 1; element >= 0; element--)
@@ -896,7 +944,8 @@ public sealed class RecognitionState
         out int startIndex,
         out int skippedEntries,
         out int skippedFrames,
-        out int[]? matchedFrames)
+        out int[]? matchedFrames,
+        bool keyboardTransitions = false, bool initialCardinalRelease = false)
     {
         startIndex = endIndex;
         skippedEntries = 0;
@@ -909,11 +958,14 @@ public sealed class RecognitionState
 
         for (int k = 0; k < elementCount; k++)
         {
+            int element = sequence.Count - 1 - k;
+            bool Matches(CommandDirection direction) => direction == sequence[element] ||
+                (element == 0 && initialCardinalRelease && IncludesCardinal(direction, sequence[element]));
             // 只允许元素之间的间隔（k > 0）；末元素必须直接命中，
             // 否则由外层 endIndex 继续向前尝试（既有的按键容差窗口）。
             if (k > 0 && (gapEntries > 0 || transitionEntries > 0))
             {
-                while (cursor >= 0 && directions[cursor].Direction != sequence[sequence.Count - 1 - k])
+                while (cursor >= 0 && !Matches(directions[cursor].Direction))
                 {
                     DirectionEntry skipped = directions[cursor];
                     int length = skipped.EndFrame - skipped.Frame + 1;
@@ -931,8 +983,11 @@ public sealed class RecognitionState
                     {
                         // 过渡方向（不属于序列的额外方向条目）有独立预算。
                         // 序列内方向出现在错误位置时立即拒绝，不消耗预算。
+                        bool bridge = keyboardTransitions && k > 0 &&
+                            IncludesCardinal(skipped.Direction, sequence[element]) &&
+                            IncludesCardinal(skipped.Direction, sequence[element + 1]);
                         if (transitionEntries == 0 || transitionEntryCount >= transitionEntries ||
-                            sequence.Contains(skipped.Direction))
+                            (sequence.Contains(skipped.Direction) && !bridge))
                             return false;
                         if (transitionFrameCount + length > transitionFrames)
                             return false;
@@ -943,7 +998,7 @@ public sealed class RecognitionState
                 }
             }
 
-            if (cursor < 0 || directions[cursor].Direction != sequence[sequence.Count - 1 - k])
+            if (cursor < 0 || !Matches(directions[cursor].Direction))
                 return false;
             frames[elementCount - 1 - k] = directions[cursor].Frame;
             startIndex = cursor;
@@ -1163,6 +1218,8 @@ public sealed class RecognitionState
         other is not null &&
         LastObservedFrame == other.LastObservedFrame &&
         HeldAttacks == other.HeldAttacks &&
+        PhysicalDirections == other.PhysicalDirections && ResolvedPhysicalDirections == other.ResolvedPhysicalDirections &&
+        KeyboardDirections.SequenceEqual(other.KeyboardDirections) &&
         ReservationDirections == other.ReservationDirections &&
         Directions.SequenceEqual(other.Directions) &&
         Presses.SequenceEqual(other.Presses) &&

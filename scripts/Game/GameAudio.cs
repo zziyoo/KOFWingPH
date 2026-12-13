@@ -96,13 +96,14 @@ public sealed partial class GameAudio : Node
         _sfx.Clear();
     }
 
-    public void Sfx(string path)
+    public void Sfx(string path, float volumeDb = 0)
     {
         if (!ResourceLoader.Exists(path))
             return;
         var player = new AudioStreamPlayer
         {
             Stream = ResourceLoader.Load<AudioStream>(path),
+            VolumeDb = volumeDb,
             Bus = "SFX",
             ProcessMode = ProcessModeEnum.Always,
         };

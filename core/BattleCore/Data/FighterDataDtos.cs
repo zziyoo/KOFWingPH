@@ -374,6 +374,9 @@ public sealed class CommandDto
     public string? AliasOf { get; set; }
 
     /// <summary>方向元素之间允许的 Neutral 间隔总帧数（0 = 严格相邻）。</summary>
+    [JsonPropertyName("keyboardOverlapDirections")]
+    public bool KeyboardOverlapDirections { get; set; }
+
     [JsonPropertyName("neutralGapFrames")]
     public int NeutralGapFrames { get; set; }
 
@@ -572,6 +575,9 @@ public sealed class MoveDto
     public ContactTransitionDto? ContactTransition { get; set; }
 
     /// <summary>仅作为接触分支目标，不参与普通选招。</summary>
+    [JsonPropertyName("compressProjectileFormation")]
+    public bool CompressProjectileFormation { get; set; }
+
     [JsonPropertyName("isFollowUp")]
     public bool IsFollowUp { get; set; }
 

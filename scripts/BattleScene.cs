@@ -129,7 +129,7 @@ public partial class BattleScene : Node2D
     public bool IsTeamBattle => TeamActive;
     public StageRuntime? StageRuntime => _stageRuntime;
     public bool TrainingMode => _trainingMode;
-    public Action<string>? EffectSound { get; set; }
+    public Action<string, float>? EffectSound { get; set; }
     public TrainingDirector? TrainingDirector => _trainingDirector;
     public TrainingRules? TrainingRules => _trainingRules;
     public FrameInput? CurrentEffectiveInput => _trainingInput?.LastEffective ??
@@ -157,7 +157,7 @@ public partial class BattleScene : Node2D
         _projectileVisuals = new ProjectileVisualLayer { Name = "ProjectileVisuals" };
         AddChild(_projectileVisuals);
         _effectVisuals = new EffectVisualLayer { Name = "EffectVisuals" };
-        _effectVisuals.PlaySound = path => EffectSound?.Invoke(path);
+        _effectVisuals.PlaySound = (path, gain) => EffectSound?.Invoke(path, gain);
         AddChild(_effectVisuals);
         _fx = new CombatFeedbackLayer { Name = "CombatFx" };
         AddChild(_fx);
@@ -891,13 +891,17 @@ public partial class BattleScene : Node2D
         FighterState p2 = state.Fighter(1);
         float mid = (float)((p1.PositionX + p2.PositionX).ToDouble()) * 0.5f;
         var stage = _stageRuntime;
-        float targetX = Math.Clamp(StageRuntime.WorldCenterX + mid * stage.WorldScale,
-            stage.CameraMinX, stage.CameraMaxX);
+        var projection = NewKOF.BattleCore.Presentation.PlayerCameraProjection.Resolve(
+            stage.Definition.MinX.ToDouble(), stage.Definition.MaxX.ToDouble(),
+            p1.PositionX.ToDouble(), p2.PositionX.ToDouble(),
+            highestY: Math.Max(p1.PositionY.ToDouble(), p2.PositionY.ToDouble()));
+        float targetX = StageRuntime.WorldCenterX + (float)projection.CenterX;
         float highest = MathF.Max((float)p1.PositionY.ToDouble(), (float)p2.PositionY.ToDouble());
         float lift = Math.Clamp((highest - stage.Camera.FloorTension) * 0.12f, 0f, 45f);
-        float targetY = StageRuntime.WorldCenterY - lift;
-        float minY = StageRuntime.WorldCenterY + stage.Camera.BoundHigh * stage.WorldScale;
-        float maxY = StageRuntime.WorldCenterY + stage.Camera.BoundLow * stage.WorldScale;
+        float viewHeight = GetViewportRect().Size.Y / _camera.Zoom.Y;
+        float targetY = StageRuntime.WorldGroundY - viewHeight * .35f - lift;
+        float minY = targetY + stage.Camera.BoundHigh * stage.WorldScale;
+        float maxY = targetY + stage.Camera.BoundLow * stage.WorldScale;
         targetY = Math.Clamp(targetY, MathF.Min(minY, maxY), MathF.Max(minY, maxY));
 
         float alpha = (float)(1.0 - Math.Exp(-Math.Max(0.0001, delta) * 10.0));
@@ -905,6 +909,14 @@ public partial class BattleScene : Node2D
         Vector2 next = current.Lerp(new Vector2(targetX, targetY), Math.Clamp(alpha, 0f, 1f));
         if ((next - current).LengthSquared() < 0.0001f)
             next = new Vector2(targetX, targetY);
+        // Camera interpolation may lag, but the effective bodies must remain in view.
+        float halfView = GetViewportRect().Size.X / _camera.Zoom.X * .5f;
+        float bodiesLeft = StageRuntime.WorldCenterX + (float)Math.Min(p1.PositionX.ToDouble(), p2.PositionX.ToDouble()) - 16;
+        float bodiesRight = StageRuntime.WorldCenterX + (float)Math.Max(p1.PositionX.ToDouble(), p2.PositionX.ToDouble()) + 16;
+        if (bodiesRight - bodiesLeft <= halfView * 2 + .001f)
+            next.X = Math.Clamp(next.X, bodiesRight - halfView, bodiesLeft + halfView);
+        if (HasArg("--camera-audit") && state.Frame % 60 == 0)
+            GD.Print($"[CameraAudit] logic={state.Frame} stage={stage.StageId} min={stage.Definition.MinX.ToDouble()} max={stage.Definition.MaxX.ToDouble()} p1={p1.PositionX.ToDouble()} p2={p2.PositionX.ToDouble()} center={next} zoom={_camera.Zoom} viewport={GetViewportRect().Size} visible={next.X-halfView},{next.X+halfView} bodyPixels={(bodiesLeft-next.X+halfView)*_camera.Zoom.X},{(bodiesRight-next.X+halfView)*_camera.Zoom.X}");
         _camera.Position = next;
         _stageVisual?.SetCamera(next);
     }
@@ -917,7 +929,13 @@ public partial class BattleScene : Node2D
         if (_camera is null)
             return;
         float height = MathF.Max(1f, GetViewportRect().Size.Y);
-        float zoom = height / ManagedWorldViewHeight;
+        float logicalWidth = ManagedWorldViewHeight * 16f / 9f;
+        if (_stageRuntime is { } stage && CurrentBattleState is { } state)
+            logicalWidth = (float)NewKOF.BattleCore.Presentation.PlayerCameraProjection.Resolve(
+                stage.Definition.MinX.ToDouble(), stage.Definition.MaxX.ToDouble(),
+                state.Fighter(0).PositionX.ToDouble(), state.Fighter(1).PositionX.ToDouble(),
+                highestY: Math.Max(state.Fighter(0).PositionY.ToDouble(), state.Fighter(1).PositionY.ToDouble())).Width;
+        float zoom = height / (logicalWidth * 9f / 16f);
         _camera.Zoom = new Vector2(zoom, zoom);
     }
 

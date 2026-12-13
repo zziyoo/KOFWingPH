@@ -89,7 +89,8 @@ public readonly record struct FighterState(
     MovementInputState? MovementInput = null,
     int MovementTicks = 0,
     bool JumpHyper = false,
-    int MaxModeRemainingFrames = 0)
+    int MaxModeRemainingFrames = 0,
+    FixedPoint? ProjectileFormationOriginX = null)
 {
     /// <summary>Original Terry constants: power gauge maximum 3000 (three 1000-point bars).</summary>
     public const int MaxPower = 3000;

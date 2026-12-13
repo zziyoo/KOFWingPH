@@ -93,7 +93,8 @@ public MoveDefinition(
     bool requiresMaxMode = false,
     MoveContactTransition? contactTransition = null,
     bool isFollowUp = false,
-    IReadOnlyList<string>? maxModeCommandIds = null)
+    IReadOnlyList<string>? maxModeCommandIds = null,
+    bool compressProjectileFormation = false)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -212,6 +213,7 @@ public MoveDefinition(
                 nameof(contactTransition));
         ContactTransition = contactTransition;
         IsFollowUp = isFollowUp;
+        CompressProjectileFormation = compressProjectileFormation;
         SuperPause = superPause;
         if (invulnerabilityWindows is not null)
         {
@@ -397,6 +399,7 @@ public MoveDefinition(
 
     /// <summary>仅作为接触分支的目标存在，不参与普通指令选招。</summary>
     public bool IsFollowUp { get; }
+    public bool CompressProjectileFormation { get; }
 
     /// <summary>仅当处于 MAX 模式时额外接受的指令 ID（R9）：保留 AC/BD 原始组合，
     /// 同时让 MAX 期间复用普通超必杀的单键入口。</summary>

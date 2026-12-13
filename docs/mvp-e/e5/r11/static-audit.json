@@ -1,0 +1,1731 @@
+{
+  "status": "candidate; runtime matrix incomplete",
+  "profiles": {
+    "default": [
+      {
+        "move": "TerryPowerGeyserWeak3000",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryPowerGeyserWeak3000",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryPowerGeyserWeak3000",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryPowerGeyserStrong3010",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryPowerGeyserStrong3010",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryPowerGeyserStrong3010",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      }
+    ],
+    "mode2": [
+      {
+        "move": "TerryPowerGeyserWeak3000",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryPowerGeyserWeak3000",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryPowerGeyserWeak3000",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryPowerGeyserStrong3010",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryPowerGeyserStrong3010",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryPowerGeyserStrong3010",
+        "type": "TerryPowerGeyser3020",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 2,
+            "denominator": 1
+          },
+          {
+            "numerator": 25,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 11,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000A",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3000B",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 9,
+            "denominator": 2
+          },
+          {
+            "numerator": 13,
+            "denominator": 2
+          }
+        ],
+        "gravity": {
+          "numerator": 9,
+          "denominator": 20
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          2,
+          2
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          3,
+          3
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      },
+      {
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "type": "TerryMaxGeyser3001",
+        "span": [
+          4,
+          10
+        ],
+        "velocity": [
+          {
+            "numerator": 6,
+            "denominator": 1
+          },
+          {
+            "numerator": 9,
+            "denominator": 1
+          }
+        ],
+        "gravity": {
+          "numerator": 1,
+          "denominator": 2
+        }
+      }
+    ]
+  },
+  "audio": {
+    "terry-buster-hit.wav": {
+      "sha256": "796b14c12051f1183dcf23759c53ea0c05f9c46a1b88c15e0364d462f2299284",
+      "source_peak_dbfs": -0.3460971641694087,
+      "source_rms_dbfs": -5.633979722843464,
+      "playback_gain_db": 0,
+      "predicted_output_rms_dbfs": -5.633979722843464,
+      "measurement_scope": "PCM source and configured linear gain; human listening pending"
+    },
+    "terry-buster-finish.wav": {
+      "sha256": "652add44a18e5a5111847f6903085686979dfb55962d8c79a346acfc981a2bd7",
+      "source_peak_dbfs": 0.0,
+      "source_rms_dbfs": -8.890654695385642,
+      "playback_gain_db": 0,
+      "predicted_output_rms_dbfs": -8.890654695385642,
+      "measurement_scope": "PCM source and configured linear gain; human listening pending"
+    },
+    "terry-buster-explosion.wav": {
+      "sha256": "6bdbfb0d4b7d7e6c484e2d86323635a6fe8b7d323f6da256b2c99759d3e748da",
+      "source_peak_dbfs": -0.3460971641694087,
+      "source_rms_dbfs": -4.843344637136532,
+      "playback_gain_db": -6,
+      "predicted_output_rms_dbfs": -10.843344637136532,
+      "measurement_scope": "PCM source and configured linear gain; human listening pending"
+    }
+  },
+  "stage_projection_math": [
+    {
+      "stage": "interactive-training",
+      "min": -190,
+      "max": 190,
+      "logical_width_at_opposite_walls": 436,
+      "body_edge_pixels_1280": [
+        35.22935779816514,
+        1244.7706422018348
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "training-hd",
+      "min": -285,
+      "max": 285,
+      "logical_width_at_opposite_walls": 626,
+      "body_edge_pixels_1280": [
+        24.536741214057507,
+        1255.4632587859426
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-avant-village",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-castle-gate",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-cathedral",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-east-lab",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-entry",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-entry2",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-evil-bridge",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-final-chamber",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-forbidden-cave",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-hell-cave",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-ice-tomb",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-minerva-ship",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-practice-xl",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-river-ai",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-secret-lab",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-shadow-lord",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-silent-garden",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-tunnel",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-twin-dragon-tower",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    },
+    {
+      "stage": "wing-underground-lab",
+      "min": -235,
+      "max": 235,
+      "logical_width_at_opposite_walls": 526,
+      "body_edge_pixels_1280": [
+        29.20152091254753,
+        1250.7984790874525
+      ],
+      "scope": "projection arithmetic; not a Vulkan screenshot"
+    }
+  ]
+}

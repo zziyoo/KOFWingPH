@@ -21,7 +21,7 @@ public sealed record SpriteEffectBinding(int Tick, string Clip, int OffsetX, int
 
 /// <summary>纯表现音效（R9）：在招式 tick 播放一次原版采样，不参与战斗判定。
 /// <paramref name="Original"/> 记录 MUGEN SND 的 group,index 身份，供 AudioAudit 审计。</summary>
-public sealed record SpriteSoundBinding(int Tick, string Sound, string? Original);
+public sealed record SpriteSoundBinding(int Tick, string Sound, string? Original, float VolumeDb = 0);
 
 /// <summary>Validated visual-only mapping. Version 1 integer clips remain supported.</summary>
 public sealed class SpriteBinding
@@ -232,7 +232,10 @@ public sealed class SpriteBinding
                         ? originalValue.GetString() : null;
                     if (original is { Length: > 32 })
                         throw new ArgumentException($"Invalid original sound id for {move.Name}.");
-                    list.Add(new SpriteSoundBinding(tick, sound, original));
+                    float volumeDb = item.TryGetProperty("volumeDb", out var gain) ? gain.GetSingle() : 0;
+                    if (!float.IsFinite(volumeDb) || volumeDb < -80 || volumeDb > 6)
+                        throw new ArgumentException($"Invalid sound gain for {move.Name}.");
+                    list.Add(new SpriteSoundBinding(tick, sound, original, volumeDb));
                 }
                 if (list.Count is < 1 or > 16) throw new ArgumentException($"Too many sounds for {move.Name}.");
                 list.Sort(static (a, b) => a.Tick.CompareTo(b.Tick));

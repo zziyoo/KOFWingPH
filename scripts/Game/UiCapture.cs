@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Godot;
 
 namespace NewKOF.Game;
@@ -28,6 +28,8 @@ public sealed partial class UiCapture : Node
     private string? _directory;
     private bool _logLogic;
     private string? _autoStart;
+    private bool _autoMode2;
+    private bool _autoModeSelected;
     private string? _autoStage;
     private int _autoTrainingDowns;
     private int _autoTeamConfirm;
@@ -64,7 +66,9 @@ public sealed partial class UiCapture : Node
     {
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
-            if (arg.StartsWith("--ui-shot-dir="))
+            if (arg == "--ui-mode2")
+                _autoMode2 = true;
+            else if (arg.StartsWith("--ui-shot-dir="))
                 _directory = arg["--ui-shot-dir=".Length..];
             else if (arg.StartsWith("--ui-shot-frames="))
             {
@@ -235,6 +239,12 @@ public sealed partial class UiCapture : Node
                         break;
                     }
                 case "CharacterSelect":
+                    if (_autoMode2 && !_autoModeSelected)
+                    {
+                        SendP1Tap(FightAction.Right);
+                        _autoModeSelected = true;
+                        break;
+                    }
                     for (int seat = 0; seat < 2; seat++)
                     {
                         if (InputBindings.Current.Device(seat) == PlayerDevice.Gamepad &&
@@ -356,6 +366,8 @@ public sealed partial class UiCapture : Node
             DriveTrainingReset(game);
         else if (_maxResetTest && game is not null)
             DriveMaxModeReset(game);
+        else if (_e5Case == "walls" && game is not null)
+            DriveE5Walls(game);
         else if (_e5Case == "matrix" && game is not null)
             DriveE5Matrix(game);
         else if (_e5Case == "lowhop" && game is not null)
@@ -1334,6 +1346,27 @@ public sealed partial class UiCapture : Node
         else if (offset is 20 or 30 or 40 or 55 or 70)
         {
             GD.Print($"[MvpE5LowHop] mark={offset}");
+        }
+    }
+
+    private void DriveE5Walls(GameRoot game)
+    {
+        if (game.ShellScreen != "Battle" || game.DebugLogicFrame < 90) return;
+        if (_matrixLogic < 0)
+        {
+            _matrixLogic = game.DebugLogicFrame;
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var key = InputBindings.Current.Keys(seat, seat == 0 ? FightAction.Left : FightAction.Right)[0];
+                SendKey(key, true);
+                _heldKeys.Add(key);
+            }
+        }
+        if (_matrixStep == 0 && game.DebugLogicFrame >= _matrixLogic + 180)
+        {
+            Capture("r11-both-walls");
+            ReleaseHeld();
+            _matrixStep++;
         }
     }
 

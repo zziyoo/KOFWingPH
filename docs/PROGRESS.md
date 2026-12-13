@@ -1,4 +1,6 @@
-﻿# PROGRESS.md — NewKOF 开发进度
+> MVP-E5-r11 Codex候选修复（尚未最终验收）：见 [接管审查与证据](mvp-e/e5/r11/CODEX_REVIEW.md)。模式2 Power Geyser模板污染、输入重叠历史、Buster运动及重复爆炸音已修正并做定向验证；相机等专项仍需完整验收。当前权威版本25。历史正确总数为538,586行，r9/r10报告的528,586为汇总错误。不得引用本段为最终PASS。
+
+# PROGRESS.md — NewKOF 开发进度
 
 > 2026-12-12 MVP-E5-r10：**实机反馈修订**。（1）模式 2 板边 26A：`TerryPowerWave1070` 保留手前 64 生成点与速度，timeline 判定后缘延伸到 -76，贴墙/近身不再穿过对手后无判定消失。（2）板边喷泉：定点 timeline 投射物在角色与墙空间不足时按整组最大前向偏移等比压缩，3050 三发/3150 五发留在画面内并命中角落；离墙比例恒 1。（3）板边贴画面：`StageCatalog` 用摄像机画面边缘计算可走边界，去掉 MUGEN [Bound] screenLeft/Right 内缩。（4）246 残留 ←：指令匹配视图在 ←+→ 同时存在时接受当帧 →；移动/防御仍 SOCD 中立；真实 Vulkan `--ui-e5=simple-a-held-back` 发动 3000。（5）High Angle 喷泉击飞：真实 Vulkan 命中后 AirHitstun 并击飞，板边单测 ProjectileHit 后 VelocityY=6.5。（6）Buster Wolf：3200 不再 tick 38 切 3205，冲撞段不播命中/爆炸语音/burst；挥空只有 snd(9,0)/10,49，命中 movecontact 进入 3205 并播 s10,50/s12,10。（7）伤害固定：正式配置 `varianceMaximum=0`。（8）BGM：对战循环 `battle-dawn.mp3`，选人 `select.mp3` 只播一次（loop=False）。（9）回归：C# 1918/1918、Python 141/141、键位自检 14/14、13C 323+69 Matched；生成器连续两次 0 changes；Stage14–26 共 542 对/65,069 帧/528,586 行全部 Matched（零关闭重试，`local-mugen/r10-final.log`）。交付：包 `build/windows-mvp-e`（EXE `3536F30B…`、PCK 154,147,132 B `7938EAE4…`、BattleCore DLL 662,528 B `FA5A5117…`，总 344,933,117 B；headless exit=0），上一版 `build/windows-mvp-e-e5-r9`；bundle `build/NewKOF-mvp-e-e5-r10.bundle`（252,978,582 B `7FB58A55…`，complete history，verify okay，含提交 `2e2ef25`）。已推送 `2f2d649..c77fdff` 到 origin/main（r10 bundle HEAD `2e2ef25`）。未开启 MVP-F/阶段34。
 

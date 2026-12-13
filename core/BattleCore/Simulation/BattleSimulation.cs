@@ -2464,6 +2464,8 @@ public sealed class BattleSimulation
 
             int elapsed = move.ActiveFrames - fighter.PhaseRemainingFrames;
             int mask = fighter.ProjectileSpawnMask;
+            if (move.CompressProjectileFormation && mask == 0)
+                fighter = fighter with { ProjectileFormationOriginX = fighter.PositionX };
 
             // 玩家反馈：板边时定点喷泉会整组生成到墙外，看起来“固定/消失”且打不到角落对手。
             // 只在角色与墙之间的空间不足时，按整组最大前向偏移等比压缩到可用空间内；
@@ -2501,18 +2503,20 @@ public sealed class BattleSimulation
                     : -FixedPoint.One;
                 bool usesTimeline = definition.Timeline is not null;
                 FixedPoint spawnOffset = definition.Hit.OffsetForward;
-                if (usesTimeline && definition.SpeedX == FixedPoint.Zero && definition.SpeedY == FixedPoint.Zero &&
+                FixedPoint spawnOriginX = fighter.PositionX;
+                if (move.CompressProjectileFormation && usesTimeline && definition.SpeedX == FixedPoint.Zero && definition.SpeedY == FixedPoint.Zero &&
                     formationMax > FixedPoint.Zero)
                 {
+                    spawnOriginX = fighter.ProjectileFormationOriginX ?? fighter.PositionX;
                     FixedPoint room = forwardSign > FixedPoint.Zero
-                        ? _stage.MaxX - fighter.PositionX
-                        : fighter.PositionX - _stage.MinX;
+                        ? _stage.MaxX - spawnOriginX
+                        : spawnOriginX - _stage.MinX;
                     if (room < FixedPoint.Zero)
                         room = FixedPoint.Zero;
-                    if (spawnOffset > room)
+                    if (formationMax > room)
                         spawnOffset = spawnOffset * room / formationMax;
                 }
-                FixedPoint spawnX = fighter.PositionX + forwardSign * spawnOffset;
+                FixedPoint spawnX = spawnOriginX + forwardSign * spawnOffset;
                 FixedPoint spawnY = fighter.PositionY + definition.Hit.OffsetUp;
                 FixedPoint velocityX = forwardSign * definition.SpeedX;
 

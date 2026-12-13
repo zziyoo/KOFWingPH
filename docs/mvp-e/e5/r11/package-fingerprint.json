@@ -1,0 +1,18 @@
+{
+  "build\\windows-mvp-e\\NewKOF.exe": {
+    "bytes": 109386752,
+    "sha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b"
+  },
+  "build\\windows-mvp-e\\NewKOF.pck": {
+    "bytes": 154163196,
+    "sha256": "a7f28d0788ec53d30922758c57799f74dfabcde0958b77b519711f3f7c39b353"
+  },
+  "build\\windows-mvp-e\\data_NewKOF_windows_x86_64\\NewKOF.BattleCore.dll": {
+    "bytes": 668160,
+    "sha256": "019c12a57b5f5ce81310471d29d71e07b87523c27a85ef16c41d4e696349adac"
+  },
+  "build\\windows-mvp-e\\data_NewKOF_windows_x86_64\\NewKOF.dll": {
+    "bytes": 439296,
+    "sha256": "3a57978ec8afa0113985f45147b168128a964c1234e38f198b2ae7e34c99fcdb"
+  }
+}

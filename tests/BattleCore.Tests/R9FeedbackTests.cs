@@ -146,6 +146,7 @@ public sealed class R9FeedbackTests
         BattleState state = Step(sim, CreateState(-300, 300), DqcfPunch);
 
         Assert.Equal("TerryPowerBusterWolf3200", state.Fighter(0).MoveId);
+        double rushStartX = state.Fighter(0).PositionX.ToDouble();
         bool followup = false;
         for (int i = 0; i < 130; i++)
         {
@@ -154,6 +155,9 @@ public sealed class R9FeedbackTests
         }
 
         Assert.False(followup, "挥空的 Buster Wolf 不得进入 3205 爆炸姿态");
+        // Terry AIR elem11..16: 12 effective ticks, VelSet 15 then VelMul .892.
+        double expected = Enumerable.Range(0, 12).Sum(t => 15 * Math.Pow(.892, t));
+        Assert.InRange(state.Fighter(0).PositionX.ToDouble(), rushStartX + expected - .01, rushStartX + expected + .01);
     }
 
     [Fact]

@@ -1,4 +1,6 @@
-﻿# ARCHITECTURE.md — NewKOF 架构说明
+> MVP-E5-r11 Codex候选修复（尚未最终验收）：见 [接管审查与证据](mvp-e/e5/r11/CODEX_REVIEW.md)。模式2 Power Geyser模板污染、输入重叠历史、Buster运动及重复爆炸音已修正并做定向验证；相机等专项仍需完整验收。当前权威版本25。历史正确总数为538,586行，r9/r10报告的528,586为汇总错误。不得引用本段为最终PASS。
+
+# ARCHITECTURE.md — NewKOF 架构说明
 
 > 2026-12-02 阶段32 WIP：CoreVersion/CurrentStateVersion=18。AttackDefinition.RetainedHitDef 是可选执行时刻合同，旧数据不启用时继续在接触求值。FighterState.HitDefPayloads 持有实例归属、显式HitDef身份、执行tick、普通伤害/削血原始表达式载荷、Counter与Disabled；不是整个DamageScript或最终HP缓存。DynamicDamageRules.EvaluatePayload 与 ApplyPayload 分离，目标防御/受击倍率及攻击倍率留在接触。多个框共享identity；冲突配置拒绝。MoveDefinition.ContactResetTicks独立重置招式确认，不重置去重资格；反制Disabled由重新执行解除。冻结不执行，换实例/退出清理，结构相等/防御复制及v18恢复校验进入权威快照。当前仅完成底层WIP，强版末tick Y=0但仍A的运动合同仍缺失；详情见STAGE32_REFERENCE.md末节。以下2026-12-01缺口描述为历史。
 
