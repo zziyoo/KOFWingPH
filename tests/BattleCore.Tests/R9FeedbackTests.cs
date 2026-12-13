@@ -178,4 +178,30 @@ public sealed class R9FeedbackTests
         Assert.True(followup, "命中的 Buster Wolf 必须进入 3205 爆炸");
         Assert.True(state.Fighter(1).Health < 1000);
     }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void BusterWolf_BlockedRushPreservesGuardAcrossExplosion(bool mode2, bool max)
+    {
+        var fighter = Load(mode2 ? Mode2Profile : DefaultProfile);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        var sequence = DqcfPunch.ToArray();
+        if (max) sequence[^1] |= InputBits.HeavyPunch;
+        var state = Step(sim, CreateState(-40, 20, 3000), sequence);
+        bool followup = false, blocked = false;
+        for (int i = 0; i < 180; i++)
+        {
+            state = sim.Step(state, new FrameInput(state.Frame, InputBits.None,
+                InputBits.Right | InputBits.Down)).State;
+            followup |= state.Fighter(0).MoveId == (max ? "TerryMaxBusterWolf3255" : "TerryPowerBusterWolf3205");
+            blocked |= state.Fighter(1).LogicState == FighterLogicState.Blockstun;
+            Assert.NotEqual(FighterLogicState.AirHitstun, state.Fighter(1).LogicState);
+        }
+        Assert.True(blocked);
+        Assert.True(followup);
+        Assert.Equal(1000, state.Fighter(1).Health);
+    }
 }

@@ -45,8 +45,8 @@ public sealed class E5R11GeyserTests
             foreach (var projectile in move.Projectiles)
             foreach (var span in projectile.Timeline!.HitSpans)
             foreach (int seat in new[] { 0, 1 })
-            foreach (bool crouch in new[] { false, true })
-                yield return new object[] { mode, move.MoveId, projectile.ProjectileTypeId, span.FirstFrame, seat, crouch };
+            foreach (string pose in new[] { "stand", "crouch", "air", "guard" })
+                yield return new object[] { mode, move.MoveId, projectile.ProjectileTypeId, span.FirstFrame, seat, pose };
         }
     }
 
@@ -59,8 +59,8 @@ public sealed class E5R11GeyserTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public void EveryPowerGeyserSpan_LaunchesGroundedTargetAndCompletesLanding(
-        string mode, string moveId, string typeId, int age, int seat, bool crouch)
+    public void EveryGeyserSpan_AppliesAuthoredHitOrGuardReaction(
+        string mode, string moveId, string typeId, int age, int seat, string pose)
     {
         var fighter = Load(mode);
         var move = fighter.Moves.Single(m => m.MoveId == moveId);
@@ -71,14 +71,27 @@ public sealed class E5R11GeyserTests
         var fighters = new[] { FighterState.Create(0, 1000, -150, Facing.Right),
             FighterState.Create(1, 1000, 150, Facing.Left) };
         fighters[1-seat] = fighters[1-seat] with { PositionX = FixedPoint.FromInt(sign * 65),
-            LogicState = crouch ? FighterLogicState.Crouching : FighterLogicState.Standing };
+            LogicState = pose == "air" ? FighterLogicState.Airborne : pose == "crouch" ? FighterLogicState.Crouching : FighterLogicState.Standing,
+            PositionY = FixedPoint.FromInt(pose == "air" ? 10 : 0),
+            JumpKind = pose == "air" ? JumpKind.HighJump : JumpKind.None };
         var projectile = new ProjectileState(1, seat, typeId, moveId, FixedPoint.Zero, FixedPoint.Zero,
             FixedPoint.Zero, FixedPoint.Zero, definition.LifetimeFrames - age, facing);
         var state = new BattleState(0, fighters, BattleState.CurrentStateVersion,
             projectiles: new[] { projectile }, nextProjectileId: 2);
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
-        state = sim.Step(state, new FrameInput(0, InputBits.None, InputBits.None)).State;
+        InputBits guard = pose == "guard" ? (seat == 0 ? InputBits.Right : InputBits.Left) : InputBits.None;
+        var result = sim.Step(state, new FrameInput(0, seat == 1 ? guard : InputBits.None, seat == 0 ? guard : InputBits.None));
+        state = result.State;
         var target = state.Fighter(1-seat);
+        if (pose == "guard")
+        {
+            Assert.Contains(result.Events, e => e.Type == BattleEventType.ProjectileBlocked);
+            Assert.DoesNotContain(result.Events, e => e.Type == BattleEventType.ProjectileHit);
+            Assert.Equal(FighterLogicState.Blockstun, target.LogicState);
+            Assert.Equal(1000, target.Health);
+            Assert.Equal(FixedPoint.Zero, target.VelocityY);
+            return;
+        }
         Assert.True(target.Health < 1000, $"{moveId}/{typeId}/age={age} must actually hit");
         Assert.Equal(FighterLogicState.AirHitstun, target.LogicState);
         Assert.Equal(span.Hit.LaunchVelocityY, target.VelocityY);

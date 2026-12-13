@@ -1,0 +1,183 @@
+{
+  "note": "Native character and engine untouched. ADV pal10; Grant selects mode2. Original Buster entry uses 236236+kick; player default uses punches by design. Native max-power training override; damage differs from player fixed-variance contract.",
+  "cases": [
+    {
+      "case": "geyser-a",
+      "states": [
+        0,
+        10,
+        20,
+        3000
+      ],
+      "health_changes": [
+        {
+          "frame": 51,
+          "state": 5000,
+          "life": 724,
+          "hitVel": [
+            2,
+            -12.5
+          ],
+          "vel": [
+            0,
+            0,
+            0
+          ],
+          "fall": true
+        }
+      ],
+      "trace_sha256": "23324a61f33a3d483cdc5897d71f94416718546c339a04b2482d13459a6553dc"
+    },
+    {
+      "case": "geyser-c",
+      "states": [
+        0,
+        10,
+        20,
+        3010
+      ],
+      "health_changes": [
+        {
+          "frame": 52,
+          "state": 5000,
+          "life": 724,
+          "hitVel": [
+            2,
+            -12.5
+          ],
+          "vel": [
+            0,
+            0,
+            0
+          ],
+          "fall": true
+        }
+      ],
+      "trace_sha256": "e33ba9b07a5f960cca4b557c95a702363a5751815523b19818350a90a0d5ea4a"
+    },
+    {
+      "case": "geyser-max",
+      "states": [
+        0,
+        10,
+        20,
+        3050
+      ],
+      "health_changes": [
+        {
+          "frame": 51,
+          "state": 5000,
+          "life": 847,
+          "hitVel": [
+            4.5,
+            -6.5
+          ],
+          "vel": [
+            0,
+            0,
+            0
+          ],
+          "fall": true
+        },
+        {
+          "frame": 63,
+          "state": 5020,
+          "life": 699,
+          "hitVel": [
+            2,
+            -10
+          ],
+          "vel": [
+            0,
+            0,
+            0
+          ],
+          "fall": true
+        },
+        {
+          "frame": 120,
+          "state": 5020,
+          "life": 543,
+          "hitVel": [
+            6,
+            -9
+          ],
+          "vel": [
+            0,
+            0,
+            0
+          ],
+          "fall": true
+        }
+      ],
+      "trace_sha256": "3be4ba0f3d000c268ca4d92587b755f3af2877477880ce1de66c4f0469652b98"
+    },
+    {
+      "case": "buster-whiff",
+      "states": [
+        0,
+        10,
+        20,
+        3200
+      ],
+      "health_changes": [],
+      "trace_sha256": "333952954aa996776feeabd6c915d839cc28b999c436501c43ff7cf219c7ccbd",
+      "displacement": 103.64808400000001
+    },
+    {
+      "case": "buster-guard",
+      "states": [
+        0,
+        10,
+        20,
+        3200,
+        3205
+      ],
+      "health_changes": [
+        {
+          "frame": 51,
+          "state": 152,
+          "life": 993,
+          "hitVel": [
+            10.5,
+            0
+          ],
+          "vel": [
+            0,
+            0,
+            0
+          ],
+          "fall": false
+        },
+        {
+          "frame": 93,
+          "state": 152,
+          "life": 986,
+          "hitVel": [
+            10.5,
+            0
+          ],
+          "vel": [
+            0,
+            0,
+            0
+          ],
+          "fall": false
+        }
+      ],
+      "trace_sha256": "78cd3b977045fa9e1f8d88bb7f7dba66dd2b9c025ca4bc3e46994efba10ebc8e"
+    },
+    {
+      "case": "buster-max-whiff",
+      "states": [
+        0,
+        10,
+        20,
+        3250
+      ],
+      "health_changes": [],
+      "trace_sha256": "74074d3d00a180539f0b20d5d3b04604b91de100f66d59630c45720f1644270c",
+      "displacement": 103.64808400000001
+    }
+  ]
+}

@@ -641,6 +641,7 @@ def build_normal_buster_wolf() -> tuple[dict, dict]:
                                      hitstop_rush, (4.5, 6.5), False)
     explosion = build_super_attack((-10, -145, 128, 0), 0, 0, 1, 20, 20,
                                    hitstop_explosion, (4.5, 6.5), False)
+    explosion["retainsGroundGuardOnFollowup"] = True
     move = {
         "moveId": "TerryPowerBusterWolf3200",
         "commandId": "BusterWolfA",
@@ -1214,6 +1215,11 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
                 move["compressProjectileFormation"] = True
                 changes.append(f"{move['moveId']}: opt-in formation compression")
     for move in fighter["moves"]:
+        if move["moveId"] in ("TerryPowerBusterWolf3205", "TerryMaxBusterWolf3255"):
+            for attack in move["attacks"]:
+                if attack.get("retainsGroundGuardOnFollowup") is not True:
+                    attack["retainsGroundGuardOnFollowup"] = True
+                    changes.append(f"{move['moveId']}: preserve blocked rush guard")
         if move["moveId"] in ("TerryPowerBusterWolf3200", "TerryMaxBusterWolf3250"):
             move["activeFrames"] = 12
             move["recoveryFrames"] = 31

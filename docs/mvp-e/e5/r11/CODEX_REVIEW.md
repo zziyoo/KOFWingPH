@@ -84,7 +84,7 @@ Stage_control2.camera_center/bgCheck；Role.egdecheck。
 
 ## 当前实测证据（不等同最终验收）
 
-- C#2480/2480；Python141/141，设置NEWKOF_TERRY_AUDIT后零跳过。
+- C#2916/2916；Python141/141，设置NEWKOF_TERRY_AUDIT后零跳过。
 - 264个喷泉专项：两模式、所有Power Geyser实体/HitSpan、站/蹲、双席镜像，断言真实伤害、
   AirHitstun、X/Y速度、上升、落地、倒地、起身。修前模式2的132项全部失败，默认132项通过；修后264通过。
   随后扩展到全部High Angle喷泉，共432项；另有模式2的84项复现同一污染，修复后432项全部通过。
@@ -105,7 +105,7 @@ Stage_control2.camera_center/bgCheck；Role.egdecheck。
 
 ## 未完成门禁，禁止用旧版结果代替
 
-历史当前构建回放仍在执行（锁定指纹见candidate-build.json，r11-locked-a/b/c/d.log）；详见本轮各history日志，未有最终542对通过结论。
+锁定构建 Stage14–26 共542对/65069帧/538586行已全部 Matched。Stage26 在会话中断后通过同构建严格 resume 接续，见 frozen-results.json 与 r11-locked-d-resume.log；未修改来源或扩大诊断剥离范围。
 尚需：原版动态轨迹、完整距离/姿态/防御/镜像喷泉矩阵；236/214/623/426/双236/奔跑/急退/影跳
 真实键盘及取消矩阵；Buster A/C/MAX挥空/命中/防御/中断逐tick轨迹；音频回录或人工试听；
 训练地图与20竞技地图真实Vulkan边界、多分辨率/resize/平滑过程；阵型锚点和能量波反例；
@@ -122,3 +122,18 @@ Stage29/31/32/33、GPU像素、30/60零积压、PvP/PvC/3v3完整结算、快捷
 - 22张实际玩家地图均已有包内真实Vulkan双墙截图及CameraAudit。runtime-stage-audit.json逐项验证双方分别到MinX/MaxX；这只完成双墙场景，不冒充14种边界行为矩阵。
 - 用户已明确回答：没有旧Stage29/31依赖归档的备份。严格来源恢复查找未命中固定candidate SHA，对应门禁未执行。Stage32来源审计13项通过；Stage33来源审计通过，均不代替当前构建动态战斗门禁。
 - 旧工作阶段的r11-history*为中断的中间候选回放，不得复用为最终通过。当前仅r11-locked-*对应锁定DLL。
+
+## 2026-12-13 继续实施补记
+
+- 喷泉矩阵已扩至864项（两模式所有Power/HighAngle实体/HitSpan、双席、站/蹲/空中/防御）；另2项能量波越过后拒绝反向命中，共866项通过。
+- 包内原始键位事件新增10项语义核验通过，见raw-key-results.json。两份旧站防夹具因假人后退脱离范围无效；旧蹲防Buster样本真实复现后续爆炸破防，不能算通过。
+- 新缺陷：3200/3250被防御后切换新攻击实例，3205/3255未启用已有retainsGroundGuardOnFollowup，Blockstun不满足普通待机防御资格。仅玩家生成器为后续爆炸启用该合同；修前4/4失败，修后普通/MAX两模式4/4通过，包内蹲防不再错误击飞。生成器重复0 changes，内核DLL指纹未变。
+- 当前导出PCK已更新，指纹见package-fingerprint.json；不能将前一PCK指纹套用到本包。
+- Stage32当前构建强13场/弱8场、Stage33当前构建8场Vulkan已完成，来源审计通过。GPU像素夹具输出MUGEN_GPU_PIXELS_PASS；包内键位14/14。
+- PvP/PvC/3v3均实跑至Results，选取真实结算图results/pvp.png、cpu.png、team.png。
+- 30FPS独立实测[30,30,30]通过；60FPS实测[60,60,47,57,50]与[58,60,60]未通过，早期logic6附近丢弃2帧；见r11-perf-isolated-60。不能称零积压。
+- 新原版探针首轮误用了EXTRA调色盘1/7（var9=1，超杀受低血限制），即使满能量仍未实际进入目标招式；已保留失败探针，正在以ADV调色盘4/10重新建立真实轨迹。不得将无3000/3200的轨迹算原版超杀验收。
+
+- 原版ADV动态轨迹已取得：3000/3010均hitVel=(2,-12.5)、fall=true；3050多段分别出现(4.5,-6.5)/(2,-10)/(6,-9)，详见native-motion-results.json和native-*-ticks.csv。原版3200/3250挥空位移均103.648084，候选权威positionSteps固定点位移与之误差<0.01；原版3205防御保持State152。
+- 原版Buster实际入口在mode2以236236+踢发动，正式玩家默认模式236236+拳是既定简化入口。此前默认原版以拳输入的探针进入1200，已明确弃作Buster证据。
+- 新导出包30/60实跑Buster挥空均进入3200、无3205、无帧积压警告；启动/截图时FPS曾降至7/3，不能据此冒称全程稳定30/60。开发树冷启动60FPS丢帧仍待定位。

@@ -34,6 +34,8 @@ def main():
     parser.add_argument('--p2-pal', type=int, default=7)
     parser.add_argument('--all-seats', action='store_true')
     parser.add_argument('--name', required=True)
+    parser.add_argument('--power', type=int, choices=(1000, 3000), help='native command-line starting power override')
+    parser.add_argument('--max-power-mode', action='store_true', help='enable native training max-power mode')
     args = parser.parse_args()
     args.engine = args.engine.resolve()
     args.output = args.output.resolve()
@@ -63,6 +65,10 @@ def main():
         '-time', '99', '-rounds', '1', '-windowed', '-nojoy', '-nosound',
         '-p1.pal', str(args.p1_pal), '-p2.pal', str(args.p2_pal),
     ]
+    if args.power is not None:
+        command.extend(['-p1.power', str(args.power)])
+    if args.max_power_mode:
+        command.append('-maxpowermode')
     with stdout.open('wb') as out, stderr.open('wb') as err:
         run = subprocess.run(command, cwd=args.engine, env=env, stdout=out, stderr=err, timeout=300)
     text = stderr.read_text(encoding='utf-8', errors='replace')
@@ -70,7 +76,7 @@ def main():
         sys.exit(f'probe did not complete: exit={run.returncode}; see {stderr}')
     print(json.dumps({
         'case': args.case, 'name': args.name, 'auditEngine': sha(args.engine / 'Ikemen_GO.exe'),
-        'trace': sha(trace), 'modeTrace': sha(mode), 'distance': args.distance,
+        'trace': sha(trace), 'modeTrace': sha(mode) if mode.exists() else None, 'distance': args.distance,
         'p1Pal': args.p1_pal, 'p2Pal': args.p2_pal, 'lastFrame': args.last_frame,
         'inputs': json.loads(args.inputs),
     }, indent=2))
