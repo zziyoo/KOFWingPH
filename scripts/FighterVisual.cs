@@ -51,6 +51,7 @@ public sealed class FighterVisual
     /// <summary>当前使用的表现配置。</summary>
     public AnimationSet AnimationSet => _set;
     internal MugenSpriteVisual? SpriteSource => _sprite;
+    internal void PreloadBoundTextures() => _sprite?.PreloadBoundTextures();
 
     /// <summary>当前动画名（诊断/HUD 用）。</summary>
     public string CurrentClip { get; private set; } = "-";
@@ -88,6 +89,9 @@ public sealed class FighterVisual
                 // Pinned common_kof5050 tests native VelY>=1 before that tick's gravity.
                 FixedPoint descentThreshold = -FixedPoint.One - (fighter.HitLaunchGravity ?? FixedPoint.Zero);
                 bool descending = reaction.Phase == LaunchReactionPhase.Fall && fighter.VelocityY <= descentThreshold;
+                // AIR may omit5060 (Back). Native SelfAnimExist then keeps5050 and
+                // its existing clock; do not restart the generic Fall clip instead.
+                descending &= _sprite.HasClip($"launch_authored_descend_{variant}");
                 string authored = reaction.IsInInitialFlight
                     ? $"launch_authored_{(descending ? "descend" : "flight")}_{variant}"
                     : $"launch_authored_{reaction.Phase}_{variant}";

@@ -1,5 +1,6 @@
 """One-shot exported-package P2 fixtures through real menus and the user's P2 keys."""
 import argparse
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -19,13 +20,14 @@ CASES = (
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bindings", type=Path, required=True)
+    parser.add_argument("--run-id", default="mirror")
     options = parser.parse_args()
     bindings = json.loads(options.bindings.read_text(encoding="utf-8-sig"))
     for name, button, maximum, overlap, missing_down, guard in CASES:
-        log = ROOT / f"local-mugen/r11-mirror-{name}.log"
+        log = ROOT / f"local-mugen/r11-{options.run_id}-{name}.log"
         if log.exists():
             raise FileExistsError(log)
-        shots = ROOT / f"docs/mvp-e/e5/r11/mirror-keys/{name}"
+        shots = ROOT / f"docs/mvp-e/e5/r11/{options.run_id}-keys/{name}"
         shots.mkdir(parents=True, exist_ok=True)
         events = []
 
@@ -67,7 +69,8 @@ def main():
                 "--log-file", str(log), "--", "--ui-auto-start=training",
                 f"--ui-shot-dir={shots}", "--ui-shot-frames=890,920,960,1020,1100,1200",
                 "--ui-quit-frame=1300", "--move-audit", "--audio-audit", "--sprite-frame-audit", *events]
-        log.with_suffix(".args.json").write_text(json.dumps(args, indent=2)+"\n", encoding="utf-8")
+        log.with_suffix(".args.json").write_text(json.dumps({"pck_sha256": hashlib.sha256(
+            (ROOT/"build/windows-mvp-e/NewKOF.pck").read_bytes()).hexdigest(), "arguments": args}, indent=2)+"\n", encoding="utf-8")
         code = subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
         print(name, code, flush=True)
         if code:

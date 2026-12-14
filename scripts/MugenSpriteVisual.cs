@@ -170,6 +170,42 @@ internal sealed class MugenSpriteVisual
     private static Texture2D? LoadProjectTexture(string path) =>
         ResourceLoader.Exists(path, "Texture2D") ? ResourceLoader.Load<Texture2D>(path) : null;
 
+    // Keep only pages referenced by the bound AIR actions resident during a bout.
+    // Managed matches call this while binding the round, before their first tick.
+    // Companions then reuse Godot's resource cache instead of decoding on first hit.
+    public void PreloadBoundTextures()
+    {
+        foreach (int page in _clips.Values.SelectMany(c => c.Action.Frames)
+            .Where(f => f.GetProperty("sprite_index").ValueKind == JsonValueKind.Number)
+            .Select(f => f.GetProperty("sprite_index").GetInt32())
+            .Where(i => i >= 0 && i < _sprites.Length)
+            .Select(i => _sprites[i].GetProperty("region").GetProperty("page").GetInt32())
+            .Distinct().Order())
+            TryGetTexture(page, "preload", out _);
+    }
+
+    private bool TryGetTexture(int page, string clip, out Texture2D texture)
+    {
+        if (_textures.TryGetValue(page, out texture!)) return true;
+        texture = null!;
+        if (page < 0 || page > 10000) return Missing($"invalid atlas page {page}");
+        if (_missingPages.Contains(page)) return Missing($"missing atlas {page}");
+        long loadStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        Texture2D? loaded;
+        try { loaded = _loadTexture(_directory + $"atlas-{page:000}.png"); }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            _missingPages.Add(page);
+            return Missing($"failed to load atlas {page}: {ex.Message}");
+        }
+        if (loaded is null) { _missingPages.Add(page); return Missing($"failed to load atlas {page}"); }
+        texture = loaded;
+        _textures.Add(page, texture);
+        if (OS.GetCmdlineUserArgs().Contains("--sprite-load-audit"))
+            GD.Print($"[SpriteLoadAudit] clip={clip} page={page} milliseconds={System.Diagnostics.Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds:F3}");
+        return true;
+    }
+
     public void Dispose() { _sprite.Visible = false; _sprite.Texture = null; _textures.Clear(); _sprite.QueueFree(); }
     public void Hide() => _sprite.Visible = false;
     public string DescribeBounds() => $"opaque={_visibleLocalRect} region={_sprite.RegionRect} position={_sprite.GlobalPosition} scale={_sprite.GlobalScale} visible={VisibleWorldRect}";
@@ -219,20 +255,7 @@ internal sealed class MugenSpriteVisual
             if (spriteIndex < 0 || spriteIndex >= _sprites.Length) return Missing($"invalid sprite index {spriteIndex}");
             JsonElement sprite = _sprites[spriteIndex], region = sprite.GetProperty("region");
             int page = region.GetProperty("page").GetInt32();
-            if (page < 0 || page > 10000) return Missing($"invalid atlas page {page}");
-            if (_missingPages.Contains(page)) return Missing($"missing atlas {page}");
-            if (!_textures.TryGetValue(page, out var texture))
-            {
-                string path = _directory + $"atlas-{page:000}.png";
-                try { texture = _loadTexture(path); }
-                catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException)
-                {
-                    _missingPages.Add(page);
-                    return Missing($"failed to load atlas {page}: {ex.Message}");
-                }
-                if (texture is null) { _missingPages.Add(page); return Missing($"failed to load atlas {page}"); }
-                _textures.Add(page, texture);
-            }
+            if (!TryGetTexture(page, clip, out var texture)) return false;
             string flip = frame.GetProperty("flip").GetString() ?? "";
             bool h = flip.Contains('H'), v = flip.Contains('V');
             float x = frame.GetProperty("x").GetInt32(), y = frame.GetProperty("y").GetInt32();

@@ -1,4 +1,5 @@
 """Verify one-shot P2 recordings; never launches the game or retries input."""
+import argparse
 import hashlib
 import json
 import re
@@ -8,6 +9,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-id", default="mirror")
+    parser.add_argument("--helper-chip", type=int, default=0,
+                        help="explicit expected helper guard chip for the recorded package")
+    options = parser.parse_args()
     results = []
     for name, expected in (("a", "TerryPowerGeyserWeak3000"),
                            ("c", "TerryPowerGeyserStrong3010"),
@@ -16,7 +22,7 @@ def main():
                            ("a-guard", "TerryPowerGeyserWeak3000"),
                            ("max-single-a", "TerryMaxPowerGeyser3050Weak"),
                            ("max-single-c", "TerryMaxPowerGeyser3050Strong")):
-        path = ROOT / f"local-mugen/r11-mirror-{name}.log"
+        path = ROOT / f"local-mugen/r11-{options.run_id}-{name}.log"
         text = path.read_text(encoding="utf-8-sig")
         assert "Vulkan " in text and "stance=Manual" in text, name
         rows = [dict(re.findall(r"(\w+)=([^ ]*)", line)) for line in text.splitlines()
@@ -35,7 +41,11 @@ def main():
         else:
             assert expected in moves, (name, moves)
             if name.endswith("guard"):
-                assert not hits and any(row["state"] == "Blockstun" for row in targets), name
+                assert any(row["state"] == "Blockstun" for row in targets), name
+                if options.helper_chip:
+                    assert hits and all(hit["after_state"] == "Blockstun" and hit["damage"] == options.helper_chip for hit in hits), hits
+                else:
+                    assert not hits, name
             else:
                 assert hits and all(hit["after_state"] == "AirHitstun" for hit in hits), name
                 assert all(hit["velocity_x"] < 0 < hit["velocity_y"] for hit in hits), name
@@ -44,7 +54,7 @@ def main():
                         "moves": moves, "health_changes": hits,
                         "log_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                         "arguments": json.loads(path.with_suffix(".args.json").read_text(encoding="utf-8"))})
-    out = ROOT / "docs/mvp-e/e5/r11/mirror-key-results.json"
+    out = ROOT / f"docs/mvp-e/e5/r11/{options.run_id}-key-results.json"
     out.write_text(json.dumps(results, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print(f"Verified {len(results)} fixed mirror recordings")
 

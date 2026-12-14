@@ -1349,6 +1349,7 @@ public partial class BattleScene : Node2D
             _debugBoxes.Bind(round, roster);
             _visual1?.SetAnimationSet(SetFor(p1));
             _visual2?.SetAnimationSet(SetFor(p2));
+            if (_managed) { _visual1?.PreloadBoundTextures(); _visual2?.PreloadBoundTextures(); }
             _visual1?.Reset();
             _visual2?.Reset();
             ResetFeedbackLayer();
@@ -1371,6 +1372,7 @@ public partial class BattleScene : Node2D
             _debugBoxes.Bind(bout, roster);
             _visual1?.SetAnimationSet(SetFor(p1.ActiveFighterId));
             _visual2?.SetAnimationSet(SetFor(p2.ActiveFighterId));
+            if (_managed) { _visual1?.PreloadBoundTextures(); _visual2?.PreloadBoundTextures(); }
             _visual1?.Reset();
             _visual2?.Reset();
             ResetFeedbackLayer();

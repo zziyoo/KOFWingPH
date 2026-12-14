@@ -158,6 +158,9 @@ def verify_original() -> None:
     helpers = statedef_block(cns, 3060)
     require("ifelse(root,var(6),48,37)" in ordinary, "CNS3020 damage contract changed")
     require("ifelse(root,var(6),32,21)" in helpers, "CNS3060 damage contract changed")
+    require("ifelse(root,var(6),23,13)" in statedef_block(cns, 3120), "CNS3120 damage contract changed")
+    require("ifelse(root,var(6),16,8)" in statedef_block(cns, 3160), "CNS3160 damage contract changed")
+    require("ifelse(var(6),42,34)" in statedef_block(cns, 3250), "CNS3250 default branch damage changed")
     require(re.search(r"trigger1 = var\(10\) = 2.*?value = 3055", maximum, re.S),
             "mode2 MAX no longer uses Anim3055")
     durations, _ = action(decode_cp932(ORIGINAL / "Terry.air"), 3055)
@@ -1054,6 +1057,17 @@ def patch_geyser_reactions(fighter: dict, binding: dict, mode2: bool) -> list[st
         if "Geyser" not in mid:
             continue
         maximum = mid.startswith("TerryMaxPowerGeyser")
+        if "HighAngle" in mid:
+            for attack in move.get("attacks", []):
+                attack["dynamicGuardDamage"] = {"normalBase": 1, "counterBase": 1,
+                    "useContactDivisor": False, "useVariance": False}
+                # CNS3100/3110/3150 initial grounded contact has zero guard velocity.
+                # The following3101 contacts use10.5 and the first of them pauses11/11.
+                later = attack["contactGroup"] != 1
+                attack["blockKnockback"] = frac(21, 2) if later else frac(0)
+                attack["groundKnockbackFriction"] = frac(1) if later else frac(0)
+                if attack["contactGroup"] == 2:
+                    attack["hitstopByOutcome"]["block"] = {"attackerFrames": 11, "defenderFrames": 11}
         if maximum and mode2:
             # CNS3050 changes Anim to3055 for var10=2. Helpers are3000/3002/3001,
             # not the default3050 branch's3000/3000/3001.
@@ -1078,6 +1092,8 @@ def patch_geyser_reactions(fighter: dict, binding: dict, mode2: bool) -> list[st
             kind = ("Up" if not maximum and mid.startswith("TerryPowerGeyser") or pid.endswith("3002")
                     else "DiagonalUp" if pid.endswith("3001") else "Standard")
             bounce = frac(3) if kind == "DiagonalUp" else frac(7, 2) if kind == "Up" else frac(9, 2)
+            if "HighAngle" in mid:
+                bounce = frac(7, 2)  # CNS3120/3160 explicitly set fall.yvelocity=-3.5.
             for span in projectile["timeline"]["hitSpans"]:
                 span["launchReaction"] = profile(kind, bounce)
                 if kind == "Standard":
@@ -1088,6 +1104,10 @@ def patch_geyser_reactions(fighter: dict, binding: dict, mode2: bool) -> list[st
                     span["dynamicDamage"].update(normalBase=37, counterBase=48)
                 elif maximum:
                     span["dynamicDamage"].update(normalBase=21, counterBase=32)
+                elif mid.startswith("TerryPowerHighAngleGeyser"):
+                    span["dynamicDamage"].update(normalBase=13, counterBase=23)
+                elif mid.startswith("TerryMaxHighAngleGeyser"):
+                    span["dynamicDamage"].update(normalBase=8, counterBase=16)
     return ["source-authored Geyser reaction/formation contracts"] if json.dumps((fighter, binding), sort_keys=True) != before else []
 
 
@@ -1168,8 +1188,9 @@ def patch_effects(binding: dict) -> list[str]:
     return changes
 
 
-# R9：原版 Terry 所有攻击的 hitflag 均为 MAF（不含 L），即不能命中已经完全倒地的
-# 目标；但允许命中仍在空中/下落（F）的目标。正式玩家配置统一写入数据驱动的
+# 固定CNS的94个显式hitflag均不含D（倒地）；M是H/L站蹲合并，不能把L解释为倒地。
+# native common_kof的5101反弹仍为StateType L，Ikemen要求HF_D才能命中。
+# 空中/下落（F）与倒地资格分开。正式玩家配置统一写入数据驱动的
 # `rejectsLyingTargets`，由公共命中资格过滤（HitDetection.CanHitTarget）执行，
 # 不为 5C 单独硬编码。若未来确有原版证据支持追地，在此登记例外即可。
 ALLOWS_LYING_TARGETS: set[str] = set()
@@ -1333,6 +1354,11 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
             for attack in move["attacks"]:
                 if patch_buster_guard_attack(attack):
                     changes.append(f"{move['moveId']}: restore guard chip and pushback")
+        if move["moveId"] == "TerryMaxBusterWolf3250":
+            for attack in move["attacks"]:
+                if (attack["dynamicDamage"]["normalBase"], attack["dynamicDamage"]["counterBase"]) != (34, 42):
+                    attack["dynamicDamage"].update(normalBase=34, counterBase=42)
+                    changes.append("3250: original two-stage branch34/42 normal/Counter")
         if move["moveId"] in ("TerryPowerBusterWolf3205", "TerryMaxBusterWolf3255"):
             for attack in move["attacks"]:
                 if attack.get("retainsGroundGuardOnFollowup") is not True:

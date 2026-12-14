@@ -246,7 +246,8 @@ public sealed class MaxSuperTests
             Assert.Equal($"TerryMaxHighAngleGeyser3160{i + 1}", projectile.ProjectileTypeId);
             Assert.Equal(46 + i * 5, projectile.SpawnAtActiveFrame);
             Assert.Equal(FixedPoint.FromInt(16 + i * 16), projectile.Hit.OffsetForward);
-            Assert.Equal(16, projectile.Timeline!.HitSpans[0].DynamicDamage!.NormalBase);
+            Assert.Equal(8, projectile.Timeline!.HitSpans[0].DynamicDamage!.NormalBase);
+            Assert.Equal(16, projectile.Timeline.HitSpans[0].DynamicDamage!.CounterBase);
             Assert.Equal(FixedPoint.FromInt(136), projectile.Timeline.HitSpans[2].LocalHitbox.MaxY);
         }
     }
@@ -335,7 +336,8 @@ public sealed class MaxSuperTests
         AttackDefinition rushHit = Assert.Single(move.Attacks);
         Assert.Equal(1, rushHit.ContactGroup);
         Assert.Equal((0, 11), (rushHit.FirstActiveFrame, rushHit.LastActiveFrame));
-        Assert.Equal(42, rushHit.DynamicDamage!.NormalBase);
+        Assert.Equal(34, rushHit.DynamicDamage!.NormalBase);
+        Assert.Equal(42, rushHit.DynamicDamage!.CounterBase);
         // E5：3255 爆炸只在冲撞 movecontact 后进入，不再固定 tick 播放。
         Assert.Equal("TerryMaxBusterWolf3255", move.ContactTransition!.TargetMoveId);
         MoveDefinition explosion = fighter.FindMoveById("TerryMaxBusterWolf3255")!;

@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--bindings", type=Path, required=True)
     parser.add_argument("--case", action="append")
     parser.add_argument("--exclude-case", action="append", default=[])
+    parser.add_argument("--max-only", action="store_true")
     options = parser.parse_args()
     bindings = json.loads(options.bindings.read_text(encoding="utf-8-sig"))
     pck = hashlib.sha256((ROOT / "build/windows-mvp-e/NewKOF.pck").read_bytes()).hexdigest()
@@ -26,6 +27,8 @@ def main():
     results = []
     for seat, button, maximum, scenario in cases:
         name = f"p{seat+1}-{button}-{'max' if maximum else 'normal'}-{scenario}"
+        if options.max_only and not maximum:
+            continue
         if (options.case and name not in options.case) or name in options.exclude_case:
             continue
         log = ROOT / f"local-mugen/r11-{options.run_id}-{name}.log"
@@ -133,8 +136,13 @@ def main():
                 impact = next(row for row in actor if int(row["logic"]) == interrupted[0]["tick"])
                 assert (int(impact["x"])-int(moving[0]["x"]))*(1 if seat == 0 else -1) > 65536
                 assert explosion not in moves, moves
+                traded = [change for change in changes if change["fighter"] == target and change["before_state"] == "AirAttack"]
+                assert len(traded) == 1 and traded[0]["damage"] == 215, traded
             else:
                 assert explosion in moves and any(change["fighter"] == target and change["after_state"] == "AirHitstun" for change in changes)
+                if maximum and scenario == "mid-hit":
+                    # Existing player hitstun defense multiplier is97/100, not98/100.
+                    assert [change["damage"] for change in changes if change["fighter"] == target] == [261, 253], changes
             if maximum:
                 assert "TerryMaxActivate750" in moves, moves
             if explosion in moves:
