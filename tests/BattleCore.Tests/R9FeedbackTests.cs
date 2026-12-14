@@ -268,16 +268,23 @@ public sealed class R9FeedbackTests
         if (max) sequence[^1] |= InputBits.HeavyPunch;
         var state = Step(sim, CreateState(-40, 20, 3000), sequence);
         bool followup = false, blocked = false;
+        double? firstGuardVelocity = null;
         for (int i = 0; i < 180; i++)
         {
             state = sim.Step(state, new FrameInput(state.Frame, InputBits.None,
                 InputBits.Right | InputBits.Down)).State;
             followup |= state.Fighter(0).MoveId == (max ? "TerryMaxBusterWolf3255" : "TerryPowerBusterWolf3205");
             blocked |= state.Fighter(1).LogicState == FighterLogicState.Blockstun;
+            if (state.Fighter(1).LogicState == FighterLogicState.Blockstun)
+                firstGuardVelocity ??= state.Fighter(1).VelocityX.ToDouble();
             Assert.NotEqual(FighterLogicState.AirHitstun, state.Fighter(1).LogicState);
         }
         Assert.True(blocked);
         Assert.True(followup);
-        Assert.Equal(1000, state.Fighter(1).Health);
+        // Original CNS3200/3205: floor(1*fvar(7)) chip, guard velocity10.5.
+        // Fixed player variance still yields two7-damage guard contacts.
+        Assert.Equal(986, state.Fighter(1).Health);
+        Assert.Equal(10.5, firstGuardVelocity);
+        Assert.True(state.Fighter(1).PositionX.ToDouble() > 20);
     }
 }

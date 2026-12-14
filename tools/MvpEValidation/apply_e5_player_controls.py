@@ -632,6 +632,18 @@ def buster_rush_steps() -> list[dict]:
     return result
 
 
+def patch_buster_guard_attack(attack: dict) -> bool:
+    # CNS3200/3205/3250/3255 guard.velocity10.5; chip has no var(21).
+    # The player profile already supplies .85/.82 multiplicative guard friction.
+    # Positive legacy friction is required by the common zero-speed invariant.
+    desired = {"blockKnockback": frac(21, 2), "groundKnockbackFriction": frac(1),
+               "dynamicGuardDamage": {"normalBase": 1, "counterBase": 1,
+                                      "useContactDivisor": False, "useVariance": False}}
+    changed = any(attack.get(key) != value for key, value in desired.items())
+    attack.update(copy.deepcopy(desired))
+    return changed
+
+
 def build_normal_buster_wolf() -> tuple[dict, dict]:
     hitstop_rush = {"hit": {"attackerFrames": 32, "defenderFrames": 34},
                     "block": {"attackerFrames": 32, "defenderFrames": 32}}
@@ -642,6 +654,8 @@ def build_normal_buster_wolf() -> tuple[dict, dict]:
     explosion = build_super_attack((-10, -145, 128, 0), 0, 0, 1, 20, 20,
                                    hitstop_explosion, (4.5, 6.5), False)
     explosion["retainsGroundGuardOnFollowup"] = True
+    patch_buster_guard_attack(rush_attack)
+    patch_buster_guard_attack(explosion)
     move = {
         "moveId": "TerryPowerBusterWolf3200",
         "commandId": "BusterWolfA",
@@ -1229,6 +1243,10 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
                 move["compressProjectileFormation"] = True
                 changes.append(f"{move['moveId']}: opt-in formation compression")
     for move in fighter["moves"]:
+        if move["moveId"] in ("TerryMaxBusterWolf3250", "TerryMaxBusterWolf3255"):
+            for attack in move["attacks"]:
+                if patch_buster_guard_attack(attack):
+                    changes.append(f"{move['moveId']}: restore guard chip and pushback")
         if move["moveId"] in ("TerryPowerBusterWolf3205", "TerryMaxBusterWolf3255"):
             for attack in move["attacks"]:
                 if attack.get("retainsGroundGuardOnFollowup") is not True:
