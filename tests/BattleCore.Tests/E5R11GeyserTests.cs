@@ -138,26 +138,71 @@ public sealed class E5R11GeyserTests
             Assert.Contains(result.Events, e => e.Type == BattleEventType.ProjectileBlocked);
             Assert.DoesNotContain(result.Events, e => e.Type == BattleEventType.ProjectileHit);
             Assert.Equal(FighterLogicState.Blockstun, target.LogicState);
-            Assert.Equal(1000, target.Health);
+            Assert.Equal(991, target.Health);
             Assert.Equal(FixedPoint.Zero, target.VelocityY);
+            Assert.Equal(10.5*sign, target.VelocityX.ToDouble());
             return;
         }
         Assert.True(target.Health < 1000, $"{moveId}/{typeId}/age={age} must actually hit");
         Assert.Equal(FighterLogicState.AirHitstun, target.LogicState);
         Assert.Equal(span.Hit.LaunchVelocityY, target.VelocityY);
         Assert.Equal(span.Hit.LaunchVelocityX * FixedPoint.FromInt(sign), target.VelocityX);
-        bool rose = false, knockedDown = false, woke = false;
+        Assert.NotNull(target.LaunchReaction);
+        bool rose = false, bounced = false, knockedDown = false, woke = false;
         for (int i = 0; i < 220; i++)
         {
             state = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None)).State;
             target = state.Fighter(1-seat);
             rose |= target.PositionY > FixedPoint.Zero;
+            bounced |= target.LaunchReaction?.Phase == LaunchReactionPhase.Bounce;
             knockedDown |= target.LogicState == FighterLogicState.Knockdown;
             woke |= target.LogicState == FighterLogicState.Wakeup;
         }
         Assert.True(rose);
+        Assert.True(bounced);
         Assert.True(knockedDown);
         Assert.True(woke);
         Assert.Equal(FighterLogicState.Standing, target.LogicState);
+    }
+
+    [Theory]
+    [InlineData("TerryMaxPowerGeyser3050")]
+    [InlineData("TerryMaxPowerGeyser3050Weak")]
+    [InlineData("TerryMaxPowerGeyser3050Strong")]
+    public void Mode2MaxGeyser_UsesActual3055HelperFormation(string moveId)
+    {
+        var move = Load("mode2").Moves.Single(m => m.MoveId == moveId);
+        Assert.Equal(39, move.StartupFrames);
+        Assert.Equal(new[] { 0, 12, 55 }, move.Projectiles.Select(p => p.SpawnAtActiveFrame));
+        Assert.Equal(new[] { 16d, 16d, 80d }, move.Projectiles.Select(p => p.Hit.OffsetForward.ToDouble()));
+        Assert.Equal(new[] { 6.5, 10, 9 }, move.Projectiles.Select(p => p.Hit.LaunchVelocityY.ToDouble()));
+        Assert.Equal(new[] { 4.5, 2, 6 }, move.Projectiles.Select(p => p.Hit.LaunchVelocityX.ToDouble()));
+    }
+
+    [Theory]
+    [InlineData(false, 369)]
+    [InlineData(true, 284)]
+    public void AirCounter_StopsAtAirNormalRecovery(bool recovery, int damage)
+    {
+        var fighter = Load("mode2");
+        var move = fighter.Moves.Single(m => m.MoveId == "TerryPowerGeyserWeak3000");
+        var air = fighter.Moves.Single(m => m.MoveId == "TerryAirHeavyPunch610");
+        var definition = move.Projectiles.Single();
+        int elapsed = recovery ? air.StartupFrames+air.ActiveFrames : air.StartupFrames;
+        var fighters = new[] { FighterState.Create(0, 1000, -150, Facing.Right),
+            FighterState.Create(1, 1000, 65, Facing.Left) with { PositionY = FixedPoint.FromInt(10),
+                LogicState = FighterLogicState.AirAttack, JumpKind = JumpKind.HighJump,
+                MoveId = air.MoveId, MoveStartedFrame = 100-elapsed,
+                MoveElapsedFrames = elapsed, PhaseRemainingFrames = air.TotalFrames-elapsed } };
+        var entity = new ProjectileState(1, 0, definition.ProjectileTypeId, move.MoveId,
+            FixedPoint.Zero, FixedPoint.Zero, FixedPoint.Zero, FixedPoint.Zero, definition.LifetimeFrames-2, Facing.Right);
+        var before = new BattleState(100, fighters, BattleState.CurrentStateVersion, projectiles: new[] { entity }, nextProjectileId: 2);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        var after = sim.Step(before, FrameInput.Empty(before.Frame)).State;
+        Assert.Equal(damage, 1000-after.Fighter(1).Health);
+        // Replaying the same immutable checkpoint must select the same reaction and damage.
+        var restored = sim.Step(before, FrameInput.Empty(before.Frame)).State;
+        Assert.Equal(after.Fighter(1), restored.Fighter(1));
+        Assert.Null(before.Fighter(1).LaunchReaction);
     }
 }

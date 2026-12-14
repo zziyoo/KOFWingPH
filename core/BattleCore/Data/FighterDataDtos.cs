@@ -87,6 +87,8 @@ public sealed class FighterDocumentDto
 
 public sealed class DamageRulesDto
 {
+    [JsonPropertyName("counterAirAttacks")]
+    public bool CounterAirAttacks { get; set; }
     [JsonPropertyName("baseScale")]
     public FractionDto? BaseScale { get; set; }
 
@@ -1090,6 +1092,8 @@ public sealed class ProjectileTimelineDto
 
 public sealed class ProjectileHitSpanDto
 {
+    [JsonPropertyName("airLaunchReaction")]
+    public LaunchReactionDto? AirLaunchReaction { get; set; }
     [JsonPropertyName("clashHitbox")]
     public HurtboxDto? ClashHitbox { get; set; }
 
@@ -1126,6 +1130,8 @@ public sealed class ProjectileHitSpanDto
 
 public sealed class LaunchReactionDto
 {
+    [JsonPropertyName("animationType")]
+    public string? AnimationType { get; set; }
     [JsonPropertyName("suppressOwnerProjectilesDuringFall")]
     public bool SuppressOwnerProjectilesDuringFall { get; set; }
 

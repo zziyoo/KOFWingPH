@@ -8,7 +8,8 @@ public sealed class ProjectileHitSpan
     public ProjectileHitSpan(int firstFrame, int lastFrame, FixedRect localHitbox, AttackDefinition hit,
         int guardDamage = 0, DynamicAttackDamage? dynamicDamage = null, bool contactOnEdge = true,
         FixedPoint? launchGravity = null, LaunchReactionProfile? launchReaction = null,
-        FixedRect? clashHitbox = null, bool requiresTargetAheadOfOwner = false)
+        FixedRect? clashHitbox = null, bool requiresTargetAheadOfOwner = false,
+        LaunchReactionProfile? airLaunchReaction = null)
     {
         ArgumentNullException.ThrowIfNull(hit);
         if (firstFrame < 1 || lastFrame < firstFrame)
@@ -22,7 +23,7 @@ public sealed class ProjectileHitSpan
         if (launchGravity is { } gravity && (!hit.Launches || gravity <= FixedPoint.Zero ||
             gravity > FixedPoint.FromInt(MovementDefinition.MaxGravityUnits)))
             throw new ArgumentException("Entity launch gravity requires a launch and a valid gravity value.", nameof(launchGravity));
-        if (launchReaction is not null && launchGravity is null)
+        if ((launchReaction is not null || airLaunchReaction is not null) && launchGravity is null)
             throw new ArgumentException("Entity launch reaction requires launch gravity.", nameof(launchReaction));
         if (hit.HitstopByOutcome is { } stop && (stop.Hit.AttackerFrames != 0 || stop.Block.AttackerFrames != 0))
             throw new ArgumentException("Entity contact can only freeze the defender.", nameof(hit));
@@ -41,6 +42,7 @@ public sealed class ProjectileHitSpan
         LaunchReaction = launchReaction;
         ClashHitbox = clashHitbox;
         RequiresTargetAheadOfOwner = requiresTargetAheadOfOwner;
+        AirLaunchReaction = airLaunchReaction;
     }
 
     public int FirstFrame { get; }
@@ -54,6 +56,7 @@ public sealed class ProjectileHitSpan
     public LaunchReactionProfile? LaunchReaction { get; }
     public FixedRect? ClashHitbox { get; }
     public bool RequiresTargetAheadOfOwner { get; }
+    public LaunchReactionProfile? AirLaunchReaction { get; }
 }
 
 /// <summary>Authoritative entity animation timing, with spawn-frame movement and one lifetime contact.</summary>

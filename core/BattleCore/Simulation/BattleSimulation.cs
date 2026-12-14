@@ -1490,7 +1490,7 @@ public sealed class BattleSimulation
                     var rules = _roster.Fighter(seat).DamageRules;
                     payloads.RemoveAll(p => p.Identity == execution.Identity);
                     bool counter = attack.DynamicDamage is not null
-                        ? fighter.DamageScript.CounterAge > 0 : IsAttacking(target.LogicState);
+                        ? fighter.DamageScript.CounterAge > 0 : IsAttacking(target, _roster.Fighter(1-seat));
                     payloads.Add(new HitDefPayload(execution.Identity, fighter.MoveElapsedFrames,
                         attack.DynamicDamage is { } damage ? rules!.EvaluatePayload(damage, fighter.DamageScript)
                             : counter ? attack.CounterDamage ?? attack.Damage : attack.Damage,
@@ -1515,8 +1515,10 @@ public sealed class BattleSimulation
             FighterState targetBefore = state.Fighters[1 - i];
             FighterState target = nextFighters[1 - i];
             // Both sides read the same frame-start attack activity; simultaneous entries are visible to both.
-            bool targetAttacking = IsAttacking(targetBefore.LogicState) ||
-                target.LogicState == FighterLogicState.Startup && target.MoveStartedFrame == state.Frame;
+            bool targetAttacking = IsAttacking(targetBefore, _roster.Fighter(1-i)) ||
+                target.MoveStartedFrame == state.Frame &&
+                (target.LogicState == FighterLogicState.Startup || target.LogicState == FighterLogicState.AirAttack &&
+                 IsAttacking(target, _roster.Fighter(1-i)));
             bool sameMove = fighter.IsInMove && fighter.MoveStartedFrame == before.MoveStartedFrame;
             DamageScriptState script = before.DamageScript.RandomState != 0 ? before.DamageScript
                 : DamageScriptState.FromSeed(DamageScriptState.DefaultSeed, i);
@@ -1528,8 +1530,12 @@ public sealed class BattleSimulation
         }
     }
 
-    private static bool IsAttacking(FighterLogicState state) =>
-        state is FighterLogicState.Startup or FighterLogicState.Active;
+    private static bool IsAttacking(FighterState fighter, FighterDefinition definition) =>
+        fighter.LogicState is FighterLogicState.Startup or FighterLogicState.Active ||
+        definition.DamageRules?.CounterAirAttacks == true &&
+        fighter.LogicState == FighterLogicState.AirAttack && fighter.MoveId is { } moveId &&
+        definition.FindMoveById(moveId) is { } move &&
+        fighter.MoveElapsedFrames < move.StartupFrames+move.ActiveFrames;
 
     private static bool HasHitMoveType(FighterLogicState state) =>
         state.IsHitReaction() || state is FighterLogicState.Blockstun or FighterLogicState.AirBlockstun;
@@ -2760,7 +2766,7 @@ public sealed class BattleSimulation
         }
 
         int damage = hit.Damage;
-        bool counterHit = IsAttacking(defender.LogicState);
+        bool counterHit = IsAttacking(defender, _roster.Fighter(target));
         if (span?.DynamicDamage is { } dynamic)
         {
             int owner = projectile.OwnerFighterId;
@@ -2805,7 +2811,7 @@ public sealed class BattleSimulation
                 LandingKnockdownFrames = hit.KnockdownFrames,
                 LandingWakeupFrames = hit.WakeupFrames,
                 HitLaunchGravity = span?.LaunchGravity,
-                LaunchReaction = span?.LaunchReaction is { } launchReaction
+                LaunchReaction = (defenderAirborne ? span?.AirLaunchReaction ?? span?.LaunchReaction : span?.LaunchReaction) is { } launchReaction
                     ? LaunchReactionState.Begin(launchReaction, projectile.OwnerFighterId, counterHit)
                     : null,
                 MoveStartedFrame = -1,
@@ -2989,14 +2995,15 @@ public sealed class BattleSimulation
                 continue;
             return ResolveAttack(attack, moveId, attackerState, defenderState, backHeld, downHeld, priorGroups, group,
                 _roster.Fighter(1 - defender).DamageRules, _roster.Fighter(defender).DamageRules,
-                _roster.Fighter(defender).Movement.ShortHopCanGuard);
+                _roster.Fighter(defender).Movement.ShortHopCanGuard,
+                IsAttacking(defenderState, _roster.Fighter(defender)));
         }
         return null;
     }
 
     private static CombatSettlement ResolveAttack(AttackDefinition attack, string moveId,
         FighterState attackerState, FighterState defenderState, bool backHeld, bool downHeld, uint priorGroups, uint group,
-        DynamicDamageRules? attackerRules, DynamicDamageRules? defenderRules, bool shortHopCanGuard)
+        DynamicDamageRules? attackerRules, DynamicDamageRules? defenderRules, bool shortHopCanGuard, bool defenderAttacking)
     {
         // 防御资格（D79）：站立/蹲下待机 + 按住「后」（帧开始朝向解析的相对输入）。
         // D131：正常 Airborne 可防 High/Mid，AirHitstun 与动作状态没有防御资格。
@@ -3045,7 +3052,7 @@ public sealed class BattleSimulation
         bool airborne = defenderState.IsAirborne;
         bool launches = attack.LaunchesAgainst(airborne);
         bool counterHit = attack.DynamicDamage is not null ? payload?.Counter ?? (attackerState.DamageScript.CounterAge > 0)
-            : payload?.Counter ?? IsAttacking(defenderState.LogicState);
+            : payload?.Counter ?? defenderAttacking;
         int damage = attack.DynamicDamage is { } dynamic
             ? payload?.Damage is { } rawDamage
                 ? attackerRules!.ApplyPayload(rawDamage, defenderRules, HasHitMoveType(defenderState.LogicState))

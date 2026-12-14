@@ -2114,6 +2114,24 @@ public partial class BattleScene
                                 $"started={retained.AttackStartFrame} identity={payload.Identity} tick={payload.ExecutedTick} " +
                                 $"damage={payload.Damage} guard={payload.GuardDamage} counter={payload.Counter} disabled={payload.Disabled}");
                 }
+            if (HasArg("--projectile-contact-audit") && _activeRoster is { } contactRoster)
+                foreach (var entity in frame.StateAfter.Projectiles.Where(p => p.HasContact &&
+                             !frame.StateBefore.Projectiles.Any(old => old.ProjectileId == p.ProjectileId && old.HasContact)))
+                {
+                    var definition = contactRoster.Fighter(entity.OwnerFighterId).FindMoveById(entity.SourceMoveId)?
+                        .Projectiles.FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId);
+                    if (definition is null) continue;
+                    int age = definition.LifetimeFrames-entity.RemainingLifetime;
+                    var span = definition.Timeline?.HitSpans.FirstOrDefault(s => age >= s.FirstFrame && age <= s.LastFrame);
+                    var targetBefore = frame.StateBefore.Fighter(1-entity.OwnerFighterId);
+                    var targetAfter = frame.StateAfter.Fighter(1-entity.OwnerFighterId);
+                    GD.Print($"[ProjectileContactAudit] logic={frame.LogicFrame} owner={entity.OwnerFighterId} " +
+                        $"move={entity.SourceMoveId} id={entity.ProjectileId} type={entity.TypeId} age={age} " +
+                        $"span={span?.FirstFrame}-{span?.LastFrame} launches={(span?.Hit ?? definition.Hit).LaunchesAgainst(targetBefore.IsAirborne)} " +
+                        $"before={targetBefore.LogicState} after={targetAfter.LogicState} " +
+                        $"vx={targetAfter.VelocityX.RawValue} vy={targetAfter.VelocityY.RawValue} " +
+                        $"damage={targetBefore.Health-targetAfter.Health} reaction={targetAfter.LaunchReaction?.Profile.AnimationType}");
+                }
             if (HasArg("--scripted-pause-audit"))
             {
                 ScriptedPauseState pause = frame.StateAfter.ScriptedPause;

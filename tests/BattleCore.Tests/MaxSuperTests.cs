@@ -114,7 +114,8 @@ public sealed class MaxSuperTests
             Assert.Equal(24, projectile.LifetimeFrames);
             ProjectileTimeline timeline = projectile.Timeline!;
             Assert.Equal(3, timeline.HitSpans.Count);
-            Assert.Equal(32, timeline.HitSpans[0].DynamicDamage!.NormalBase);
+            Assert.Equal(21, timeline.HitSpans[0].DynamicDamage!.NormalBase);
+            Assert.Equal(32, timeline.HitSpans[0].DynamicDamage!.CounterBase);
             Assert.Equal(FixedPoint.FromFraction((int)(expected[i].launchX * 2), 2),
                 timeline.HitSpans[0].Hit.LaunchVelocityX);
             Assert.Equal(FixedPoint.FromFraction((int)(expected[i].launchY * 2), 2),

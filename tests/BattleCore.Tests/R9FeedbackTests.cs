@@ -287,4 +287,54 @@ public sealed class R9FeedbackTests
         Assert.Equal(10.5, firstGuardVelocity);
         Assert.True(state.Fighter(1).PositionX.ToDouble() > 20);
     }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(1, true)]
+    public void BusterWolf_RushCanBeInterruptedByDescendingAirHeavy(int seat, bool heavy)
+    {
+        var fighter = Load(DefaultProfile);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        var state = new BattleState(0, new[]
+        {
+            FighterState.Create(0, 1000, -70, Facing.Right) with { Power = 3000 },
+            FighterState.Create(1, 1000, 70, Facing.Left) with { Power = 3000 },
+        }, BattleState.CurrentStateVersion);
+        bool interrupted = false, explosion = false, counteredAirAttack = false;
+        double? rushStart = null;
+        for (int frame = 0; frame < 650; frame++)
+        {
+            InputBits actor = InputBits.None, target = InputBits.None;
+            if (frame is >= 100 and < 102 || frame is >= 304 and < 312 || frame is >= 316 and < 324)
+                actor |= seat == 0 ? InputBits.Right : InputBits.Left;
+            if (frame is >= 300 and < 308 || frame is >= 312 and < 320) actor |= InputBits.Down;
+            if (frame is >= 320 and < 324) actor |= heavy ? InputBits.HeavyPunch : InputBits.LightPunch;
+            if (frame is >= 290 and < 297) target |= InputBits.Up;
+            if (frame is >= 351 and < 355) target |= InputBits.HeavyPunch;
+            var before = state.Fighter(seat);
+            var targetBefore = state.Fighter(1-seat);
+            state = sim.Step(state, new FrameInput(frame, seat == 0 ? actor : target, seat == 0 ? target : actor)).State;
+            var after = state.Fighter(seat);
+            var targetAfter = state.Fighter(1-seat);
+            if (targetBefore.LogicState == FighterLogicState.AirAttack && targetAfter.Health < targetBefore.Health)
+            {
+                Assert.Equal(215, targetBefore.Health-targetAfter.Health);
+                counteredAirAttack = true;
+            }
+            if (after.MoveId == "TerryPowerBusterWolf3200") rushStart ??= after.PositionX.ToDouble();
+            explosion |= after.MoveId == "TerryPowerBusterWolf3205";
+            if (before.MoveId == "TerryPowerBusterWolf3200" && after.Health < before.Health)
+            {
+                Assert.InRange(before.MoveElapsedFrames+1, 35, 46);
+                Assert.True((after.PositionX.ToDouble()-rushStart!.Value)*(seat == 0 ? 1 : -1) > 1,
+                    "Interruption must follow actual rush displacement, not only vulnerable startup.");
+                interrupted = true;
+            }
+        }
+        Assert.True(interrupted);
+        Assert.False(explosion);
+        Assert.True(counteredAirAttack);
+    }
 }

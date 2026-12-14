@@ -79,6 +79,24 @@ public sealed class FighterVisual
             return (throwClip, null);
         if (_sprite is not null && fighter.LaunchReaction is { } reaction)
         {
+            // HitDef animtype is authored independently of launch velocity. Up/Diagup retain
+            // their AIR variants through impact, rebound and wakeup; airborne Hard uses Back.
+            var kind = reaction.Profile.AnimationType;
+            if (kind != LaunchAnimationType.Standard)
+            {
+                int variant = kind == LaunchAnimationType.Up ? 1 : kind == LaunchAnimationType.DiagonalUp ? 2 : 0;
+                bool descending = reaction.Phase == LaunchReactionPhase.Fall && fighter.VelocityY <= FixedPoint.FromInt(2);
+                string authored = reaction.IsInInitialFlight
+                    ? $"launch_authored_{(descending && variant > 0 ? "descend" : "flight")}_{variant}"
+                    : $"launch_authored_{reaction.Phase}_{variant}";
+                if (_sprite.HasClip(authored))
+                {
+                    int tick = reaction.IsInInitialFlight ? _hitReaction.Elapsed : reaction.Ticks - 1;
+                    if (descending && variant > 0 && fighter.HitLaunchGravity is { } gravity)
+                        tick = Math.Max(0, (int)((FixedPoint.FromInt(2)-fighter.VelocityY).ToDouble()/gravity.ToDouble()));
+                    return (authored, tick);
+                }
+            }
             string launch = reaction.Profile.StartInFall && reaction.Phase is LaunchReactionPhase.Shake or LaunchReactionPhase.Fall
                 ? "launch_trip" : $"launch_{reaction.Phase}";
             if (_sprite.HasClip(launch))

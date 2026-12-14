@@ -175,6 +175,10 @@ def replay_headless(options, stage, saved, archived, folder):
     tokens = shlex.split(saved.with_suffix('.args.txt').read_text(encoding='utf-8-sig'), posix=False)
     args = [token.strip('"') for token in tokens[1:]
             if not token.startswith(('--capture-dir=', '--capture-start=', '--capture-end='))]
+    if options.unthrottled_headless:
+        # Keep fixed60 simulation/input ticks; remove only the diagnostic wall-clock render cap.
+        # No viewport readback is requested in this authority-only path.
+        args = [arg for arg in args if not arg.startswith('--maxfps=')]
     for index, arg in enumerate(args):
         key, _, value = arg.partition('=')
         if key not in ('--p1-fighter-file', '--p2-fighter-file') or not value.startswith(STAGE18_ARCHIVE_PROFILE):
@@ -200,7 +204,8 @@ def replay_headless(options, stage, saved, archived, folder):
     marker = args.index('--')
     local_freeze = (ROOT / 'local-mugen/stage26-freeze') in saved.parents
     quit_after = count + 1 if local_freeze else count
-    args[marker:marker] = ['--headless', '--quit-after', str(quit_after), '--log-file',
+    args[marker:marker] = ['--headless', *(['--max-fps', '0'] if options.unthrottled_headless else []),
+                           '--quit-after', str(quit_after), '--log-file',
                            (options.output / 'godot-engine.log').as_posix()]
     args.append('--frozen-default-bindings')
     command = [str(options.godot), *args]
@@ -323,12 +328,15 @@ def main():
     parser.add_argument('--resume-headless-from', type=Path, action='append', default=[],
                         help='reuse previously matched headless variants from a same-build output directory and its log')
     parser.add_argument('--headless-authority', action='store_true', help='replay Stage 14–26 fixed inputs without frame readback')
+    parser.add_argument('--unthrottled-headless', action='store_true', help='authority-only: keep fixed60 ticks while removing the render FPS limit')
     parser.add_argument('--strip-command-audit-dirs', action='store_true',
                         help='ignore the presentation-only dirs= field added to [CommandAudit] in E4a; '
                              'Stage 24–26 archives predate it')
     parser.add_argument("--pruned-archive-images", action="store_true",
                         help="authority-only: allow archived images removed by disk cleanup; logs and input args remain mandatory")
     options = parser.parse_args()
+    if options.unthrottled_headless and not options.headless_authority:
+        parser.error('unthrottled headless requires --headless-authority')
     if options.pruned_archive_images and not (options.archive_only or options.headless_authority):
         parser.error("pruned archive images requires archive-only or headless-authority")
     if options.godot and options.output is None:

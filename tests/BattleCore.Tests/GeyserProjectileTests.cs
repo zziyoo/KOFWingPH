@@ -48,7 +48,9 @@ public sealed class GeyserProjectileTests
             Assert.Equal((2, 2), (timeline.HitSpans[0].FirstFrame, timeline.HitSpans[0].LastFrame));
             Assert.Equal((3, 3), (timeline.HitSpans[1].FirstFrame, timeline.HitSpans[1].LastFrame));
             Assert.Equal((4, 10), (timeline.HitSpans[2].FirstFrame, timeline.HitSpans[2].LastFrame));
-            Assert.Equal(48, timeline.HitSpans[0].DynamicDamage!.NormalBase);
+            // CNS3020: ifelse(root,var(6),48,37), so48 is Counter only.
+            Assert.Equal(37, timeline.HitSpans[0].DynamicDamage!.NormalBase);
+            Assert.Equal(48, timeline.HitSpans[0].DynamicDamage!.CounterBase);
             Assert.Equal(FixedPoint.FromInt(136), timeline.HitSpans[2].LocalHitbox.MaxY);
         }
     }

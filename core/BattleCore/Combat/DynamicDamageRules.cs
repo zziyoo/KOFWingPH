@@ -44,7 +44,7 @@ public sealed class DynamicAttackDamage
 public sealed class DynamicDamageRules
 {
     public DynamicDamageRules(DamageRatio baseScale, DamageRatio attackMultiplier, DamageRatio defenseMultiplier,
-        DamageRatio hitstunDefenseMultiplier, int varianceMaximum, int counterGraceTicks)
+        DamageRatio hitstunDefenseMultiplier, int varianceMaximum, int counterGraceTicks, bool counterAirAttacks = false)
     {
         if (baseScale.Numerator == 0 || attackMultiplier.Denominator == 0 ||
             defenseMultiplier.Numerator == 0 || hitstunDefenseMultiplier.Numerator == 0)
@@ -59,6 +59,7 @@ public sealed class DynamicDamageRules
         HitstunDefenseMultiplier = hitstunDefenseMultiplier;
         VarianceMaximum = varianceMaximum;
         CounterGraceTicks = counterGraceTicks;
+        CounterAirAttacks = counterAirAttacks;
     }
 
     public DamageRatio BaseScale { get; }
@@ -67,6 +68,7 @@ public sealed class DynamicDamageRules
     public DamageRatio HitstunDefenseMultiplier { get; }
     public int VarianceMaximum { get; }
     public int CounterGraceTicks { get; }
+    public bool CounterAirAttacks { get; }
 
     internal int Compute(DynamicAttackDamage attack, DamageScriptState script,
         DynamicDamageRules? defenderRules, bool defenderInHitReaction)

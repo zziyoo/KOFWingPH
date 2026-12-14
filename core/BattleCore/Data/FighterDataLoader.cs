@@ -173,7 +173,7 @@ public static class FighterDataLoader
             DamageFraction(dto.DefenseMultiplier, source, path + ".defenseMultiplier"),
             DamageFraction(dto.HitstunDefenseMultiplier, source, path + ".hitstunDefenseMultiplier"),
             RequiredInt(dto.VarianceMaximum, source, path + ".varianceMaximum"),
-            RequiredInt(dto.CounterGraceTicks, source, path + ".counterGraceTicks")), source, path);
+            RequiredInt(dto.CounterGraceTicks, source, path + ".counterGraceTicks"), dto.CounterAirAttacks), source, path);
     }
 
     private static DamageRatio DamageFraction(FractionDto? dto, string source, string path)
@@ -623,7 +623,8 @@ public static class FighterDataLoader
             dto.LaunchGravity is { } gravity ? Fraction(gravity, source, path + ".launchGravity") : null,
             dto.LaunchReaction is { } reaction ? BuildLaunchReaction(reaction, source, path + ".launchReaction") : null,
             dto.ClashHitbox is { } clash ? BuildHurtbox(clash, source, path + ".clashHitbox") : null,
-            dto.RequiresTargetAheadOfOwner),
+            dto.RequiresTargetAheadOfOwner,
+            dto.AirLaunchReaction is { } airReaction ? BuildLaunchReaction(airReaction, source, path + ".airLaunchReaction") : null),
         source, path);
 
     private static LaunchReactionProfile BuildLaunchReaction(LaunchReactionDto dto, string source, string path) => Guard(
@@ -638,7 +639,9 @@ public static class FighterDataLoader
             RequiredInt(dto.LieImpactFrames, source, path + ".lieImpactFrames"),
             RequiredInt(dto.TransitionGravitySteps, source, path + ".transitionGravitySteps"), dto.StartInFall,
             dto.GroundTech is { } tech ? BuildGroundTech(tech, source, path + ".groundTech") : null,
-            dto.SuppressOwnerProjectilesDuringFall, dto.AllowOwnerProjectilesOnCounter),
+            dto.SuppressOwnerProjectilesDuringFall, dto.AllowOwnerProjectilesOnCounter,
+            dto.AnimationType is { } animation ? ParseEnum<LaunchAnimationType>(animation, source, path + ".animationType")
+                : LaunchAnimationType.Standard),
         source, path);
 
     private static GroundTechProfile BuildGroundTech(GroundTechDto dto, string source, string path) => Guard(

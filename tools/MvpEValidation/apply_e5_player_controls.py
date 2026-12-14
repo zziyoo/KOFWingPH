@@ -151,6 +151,18 @@ def verify_original() -> None:
         pattern = rf'command\s*=\s*"{button}".*?value\s*=\s*{state}'
         require(re.search(pattern, cmd, re.S) is not None,
                 f"original Terry.cmd no longer maps {button} -> {state}")
+    from apply_e4_max_supers import action, decode_cp932, statedef_block
+    cns = decode_cp932(ORIGINAL / "Terry-H.cns")
+    ordinary = statedef_block(cns, 3020)
+    maximum = statedef_block(cns, 3050)
+    helpers = statedef_block(cns, 3060)
+    require("ifelse(root,var(6),48,37)" in ordinary, "CNS3020 damage contract changed")
+    require("ifelse(root,var(6),32,21)" in helpers, "CNS3060 damage contract changed")
+    require(re.search(r"trigger1 = var\(10\) = 2.*?value = 3055", maximum, re.S),
+            "mode2 MAX no longer uses Anim3055")
+    durations, _ = action(decode_cp932(ORIGINAL / "Terry.air"), 3055)
+    require((sum(durations), sum(durations[:6]), sum(durations[:14]), sum(durations[:24])) == (150, 39, 51, 94),
+            "AIR3055 helper timing changed")
 
 
 AIR_STRUCTURE_MOVE = ("startupFrames", "activeFrames", "recoveryFrames", "hurtboxTimeline")
@@ -483,8 +495,9 @@ def build_high_angle_geyser(template: dict, spawn_tick: int, startup: int) -> di
         "hitstunFrames": 17,
         "blockstunFrames": 17,
         "groundKnockback": frac(0),
-        "groundKnockbackFriction": frac(0),
-        "blockKnockback": frac(0),
+        "groundKnockbackFriction": frac(1),
+        "blockKnockback": frac(21, 2),
+        "guardDamage": 9,
         "launchVelocityX": frac(9, 2),
         "launchVelocityY": frac(13, 2),
         "launchOnAirborneOnly": False,
@@ -510,21 +523,21 @@ def build_high_angle_geyser(template: dict, spawn_tick: int, startup: int) -> di
             {
                 "firstFrame": 2, "lastFrame": 2,
                 "localHitbox": {"minX": frac(28), "minY": frac(1), "maxX": frac(107), "maxY": frac(40)},
-                "hit": copy.deepcopy(span), "guardDamage": 0,
+                "hit": copy.deepcopy(span), "guardDamage": 9,
                 "dynamicDamage": {"normalBase": 16, "counterBase": 16, "useContactDivisor": False},
                 "contactOnEdge": True, "launchGravity": frac(1, 2),
             },
             {
                 "firstFrame": 3, "lastFrame": 3,
                 "localHitbox": {"minX": frac(28), "minY": frac(1), "maxX": frac(99), "maxY": frac(96)},
-                "hit": copy.deepcopy(span), "guardDamage": 0,
+                "hit": copy.deepcopy(span), "guardDamage": 9,
                 "dynamicDamage": {"normalBase": 16, "counterBase": 16, "useContactDivisor": False},
                 "contactOnEdge": True, "launchGravity": frac(1, 2),
             },
             {
                 "firstFrame": 4, "lastFrame": 10,
                 "localHitbox": {"minX": frac(28), "minY": frac(1), "maxX": frac(99), "maxY": frac(136)},
-                "hit": copy.deepcopy(span), "guardDamage": 0,
+                "hit": copy.deepcopy(span), "guardDamage": 9,
                 "dynamicDamage": {"normalBase": 16, "counterBase": 16, "useContactDivisor": False},
                 "contactOnEdge": True, "launchGravity": frac(1, 2),
             },
@@ -997,16 +1010,85 @@ def patch_power_geyser_launch(fighter: dict) -> list[str]:
             continue
         for projectile in move.get("projectiles", []):
             for span in projectile["timeline"]["hitSpans"]:
+                if span.get("guardDamage") != 9:
+                    span["guardDamage"] = 9
+                    changes.append(f"{move['moveId']}: original helper guard chip")
                 for wave_only in ("clashHitbox", "requiresTargetAheadOfOwner"):
                     if wave_only in span:
                         del span[wave_only]
                         changes.append(f"{move['moveId']}: remove wave-only {wave_only}")
             hits = [projectile["hit"]] + [s["hit"] for s in projectile["timeline"]["hitSpans"]]
             for hit in hits:
+                for key, value in (("guardDamage", 9), ("blockKnockback", frac(21, 2)),
+                                   ("groundKnockbackFriction", frac(1))):
+                    if hit.get(key) != value:
+                        hit[key] = copy.deepcopy(value)
+                        changes.append(f"{move['moveId']}: original helper {key}")
                 if hit.get("launchOnAirborneOnly") is not False:
                     hit["launchOnAirborneOnly"] = False
                     changes.append(f"{move['moveId']}/{projectile['projectileTypeId']}: ground launch")
     return changes
+
+
+def patch_geyser_reactions(fighter: dict, binding: dict, mode2: bool) -> list[str]:
+    """Player-only CNS3020/3060 reaction contracts, including the actual mode2 Anim3055 branch."""
+    before = json.dumps((fighter, binding), sort_keys=True)
+    for variant in (0, 1, 2):
+        for phase, action in {"flight": 5050+variant, "descend": 5060+variant,
+                              "Impact": 5100+variant, "Bounce": 5160+variant,
+                              "LyingImpact": 5170+variant, "Lying": 5110+variant,
+                              "Wakeup": 5120+variant}.items():
+            binding["clips"][f"launch_authored_{phase}_{variant}"] = {
+                "action": action, "clock": "phase", "loop": False}
+
+    def profile(kind: str, bounce: dict) -> dict:
+        # Pinned Terry common states5100/5101/5110/5120 + AIR variants.
+        return {"impactFrames": 4, "bounceHorizontalRetention": frac(3, 4),
+                "bounceVerticalVelocity": bounce, "bounceGravity": frac(1, 2),
+                "lieDownFrames": 13, "wakeupFrames": 27 if kind in ("Up", "DiagonalUp") else 25,
+                "riseFrames": 8, "lieImpactFrames": 3, "transitionGravitySteps": 2,
+                "animationType": kind}
+
+    for move in fighter["moves"]:
+        mid = move["moveId"]
+        if "Geyser" not in mid:
+            continue
+        maximum = mid.startswith("TerryMaxPowerGeyser")
+        if maximum and mode2:
+            # CNS3050 changes Anim to3055 for var10=2. Helpers are3000/3002/3001,
+            # not the default3050 branch's3000/3000/3001.
+            move.update(startupFrames=39, activeFrames=110, recoveryFrames=1,
+                        invulnerabilityWindows=[{"firstFrame": 0, "lastFrame": 38, "immunity": "All"}])
+            binding["clips"]["state3055"] = {"action": 3055, "loop": False}
+            binding["moves"][mid] = {phase: "state3055" for phase in ("Startup", "Active", "Recovery")}
+            binding.setdefault("moveTimelines", {})[mid] = [{"startTick": 0, "clip": "state3055"}]
+            for projectile, tick, offset, vx, vy, gravity in zip(move["projectiles"],
+                    (0, 12, 55), (16, 16, 80), (frac(9, 2), frac(2), frac(6)),
+                    (frac(13, 2), frac(10), frac(9)), (frac(9, 20), frac(1, 2), frac(1, 2))):
+                projectile["spawnAtActiveFrame"] = tick
+                if tick == 12:
+                    projectile["projectileTypeId"] = "TerryMaxGeyser3002"
+                    binding["clips"]["projectile_TerryMaxGeyser3002"] = {"action": 3020, "loop": False}
+                for hit in [projectile["hit"]]+[s["hit"] for s in projectile["timeline"]["hitSpans"]]:
+                    hit.update(offsetForward=frac(offset), launchVelocityX=vx, launchVelocityY=vy)
+                for span in projectile["timeline"]["hitSpans"]:
+                    span["launchGravity"] = gravity
+        for projectile in move.get("projectiles", []):
+            pid = projectile["projectileTypeId"]
+            kind = ("Up" if not maximum and mid.startswith("TerryPowerGeyser") or pid.endswith("3002")
+                    else "DiagonalUp" if pid.endswith("3001") else "Standard")
+            bounce = frac(3) if kind == "DiagonalUp" else frac(7, 2) if kind == "Up" else frac(9, 2)
+            for span in projectile["timeline"]["hitSpans"]:
+                span["launchReaction"] = profile(kind, bounce)
+                if kind == "Standard":
+                    span["airLaunchReaction"] = profile("Back", bounce)
+                else:
+                    span.pop("airLaunchReaction", None)
+                if mid.startswith("TerryPowerGeyser"):
+                    span["dynamicDamage"].update(normalBase=37, counterBase=48)
+                elif maximum:
+                    span["dynamicDamage"].update(normalBase=21, counterBase=32)
+    return ["source-authored Geyser reaction/formation contracts"] if json.dumps((fighter, binding), sort_keys=True) != before else []
 
 
 def patch_damage_variance(fighter: dict) -> list[str]:
@@ -1236,7 +1318,11 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
             del command["keyboardOverlapDirections"]
             changes.append(f"{command['commandId']}: retain SOCD reservation direction")
     changes += patch_damage_variance(fighter)
+    if fighter.get("damageRules") and not fighter["damageRules"].get("counterAirAttacks"):
+        fighter["damageRules"]["counterAirAttacks"] = True
+        changes.append("opt in to active air-normal Counter detection")
     changes += patch_power_geyser_launch(fighter)
+    changes += patch_geyser_reactions(fighter, binding, folder.endswith("mode2"))
     for move in fighter["moves"]:
         if move.get("projectiles") and "Geyser" in move["moveId"]:
             if move.get("compressProjectileFormation") is not True:
@@ -1265,6 +1351,8 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
         fighter_path.write_text(json.dumps(fighter, ensure_ascii=False, indent=2) + "\n", encoding="utf-8-sig")
     if write and json.dumps(binding, sort_keys=True) != before_binding:
         binding_path.write_text(json.dumps(binding, ensure_ascii=False, indent=2) + "\n", encoding="utf-8-sig")
+    if json.dumps(fighter, sort_keys=True) == before_fighter and json.dumps(binding, sort_keys=True) == before_binding:
+        return []
     return changes
 
 

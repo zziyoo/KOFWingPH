@@ -331,7 +331,7 @@ public sealed class AttackDefinition
 
     /// <summary>这一击是否配置了击飞（垂直初速 &gt; 0）。</summary>
     public bool Launches => LaunchVelocityY > FixedPoint.Zero;
-    internal bool LaunchesAgainst(bool airborne) => Launches && (!LaunchOnAirborneOnly || airborne);
+    public bool LaunchesAgainst(bool airborne) => Launches && (!LaunchOnAirborneOnly || airborne);
 
     /// <summary>单帧击退/摩擦配置上限（健全性边界）。</summary>
     public const int MaxKnockbackUnits = 32;

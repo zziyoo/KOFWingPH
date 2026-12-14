@@ -2,6 +2,8 @@ using NewKOF.BattleCore.Numerics;
 
 namespace NewKOF.BattleCore.Combat;
 
+public enum LaunchAnimationType { Standard, Up, DiagonalUp, Back }
+
 public sealed record GroundTechProfile
 {
     public GroundTechProfile(int inputBufferFrames, int durationFrames, int slideFrames,
@@ -34,7 +36,7 @@ public sealed record LaunchReactionProfile
         FixedPoint bounceVerticalVelocity, FixedPoint bounceGravity, int lieDownFrames, int wakeupFrames,
         int riseFrames, int lieImpactFrames, int transitionGravitySteps, bool startInFall = false,
         GroundTechProfile? groundTech = null, bool suppressOwnerProjectilesDuringFall = false,
-        bool allowOwnerProjectilesOnCounter = false)
+        bool allowOwnerProjectilesOnCounter = false, LaunchAnimationType animationType = LaunchAnimationType.Standard)
     {
         if (impactFrames < 1 || riseFrames < 1 || lieDownFrames < 2 || wakeupFrames < 1 ||
             lieImpactFrames < 1 || lieImpactFrames >= lieDownFrames)
@@ -50,6 +52,8 @@ public sealed record LaunchReactionProfile
         if (allowOwnerProjectilesOnCounter && !suppressOwnerProjectilesDuringFall)
             throw new ArgumentException("A counter exception requires an air follow-up restriction.",
                 nameof(allowOwnerProjectilesOnCounter));
+        if (!Enum.IsDefined(animationType))
+            throw new ArgumentOutOfRangeException(nameof(animationType));
 
         ImpactFrames = impactFrames;
         BounceHorizontalRetention = bounceHorizontalRetention;
@@ -64,6 +68,7 @@ public sealed record LaunchReactionProfile
         GroundTech = groundTech;
         SuppressOwnerProjectilesDuringFall = suppressOwnerProjectilesDuringFall;
         AllowOwnerProjectilesOnCounter = allowOwnerProjectilesOnCounter;
+        AnimationType = animationType;
     }
 
     public int ImpactFrames { get; }
@@ -79,4 +84,5 @@ public sealed record LaunchReactionProfile
     public GroundTechProfile? GroundTech { get; }
     public bool SuppressOwnerProjectilesDuringFall { get; }
     public bool AllowOwnerProjectilesOnCounter { get; }
+    public LaunchAnimationType AnimationType { get; }
 }
