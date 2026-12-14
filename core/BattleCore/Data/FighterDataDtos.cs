@@ -386,6 +386,9 @@ public sealed class CommandDto
     [JsonPropertyName("neutralGapEntries")]
     public int NeutralGapEntries { get; set; }
 
+    [JsonPropertyName("keyboardNeutralGapFrames")]
+    public int KeyboardNeutralGapFrames { get; set; }
+
     /// <summary>裸按键要求精确匹配按键集合（禁止 ABC 输入触发 AB/单键）。</summary>
     [JsonPropertyName("exactButtons")]
     public bool ExactButtons { get; set; }

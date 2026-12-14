@@ -1335,9 +1335,20 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
             if command.get("keyboardOverlapDirections") is not True:
                 command["keyboardOverlapDirections"] = True
                 changes.append(f"{command['commandId']}: keyboard overlap history")
+            # Existing held-motion normals already skip neutral entries under their
+            # source release timer. Only replace a declared cumulative gap budget.
+            if command.get("neutralGapFrames", 0) > 0 and command.get("keyboardNeutralGapFrames") != 12:
+                command["keyboardNeutralGapFrames"] = 12
+                changes.append(f"{command['commandId']}: per-step keyboard neutral gap")
+            elif not command.get("neutralGapFrames", 0) and "keyboardNeutralGapFrames" in command:
+                del command["keyboardNeutralGapFrames"]
+                changes.append(f"{command['commandId']}: preserve held-motion release timer")
         elif "keyboardOverlapDirections" in command:
             del command["keyboardOverlapDirections"]
             changes.append(f"{command['commandId']}: retain SOCD reservation direction")
+        if not motion and "keyboardNeutralGapFrames" in command:
+            del command["keyboardNeutralGapFrames"]
+            changes.append(f"{command['commandId']}: retain strict non-motion gap policy")
     changes += patch_damage_variance(fighter)
     if fighter.get("damageRules") and not fighter["damageRules"].get("counterAirAttacks"):
         fighter["damageRules"]["counterAirAttacks"] = True

@@ -301,6 +301,7 @@ public static class FighterDataLoader
             matchHeldDirection: dto.MatchHeldDirection,
             aliasOf: dto.AliasOf,
             keyboardOverlapDirections: dto.KeyboardOverlapDirections,
+            keyboardNeutralGapFrames: dto.KeyboardNeutralGapFrames,
             neutralGapFrames: dto.NeutralGapFrames,
             neutralGapEntries: dto.NeutralGapEntries,
             exactButtons: dto.ExactButtons,

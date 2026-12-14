@@ -799,10 +799,12 @@ public sealed class RecognitionState
                 // E5：正式玩家配置可允许方向之间短暂 Neutral（预算按指令配置）。
                 // 0 预算时与历史严格相邻合同完全一致。
                 if (!TryMatchDirections(directions, endIndex, sequence, matchElementCount,
-                        definition.NeutralGapFrames, definition.NeutralGapEntries,
+                        definition.KeyboardNeutralGapFrames > 0 ? definition.KeyboardNeutralGapFrames : definition.NeutralGapFrames,
+                        definition.KeyboardNeutralGapFrames > 0 ? Math.Max(1, definition.NeutralGapEntries) : definition.NeutralGapEntries,
                         definition.TransitionGapFrames, definition.TransitionGapEntries,
                         out int startIndex, out _, out _, out matchedFrames,
-                        keyboardTransitions: definition.KeyboardOverlapDirections))
+                        keyboardTransitions: definition.KeyboardOverlapDirections,
+                        perStepNeutralBudget: definition.KeyboardNeutralGapFrames > 0))
                     continue;
                 startFrame = directions[startIndex].Frame;
 
@@ -942,7 +944,8 @@ public sealed class RecognitionState
 
     /// <summary>
     /// 普通方向序列匹配（E5 容错）：允许在序列元素之间跳过 Neutral 条目，
-    /// 但总 Neutral 帧数与条目数受指令配置预算限制。预算为 0 时等价于严格相邻。
+    /// 历史配置按整段累计预算；显式玩家策略按每对相邻元素预算，整招总时限仍由外层检查。
+    /// 预算为 0 时等价于严格相邻；输出的跳过帧/条目数仍是累计审计值。
     /// 输出最旧元素的索引、跳过的条目/帧数，以及各元素的进入帧（旧 → 新）。
     /// </summary>
     private static bool TryMatchDirections(
@@ -958,7 +961,8 @@ public sealed class RecognitionState
         out int skippedEntries,
         out int skippedFrames,
         out int[]? matchedFrames,
-        bool keyboardTransitions = false, bool initialCardinalRelease = false)
+        bool keyboardTransitions = false, bool initialCardinalRelease = false,
+        bool perStepNeutralBudget = false)
     {
         startIndex = endIndex;
         skippedEntries = 0;
@@ -971,6 +975,8 @@ public sealed class RecognitionState
 
         for (int k = 0; k < elementCount; k++)
         {
+            int stepSkippedFrames = 0;
+            int stepSkippedEntries = 0;
             int element = sequence.Count - 1 - k;
             bool Matches(CommandDirection direction) => direction == sequence[element] ||
                 (element == 0 && initialCardinalRelease && IncludesCardinal(direction, sequence[element]));
@@ -985,12 +991,14 @@ public sealed class RecognitionState
                     if (skipped.Direction == CommandDirection.Neutral)
                     {
                         // Neutral 间隔有独立预算，历史配置（0）完全不允许跳过。
-                        if (gapEntries == 0 || skippedEntries >= gapEntries)
+                        if (gapEntries == 0 || (perStepNeutralBudget ? stepSkippedEntries : skippedEntries) >= gapEntries)
                             return false;
-                        if (skippedFrames + length > gapFrames)
+                        if ((perStepNeutralBudget ? stepSkippedFrames : skippedFrames) + length > gapFrames)
                             return false;
                         skippedFrames += length;
                         skippedEntries++;
+                        stepSkippedFrames += length;
+                        stepSkippedEntries++;
                     }
                     else
                     {

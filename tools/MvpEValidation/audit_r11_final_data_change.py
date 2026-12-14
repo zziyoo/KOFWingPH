@@ -15,6 +15,14 @@ def main():
         path = ROOT/f"data/characters/terry98-mvp-d-{mode}/{mode}.fighter.json"
         current = json.loads(path.read_text(encoding="utf-8-sig"))
         reconstructed = copy.deepcopy(current)
+        keyboard_gap_commands=[]
+        for command in reconstructed["commands"]:
+            if "keyboardNeutralGapFrames" not in command:continue
+            assert command["keyboardNeutralGapFrames"]==12
+            assert command.get("keyboardOverlapDirections") and command.get("neutralGapFrames",0)>0
+            assert not command.get("chargeHoldFrames",0)
+            keyboard_gap_commands.append(command["commandId"])
+            del command["keyboardNeutralGapFrames"]
         for move in reconstructed["moves"]:
             if "HighAngle" in move["moveId"]:
                 for attack in move.get("attacks",[]):
@@ -38,10 +46,11 @@ def main():
         assert set(changed)=={"TerryMaxBusterWolf3250","TerryMaxHighAngleGeyser3150","TerryPowerHighAngleGeyser3100","TerryPowerHighAngleGeyser3110"}
         results[mode]={"reconstructed_prior_file_sha256":digest,"prior_file_sha256_matches":True,
             "new_file_sha256":hashlib.sha256(path.read_bytes()).hexdigest(),"changed_moves":changed,
-            "all_other_fighter_data_identical":True}
+            "added_keyboard_gap_policy_commands":keyboard_gap_commands,
+            "all_other_data_identical_except_listed_moves_and_command_policy":True}
     (base/"final-data-change-audit.json").write_text(json.dumps({"prior_pck_sha256":before["pck_sha256"],
         "profiles":results},indent=2)+"\n",encoding="utf-8")
-    print("Verified exact prior profile bytes: only HighAngle3100/3110/3150 and MAX Buster3250 changed")
+    print("Verified exact prior profile bytes: four audited moves plus explicitly listed per-step keyboard gap policy")
 
 
 if __name__=="__main__":main()

@@ -127,7 +127,8 @@ public sealed class CommandDefinition
         int transitionGapFrames = 0,
         int transitionGapEntries = 0,
         int rollingChordFrames = 0,
-        bool keyboardOverlapDirections = false)
+        bool keyboardOverlapDirections = false,
+        int keyboardNeutralGapFrames = 0)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("指令 ID 不能为空。", nameof(commandId));
@@ -263,6 +264,12 @@ public sealed class CommandDefinition
         if (keyboardOverlapDirections && chargeHoldFrames > 0)
             throw new ArgumentException("Keyboard overlap history cannot be used for charge commands.");
         KeyboardOverlapDirections = keyboardOverlapDirections;
+        if (keyboardNeutralGapFrames is < 0 or > 120)
+            throw new ArgumentOutOfRangeException(nameof(keyboardNeutralGapFrames));
+        if (keyboardNeutralGapFrames > 0 && (!keyboardOverlapDirections || matchHeldMotion || chargeHoldFrames > 0 ||
+            sequence.Length < 2 || sequence.Contains(CommandDirection.Neutral) || maxSequenceFrames <= 1))
+            throw new ArgumentException("Per-step neutral gaps require an opted-in keyboard motion.", nameof(keyboardNeutralGapFrames));
+        KeyboardNeutralGapFrames = keyboardNeutralGapFrames;
         NeutralGapFrames = neutralGapFrames;
         NeutralGapEntries = neutralGapEntries;
         ExactButtons = exactButtons;
@@ -302,6 +309,10 @@ public sealed class CommandDefinition
 
     /// <summary>方向序列内部允许跳过的 Neutral 条目数上限。</summary>
     public int NeutralGapEntries { get; }
+
+    /// <summary>Opted-in buffered keyboard motions budget neutral frames independently between matched
+    /// elements. Zero retains the historical cumulative budget; total motion timeout is unchanged.</summary>
+    public int KeyboardNeutralGapFrames { get; }
 
     /// <summary>裸按键指令要求按下边沿的按键集合恰好等于 <see cref="RequiredButtons"/>（禁止超集匹配）。</summary>
     public bool ExactButtons { get; }
