@@ -1130,6 +1130,8 @@ public sealed class ProjectileHitSpanDto
 
 public sealed class LaunchReactionDto
 {
+    [JsonPropertyName("liftFrames")]
+    public int LiftFrames { get; set; } = 1;
     [JsonPropertyName("animationType")]
     public string? AnimationType { get; set; }
     [JsonPropertyName("suppressOwnerProjectilesDuringFall")]

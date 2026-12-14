@@ -168,6 +168,9 @@ Stage29/31/32/33、GPU像素、30/60零积压、PvP/PvC/3v3完整结算、快捷
 - 真实下降空中C与Buster冲刺交换命中暴露出AirAttack未被Counter检测覆盖。正式配置显式counterAirAttacks开启，只在空中普通技的起手/有效期成立，收招反例恢复普通伤害。四组交换命中样本修后215，不能称单方面无伤打断；历史研究配置默认不开启。
 - 权威版本27；最新C#2986/2986、0跳过（r11-reaction-final-core.log/TRX）。新增喷泉专项873项先有651失败/222通过的红灯记录，修后873通过；后加2个空中Counter正反例及同快照重放均通过。生成器复跑0 changes。
 - 原版模式2 MAX Buster的3255探针有多次爆炸接触；正式玩家已有两阶段高伤害版本不是该原版分支的逐帧移植。本轮没有擅自改成多次接触，不得以正式两次削血声称完全复现原版MAX分支。
+- 新包ac552a...的四场真实模式2键位试跑中，普通A近身、C空中、MAX C板边通过；MAX A连续防御失败：第二Helper3002把Blockstun目标打飞。保留geyser-reaction-pilot原始失败记录。新增四个A/C镜像固定样本修前4/4失败，使用已有逐HitDef retainsGroundGuardOnFollowup许可接入投射物连续防御后通过，未全局放宽防御。
+- 同一包轨迹与原版逐运动tick比较发现：旧通用反应在第二运动tick提前执行双重重力，喷泉高度23.900而原版24.450。LaunchReaction新增liftFrames，默认1保持研究合同；正式Up/Diagup/Back按原AIR正持续帧设置13/12/9。普通喷泉第1/2/14运动tick高度12.5/24.45/124.4、顶点143，与原版动态探针在0.01单位内一致。common_kof5050下降动作使用重力前VelY>=1，表现层按同条件选择506x。
+- 上述连续防御与轨迹修复后全量C#2991/2991、零跳过，r11-chain-trajectory-final-core.log/TRX；Python141/141已在前一相同导入器源码版本执行通过。最新源码仍须重新导出并按新指纹验收，不能把失败试跑或旧包图归入最终通过。
 
 - 当前完整 C# 2977/2977、0 skipped，记录 r11-core-final-compensation.log / r11-final-compensation.trx；尚非最终锁定构建全门禁。
 - 模式2能量波的初始补偿实际覆盖生成接触 age0 和 age1，并非仅age1。新增明确的 requiresTargetAheadOfOwner 与独立 clashHitbox，仅正式模式2能量波初始 span 开启；后续恢复原AIR框，喷泉模板清理这些能量波专用字段。

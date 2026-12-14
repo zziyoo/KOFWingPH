@@ -85,15 +85,17 @@ public sealed class FighterVisual
             if (kind != LaunchAnimationType.Standard)
             {
                 int variant = kind == LaunchAnimationType.Up ? 1 : kind == LaunchAnimationType.DiagonalUp ? 2 : 0;
-                bool descending = reaction.Phase == LaunchReactionPhase.Fall && fighter.VelocityY <= FixedPoint.FromInt(2);
+                // Pinned common_kof5050 tests native VelY>=1 before that tick's gravity.
+                FixedPoint descentThreshold = -FixedPoint.One - (fighter.HitLaunchGravity ?? FixedPoint.Zero);
+                bool descending = reaction.Phase == LaunchReactionPhase.Fall && fighter.VelocityY <= descentThreshold;
                 string authored = reaction.IsInInitialFlight
-                    ? $"launch_authored_{(descending && variant > 0 ? "descend" : "flight")}_{variant}"
+                    ? $"launch_authored_{(descending ? "descend" : "flight")}_{variant}"
                     : $"launch_authored_{reaction.Phase}_{variant}";
                 if (_sprite.HasClip(authored))
                 {
                     int tick = reaction.IsInInitialFlight ? _hitReaction.Elapsed : reaction.Ticks - 1;
-                    if (descending && variant > 0 && fighter.HitLaunchGravity is { } gravity)
-                        tick = Math.Max(0, (int)((FixedPoint.FromInt(2)-fighter.VelocityY).ToDouble()/gravity.ToDouble()));
+                    if (descending && fighter.HitLaunchGravity is { } gravity)
+                        tick = Math.Max(0, (int)((descentThreshold-fighter.VelocityY).ToDouble()/gravity.ToDouble()));
                     return (authored, tick);
                 }
             }

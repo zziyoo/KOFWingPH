@@ -36,7 +36,8 @@ public sealed record LaunchReactionProfile
         FixedPoint bounceVerticalVelocity, FixedPoint bounceGravity, int lieDownFrames, int wakeupFrames,
         int riseFrames, int lieImpactFrames, int transitionGravitySteps, bool startInFall = false,
         GroundTechProfile? groundTech = null, bool suppressOwnerProjectilesDuringFall = false,
-        bool allowOwnerProjectilesOnCounter = false, LaunchAnimationType animationType = LaunchAnimationType.Standard)
+        bool allowOwnerProjectilesOnCounter = false, LaunchAnimationType animationType = LaunchAnimationType.Standard,
+        int liftFrames = 1)
     {
         if (impactFrames < 1 || riseFrames < 1 || lieDownFrames < 2 || wakeupFrames < 1 ||
             lieImpactFrames < 1 || lieImpactFrames >= lieDownFrames)
@@ -54,6 +55,8 @@ public sealed record LaunchReactionProfile
                 nameof(allowOwnerProjectilesOnCounter));
         if (!Enum.IsDefined(animationType))
             throw new ArgumentOutOfRangeException(nameof(animationType));
+        if (liftFrames is < 1 or > 60)
+            throw new ArgumentOutOfRangeException(nameof(liftFrames));
 
         ImpactFrames = impactFrames;
         BounceHorizontalRetention = bounceHorizontalRetention;
@@ -69,6 +72,7 @@ public sealed record LaunchReactionProfile
         SuppressOwnerProjectilesDuringFall = suppressOwnerProjectilesDuringFall;
         AllowOwnerProjectilesOnCounter = allowOwnerProjectilesOnCounter;
         AnimationType = animationType;
+        LiftFrames = liftFrames;
     }
 
     public int ImpactFrames { get; }
@@ -85,4 +89,5 @@ public sealed record LaunchReactionProfile
     public bool SuppressOwnerProjectilesDuringFall { get; }
     public bool AllowOwnerProjectilesOnCounter { get; }
     public LaunchAnimationType AnimationType { get; }
+    public int LiftFrames { get; }
 }

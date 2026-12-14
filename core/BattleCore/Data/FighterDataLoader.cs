@@ -641,7 +641,7 @@ public static class FighterDataLoader
             dto.GroundTech is { } tech ? BuildGroundTech(tech, source, path + ".groundTech") : null,
             dto.SuppressOwnerProjectilesDuringFall, dto.AllowOwnerProjectilesOnCounter,
             dto.AnimationType is { } animation ? ParseEnum<LaunchAnimationType>(animation, source, path + ".animationType")
-                : LaunchAnimationType.Standard),
+                : LaunchAnimationType.Standard, dto.LiftFrames),
         source, path);
 
     private static GroundTechProfile BuildGroundTech(GroundTechDto dto, string source, string path) => Guard(

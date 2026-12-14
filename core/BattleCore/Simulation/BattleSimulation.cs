@@ -2718,7 +2718,8 @@ public sealed class BattleSimulation
 
         AttackDefinition hit = span?.Hit ?? definition.Hit;
         bool guarding = CanGuard(defender, backHeld, hit.Height, hit.GroundGuardOnly, _roster.Fighter(target).Movement.ShortHopCanGuard) ||
-            (span is not null && hit.Height == AttackHeight.Mid && _roster.Fighter(target).RetainProjectileGuard &&
+            (span is not null && hit.Height == AttackHeight.Mid &&
+             (_roster.Fighter(target).RetainProjectileGuard || hit.RetainsGroundGuardOnFollowup) &&
              (defender.LogicState == FighterLogicState.Blockstun || defender.ProjectileGuardRecoveryRemaining > 0));
         HitstopByOutcome? stop = hit.HitstopByOutcome;
 

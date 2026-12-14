@@ -1020,7 +1020,7 @@ def patch_power_geyser_launch(fighter: dict) -> list[str]:
             hits = [projectile["hit"]] + [s["hit"] for s in projectile["timeline"]["hitSpans"]]
             for hit in hits:
                 for key, value in (("guardDamage", 9), ("blockKnockback", frac(21, 2)),
-                                   ("groundKnockbackFriction", frac(1))):
+                                   ("groundKnockbackFriction", frac(1)), ("retainsGroundGuardOnFollowup", True)):
                     if hit.get(key) != value:
                         hit[key] = copy.deepcopy(value)
                         changes.append(f"{move['moveId']}: original helper {key}")
@@ -1047,7 +1047,7 @@ def patch_geyser_reactions(fighter: dict, binding: dict, mode2: bool) -> list[st
                 "bounceVerticalVelocity": bounce, "bounceGravity": frac(1, 2),
                 "lieDownFrames": 13, "wakeupFrames": 27 if kind in ("Up", "DiagonalUp") else 25,
                 "riseFrames": 8, "lieImpactFrames": 3, "transitionGravitySteps": 2,
-                "animationType": kind}
+                "animationType": kind, "liftFrames": {"Up": 13, "DiagonalUp": 12, "Back": 9}.get(kind, 1)}
 
     for move in fighter["moves"]:
         mid = move["moveId"]

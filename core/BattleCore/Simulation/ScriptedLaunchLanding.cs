@@ -26,6 +26,9 @@ internal static class ScriptedLaunchLanding
                 return AdvanceAir(fighter, reaction with { Phase = LaunchReactionPhase.Lift, Ticks = 1 },
                     fighter.VelocityY);
             case LaunchReactionPhase.Lift:
+                if (reaction.Ticks < profile.LiftFrames)
+                    return AdvanceAir(fighter, reaction with { Ticks = reaction.Ticks + 1 },
+                        fighter.VelocityY - fighter.HitLaunchGravity!.Value);
                 return AdvanceAir(fighter, reaction with { Phase = LaunchReactionPhase.Rise, Ticks = 1 },
                     fighter.VelocityY - fighter.HitLaunchGravity!.Value * profile.TransitionGravitySteps);
             case LaunchReactionPhase.Rise:

@@ -11,6 +11,34 @@ namespace NewKOF.BattleCore.Tests;
 public sealed class E5R11GeyserTests
 {
     [Theory]
+    [InlineData(0, false)]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(1, true)]
+    public void Mode2MaxGeyser_AllThreeHelpersRetainHeldGroundGuard(int seat, bool heavy)
+    {
+        var fighter = Load("mode2");
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        var fighters = new[] { FighterState.Create(0, 1000, -30, Facing.Right), FighterState.Create(1, 1000, 30, Facing.Left) };
+        fighters[seat] = fighters[seat] with { Power = 1000, MaxModeRemainingFrames = 300 };
+        var state = new BattleState(0, fighters, BattleState.CurrentStateVersion);
+        InputBits forward = seat == 0 ? InputBits.Right : InputBits.Left;
+        InputBits back = seat == 0 ? InputBits.Left : InputBits.Right;
+        int blocked = 0;
+        foreach (InputBits action in new[] { InputBits.Down, back, forward | (heavy ? InputBits.HeavyPunch : InputBits.LightPunch) }
+                     .Concat(Enumerable.Repeat(InputBits.None, 240)))
+        {
+            var result = sim.Step(state, new FrameInput(state.Frame, seat == 0 ? action : forward|InputBits.Down,
+                seat == 0 ? forward|InputBits.Down : action));
+            state = result.State;
+            Assert.NotEqual(FighterLogicState.AirHitstun, state.Fighter(1-seat).LogicState);
+            blocked += result.Events.Count(e => e.Type == BattleEventType.ProjectileBlocked);
+        }
+        Assert.Equal(3, blocked);
+        Assert.Equal(973, state.Fighter(1-seat).Health);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     public void Mode2Wave_InitialCompensationDoesNotHitABRecoveryBehindOwner(int seat)
@@ -105,6 +133,38 @@ public sealed class E5R11GeyserTests
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../data/characters",
             "terry98-mvp-d-" + mode, mode + ".fighter.json"));
         return FighterDataLoader.Load(File.ReadAllText(path), path);
+    }
+
+    [Fact]
+    public void NormalGeyser_TracksNativeUpLaunchRatherThanWaveLiftTiming()
+    {
+        var fighter = Load("mode2");
+        var move = fighter.Moves.Single(m => m.MoveId == "TerryPowerGeyserWeak3000");
+        var definition = move.Projectiles.Single();
+        var entity = new ProjectileState(1, 0, definition.ProjectileTypeId, move.MoveId,
+            FixedPoint.Zero, FixedPoint.Zero, FixedPoint.Zero, FixedPoint.Zero, definition.LifetimeFrames-2, Facing.Right);
+        var state = new BattleState(0, new[] { FighterState.Create(0, 1000, -150, Facing.Right),
+            FighterState.Create(1, 1000, 65, Facing.Left) }, BattleState.CurrentStateVersion,
+            projectiles: new[] { entity }, nextProjectileId: 2);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        state = sim.Step(state, FrameInput.Empty(state.Frame)).State;
+        var heights = new List<double>();
+        bool lifted = false;
+        for (int tick = 0; tick < 150; tick++)
+        {
+            var before = state.Fighter(1);
+            state = sim.Step(state, FrameInput.Empty(state.Frame)).State;
+            var after = state.Fighter(1);
+            if (after.PositionY != before.PositionY && after.LaunchReaction?.IsInInitialFlight == true)
+            { heights.Add(after.PositionY.ToDouble()); lifted = true; }
+            if (lifted && after.LogicState == FighterLogicState.Knockdown) break;
+        }
+        // NativeADV mode2 CNS3020 after-command probe, distinct moving ticks65/66/84:
+        // y=-12.5/-24.45/-124.39997, apex=-142.99994. Y is positive-up in Core.
+        Assert.InRange(heights[0], 12.499, 12.501);
+        Assert.InRange(heights[1], 24.449, 24.451);
+        Assert.InRange(heights[13], 124.399, 124.402);
+        Assert.InRange(heights.Max(), 142.999, 143.01);
     }
 
     [Theory]
