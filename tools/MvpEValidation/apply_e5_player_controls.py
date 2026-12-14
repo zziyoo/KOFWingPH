@@ -982,6 +982,11 @@ def patch_power_geyser_launch(fighter: dict) -> list[str]:
                                                "TerryPowerHighAngleGeyser", "TerryMaxHighAngleGeyser")):
             continue
         for projectile in move.get("projectiles", []):
+            for span in projectile["timeline"]["hitSpans"]:
+                for wave_only in ("clashHitbox", "requiresTargetAheadOfOwner"):
+                    if wave_only in span:
+                        del span[wave_only]
+                        changes.append(f"{move['moveId']}: remove wave-only {wave_only}")
             hits = [projectile["hit"]] + [s["hit"] for s in projectile["timeline"]["hitSpans"]]
             for hit in hits:
                 if hit.get("launchOnAirborneOnly") is not False:
@@ -1023,9 +1028,13 @@ def patch_wave_reach(fighter: dict) -> list[str]:
             for span in spans:
                 normal = copy.deepcopy(span)
                 normal["localHitbox"]["minX"] = frac(-12)
+                normal.pop("requiresTargetAheadOfOwner", None)
+                normal.pop("clashHitbox", None)
                 if span["firstFrame"] == 1:
                     initial = copy.deepcopy(normal)
                     initial["lastFrame"] = 1
+                    initial["clashHitbox"] = copy.deepcopy(normal["localHitbox"])
+                    initial["requiresTargetAheadOfOwner"] = True
                     initial["localHitbox"]["minX"] = frac(-76)
                     desired.append(initial)
                     normal["firstFrame"] = 2
@@ -1197,6 +1206,11 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
                   and "Neutral" not in command["directions"]
                   and not command.get("chargeHoldFrames", 0))
         if motion:
+            # Wing aggregates attacks for20ms. The player's existing normal-button
+            # arbitration waits2ticks; accept an edge within that same bounded window.
+            if command.get("matchHeldMotion") and command.get("buttonToleranceFrames", 0) != 2:
+                command["buttonToleranceFrames"] = 2
+                changes.append(f"{command['commandId']}: 2-tick keyboard attack edge")
             if not command.get("transitionGapFrames", 0):
                 command["transitionGapFrames"] = 4
                 command["transitionGapEntries"] = 4
@@ -1299,6 +1313,34 @@ def patch_localization(write: bool) -> list[str]:
     return changes
 
 
+def patch_visible_bounds(folder: str, write: bool) -> list[str]:
+    """Fit the camera to actual alpha, excluding SFF canvas padding (notably mode2)."""
+    from PIL import Image
+
+    directory = CHARACTERS / folder
+    path = directory / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8-sig"))
+    by_page: dict[int, list[dict]] = {}
+    for sprite in manifest["sprites"]:
+        by_page.setdefault(sprite["region"]["page"], []).append(sprite)
+    changed = 0
+    for page, sprites in by_page.items():
+        with Image.open(directory / f"atlas-{page:03}.png") as image:
+            alpha = image.convert("RGBA").getchannel("A")
+            for sprite in sprites:
+                region = sprite["region"]
+                x, y, w, h = (region[key] for key in ("x", "y", "w", "h"))
+                box = alpha.crop((x, y, x+w, y+h)).getbbox()
+                bounds = None if box is None else {"x": box[0], "y": box[1],
+                                                   "w": box[2]-box[0], "h": box[3]-box[1]}
+                if "opaqueBounds" not in sprite or sprite["opaqueBounds"] != bounds:
+                    sprite["opaqueBounds"] = bounds
+                    changed += 1
+    if changed and write:
+        path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n", encoding="utf-8-sig")
+    return [f"manifest opaque bounds: {changed} sprites"] if changed else []
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
@@ -1307,6 +1349,7 @@ def main() -> None:
     changes: list[str] = []
     for folder, name in PROFILES:
         changes += [f"{folder}: {change}" for change in patch_profile(folder, name, args.write)]
+        changes += [f"{folder}: {change}" for change in patch_visible_bounds(folder, args.write)]
     changes += patch_localization(args.write)
     for change in changes:
         print(change)

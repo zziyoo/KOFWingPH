@@ -18,7 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=CASES, action="append")
     parser.add_argument("--bindings", type=Path, required=True)
-    parser.add_argument("--run-id", default="raw", choices=("raw", "raw-fixed"))
+    parser.add_argument("--run-id", default="raw")
     options = parser.parse_args()
     keys = json.loads(options.bindings.read_text(encoding="utf-8-sig"))["p1"]
     startup = subprocess.STARTUPINFO()

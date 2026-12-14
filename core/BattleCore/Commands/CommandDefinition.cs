@@ -90,7 +90,7 @@ public sealed class CommandDefinition
     /// 仅 <paramref name="chargeHoldFrames"/> &gt; 0 时有意义，默认
     /// <see cref="CommandCatalog.DefaultChargeReleaseToleranceFrames"/>。
     /// </param>
-    /// <param name="matchHeldMotion">Match the button edge on the held final direction, with neutral releases between motion steps.</param>
+    /// <param name="matchHeldMotion">Match a button with held motion history; the opt-in keyboard policy may use the declared button tolerance.</param>
     /// <param name="bufferPolicy">Optional independent root and helper clocks.</param>
     /// <param name="aliasOf">可选：本指令是另一条指令的别名入口，识别后复用目标指令的招式表。
     /// 用于同一招式接受多种终结按键（如 246+A 与 246+C）。</param>
@@ -184,8 +184,8 @@ public sealed class CommandDefinition
                 nameof(directionSequence));
 
         if (matchHeldMotion && (sequence.Length < 2 || requiredButtons == InputBits.None ||
-            chargeHoldFrames != 0 || buttonToleranceFrames != 0 || sequence.Contains(CommandDirection.Neutral)))
-            throw new ArgumentException("Held motions require a button, distinct non-neutral directions, and no charge or button tolerance.",
+            chargeHoldFrames != 0 || (buttonToleranceFrames != 0 && !keyboardOverlapDirections) || sequence.Contains(CommandDirection.Neutral)))
+            throw new ArgumentException("Held motions require a button and non-neutral directions; button tolerance requires the keyboard policy, and charge is not supported.",
                 nameof(matchHeldMotion));
         if (matchCompletedMotion && !matchHeldMotion)
             throw new ArgumentException("A completed motion uses the held-motion direction parser.", nameof(matchCompletedMotion));

@@ -2435,7 +2435,8 @@ public sealed class BattleSimulation
 
             FixedRect projectileBox = span is null ? ProjectileBox(projectile, definition) : EntityHitbox(projectile, span);
             FighterState defender = span is null ? fighters[target] : waveInputs![target];
-            if (!HitDetection.CanHitTarget(span?.Hit ?? definition.Hit, defender) ||
+            if (!SpanAllowsTarget(projectile, span, waveInputs?[projectile.OwnerFighterId] ?? fighters[projectile.OwnerFighterId], defender) ||
+                !HitDetection.CanHitTarget(span?.Hit ?? definition.Hit, defender) ||
                 !FighterBoxes.GetHurtboxes(defender, _roster.Fighter(target)).Any(
                     span is { ContactOnEdge: true } ? projectileBox.IntersectsOrTouches : projectileBox.Overlaps))
             {
@@ -2574,8 +2575,9 @@ public sealed class BattleSimulation
 
             ProjectileHitSpan span = timeline.HitSpans[0];
             FixedRect box = EntityHitbox(projectile, span);
-            FighterState defender = waveInputs[target];
-            if (!HitDetection.CanHitTarget(span.Hit, defender) ||
+            FighterState defender = waveInputs![target];
+            if (!SpanAllowsTarget(projectile, span, waveInputs[projectile.OwnerFighterId], defender) ||
+                !HitDetection.CanHitTarget(span.Hit, defender) ||
                 !FighterBoxes.GetHurtboxes(defender, _roster.Fighter(target)).Any(
                     span.ContactOnEdge ? box.IntersectsOrTouches : box.Overlaps))
                 continue;
@@ -2632,14 +2634,20 @@ public sealed class BattleSimulation
             if (span is null)
                 return new FixedRect(projectile.PositionX, projectile.PositionX + FixedPoint.One,
                     projectile.PositionY, projectile.PositionY + FixedPoint.One);
-            return EntityHitbox(projectile, span);
+            return EntityHitbox(projectile, span.ClashHitbox ?? span.LocalHitbox);
         }
         return ProjectileBox(projectile, definition);
     }
 
-    private static FixedRect EntityHitbox(ProjectileState projectile, ProjectileHitSpan span)
+    private static bool SpanAllowsTarget(ProjectileState projectile, ProjectileHitSpan? span,
+        FighterState owner, FighterState target) => span?.RequiresTargetAheadOfOwner != true ||
+        (projectile.SpawnFacing == Facing.Left ? target.PositionX <= owner.PositionX : target.PositionX >= owner.PositionX);
+
+    private static FixedRect EntityHitbox(ProjectileState projectile, ProjectileHitSpan span) =>
+        EntityHitbox(projectile, span.LocalHitbox);
+
+    private static FixedRect EntityHitbox(ProjectileState projectile, FixedRect local)
     {
-        FixedRect local = span.LocalHitbox;
         bool left = projectile.SpawnFacing == Facing.Left;
         return new FixedRect(
             projectile.PositionX + (left ? -local.MaxX : local.MinX),

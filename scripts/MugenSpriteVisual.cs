@@ -18,6 +18,7 @@ internal sealed class MugenSpriteVisual
     private readonly Dictionary<int, Texture2D> _textures = new();
     private readonly HashSet<int> _missingPages = new();
     private readonly Func<string, Texture2D?> _loadTexture;
+    private Rect2? _visibleLocalRect;
     private sealed record ActionData(JsonElement[] Frames, int LoopStart);
     public bool HasClip(string clip) => _clips.ContainsKey(clip);
     public IReadOnlyList<SpriteEffectBinding> EffectsFor(string moveId) => _binding.EffectsFor(moveId);
@@ -171,6 +172,17 @@ internal sealed class MugenSpriteVisual
 
     public void Dispose() { _sprite.Visible = false; _sprite.Texture = null; _textures.Clear(); _sprite.QueueFree(); }
     public void Hide() => _sprite.Visible = false;
+    public string DescribeBounds() => $"opaque={_visibleLocalRect} region={_sprite.RegionRect} position={_sprite.GlobalPosition} scale={_sprite.GlobalScale} visible={VisibleWorldRect}";
+    public Rect2? VisibleWorldRect
+    {
+        get
+        {
+            if (!_sprite.Visible || _sprite.Texture is null || _visibleLocalRect is not Rect2 rect) return null;
+            Vector2 a = _sprite.GlobalTransform * rect.Position;
+            Vector2 b = _sprite.GlobalTransform * rect.End;
+            return new Rect2(a, b-a).Abs();
+        }
+    }
     public void SetFlash(bool enabled) => _flashMaterial?.SetShaderParameter("flash", enabled);
     public void SetMaxBlink(bool enabled) => _flashMaterial?.SetShaderParameter("max_blink", enabled);
 
@@ -232,6 +244,19 @@ internal sealed class MugenSpriteVisual
                 return Missing($"invalid atlas region in {clip}");
             _sprite.Texture = texture;
             _sprite.RegionRect = new Rect2(rx, ry, rw, rh);
+            _visibleLocalRect = new Rect2(0, 0, rw, rh);
+            if (sprite.TryGetProperty("opaqueBounds", out JsonElement bounds))
+            {
+                if (bounds.ValueKind == JsonValueKind.Null) _visibleLocalRect = null;
+                else
+                {
+                    int bx = bounds.GetProperty("x").GetInt32(), by = bounds.GetProperty("y").GetInt32();
+                    int bw = bounds.GetProperty("w").GetInt32(), bh = bounds.GetProperty("h").GetInt32();
+                    if (bx < 0 || by < 0 || bw <= 0 || bh <= 0 || bx > rw-bw || by > rh-bh)
+                        return Missing($"invalid opaque bounds in {clip}");
+                    _visibleLocalRect = new Rect2(bx, by, bw, bh);
+                }
+            }
             _sprite.Position = new Vector2(face * (x + _binding.OffsetX + mapped.Clip.OffsetX + (h ? ox : -ox)) * _scale,
                 (y + _binding.OffsetY + mapped.Clip.OffsetY + (v ? oy : -oy)) * _scale);
             _sprite.Scale = new Vector2(face * (h ? -_scale : _scale), v ? -_scale : _scale);

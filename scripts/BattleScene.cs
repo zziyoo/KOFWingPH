@@ -891,10 +891,7 @@ public partial class BattleScene : Node2D
         FighterState p2 = state.Fighter(1);
         float mid = (float)((p1.PositionX + p2.PositionX).ToDouble()) * 0.5f;
         var stage = _stageRuntime;
-        var projection = NewKOF.BattleCore.Presentation.PlayerCameraProjection.Resolve(
-            stage.Definition.MinX.ToDouble(), stage.Definition.MaxX.ToDouble(),
-            p1.PositionX.ToDouble(), p2.PositionX.ToDouble(),
-            highestY: Math.Max(p1.PositionY.ToDouble(), p2.PositionY.ToDouble()));
+        var projection = ResolveManagedProjection(state, stage);
         float targetX = StageRuntime.WorldCenterX + (float)projection.CenterX;
         float highest = MathF.Max((float)p1.PositionY.ToDouble(), (float)p2.PositionY.ToDouble());
         float lift = Math.Clamp((highest - stage.Camera.FloorTension) * 0.12f, 0f, 45f);
@@ -913,16 +910,47 @@ public partial class BattleScene : Node2D
         float halfView = GetViewportRect().Size.X / _camera.Zoom.X * .5f;
         float bodiesLeft = StageRuntime.WorldCenterX + (float)Math.Min(p1.PositionX.ToDouble(), p2.PositionX.ToDouble()) - 16;
         float bodiesRight = StageRuntime.WorldCenterX + (float)Math.Max(p1.PositionX.ToDouble(), p2.PositionX.ToDouble()) + 16;
-        if (bodiesRight - bodiesLeft <= halfView * 2 + .001f)
-            next.X = Math.Clamp(next.X, bodiesRight - halfView, bodiesLeft + halfView);
+        var envelope = ManagedVisibleEnvelope(state);
+        float envelopeMin = envelope.Right+2-halfView, envelopeMax = envelope.Left-2+halfView;
+        next.X = envelopeMin <= envelopeMax ? Math.Clamp(next.X, envelopeMin, envelopeMax)
+            : (envelope.Left+envelope.Right)*.5f;
         if (HasArg("--camera-audit") && state.Frame % 60 == 0)
-            GD.Print($"[CameraAudit] logic={state.Frame} stage={stage.StageId} min={stage.Definition.MinX.ToDouble()} max={stage.Definition.MaxX.ToDouble()} p1={p1.PositionX.ToDouble()} p2={p2.PositionX.ToDouble()} center={next} zoom={_camera.Zoom} viewport={GetViewportRect().Size} visible={next.X-halfView},{next.X+halfView} bodyPixels={(bodiesLeft-next.X+halfView)*_camera.Zoom.X},{(bodiesRight-next.X+halfView)*_camera.Zoom.X}");
+        {
+            GD.Print($"[CameraAudit] logic={state.Frame} stage={stage.StageId} min={stage.Definition.MinX.ToDouble()} max={stage.Definition.MaxX.ToDouble()} p1={p1.PositionX.ToDouble()} p2={p2.PositionX.ToDouble()} center={next} zoom={_camera.Zoom} viewport={GetViewportRect().Size} window={DisplayServer.WindowGetSize()} visible={next.X-halfView},{next.X+halfView} bodyPixels={(bodiesLeft-next.X+halfView)*_camera.Zoom.X},{(bodiesRight-next.X+halfView)*_camera.Zoom.X} visualPixels={(envelope.Left-next.X+halfView)*_camera.Zoom.X},{(envelope.Right-next.X+halfView)*_camera.Zoom.X}");
+            GD.Print($"[CameraSpriteBounds] p1={_visual1?.SpriteSource?.DescribeBounds()} p2={_visual2?.SpriteSource?.DescribeBounds()}");
+        }
         _camera.Position = next;
         _stageVisual?.SetCamera(next);
     }
 
     // 战斗画面固定 290 世界单位高：站立角色约 100 单位 = 35% 画面高，地面基准线约 85%。
     private const float ManagedWorldViewHeight = 290f;
+
+    private (float Left, float Right) ManagedVisibleEnvelope(BattleState state)
+    {
+        float left = StageRuntime.WorldCenterX + (float)Math.Min(state.Fighter(0).PositionX.ToDouble(), state.Fighter(1).PositionX.ToDouble()) - 16;
+        float right = StageRuntime.WorldCenterX + (float)Math.Max(state.Fighter(0).PositionX.ToDouble(), state.Fighter(1).PositionX.ToDouble()) + 16;
+        void Include(MugenSpriteVisual? source)
+        {
+            if (source?.VisibleWorldRect is not Rect2 rect) return;
+            left = MathF.Min(left, rect.Position.X);
+            right = MathF.Max(right, rect.End.X);
+        }
+        Include(_visual1?.SpriteSource);
+        Include(_visual2?.SpriteSource);
+        return (left, right);
+    }
+
+    private NewKOF.BattleCore.Presentation.PlayerCameraProjection.View ResolveManagedProjection(BattleState state, StageRuntime stage)
+    {
+        var projection = NewKOF.BattleCore.Presentation.PlayerCameraProjection.Resolve(
+            stage.Definition.MinX.ToDouble(), stage.Definition.MaxX.ToDouble(),
+            state.Fighter(0).PositionX.ToDouble(), state.Fighter(1).PositionX.ToDouble(),
+            highestY: Math.Max(state.Fighter(0).PositionY.ToDouble(), state.Fighter(1).PositionY.ToDouble()));
+        var envelope = ManagedVisibleEnvelope(state);
+        return NewKOF.BattleCore.Presentation.PlayerCameraProjection.FitVisibleEnvelope(projection,
+            envelope.Left-StageRuntime.WorldCenterX, envelope.Right-StageRuntime.WorldCenterX);
+    }
 
     private void ApplyManagedCameraZoom()
     {
@@ -931,10 +959,7 @@ public partial class BattleScene : Node2D
         float height = MathF.Max(1f, GetViewportRect().Size.Y);
         float logicalWidth = ManagedWorldViewHeight * 16f / 9f;
         if (_stageRuntime is { } stage && CurrentBattleState is { } state)
-            logicalWidth = (float)NewKOF.BattleCore.Presentation.PlayerCameraProjection.Resolve(
-                stage.Definition.MinX.ToDouble(), stage.Definition.MaxX.ToDouble(),
-                state.Fighter(0).PositionX.ToDouble(), state.Fighter(1).PositionX.ToDouble(),
-                highestY: Math.Max(state.Fighter(0).PositionY.ToDouble(), state.Fighter(1).PositionY.ToDouble())).Width;
+            logicalWidth = (float)ResolveManagedProjection(state, stage).Width;
         float zoom = height / (logicalWidth * 9f / 16f);
         _camera.Zoom = new Vector2(zoom, zoom);
     }

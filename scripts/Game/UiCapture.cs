@@ -17,6 +17,7 @@ public sealed partial class UiCapture : Node
     private readonly List<KeyStep> _keys = new();
     private readonly List<PadStep> _pads = new();
     private readonly List<AxisStep> _axes = new();
+    private readonly List<(int Frame, int Width, int Height)> _windowSizes = new();
     private readonly List<LogicStep> _logicKeys = new();
     private readonly List<LogicPadStep> _logicPads = new();
     private readonly HashSet<int> _logicFired = new();
@@ -82,6 +83,14 @@ public sealed partial class UiCapture : Node
                 _logLogic = true;
             else if (arg.StartsWith("--ui-auto-start="))
                 _autoStart = arg["--ui-auto-start=".Length..];
+            else if (arg.StartsWith("--ui-window-size="))
+            {
+                string[] parts = arg["--ui-window-size=".Length..].Split(':');
+                if (parts.Length == 3 && int.TryParse(parts[0], out int frame) && frame > 0 &&
+                    int.TryParse(parts[1], out int width) && width is >= 640 and <= 3840 &&
+                    int.TryParse(parts[2], out int height) && height is >= 360 and <= 2160)
+                    _windowSizes.Add((frame, width, height));
+            }
             else if (arg.StartsWith("--ui-training-cycles=") &&
                 int.TryParse(arg["--ui-training-cycles=".Length..], out int cycles))
                 _trainingCycles = Math.Max(0, cycles);
@@ -192,6 +201,12 @@ public sealed partial class UiCapture : Node
     public override void _Process(double delta)
     {
         _frame++;
+        foreach (var size in _windowSizes)
+        {
+            if (size.Frame != _frame || DisplayServer.GetName() == "headless") continue;
+            DisplayServer.WindowSetSize(new Vector2I(size.Width, size.Height));
+            GD.Print($"[WindowAudit] render={_frame} window={DisplayServer.WindowGetSize()}");
+        }
         GameRoot? game = GetParent() as GameRoot;
         if (game is not null)
         {

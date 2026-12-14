@@ -162,7 +162,17 @@ public sealed partial class GameRoot : Control
             GD.Print($"[BindingsSelfTest] exit failures={_selfTestFailures}");
         }
         if (DisplayServer.GetName() != "headless")
-            DisplayServer.WindowSetSize(new Vector2I(_settings.WindowWidth, _settings.WindowHeight));
+        {
+            var size = new Vector2I(_settings.WindowWidth, _settings.WindowHeight);
+            if (ArgString("--ui-initial-window") is { } windowSize)
+            {
+                string[] parts = windowSize.Split('x');
+                if (parts.Length == 2 && int.TryParse(parts[0], out int width) && width is >= 640 and <= 3840 &&
+                    int.TryParse(parts[1], out int height) && height is >= 360 and <= 2160)
+                    size = new Vector2I(width, height);
+            }
+            DisplayServer.WindowSetSize(size);
+        }
 
         if (L10n.Chinese)
         {

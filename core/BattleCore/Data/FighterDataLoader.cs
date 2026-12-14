@@ -621,7 +621,9 @@ public static class FighterDataLoader
                 source, path + ".hit"),
             dto.GuardDamage, BuildDynamicDamage(dto.DynamicDamage, source, path + ".dynamicDamage"), dto.ContactOnEdge,
             dto.LaunchGravity is { } gravity ? Fraction(gravity, source, path + ".launchGravity") : null,
-            dto.LaunchReaction is { } reaction ? BuildLaunchReaction(reaction, source, path + ".launchReaction") : null),
+            dto.LaunchReaction is { } reaction ? BuildLaunchReaction(reaction, source, path + ".launchReaction") : null,
+            dto.ClashHitbox is { } clash ? BuildHurtbox(clash, source, path + ".clashHitbox") : null,
+            dto.RequiresTargetAheadOfOwner),
         source, path);
 
     private static LaunchReactionProfile BuildLaunchReaction(LaunchReactionDto dto, string source, string path) => Guard(

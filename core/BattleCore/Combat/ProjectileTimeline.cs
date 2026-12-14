@@ -7,7 +7,8 @@ public sealed class ProjectileHitSpan
 {
     public ProjectileHitSpan(int firstFrame, int lastFrame, FixedRect localHitbox, AttackDefinition hit,
         int guardDamage = 0, DynamicAttackDamage? dynamicDamage = null, bool contactOnEdge = true,
-        FixedPoint? launchGravity = null, LaunchReactionProfile? launchReaction = null)
+        FixedPoint? launchGravity = null, LaunchReactionProfile? launchReaction = null,
+        FixedRect? clashHitbox = null, bool requiresTargetAheadOfOwner = false)
     {
         ArgumentNullException.ThrowIfNull(hit);
         if (firstFrame < 1 || lastFrame < firstFrame)
@@ -16,6 +17,8 @@ public sealed class ProjectileHitSpan
             throw new ArgumentException("Entity hitbox must have positive area.", nameof(localHitbox));
         if (guardDamage < 0)
             throw new ArgumentOutOfRangeException(nameof(guardDamage));
+        if (clashHitbox is { } collider && (collider.MaxX <= collider.MinX || collider.MaxY <= collider.MinY))
+            throw new ArgumentException("Entity clash box must have positive area.", nameof(clashHitbox));
         if (launchGravity is { } gravity && (!hit.Launches || gravity <= FixedPoint.Zero ||
             gravity > FixedPoint.FromInt(MovementDefinition.MaxGravityUnits)))
             throw new ArgumentException("Entity launch gravity requires a launch and a valid gravity value.", nameof(launchGravity));
@@ -36,6 +39,8 @@ public sealed class ProjectileHitSpan
         ContactOnEdge = contactOnEdge;
         LaunchGravity = launchGravity;
         LaunchReaction = launchReaction;
+        ClashHitbox = clashHitbox;
+        RequiresTargetAheadOfOwner = requiresTargetAheadOfOwner;
     }
 
     public int FirstFrame { get; }
@@ -47,6 +52,8 @@ public sealed class ProjectileHitSpan
     public bool ContactOnEdge { get; }
     public FixedPoint? LaunchGravity { get; }
     public LaunchReactionProfile? LaunchReaction { get; }
+    public FixedRect? ClashHitbox { get; }
+    public bool RequiresTargetAheadOfOwner { get; }
 }
 
 /// <summary>Authoritative entity animation timing, with spawn-frame movement and one lifetime contact.</summary>

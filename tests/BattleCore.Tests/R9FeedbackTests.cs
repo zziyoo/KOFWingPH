@@ -59,6 +59,82 @@ public sealed class R9FeedbackTests
         InputBits.Down, InputBits.Down | InputBits.Right, InputBits.Right | InputBits.LightPunch,
     };
 
+    public static IEnumerable<object[]> PlayerMotionCases()
+    {
+        foreach (bool mode2 in new[] { false, true })
+        foreach (int seat in new[] { 0, 1 })
+        foreach (string motion in new[] { "236A", "623A", "623C" })
+        foreach (string variant in new[] { "precise", "fast", "slow", "early1", "late4", "neutral", "overlap" })
+            // Mode2's shipped roster currently has no Rising Tackle; do not invent a move.
+            if ((!mode2 || motion == "236A") && (motion != "236A" || variant != "overlap"))
+                yield return new object[] { mode2, seat, motion, variant };
+    }
+
+    [Theory]
+    [MemberData(nameof(PlayerMotionCases))]
+    public void PlayerCommonMotion_UsesPhysicalSequenceAndButtonWindow(bool mode2, int seat, string motion, string variant)
+    {
+        var fighter = Load(mode2 ? Mode2Profile : DefaultProfile);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        var state = CreateState(-180, 180, 3000);
+        var dirs = motion == "236A" ? new[] { InputBits.Down, InputBits.Down|InputBits.Right, InputBits.Right }
+            : new[] { InputBits.Right, InputBits.Down, InputBits.Down|InputBits.Right };
+        int duration = variant == "fast" ? 1 : variant == "slow" ? 4 : 2;
+        var frames = new List<InputBits>();
+        foreach (var dir in dirs) frames.AddRange(Enumerable.Repeat(dir, duration));
+        if (variant == "neutral") frames.Insert(duration, InputBits.None);
+        if (variant == "overlap") frames.Insert(duration, InputBits.Down|InputBits.Right);
+        int completion = frames.Count-duration;
+        int buttonFrame = variant == "early1" ? completion-1 : completion;
+        if (variant == "late4")
+        {
+            frames.AddRange(Enumerable.Repeat(InputBits.None, 3));
+            buttonFrame = completion+4;
+        }
+        InputBits button = motion == "623C" ? InputBits.HeavyPunch : InputBits.LightPunch;
+        for (int index = buttonFrame; index < frames.Count; index++) frames[index] |= button;
+        frames.AddRange(Enumerable.Repeat(InputBits.None, 3));
+        string expected = motion == "236A" ? mode2 ? "TerryPowerWave1050" : "TerryPowerWave1000"
+            : motion == "623C" ? "TerryRisingTackle1210" : "TerryRisingTackle1200";
+        bool started = false;
+        foreach (InputBits relative in frames)
+        {
+            InputBits bits = relative;
+            if (seat == 1)
+            {
+                bits &= ~(InputBits.Left|InputBits.Right);
+                if ((relative & InputBits.Left) != 0) bits |= InputBits.Right;
+                if ((relative & InputBits.Right) != 0) bits |= InputBits.Left;
+            }
+            state = sim.Step(state, new FrameInput(state.Frame, seat == 0 ? bits : InputBits.None,
+                seat == 1 ? bits : InputBits.None)).State;
+            started |= state.Fighter(seat).MoveId == expected;
+        }
+        Assert.True(started, $"{motion}/{variant} produced {state.Fighter(seat).MoveId}");
+    }
+
+    [Fact]
+    public void UsedAttackEdge_CannotCompleteAnotherMotionAfterSnapshotRestore()
+    {
+        var fighter = Load(DefaultProfile);
+        var roster = new FightRoster(fighter, fighter);
+        var sim = new BattleSimulation(roster);
+        var snapshot = Step(sim, CreateState(-180, 180), QcfPunch);
+        Assert.Equal("TerryPowerWave1000", snapshot.Fighter(0).MoveId);
+        Assert.True(snapshot.Fighter(0).RecognitionState.Presses.Single(p => p.Frame == 2).UsedByMove);
+        var restoredSim = new BattleSimulation(roster);
+        var original = snapshot;
+        var restored = snapshot;
+        foreach (var bits in new[] { InputBits.Down|InputBits.LightPunch, InputBits.Down|InputBits.Right|InputBits.LightPunch })
+        {
+            original = sim.Step(original, new FrameInput(original.Frame, bits, InputBits.None)).State;
+            restored = restoredSim.Step(restored, new FrameInput(restored.Frame, bits, InputBits.None)).State;
+            Assert.Equal(original.Fighter(0), restored.Fighter(0));
+        }
+        Assert.DoesNotContain(restored.Fighter(0).RecognitionState.Buffer,
+            result => result.Match.CommandId == "TerryRisingTackle1200");
+    }
+
     [Theory]
     [InlineData("data/characters/terry98-mvp-d-default/default.fighter.json")]
     [InlineData("data/characters/terry98-mvp-d-mode2/mode2.fighter.json")]

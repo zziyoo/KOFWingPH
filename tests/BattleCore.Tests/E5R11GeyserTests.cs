@@ -13,6 +13,56 @@ public sealed class E5R11GeyserTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
+    public void Mode2Wave_InitialCompensationDoesNotHitABRecoveryBehindOwner(int seat)
+    {
+        var fighter = Load("mode2");
+        int sign = seat == 0 ? 1 : -1;
+        var fighters = new[] { FighterState.Create(0, 1000, 0, Facing.Right),
+            FighterState.Create(1, 1000, 0, Facing.Left) };
+        fighters[seat] = fighters[seat] with { MoveId = "TerryPowerWave1050", MoveStartedFrame = 88,
+            MoveElapsedFrames = 12, LogicState = FighterLogicState.Startup, PhaseRemainingFrames = 2 };
+        fighters[1-seat] = fighters[1-seat] with { PositionX = FixedPoint.FromInt(-sign*5),
+            MoveId = "TerryDodgeForward700", MoveStartedFrame = 73, MoveElapsedFrames = 27,
+            LogicState = FighterLogicState.Recovery, PhaseRemainingFrames = 6 };
+        var state = new BattleState(100, fighters, BattleState.CurrentStateVersion);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        bool spawned = false;
+        for (int tick = 0; tick < 4; tick++)
+        {
+            var result = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None));
+            state = result.State;
+            spawned |= state.Projectiles.Count > 0;
+            Assert.DoesNotContain(result.Events, e => e.Type == BattleEventType.ProjectileHit);
+        }
+        Assert.True(spawned);
+        Assert.Equal(1000, state.Fighter(1-seat).Health);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Mode2Wave_InitialCompensationDoesNotEnlargeProjectileClash(bool left)
+    {
+        var fighter = Load("mode2");
+        var move = fighter.Moves.Single(m => m.MoveId == "TerryPowerWave1050");
+        var wave = Assert.Single(move.Projectiles);
+        int sign = left ? -1 : 1;
+        var facing = left ? Facing.Left : Facing.Right;
+        var entities = new[] { 0, 1 }.Select(owner => new ProjectileState(owner+1, owner,
+            wave.ProjectileTypeId, move.MoveId, FixedPoint.FromInt(owner*sign*60), FixedPoint.Zero,
+            wave.SpeedX*FixedPoint.FromInt(sign), FixedPoint.Zero, wave.LifetimeFrames, facing)).ToArray();
+        var state = new BattleState(0, new[] { FighterState.Create(0, 1000, -150, Facing.Right),
+            FighterState.Create(1, 1000, 150, Facing.Left) }, BattleState.CurrentStateVersion,
+            projectiles: entities, nextProjectileId: 3);
+        var result = new BattleSimulation(new FightRoster(fighter, fighter)).Step(state,
+            new FrameInput(0, InputBits.None, InputBits.None));
+        Assert.DoesNotContain(result.Events, e => e.Type == BattleEventType.ProjectileClash);
+        Assert.Equal(2, result.State.Projectiles.Count);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
     public void Mode2Wave_AfterInitialFrameDoesNotHitTargetAlreadyBehindIt(int seat)
     {
         var fighter = Load("mode2");

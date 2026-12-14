@@ -1090,6 +1090,12 @@ public sealed class ProjectileTimelineDto
 
 public sealed class ProjectileHitSpanDto
 {
+    [JsonPropertyName("clashHitbox")]
+    public HurtboxDto? ClashHitbox { get; set; }
+
+    [JsonPropertyName("requiresTargetAheadOfOwner")]
+    public bool RequiresTargetAheadOfOwner { get; set; }
+
     [JsonPropertyName("firstFrame")]
     public int? FirstFrame { get; set; }
 

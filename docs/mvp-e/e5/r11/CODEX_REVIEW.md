@@ -140,3 +140,28 @@ Stage29/31/32/33、GPU像素、30/60零积压、PvP/PvC/3v3完整结算、快捷
 
 - OS窗口截图screenshots/native-window-both-walls.png由Computer Use真实Windows窗口取得，不是Viewport.GetImage。返回窗口逻辑截图856x511（含标题栏），不擅自将其标为1280物理像素；双方同时处于左右板边，脚尖可能贴到截图最外缘，主体可见。窗口参数记录在local-mugen/r11-native-window-walls.args.json。
 - 60FPS诊断另装本地dotnet-trace工具，6秒有效EventPipe报告已取得；最初15秒采集遇Godot退出时截断，不能用损坏trace下结论。6秒报告显示Godot Variant/类型句柄转换、运行时初始化、打印与托管原生桥开销，尚不能单凭采样断言积压根因；不会以放大CatchUpSteps或忽略警告通过门禁。
+
+- 最新PCK(71738c34...)已重跑PvP/PvC/3v3完整对局，全部Results且零积压警告；match-results.json绑定包指纹。末张自动截图可能已进入再战，故另按日志确定的结果tick3614/3808/3614捕获并逐张目视核验，results/已更新为当前包结算图，旧图保存在pre-guard-fix。
+- 新增P2实际自定义F/H/G/T、Kp4/Kp5镜像固定输入7项全部语义核验通过（mirror-key-results.json）：模式2 A/C、重叠后延迟C、缺少2拒绝、蹲防、MAX内单键A/C；MAX实际MoveId分别3050Weak/3050Strong，横向击飞速度为负，纵向为正。不是P1朝向镜像单测冒充P2包内输入。
+- 现有正式Terry未配置214/426招式，不新增无关招式；这两类仅通用识别器矩阵覆盖，不能宣称已发动正式角色对应招式。
+- 新包键位自检再次14项、failures=0；相对路径日志参数首次错误，改绝对路径后保留了完整日志r11-bindings-postguard-absolute.log，未以缺失日志算通过。
+- Git直连push失败后使用本机现有mihomo的127.0.0.1:7897临时git代理成功推送至e036820，无修改系统/应用代理设置、无force。后续新增证据仍须提交推送。
+
+## 后续实机整改（尚待最终构建重新锁定）
+
+- 扩展板边场景复现：站立双墙正常，但投技倒地、部分受击动作的精灵横向大于固定28包络，头部被裁切。新增VisibleWorldRect读取精灵真实区域/变换，取景包络同时包含身体和当前精灵，平滑后也约束包络。4个几何反例修前全失败、修后通过；包内throw-right新截图已完整显示倒地角色头部。Core权威坐标/Stage边界不改。
+- 发现旧多分辨率夹具只传--resolution，GameRoot仍按settings.json重设1280×720，故旧四尺寸不能算多分辨率通过。新增诊断--ui-initial-window=WxH与--ui-window-size=frame:W:H，不改已保存设置；CameraAudit增加实际window字段。四尺寸现已分别出现960×540/1280×720/1600×900/1920×1080实际窗口和同尺寸PNG；同一对局中切换四尺寸也已实跑。五场各2744条MoveAudit/MovementAudit的SHA相同：6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9。
+- 进一步正式角色输入矩阵：mode2未实现Rising Tackle，最初28个错用mode2测试被剔出正式验收（保留失败夹具记录），不增加招式。有效52项中44通过，8个“攻击早1tick”的236/623样本失败。根因为不具备当前姿态资格的裸空中攻击候选提前认领了边沿，held-motion分支又只看当帧。
+- 修复采用玩家显式键盘策略：held-motion允许2tick攻击聚合，窗口来自Wing20ms聚合及已有普通技2tick让路；记录真实ButtonFrame。PressRecord新增UsedByMove，区分候选认领与实际招式消费；实际消费后不得借旧边沿完成另一个方向序列，字段随快照/相等判断保存。研究配置仍走原有0容差及消费路径。权威版本升至26。有效52项+跨模拟器恢复后的禁止重复消费1项共53项已通过，全量回归在执行。
+- 冷启动性能两个实验（独立仿真预热、共用Shader）均未通过原门禁，已经撤回；没有保留实验flag或以提高补帧上限遮掩问题。部分临时统计曾以系统默认GBK读UTF8，现按UTF8字节复核：最新导出包30/60与三种完整对局确实无积压警告；预热实验仍有警告，不算通过。
+- r11-envelope-locked-*是新增窗口整改之前中断的中间候选，不得计为最终542对；初轮完整匹配仅绑定frozen-results.json内的初轮指纹。最新构建需重新锁定后跑完整历史门禁。
+
+
+## 2026-12-14 继续整改
+
+- 当前完整 C# 2977/2977、0 skipped，记录 r11-core-final-compensation.log / r11-final-compensation.trx；尚非最终锁定构建全门禁。
+- 模式2能量波的初始补偿实际覆盖生成接触 age0 和 age1，并非仅age1。新增明确的 requiresTargetAheadOfOwner 与独立 clashHitbox，仅正式模式2能量波初始 span 开启；后续恢复原AIR框，喷泉模板清理这些能量波专用字段。
+- 修前固定 AB 穿身键位录像 P1/P2 均启动1050并在700的易伤Recovery末期对身后目标错误造成84伤害；修后同一序列仍完成AB和1050，身后伤害0。见 wave-cross-results.json。第一次修后使用旧mvp-d0键位备份，未启动目标动作，明确剔除，不计通过。
+- 新增10组正式角色早按键包内语义核验（early-key-results.json）：236/623早1tick成功，早3tick拒绝；P2默认模式在PvP实际选回默认角色，最初3份模式2假人误选录像不计通过。
+- 相机原先直接把Sprite2D整块纹理当可见包络，模式2待机图304×224含大量透明留白，实际不透明部分约70×103，导致同侧贴墙仍有大空隙。生成器现在按原RGBA图块导出opaqueBounds（不改PNG），仅以实际非透明区域参与取景，重复生成0 changes。camera-alpha/both-right已目视确认右脚贴近边缘，throw-right倒地头部完整。
+- 新的预热后F5重开性能诊断仍有冷启动积压，且中途截图GPU回读在第二场造成独立积压；未将其计为通过，也未保留仿真预热补丁或扩大补帧上限。正式包无积压的原有完整对局记录和研究冷启动失败必须分别报告。

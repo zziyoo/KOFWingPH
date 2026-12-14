@@ -8,8 +8,10 @@ namespace NewKOF.BattleCore.Commands;
 public readonly record struct DirectionEntry(int Frame, CommandDirection Direction, int EndFrame);
 
 /// <summary>一次按键按下边沿记录；<see cref="Consumed"/> 保证同一次按下不重复触发（不可变值，消费 = 替换）。
-/// <see cref="Held"/> 记录该边沿发生时的按住集合，用于组合键在窗口内松开后仍能完成匹配。</summary>
-public readonly record struct PressRecord(int Frame, InputBits Bits, bool Consumed, InputBits Held = InputBits.None);
+/// <see cref="Held"/> 记录边沿时的按住集合；<see cref="UsedByMove"/> 区分玩家键盘策略中的
+/// 候选认领与最终出招消费。实际出招使用过的边沿不能再完成新方向序列。</summary>
+public readonly record struct PressRecord(int Frame, InputBits Bits, bool Consumed, InputBits Held = InputBits.None,
+    bool UsedByMove = false);
 
 /// <summary>
 /// 缓冲中的一条识别结果及其消费状态（不可变值类型）。<see cref="Match"/> 本身不可变；
@@ -517,8 +519,17 @@ public sealed class RecognitionState
                     buffer[i].Match.ButtonFrame == chosen.ButtonFrame && buffer[i].Match.DirectionFrames.Count > 0
                     ? buffer[i].RetainHelperOrConsume() : buffer[i].Consume();
 
-        // 其余四个集合复用旧状态的只读包装（只读实例可安全共享）；Buffer 换新包装。
-        return new RecognitionState(LastObservedFrame, HeldAttacks, Directions, Presses,
+        // Keyboard candidates may share a pending edge during the attack aggregation window.
+        // Actual move consumption is final, including across snapshot restore.
+        IReadOnlyList<PressRecord> presses = Presses;
+        if (KeyboardDirections.Count > 0)
+        {
+            int lastButton = buffer.Where(result => result.Match.RecognizedFrame == recognizedFrame)
+                .Max(result => result.Match.ButtonFrame);
+            presses = new ReadOnlyCollection<PressRecord>(Presses.Select(press => press.Frame <= lastButton
+                ? press with { Consumed = true, UsedByMove = true } : press).ToArray());
+        }
+        return new RecognitionState(LastObservedFrame, HeldAttacks, Directions, presses,
             new ReadOnlyCollection<BufferedResult>(buffer), ConsumedEndFrames, ChargePendings, Last, ReservationDirections, PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections);
     }
 
@@ -837,7 +848,9 @@ public sealed class RecognitionState
     {
         match = null!;
         matchedEndFrame = -1;
-        pressIndex = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0);
+        pressIndex = FindPressIndex(presses, definition.RequiredButtons, frame,
+            tolerance: definition.KeyboardOverlapDirections ? definition.ButtonToleranceFrames : 0,
+            ignoreConsumed: definition.KeyboardOverlapDirections, rejectUsedByMove: definition.KeyboardOverlapDirections);
         IReadOnlyList<CommandDirection> sequence = definition.DirectionSequence;
         if (pressIndex < 0)
             return false;
@@ -854,7 +867,7 @@ public sealed class RecognitionState
                 if (frame - matched[0] > definition.MaxSequenceFrames || consumedEndFrames.Contains(matched[^1]))
                     return false;
                 matchedEndFrame = matched[^1];
-                match = new CommandMatch(definition.CommandId, playerIndex, frame, matched[0], matchedEndFrame, frame,
+                match = new CommandMatch(definition.CommandId, playerIndex, frame, matched[0], matchedEndFrame, presses[pressIndex].Frame,
                     definition.Priority, matched.Length, checked(frame + definition.BufferLifetimeFrames), matched);
                 return true;
             }
@@ -1020,7 +1033,8 @@ public sealed class RecognitionState
         int endFrame,
         int tolerance,
         bool exact = false,
-        bool ignoreConsumed = false)
+        bool ignoreConsumed = false,
+        bool rejectUsedByMove = false)
     {
         int bestIndex = -1;
         int bestDistance = int.MaxValue;
@@ -1028,7 +1042,7 @@ public sealed class RecognitionState
         for (int i = 0; i < presses.Count; i++)
         {
             PressRecord press = presses[i];
-            if (press.Consumed && !ignoreConsumed)
+            if ((press.Consumed && !ignoreConsumed) || (rejectUsedByMove && press.UsedByMove))
                 continue;
             if (exact ? press.Bits != requiredButtons : (press.Bits & requiredButtons) != requiredButtons)
                 continue;
