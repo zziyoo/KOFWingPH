@@ -11,7 +11,7 @@ public readonly record struct DirectionEntry(int Frame, CommandDirection Directi
 /// <see cref="Held"/> 记录边沿时的按住集合；<see cref="UsedByMove"/> 区分玩家键盘策略中的
 /// 候选认领与最终出招消费。实际出招使用过的边沿不能再完成新方向序列。</summary>
 public readonly record struct PressRecord(int Frame, InputBits Bits, bool Consumed, InputBits Held = InputBits.None,
-    bool UsedByMove = false, bool PressedDuringMaxActivation = false);
+    bool UsedByMove = false, bool PressedDuringMaxActivation = false, bool PressedWhileActionLocked = false, bool PressedWhileAirActionLocked = false, bool SampledWithActionBuffer = false, bool PreventNewChord = false);
 
 /// <summary>
 /// 缓冲中的一条识别结果及其消费状态（不可变值类型）。<see cref="Match"/> 本身不可变；
@@ -364,7 +364,9 @@ public sealed class RecognitionState
         bool inSuperPause = false,
         bool inMaxActivationPause = false,
         bool keepMaxActivationInputs = false,
-        int? actionBufferFrames = null)
+        int? actionBufferFrames = null,
+        bool actionInputLocked = false,
+        bool airActionInputLocked = false)
     {
         ArgumentNullException.ThrowIfNull(definitions);
         if (actionBufferFrames is < 0 or > ActionBufferOptions.MaximumFrames)
@@ -444,7 +446,10 @@ public sealed class RecognitionState
         InputBits pressed = attacks & ~HeldAttacks;
         if (pressed != InputBits.None)
             presses.Add(new PressRecord(frame, pressed, false, attacks,
-                PressedDuringMaxActivation: inMaxActivationPause));
+                PressedDuringMaxActivation: inMaxActivationPause,
+                PressedWhileActionLocked: actionInputLocked,
+                PressedWhileAirActionLocked: airActionInputLocked,
+                SampledWithActionBuffer: actionBufferFrames.HasValue));
 
         // 3) 裁剪过旧历史（内存上界；被裁条目已不可能参与任何匹配）。
         Prune(directions, presses, consumedEndFrames, definitions, frame);
@@ -480,7 +485,7 @@ public sealed class RecognitionState
         {
             CommandDefinition definition = definitions[definitionIndex];
             if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, definition.KeyboardOverlapDirections ? keyboardDirections : directions, presses, buffer,
-                    deferredConsumedPresses, attacks, rootDirection, inHitPause,
+                    deferredConsumedPresses, attacks, rootDirection, inHitPause, actionBufferFrames.HasValue,
                     frame, playerIndex, out CommandMatch? match, out int pressIndex, out int endFrame))
                 continue;
 
@@ -591,10 +596,13 @@ public sealed class RecognitionState
     /// </summary>
     public RecognitionState WithResultConsumed(int recognizedFrame) => ConsumeResults(recognizedFrame, null);
 
-    internal RecognitionState WithMotionHelperRetained(CommandMatch chosen) =>
-        ConsumeResults(chosen.RecognizedFrame, chosen);
+    internal RecognitionState WithStartedMoveInputConsumed(int recognizedFrame) =>
+        ConsumeResults(recognizedFrame, null, startedMove: true);
 
-    private RecognitionState ConsumeResults(int recognizedFrame, CommandMatch? retainSiblingHelpers)
+    internal RecognitionState WithMotionHelperRetained(CommandMatch chosen) =>
+        ConsumeResults(chosen.RecognizedFrame, chosen, startedMove: true);
+
+    private RecognitionState ConsumeResults(int recognizedFrame, CommandMatch? retainSiblingHelpers, bool startedMove = false)
     {
         int index = -1;
         for (int i = 0; i < Buffer.Count; i++)
@@ -624,15 +632,40 @@ public sealed class RecognitionState
         // Keyboard candidates may share a pending edge during the attack aggregation window.
         // Actual move consumption is final, including across snapshot restore.
         IReadOnlyList<PressRecord> presses = Presses;
-        if (KeyboardDirections.Count > 0)
+        if (KeyboardDirections.Count > 0 || startedMove && Presses.Any(press => press.SampledWithActionBuffer))
         {
             int lastButton = buffer.Where(result => result.Match.RecognizedFrame == recognizedFrame)
                 .Max(result => result.Match.ButtonFrame);
             presses = new ReadOnlyCollection<PressRecord>(Presses.Select(press => press.Frame <= lastButton
-                ? press with { Consumed = true, UsedByMove = true } : press).ToArray());
+                ? press with { Consumed = true, UsedByMove = true,
+                    PreventNewChord = press.PreventNewChord || (startedMove && press.SampledWithActionBuffer) }
+                : press).ToArray());
         }
         return new RecognitionState(LastObservedFrame, HeldAttacks, Directions, presses,
             new ReadOnlyCollection<BufferedResult>(buffer), ConsumedEndFrames, ChargePendings, Last, ReservationDirections, PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections);
+    }
+
+    internal bool IsDelayedAction(CommandMatch match, int frame, bool air = false) =>
+        match.RecognizedFrame < frame || Presses.Any(press => press.Frame == match.ButtonFrame &&
+            (air ? press.PressedWhileAirActionLocked : press.PressedWhileActionLocked));
+
+    // Once a voluntary action ends or is interrupted its earlier alternatives must not
+    // leak through the ordinary queue. Keep consumed entries for parser edge deduplication.
+    internal RecognitionState DiscardActionAlternatives(int frame, bool includeCurrentFrame = false)
+    {
+        var discarded = Buffer.Where(result => !result.Consumed &&
+            (IsDelayedAction(result.Match, frame) || includeCurrentFrame)).ToArray();
+        if (discarded.Length == 0)
+            return this;
+        var edges = new HashSet<int>(discarded.Select(result => result.Match.ButtonFrame));
+        var buffer = Buffer.Select(result => !result.Consumed &&
+            (IsDelayedAction(result.Match, frame) || includeCurrentFrame) ? result.Consume() : result).ToArray();
+        var presses = Presses.Select(press => edges.Contains(press.Frame)
+            ? press with { Consumed = true, UsedByMove = true, PreventNewChord = press.SampledWithActionBuffer }
+            : press).ToArray();
+        return new RecognitionState(LastObservedFrame, HeldAttacks, Directions, Array.AsReadOnly(presses),
+            Array.AsReadOnly(buffer), ConsumedEndFrames, ChargePendings, Last, ReservationDirections,
+            PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections);
     }
 
     internal RecognitionState WithReservedGroundInputConsumed(int recognizedFrame, int frame)
@@ -736,6 +769,7 @@ public sealed class RecognitionState
         InputBits heldAttacks,
         CommandDirection rootDirection,
         bool inHitPause,
+        bool rejectStartedEdges,
         int frame,
         int playerIndex,
         out CommandMatch match,
@@ -774,7 +808,7 @@ public sealed class RecognitionState
             // 滚动组合（实机按键冲突）：窗口内出现全部所需按键的按下边沿即可，
             // 不要求三键在同一帧同时按住；用于无法物理保持 A+B+C 的键盘。
             if (definition.RollingChordFrames > 0 &&
-                TryMatchRollingChord(presses, definition, frame, out int rollingButtonFrame,
+                TryMatchRollingChord(presses, definition, frame, rejectStartedEdges, out int rollingButtonFrame,
                     out List<int> rollingIndexes) &&
                 !buffer.Any(result =>
                     string.Equals(result.Match.CommandId, definition.CommandId, StringComparison.Ordinal) &&
@@ -803,14 +837,14 @@ public sealed class RecognitionState
                 // 窗口内已经松开也能完成，避免点按 AB/ABC 被释放抢先。
                 barePressIndex = FindChordEdge(presses, definition.RequiredButtons, heldAttacks, frame,
                     definition.ChordWindowFrames, ignoreConsumed: windowed,
-                    exact: definition.ExactButtons);
+                    exact: definition.ExactButtons, rejectUsedByMove: rejectStartedEdges);
             }
             else
             {
                 // 组合窗口内的按下边沿仍然有效（窗口 = 允许的最大帧距）。
                 barePressIndex = FindPressIndex(presses, definition.RequiredButtons, frame,
                     tolerance: definition.ChordWindowFrames, exact: definition.ExactButtons,
-                    ignoreConsumed: windowed);
+                    ignoreConsumed: windowed, rejectReusedAction: rejectStartedEdges);
             }
             if (barePressIndex < 0)
                 return false;
@@ -1144,7 +1178,8 @@ public sealed class RecognitionState
         int tolerance,
         bool exact = false,
         bool ignoreConsumed = false,
-        bool rejectUsedByMove = false)
+        bool rejectUsedByMove = false,
+        bool rejectReusedAction = false)
     {
         int bestIndex = -1;
         int bestDistance = int.MaxValue;
@@ -1152,7 +1187,8 @@ public sealed class RecognitionState
         for (int i = 0; i < presses.Count; i++)
         {
             PressRecord press = presses[i];
-            if ((press.Consumed && !ignoreConsumed) || (rejectUsedByMove && press.UsedByMove))
+            if ((press.Consumed && !ignoreConsumed) || (rejectUsedByMove && press.UsedByMove) ||
+                (rejectReusedAction && press.PreventNewChord))
                 continue;
             if (exact ? press.Bits != requiredButtons : (press.Bits & requiredButtons) != requiredButtons)
                 continue;
@@ -1178,7 +1214,7 @@ public sealed class RecognitionState
     /// <see cref="CommandDefinition.ExactButtons"/> 时合并集合必须恰好等于所需按键。
     /// </summary>
     private static bool TryMatchRollingChord(List<PressRecord> presses, CommandDefinition definition,
-        int frame, out int buttonFrame, out List<int> indexes)
+        int frame, bool rejectStartedEdges, out int buttonFrame, out List<int> indexes)
     {
         buttonFrame = -1;
         indexes = new List<int>();
@@ -1187,7 +1223,7 @@ public sealed class RecognitionState
         {
             PressRecord press = presses[i];
             // 与窗口命令一致：空中单键等即时指令可能先占位消费边沿，滚动组合仍可复用。
-            if (frame - press.Frame > definition.RollingChordFrames)
+            if (frame - press.Frame > definition.RollingChordFrames || (rejectStartedEdges && press.PreventNewChord))
                 continue;
             InputBits bits = press.Bits & DirectionResolver.AttackButtons;
             if (bits == InputBits.None)
@@ -1208,7 +1244,7 @@ public sealed class RecognitionState
     /// <summary>按住组合的边沿：边沿发生时的按住集合覆盖所需按钮（同一次按住只触发一次）。</summary>
     private static int FindChordEdge(List<PressRecord> presses, InputBits requiredButtons,
         InputBits heldAttacks, int frame, int window,
-        bool ignoreConsumed = false, bool exact = false)
+        bool ignoreConsumed = false, bool exact = false, bool rejectUsedByMove = false)
     {
         // 当前仍按住更长的组合（例如 ABC）时，子集组合（AB）不得从更早的子集边沿成立，
         // 否则爆气条件不满足会错误回落成闪避。松开后的点按仍由边沿快照容忍。
@@ -1218,7 +1254,7 @@ public sealed class RecognitionState
         for (int i = presses.Count - 1; i >= 0; i--)
         {
             PressRecord press = presses[i];
-            if (press.Consumed && !ignoreConsumed)
+            if ((press.Consumed && !ignoreConsumed) || (rejectUsedByMove && press.PreventNewChord))
                 continue;
             if (frame - press.Frame > window)
                 continue;

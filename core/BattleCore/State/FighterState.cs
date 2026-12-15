@@ -117,6 +117,12 @@ public readonly record struct FighterState(
     /// <summary>相对方向边沿记录；null（旧构造路径）视为尚未观察任何方向。</summary>
     public MovementInputState Movement => MovementInput ?? MovementInputState.Initial;
 
+    /// <summary>Last completed input for this voluntary action's natural return to control, independent of the ordinary input clock.</summary>
+    public RecoveryBufferedInput? RecoveryInput { get; init; }
+
+    /// <summary>Relative horizontal intent from a completed 268/248, carried only until this jump leaves PreJump.</summary>
+    public int? PreJumpBufferedHorizontal { get; init; }
+
     /// <summary>奔跑/急退状态内已完成的逻辑帧数（进入帧为 0；其余状态必须为 0）。</summary>
     public int MovementTicks { get; init; } = MovementTicks;
 
@@ -196,6 +202,9 @@ public readonly record struct FighterState(
         if (JumpHyper && LogicState != FighterLogicState.PreJump)
             throw new InvalidOperationException(
                 $"角色 {Id} 处于 {LogicState} 但携带影跳预备标记（只允许 PreJump）。");
+        if (PreJumpBufferedHorizontal is < -1 or > 1 ||
+            (PreJumpBufferedHorizontal.HasValue && LogicState != FighterLogicState.PreJump))
+            throw new InvalidOperationException("Buffered jump direction belongs to PreJump only.");
         if (CrouchReturnTicks < -1 ||
             (CrouchReturnTicks < 0 && LogicState != FighterLogicState.Crouching) ||
             (CrouchReturnTicks > 0 && LogicState != FighterLogicState.Standing) ||

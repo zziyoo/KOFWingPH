@@ -29,7 +29,8 @@ public readonly record struct FighterActionTick(
     bool DeferredCrouch = false,
     int PowerCost = 0,
     int MovementTicks = 0,
-    bool JumpHyper = false);
+    bool JumpHyper = false,
+    int? BufferedJumpHorizontal = null);
 
 /// <summary>
 /// 角色<b>动作状态机</b>（阶段 04/05B）：集中、显式、纯函数的状态转换。
@@ -119,7 +120,9 @@ public static class FighterStateMachine
         int movementTicks = 0,
         MovementInputState? movementInput = null,
         bool jumpHyper = false,
-        int maxModeRemainingFrames = 0)
+        int maxModeRemainingFrames = 0,
+        RecoveryBufferedInput? pendingRecoveryInput = null,
+        int? bufferedJumpHorizontal = null)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -208,7 +211,8 @@ public static class FighterStateMachine
             int remaining = phaseRemainingFrames - 1;
             if (remaining > 0)
                 return new FighterActionTick(FighterLogicState.PreJump, null, remaining,
-                    recognition, ConsumedMatch: null, JumpHyper: jumpHyper);
+                    recognition, ConsumedMatch: null, JumpHyper: jumpHyper,
+                    BufferedJumpHorizontal: bufferedJumpHorizontal);
 
             bool hyper = jumpHyper && definition.Movement.AdvancedMovement is not null;
             JumpKind kind = resolvedInput.Up
@@ -220,7 +224,7 @@ public static class FighterStateMachine
             // 玩家兼容（E0-11）：快速 268/248 常在起跳帧前已松开水平键。
             // 仅在当前没有水平输入时，回退到窗口内最后一次前/后按下边沿；
             // 窗口为 0（原版研究配置）时保持只读当前方向。
-            if (!forward && !back &&
+            if (bufferedJumpHorizontal is null && !forward && !back &&
                 definition.Movement.AdvancedMovement is { JumpDirectionBufferFrames: > 0 } jumpBuffer &&
                 movementInput is { ForwardHeld: false, BackHeld: false } movementHistory)
             {
@@ -238,9 +242,8 @@ public static class FighterStateMachine
                     back = recentBack;
                 }
             }
-            FixedPoint horizontal = forward == back
-                ? FixedPoint.Zero
-                : (forward ? forwardSign : -forwardSign) * definition.Movement.HorizontalJumpSpeed;
+            int horizontalIntent = bufferedJumpHorizontal ?? (forward == back ? 0 : forward ? 1 : -1);
+            FixedPoint horizontal = horizontalIntent * forwardSign * definition.Movement.HorizontalJumpSpeed;
             if (hyper)
                 horizontal *= definition.Movement.AdvancedMovement!.HyperJumpHorizontalMultiplier;
             FixedPoint vertical = kind is JumpKind.ShortHop or JumpKind.HyperHop
@@ -349,13 +352,15 @@ public static class FighterStateMachine
                         continue;
                     foreach (MoveDefinition move in definition.FindMoves(result.Match.CommandId))
                     {
-                        if ((move.AllowedFrom & MoveAllowedStates.Airborne) == 0)
+                        if ((move.AllowedFrom & MoveAllowedStates.Airborne) == 0 ||
+                            (definition.UseStandardActionBuffer && move.ExcludeFromActionBuffer &&
+                             recognition.IsDelayedAction(result.Match, frame, air: true)))
                             continue;
                         return new FighterActionTick(
                             FighterLogicState.AirAttack,
                             move.MoveId,
                             1,
-                            recognition.WithResultConsumed(result.Match.RecognizedFrame),
+                            recognition.WithStartedMoveInputConsumed(result.Match.RecognizedFrame),
                             result.Match,
                             MoveStartedFrame: frame,
                             MoveElapsedFrames: 0);
@@ -424,6 +429,32 @@ public static class FighterStateMachine
             or FighterLogicState.Knockdown or FighterLogicState.Wakeup
             or FighterLogicState.RunStop or FighterLogicState.BackDashLanding;
         bool movementLocked = running || runStopping || runStopBlocking;
+        if (!movementLocked && (controlJustReturned && RecoveryInputCapture.OwnsSlot(state) ||
+            state == FighterLogicState.Standing) && pendingRecoveryInput is { } pending)
+        {
+            recognition = recognition.DiscardActionAlternatives(frame);
+            // An excluded move is still a valid manual input on this exact actionable frame.
+            // Do not mistake the first legal direct edge for a new queued input.
+            MoveAllowedStates freshPosture = resolvedInput.Down ? MoveAllowedStates.Crouching : MoveAllowedStates.Standing;
+            if (pending.CompletedAt < frame)
+                foreach (var result in CommandCandidates(recognition, definition))
+                {
+                    if (result.Consumed || recognition.IsDelayedAction(result.Match, frame))
+                        continue;
+                    if (definition.ReservedGroundCommand(result.Match.CommandId) is { } reservation &&
+                        !AllowsReservation(recognition, reservation, result, opponentBodyDistance, opponentGroundedNonHitstun))
+                        continue;
+                    var manualMove = EligibleGroundMove(definition, result.Match.CommandId, freshPosture, duringRun: false,
+                        delayed: false, activeProjectiles, power, maxModeRemainingFrames, opponentDistance, opponentBodyDistance, out _);
+                    if (manualMove?.ExcludeFromActionBuffer == true)
+                        return StartMove(manualMove, recognition.WithStartedMoveInputConsumed(result.Match.RecognizedFrame), result.Match, frame);
+                }
+            FighterActionTick? start = TryRecoveryStart(pending, definition, ref recognition, resolvedInput, frame,
+                opponentDistance, opponentBodyDistance, opponentGroundedNonHitstun, activeProjectiles, power,
+                maxModeRemainingFrames);
+            if (start is { } accepted)
+                return accepted;
+        }
         bool jumpRequested = !movementLocked && resolvedInput.Up && (!upHeldLastFrame || controlJustReturned);
         if (jumpRequested)
         {
@@ -484,58 +515,15 @@ public static class FighterStateMachine
             MoveAllowedStates required = idle == FighterLogicState.Crouching
                 ? MoveAllowedStates.Crouching
                 : MoveAllowedStates.Standing;
-            bool eligiblePosture = false;
-            // R9：MAX 期间普通超必杀的单键指令额外接受 MAX 变体（原版 State -1 的
-            // `var(40) > 0` 分支）。非 MAX 时这些附加候选完全不参与，普通版不会被遮蔽。
-            IEnumerable<MoveDefinition> commandMoves = definition.FindMoves(match.CommandId);
-            if (maxModeRemainingFrames > 0)
+            bool delayed = definition.UseStandardActionBuffer && recognition.IsDelayedAction(match, frame);
+            MoveDefinition? move = EligibleGroundMove(definition, match.CommandId, required, running || runStopping,
+                delayed, activeProjectiles, power, maxModeRemainingFrames, opponentDistance, opponentBodyDistance,
+                out bool eligiblePosture);
+            if (move is not null)
             {
-                IReadOnlyList<MoveDefinition> maxMoves = definition.FindMaxModeMoves(match.CommandId);
-                if (maxMoves.Count > 0)
-                    commandMoves = commandMoves.Concat(maxMoves);
-            }
-            foreach (MoveDefinition move in commandMoves)
-            {
-                if (move.GuardCancel is not null)
-                    continue;
-                // 原版 State -1 的投技只接受 ctrl，不在 [100,101] 的奔跑取消表内。
-                if ((running || runStopping) && move.Throws.Count > 0)
-                    continue;
-                if ((move.AllowedFrom & required) == 0)
-                    continue;
-                // Native `!NumProj`: keep the buffered input unconsumed while an entity is live.
-                if (move.RequiresNoActiveProjectiles && activeProjectiles > 0)
-                    continue;
-                // MAX 发动（E1）：原版 `power >= 1000 && var(40) = 0`。条件不满足时
-                // 不消费输入（结果留在缓冲中自然过期）。
-                if (move.MaxMode is { } maxMode &&
-                    (power < maxMode.PowerCost || maxModeRemainingFrames > 0))
-                    continue;
-                // 超必杀/普通能量消费（E2）：不足时同样不消费输入。
-                // MAX 超必杀（E4）：MAX 期间按原版折扣价（3050 系列 1000，非 MAX 3000），
-                // 且同一指令的 MAX 变体只在 MAX 期间参与选招。
-                if (move.RequiresMaxMode && maxModeRemainingFrames == 0)
-                    continue;
-                int effectivePowerCost = maxModeRemainingFrames > 0 && move.PowerCostInMaxMode is { } inMaxCost
-                    ? inMaxCost : move.PowerCost;
-                if (effectivePowerCost > 0 && power < effectivePowerCost)
-                    continue;
-                if (move.RequiresNoMaxMode && maxModeRemainingFrames > 0)
-                    continue;
-                eligiblePosture = true;
-                if (!move.CanStartAtDistance(opponentDistance, opponentBodyDistance))
-                    continue;
-
                 if (failedDistanceInputs is not null)
                     ConsumeRejected(ref recognition, failedDistanceInputs, match.RecognizedFrame);
-                return new FighterActionTick(
-                    FighterLogicState.Startup,
-                    move.MoveId,
-                    move.StartupFrames,
-                    recognition.WithResultConsumed(match.RecognizedFrame),
-                    match,
-                    MoveStartedFrame: frame,
-                    MoveElapsedFrames: 0);
+                return StartMove(move, recognition.WithStartedMoveInputConsumed(match.RecognizedFrame), match, frame);
             }
 
             // 距离未通过的输入不能等到距离变化时自动发动；姿态未通过仍沿用缓冲规则。
@@ -579,6 +567,81 @@ public static class FighterStateMachine
             : returnToCrouch ? FighterLogicState.Crouching : idle;
         return new FighterActionTick(exit, MoveId: null, 0, recognition, ConsumedMatch: null,
             CrouchReturnTicks: rise, DeferredCrouch: deferCrouch);
+    }
+
+    private static FighterActionTick? TryRecoveryStart(RecoveryBufferedInput pending, FighterDefinition definition,
+        ref RecognitionState recognition, RelativeInput input, int frame, FixedPoint centerDistance,
+        FixedPoint bodyDistance, bool opponentGroundedNonHitstun, int activeProjectiles, int power, int max)
+    {
+        switch (pending.Kind)
+        {
+            case RecoveryInputKind.Run when !pending.ForwardReleased && input.Forward && !input.Down:
+                return new FighterActionTick(FighterLogicState.Running, null, 0, recognition, null);
+            case RecoveryInputKind.BackDash when !input.Down:
+                return new FighterActionTick(FighterLogicState.BackDash, null, 0, recognition, null);
+            case RecoveryInputKind.Jump:
+            case RecoveryInputKind.HyperJump:
+            case RecoveryInputKind.ForwardHyperJump:
+            case RecoveryInputKind.BackHyperJump:
+                return new FighterActionTick(FighterLogicState.PreJump, null, definition.Movement.PreJumpFrames,
+                    recognition, null, JumpHyper: pending.Kind != RecoveryInputKind.Jump,
+                    BufferedJumpHorizontal: pending.Kind == RecoveryInputKind.ForwardHyperJump ? 1 :
+                        pending.Kind == RecoveryInputKind.BackHyperJump ? -1 : pending.Horizontal);
+            case RecoveryInputKind.Command when pending.Command is { } result:
+                CommandMatch match = result.Match;
+                MoveAllowedStates posture = pending.Crouching ? MoveAllowedStates.Crouching : MoveAllowedStates.Standing;
+                bool legalReservation = definition.ReservedGroundCommand(match.CommandId) is not { } reservation ||
+                    AllowsReservation(recognition, reservation, result, bodyDistance, opponentGroundedNonHitstun);
+                MoveDefinition? move = legalReservation ? EligibleGroundMove(definition, match.CommandId, posture,
+                    duringRun: false, delayed: true, activeProjectiles, power, max, centerDistance, bodyDistance, out _) : null;
+                if (move is null && pending.SameThrowButton is { } sameButton)
+                {
+                    match = sameButton.Match;
+                    move = EligibleGroundMove(definition, match.CommandId, posture, duringRun: false, delayed: true,
+                        activeProjectiles, power, max, centerDistance, bodyDistance, out _);
+                }
+                if (move is null)
+                    return null;
+                if (recognition.Buffer.Any(candidate => !candidate.Consumed &&
+                    candidate.Match.RecognizedFrame == match.RecognizedFrame))
+                    recognition = recognition.WithStartedMoveInputConsumed(match.RecognizedFrame);
+                return StartMove(move, recognition, match, frame);
+            default:
+                return null;
+        }
+    }
+
+    private static FighterActionTick StartMove(MoveDefinition move, RecognitionState recognition,
+        CommandMatch match, int frame) => new(FighterLogicState.Startup, move.MoveId, move.StartupFrames,
+        recognition, match, MoveStartedFrame: frame, MoveElapsedFrames: 0);
+
+    private static MoveDefinition? EligibleGroundMove(FighterDefinition definition, string commandId,
+        MoveAllowedStates required, bool duringRun, bool delayed, int activeProjectiles, int power,
+        int maxModeRemainingFrames, FixedPoint opponentDistance, FixedPoint opponentBodyDistance, out bool eligiblePosture)
+    {
+        eligiblePosture = false;
+        foreach (MoveDefinition move in MoveCandidates(definition, commandId, maxModeRemainingFrames))
+        {
+            if (move.GuardCancel is not null || (delayed && move.ExcludeFromActionBuffer))
+                continue;
+            // Native State -1 does not allow ordinary throws from the run cancel list.
+            if (duringRun && move.Throws.Count > 0 || (move.AllowedFrom & required) == 0)
+                continue;
+            if (move.RequiresNoActiveProjectiles && activeProjectiles > 0)
+                continue;
+            if (move.MaxMode is { } maxMode && (power < maxMode.PowerCost || maxModeRemainingFrames > 0))
+                continue;
+            if (move.RequiresMaxMode && maxModeRemainingFrames == 0)
+                continue;
+            int cost = maxModeRemainingFrames > 0 && move.PowerCostInMaxMode is { } inMaxCost
+                ? inMaxCost : move.PowerCost;
+            if (cost > power || (move.RequiresNoMaxMode && maxModeRemainingFrames > 0))
+                continue;
+            eligiblePosture = true;
+            if (move.CanStartAtDistance(opponentDistance, opponentBodyDistance))
+                return move;
+        }
+        return null;
     }
 
     /// <summary>
@@ -714,7 +777,7 @@ public static class FighterStateMachine
                     FighterLogicState.Startup,
                     target.MoveId,
                     target.StartupFrames,
-                    recognition.WithResultConsumed(result.Match.RecognizedFrame),
+                    recognition.WithStartedMoveInputConsumed(result.Match.RecognizedFrame),
                     result.Match,
                     MoveStartedFrame: frame,
                     MoveElapsedFrames: 0);
@@ -727,6 +790,16 @@ public static class FighterStateMachine
                 recognition = recognition.WithResultConsumed(recognizedFrame);
 
         return null;
+    }
+
+    private static IEnumerable<MoveDefinition> MoveCandidates(FighterDefinition definition,
+        string commandId, int maxModeRemainingFrames)
+    {
+        var moves = definition.FindMoves(commandId);
+        if (maxModeRemainingFrames <= 0)
+            return moves;
+        var extra = definition.FindMaxModeMoves(commandId);
+        return extra.Count == 0 ? moves : moves.Concat(extra);
     }
 
     private static IEnumerable<BufferedResult> CommandCandidates(RecognitionState recognition, FighterDefinition definition) =>
@@ -774,7 +847,7 @@ public static class FighterStateMachine
                 if (rejectedStandingInputs is not null)
                     ConsumeRejected(ref recognition, rejectedStandingInputs, match.RecognizedFrame);
                 return new FighterActionTick(FighterLogicState.Startup, reservedTargets[0].MoveId,
-                    reservedTargets[0].StartupFrames, recognition.WithResultConsumed(match.RecognizedFrame),
+                    reservedTargets[0].StartupFrames, recognition.WithStartedMoveInputConsumed(match.RecognizedFrame),
                     match, MoveStartedFrame: frame, MoveElapsedFrames: 0);
             }
             foreach (CancelDefinition cancel in move.Cancels)
@@ -807,7 +880,7 @@ public static class FighterStateMachine
                     ConsumeRejected(ref recognition, rejectedStandingInputs, match.RecognizedFrame);
                 RecognitionState consumed = cancel.RetainBufferedMotionHelper
                     ? recognition.WithMotionHelperRetained(match)
-                    : recognition.WithResultConsumed(match.RecognizedFrame);
+                    : recognition.WithStartedMoveInputConsumed(match.RecognizedFrame);
                 return new FighterActionTick(FighterLogicState.Startup, target.MoveId, target.StartupFrames,
                     consumed, match, MoveStartedFrame: frame, MoveElapsedFrames: 0);
             }
@@ -839,7 +912,7 @@ public static class FighterStateMachine
                     logicStateTicks < guardCancel.MinimumBlockstunTicks ||
                     power < guardCancel.PowerCost)
                     continue;
-                recognition = recognition.WithResultConsumed(match.RecognizedFrame);
+                recognition = recognition.WithStartedMoveInputConsumed(match.RecognizedFrame);
                 return new FighterActionTick(
                     FighterLogicState.Startup,
                     move.MoveId,

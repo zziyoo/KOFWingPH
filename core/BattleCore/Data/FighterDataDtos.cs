@@ -554,6 +554,9 @@ public sealed class MoveDto
     [JsonPropertyName("superTier")]
     public string? SuperTier { get; set; }
 
+    [JsonPropertyName("excludeFromActionBuffer")]
+    public bool ExcludeFromActionBuffer { get; set; }
+
     [JsonPropertyName("powerCost")]
     public int? PowerCost { get; set; }
 

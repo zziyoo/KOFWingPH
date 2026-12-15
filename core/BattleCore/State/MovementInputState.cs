@@ -13,7 +13,8 @@ public readonly record struct MovementInputState(
     int DownPressFrame,
     bool ForwardHeld,
     bool BackHeld,
-    bool DownHeld)
+    bool DownHeld,
+    bool UpHeld = false)
 {
     /// <summary>尚未观察到任何输入（三个边沿帧均为 -1）。</summary>
     public static readonly MovementInputState Initial = new(-1, -1, -1, false, false, false);
@@ -25,7 +26,8 @@ public readonly record struct MovementInputState(
         input.Down && !DownHeld ? frame : DownPressFrame,
         input.Forward,
         input.Back,
-        input.Down);
+        input.Down,
+        input.Up);
 
     /// <summary>本帧是否构成前方向双击（第二次按下边沿，且与上一次间隔不超过窗口）。</summary>
     public bool IsForwardDoubleTap(bool forwardHeldNow, int frame, int windowFrames) =>

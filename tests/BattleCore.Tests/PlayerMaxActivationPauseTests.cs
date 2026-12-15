@@ -161,7 +161,7 @@ public sealed class PlayerMaxActivationPauseTests
     }
 
     [Fact]
-    public void HeldAbcIsNotAPhantomAttackAndPostFreezeEarlyInputDoesNotGetNewGrace()
+    public void HeldAbcDoesNotAttackAndFreshPostFreezeInputWaitsForNaturalBurstRecovery()
     {
         FighterDefinition f = Profile("default");
         var sim = new BattleSimulation(new FightRoster(f, f));
@@ -169,15 +169,17 @@ public sealed class PlayerMaxActivationPauseTests
         List<BattleEvent> starts = new();
         for (int t = 0; t < 45; t++)
         {
-            // Keeping only B from ABC is not an edge. A fresh D after the freeze
-            // is still subject to the ordinary short buffer, not the cut-in credit.
+            // Keeping only B from ABC is not an edge. Fresh D after the freeze
+            // has no cut-in credit, but V2 naturally queues it while the owner is still acting.
             InputBits bits = t switch { 0 => Abc, 1 or 2 or 3 => InputBits.LightKick,
                 11 => InputBits.HeavyKick, _ => InputBits.None };
             var step = sim.Step(state, Input(state.Frame, 0, bits));
             starts.AddRange(step.Events.Where(e => e.Type == BattleEventType.MoveStarted));
             state = step.State;
         }
-        Assert.Equal(Burst, Assert.Single(starts).MoveId);
+        Assert.Collection(starts,
+            start => { Assert.Equal(Burst, start.MoveId); Assert.Equal(100, start.Frame); },
+            start => { Assert.StartsWith("TerryStandHeavyKick", start.MoveId); Assert.Equal(127, start.Frame); });
         Assert.Equal(1000, state.Fighter(0).Power);
     }
 

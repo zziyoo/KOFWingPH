@@ -33,6 +33,10 @@
 
 玩家设置 `actionBufferFrames` 以 `GameSettings.Current.ActionBufferFrames` 读写：省略／`null` = **11**，`0` = 不留已识别的动作到以后帧（当帧合法仍能出招），`1`–`12` 是普通动作可保留的后续逻辑帧数。`0` 也关闭角色的动作预留队列；正值不拉长角色特有的 `bufferPolicy`／`reserveGroundInput`。不改方向、组合、蓄力或同时按键的识别，新回合／新局读入设置。v1 仍沿用各指令的原缓冲期限；设置不要写进角色文件。
 
+V2 另有独立的**自然收招预输入**：在自己动作还未结束时，最后一个完成的按键、方向招式或移动指令保留到自然恢复控制，早先的不会排队补发；动作打断、切招或回合结束即作废。它不延长或跳过作者写好的取消条件。66 第二次的前方向须持续按到执行，同一朝向中途松开后单按前不能复活；44、268、248、AB、CD 可松开。命令挑选、气量、距离和场上道具等门槛仍按游戏规则；同一输入不会拆成一串动作。
+
+招式可加 `"excludeFromActionBuffer": true`（`MoveDefinition.ExcludeFromActionBuffer`，缺省 `false`）。这条黑名单只禁止排入收招预输入和从普通动作缓冲中延迟发动该招，不影响当帧合法的直接输入与已配置取消。更晚按到列黑的招不会覆盖此前可排入的招。方向识别本身仍进行，设 `actionBufferFrames: 0` 可关掉两种跨帧动作缓冲。此字段对冻结的 v1 研究配置无效。
+
 预览用 [`BattleSimulation.Step(state, input)`](../core/BattleCore/Simulation/BattleSimulation.cs) 读取返回的 `State`、`Contacts` 和 `Events`；碰撞可视化读取 [`FighterBoxes.GetHurtboxes`／`GetActiveHitboxes`](../core/BattleCore/Combat/HitDetection.cs)。不要根据贴图或本地按钮状态另算一套判定。
 
 ## 3. 最小角色示例

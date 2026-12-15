@@ -387,6 +387,7 @@ public static class FighterDataLoader
             isFollowUp: dto.IsFollowUp,
             compressProjectileFormation: dto.CompressProjectileFormation,
             superTier: BuildSuperTier(dto.SuperTier, source, path + ".superTier"),
+            excludeFromActionBuffer: schema == SupportedSchemaVersion && dto.ExcludeFromActionBuffer,
             maxModeCommandIds: dto.MaxModeCommandIds is { Count: > 0 }
                 ? dto.MaxModeCommandIds.Select(id => RequiredString(id, source, path + ".maxModeCommandIds"))
                     .ToArray()

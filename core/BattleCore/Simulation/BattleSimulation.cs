@@ -170,6 +170,8 @@ public sealed class BattleSimulation
         public MovementInputState MovementInput;
         public int MovementTicks;
         public bool JumpHyper;
+        public int? BufferedJumpHorizontal;
+        public RecoveryBufferedInput? RecoveryInput;
         public int MaxModeRemainingFrames;
         public bool MaxModeActivatedThisFrame;
 
@@ -243,13 +245,21 @@ public sealed class BattleSimulation
             {
                 FighterState fighter = state.Fighter(seat);
                 FighterDefinition definition = _roster.Fighter(seat);
+                int? actionFrames = _roster.ActionBufferFramesFor(seat);
+                InputBits bits = input.ForPlayer(seat);
+                RelativeInput resolved = DirectionResolver.Resolve(bits, fighter.Facing);
+                RecognitionState recognition = fighter.RecognitionState.Advance(bits, fighter.Facing,
+                    state.Frame, seat, definition.Commands, useCommandPriority: definition.UseCommandPriority,
+                    inHitPause: fighter.HitstopRemainingFrames > 0, globalPaused: true,
+                    inMaxActivationPause: IsMaxActivationScreenFrozen(_roster, state),
+                    keepMaxActivationInputs: true, actionBufferFrames: actionFrames,
+                    actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue);
                 fighters[seat] = fighter with
                 {
-                    Recognition = fighter.RecognitionState.Advance(input.ForPlayer(seat), fighter.Facing,
-                        state.Frame, seat, definition.Commands, useCommandPriority: definition.UseCommandPriority,
-                        inHitPause: fighter.HitstopRemainingFrames > 0, globalPaused: true,
-                        inMaxActivationPause: IsMaxActivationScreenFrozen(_roster, state),
-                        keepMaxActivationInputs: true, actionBufferFrames: _roster.ActionBufferFramesFor(seat)),
+                    Recognition = recognition,
+                    RecoveryInput = roundOutroPending ? null :
+                        RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame),
+                    MovementInput = TrackRecoveryMovementDuringPause(fighter, actionFrames, resolved, state.Frame),
                     // MAX 计时（E1）是 20 秒墙钟：脚本化全场暂停也占一个已提交逻辑帧。
                     MaxModeRemainingFrames = Math.Max(0, fighter.MaxModeRemainingFrames - 1),
                 };
@@ -276,6 +286,7 @@ public sealed class BattleSimulation
             FighterState fighter = state.Fighters[i];
             FighterDefinition definition = _roster.Fighter(i);
             InputBits bits = input.ForPlayer(i);
+            int? actionFrames = _roster.ActionBufferFramesFor(i);
 
             // ── SuperPause（E2）：对手冻结；发起方在 movetime 内继续推进。
             //    冻结期间不推进识别/动作/移动时钟，也不递减 Hitstop。
@@ -287,13 +298,16 @@ public sealed class BattleSimulation
                 RecognitionState pausedRecognition = fighter.RecognitionState.Advance(
                     bits, fighter.Facing, state.Frame, i, definition.Commands,
                     useCommandPriority: definition.UseCommandPriority, inHitPause: true, globalPaused: true,
-                    keepMaxActivationInputs: true, actionBufferFrames: _roster.ActionBufferFramesFor(i));
+                    keepMaxActivationInputs: true, actionBufferFrames: actionFrames,
+                    actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue);
                 candidates[i] = new FighterCandidate
                 {
                     LogicState = fighter.LogicState,
                     MoveId = fighter.MoveId,
                     PhaseRemainingFrames = fighter.PhaseRemainingFrames,
                     Recognition = pausedRecognition,
+                    RecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
+                        fighter, definition, actionFrames, pausedRecognition, pausedInput, state.Frame),
                     PositionX = fighter.PositionX,
                     PositionY = fighter.PositionY,
                     VelocityX = fighter.VelocityX,
@@ -322,9 +336,11 @@ public sealed class BattleSimulation
                     LaunchReaction = fighter.LaunchReaction,
                     ProtectWakeup = ProtectsRecovery(fighter.LaunchReaction),
                     AirAttackUsed = fighter.AirAttackUsed,
-                    MovementInput = fighter.Movement,
+                    MovementInput = TrackRecoveryMovementDuringPause(fighter, actionFrames, pausedInput, state.Frame)
+                        ?? MovementInputState.Initial,
                     MovementTicks = fighter.MovementTicks,
                     JumpHyper = fighter.JumpHyper,
+                    BufferedJumpHorizontal = fighter.PreJumpBufferedHorizontal,
                     MaxModeRemainingFrames = fighter.MaxModeRemainingFrames,
                 };
                 frozenThisFrame[i] = true;
@@ -340,7 +356,8 @@ public sealed class BattleSimulation
                 RecognitionState frozenRecognition = fighter.RecognitionState.Advance(
                     bits, fighter.Facing, state.Frame, i, definition.Commands,
                     useCommandPriority: definition.UseCommandPriority, inHitPause: fighter.HitstopRemainingFrames > 0,
-                    keepMaxActivationInputs: true, actionBufferFrames: _roster.ActionBufferFramesFor(i));
+                    keepMaxActivationInputs: true, actionBufferFrames: actionFrames,
+                    actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue);
 
                 candidates[i] = new FighterCandidate
                 {
@@ -348,6 +365,8 @@ public sealed class BattleSimulation
                     MoveId = fighter.MoveId,
                     PhaseRemainingFrames = fighter.PhaseRemainingFrames,
                     Recognition = frozenRecognition,
+                    RecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
+                        fighter, definition, actionFrames, frozenRecognition, frozenInput, state.Frame),
                     PositionX = fighter.PositionX,
                     PositionY = fighter.PositionY,
                     VelocityX = fighter.VelocityX,
@@ -380,6 +399,7 @@ public sealed class BattleSimulation
                     MovementInput = fighter.Movement.Advance(frozenInput, state.Frame),
                     MovementTicks = fighter.MovementTicks,
                     JumpHyper = fighter.JumpHyper,
+                    BufferedJumpHorizontal = fighter.PreJumpBufferedHorizontal,
                     MaxModeRemainingFrames = fighter.MaxModeRemainingFrames,
                 };
                 frozenThisFrame[i] = true;
@@ -390,7 +410,10 @@ public sealed class BattleSimulation
             RecognitionState recognition = fighter.RecognitionState.Advance(
                 bits, fighter.Facing, state.Frame, i, definition.Commands,
                 useCommandPriority: definition.UseCommandPriority,
-                keepMaxActivationInputs: StillActionLocked(fighter), actionBufferFrames: _roster.ActionBufferFramesFor(i));
+                keepMaxActivationInputs: StillActionLocked(fighter), actionBufferFrames: actionFrames,
+                actionInputLocked: actionFrames.HasValue && StillActionLocked(fighter),
+                airActionInputLocked: actionFrames.HasValue &&
+                    (fighter.LogicState != FighterLogicState.Airborne || fighter.AirAttackUsed));
             // 终局演出：不再消费任何已缓冲指令，只让当前动作/受击继续推进。
             if (roundOutroPending)
                 recognition = recognition.WithoutBufferedResults();
@@ -398,6 +421,8 @@ public sealed class BattleSimulation
             // 2) 动作状态机 + 起跳 + 指令消费（D58/D60/D67/D68）；硬直倒计时（D78）。
             RelativeInput resolved = DirectionResolver.Resolve(bits, fighter.Facing);
             MovementInputState movementInput = fighter.Movement.Advance(resolved, state.Frame);
+            RecoveryBufferedInput? recoveryInput = roundOutroPending ? null :
+                RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame);
 
             if (fighter.LaunchReaction is not null)
             {
@@ -474,7 +499,9 @@ public sealed class BattleSimulation
                 fighter.MovementTicks,
                 fighter.MovementInput,
                 fighter.JumpHyper,
-                fighter.MaxModeRemainingFrames);
+                fighter.MaxModeRemainingFrames,
+                recoveryInput,
+                fighter.PreJumpBufferedHorizontal);
 
             // SuperPause（E2）：招式发动帧触发一次；双方同帧发动时按席位 0 优先，
             // 保证镜像/重放确定性。已有 SuperPause 时忽略新请求。
@@ -783,6 +810,8 @@ public sealed class BattleSimulation
                 MovementInput = movementInput,
                 MovementTicks = movementTicks,
                 JumpHyper = logic == FighterLogicState.PreJump && tick.JumpHyper,
+                BufferedJumpHorizontal = logic == FighterLogicState.PreJump ? tick.BufferedJumpHorizontal : null,
+                RecoveryInput = recoveryInput,
                 ProtectGroundStunExit = fighter.StunRemainingFrames == 1 && fighter.LogicState switch
                 {
                     FighterLogicState.Hitstun => definition.ProtectGroundHitstunExit,
@@ -889,6 +918,8 @@ public sealed class BattleSimulation
                 MovementInput = candidates[i].MovementInput,
                 MovementTicks = candidates[i].MovementTicks,
                 JumpHyper = candidates[i].JumpHyper,
+                PreJumpBufferedHorizontal = candidates[i].BufferedJumpHorizontal,
+                RecoveryInput = candidates[i].RecoveryInput,
                 MaxModeRemainingFrames = candidates[i].MaxModeRemainingFrames,
             };
             if (!frozenThisFrame[i] && nextFighters[i].LogicState is (FighterLogicState.Standing or FighterLogicState.Crouching))
@@ -1260,8 +1291,16 @@ public sealed class BattleSimulation
             if (fighter.LogicState is not (FighterLogicState.Running or FighterLogicState.BackDash)
                 && fighter.MovementTicks != 0)
                 fighter = fighter with { MovementTicks = 0 };
-            if (fighter.LogicState != FighterLogicState.PreJump && fighter.JumpHyper)
-                fighter = fighter with { JumpHyper = false };
+            if (fighter.LogicState != FighterLogicState.PreJump &&
+                (fighter.JumpHyper || fighter.PreJumpBufferedHorizontal.HasValue))
+                fighter = fighter with { JumpHyper = false, PreJumpBufferedHorizontal = null };
+            if (fighter.RecoveryInput.HasValue && (roundOutroPending || koDetected || nextRound.IsFinished ||
+                !RecoveryInputCapture.IsSameOwner(state.Fighters[i], fighter)))
+                fighter = fighter with
+                {
+                    RecoveryInput = null,
+                    Recognition = fighter.RecognitionState.DiscardActionAlternatives(state.Frame, includeCurrentFrame: true),
+                };
             nextFighters[i] = fighter;
         }
 
@@ -1428,6 +1467,10 @@ public sealed class BattleSimulation
         _ => false,
     };
 
+    private static MovementInputState? TrackRecoveryMovementDuringPause(FighterState fighter, int? frames,
+        RelativeInput input, int frame) => frames is > 0 && RecoveryInputCapture.OwnsSlot(fighter.LogicState)
+        ? fighter.Movement.Advance(input, frame) : fighter.MovementInput;
+
     private BattleStepResult CommitMaxActivationPause(BattleState state, FrameInput input,
         FighterCandidate[] candidates)
     {
@@ -1438,17 +1481,25 @@ public sealed class BattleSimulation
             FighterState before = state.Fighter(seat);
             FighterDefinition definition = _roster.Fighter(seat);
             FighterCandidate candidate = candidates[seat];
+            int? actionFrames = _roster.ActionBufferFramesFor(seat);
+            InputBits bits = input.ForPlayer(seat);
+            RelativeInput resolved = DirectionResolver.Resolve(bits, before.Facing);
             // Sample actual directions and button edges while the world is held. In particular,
             // don't retain the other preview's consumed input on the activation frame.
-            RecognitionState recognition = before.RecognitionState.Advance(input.ForPlayer(seat),
+            RecognitionState recognition = before.RecognitionState.Advance(bits,
                 before.Facing, state.Frame, seat, definition.Commands, useCommandPriority: definition.UseCommandPriority,
                 inHitPause: before.HitstopRemainingFrames > 0, globalPaused: true, inMaxActivationPause: true,
-                actionBufferFrames: _roster.ActionBufferFramesFor(seat));
+                actionBufferFrames: actionFrames, actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue);
+            RecoveryBufferedInput? recoveryInput = RecoveryInputCapture.Observe(
+                before, definition, actionFrames, recognition, resolved, state.Frame);
+            MovementInputState? movementInput = TrackRecoveryMovementDuringPause(before, actionFrames, resolved, state.Frame);
             if (!IsMaxActivationFreezeTick(definition, candidate.MoveId, candidate.MoveElapsedFrames))
             {
                 next[seat] = before with
                 {
                     Recognition = recognition,
+                    RecoveryInput = recoveryInput,
+                    MovementInput = movementInput,
                     // MAX duration remains wall-clock; round clock/entity/pose clocks do not.
                     MaxModeRemainingFrames = Math.Max(0, before.MaxModeRemainingFrames - 1),
                 };
@@ -1458,7 +1509,12 @@ public sealed class BattleSimulation
             bool started = candidate.MoveStartedFrame == state.Frame && candidate.StartedMatch is not null;
             if (started)
             {
-                recognition = recognition.WithResultConsumed(candidate.StartedMatch!.RecognizedFrame);
+                // A recovery-buffered activation may outlive the original ordinary result.
+                int recognized = candidate.StartedMatch!.RecognizedFrame;
+                if (recognition.Buffer.Any(result => !result.Consumed && result.Match.RecognizedFrame == recognized))
+                    recognition = recognition.WithStartedMoveInputConsumed(recognized);
+                if (recoveryInput.HasValue)
+                    recognition = recognition.DiscardActionAlternatives(state.Frame, includeCurrentFrame: true);
                 int eventId = checked(state.Frame * BattleEvent.MaxEventsPerFrame + events.Count);
                 events.Add(new BattleEvent(state.Frame, eventId, BattleEventType.MoveStarted,
                     seat, seat, candidate.MoveId, 0));
@@ -1466,6 +1522,9 @@ public sealed class BattleSimulation
             next[seat] = NormalizeConfirms(before with
             {
                 Recognition = recognition,
+                RecoveryInput = started ? null : recoveryInput,
+                MovementInput = movementInput,
+                PreJumpBufferedHorizontal = null,
                 LogicState = candidate.LogicState,
                 MoveId = candidate.MoveId,
                 MoveStartedFrame = candidate.MoveStartedFrame,
