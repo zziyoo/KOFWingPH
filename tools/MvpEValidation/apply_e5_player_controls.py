@@ -21,6 +21,8 @@ import json
 import re
 from pathlib import Path
 
+from apply_e1_max_mode import ACTIVATION_EFFECT_SOURCE_FRAMES, upgrade_player_schema
+
 ROOT = Path(__file__).resolve().parents[2]
 CHARACTERS = ROOT / "data" / "characters"
 LOCALIZATION = ROOT / "data" / "localization"
@@ -93,6 +95,16 @@ SUPER_CANCEL_TARGETS = (
     "TerryMaxPowerGeyser3050", "TerryMaxHighAngleGeyser3150", "TerryMaxBusterWolf3250",
     "TerryMaxPowerGeyser3050Weak", "TerryMaxPowerGeyser3050Strong",
 )
+# Authored start metadata belongs to player data, never to the shared renderer.
+SUPER_PRESENTATION_TIERS = {
+    "TerryPowerGeyserWeak3000": "Normal", "TerryPowerGeyserStrong3010": "Normal",
+    "TerryPowerHighAngleGeyser3100": "Normal", "TerryPowerHighAngleGeyser3110": "Normal",
+    "TerryPowerBusterWolf3200": "Normal",
+    "TerryMaxPowerGeyser3050": "Max", "TerryMaxPowerGeyser3050Weak": "Max",
+    "TerryMaxPowerGeyser3050Strong": "Max", "TerryMaxHighAngleGeyser3150": "Max",
+    "TerryMaxBusterWolf3250": "Max",
+}
+
 # MAX 发动本身与 3250 的追击分支不是独立超必杀入口，不进入取消目标。
 SUPER_CANCEL_EXCLUDE = ("TerryMaxActivate750", "TerryMaxBusterWolf3255")
 
@@ -841,7 +853,8 @@ EFFECT_CLIPS = {
 
 EFFECTS = {
     "TerryMaxActivate750": [
-        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -60, "layer": 40, "duration": 12},
+        {"tick": 0, "clip": "sdm_flash_a", "offsetX": 0, "offsetY": -60, "layer": 40,
+         "duration": ACTIVATION_EFFECT_SOURCE_FRAMES},
     ],
     # 普通 Power Geyser（236236+A/C）：起手与 MAX 版一致的白/橙闪光。
     "TerryPowerGeyserWeak3000": [
@@ -1310,6 +1323,8 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     changes = fix_air_moves(fighter, binding)
     changes += fix_ground_commands(fighter)
     changes += patch_commands(fighter)
+    if upgrade_player_schema(fighter):
+        changes.append("player schema v2 standard MAX cut-in")
     changes += patch_normal_supers(fighter, binding)
     changes += patch_buster_wolf(fighter, binding)
     changes += patch_effects(binding)
@@ -1383,6 +1398,11 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
                 move["positionSteps"] = desired
                 changes.append(f"{move['moveId']}: original decaying rush")
     changes += patch_wave_reach(fighter)
+    for move in fighter["moves"]:
+        tier = SUPER_PRESENTATION_TIERS.get(move["moveId"])
+        if tier is not None and move.get("superTier") != tier:
+            move["superTier"] = tier
+            changes.append(f'Metadata: {move["moveId"]} superTier={tier}')
 
     if write and json.dumps(fighter, sort_keys=True) != before_fighter:
         fighter_path.write_text(json.dumps(fighter, ensure_ascii=False, indent=2) + "\n", encoding="utf-8-sig")

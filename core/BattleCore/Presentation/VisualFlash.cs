@@ -7,6 +7,7 @@ public sealed class VisualFlash
     private double _terminalSeconds;
     public void Until(int frame) { _until = Math.Max(_until, frame); _terminalSeconds = 0; }
     public bool ActiveAt(int frame) => frame < _until;
+    public void HoldAt(int frame) { if (ActiveAt(frame)) _until++; }
     public void Reset() { _until = -1; _terminalSeconds = 0; }
     /// <summary>Only after a round has stopped: finish transient colour feedback without moving animation.</summary>
     public bool AdvanceTerminal(int frame, double deltaSeconds)

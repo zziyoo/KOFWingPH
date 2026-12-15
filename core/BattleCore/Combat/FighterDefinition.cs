@@ -176,7 +176,8 @@ public sealed class FighterDefinition
         bool protectGroundBlockstunExit = false,
         bool holdGroundBlockstunExitPosition = false,
         bool resetPauseClockOnCrouchEntry = false,
-        OriginalPushDefinition? originalPush = null)
+        OriginalPushDefinition? originalPush = null,
+        bool useStandardActionBuffer = false)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -185,6 +186,7 @@ public sealed class FighterDefinition
 
         FighterId = fighterId;
         UseCommandPriority = useCommandPriority;
+        UseStandardActionBuffer = useStandardActionBuffer;
         AllowStrikeClash = allowStrikeClash;
         RetainProjectileGuard = retainProjectileGuard;
         if (projectileGuardRecoveryFrames < 0 || (projectileGuardRecoveryFrames > 0 && !retainProjectileGuard))
@@ -398,6 +400,9 @@ public sealed class FighterDefinition
     internal CommandDefinition? ReservedGroundCommand(string commandId) => ReservedGroundCommands.GetValueOrDefault(commandId);
 
     public bool UseCommandPriority { get; }
+
+    /// <summary>Schema v2 uses the ordinary player queue instead of legacy command-by-command expiry.</summary>
+    public bool UseStandardActionBuffer { get; }
 
     public bool AllowStrikeClash { get; }
 

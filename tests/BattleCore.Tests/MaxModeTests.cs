@@ -33,7 +33,7 @@ public sealed class MaxModeTests
             new MoveDefinition("MaxActivate", "MaxActivate",
                 startupFrames: 3, activeFrames: 1, recoveryFrames: 2,
                 allowedFrom: MoveAllowedStates.GroundIdle,
-                maxMode: new MaxModeDefinition(1000, costFrame, durationFrames)),
+                maxMode: new MaxModeDefinition(1000, costFrame, durationFrames, activationEffectFrames: 0)),
             new MoveDefinition("Strike", "5B",
                 startupFrames: 1, activeFrames: 2, recoveryFrames: 1,
                 allowedFrom: MoveAllowedStates.Standing,

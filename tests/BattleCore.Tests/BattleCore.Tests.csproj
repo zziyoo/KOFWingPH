@@ -18,6 +18,8 @@
   <ItemGroup>
     <!-- 只引用纯 C# 核心模块；测试不依赖 Godot。 -->
     <ProjectReference Include="..\..\core\BattleCore\BattleCore.csproj" />
+    <Compile Include="..\..\scripts\SuperSparkCatalog.cs" Link="Presentation\SuperSparkCatalog.cs" />
+    <Compile Include="..\..\scripts\PlayerCameraMotion.cs" Link="Presentation\PlayerCameraMotion.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,3 +1,4 @@
+using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Numerics;
 
 namespace NewKOF.BattleCore.Combat;
@@ -13,10 +14,13 @@ public sealed class FightRoster
     /// <param name="player1">P1 侧角色配置。</param>
     /// <param name="player2">P2 侧角色配置（镜像对战允许传同一实例）。</param>
     /// <exception cref="ArgumentNullException">任一配置为 null。</exception>
-    public FightRoster(FighterDefinition player1, FighterDefinition player2)
+    public FightRoster(FighterDefinition player1, FighterDefinition player2, int? actionBufferFramesOverride = null)
     {
         Player1 = player1 ?? throw new ArgumentNullException(nameof(player1));
         Player2 = player2 ?? throw new ArgumentNullException(nameof(player2));
+        if (actionBufferFramesOverride is < 0 or > ActionBufferOptions.MaximumFrames)
+            throw new ArgumentOutOfRangeException(nameof(actionBufferFramesOverride));
+        ActionBufferFramesOverride = actionBufferFramesOverride;
     }
 
     /// <summary>P1 侧角色配置。</summary>
@@ -24,6 +28,12 @@ public sealed class FightRoster
 
     /// <summary>P2 侧角色配置。</summary>
     public FighterDefinition Player2 { get; }
+
+    /// <summary>Frozen preference for this round/bout; null uses the schema's defaults.</summary>
+    public int? ActionBufferFramesOverride { get; }
+
+    public int? ActionBufferFramesFor(int seat) => Fighter(seat).UseStandardActionBuffer
+        ? ActionBufferFramesOverride ?? ActionBufferOptions.DefaultFrames : null;
 
     /// <summary>双方均提供身体宽度时，面对面刚好接触的中心距。</summary>
     public FixedPoint? FacingGroundSeparation =>

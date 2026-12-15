@@ -1,0 +1,75 @@
+# NewKOF 角色编辑器接口
+
+编辑器读写现有 JSON，用正式加载器校验，不需要维护第二套角色格式。战斗判定由 BattleCore 结算；贴图、声音、镜头和按键布局不写入角色判定。
+
+## 1. 文件和校验入口
+
+| 文件 | 格式及入口 | 用途 |
+| --- | --- | --- |
+| 角色 `*.fighter.json` | `schemaVersion: 2`，[`FighterDataLoader.LoadDocument(json, sourceName)`](../core/BattleCore/Data/FighterDataLoader.cs) | 读取身份和战斗定义；同批校验用 `LoadCatalog(IEnumerable<FighterDataDocument>)`。精确字段以 [`FighterDataDtos.cs`](../core/BattleCore/Data/FighterDataDtos.cs) 为准。 |
+| [`data/roster.json`](../data/roster.json) | `schemaVersion: 1`，[`RosterDatabase.Load()`](../scripts/Game/RosterDatabase.cs)（Godot） | `characters[]` 的 `fighterId` 必须与 `fighterPath` 指向的 JSON 一致；`visualId` 选美术目录，`mode` 和中英文名称是选人信息，`hidden` 控制是否可选。两套模式用独立角色条目。 |
+| 动画 `binding.json` | v1、v2，[`SpriteBinding.Parse(json, visualId)`](../core/BattleCore/Presentation/SpriteBinding.cs) | 指定 `clips`、状态／招式映射、`moveTimelines`、`effects`、`moveSounds`。`visualId` 要与所选资源目录一致。若用几何预览动画，`data/presentation/*.json` 另走 [`PresentationDataLoader.Load`](../core/BattleCore/Data/PresentationDataLoader.cs)（v1）。 |
+| 玩家本机设置 | [`GameSettings`](../scripts/Game/GameSettings.cs) 与 [`InputBindings`](../scripts/Game/InputBindings.cs) | `user://settings.json`（当前写 v1）记录全局设置；`user://input_bindings.json`（当前写 v6）记录实体键位。重绑调用 `RebindKey`／`RebindPad`（菜单用对应 `RebindMenu…`），再 `Save()`，保留原有冲突处理；角色指令使用逻辑按钮，不存实体键名。 |
+
+角色文件区分键与枚举大小写，拒绝未知字段；多值枚举写逗号分隔的名字。验证错误显示 [`FighterDataException`](../core/BattleCore/Data/FighterDataException.cs) 的 `SourceName`、`FieldPath`、`Reason`。保存前先在内存校验，保留编辑器尚未支持但加载器认可的字段；可选字段用省略或明确允许的 `null`，不要全量补 `null`。v1 已冻结角色和旧回放不要批量转成 v2。
+
+## 2. 时间、坐标和各系统字段
+
+- **时间：**60 逻辑帧/秒，与显示 FPS 无关。起手、生效、收招各至少 1 帧。`positionSteps.frame`、取消窗、招内免疫窗、`powerCostFrame` 用**整招从 0 开始的有效 tick**；`attacks` 和 `throws` 的 `firstActiveFrame`／`lastActiveFrame` 只在**生效段**从 0 开始，区间含两端。飞行道具的 `spawnAtActiveFrame` 在生效段，`timeline.hitSpans` 用道具自身时钟；投技编排用捕获后的 `tick`。不要拿动画元素编号或截图编号充当判定帧。
+- **坐标：**战斗用了 Q16.16 定点数。DTO 需要数值比例时写 `{"numerator": 3, "denominator": 2}`，分母为正，例如 `1.5` 个世界单位；伤害和能量是整数；帧字段按 DTO 声明填写（如 `movement.preJumpFrames` 仍是分数对象）。局部 X 随角色朝向，Y 向上；图像坐标另算。推挤宽度不是攻击框，受击框也不能从 PNG 自动推导。
+
+| 系统 | 编辑器可写的现有入口 |
+| --- | --- |
+| 指令识别 | `commands[]`：`directions[]`、`buttons[]`、`maxSequenceFrames`、`buttonToleranceFrames`、`priority`、`bufferLifetimeFrames`。方向相对每帧朝向，例如 `Down → DownForward → Forward`，无方向普招用 `[]`；按钮用 `LightPunch` 等逻辑名。蓄力用 `chargeHoldFrames`／`chargeReleaseToleranceFrames`，保持或放开匹配看 `matchHeldMotion`、`matchHeldDirection`、`matchInitialCardinalRelease` 等已有规则；同时／交错按键、空档和 246 重叠分别用已提供的 `matchHeldChord`、`chordWindowFrames`、`rollingChordFrames`、`neutralGap…`、`transitionGap…`、`keyboardOverlapDirections`／`keyboardWing246`。`aliasOf` 照原规则指向同角色命令。 |
+| 行走、跑动、跳跃及招式位移 | `movement`（步速、起跳、重力）和 `movement.advancedMovement`（跑动、后撤、双击窗、小跳／影跳相关输入）；招内 `positionSteps`、`airMotion`（起跳、落地、初速、重力、水平保留），以及 `faceOpponentOnStart`、`returnsToCrouch` 等落地条件。`groundBodyWidths`／`airBodyWidths`、`originalPush` 和受击位移属于物理数据，不由图像缩放。 |
+| 发招、取消与派生 | 招式用 `commandId` 引用已定义指令，`allowedFrom` 指定 `Standing`／`Crouching`／`Airborne`。`cancels` 写在来源招式，指向 `targetMoveId`；可设 `Active`／`Recovery`、命中／格挡／反制确认、空挥、输入／接触时限。需要确认的取消使用已经结算的上一帧或更早的有效确认。`reservedCancels` 是指令保留用途；`contactTransition`（含 `whiffTick`）是自动进后续段，目标可用 `isFollowUp` 隔离于直接指令。需要另配气量、距离和 MAX 条件时一起声明。 |
+| 拳脚、受击、击飞 | `groundHurtboxes`／`neutralAirHurtboxes` 提供角色姿态受击框，招内可用 `hurtboxTimeline`；`attacks` 配局部击中区域、打点、伤害、停顿、硬直、击退、击飞和各方回气；`reversals` 是独立的反击判定。`invulnerabilityWindows` 的 `immunity` 支持 `Strike`、`Projectile`、`Throw`（可组合）或 `All`，不是用隐藏模型实现无敌。 |
+| 飞行道具与投技 | `projectiles` 按 `projectileTypeId` 声明速度、寿命、同类同时上限、出生帧、命中与阶段判定，可设置命中后移除。`throws` 按 `throwId` 声明范围、目标状态、可拆性和投技伤害；`timeline` 可配捕获、绑定、伤害段、释放及对应受投动画。普通攻击不会因为画成抓取动作而得到投技判定。 |
+| 气条、超杀与爆气 | `powerCost`、`powerCostFrame`、`powerCostInMaxMode`、`requiresMaxMode`／`requiresNoMaxMode`、`clearsMaxMode` 等管资源和资格；1 气 = 1000 点，角色上限 3000。`superPause.time`／`movetime` 是超杀停顿，`maxMode` 是进入 MAX 的耗气、持续时间和爆气演出期，彼此独立。 |
+
+`maxMode.activationEffectFrames` 不写时，v2 用 **9 逻辑帧**，第 0–8 tick 是同一段停屏、保护和爆气表现，第 9 tick 退出该窗口；v1 省略仍用旧行为（0），显式 `0` 可保留无新切入。爆气扣气会在该窗口结束前或结束当帧完成。给爆气招式配置原有 `effects[moveId]` 的第 0 tick 动画，演出按实际窗口重采样，别再为它加一个超杀闪光。
+
+招式的 `superTier` 只选共用闪光：`Normal` 蓝紫、`Max` 红、`Potential` 金，省略／`None` 不启用。它不改耗气、取消规则或停顿；爆气招和不应再次闪光的后续段不要标。正式角色目前没有潜在超必杀，金色可供后续数据使用。共用素材 `data/effects/kofxi-super-sparks/` 存在时替代原 `sdm_flash_a`／`sdm_flash_b`，其余效果和音轨保留；素材缺失时继续原绑定。
+
+玩家设置 `actionBufferFrames` 以 `GameSettings.Current.ActionBufferFrames` 读写：省略／`null` = **11**，`0` = 不留已识别的动作到以后帧（当帧合法仍能出招），`1`–`12` 是普通动作可保留的后续逻辑帧数。`0` 也关闭角色的动作预留队列；正值不拉长角色特有的 `bufferPolicy`／`reserveGroundInput`。不改方向、组合、蓄力或同时按键的识别，新回合／新局读入设置。v1 仍沿用各指令的原缓冲期限；设置不要写进角色文件。
+
+预览用 [`BattleSimulation.Step(state, input)`](../core/BattleCore/Simulation/BattleSimulation.cs) 读取返回的 `State`、`Contacts` 和 `Events`；碰撞可视化读取 [`FighterBoxes.GetHurtboxes`／`GetActiveHitboxes`](../core/BattleCore/Combat/HitDetection.cs)。不要根据贴图或本地按钮状态另算一套判定。
+
+## 3. 最小角色示例
+
+以下能由角色加载器读取；没有 `attacks` 判定，因此不扣血。这适合先验身份、输入和闪光，再添加命中数据。
+
+```json
+{
+  "schemaVersion": 2, "fighterId": "EditorKite", "displayName": "风筝",
+  "movement": {
+    "walkForwardSpeed": {"numerator": 2, "denominator": 1},
+    "walkBackwardSpeed": {"numerator": 3, "denominator": 2},
+    "preJumpFrames": {"numerator": 3, "denominator": 1},
+    "shortHopInitialVelocity": {"numerator": 4, "denominator": 1},
+    "highJumpInitialVelocity": {"numerator": 13, "denominator": 2},
+    "jumpGravity": {"numerator": 1, "denominator": 2},
+    "horizontalJumpSpeed": {"numerator": 3, "denominator": 1}
+  },
+  "commands": [{
+    "commandId": "KiteInput", "directions": ["Down", "DownForward", "Forward"],
+    "buttons": ["LightPunch"], "maxSequenceFrames": 20, "buttonToleranceFrames": 3,
+    "priority": 10, "bufferLifetimeFrames": 8, "chargeHoldFrames": 0,
+    "chargeReleaseToleranceFrames": 3
+  }],
+  "moves": [{
+    "moveId": "SignalKite", "commandId": "KiteInput", "allowedFrom": "Standing,Crouching",
+    "startupFrames": 8, "activeFrames": 3, "recoveryFrames": 16,
+    "powerCost": 1000, "powerCostFrame": 0, "superTier": "Normal",
+    "attacks": [], "cancels": [], "throws": [], "projectiles": []
+  }]
+}
+```
+
+## 4. 资源接线和验收
+
+1. 新角色给自己分配稳定的 `fighterId`、`commandId`、`moveId`。改名时同批更新引用：`fighterId` 对齐名册和动画定义；`commandId` 的引用包括别名、普通／MAX 入口、强反和保留取消；`moveId` 的引用包括取消、自动后续、动作映射、特效和音效。历史回放仍依赖原 ID，不要重用或偷偷改名。
+2. 上屏时在 `data/roster.json` 登记角色文件、头像、立绘和 `visualId`；正式视觉根目录是 `data/characters/<visualId>/`，现有运行时按 `binding.json`、`manifest.json`、`atlas-###.png` 加载。产品不会打包 `data/imported-characters/` 研究目录；可选或缺失纹理不要写入硬判定。可使用 [MUGEN 资源导入](MUGEN_IMPORT.md)，但导入美术不能自动移植任意原版状态脚本；未经授权的原素材不随源码提交。不把特瑞的验证或迁移脚本当成其他角色的加载器。
+3. 用 `LoadDocument` 验 JSON、`LoadCatalog` 验整个目录的身份冲突，再用 `SpriteBinding.Parse` 和 `RosterDatabase.Load` 验接线。最后实际进练习：双方向出招、检查攻击框/受击框/投技、测试命中/格挡/空挥、动作取消、资源扣减、特效是否只播一次。现有回归从 `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj` 进入。
+
+当前是数据读取与校验接口，没有独立角色编辑器、任意脚本回调、自动把动画转成判定或对局内热重载接口。新机制超出现有字段时先扩展 BattleCore 和测试，再暴露给编辑器。

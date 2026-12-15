@@ -153,6 +153,7 @@ public sealed class BattleSimulation
         public int StunRemainingFrames;
         public int MoveStartedFrame;
         public bool MoveStartedThisFrame;
+        public CommandMatch? StartedMatch;
         public FixedPoint KnockbackFriction;
         public int LandingKnockdownFrames;
         public int LandingWakeupFrames;
@@ -246,7 +247,9 @@ public sealed class BattleSimulation
                 {
                     Recognition = fighter.RecognitionState.Advance(input.ForPlayer(seat), fighter.Facing,
                         state.Frame, seat, definition.Commands, useCommandPriority: definition.UseCommandPriority,
-                        inHitPause: fighter.HitstopRemainingFrames > 0, globalPaused: true),
+                        inHitPause: fighter.HitstopRemainingFrames > 0, globalPaused: true,
+                        inMaxActivationPause: IsMaxActivationScreenFrozen(_roster, state),
+                        keepMaxActivationInputs: true, actionBufferFrames: _roster.ActionBufferFramesFor(seat)),
                     // MAX 计时（E1）是 20 秒墙钟：脚本化全场暂停也占一个已提交逻辑帧。
                     MaxModeRemainingFrames = Math.Max(0, fighter.MaxModeRemainingFrames - 1),
                 };
@@ -283,7 +286,8 @@ public sealed class BattleSimulation
                 // 但用 globalPaused 抑制新指令，恢复后不补发暂停期间的输入。
                 RecognitionState pausedRecognition = fighter.RecognitionState.Advance(
                     bits, fighter.Facing, state.Frame, i, definition.Commands,
-                    useCommandPriority: definition.UseCommandPriority, inHitPause: true, globalPaused: true);
+                    useCommandPriority: definition.UseCommandPriority, inHitPause: true, globalPaused: true,
+                    keepMaxActivationInputs: true, actionBufferFrames: _roster.ActionBufferFramesFor(i));
                 candidates[i] = new FighterCandidate
                 {
                     LogicState = fighter.LogicState,
@@ -335,7 +339,8 @@ public sealed class BattleSimulation
                 RelativeInput frozenInput = DirectionResolver.Resolve(bits, fighter.Facing);
                 RecognitionState frozenRecognition = fighter.RecognitionState.Advance(
                     bits, fighter.Facing, state.Frame, i, definition.Commands,
-                    useCommandPriority: definition.UseCommandPriority, inHitPause: fighter.HitstopRemainingFrames > 0);
+                    useCommandPriority: definition.UseCommandPriority, inHitPause: fighter.HitstopRemainingFrames > 0,
+                    keepMaxActivationInputs: true, actionBufferFrames: _roster.ActionBufferFramesFor(i));
 
                 candidates[i] = new FighterCandidate
                 {
@@ -384,7 +389,8 @@ public sealed class BattleSimulation
             // 1) 指令识别（D55）：纯函数推进，朝向取「帧开始状态」（D46）。
             RecognitionState recognition = fighter.RecognitionState.Advance(
                 bits, fighter.Facing, state.Frame, i, definition.Commands,
-                useCommandPriority: definition.UseCommandPriority);
+                useCommandPriority: definition.UseCommandPriority,
+                keepMaxActivationInputs: StillActionLocked(fighter), actionBufferFrames: _roster.ActionBufferFramesFor(i));
             // 终局演出：不再消费任何已缓冲指令，只让当前动作/受击继续推进。
             if (roundOutroPending)
                 recognition = recognition.WithoutBufferedResults();
@@ -706,15 +712,15 @@ public sealed class BattleSimulation
                 ? (fighter.LogicState == logic ? checked(fighter.MovementTicks + 1) : 0)
                 : 0;
 
-            // MAX 发动（E1）：原版在动画第三元素开始帧（有效 tick 6）执行
-            // PowerAdd -1000 与 var(40)=1200。两者必须同帧原子发生；此前被中断
-            // 则既不扣能量也不进入 MAX。计时由下方统一递减，本帧不重复扣减。
+            // MAX cost and timer activate atomically before contact. The player
+            // cut-in charges on its first punishable tick so interruption cannot give a free pause.
+            // Historical definitions still use the authored cost frame.
             int powerAfterCost = Math.Max(0, fighter.Power - tick.PowerCost);
             int maxModeRemaining = fighter.MaxModeRemainingFrames;
             bool maxModeActivated = false;
             if (tick.MoveId is { } maxMoveId && tick.MoveStartedFrame >= 0 &&
                 definition.FindMoveById(maxMoveId) is { MaxMode: { } maxMode } &&
-                tick.MoveElapsedFrames == maxMode.PowerCostFrame && maxModeRemaining == 0)
+                tick.MoveElapsedFrames == maxMode.EffectivePowerCostFrame && maxModeRemaining == 0)
             {
                 powerAfterCost = Math.Max(0, powerAfterCost - maxMode.PowerCost);
                 maxModeRemaining = maxMode.DurationFrames;
@@ -759,6 +765,7 @@ public sealed class BattleSimulation
                 StunRemainingFrames = stunRemaining,
                 MoveStartedFrame = logic == FighterLogicState.Landing ? -1 : tick.MoveStartedFrame,
                 MoveStartedThisFrame = tick.ConsumedMatch is not null,
+                StartedMatch = tick.ConsumedMatch,
                 KnockbackFriction = knockbackFriction,
                 LandingKnockdownFrames = landingKnockdown,
                 LandingWakeupFrames = landingWakeup,
@@ -784,6 +791,13 @@ public sealed class BattleSimulation
                 },
             };
         }
+
+        // A MAX cut-in begins before movement/contact on its actual activation frame.
+        // Resolve its normal input gate first, but do not commit the other previewed action.
+        if (!roundOutroPending &&
+            (IsMaxActivationFreezeTick(_roster.Fighter(0), candidates[0].MoveId, candidates[0].MoveElapsedFrames) ||
+             IsMaxActivationFreezeTick(_roster.Fighter(1), candidates[1].MoveId, candidates[1].MoveElapsedFrames)))
+            return CommitMaxActivationPause(state, input, candidates);
 
         // 终局演出：双方不再参与攻击/投掷物接触，只完成当前动作与受击运动。
         if (roundOutroPending)
@@ -1389,6 +1403,91 @@ public sealed class BattleSimulation
                 distance = -distance;
             return distance > 0 && distance < range.RawValue;
         }
+    }
+
+    /// <summary>The committed cut-in uses the same action window as the activation effect and immunity.</summary>
+    public static bool IsMaxActivationScreenFrozen(FightRoster roster, BattleState state) =>
+        IsMaxActivationFreezeTick(roster.Fighter(0), state.Fighter(0).MoveId, state.Fighter(0).MoveElapsedFrames) ||
+        IsMaxActivationFreezeTick(roster.Fighter(1), state.Fighter(1).MoveId, state.Fighter(1).MoveElapsedFrames);
+
+    public static bool IsMaxActivationFreezeTick(FighterDefinition definition, string? moveId, int tick) =>
+        moveId is not null && definition.FindMoveById(moveId)?.MaxMode?.IsActivationEffectActive(tick) == true;
+
+    // Applies only to edges captured by MAX, never to a newly pressed button in recovery.
+    // Keep such an input until the first ordinary legal attempt (cancel or completed lock).
+    private static bool StillActionLocked(FighterState fighter) => fighter.LogicState switch
+    {
+        FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.AirAttack or
+        FighterLogicState.PreJump or FighterLogicState.BackDash or FighterLogicState.Knockdown or
+        FighterLogicState.Airborne or FighterLogicState.AirHitstun or FighterLogicState.AirBlockstun or
+        FighterLogicState.Thrown => true,
+        FighterLogicState.Recovery => fighter.PhaseRemainingFrames > 1,
+        FighterLogicState.RunStop or FighterLogicState.BackDashLanding or FighterLogicState.Landing or
+        FighterLogicState.Wakeup or FighterLogicState.Hitstun or FighterLogicState.Blockstun =>
+            fighter.StunRemainingFrames > 1 || fighter.LaunchReaction is not null,
+        _ => false,
+    };
+
+    private BattleStepResult CommitMaxActivationPause(BattleState state, FrameInput input,
+        FighterCandidate[] candidates)
+    {
+        var next = new FighterState[candidates.Length];
+        var events = new List<BattleEvent>(2);
+        for (int seat = 0; seat < candidates.Length; seat++)
+        {
+            FighterState before = state.Fighter(seat);
+            FighterDefinition definition = _roster.Fighter(seat);
+            FighterCandidate candidate = candidates[seat];
+            // Sample actual directions and button edges while the world is held. In particular,
+            // don't retain the other preview's consumed input on the activation frame.
+            RecognitionState recognition = before.RecognitionState.Advance(input.ForPlayer(seat),
+                before.Facing, state.Frame, seat, definition.Commands, useCommandPriority: definition.UseCommandPriority,
+                inHitPause: before.HitstopRemainingFrames > 0, globalPaused: true, inMaxActivationPause: true,
+                actionBufferFrames: _roster.ActionBufferFramesFor(seat));
+            if (!IsMaxActivationFreezeTick(definition, candidate.MoveId, candidate.MoveElapsedFrames))
+            {
+                next[seat] = before with
+                {
+                    Recognition = recognition,
+                    // MAX duration remains wall-clock; round clock/entity/pose clocks do not.
+                    MaxModeRemainingFrames = Math.Max(0, before.MaxModeRemainingFrames - 1),
+                };
+                continue;
+            }
+
+            bool started = candidate.MoveStartedFrame == state.Frame && candidate.StartedMatch is not null;
+            if (started)
+            {
+                recognition = recognition.WithResultConsumed(candidate.StartedMatch!.RecognizedFrame);
+                int eventId = checked(state.Frame * BattleEvent.MaxEventsPerFrame + events.Count);
+                events.Add(new BattleEvent(state.Frame, eventId, BattleEventType.MoveStarted,
+                    seat, seat, candidate.MoveId, 0));
+            }
+            next[seat] = NormalizeConfirms(before with
+            {
+                Recognition = recognition,
+                LogicState = candidate.LogicState,
+                MoveId = candidate.MoveId,
+                MoveStartedFrame = candidate.MoveStartedFrame,
+                MoveElapsedFrames = candidate.MoveElapsedFrames,
+                PhaseRemainingFrames = candidate.PhaseRemainingFrames,
+                CrouchReturnTicks = candidate.CrouchReturnTicks,
+                ProjectileGuardRecoveryRemaining = 0,
+                GroundGuardCrouching = null,
+                GuardWalkMomentum = candidate.GuardWalkMomentum,
+                StunRemainingFrames = candidate.StunRemainingFrames,
+                MovementTicks = candidate.MovementTicks,
+                HitstopRemainingFrames = candidate.HitstopRemainingFrames,
+                ProjectileSpawnMask = candidate.ProjectileSpawnMask,
+                Power = candidate.Power,
+                MaxModeRemainingFrames = candidate.MaxModeActivatedThisFrame
+                    ? candidate.MaxModeRemainingFrames : Math.Max(0, candidate.MaxModeRemainingFrames - 1),
+            });
+        }
+        var committed = new BattleState(state.Frame + 1, next, state.StateVersion, state.Round,
+            state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
+            state.ScriptedPause, state.ThrowLock, AdvanceSuperPause(state.SuperPause), state.RoundOutro);
+        return new BattleStepResult(state.Frame, committed.Frame, input, committed, events: events.AsReadOnly());
     }
 
     /// <summary>SuperPause 每逻辑帧推进：冻结帧与发起方可动帧同步 −1。</summary>
@@ -3873,12 +3972,14 @@ public sealed class BattleSimulation
     /// 招式状态级免疫（E2）：历史 <see cref="MoveDefinition.InvulnerableFrames"/> 只覆盖
     /// 打击/飞行道具；新 <see cref="MoveDefinition.InvulnerabilityWindows"/> 可覆盖投技。
     /// </summary>
-    private static bool IsMoveInvulnerable(FighterDefinition definition, FighterState fighter, HitImmunity kind)
+    public static bool IsMoveInvulnerable(FighterDefinition definition, FighterState fighter, HitImmunity kind)
     {
         if (!fighter.IsInMove || fighter.MoveId is not { } moveId ||
             definition.FindMoveById(moveId) is not { } move)
             return false;
         int tick = fighter.MoveElapsedFrames;
+        if ((kind & HitImmunity.All) != 0 && move.MaxMode?.IsActivationEffectActive(tick) == true)
+            return true;
         if ((kind & (HitImmunity.Strike | HitImmunity.Projectile)) != 0 &&
             tick < move.InvulnerableFrames)
             return true;

@@ -35,13 +35,15 @@ public readonly record struct FighterDataResult(
 ///       Flags 用逗号分隔组合。未知枚举值立即失败。</item>
 /// <item>数组顺序即配置顺序（与 C# 定义一致）；<b>未知字段一律拒绝</b>
 ///       （<see cref="JsonUnmappedMemberHandling.Disallow"/>）。</item>
-/// <item>版本兼容：只支持 schemaVersion = 1；其他值显式失败，不做猜测式迁移。</item>
+/// <item>版本兼容：v1 保持旧版爆气默认无停顿，v2 默认使用标准停顿。
+///       两个版本均可显式覆盖 activationEffectFrames；不按文件路径或角色名猜测。</item>
 /// </list>
 /// </summary>
 public static class FighterDataLoader
 {
     /// <summary>当前支持的 JSON 格式版本。</summary>
-    public const int SupportedSchemaVersion = 1;
+    public const int SupportedSchemaVersion = 2;
+    private const int LegacySchemaVersion = 1;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -88,9 +90,9 @@ public static class FighterDataLoader
         }
 
         int schema = RequiredInt(dto.SchemaVersion, sourceName, "schemaVersion");
-        if (schema != SupportedSchemaVersion)
+        if (schema != LegacySchemaVersion && schema != SupportedSchemaVersion)
             throw Fail(sourceName, "schemaVersion",
-                $"不支持的格式版本 {schema}（当前仅支持 v{SupportedSchemaVersion}）。");
+                $"不支持的格式版本 {schema}（当前支持 v{LegacySchemaVersion} 和 v{SupportedSchemaVersion}）。");
 
         string fighterId = RequiredString(dto.FighterId, sourceName, "fighterId");
         string displayName = RequiredString(dto.DisplayName, sourceName, "displayName");
@@ -102,7 +104,8 @@ public static class FighterDataLoader
         CommandDefinition[] commands = BuildArray(
             dto.Commands, sourceName, "commands", BuildCommand);
         MoveDefinition[] moves = BuildArray(
-            dto.Moves, sourceName, "moves", BuildMove);
+            dto.Moves, sourceName, "moves",
+            (move, source, path) => BuildMove(move, source, path, schema));
         GroundHurtboxes? groundHurtboxes = dto.GroundHurtboxes is { } boxes
             ? Guard(() => new GroundHurtboxes(
                 BuildArray(boxes.Standing, sourceName, "groundHurtboxes.standing", BuildHurtbox),
@@ -155,7 +158,8 @@ public static class FighterDataLoader
                 dto.RetainProjectileGuard, dto.PreserveGuardEntryMomentum, dto.ProjectileGuardRecoveryFrames,
                 dto.ProtectGroundHitstunExit, dto.UseOrderedGroundHitstunExit, dto.ProtectGroundBlockstunExit,
                 dto.HoldGroundBlockstunExitPosition, dto.ResetPauseClockOnCrouchEntry,
-                originalPush),
+                originalPush,
+                useStandardActionBuffer: schema != LegacySchemaVersion),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
     }
@@ -312,7 +316,7 @@ public static class FighterDataLoader
             rollingChordFrames: dto.RollingChordFrames),
         source, path);
 
-    private static MoveDefinition BuildMove(MoveDto dto, string source, string path) => Guard(
+    private static MoveDefinition BuildMove(MoveDto dto, string source, string path, int schema) => Guard(
         () => new MoveDefinition(
             moveId: RequiredString(dto.MoveId, source, path + ".moveId"),
             commandId: RequiredString(dto.CommandId, source, path + ".commandId"),
@@ -356,7 +360,9 @@ public static class FighterDataLoader
                 ? new MaxModeDefinition(
                     RequiredInt(maxMode.PowerCost, source, path + ".maxMode.powerCost"),
                     RequiredInt(maxMode.PowerCostFrame, source, path + ".maxMode.powerCostFrame"),
-                    RequiredInt(maxMode.DurationFrames, source, path + ".maxMode.durationFrames"))
+                    RequiredInt(maxMode.DurationFrames, source, path + ".maxMode.durationFrames"),
+                    maxMode.ActivationEffectFrames ??
+                        (schema == LegacySchemaVersion ? 0 : MaxModeDefinition.DefaultActivationEffectFrames))
                 : null,
             powerCost: dto.PowerCost ?? 0,
             powerCostFrame: dto.PowerCostFrame ?? 0,
@@ -380,6 +386,7 @@ public static class FighterDataLoader
                 : null,
             isFollowUp: dto.IsFollowUp,
             compressProjectileFormation: dto.CompressProjectileFormation,
+            superTier: BuildSuperTier(dto.SuperTier, source, path + ".superTier"),
             maxModeCommandIds: dto.MaxModeCommandIds is { Count: > 0 }
                 ? dto.MaxModeCommandIds.Select(id => RequiredString(id, source, path + ".maxModeCommandIds"))
                     .ToArray()
@@ -394,6 +401,15 @@ public static class FighterDataLoader
             ParseFlags(RequiredString(dto.Immunity, source, path + ".immunity"),
                 source, path + ".immunity", HitImmunity.All)),
         source, path);
+
+    private static SuperTier BuildSuperTier(string? value, string source, string path)
+    {
+        if (value is null)
+            return SuperTier.None;
+        if (!Enum.GetNames<SuperTier>().Contains(value, StringComparer.Ordinal))
+            throw Fail(source, path, $"无效超必杀演出等级 '{value}'。");
+        return Enum.Parse<SuperTier>(value);
+    }
 
     private static MoveAirMotion BuildMoveAirMotion(MoveAirMotionDto dto, string source, string path) =>
         new(RequiredInt(dto.TakeoffFrame, source, path + ".takeoffFrame"),

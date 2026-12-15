@@ -1,5 +1,7 @@
 using Godot;
+using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Presentation;
+using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
 namespace NewKOF;
@@ -23,27 +25,44 @@ internal sealed partial class EffectVisualLayer : Node2D
     }
 
     private readonly List<Instance> _instances = new();
+    // MAX activation follows the fighter's committed action tick, not the global effect age.
+    private readonly Instance?[] _activationBursts = new Instance?[2];
+    private readonly int[] _activationAuditFrame = { -1, -1 };
+    private readonly bool _activationAudit = OS.GetCmdlineUserArgs().Contains("--max-burst-audit");
     private readonly int[] _previousTick = { -1, -1 };
     private readonly int[] _previousStart = { -1, -1 };
     private readonly string?[] _previousMove = { null, null };
     private int _lastFrame = -1;
+    private readonly KofXiSuperSparks _superSparks = new();
+    private bool _sparksPrepared;
 
     public Action<string, float>? PlaySound { get; set; }
 
-    public void Apply(BattleState state, FighterVisual? p1, FighterVisual? p2, Vector2 origin)
+    public void Apply(BattleState state, FighterVisual? p1, FighterVisual? p2, Vector2 origin,
+        FightRoster? roster, bool playerPresentation = false)
     {
+        if (playerPresentation && !_sparksPrepared)
+        {
+            _superSparks.Preload();
+            _sparksPrepared = true;
+        }
         if (state.Frame != _lastFrame)
         {
             _lastFrame = state.Frame;
-            Advance();
+            if (roster is null || !BattleSimulation.IsMaxActivationScreenFrozen(roster, state))
+            {
+                Advance();
+                _superSparks.Advance();
+            }
         }
         for (int seat = 0; seat < 2; seat++)
         {
             FighterState fighter = state.Fighter(seat);
             FighterVisual? visual = seat == 0 ? p1 : p2;
             MugenSpriteVisual? source = visual?.SpriteSource;
-            if (source is null || fighter.MoveId is not string moveId || !fighter.IsInMove)
+            if (fighter.MoveId is not string moveId || !fighter.IsInMove)
             {
+                ClearActivationBurst(seat);
                 _previousTick[seat] = -1;
                 _previousStart[seat] = -1;
                 _previousMove[seat] = null;
@@ -53,17 +72,44 @@ internal sealed partial class EffectVisualLayer : Node2D
             bool newInstance = _previousStart[seat] != fighter.MoveStartedFrame ||
                 _previousMove[seat] != moveId;
             int from = newInstance ? -1 : _previousTick[seat];
+            MoveDefinition? move = roster?.Fighter(seat).FindMoveById(moveId);
+            MaxModeDefinition? activation = move?.MaxMode;
+            var effects = source?.EffectsFor(moveId) ?? Array.Empty<SpriteEffectBinding>();
+            SpriteEffectBinding? activationEffect = activation is { ActivationEffectFrames: > 0 }
+                ? effects.FirstOrDefault(effect => effect.Tick == 0) : null;
+            if (source is null)
+                ClearActivationBurst(seat);
+            else
+                ApplyActivationBurst(seat, state.Frame, fighter, source, activation, activationEffect, origin, newInstance);
             if (tick > from)
             {
-                foreach (SpriteEffectBinding effect in source.EffectsFor(moveId))
+                var tier = SuperSparkCatalog.ForMove(move, playerPresentation);
+                bool replaceLegacy = _superSparks.Has(tier);
+                if (replaceLegacy && newInstance && _superSparks.Start(this, tier,
+                    origin + new Vector2((float)fighter.PositionX.ToDouble(),
+                        -(float)fighter.PositionY.ToDouble() - 85)) && SpriteAuditCost.Enabled())
                 {
-                    if (effect.Tick > from && effect.Tick <= tick)
-                        Spawn(seat, fighter, source, effect, origin);
+                    SpriteAuditCost.Print($"[EffectAudit] fighter={seat} move={moveId} tick={tick} " +
+                        $"clip=kofxi_super_spark_{tier.ToString().ToLowerInvariant()} duration={SuperSparkCatalog.Duration}");
                 }
-                foreach (SpriteSoundBinding sound in source.SoundsFor(moveId))
+                if (source is not null)
                 {
-                    if (sound.Tick > from && sound.Tick <= tick)
-                        PlayMoveSound(seat, moveId, sound);
+                    foreach (SpriteEffectBinding effect in effects)
+                    {
+                        if (ReferenceEquals(effect, activationEffect))
+                            continue; // The synchronized activation effect is applied above, including tick zero.
+                        if (effect.Tick <= from || effect.Tick > tick)
+                            continue;
+                        // If the optional atlas is unavailable, leave the authored effect intact.
+                        if (replaceLegacy && effect.Clip is "sdm_flash_a" or "sdm_flash_b")
+                            continue;
+                        Spawn(seat, fighter, source, effect, origin);
+                    }
+                    foreach (SpriteSoundBinding sound in source.SoundsFor(moveId))
+                    {
+                        if (sound.Tick > from && sound.Tick <= tick)
+                            PlayMoveSound(seat, moveId, sound);
+                    }
                 }
             }
             _previousTick[seat] = tick;
@@ -72,11 +118,56 @@ internal sealed partial class EffectVisualLayer : Node2D
         }
     }
 
+    private void ApplyActivationBurst(int seat, int frame, FighterState fighter, MugenSpriteVisual source,
+        MaxModeDefinition? activation, SpriteEffectBinding? effect, Vector2 origin, bool newInstance)
+    {
+        int tick = fighter.MoveElapsedFrames;
+        bool visible = false;
+        int sourceTick = -1;
+        if (effect is not null && activation?.IsActivationEffectActive(tick) == true)
+        {
+            if (newInstance)
+                ClearActivationBurst(seat);
+            var burst = _activationBursts[seat] ??= CreateInstance(seat, fighter, source, effect, origin);
+            if (burst is not null)
+            {
+                sourceTick = activation.ActivationEffectSourceTick(tick, effect.Duration);
+                burst.Sprite.Apply(burst.Clip, sourceTick, 0, false, burst.Left);
+                visible = burst.Sprite.VisibleWorldRect.HasValue;
+            }
+        }
+        else
+            ClearActivationBurst(seat);
+
+        if (_activationAudit && activation is { ActivationEffectFrames: > 0 } && _activationAuditFrame[seat] != frame)
+        {
+            _activationAuditFrame[seat] = frame;
+            GD.Print($"[MaxBurstVisualAudit] state={frame} seat={seat} tick={tick} visible={visible} " +
+                $"clip={effect?.Clip ?? "-"} duration={activation.ActivationEffectFrames} sourceTick={sourceTick}");
+        }
+    }
+
+    private void ClearActivationBurst(int seat)
+    {
+        if (_activationBursts[seat] is not { } burst)
+            return;
+        burst.Root.Hide(); // Disappear this frame, not at the end of Godot's deferred free.
+        burst.Root.QueueFree();
+        _activationBursts[seat] = null;
+    }
+
     private void Spawn(int seat, FighterState fighter, MugenSpriteVisual source,
         SpriteEffectBinding effect, Vector2 origin)
     {
+        if (CreateInstance(seat, fighter, source, effect, origin) is { } instance)
+            _instances.Add(instance);
+    }
+
+    private Instance? CreateInstance(int seat, FighterState fighter, MugenSpriteVisual source,
+        SpriteEffectBinding effect, Vector2 origin)
+    {
         if (!source.HasClip(effect.Clip))
-            return;
+            return null;
         var root = new Node2D
         {
             Position = origin + new Vector2(
@@ -88,7 +179,7 @@ internal sealed partial class EffectVisualLayer : Node2D
         };
         AddChild(root);
         var sprite = source.CreateCompanion(root, effect.Additive);
-        _instances.Add(new Instance
+        var instance = new Instance
         {
             Root = root,
             Sprite = sprite,
@@ -97,13 +188,14 @@ internal sealed partial class EffectVisualLayer : Node2D
             Owner = seat,
             Additive = effect.Additive,
             Left = fighter.Facing == BattleCore.State.Facing.Left,
-        });
+        };
         if (!string.IsNullOrEmpty(effect.Sound))
             PlaySound?.Invoke(effect.Sound!, 0);
         if (SpriteAuditCost.Enabled())
             SpriteAuditCost.Print($"[EffectAudit] fighter={seat} move={fighter.MoveId} " +
                 $"tick={fighter.MoveElapsedFrames} clip={effect.Clip} pos=" +
                 $"{root.Position.X:0.##},{root.Position.Y:0.##} duration={effect.Duration}");
+        return instance;
     }
 
     /// <summary>纯表现音效：按招式 tick 播放原版 SND 采样，AudioAudit 打印身份与原因。</summary>
@@ -143,11 +235,16 @@ internal sealed partial class EffectVisualLayer : Node2D
         foreach (Instance instance in _instances)
             instance.Root.QueueFree();
         _instances.Clear();
+        ClearActivationBurst(0);
+        ClearActivationBurst(1);
+        _activationAuditFrame[0] = _activationAuditFrame[1] = -1;
+        _superSparks.Clear();
         _previousTick[0] = _previousTick[1] = -1;
         _previousStart[0] = _previousStart[1] = -1;
         _previousMove[0] = _previousMove[1] = null;
         _lastFrame = -1;
     }
 
-    public int Count => _instances.Count;
+    public int Count => _instances.Count + _superSparks.Count +
+        (_activationBursts[0] is null ? 0 : 1) + (_activationBursts[1] is null ? 0 : 1);
 }

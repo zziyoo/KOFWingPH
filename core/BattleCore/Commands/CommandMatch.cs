@@ -62,4 +62,12 @@ public sealed class CommandMatch
 
     /// <summary>该结果在 <paramref name="frame"/> 是否已过期。</summary>
     public bool IsExpiredAt(int frame) => frame > ExpiresAtFrame;
+
+    internal CommandMatch WithActionBufferFrames(int frames)
+    {
+        int expiry = checked(RecognizedFrame + frames);
+        return expiry == ExpiresAtFrame ? this : new CommandMatch(CommandId, PlayerIndex, RecognizedFrame,
+            SequenceStartFrame, SequenceEndFrame, ButtonFrame, Priority, SequenceLength, expiry,
+            DirectionFrames.ToArray());
+    }
 }

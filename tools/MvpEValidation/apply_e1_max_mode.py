@@ -36,7 +36,22 @@ PROFILES = (
 MOVE_ID = "TerryMaxActivate750"
 COMMAND_ID = "MaxActivate"
 
-MAX_MODE = {"powerCost": 1000, "powerCostFrame": 6, "durationFrames": 1200}
+# The player-facing v2 schema supplies the shared cut-in default. Keep historical v1 untouched.
+PLAYER_FIGHTER_SCHEMA_VERSION = 2
+# AIR 7000 still contains eleven single ticks and a two-tick final sprite.
+ACTIVATION_EFFECT_SOURCE_FRAMES = 13
+
+
+def upgrade_player_schema(fighter: dict) -> bool:
+    if fighter.get("schemaVersion") != 1:
+        return False
+    fighter["schemaVersion"] = PLAYER_FIGHTER_SCHEMA_VERSION
+    # Only the two formal Terry configurations had an old explicit five-tick default.
+    # A v2 authoring override (including zero) is never stripped.
+    for move in fighter.get("moves", []):
+        if move.get("moveId") == MOVE_ID and move.get("maxMode", {}).get("activationEffectFrames") == 5:
+            del move["maxMode"]["activationEffectFrames"]
+    return True
 
 
 def decode_cp932(path: Path) -> list[str]:
@@ -96,6 +111,8 @@ def install_profile(fighter_path: Path, binding_path: Path, total: int, cost_fra
                     write: bool) -> list[str]:
     changes: list[str] = []
     data = json.loads(fighter_path.read_text(encoding="utf-8-sig"))
+    if upgrade_player_schema(data):
+        changes.append(f"{fighter_path.name}: adopt player fighter schema v2")
 
     commands = data.setdefault("commands", [])
     if not any(command.get("commandId") == COMMAND_ID for command in commands):
@@ -154,6 +171,10 @@ def install_profile(fighter_path: Path, binding_path: Path, total: int, cost_fra
         },
     }
     existing_index = next((i for i, move in enumerate(moves) if move.get("moveId") == MOVE_ID), None)
+    if existing_index is not None:
+        old_max = moves[existing_index].get("maxMode", {})
+        if "activationEffectFrames" in old_max:
+            desired_move["maxMode"]["activationEffectFrames"] = old_max["activationEffectFrames"]
     if existing_index is None:
         moves.append(desired_move)
         changes.append(f"{fighter_path.name}: move {MOVE_ID}")

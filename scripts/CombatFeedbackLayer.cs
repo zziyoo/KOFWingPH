@@ -28,6 +28,12 @@ public partial class CombatFeedbackLayer : Node2D
         UpdateSparks();
     }
 
+    public void HoldOneFrame()
+    {
+        for (int i = 0; i < _sparks.Count; i++)
+            _sparks[i] = _sparks[i] with { Born = _sparks[i].Born + 1 };
+    }
+
     public void AdvanceTerminal(double delta)
     {
         if (_sparks.Count == 0) return;

@@ -94,7 +94,8 @@ public MoveDefinition(
     MoveContactTransition? contactTransition = null,
     bool isFollowUp = false,
     IReadOnlyList<string>? maxModeCommandIds = null,
-    bool compressProjectileFormation = false)
+    bool compressProjectileFormation = false,
+    SuperTier superTier = SuperTier.None)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -157,6 +158,9 @@ public MoveDefinition(
         if (maxMode is not null && maxMode.PowerCostFrame >= moveLength)
             throw new ArgumentOutOfRangeException(nameof(maxMode), maxMode.PowerCostFrame,
                 $"MAX 扣能量帧必须落在招式 {moveId} 的 0..{moveLength - 1} 内。");
+        if (maxMode is { } activation && activation.ActivationEffectFrames > moveLength)
+            throw new ArgumentOutOfRangeException(nameof(maxMode), activation.ActivationEffectFrames,
+                "MAX activation effect cannot outlast its action timeline.");
         MaxMode = maxMode;
         // 通用能量消费（E2）：超必杀在指定有效 tick 原子扣除；0 = 无消费。
         if (powerCost is < 0 or > 3000)
@@ -214,6 +218,11 @@ public MoveDefinition(
         ContactTransition = contactTransition;
         IsFollowUp = isFollowUp;
         CompressProjectileFormation = compressProjectileFormation;
+        if (!Enum.IsDefined(superTier))
+            throw new ArgumentOutOfRangeException(nameof(superTier));
+        if (maxMode is not null && superTier != SuperTier.None)
+            throw new ArgumentException("MAX mode activation is not a super start.", nameof(superTier));
+        SuperTier = superTier;
         SuperPause = superPause;
         if (invulnerabilityWindows is not null)
         {
@@ -372,6 +381,9 @@ public MoveDefinition(
     /// 原子扣除能量、置位计时。
     /// </summary>
     public MaxModeDefinition? MaxMode { get; }
+
+    /// <summary>Optional authored visual tier for a super start, independent of its resource rules.</summary>
+    public SuperTier SuperTier { get; }
 
     /// <summary>普通/超必杀能量消费（0 = 无）；在 <see cref="PowerCostFrame"/> 原子扣除。</summary>
     public int PowerCost { get; }

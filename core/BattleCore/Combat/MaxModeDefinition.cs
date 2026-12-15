@@ -19,7 +19,11 @@ public sealed class MaxModeDefinition
     /// <summary>MAX 计时上限（60 秒）；原版 1200 帧 = 20 秒。</summary>
     public const int MaxDurationFrames = 3600;
 
-    public MaxModeDefinition(int powerCost, int powerCostFrame, int durationFrames)
+    /// <summary>Five 35-Hz reference frames rounded to the nearest 60-Hz game tick.</summary>
+    public const int DefaultActivationEffectFrames = 9;
+
+    public MaxModeDefinition(int powerCost, int powerCostFrame, int durationFrames,
+        int activationEffectFrames = DefaultActivationEffectFrames)
     {
         if (powerCost is < 1 or > 3000)
             throw new ArgumentOutOfRangeException(nameof(powerCost), powerCost,
@@ -31,9 +35,13 @@ public sealed class MaxModeDefinition
             throw new ArgumentOutOfRangeException(nameof(durationFrames), durationFrames,
                 $"MAX 计时必须在 1..{MaxDurationFrames} 帧内。");
 
+        if (activationEffectFrames < 0)
+            throw new ArgumentOutOfRangeException(nameof(activationEffectFrames));
+
         PowerCost = powerCost;
         PowerCostFrame = powerCostFrame;
         DurationFrames = durationFrames;
+        ActivationEffectFrames = activationEffectFrames;
     }
 
     /// <summary>发动时扣除的能量（原版 1000）。</summary>
@@ -42,6 +50,29 @@ public sealed class MaxModeDefinition
     /// <summary>扣除能量并置 MAX 计时的有效招式 tick（原版动画第三元素开始帧 = 6）。</summary>
     public int PowerCostFrame { get; }
 
+    /// <summary>Opt-in cut-ins must charge by their first punishable tick;
+    /// historical activations retain their authored cost timing.</summary>
+    public int EffectivePowerCostFrame => ActivationEffectFrames > 0
+        ? Math.Min(PowerCostFrame, ActivationEffectFrames) : PowerCostFrame;
+
     /// <summary>MAX 计时帧数（原版 1200）。</summary>
     public int DurationFrames { get; }
+
+    /// <summary>Number of action ticks occupied by the cut-in, activation effect and full immunity.
+    /// Zero keeps the historical activation behavior.</summary>
+    public int ActivationEffectFrames { get; }
+
+    public bool IsActivationEffectActive(int moveTick) =>
+        moveTick >= 0 && moveTick < ActivationEffectFrames;
+
+    /// <summary>Resample the authored effect end to end, without letting an image outlive the cut-in.</summary>
+    public int ActivationEffectSourceTick(int moveTick, int sourceFrames)
+    {
+        if (!IsActivationEffectActive(moveTick))
+            throw new ArgumentOutOfRangeException(nameof(moveTick));
+        if (sourceFrames < 1)
+            throw new ArgumentOutOfRangeException(nameof(sourceFrames));
+        return ActivationEffectFrames == 1 ? 0 :
+            (int)((long)moveTick * (sourceFrames - 1) / (ActivationEffectFrames - 1));
+    }
 }

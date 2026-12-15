@@ -551,6 +551,9 @@ public sealed class MoveDto
     [JsonPropertyName("maxMode")]
     public MaxModeDto? MaxMode { get; set; }
 
+    [JsonPropertyName("superTier")]
+    public string? SuperTier { get; set; }
+
     [JsonPropertyName("powerCost")]
     public int? PowerCost { get; set; }
 
@@ -622,6 +625,9 @@ public sealed class MaxModeDto
 
     [JsonPropertyName("durationFrames")]
     public int? DurationFrames { get; set; }
+
+    [JsonPropertyName("activationEffectFrames")]
+    public int? ActivationEffectFrames { get; set; }
 }
 
 public sealed class GuardCancelDto

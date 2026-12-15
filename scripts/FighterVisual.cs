@@ -31,6 +31,8 @@ public sealed class FighterVisual
     private readonly HitReactionVisualPose _hitReaction = new();
     private CommandDirection? _walkDirection;
     private bool _guardStance;
+    private bool _heldMaxBlink;
+    private bool _heldHitFlash;
     private readonly ThrowVisual? _throwVisual;
 
     private readonly string? _visualOverride;
@@ -193,6 +195,7 @@ public sealed class FighterVisual
         _hitReaction.Reset();
         _walkDirection = null;
         _guardStance = false;
+        _heldMaxBlink = _heldHitFlash = false;
         _sprite?.SetFlash(false);
     }
 
@@ -214,15 +217,20 @@ public sealed class FighterVisual
     /// <para>必须按时间顺序、<b>每个逻辑帧调用一次</b>（不管该帧有没有事件）。冻结判据取
     /// <b>帧开始状态</b>的 <c>HitstopRemainingFrames</c>——递减到 0 的那一帧仍是冻结帧。</para>
     /// </summary>
-    public void ObserveFrame(in PresentationFrame frame, int fighterIndex, bool guardStance = false)
+    public void ObserveFrame(in PresentationFrame frame, int fighterIndex, bool guardStance = false,
+        bool maxPaused = false, bool holdBurstPose = false)
     {
         FighterState before = frame.StateBefore.Fighter(fighterIndex);
         FighterState after = frame.StateAfter.Fighter(fighterIndex);
-        bool frozen = before.HitstopRemainingFrames > 0 || frame.StateBefore.PendingThrow is not null
+        if (holdBurstPose) after = BurstPose(after);
+        bool frozen = maxPaused || before.HitstopRemainingFrames > 0 || frame.StateBefore.PendingThrow is not null
             || frame.StateBefore.ScriptedPause.IsActive || frame.StateBefore.SuperPause.Frozen(fighterIndex);
         if (!frozen || after.LogicState != before.LogicState)
             _walkDirection = AnimationResolver.ResolveWalkDirection(before, after);
-        _guardStance = guardStance;
+        if (!maxPaused)
+            _guardStance = guardStance;
+        else
+            _flash.HoldAt(frame.LogicFrame);
         bool blocked = frame.Events.Any(e => e.TargetFighterId == fighterIndex &&
             e.Type is BattleEventType.Blocked or BattleEventType.ProjectileBlocked);
         var directions = after.RecognitionState.Directions;
@@ -247,8 +255,9 @@ public sealed class FighterVisual
     }
 
     /// <summary>按权威状态刷新一次画面（只读投影；不再自行推进时钟）。</summary>
-    public void Apply(FighterState fighter, int logicFrame)
+    public void Apply(FighterState fighter, int logicFrame, bool maxPaused = false, bool holdBurstPose = false)
     {
+        if (holdBurstPose) fighter = BurstPose(fighter);
         // 时钟只由 ObserveFrame 推进：渲染频率、重复渲染都不会改变动画时间线。
         int visualFrame = _clock.VisualFrame;
 
@@ -265,9 +274,14 @@ public sealed class FighterVisual
         if (_sprite is not null && SpriteAuditCost.Enabled())
             SpriteAuditCost.Print($"[SpriteRenderAudit] fighter={fighter.Id} logic={logicFrame} state={fighter.LogicState} sprite_selected={usedSprite} " +
                 _sprite.Describe(spriteClip, visualFrame, fighter.MoveElapsedFrames, fighter.IsInMove, moveId, fighter.LogicState.ToString()));
-        _sprite?.SetFlash(_flash.ActiveAt(logicFrame));
-        // E3 MAX 演出近似：原版 750 期间 PalFX add=60,60,60 隔帧闪烁。
-        _sprite?.SetMaxBlink(usedSprite && fighter.MaxModeRemainingFrames > 0 && (logicFrame & 1) == 0);
+        if (!maxPaused)
+        {
+            _heldHitFlash = _flash.ActiveAt(logicFrame);
+            _heldMaxBlink = fighter.MaxModeRemainingFrames > 0 && (logicFrame & 1) == 0;
+        }
+        _sprite?.SetFlash(_heldHitFlash);
+        // The normal MAX blink must not change the held pose during the cut-in.
+        _sprite?.SetMaxBlink(usedSprite && _heldMaxBlink);
         _body.Visible = !usedSprite;
         if (usedSprite)
         {
@@ -281,11 +295,14 @@ public sealed class FighterVisual
         _body.Position = new Vector2(
             offsetX - frame.Width / 2f,
             -(frame.OffsetY + frame.Height));
-        _body.Color = _flash.ActiveAt(logicFrame)
+        _body.Color = _heldHitFlash
             ? Colors.White
             : Color.FromHtml(frame.Color);
         _root.RotationDegrees = facingLeft ? -frame.RotationDegrees : frame.RotationDegrees;
     }
+
+    private static FighterState BurstPose(FighterState state) =>
+        state with { LogicState = FighterLogicState.Startup, MoveElapsedFrames = 0 };
 }
 
 // Batch adjacent audit rows; callers flush before any other output or returning to Godot.

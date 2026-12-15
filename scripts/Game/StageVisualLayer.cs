@@ -167,14 +167,15 @@ public sealed partial class StageVisualLayer : Node2D
         return ticks.Length - 1;
     }
 
-    public void SetCamera(Vector2 camera)
+    public void SetCamera(Vector2 camera, double outputPixelsPerWorld = 0)
     {
         _camera = camera;
         foreach (LayerNode node in _layers)
         {
             StageLayer layer = node.Layer;
-            float x = layer.StartX * _stage.WorldScale +
-                      (_camera.X - StageRuntime.WorldCenterX) * (1f - layer.DeltaX);
+            float travel = _camera.X - StageRuntime.WorldCenterX;
+            float x = layer.StartX * _stage.WorldScale + travel * (1f - layer.DeltaX)
+                      + (float)PlayerCameraMotion.StageRasterOffsetX(travel, layer.DeltaX, outputPixelsPerWorld);
             float y = layer.StartY * _stage.WorldScale + _stage.GroundShift +
                       (_camera.Y - StageRuntime.WorldCenterY) * (1f - layer.DeltaY);
             node.Root.Position = new Vector2(x, y);

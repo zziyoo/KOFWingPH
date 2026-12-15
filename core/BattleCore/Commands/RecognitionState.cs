@@ -11,7 +11,7 @@ public readonly record struct DirectionEntry(int Frame, CommandDirection Directi
 /// <see cref="Held"/> 记录边沿时的按住集合；<see cref="UsedByMove"/> 区分玩家键盘策略中的
 /// 候选认领与最终出招消费。实际出招使用过的边沿不能再完成新方向序列。</summary>
 public readonly record struct PressRecord(int Frame, InputBits Bits, bool Consumed, InputBits Held = InputBits.None,
-    bool UsedByMove = false);
+    bool UsedByMove = false, bool PressedDuringMaxActivation = false);
 
 /// <summary>
 /// 缓冲中的一条识别结果及其消费状态（不可变值类型）。<see cref="Match"/> 本身不可变；
@@ -26,7 +26,9 @@ public readonly struct BufferedResult
     }
 
     private BufferedResult(CommandMatch match, bool consumed, CommandBufferPolicy? policy,
-        int rootTicks, int helperTicks, int inputAge, InputBits buttons, bool helperActive = false)
+        int rootTicks, int helperTicks, int inputAge, InputBits buttons, bool helperActive = false,
+        int superPauseCredit = 0, bool waitingForThaw = false, bool heldForMaxActivation = false,
+        bool immediateOnly = false, int dedupeThroughFrame = -1)
     {
         Match = match;
         Consumed = consumed;
@@ -36,6 +38,11 @@ public readonly struct BufferedResult
         InputAge = inputAge;
         Buttons = buttons;
         HelperActive = helperActive;
+        SuperPauseCredit = superPauseCredit;
+        WaitingForThaw = waitingForThaw;
+        HeldForMaxActivation = heldForMaxActivation;
+        ImmediateOnly = immediateOnly;
+        DedupeThroughFrame = dedupeThroughFrame;
     }
 
     /// <summary>识别结果（不可变）。</summary>
@@ -58,29 +65,84 @@ public readonly struct BufferedResult
 
     internal bool HasScopedClock => Policy is not null;
 
+    internal int EffectiveInputAge(int frame) => HasScopedClock
+        ? InputAge : Math.Max(0, frame - Match.ButtonFrame - SuperPauseCredit);
+
+    // Only a fresh button-based result completed in SuperPause gets this credit.
+    // Its original recognition, button and motion timestamps remain available to arbitration.
+    private int SuperPauseCredit { get; }
+    private bool WaitingForThaw { get; }
+    private bool HeldForMaxActivation { get; }
+    private bool ImmediateOnly { get; }
+    private int DedupeThroughFrame { get; }
+
     private InputBits Buttons { get; }
     private bool HelperActive { get; }
     internal bool HasRootClock => RootTicks > 0;
     internal bool HasHelperClock => HelperTicks > 0 || HelperActive;
 
-    internal static BufferedResult Recognized(CommandMatch match, CommandDefinition definition, bool inHitPause,
-        bool globalPaused, bool qualifiesForHelper, int frame)
+    internal static BufferedResult UnscopedRecognition(CommandMatch match, bool inSuperPause,
+        bool inMaxActivationPause = false, int? actionBufferFrames = null, int dedupeThroughFrame = -1)
     {
-        if (definition.BufferPolicy is not { } policy)
-            return new BufferedResult(match, false);
+        if (actionBufferFrames is int frames)
+            match = match.WithActionBufferFrames(frames);
+        if (actionBufferFrames == 0)
+            return new BufferedResult(match, false, null, 0, 0, 0, InputBits.None,
+                immediateOnly: true, dedupeThroughFrame: dedupeThroughFrame);
+        bool hold = (inSuperPause || inMaxActivationPause) && match.ButtonFrame >= 0;
+        return new BufferedResult(match, false, null, 0, 0, 0, InputBits.None,
+            superPauseCredit: hold ? 1 : 0, waitingForThaw: hold && inSuperPause,
+            heldForMaxActivation: hold && inMaxActivationPause, dedupeThroughFrame: dedupeThroughFrame);
+    }
+
+    internal static BufferedResult Recognized(CommandMatch match, CommandDefinition definition, bool inHitPause,
+        bool globalPaused, bool qualifiesForHelper, int frame, bool inSuperPause = false,
+        bool inMaxActivationPause = false, int? actionBufferFrames = null)
+    {
+        if (definition.BufferPolicy is not { } policy || actionBufferFrames == 0)
+            return UnscopedRecognition(match, inSuperPause, inMaxActivationPause, actionBufferFrames,
+                DuplicateGuard(match, definition, actionBufferFrames));
 
         // A root command completed during HitPause receives one extra tick on thaw.
-        int root = checked(definition.BufferLifetimeFrames + 1 + (inHitPause && policy.PreserveDuringHitPause ? 1 : 0));
+        int root = checked(definition.BufferLifetimeFrames + 1 +
+            (inMaxActivationPause || inHitPause && policy.PreserveDuringHitPause ? 1 : 0));
         int helper = !qualifiesForHelper || (globalPaused && !policy.HelperRunsDuringGlobalPause)
             ? 0 : Math.Max(0, policy.HelperTicks - policy.HelperHeldDecay);
         int age = match.ButtonFrame >= 0 ? Math.Max(0, frame - match.ButtonFrame) : 0;
-        return new BufferedResult(match, false, policy, root, helper, age, definition.RequiredButtons);
+        return new BufferedResult(match, false, policy, root, helper, age, definition.RequiredButtons,
+            heldForMaxActivation: inMaxActivationPause);
     }
 
-    internal BufferedResult AdvanceClock(InputBits held, bool inHitPause, bool globalPaused)
+    internal static int DuplicateGuard(CommandMatch match, CommandDefinition definition, int? actionBufferFrames) =>
+        actionBufferFrames.HasValue && match.ButtonFrame >= 0
+            ? checked(match.ButtonFrame + Math.Max(definition.ChordWindowFrames, definition.RollingChordFrames)) : -1;
+
+    internal BufferedResult AdvanceClock(InputBits held, bool inHitPause, bool globalPaused,
+        bool inMaxActivationPause = false, bool keepMaxActivationInputs = false)
     {
-        if (Policy is not { } policy)
+        if (ImmediateOnly)
             return this;
+        if ((inMaxActivationPause || keepMaxActivationInputs && HeldForMaxActivation) && !Consumed)
+        {
+            // Keep both pre-existing results and genuine edges completed during MAX;
+            // MAX's own recovery can retain them without reopening consumed edges.
+            return new BufferedResult(Match, false, Policy, RootTicks > 0 ? Math.Max(RootTicks, 2) : 0,
+                HelperTicks, InputAge, Buttons, HelperActive, SuperPauseCredit + (Policy is null ? 1 : 0),
+                WaitingForThaw, heldForMaxActivation: true, dedupeThroughFrame: DedupeThroughFrame);
+        }
+        if (Policy is not { } policy)
+        {
+            if (!WaitingForThaw)
+                return HeldForMaxActivation
+                    ? new BufferedResult(Match, Consumed, null, 0, 0, 0, InputBits.None,
+                        superPauseCredit: SuperPauseCredit, dedupeThroughFrame: DedupeThroughFrame)
+                    : this;
+            // The SuperPause branch also sets inHitPause, as does any remaining actual hitstop
+            // on thaw. Once an actionable tick arrives, normal buffer aging resumes permanently.
+            return new BufferedResult(Match, Consumed, null, 0, 0, 0, InputBits.None,
+                superPauseCredit: SuperPauseCredit + (inHitPause ? 1 : 0), waitingForThaw: inHitPause,
+                dedupeThroughFrame: DedupeThroughFrame);
+        }
 
         int root = inHitPause && policy.PreserveDuringHitPause ? RootTicks : Math.Max(0, RootTicks - 1);
         int age = InputAge + (inHitPause && policy.PreserveDuringHitPause ? 0 : 1);
@@ -89,7 +151,8 @@ public readonly struct BufferedResult
         return new BufferedResult(Match, Consumed, policy, root, helper, age, Buttons, HelperTicks > 0);
     }
 
-    internal bool IsExpiredAt(int frame) => Policy is null ? Match.IsExpiredAt(frame) : RootTicks == 0 && !HelperActive;
+    internal bool IsExpiredAt(int frame) => Policy is null ? Match.IsExpiredAt(frame - SuperPauseCredit) : RootTicks == 0 && !HelperActive;
+    internal bool IsDuplicateGuardAt(int frame) => frame <= DedupeThroughFrame;
 
     internal BufferedResult WithoutRootClock() =>
         new(Match, Consumed, Policy, 0, HelperTicks, InputAge, Buttons, HelperActive);
@@ -97,14 +160,18 @@ public readonly struct BufferedResult
         ? new(Match, Consumed, Policy, 0, HelperTicks, InputAge, Buttons, helperActive: true)
         : Consume();
     internal BufferedResult Consume() =>
-        new(Match, true, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive);
+        new(Match, true, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive,
+            SuperPauseCredit, WaitingForThaw, HeldForMaxActivation, ImmediateOnly, DedupeThroughFrame);
 
     public bool Equals(BufferedResult other) =>
         Consumed == other.Consumed &&
         Match.RecognizedFrame == other.Match.RecognizedFrame &&
         string.Equals(Match.CommandId, other.Match.CommandId, StringComparison.Ordinal) &&
         Policy == other.Policy && RootTicks == other.RootTicks && HelperTicks == other.HelperTicks &&
-        InputAge == other.InputAge && Buttons == other.Buttons && HelperActive == other.HelperActive;
+        InputAge == other.InputAge && Buttons == other.Buttons && HelperActive == other.HelperActive &&
+        SuperPauseCredit == other.SuperPauseCredit && WaitingForThaw == other.WaitingForThaw &&
+        HeldForMaxActivation == other.HeldForMaxActivation && ImmediateOnly == other.ImmediateOnly &&
+        DedupeThroughFrame == other.DedupeThroughFrame;
 
     public override bool Equals(object? obj) => obj is BufferedResult other && Equals(other);
 
@@ -120,6 +187,11 @@ public readonly struct BufferedResult
         hash.Add(InputAge);
         hash.Add(Buttons);
         hash.Add(HelperActive);
+        hash.Add(SuperPauseCredit);
+        hash.Add(WaitingForThaw);
+        hash.Add(HeldForMaxActivation);
+        hash.Add(ImmediateOnly);
+        hash.Add(DedupeThroughFrame);
         return hash.ToHashCode();
     }
 
@@ -276,6 +348,10 @@ public sealed class RecognitionState
     /// <param name="useCommandPriority">Retain concurrent candidates for state-dependent CMD selection.</param>
     /// <param name="inHitPause">Keep root clocks for commands whose policy permits it.</param>
     /// <param name="globalPaused">Suspend helper controllers while root input remains observable.</param>
+    /// <param name="inSuperPause">Keep fresh button commands through a super freeze without advancing their action.</param>
+    /// <param name="inMaxActivationPause">Retain existing and new button results during the MAX cut-in.</param>
+    /// <param name="keepMaxActivationInputs">During a resulting action lock, keep only results or edges protected by the cut-in.</param>
+    /// <param name="actionBufferFrames">Optional ordinary post-recognition window. Does not alter matching.</param>
     public RecognitionState Advance(
         InputBits bits,
         Facing facing,
@@ -284,9 +360,15 @@ public sealed class RecognitionState
         IReadOnlyList<CommandDefinition> definitions,
         bool useCommandPriority = false,
         bool inHitPause = false,
-        bool globalPaused = false)
+        bool globalPaused = false,
+        bool inSuperPause = false,
+        bool inMaxActivationPause = false,
+        bool keepMaxActivationInputs = false,
+        int? actionBufferFrames = null)
     {
         ArgumentNullException.ThrowIfNull(definitions);
+        if (actionBufferFrames is < 0 or > ActionBufferOptions.MaximumFrames)
+            throw new ArgumentOutOfRangeException(nameof(actionBufferFrames));
         if (frame < 0)
             throw new ArgumentOutOfRangeException(nameof(frame), frame, "逻辑帧号不能为负。");
         if (LastObservedFrame >= 0 && frame != LastObservedFrame + 1)
@@ -361,19 +443,33 @@ public sealed class RecognitionState
         InputBits attacks = bits & DirectionResolver.AttackButtons;
         InputBits pressed = attacks & ~HeldAttacks;
         if (pressed != InputBits.None)
-            presses.Add(new PressRecord(frame, pressed, false, attacks));
+            presses.Add(new PressRecord(frame, pressed, false, attacks,
+                PressedDuringMaxActivation: inMaxActivationPause));
 
         // 3) 裁剪过旧历史（内存上界；被裁条目已不可能参与任何匹配）。
         Prune(directions, presses, consumedEndFrames, definitions, frame);
 
-        // Legacy results keep their absolute expiry. Scoped root and helper clocks advance independently.
-        if (useCommandPriority)
-            for (int i = 0; i < buffer.Count; i++)
-                buffer[i] = buffer[i].AdvanceClock(attacks, inHitPause, globalPaused);
-        buffer.RemoveAll(result => result.IsExpiredAt(frame));
+        // Scoped root/helper clocks are independent. Other results only shift expiry if captured in SuperPause.
+        for (int i = 0; i < buffer.Count; i++)
+            buffer[i] = buffer[i].AdvanceClock(attacks, inHitPause, globalPaused, inMaxActivationPause, keepMaxActivationInputs);
+        // Keep expired short/zero-window matches only as consumed parser tombstones until
+        // their authored chord edge could no longer be matched. They can never start a move.
+        for (int i = buffer.Count - 1; i >= 0; i--)
+        {
+            if (!buffer[i].IsExpiredAt(frame))
+                continue;
+            if (buffer[i].IsDuplicateGuardAt(frame))
+                buffer[i] = buffer[i].Consume();
+            else
+                buffer.RemoveAt(i);
+        }
+
+        bool HoldCutInEdge(CommandMatch match) => inMaxActivationPause ||
+            keepMaxActivationInputs && presses.Any(press => press.Frame == match.ButtonFrame && press.PressedDuringMaxActivation);
 
         // 5) 同帧所有指令一起评估，再按稳定优先级取唯一胜者（D40/D47/D53）。
         CommandMatch? best = null;
+        CommandDefinition? bestDefinition = null;
         int bestEndFrame = -1;
         var candidatePressIndexes = new List<int>();
         var deferredConsumedPresses = new HashSet<int>();
@@ -397,6 +493,7 @@ public sealed class RecognitionState
             if (best is null || IsBetterThan(match, best))
             {
                 best = match;
+                bestDefinition = definition;
                 bestEndFrame = endFrame;
             }
         }
@@ -444,7 +541,9 @@ public sealed class RecognitionState
             // Legacy D43/D47 consumes a gesture immediately and retains its one winning command.
             if (bestEndFrame >= 0)
                 consumedEndFrames.Add(bestEndFrame);
-            buffer.Add(new BufferedResult(best, false));
+            int? frames = ActionBufferOptions.EffectiveFrames(bestDefinition!, actionBufferFrames);
+            buffer.Add(BufferedResult.UnscopedRecognition(best, inSuperPause, HoldCutInEdge(best), frames,
+                BufferedResult.DuplicateGuard(best, bestDefinition!, frames)));
         }
         else
         {
@@ -470,7 +569,8 @@ public sealed class RecognitionState
                 if (candidate.EndFrame >= 0 && !consumedEndFrames.Contains(candidate.EndFrame))
                     consumedEndFrames.Add(candidate.EndFrame);
                 buffer.Add(BufferedResult.Recognized(candidate.Match, candidate.Definition, inHitPause, globalPaused,
-                    qualifiesForHelper, frame));
+                    qualifiesForHelper, frame, inSuperPause, HoldCutInEdge(candidate.Match),
+                    ActionBufferOptions.EffectiveFrames(candidate.Definition, actionBufferFrames)));
             }
         }
 
@@ -480,7 +580,9 @@ public sealed class RecognitionState
             new ReadOnlyCollection<BufferedResult>(buffer),
             new ReadOnlyCollection<int>(consumedEndFrames),
             new ReadOnlyCollection<ChargePending>(pendings),
-            best, reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved);
+            ActionBufferOptions.EffectiveFrames(bestDefinition!, actionBufferFrames) is int framesForBest
+                ? best.WithActionBufferFrames(framesForBest) : best,
+            reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved);
     }
 
     /// <summary>

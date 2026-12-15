@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using NewKOF.BattleCore.Commands;
 
 namespace NewKOF.Game;
 
@@ -21,6 +22,16 @@ public sealed class GameSettings
     public int WindowHeight { get; set; } = 720;
     public string Language { get; set; } = "zh_CN";
 
+    private int? _actionBufferFrames;
+    /// <summary>Null selects the shared default; zero disables queued actions, not input recognition.
+    /// Applies to the next round/bout. Set this property and call Save to persist an editor change.</summary>
+    public int? ActionBufferFrames
+    {
+        get => _actionBufferFrames;
+        set => _actionBufferFrames = value is >= 0 ? Math.Min(value.Value, ActionBufferOptions.MaximumFrames) : null;
+    }
+    public int EffectiveActionBufferFrames => ActionBufferFrames ?? ActionBufferOptions.DefaultFrames;
+
     public void Save()
     {
         var document = new
@@ -36,6 +47,7 @@ public sealed class GameSettings
             windowWidth = Math.Clamp(WindowWidth, 640, 3840),
             windowHeight = Math.Clamp(WindowHeight, 360, 2160),
             language = Language,
+            actionBufferFrames = ActionBufferFrames,
         };
         using var file = Godot.FileAccess.Open(Path, Godot.FileAccess.ModeFlags.Write);
         file?.StoreString(JsonSerializer.Serialize(document, new JsonSerializerOptions { WriteIndented = true }));
@@ -62,6 +74,9 @@ public sealed class GameSettings
             settings.AiDifficulty = ClampInt(root, "aiDifficulty", settings.AiDifficulty, 0, 3);
             settings.WindowWidth = ClampInt(root, "windowWidth", settings.WindowWidth, 640, 3840);
             settings.WindowHeight = ClampInt(root, "windowHeight", settings.WindowHeight, 360, 2160);
+            if (root.TryGetProperty("actionBufferFrames", out var buffer) && buffer.ValueKind == JsonValueKind.Number &&
+                buffer.TryGetInt32(out int bufferFrames))
+                settings.ActionBufferFrames = bufferFrames;
             if (root.TryGetProperty("language", out var language) && language.GetString() is { } lang &&
                 lang is "zh_CN" or "en")
                 settings.Language = lang;
@@ -90,5 +105,6 @@ public sealed class GameSettings
         WindowWidth = 1280;
         WindowHeight = 720;
         Language = "zh_CN";
+        ActionBufferFrames = null;
     }
 }

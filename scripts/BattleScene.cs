@@ -103,6 +103,10 @@ public partial class BattleScene : Node2D
     private float _originX = 640f;
     private float _groundY = 560f;
     private Camera2D? _camera;
+    private readonly PlayerCameraMotion _cameraMotion = new();
+    private bool _cameraMotionAudit;
+    private BattleState? _groundTravelBefore, _groundTravelAfter;
+    private bool _previewGroundTravel, _highRefreshTravel;
     private StageVisualLayer? _stageVisual;
     private StageRuntime? _stageRuntime;
     private float _managedStartX = 120f;
@@ -169,6 +173,7 @@ public partial class BattleScene : Node2D
         _commandAudit = HasArg("--command-audit");
         _reversalAudit = HasArg("--reversal-audit");
         _trainingAudit = HasArg("--training-audit");
+        _cameraMotionAudit = HasArg("--camera-motion-audit");
         CaptureInputOnly = HasArg("--capture-input-only") && ArgValue("--shot") is not null;
         _trace.Enabled = _diagnostics;
 
@@ -276,8 +281,11 @@ public partial class BattleScene : Node2D
             roundEndOutro: !UsesResearchReplayArgs());
     }
 
+    private int? PlayerActionBufferOverride => _managed && !HasArg("--frozen-default-bindings")
+        ? GameSettings.Current.ActionBufferFrames : null;
+
     private FightRoster BuildRoster(string p1FighterId, string p2FighterId) =>
-        _catalog.CreateRoster(p1FighterId, p2FighterId);
+        new(_catalog.Get(p1FighterId).Definition, _catalog.Get(p2FighterId).Definition, PlayerActionBufferOverride);
 
     private (FighterCatalogEntry? P1, FighterCatalogEntry? P2) LoadDuelOverrides()
     {
@@ -319,7 +327,7 @@ public partial class BattleScene : Node2D
     }
 
     private FightRoster BuildDuelRoster(string p1FighterId, string p2FighterId) =>
-        new(DuelEntry(0, p1FighterId).Definition, DuelEntry(1, p2FighterId).Definition);
+        new(DuelEntry(0, p1FighterId).Definition, DuelEntry(1, p2FighterId).Definition, PlayerActionBufferOverride);
 
     private FighterCatalogEntry DuelSelection(int seat) => seat == 0
         ? _duelP1Override ?? _catalog.Entries[_p1Index]
@@ -580,7 +588,7 @@ public partial class BattleScene : Node2D
         _stage = Stage.DuelBattle;
         BindDuelRound();
         SyncViewFromState();
-        UpdateManagedCamera(1);
+        UpdateManagedCamera();
         _stageVisual?.Advance(0, paused: true);
     }
 
@@ -616,7 +624,7 @@ public partial class BattleScene : Node2D
         BindDuelRound();
         ConfigureTrainingInput();
         SyncViewFromState();
-        UpdateManagedCamera(1);
+        UpdateManagedCamera();
         _stageVisual?.Advance(0, paused: true);
     }
 
@@ -750,7 +758,7 @@ public partial class BattleScene : Node2D
         _stage = Stage.TeamBattle;
         BindTeamBout();
         SyncViewFromState();
-        UpdateManagedCamera(1);
+        UpdateManagedCamera();
         _stageVisual?.Advance(0, paused: true);
     }
 
@@ -869,7 +877,8 @@ public partial class BattleScene : Node2D
             _camera.Zoom = new Vector2(4f, 4f);
             _camera.Enabled = true;
         }
-        ApplyManagedCameraZoom();
+        _cameraMotion.Reset();
+        RefreshGroundTravelRate();
 
         if (_stageVisual is null)
         {
@@ -881,87 +890,138 @@ public partial class BattleScene : Node2D
         _stageVisual.SetCamera(_camera.Position);
     }
 
-    private void UpdateManagedCamera(double delta)
+    private void RefreshGroundTravelRate()
+    {
+        // A 30/60-capped render already advances by complete fight ticks. Leave
+        // its original timing untouched, and only interpolate extra refreshes.
+        int cap = Engine.MaxFps;
+        _highRefreshTravel = (cap == 0 || cap > 60) &&
+            DisplayServer.GetName() != "headless" &&
+            DisplayServer.ScreenGetRefreshRate((int)DisplayServer.ScreenOfMainWindow) > 60.5;
+    }
+
+    private static bool ContinuousGroundTravel(FighterState before, FighterState after)
+    {
+        static bool Neutral(FighterState f) =>
+            f.LogicState is FighterLogicState.Standing or FighterLogicState.Running &&
+            f.HitstopRemainingFrames == 0 && f.PositionY.RawValue == 0;
+
+        return Neutral(before) && Neutral(after) && before.Facing == after.Facing &&
+            Math.Abs((before.PositionX - after.PositionX).ToDouble()) <= 12;
+    }
+
+    private (double P1, double P2)? SampleManagedGroundTravel()
+    {
+        if (CurrentBattleState is not { } state || _stageRuntime is not { } stage)
+            return null;
+        var p1 = state.Fighter(0);
+        var p2 = state.Fighter(1);
+        double x1 = p1.PositionX.ToDouble(), x2 = p2.PositionX.ToDouble();
+        double left = stage.Definition.MinX.ToDouble(), right = stage.Definition.MaxX.ToDouble();
+        var scheduler = TeamActive ? _team.CurrentBout?.Scheduler : _match.CurrentRound?.Scheduler;
+        // Do not smooth hitboxes, attacks, turns, action/round resets or a fighter
+        // reaching the wall. Positions and any pose changes on those frames are exact.
+        var before = _groundTravelBefore;
+        bool interpolate = _highRefreshTravel && !_paused && !_showDebugBoxes &&
+            before is not null && ReferenceEquals(_groundTravelAfter, state) &&
+            before.Frame + 1 == state.Frame && !state.Round.IsFinished &&
+            Math.Min(x1, x2) > left && Math.Max(x1, x2) < right &&
+            !state.SuperPause.IsActive && !state.ScriptedPause.IsActive &&
+            scheduler is { IsPaused: false } &&
+            ContinuousGroundTravel(before.Fighter(0), p1) &&
+            ContinuousGroundTravel(before.Fighter(1), p2) &&
+            (before.Fighter(0).PositionX != p1.PositionX || before.Fighter(1).PositionX != p2.PositionX);
+        if (interpolate && scheduler is not null && before is not null)
+        {
+            double elapsed = scheduler.AccumulatedSeconds / FixedStepScheduler.FixedStepSeconds;
+            x1 = PlayerCameraMotion.SampleGroundX(before.Fighter(0).PositionX.ToDouble(), x1, elapsed);
+            x2 = PlayerCameraMotion.SampleGroundX(before.Fighter(1).PositionX.ToDouble(), x2, elapsed);
+        }
+
+        if (interpolate || _previewGroundTravel)
+        {
+            if (_fighter1Node is { } first)
+                first.Position = new Vector2(_originX + (float)x1 + _shakeOffset.X, first.Position.Y);
+            if (_fighter2Node is { } second)
+                second.Position = new Vector2(_originX + (float)x2 + _shakeOffset.X, second.Position.Y);
+        }
+        _previewGroundTravel = interpolate;
+        return interpolate ? (x1, x2) : null;
+    }
+
+    private void UpdateManagedCamera(double delta = 0, bool snap = true, (double P1, double P2)? travel = null)
     {
         if (!_managed || _stageRuntime is null || _camera is null || CurrentBattleState is null)
             return;
-        ApplyManagedCameraZoom();
         BattleState state = CurrentBattleState;
         FighterState p1 = state.Fighter(0);
         FighterState p2 = state.Fighter(1);
-        float mid = (float)((p1.PositionX + p2.PositionX).ToDouble()) * 0.5f;
         var stage = _stageRuntime;
-        var projection = ResolveManagedProjection(state, stage);
-        float targetX = StageRuntime.WorldCenterX + (float)projection.CenterX;
-        float highest = MathF.Max((float)p1.PositionY.ToDouble(), (float)p2.PositionY.ToDouble());
-        float lift = Math.Clamp((highest - stage.Camera.FloorTension) * 0.12f, 0f, 45f);
-        float viewHeight = GetViewportRect().Size.Y / _camera.Zoom.Y;
-        float targetY = StageRuntime.WorldGroundY - viewHeight * .35f - lift;
-        float minY = targetY + stage.Camera.BoundHigh * stage.WorldScale;
-        float maxY = targetY + stage.Camera.BoundLow * stage.WorldScale;
-        targetY = Math.Clamp(targetY, MathF.Min(minY, maxY), MathF.Max(minY, maxY));
-
-        float alpha = (float)(1.0 - Math.Exp(-Math.Max(0.0001, delta) * 10.0));
-        Vector2 current = _camera.Position;
-        Vector2 next = current.Lerp(new Vector2(targetX, targetY), Math.Clamp(alpha, 0f, 1f));
-        if ((next - current).LengthSquared() < 0.0001f)
-            next = new Vector2(targetX, targetY);
-        // Camera interpolation may lag, but the effective bodies must remain in view.
-        float halfView = GetViewportRect().Size.X / _camera.Zoom.X * .5f;
-        float bodiesLeft = StageRuntime.WorldCenterX + (float)Math.Min(p1.PositionX.ToDouble(), p2.PositionX.ToDouble()) - 16;
-        float bodiesRight = StageRuntime.WorldCenterX + (float)Math.Max(p1.PositionX.ToDouble(), p2.PositionX.ToDouble()) + 16;
         var envelope = ManagedVisibleEnvelope(state);
-        float envelopeMin = envelope.Right+2-halfView, envelopeMax = envelope.Left-2+halfView;
-        next.X = envelopeMin <= envelopeMax ? Math.Clamp(next.X, envelopeMin, envelopeMax)
-            : (envelope.Left+envelope.Right)*.5f;
+        double minX = stage.Definition.MinX.ToDouble(), maxX = stage.Definition.MaxX.ToDouble();
+        double p1X = p1.PositionX.ToDouble(), p2X = p2.PositionX.ToDouble();
+        Vector2 viewport = GetViewportRect().Size;
+        double aspect = Math.Max(1, viewport.X) / (double)Math.Max(1, viewport.Y);
+        // Keep the precision training grid's accepted fixed framing. The authored
+        // arenas scroll horizontally at their normal lens and retain uniform scale.
+        var frame = _cameraMotion.ResolveFrame(minX, maxX,
+            stage.CameraMinX - StageRuntime.WorldCenterX, stage.CameraMaxX - StageRuntime.WorldCenterX,
+            p1X, p2X, aspect, scroll: stage.StageId != "interactive-training", delta: _paused ? 0 : delta,
+            snap: snap, presentedMidpoint: travel is { } pair ? (pair.P1 + pair.P2) / 2 : null);
+        double viewWidth = frame.Width;
+        float zoom = (float)(Math.Max(1, viewport.Y) / frame.Height);
+        float centerX = StageRuntime.WorldCenterX + (float)frame.CenterX;
+        float centerY = StageRuntime.WorldGroundY - (float)PlayerCameraMotion.ArenaAboveGround(frame.Height);
+        bool nearBoard = PlayerCameraMotion.IsNearStageEdge(minX, maxX, p1X, p2X);
+        if (nearBoard) _cameraMotion.ClearImpact();
+        float push = (float)_cameraMotion.ImpactPixels;
+        var next = new Vector2(centerX, centerY);
+        _camera.Zoom = new Vector2(zoom, zoom);
+        // Hint background sampling in final framebuffer pixels: canvas-items
+        // stretching keeps the logical canvas the same size while the window changes.
+        double outputScale = GetViewport().GetFinalTransform().X.Length();
+        // Parallax follows the unshaken stage camera; impacts are presentation-only.
+        _stageVisual?.SetCamera(next, zoom * outputScale);
+        next.Y -= push / zoom;
+        _camera.Position = next;
+        float halfView = viewport.X / zoom * .5f;
+        float bodiesLeft = StageRuntime.WorldCenterX + (float)Math.Min(p1X, p2X) - 16;
+        float bodiesRight = StageRuntime.WorldCenterX + (float)Math.Max(p1X, p2X) + 16;
+        if (_cameraMotionAudit)
+        {
+            float left = (envelope.Left - next.X) * zoom + viewport.X / 2;
+            float right = (envelope.Right - next.X) * zoom + viewport.X / 2;
+            float top = (envelope.Top - next.Y) * zoom + viewport.Y / 2;
+            float bottom = (envelope.Bottom - next.Y) * zoom + viewport.Y / 2;
+            GD.Print($"[CameraMotionAudit] logic={state.Frame} zoom={zoom} push={push} screen={left},{top},{right},{bottom} height={Math.Max(p1.PositionY.ToDouble(), p2.PositionY.ToDouble())} baseWidth={viewWidth} center={next} boardWeight={(nearBoard ? 1 : 0)} rasterScale={outputScale} p1draw={_fighter1Node?.Position.X - _originX} p2draw={_fighter2Node?.Position.X - _originX} groundBlend={(travel.HasValue ? 1 : 0)}");
+        }
         if (HasArg("--camera-audit") && state.Frame % 60 == 0)
         {
             GD.Print($"[CameraAudit] logic={state.Frame} stage={stage.StageId} min={stage.Definition.MinX.ToDouble()} max={stage.Definition.MaxX.ToDouble()} p1={p1.PositionX.ToDouble()} p2={p2.PositionX.ToDouble()} center={next} zoom={_camera.Zoom} viewport={GetViewportRect().Size} window={DisplayServer.WindowGetSize()} visible={next.X-halfView},{next.X+halfView} bodyPixels={(bodiesLeft-next.X+halfView)*_camera.Zoom.X},{(bodiesRight-next.X+halfView)*_camera.Zoom.X} visualPixels={(envelope.Left-next.X+halfView)*_camera.Zoom.X},{(envelope.Right-next.X+halfView)*_camera.Zoom.X}");
             GD.Print($"[CameraSpriteBounds] p1={_visual1?.SpriteSource?.DescribeBounds()} p2={_visual2?.SpriteSource?.DescribeBounds()}");
         }
-        _camera.Position = next;
-        _stageVisual?.SetCamera(next);
     }
 
-    // 战斗画面固定 290 世界单位高：站立角色约 100 单位 = 35% 画面高，地面基准线约 85%。
-    private const float ManagedWorldViewHeight = 290f;
-
-    private (float Left, float Right) ManagedVisibleEnvelope(BattleState state)
+    private (float Left, float Right, float Top, float Bottom) ManagedVisibleEnvelope(BattleState state)
     {
         float left = StageRuntime.WorldCenterX + (float)Math.Min(state.Fighter(0).PositionX.ToDouble(), state.Fighter(1).PositionX.ToDouble()) - 16;
         float right = StageRuntime.WorldCenterX + (float)Math.Max(state.Fighter(0).PositionX.ToDouble(), state.Fighter(1).PositionX.ToDouble()) + 16;
-        void Include(MugenSpriteVisual? source)
+        float top = StageRuntime.WorldGroundY, bottom = top;
+        void Include(MugenSpriteVisual? source, FighterState fighter)
         {
-            if (source?.VisibleWorldRect is not Rect2 rect) return;
+            if (source?.VisibleWorldRect is not Rect2 rect)
+            {
+                top = MathF.Min(top, StageRuntime.WorldGroundY - (float)fighter.PositionY.ToDouble() - 105);
+                return;
+            }
             left = MathF.Min(left, rect.Position.X);
             right = MathF.Max(right, rect.End.X);
+            top = MathF.Min(top, rect.Position.Y);
+            bottom = MathF.Max(bottom, rect.End.Y);
         }
-        Include(_visual1?.SpriteSource);
-        Include(_visual2?.SpriteSource);
-        return (left, right);
-    }
-
-    private NewKOF.BattleCore.Presentation.PlayerCameraProjection.View ResolveManagedProjection(BattleState state, StageRuntime stage)
-    {
-        var projection = NewKOF.BattleCore.Presentation.PlayerCameraProjection.Resolve(
-            stage.Definition.MinX.ToDouble(), stage.Definition.MaxX.ToDouble(),
-            state.Fighter(0).PositionX.ToDouble(), state.Fighter(1).PositionX.ToDouble(),
-            highestY: Math.Max(state.Fighter(0).PositionY.ToDouble(), state.Fighter(1).PositionY.ToDouble()));
-        var envelope = ManagedVisibleEnvelope(state);
-        return NewKOF.BattleCore.Presentation.PlayerCameraProjection.FitVisibleEnvelope(projection,
-            envelope.Left-StageRuntime.WorldCenterX, envelope.Right-StageRuntime.WorldCenterX);
-    }
-
-    private void ApplyManagedCameraZoom()
-    {
-        if (_camera is null)
-            return;
-        float height = MathF.Max(1f, GetViewportRect().Size.Y);
-        float logicalWidth = ManagedWorldViewHeight * 16f / 9f;
-        if (_stageRuntime is { } stage && CurrentBattleState is { } state)
-            logicalWidth = (float)ResolveManagedProjection(state, stage).Width;
-        float zoom = height / (logicalWidth * 9f / 16f);
-        _camera.Zoom = new Vector2(zoom, zoom);
+        Include(_visual1?.SpriteSource, state.Fighter(0));
+        Include(_visual2?.SpriteSource, state.Fighter(1));
+        return (left, right, top, bottom);
     }
 
     // ── 输入 ────────────────────────────────────────────────────────
@@ -1007,6 +1067,7 @@ public partial class BattleScene : Node2D
                 _visual1?.ClearFlash();
                 _visual2?.ClearFlash();
                 _shake.Reset();
+                _cameraMotion.ClearImpact();
                 _shakeOffset = (0, 0);
             }
             SyncViewFromState();
@@ -1396,6 +1457,7 @@ public partial class BattleScene : Node2D
             {
                 _deviceRefreshSeconds = 0f;
                 _inputMap.RefreshDevices();
+                RefreshGroundTravelRate();
             }
         }
         AdvanceAiBoutIfRequested();
@@ -1415,6 +1477,7 @@ public partial class BattleScene : Node2D
             if (steps == 0)
             {
                 _fx.AdvanceTerminal(delta);
+                if (_managed) _cameraMotion.ClearImpact();
                 if (_shakeOffset != (0, 0))
                 {
                     _shake.Reset();
@@ -1445,8 +1508,10 @@ public partial class BattleScene : Node2D
 
         if (_managed)
         {
-            UpdateManagedCamera(delta);
-            _stageVisual?.Advance(delta, _paused);
+            bool maxPaused = MaxActivationScreenFrozen(CurrentBattleState);
+            if (!maxPaused)
+                UpdateManagedCamera(delta, snap: false, travel: SampleManagedGroundTravel());
+            _stageVisual?.Advance(delta, _paused || maxPaused);
         }
 
         if (_trainingAudit && _trainingMode && CurrentBattleState is { } auditState &&
@@ -1525,14 +1590,14 @@ public partial class BattleScene : Node2D
     {
         FighterState p1 = state?.Fighter(0) ?? FighterState.Create(0, 1000, -120, Facing.Right);
         FighterState p2 = state?.Fighter(1) ?? FighterState.Create(1, 1000, 120, Facing.Left);
-        PlaceFighters(p1, p2, state?.Frame ?? 0);
+        PlaceFighters(p1, p2, state?.Frame ?? 0, MaxActivationScreenFrozen(state));
         _fx.Present(state?.Frame ?? 0, new Vector2(_shakeOffset.X, _shakeOffset.Y));
         if (state is not null && !state.Round.IsFinished)
         {
             _projectileVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
                 new Vector2(_shakeOffset.X, _shakeOffset.Y));
             _effectVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
-                new Vector2(_shakeOffset.X, _shakeOffset.Y));
+                new Vector2(_shakeOffset.X, _shakeOffset.Y), _activeRoster, playerPresentation: _managed);
         }
         else
         {
@@ -1551,7 +1616,13 @@ public partial class BattleScene : Node2D
         _debugBoxes.Refresh();
     }
 
-    private void PlaceFighters(FighterState p1, FighterState p2, int logicFrame = 0)
+    private bool MaxActivationScreenFrozen(BattleState? state) =>
+        state is not null && _activeRoster is { } roster && BattleSimulation.IsMaxActivationScreenFrozen(roster, state);
+
+    private bool HoldsMaxActivationPose(FighterState state, int seat) => _activeRoster is { } roster &&
+        BattleSimulation.IsMaxActivationFreezeTick(roster.Fighter(seat), state.MoveId, state.MoveElapsedFrames);
+
+    private void PlaceFighters(FighterState p1, FighterState p2, int logicFrame = 0, bool maxPaused = false)
     {
         float originX = _originX;
         float groundY = _groundY;
@@ -1568,8 +1639,8 @@ public partial class BattleScene : Node2D
                 groundY - (float)p2.PositionY.ToDouble()) + shake;
 
         // 只读投影：状态 → 动画 → 姿态（不写回任何战斗状态）。
-        _visual1?.Apply(p1, logicFrame);
-        _visual2?.Apply(p2, logicFrame);
+        _visual1?.Apply(p1, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p1, 0));
+        _visual2?.Apply(p2, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p2, 1));
     }
 }
 
@@ -2040,6 +2111,8 @@ public partial class BattleScene
         if (frames.Count == 0)
             return;
         LastPresentationLogicFrame = frames[^1].LogicFrame;
+        _groundTravelBefore = frames[^1].StateBefore;
+        _groundTravelAfter = frames[^1].StateAfter;
 
         // ① 动画时钟：无论本帧有没有事件都要观察（冻结/恢复信息在无事件帧里）。
         for (int i = 0; i < frames.Count; i++)
@@ -2047,8 +2120,13 @@ public partial class BattleScene
             var frame = frames[i];
             _throwVisual.Observe(frame.StateAfter, frame.Events);
             _projectileVisuals.Observe(frame.StateAfter);
-            _visual1?.ObserveFrame(frame, 0, ResolveGuardStance(frame, 0));
-            _visual2?.ObserveFrame(frame, 1, ResolveGuardStance(frame, 1));
+            bool maxPaused = MaxActivationScreenFrozen(frame.StateAfter);
+            if (maxPaused)
+                _fx.HoldOneFrame();
+            _visual1?.ObserveFrame(frame, 0, !maxPaused && ResolveGuardStance(frame, 0),
+                maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(0), 0));
+            _visual2?.ObserveFrame(frame, 1, !maxPaused && ResolveGuardStance(frame, 1),
+                maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(1), 1));
             SpriteAuditCost.Flush();
             if (_moveAudit && !TeamActive && _duelRoster is { } roster)
             {
@@ -2182,7 +2260,18 @@ public partial class BattleScene
                     continue;
                 ApplyCue(cue, frame);
             }
-            _shakeOffset = _shake.Tick();
+            if (maxPaused)
+                continue; // Do not drift the camera's existing impulse during the held world.
+            if (_managed)
+            {
+                var stage = _stageRuntime;
+                bool nearStageEdge = stage is not null && PlayerCameraMotion.IsNearStageEdge(
+                    stage.Definition.MinX.ToDouble(), stage.Definition.MaxX.ToDouble(),
+                    frame.StateAfter.Fighter(0).PositionX.ToDouble(),
+                    frame.StateAfter.Fighter(1).PositionX.ToDouble());
+                _cameraMotion.TickImpact(nearStageEdge);
+            }
+            else _shakeOffset = _shake.Tick();
         }
     }
 
@@ -2325,7 +2414,8 @@ public partial class BattleScene
                 GD.Print($"[FeedbackAudit] state={frame.StateAfter.Frame} id={cue.Identity} kind={cue.Kind} x={x} y={y} size={size}");
         }
 
-        _shake.Trigger(shake);
+        if (_managed) _cameraMotion.TriggerImpact(shake);
+        else _shake.Trigger(shake);
 
         // 事件提交时开始，年龄按已提交帧计算，包含停顿中的提交帧。
         if (VisualFlash.IsImpact(cue.Kind))
@@ -2367,8 +2457,10 @@ public partial class BattleScene
         _projectileVisuals.Clear();
         _effectVisuals.Clear();
         _frameBuffer.Clear();
+        _groundTravelBefore = _groundTravelAfter = null;
         _fx.Clear();
         _shake.Reset();
+        _cameraMotion.Reset();
         _shakeOffset = (0, 0);
         _visual1?.Reset();
         _visual2?.Reset();
