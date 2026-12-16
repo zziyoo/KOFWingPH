@@ -131,6 +131,8 @@ public sealed partial class GameRoot : Control
         GetTree().AutoAcceptQuit = false;
         ProcessMode = ProcessModeEnum.Always;
         long perfReady = PerfProbe.Begin();
+        if (PerfProbe.Enabled)
+            _perfFrames = new BattleFrameProbe(GetViewport().GetViewportRid());
         _roster = RosterDatabase.Load(ArgString("--ui-roster") ?? "res://data/roster.json");
         for (int i = 0; i < 3; i++)
         {
@@ -242,6 +244,7 @@ public sealed partial class GameRoot : Control
 
     public override void _ExitTree()
     {
+        _perfFrames?.Finish();
         _audio?.Shutdown();
         // Godot Mono headless 退出竞态：引擎先释放 native 对象、GC 再运行
         // GodotObject.Finalize() 时会访问已失效的 gchandle（0xC0000005）。
@@ -405,6 +408,10 @@ public sealed partial class GameRoot : Control
         if (PerfProbe.Enabled)
         {
             long nowTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (_screen == Screen.Battle && _battle is not null)
+                _perfFrames?.Frame(nowTicks, _battle.ManagedPaused, _battle.CurrentBattleState?.Frame ?? -1);
+            else
+                _perfFrames?.Finish();
             if (_perfBattleFramesLeft > 0)
             {
                 if (_perfBattleFrameIndex > 0)
@@ -1091,9 +1098,12 @@ public sealed partial class GameRoot : Control
     private void StartBattle()
     {
         long perfBattle = PerfProbe.Begin();
+        long allocated = PerfProbe.Enabled ? GC.GetAllocatedBytesForCurrentThread() : 0;
         long perfStep = PerfProbe.Begin();
         FreeBattle();
         PerfProbe.End("battle-free-previous", perfStep);
+        _perfFrames?.Start(perfBattle);
+        if (PerfProbe.Enabled) PerfProbe.Mark("battle-entry-before");
         GameSettings current = _settings;
         int rounds = ArgInt("--ui-rounds", current.RoundsToWin);
         int roundSeconds = ArgInt("--ui-round-time", current.RoundTimeSeconds);
@@ -1102,7 +1112,9 @@ public sealed partial class GameRoot : Control
         MatchRules rules = new(roundsToWin: rounds, maxRounds: maxRounds,
             roundTimeSeconds: roundSeconds);
         perfStep = PerfProbe.Begin();
-        var scene = GD.Load<PackedScene>("res://scenes/Battle.tscn").Instantiate<BattleScene>();
+        var packed = GD.Load<PackedScene>("res://scenes/Battle.tscn");
+        PerfProbe.End("battle-scene-load", perfStep);
+        var scene = packed.Instantiate<BattleScene>();
         scene.Name = "Battle";
         PerfProbe.End("battle-scene-load-instantiate", perfStep);
         perfStep = PerfProbe.Begin();
@@ -1110,8 +1122,10 @@ public sealed partial class GameRoot : Control
         PerfProbe.End("battle-scene-add-child-ready", perfStep);
         BattleScene.InjectedCatalog = _roster.Catalog;
         scene.SetManagedAiDifficulty(ai);
+        perfStep = PerfProbe.Begin();
         _hud.TrainingMode = _mode == MatchMode.Training;
         _hud.SetTrainingVisible(_mode == MatchMode.Training && _trainingInfoVisible);
+        PerfProbe.End("battle-entry-hud", perfStep);
         perfStep = PerfProbe.Begin();
         if (_mode == MatchMode.Team)
         {
@@ -1212,6 +1226,7 @@ public sealed partial class GameRoot : Control
         PerfProbe.End("battle-entry-total", perfBattle);
         if (PerfProbe.Enabled)
         {
+            PerfProbe.Mark("battle-entry-gc", $"allocatedThread={GC.GetAllocatedBytesForCurrentThread() - allocated}");
             _perfBattleFramesLeft = 90; // first rendered frames after battle setup
             _perfBattleFrameIndex = 0;
             _perfBattleFrameMax = 0;
@@ -1220,6 +1235,7 @@ public sealed partial class GameRoot : Control
         }
     }
 
+    private BattleFrameProbe? _perfFrames;
     private int _perfBattleFramesLeft;
     private long _perfBattleFrameTicks;
     private int _perfBattleFrameIndex;
@@ -1228,6 +1244,7 @@ public sealed partial class GameRoot : Control
 
     private void FreeBattle()
     {
+        _perfFrames?.Finish();
         if (_battle is not null)
         {
             _battle.EffectSound = null;

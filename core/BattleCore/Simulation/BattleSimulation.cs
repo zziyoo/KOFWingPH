@@ -437,9 +437,10 @@ public sealed class BattleSimulation
                     (bits & ~fighter.RecognitionState.HeldAttacks & airTech.Buttons) != 0;
                 FighterState reaction = ScriptedLaunchLanding.Advance(fighter, techPressed, airPressed,
                     resolved.Forward ? (int)fighter.Facing : resolved.Back ? -(int)fighter.Facing : 0);
-                if (reaction.LaunchReaction?.Phase is LaunchReactionPhase.AirTech or LaunchReactionPhase.Tech &&
-                    fighter.LaunchReaction?.Phase != reaction.LaunchReaction?.Phase)
-                    recognition = recognition.WithoutBufferedResults();
+                if (reaction.LaunchReaction is { Phase: LaunchReactionPhase.AirTech or LaunchReactionPhase.Tech } techTrigger &&
+                    fighter.LaunchReaction?.Phase != techTrigger.Phase)
+                    recognition = recognition.WithTechInputConsumed(
+                        techTrigger.Phase == LaunchReactionPhase.AirTech ? airTech!.Buttons : groundButtons);
                 candidates[i] = new FighterCandidate
                 {
                     LogicState = reaction.LogicState,

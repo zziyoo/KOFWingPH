@@ -15,7 +15,8 @@ public class R17ProjectileInteractionTests
 
     private static (BattleSimulation Sim, BattleState State) Setup(
         ProjectileInteractionProfile? a = null, ProjectileInteractionProfile? b = null,
-        ProjectileResponse response = ProjectileResponse.LegacyReversal, bool strike = false, bool mirror = false)
+        ProjectileResponse response = ProjectileResponse.LegacyReversal, bool strike = false, bool mirror = false,
+        bool standardInputs = false)
     {
         FighterDefinition Fighter(string id, ProjectileInteractionProfile? policy, bool responding) => new(id,
             [new CommandDefinition("A", [], InputBits.LightPunch), new CommandDefinition("B", [], InputBits.LightKick)],
@@ -25,7 +26,7 @@ public class R17ProjectileInteractionTests
              new MoveDefinition(id + "Response", "B", 1, 8, 1,
                 attacks: strike && responding ? [new AttackDefinition(0, 50, 50, 50)] : [],
                 reversals: responding && !strike ? [new MoveReversal(0, 9, [ReflectBox], 0, 0, response)] : [])],
-            MovementDefinition.CreateDefault());
+            MovementDefinition.CreateDefault(), useStandardActionBuffer: standardInputs);
         var roster = new FightRoster(Fighter("One", mirror ? b : a, mirror), Fighter("Two", mirror ? a : b, !mirror));
         var fighters = new[] {FighterState.Create(0, 1000, -150, Facing.Right),
             FighterState.Create(1, 1000, 50, Facing.Left) with {
@@ -180,5 +181,65 @@ public class R17ProjectileInteractionTests
         Assert.Equal(1000, next.State.Fighter(1).Health);
         Assert.DoesNotContain(next.Events, e => e.Type == BattleEventType.ProjectileReflected);
     }
-}
 
+    [Theory]
+    [InlineData(false, false, null, false, true)]
+    [InlineData(false, true, 1, false, true)]
+    [InlineData(false, true, 0, false, false)]
+    [InlineData(false, false, 0, true, true)]
+    [InlineData(true, false, 1, false, true)]
+    [InlineData(true, true, 0, false, false)]
+    [InlineData(true, true, 0, true, true)]
+    public void ReflectUsesTheNormalInputGateAcrossFreezeAndRestore(bool maxPause, bool mirror, int? frames,
+        bool pressOnThaw, bool shouldReflect)
+    {
+        var (source, initial) = Setup(new(reflectable: true, freezeDuringSuperPause: true),
+            response: ProjectileResponse.Reflect, mirror: mirror, standardInputs: true);
+        var caster = new FighterDefinition("Caster", [
+            new CommandDefinition("Activate", [], InputBits.HeavyKick),
+            new CommandDefinition("A", [], InputBits.LightPunch)
+        ], [
+            new MoveDefinition("Activate", "Activate", 6, 14, 7,
+                maxMode: new MaxModeDefinition(1000, 6, 1200)),
+            source.Roster.Fighter(mirror ? 1 : 0).Moves[0]
+        ], useStandardActionBuffer: true);
+        int defend = mirror ? 0 : 1;
+        var responder = source.Roster.Fighter(defend);
+        var sim = new BattleSimulation(mirror ? new FightRoster(responder, caster, frames)
+            : new FightRoster(caster, responder, frames));
+        var fighters = new[] {
+            FighterState.Create(0, 1000, mirror ? -50 : -150, Facing.Right) with { Power = 2000 },
+            FighterState.Create(1, 1000, mirror ? 150 : 50, Facing.Left) with { Power = 2000 }
+        };
+        int duration = maxPause ? 9 : 15;
+        var state = new BattleState(initial.Frame, fighters, initial.StateVersion,
+            projectiles: initial.Projectiles, nextProjectileId: initial.NextProjectileId,
+            superPause: maxPause ? default : new SuperPauseState(1 - defend, duration, 0));
+        for (int t = 0; t < duration; t++)
+        {
+            var cast = maxPause && t == 0 ? InputBits.HeavyKick : InputBits.None;
+            var answer = t == 1 && !pressOnThaw ? InputBits.LightKick : InputBits.None;
+            state = sim.Step(state, new FrameInput(state.Frame, mirror ? answer : cast, mirror ? cast : answer)).State;
+            Assert.Equal(initial.Projectiles, state.Projectiles);
+            Assert.Null(state.Fighter(defend).MoveId);
+            Assert.Equal(maxPause, BattleSimulation.IsMaxActivationScreenFrozen(sim.Roster, state));
+        }
+        var restored = new BattleState(state.Frame, state.Fighters, state.StateVersion,
+            projectiles: state.Projectiles, nextProjectileId: state.NextProjectileId, superPause: state.SuperPause);
+        var key = pressOnThaw ? InputBits.LightKick : InputBits.None;
+        var input = new FrameInput(state.Frame, mirror ? key : InputBits.None, mirror ? InputBits.None : key);
+        var live = sim.Step(state, input);
+        var replay = new BattleSimulation(sim.Roster).Step(restored, input);
+        Assert.Equal(live.State.Fighters, replay.State.Fighters);
+        Assert.Equal(live.State.Projectiles, replay.State.Projectiles);
+        Assert.Equal(live.Events, replay.Events);
+        Assert.Equal(shouldReflect, live.Events.Any(e => e.Type == BattleEventType.ProjectileReflected));
+        Assert.Equal(shouldReflect ? 1000 : 969, live.State.Fighter(defend).Health);
+        if (shouldReflect)
+        {
+            var reflected = Assert.Single(live.State.Projectiles);
+            Assert.Equal(defend, reflected.OwnerFighterId);
+            Assert.Equal(1 - defend, reflected.DefinitionOwner);
+        }
+    }
+}

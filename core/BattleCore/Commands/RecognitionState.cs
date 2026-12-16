@@ -698,6 +698,17 @@ public sealed class RecognitionState
             ? chosen.WithResultConsumed(frame) : chosen;
     }
 
+    // A successful tech also spends its V2 physical edges. Delayed and rolling
+    // chords can otherwise recognize them again after the result queue is cleared.
+    internal RecognitionState WithTechInputConsumed(InputBits buttons)
+    {
+        var presses = Presses.Select(press => press.SampledWithActionBuffer && (press.Bits & buttons) != 0
+            ? press with { Consumed = true, UsedByMove = true, PreventNewChord = true } : press).ToArray();
+        return new RecognitionState(LastObservedFrame, HeldAttacks, Directions, Array.AsReadOnly(presses),
+            Empty.Buffer, ConsumedEndFrames, ChargePendings, Last, ReservationDirections,
+            PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections, KeyboardEdges);
+    }
+
     /// <summary>丢弃全部识别结果缓冲（回合终局演出期间禁止再启动新招式）。</summary>
     internal RecognitionState WithoutBufferedResults() => new(LastObservedFrame, HeldAttacks, Directions, Presses,
         new ReadOnlyCollection<BufferedResult>(Array.Empty<BufferedResult>()),

@@ -1,4 +1,5 @@
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
@@ -162,5 +163,136 @@ public class R17RecoveryTests
         state = Step(sim, state, AB);
         Assert.Equal(LaunchReactionPhase.Tech, state.Fighter(0).LaunchReaction?.Phase);
         Assert.Empty(state.Fighter(0).RecognitionState.Buffer);
+    }
+
+    private const InputBits C = InputBits.HeavyPunch, D = InputBits.HeavyKick;
+
+    private static (BattleSimulation Sim, BattleState State) BufferedTech(
+        bool air, int? frames, InputBits techButtons = AB)
+    {
+        var fighter = new FighterDefinition("RecoveryProbe", [
+            new CommandDefinition("AB", [], AB, priority: 5, exactButtons: true,
+                matchHeldChord: true, chordWindowFrames: 2),
+            new CommandDefinition("CD", [], C | D, priority: 5, exactButtons: true,
+                matchHeldChord: true, chordWindowFrames: 2),
+            new CommandDefinition("ABC", [], AB | C, priority: 10, exactButtons: true,
+                rollingChordFrames: 4),
+            new CommandDefinition("C", [], C, priority: 1, exactButtons: true, chordWindowFrames: 2)
+        ], [
+            new MoveDefinition("Roll", "AB", 1, 1, 1),
+            new MoveDefinition("Blow", "CD", 1, 1, 1),
+            new MoveDefinition("BurstChord", "ABC", 1, 1, 1),
+            new MoveDefinition("TapC", "C", 1, 1, 1)
+        ], useCommandPriority: true, useStandardActionBuffer: true);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter, frames));
+        var launch = new LaunchReactionProfile(2, 0, 4, 1, 10, 5, 3, 2, 1,
+            groundTech: new GroundTechProfile(5, 2, 1, 2, NewKOF.BattleCore.Numerics.FixedPoint.FromFraction(9, 10),
+                buttons: techButtons),
+            airTech: air ? new AirTechProfile(techButtons, 0, 1, 2, 1, 1, 0, 1) : null);
+        var falling = FighterState.Create(0, 1000, -80, Facing.Right) with
+        {
+            LogicState = FighterLogicState.AirHitstun, PositionY = air ? 1 : 0, VelocityY = -1, HitLaunchGravity = 1,
+            LaunchReaction = new LaunchReactionState(launch, LaunchReactionPhase.Fall, 1, GroundCrossed: !air)
+        };
+        return (sim, new BattleState(10, [falling, FighterState.Create(1, 1000, 80, Facing.Left)],
+            BattleState.CurrentStateVersion));
+    }
+
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, 1)]
+    [InlineData(true, 12)]
+    public void OneTechGestureCannotAlsoLaunchADelayedDodge(bool air, int? frames)
+    {
+        var (sim, state) = BufferedTech(air, frames);
+        var saved = Step(sim, state, AB);
+        Assert.Equal(air ? LaunchReactionPhase.AirTech : LaunchReactionPhase.Tech, saved.Fighter(0).LaunchReaction?.Phase);
+        var restored = new BattleState(saved.Frame, saved.Fighters, saved.StateVersion);
+        for (int t = 1; t <= 18; t++)
+        {
+            // A genuine new AB after landing must still be recognized exactly once.
+            var input = t == 10 ? AB : InputBits.None;
+            saved = Step(sim, saved, input);
+            restored = Step(sim, restored, input);
+            Assert.Equal(saved.Fighters, restored.Fighters);
+            Assert.Equal(t is >= 12 and < 15 ? "Roll" : null, saved.Fighter(0).MoveId);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(true, 0)]
+    public void PostTechFreshButtonDoesNotCombineWithSpentEdgesForARollingBurst(bool air, int? frames)
+    {
+        var (sim, state) = BufferedTech(air, frames);
+        state = Step(sim, state, AB);
+        state = Step(sim, state);
+        state = Step(sim, state);
+        state = Step(sim, state, C);
+        state = Step(sim, state);
+        state = Step(sim, state);
+        Assert.Equal("TapC", state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [InlineData(false, AB, "Roll")]
+    [InlineData(true, C | D, "Blow")]
+    [InlineData(false, AB | C, "BurstChord")]
+    public void FreshPostTechChordsKeepNormalPriority(bool air, InputBits input, string expected)
+    {
+        var (sim, state) = BufferedTech(air, null);
+        state = Step(sim, state, AB);
+        for (int t = 0; t < 10; t++) state = Step(sim, state);
+        state = Step(sim, state, input);
+        state = Step(sim, state);
+        state = Step(sim, state);
+        Assert.Equal(expected, state.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void AuthoredCdAirTechSpendsOnlyItsOwnChordAndKeepsWorldDirection(bool hitstop, bool mirror)
+    {
+        var (sim, initial) = BufferedTech(air: true, frames: null, techButtons: C | D);
+        var fighter = initial.Fighter(0) with {
+            PositionX = mirror ? 80 : -80, Facing = mirror ? Facing.Left : Facing.Right,
+            HitstopRemainingFrames = hitstop ? 2 : 0
+        };
+        var opponent = FighterState.Create(1, 1000, mirror ? -80 : 80, mirror ? Facing.Right : Facing.Left);
+        var state = new BattleState(initial.Frame, [fighter, opponent], initial.StateVersion,
+            superPause: hitstop ? default : new SuperPauseState(1, 2, 0));
+        // Press/release CD during the freeze: no tech then. A fresh CD on thaw is legal.
+        state = Step(sim, state, C | D);
+        state = Step(sim, state);
+        Assert.Equal(fighter.LaunchReaction, state.Fighter(0).LaunchReaction);
+        state = Step(sim, state, C | D | InputBits.Right);
+        var tech = state.Fighter(0);
+        Assert.Equal(LaunchReactionPhase.AirTech, tech.LaunchReaction?.Phase);
+        Assert.Equal(1, tech.VelocityX.ToDouble());
+        Assert.Equal(C | D, tech.RecognitionState.HeldAttacks);
+        Assert.Equal(mirror ? CommandDirection.Back : CommandDirection.Forward,
+            tech.RecognitionState.Directions[^1].Direction);
+        for (int t = 0; t < 8; t++)
+        {
+            state = Step(sim, state);
+            Assert.Null(state.Fighter(0).MoveId);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, 0)]
+    public void NewChordDuringTechCanStillCompleteOnFirstControllableTick(bool air, int? frames)
+    {
+        var (sim, state) = BufferedTech(air, frames);
+        state = Step(sim, state, AB);
+        state = Step(sim, state, C | D);
+        state = Step(sim, state);
+        Assert.Null(state.Fighter(0).MoveId);
+        state = Step(sim, state);
+        Assert.Equal("Blow", state.Fighter(0).MoveId);
     }
 }

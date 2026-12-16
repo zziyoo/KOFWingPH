@@ -173,6 +173,7 @@ public partial class BattleScene : Node2D
         int hudIndex = GetNodeOrNull<Node>("Hud")?.GetIndex() ?? GetChildCount() - 1;
         MoveChild(_fx, Math.Max(0, hudIndex));
 
+        PerfProbe.End("battle-ready-hud-fx", perfReady);
         _diagnostics = HasArg("--inputdiag");
         _moveAudit = HasArg("--move-audit");
         _commandAudit = HasArg("--command-audit");
@@ -2043,6 +2044,7 @@ public partial class BattleScene
     {
         if (_presentationSetsCache is not null)
             return _presentationSetsCache;
+        long perfRead = PerfProbe.Begin();
         const string directory = "res://data/presentation";
         var sets = new Dictionary<string, AnimationSet>(StringComparer.Ordinal);
         if (!DirAccess.DirExistsAbsolute(directory))
@@ -2068,6 +2070,8 @@ public partial class BattleScene
             documents.Add(new PresentationDataDocument(path, access.GetAsText()));
         }
 
+        if (PerfProbe.Enabled)
+            PerfProbe.End("presentation-read", perfRead, $"documents={documents.Count}");
         if (documents.Count == 0)
             return sets;
 
