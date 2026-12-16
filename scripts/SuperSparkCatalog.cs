@@ -10,7 +10,7 @@ internal static class SuperSparkCatalog
     public const int CellWidth = 288;
     public const int CellHeight = 144;
     /// <summary>Shared display scale for super flash and legacy sdm_flash effect sprites (was 0.85).</summary>
-    public const float FlashScale = 1.2f;
+    public const float FlashScale = 1f;
 
     public static SuperTier ForMove(MoveDefinition? move, bool playerPresentation) =>
         playerPresentation ? move?.SuperTier ?? SuperTier.None : SuperTier.None;
