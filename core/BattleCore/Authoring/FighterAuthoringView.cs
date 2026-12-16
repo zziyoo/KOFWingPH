@@ -189,7 +189,7 @@ public sealed record FighterAuthoringView(
             transition.EarliestTick, transition.LatestTick, transition.WhiffTick) : null,
         move.Throws.Select(ToThrow).ToArray(),
         move.Projectiles.Select(ToProjectile).ToArray(),
-        move.MaxModeCommandIds.ToArray(), move.DisplayName);
+        move.MaxModeCommandIds.ToArray(), move.DisplayName, move.ActionBufferFrames);
 
     private static AuthoringAttack ToAttack(AttackDefinition attack, int index) => new(
         index, attack.FirstActiveFrame, attack.LastActiveFrame, attack.Height.ToString(),
@@ -202,7 +202,7 @@ public sealed record FighterAuthoringView(
         attack.GroundReaction.ToString(), attack.LaunchOnAirborneOnly, attack.RejectsFallingTargets,
         attack.RejectsLyingTargets, attack.RetainsGroundGuardOnFollowup, attack.GroundGuardOnly,
         attack.ContactGroup, attack.GetPowerHit, attack.GetPowerGuard, attack.GivePowerHit, attack.GivePowerGuard,
-        ToLaunchReaction(attack.LaunchReaction));
+        ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown);
 
     private static AuthoringLaunchReaction? ToLaunchReaction(LaunchReactionProfile? profile) => profile is null ? null : new(
         profile.ImpactFrames, profile.BounceHorizontalRetention.ToDouble(), profile.BounceVerticalVelocity.ToDouble(),
@@ -350,7 +350,8 @@ public sealed record AuthoringAttack(
     int KnockdownFrames, int WakeupFrames, string GroundReaction, bool LaunchOnAirborneOnly,
     bool RejectsFallingTargets, bool RejectsLyingTargets, bool RetainsGroundGuardOnFollowup,
     bool GroundGuardOnly, int ContactGroup, int GetPowerHit, int GetPowerGuard,
-    int GivePowerHit, int GivePowerGuard, AuthoringLaunchReaction? LaunchReaction = null);
+    int GivePowerHit, int GivePowerGuard, AuthoringLaunchReaction? LaunchReaction = null,
+    bool UniversalFollowUp = false, bool ForceKnockdown = false);
 
 public sealed record AuthoringCancel(
     string TargetMoveId, int WindowFirstFrame, int WindowLastFrame, string[] Phases,
@@ -397,7 +398,8 @@ public sealed record AuthoringMove(
     AuthoringReversal[] Reversals, AuthoringAttack[] Attacks, int[] ContactResetTicks,
     AuthoringCancel[] Cancels, AuthoringReservedCancel[] ReservedCancels,
     AuthoringContactTransition? ContactTransition, AuthoringThrow[] Throws,
-    AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds, string? DisplayName = null);
+    AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds, string? DisplayName = null,
+    int? ActionBufferFrames = null);
 
 public sealed record AuthoringAiMove(
     string MoveId, string CommandId, string[] AllowedFrom,

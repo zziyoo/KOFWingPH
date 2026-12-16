@@ -8,6 +8,18 @@ public sealed partial class GameRoot
     // Read-only package evidence. Never used to advance or settle a match.
     internal void PrintFlowAudit(int render)
     {
+        if (_trainingMoveList && OS.GetCmdlineUserArgs().Contains("--ui-move-list-audit"))
+        {
+            var labels = _ui.FindChildren("*", "Label", true, false).OfType<Label>().Select(label =>
+            {
+                int size = label.GetThemeFontSize("font_size");
+                var extent = label.GetThemeFont("font").GetStringSize(label.Text, HorizontalAlignment.Left, -1, size);
+                return new { text = label.Text, size, width = label.Size.X, height = label.Size.Y,
+                    neededWidth = extent.X, neededHeight = extent.Y,
+                    x = label.GlobalPosition.X, y = label.GlobalPosition.Y };
+            });
+            GD.Print("[MoveListAudit] " + JsonSerializer.Serialize(new { render, labels }));
+        }
         var state = _battle?.CurrentBattleState;
         var team = _mode == MatchMode.Team ? _battle?.CurrentTeamState : null;
         var duel = _mode != MatchMode.Team ? _battle?.CurrentMatchState : null;
@@ -21,6 +33,9 @@ public sealed partial class GameRoot
             ready1 = _p1Ready, ready2 = _p2Ready,
             battle = _battle is not null, paused = _battle?.ManagedPaused,
             pauseMenu = _pauseOpen, intro = _introActive,
+            pauseVisible = _hud.PauseVisible, trainingMenu = _trainingMenu, moveList = _trainingMoveList,
+            moveSeat = _moveListSeat, moveCategory = _moveListCategory[_moveListSeat],
+            moveScroll = _moveListScroll[_moveListSeat],
             logic = _battle?.CurrentLogicFrame,
             phase = team?.Phase.ToString() ?? duel?.Phase.ToString(),
             round = team?.BoutNumber ?? duel?.RoundNumber,

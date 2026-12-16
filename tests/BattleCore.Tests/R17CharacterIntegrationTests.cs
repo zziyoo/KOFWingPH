@@ -32,6 +32,12 @@ public class R17CharacterIntegrationTests
         Assert.True(view.Ok, view.Diagnostic?.Reason);
         Assert.Equal(12, view.View!.AiMoves.Length);
         Assert.Equal(12, MoveListBuilder.Build(result.Definition).Count);
+        Assert.All(MoveListBuilder.BuildRows(new FightRoster(result.Definition, result.Definition), 0), row =>
+        {
+            Assert.Equal(MoveListCategory.Normal, row.Entry.Category);
+            Assert.Equal(11, row.Move.ActionBufferFrames);
+            Assert.Equal(11, row.ActionBufferFrames);
+        });
         var presentation = PresentationDataLoader.Load(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
             "data", "presentation", fighterId + ".json")), fighterId);
         Assert.Equal(visualId, presentation.VisualId);

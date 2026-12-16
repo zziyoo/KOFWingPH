@@ -176,6 +176,8 @@ public sealed class SharedActionBufferTests
             [{"moveId":"PracticeTap","commandId":"Tap","startupFrames":2,"activeFrames":2,"recoveryFrames":4,
               "allowedFrom":"Standing","attacks":[],"cancels":[],"throws":[],"projectiles":[]}]
             """);
+        // This fixture explicitly opts into the maximum, letting the player ceiling exercise 0..12.
+        if (schema == 2) source["moves"]![0]!["actionBufferFrames"] = 12;
         return source;
     }
 

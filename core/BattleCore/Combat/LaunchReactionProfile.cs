@@ -105,7 +105,11 @@ public sealed record LaunchReactionProfile
     public int LieImpactFrames { get; }
     public int TransitionGravitySteps { get; }
     public bool StartInFall { get; }
-    public GroundTechProfile? GroundTech { get; }
+    public GroundTechProfile? GroundTech { get; private init; }
+
+    // Context-specific permission; all unrelated source phases stay on their original timings.
+    internal LaunchReactionProfile WithGroundTech(GroundTechProfile? groundTech) =>
+        GroundTech == groundTech ? this : this with { GroundTech = groundTech };
     public bool SuppressOwnerProjectilesDuringFall { get; }
     public bool AllowOwnerProjectilesOnCounter { get; }
     public LaunchAnimationType AnimationType { get; }

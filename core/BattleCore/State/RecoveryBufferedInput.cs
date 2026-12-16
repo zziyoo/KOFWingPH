@@ -122,7 +122,7 @@ internal static class RecoveryInputCapture
                 continue; // e.g. the same CD edge also offers an air-only animation
             if (movement.HasValue && match.SequenceLength < 2)
                 return movement; // A complete multi-step attack wins over a direction edge inside that same motion.
-            if (possible.All(move => move.ExcludeFromActionBuffer))
+            if (!possible.Any(move => ActionBufferOptions.CanQueue(move, frames)))
                 return previous; // do not reinterpret its constituent buttons as a different queued action
             BufferedResult? alternative = contextualThrow
                 ? fresh.Where(other => IsOrdinaryAlternative(definition, match, other.Match, crouching))
@@ -149,7 +149,7 @@ internal static class RecoveryInputCapture
             command.RequiredButtons == button && command.DirectionSequence.Count == 0 && !command.ReserveGroundInput))
             return false;
         var posture = crouching ? MoveAllowedStates.Crouching : MoveAllowedStates.Standing;
-        return definition.FindMoves(alternate.CommandId).Any(move => !move.ExcludeFromActionBuffer &&
+        return definition.FindMoves(alternate.CommandId).Any(move => ActionBufferOptions.CanQueue(move, null) &&
             move.GuardCancel is null && move.Throws.Count == 0 && (move.AllowedFrom & posture) != 0);
     }
 

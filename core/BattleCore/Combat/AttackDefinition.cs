@@ -120,7 +120,9 @@ public sealed class AttackDefinition
         int getPowerHit = 0,
         int getPowerGuard = 0,
         int givePowerHit = 0,
-        int givePowerGuard = 0)
+        int givePowerGuard = 0,
+        bool universalFollowUp = false,
+        bool forceKnockdown = false)
     {
         if (halfWidth <= FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(halfWidth), halfWidth, "攻击框半宽必须为正。");
@@ -237,6 +239,8 @@ public sealed class AttackDefinition
         GetPowerGuard = getPowerGuard;
         GivePowerHit = givePowerHit;
         GivePowerGuard = givePowerGuard;
+        UniversalFollowUp = universalFollowUp;
+        ForceKnockdown = forceKnockdown;
     }
 
     /// <summary>攻击框中心沿面向的前向偏移（世界单位；朝向镜像在查询时按权威 Facing 施加）。</summary>
@@ -324,6 +328,12 @@ public sealed class AttackDefinition
     public int GetPowerGuard { get; }
     public int GivePowerHit { get; }
     public int GivePowerGuard { get; }
+
+    /// <summary>Can catch air recovery in production fights; not a ground recovery or invulnerability bypass.</summary>
+    public bool UniversalFollowUp { get; }
+
+    /// <summary>Keeps this hit's authored knockdown but suppresses the airborne-to-ground AB recovery.</summary>
+    public bool ForceKnockdown { get; }
 
     public HitstopPair ResolveMeleeHitstop(bool blocked) => HitstopByOutcome is { } outcome
         ? (blocked ? outcome.Block : outcome.Hit)

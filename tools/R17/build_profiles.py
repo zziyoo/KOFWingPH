@@ -173,7 +173,7 @@ def build(visual_id, fighter_id, name):
                        'priority': 5, 'bufferLifetimeFrames': 8, 'chargeHoldFrames': 0, 'chargeReleaseToleranceFrames': 3}
             if stance == '2': command['matchHeldDirection'] = True
             move = {'moveId': move_id, 'displayName': f'{command_id}（接入验证）', 'commandId': command_id,
-                    'allowedFrom': allowed, 'startupFrames': start, 'activeFrames': end-start+1,
+                    'actionBufferFrames': 11, 'allowedFrom': allowed, 'startupFrames': start, 'activeFrames': end-start+1,
                     'recoveryFrames': total-end-1, 'attacks': [], 'cancels': [], 'throws': [], 'projectiles': []}
             if stance == '2': move['returnsToCrouch'] = True
             # Damage/condition expressions are left unresolved. Visual actions can still

@@ -121,6 +121,11 @@ public readonly record struct FighterState(
     /// <summary>Last completed input for this voluntary action's natural return to control, independent of the ordinary input clock.</summary>
     public RecoveryBufferedInput? RecoveryInput { get; init; }
 
+    public HitRecoveryState RecoveryAfterHit { get; init; }
+
+    public bool IsInAirTech => RecoveryAfterHit.AutomaticAirTechTicks > 0 ||
+        LaunchReaction?.Phase == LaunchReactionPhase.AirTech;
+
     /// <summary>Relative horizontal intent from a completed 268/248, carried only until this jump leaves PreJump.</summary>
     public int? PreJumpBufferedHorizontal { get; init; }
 
@@ -421,6 +426,8 @@ public readonly record struct FighterState(
                 $"角色 {Id} 处于 {LogicState} 但携带硬直剩余帧数 {StunRemainingFrames}（必须为 0）。");
         }
 
+        if (!RecoveryAfterHit.IsValidFor(this))
+            throw new InvalidOperationException("Invalid player hit-recovery snapshot.");
         if (RecoveryProtectionRemainingFrames is < 0 or > 600)
             throw new InvalidOperationException("Recovery protection counter must be within 0..600.");
         if (HitLaunchGravity is { } hitGravity && (LogicState != FighterLogicState.AirHitstun ||

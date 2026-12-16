@@ -499,6 +499,21 @@ public sealed class R15TrainingTests
         Assert.Equal(moveIds.Count, moveIds.Distinct(StringComparer.Ordinal).Count());
         Assert.All(terry.Moves, move => Assert.Contains(move.MoveId, moveIds));
 
+        // The pause list expands variants rather than borrowing timing from the primary entry.
+        var seats = new FightRoster(terry, LoadTerry("mode2"));
+        for (int seat = 0; seat < 2; seat++)
+        {
+            var rows = MoveListBuilder.BuildRows(seats, seat);
+            Assert.Equal(seats.Fighter(seat).Moves.Count, rows.Count);
+            Assert.Equal(18, rows.Count(row => row.ActionBufferFrames == 11));
+            Assert.All(rows, row =>
+            {
+                Assert.Equal(row.Move.ActionBufferFrames ?? 0, row.ActionBufferFrames);
+                Assert.Equal((row.Move.StartupFrames, row.Move.ActiveFrames, row.Move.RecoveryFrames),
+                    (row.StartupFrames, row.ActiveFrames, row.RecoveryFrames));
+            });
+        }
+
         // Same-command close/far variants collapse into one row while crouch/air stay separate.
         var standLight = entries.Single(e => e.MoveIds.Contains("TerryStandLightPunch205"));
         Assert.Contains("TerryStandLightPunch200", standLight.MoveIds);

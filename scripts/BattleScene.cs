@@ -145,6 +145,8 @@ public partial class BattleScene : Node2D
     public IReadOnlyList<FrameInput> TrainingInputHistory => _trainingInput?.History ??
         Array.Empty<FrameInput>();
     public FightRoster? CurrentDuelRoster => _duelRoster;
+    // Rebound for every 1v1 round and 3v3 bout. Never reuse a prior duel's roster in team mode.
+    public FightRoster? CurrentActiveRoster => _activeRoster;
 
     /// <summary>单次渲染最多补的逻辑帧数。</summary>
     private const int MaxStepsPerAdvance = 5;
@@ -302,8 +304,11 @@ public partial class BattleScene : Node2D
     private int? PlayerActionBufferOverride => _managed && !HasArg("--frozen-default-bindings")
         ? GameSettings.Current.ActionBufferFrames : null;
 
+    private bool UsePlayerRecoveryRules => _managed && (!UsesResearchReplayArgs() || HasArg("--player-recovery-rules"));
+
     private FightRoster BuildRoster(string p1FighterId, string p2FighterId) =>
-        new(_catalog.Get(p1FighterId).Definition, _catalog.Get(p2FighterId).Definition, PlayerActionBufferOverride);
+        new(_catalog.Get(p1FighterId).Definition, _catalog.Get(p2FighterId).Definition,
+            PlayerActionBufferOverride, usePlayerRecoveryRules: UsePlayerRecoveryRules);
 
     private (FighterCatalogEntry? P1, FighterCatalogEntry? P2) LoadDuelOverrides()
     {
@@ -345,7 +350,8 @@ public partial class BattleScene : Node2D
     }
 
     private FightRoster BuildDuelRoster(string p1FighterId, string p2FighterId) =>
-        new(DuelEntry(0, p1FighterId).Definition, DuelEntry(1, p2FighterId).Definition, PlayerActionBufferOverride);
+        new(DuelEntry(0, p1FighterId).Definition, DuelEntry(1, p2FighterId).Definition,
+            PlayerActionBufferOverride, usePlayerRecoveryRules: UsePlayerRecoveryRules);
 
     private FighterCatalogEntry DuelSelection(int seat) => seat == 0
         ? _duelP1Override ?? _catalog.Entries[_p1Index]
@@ -2396,6 +2402,13 @@ public partial class BattleScene
                 $"facing={state.Facing} x={state.PositionX.RawValue} y={state.PositionY.RawValue} " +
                 $"vx={state.VelocityX.RawValue} vy={state.VelocityY.RawValue} health={state.Health} " +
                 $"attacks={boxes} hurt={string.Join(";", FighterBoxes.GetHurtboxes(state, definition).Select(Box))}");
+            if (roster.UsePlayerRecoveryRules)
+                GD.Print($"[RecoveryAudit] logic={frame.LogicFrame} fighter={i} " +
+                    $"airRoll={state.RecoveryAfterHit.AutomaticAirTechTicks} " +
+                    $"phase={state.LaunchReaction?.Phase.ToString() ?? "-"} " +
+                    $"groundBuffer={state.LaunchReaction?.TechInputTicks ?? state.RecoveryAfterHit.GroundTechInputTicks} " +
+                    $"groundSource={state.LaunchReaction?.Profile.GroundTech is not null} " +
+                    $"forced={state.RecoveryAfterHit.ForcedKnockdown}");
         }
 
         static string Box(FixedRect rect) =>

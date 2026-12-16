@@ -12,7 +12,7 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 28;
+    public const int CurrentStateVersion = 29;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
@@ -151,6 +151,8 @@ public sealed record BattleState
         foreach (FighterState fighter in Fighters)
         {
             fighter.Validate();
+            if (stateVersion < 29 && fighter.RecoveryAfterHit != default)
+                throw new ArgumentException("Player hit recovery requires snapshot version 29.", nameof(stateVersion));
             if (fighter.HitDefPayloads is not null && stateVersion < 18)
                 throw new ArgumentException("Retained HitDef requires snapshot version 18.", nameof(stateVersion));
             if (fighter.ReversedStrike is { } reversal && (stateVersion < ReversalStateVersion || reversal.Frame >= frame))

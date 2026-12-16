@@ -236,6 +236,16 @@ public static class FighterDataLoader
         return result;
     }
 
+    private static int? MoveBufferFrames(int? value, string source, string path, int schema)
+    {
+        if (value is null) return null;
+        if (schema == LegacySchemaVersion)
+            throw Fail(source, path, "actionBufferFrames requires schemaVersion 2.");
+        if (value is < 0 or > ActionBufferOptions.MaximumFrames)
+            throw Fail(source, path, $"actionBufferFrames must be 0..{ActionBufferOptions.MaximumFrames}.");
+        return value;
+    }
+
     private static string? MoveDisplayName(string? value, string source, string path, int schema)
     {
         if (value is null) return null;
@@ -471,6 +481,7 @@ public static class FighterDataLoader
             isFollowUp: dto.IsFollowUp,
             compressProjectileFormation: dto.CompressProjectileFormation,
             superTier: BuildSuperTier(dto.SuperTier, source, path + ".superTier"),
+            actionBufferFrames: MoveBufferFrames(dto.ActionBufferFrames, source, path + ".actionBufferFrames", schema),
             excludeFromActionBuffer: schema == SupportedSchemaVersion && dto.ExcludeFromActionBuffer,
             displayName: MoveDisplayName(dto.DisplayName, source, path + ".displayName", schema),
             maxModeCommandIds: dto.MaxModeCommandIds is { Count: > 0 }
@@ -574,7 +585,9 @@ public static class FighterDataLoader
             getPowerHit: dto.GetPowerHit ?? 0,
             getPowerGuard: dto.GetPowerGuard ?? 0,
             givePowerHit: dto.GivePowerHit ?? 0,
-            givePowerGuard: dto.GivePowerGuard ?? 0),
+            givePowerGuard: dto.GivePowerGuard ?? 0,
+            universalFollowUp: dto.UniversalFollowUp,
+            forceKnockdown: dto.ForceKnockdown),
         source, path);
 
     private static DynamicAttackDamage? BuildDynamicDamage(DynamicAttackDamageDto? damage, string source, string path) =>

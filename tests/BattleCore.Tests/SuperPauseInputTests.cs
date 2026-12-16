@@ -13,12 +13,12 @@ public sealed class SuperPauseInputTests
     private static readonly InputBits AB = InputBits.LightPunch | InputBits.LightKick;
     private static readonly InputBits ABC = AB | InputBits.HeavyPunch;
 
-    private static FighterDefinition Profile(bool mode2)
+    private static FighterDefinition Profile(bool mode2, string queued = "TerryDodgeForward700N")
     {
         var mode = mode2 ? "mode2" : "default";
         var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..",
             "data", "characters", $"terry98-mvp-d-{mode}", $"{mode}.fighter.json"));
-        return FighterDataLoader.Load(File.ReadAllText(path), path);
+        return QueuedMoveFixture.Load(path, queued);
     }
 
     public static IEnumerable<object[]> Cases()
@@ -39,7 +39,7 @@ public sealed class SuperPauseInputTests
     public void FreshInputsDuringFlashStartOnlyWhenThawed(int seat, bool mode2, string type,
         string expected, int max)
     {
-        FighterDefinition fighter = Profile(mode2);
+        FighterDefinition fighter = Profile(mode2, expected);
         var simulation = new BattleSimulation(new FightRoster(fighter, fighter));
         BattleState state = Frozen(seat, power: 3000, max: max);
         InputBits f = seat == 0 ? InputBits.Right : InputBits.Left;

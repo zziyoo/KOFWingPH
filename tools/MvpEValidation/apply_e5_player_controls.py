@@ -1327,6 +1327,48 @@ def patch_roll_immunity(fighter: dict) -> list[str]:
     return changes
 
 
+# Explicit seed for these two *generated player profiles*. No runtime category/command inference:
+# omission in a loaded character file always means zero. Keep this independent of cancel permissions.
+BUFFERED_PLAYER_MOVES = {
+    "TerryStandLightPunch205", "TerryStandLightPunch200", "TerryCrouchLightPunch400",
+    "TerryStandHeavyPunch215", "TerryStandHeavyPunch210", "TerryCrouchHeavyPunch410",
+    "TerryStandLightKick235", "TerryStandLightKick230", "TerryCrouchLightKick430",
+    "TerryStandHeavyKick245", "TerryStandHeavyKick240", "TerryCrouchHeavyKick440",
+    "TerryBackKnuckle300", "TerryRisingUpper310",
+    "TerryAirLightPunch600", AIR_NEW_LIGHT, AIR_NEW_HEAVY, "TerryAirHeavyKick640",
+}
+
+
+def seed_move_buffers(fighter: dict) -> list[str]:
+    """Only seed missing fields; retain explicit editor values including zero and blacklists."""
+    require(fighter.get("schemaVersion") == 2, "Expected the schema v2 player profile")
+    changes = []
+    for move in fighter["moves"]:
+        if move["moveId"] in BUFFERED_PLAYER_MOVES and "actionBufferFrames" not in move:
+            move["actionBufferFrames"] = 11
+            changes.append(f'{move["moveId"]}: actionBufferFrames=11')
+    return changes
+
+
+def migrate_move_buffers(write: bool) -> list[str]:
+    """Update generated player inputs without requiring research ROMs or rewriting unrelated settings."""
+    pending = []
+    changes = []
+    for folder, name in PROFILES:
+        path = CHARACTERS / folder / name
+        fighter = json.loads(path.read_text(encoding="utf-8-sig"))
+        missing = BUFFERED_PLAYER_MOVES - {move["moveId"] for move in fighter["moves"]}
+        require(not missing, f"{folder}: incomplete player profile: {sorted(missing)}")
+        added = seed_move_buffers(fighter)
+        if added:
+            pending.append((path, fighter))
+            changes += [f"{folder}: {change}" for change in added]
+    if write:
+        for path, fighter in pending:
+            path.write_text(json.dumps(fighter, ensure_ascii=False, indent=2) + "\n", encoding="utf-8-sig")
+    return changes
+
+
 def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     fighter_path = CHARACTERS / folder / name
     binding_path = CHARACTERS / folder / "binding.json"
@@ -1418,6 +1460,7 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
                 changes.append(f"{move['moveId']}: original decaying rush")
     changes += patch_buster_finisher(fighter, binding, fighter_path.with_name("manifest.json"))
     changes += patch_wave_reach(fighter)
+    changes += seed_move_buffers(fighter)
     for move in fighter["moves"]:
         tier = SUPER_PRESENTATION_TIERS.get(move["moveId"])
         if tier is not None and move.get("superTier") != tier:
@@ -1586,7 +1629,15 @@ def patch_visible_bounds(folder: str, write: bool) -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--buffers-only", action="store_true",
+                        help="Seed only per-move buffers in the two existing player profiles")
     args = parser.parse_args()
+    if args.buffers_only:
+        changes = migrate_move_buffers(args.write)
+        for change in changes:
+            print(change)
+        print(f"{len(changes)} changes" + ("" if args.write else " (dry run)"))
+        return
     verify_original()
     changes: list[str] = []
     for folder, name in PROFILES:

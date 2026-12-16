@@ -23,7 +23,7 @@ public sealed class RecoveryInputBufferTests
     [InlineData(1, "A", "AB", "Roll")]
     public void OnlyLatestCompleteActionSurvivesAcrossLongRecovery(int seat, string first, string last, string move)
     {
-        var log = Run(Define(), seat, (5, first), (11, last));
+        var log = Run(Define(), seat, (27, first), (31, last));
         Assert.Equal(new[] { (Start, "Owner"), (Finish, move) }, Starts(log, seat));
     }
 
@@ -61,7 +61,7 @@ public sealed class RecoveryInputBufferTests
     [InlineData(1)]
     public void OneDirectionOrAnIncompleteJumpDoesNotEraseACompleteCommand(int seat)
     {
-        var log = Run(Define(), seat, (4, "AB"), (12, "6"), (20, "2"));
+        var log = Run(Define(), seat, (27, "AB"), (30, "6"), (34, "2"));
         Assert.Equal(new[] { (Start, "Owner"), (Finish, "Roll") }, Starts(log, seat));
     }
 
@@ -80,25 +80,25 @@ public sealed class RecoveryInputBufferTests
     [InlineData(1, 0, false)]
     public void LatestMotionStillNeedsMeterAndDoesNotFallBackToAnOlderTap(int seat, int power, bool fires)
     {
-        var log = Run(Define(), seat, new[] { (4, "AB"), (13, "236C") }, power: power);
+        var log = Run(Define(), seat, new[] { (27, "AB"), (31, "236C") }, power: power);
         var starts = Starts(log, seat);
         Assert.Equal(fires ? new[] { (Start, "Owner"), (Finish, "Paid") } : new[] { (Start, "Owner") }, starts);
         Assert.Equal(0, log[^1].State.Fighter(seat).Power);
     }
 
     [Theory]
-    [InlineData(11)]
+    [InlineData(31)]
     [InlineData(35)]
     public void ExcludedTargetDoesNotReplaceAnEarlierAllowedActionOrLeakAsDelayedStock(int press)
     {
-        var log = Run(Define(blacklist: true), 0, (4, "A"), (press, "B"));
+        var log = Run(Define(blacklist: true), 0, (27, "A"), (press, "B"));
         Assert.Equal(new[] { (Start, "Owner"), (Finish, "TapA") }, Starts(log, 0));
     }
 
     [Fact]
     public void FreshManualInputAtTheFirstControlFrameDoesNotGetMistakenForBlacklistedQueueing()
     {
-        var log = Run(Define(blacklist: true), 0, (4, "A"), (38, "B"));
+        var log = Run(Define(blacklist: true), 0, (27, "A"), (38, "B"));
         Assert.Equal(new[] { (Start, "Owner"), (Finish, "TapB") }, Starts(log, 0));
     }
 
@@ -121,7 +121,8 @@ public sealed class RecoveryInputBufferTests
         string p = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..",
             "data", "characters", "terry98-mvp-d-default", "default.fighter.json"));
         if (!File.Exists(p)) return; // Local imported sprite/character data are deliberately not committed.
-        FighterDefinition fighter = FighterDataLoader.Load(File.ReadAllText(p), p);
+        FighterDefinition fighter = motion ? QueuedMoveFixture.Load(p, "TerryPowerWave1000")
+            : FighterDataLoader.Load(File.ReadAllText(p), p);
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
         var state = new BattleState(100, new[] {
             FighterState.Create(0, 1000, -125, Facing.Right) with {Power = 2000},
@@ -166,16 +167,16 @@ public sealed class RecoveryInputBufferTests
         }, BattleState.CurrentStateVersion);
         for (int t = 0; t <= 38; t++)
         {
-            if (t == 14)
+            if (t == 30)
             {
                 var fighters = state.Fighters.ToArray();
                 fighters[1] = fighters[1] with { LogicState = FighterLogicState.Airborne,
-                    PositionY = 150, VelocityX = -17, JumpKind = JumpKind.HighJump };
+                    PositionY = 150, VelocityX = -29, JumpKind = JumpKind.HighJump };
                 state = new BattleState(state.Frame, fighters, state.StateVersion);
             }
             var step = sim.Step(state, new FrameInput(state.Frame, t switch {
-                0 => D, 5 => InputBits.Down, 6 => InputBits.Down | InputBits.Right,
-                7 => InputBits.Right | C, _ => InputBits.None,
+                0 => D, 27 => InputBits.Down, 28 => InputBits.Down | InputBits.Right,
+                29 => InputBits.Right | C, _ => InputBits.None,
             }, InputBits.None));
             state = step.State;
         }
@@ -344,6 +345,10 @@ public sealed class RecoveryInputBufferTests
             moves[moves.Count - 1]!["attacks"] = new JsonArray(attack);
         }
 
+        // This fixture deliberately opts in even the chords and paid motion to exercise the generic
+        // arbiter. The shipped profiles leave those moves direct-only. Positive samples are in-window.
+        if (schema == 2)
+            foreach (var move in moves) move!["actionBufferFrames"] = 11;
         data["commands"] = commands; data["moves"] = moves;
         return FighterDataLoader.Load(data.ToJsonString());
         void Add(string cmd, string move, string buttons, int priority, int recovery = 8, bool exact = false, string directions = "[]")

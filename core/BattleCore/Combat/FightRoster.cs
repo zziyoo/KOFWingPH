@@ -14,13 +14,15 @@ public sealed class FightRoster
     /// <param name="player1">P1 侧角色配置。</param>
     /// <param name="player2">P2 侧角色配置（镜像对战允许传同一实例）。</param>
     /// <exception cref="ArgumentNullException">任一配置为 null。</exception>
-    public FightRoster(FighterDefinition player1, FighterDefinition player2, int? actionBufferFramesOverride = null)
+    public FightRoster(FighterDefinition player1, FighterDefinition player2, int? actionBufferFramesOverride = null,
+        bool usePlayerRecoveryRules = false)
     {
         Player1 = player1 ?? throw new ArgumentNullException(nameof(player1));
         Player2 = player2 ?? throw new ArgumentNullException(nameof(player2));
         if (actionBufferFramesOverride is < 0 or > ActionBufferOptions.MaximumFrames)
             throw new ArgumentOutOfRangeException(nameof(actionBufferFramesOverride));
         ActionBufferFramesOverride = actionBufferFramesOverride;
+        UsePlayerRecoveryRules = usePlayerRecoveryRules;
     }
 
     /// <summary>P1 侧角色配置。</summary>
@@ -31,6 +33,9 @@ public sealed class FightRoster
 
     /// <summary>Frozen preference for this round/bout; null uses the schema's defaults.</summary>
     public int? ActionBufferFramesOverride { get; }
+
+    /// <summary>Production recovery rules; historical research sessions keep their authored reactions.</summary>
+    public bool UsePlayerRecoveryRules { get; }
 
     public int? ActionBufferFramesFor(int seat) => Fighter(seat).UseStandardActionBuffer
         ? ActionBufferFramesOverride ?? ActionBufferOptions.DefaultFrames : null;

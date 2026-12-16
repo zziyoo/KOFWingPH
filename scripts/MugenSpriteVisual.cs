@@ -413,7 +413,8 @@ internal sealed class MugenSpriteVisual
         return false;
     }
 
-    public bool Apply(string clip, int visualFrame, int moveFrame, bool inMove, bool facingLeft, string? moveId = null, string phase = "")
+    public bool Apply(string clip, int visualFrame, int moveFrame, bool inMove, bool facingLeft, string? moveId = null,
+        string phase = "", float rotationDegrees = 0)
     {
         (string Clip, int Tick) selection = inMove
             ? _binding.ResolveMoveClip(clip, moveId, phase, moveFrame)
@@ -464,9 +465,21 @@ internal sealed class MugenSpriteVisual
                     _visibleLocalRect = new Rect2(bx, by, bw, bh);
                 }
             }
-            _sprite.Position = new Vector2(face * (x + _binding.OffsetX + mapped.Clip.OffsetX + (h ? ox : -ox)) * _scale,
+            var origin = new Vector2(face * (x + _binding.OffsetX + mapped.Clip.OffsetX + (h ? ox : -ox)) * _scale,
                 (y + _binding.OffsetY + mapped.Clip.OffsetY + (v ? oy : -oy)) * _scale);
-            _sprite.Scale = new Vector2(face * (h ? -_scale : _scale), v ? -_scale : _scale);
+            var axisX = new Vector2(face * (h ? -_scale : _scale), 0);
+            var axisY = new Vector2(0, v ? -_scale : _scale);
+            if (rotationDegrees != 0)
+            {
+                // Rotate the trimmed sprite about its own center; the fighter's root and
+                // battle-space coordinates remain unchanged, even for mirrored atlas cells.
+                float angle = Mathf.DegToRad(rotationDegrees);
+                Vector2 center = (rw * axisX + rh * axisY) * 0.5f;
+                origin += center - center.Rotated(angle);
+                axisX = axisX.Rotated(angle);
+                axisY = axisY.Rotated(angle);
+            }
+            _sprite.Transform = new Transform2D(axisX, axisY, origin);
             _flashMaterial?.SetShaderParameter("silhouette", mapped.Clip.SilhouetteColor is string color
                 ? Color.FromHtml(color) : Colors.Transparent);
             _sprite.Visible = true;

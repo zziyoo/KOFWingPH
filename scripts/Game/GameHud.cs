@@ -289,8 +289,8 @@ public sealed partial class GameHud : Control
         AddChild(_pauseOverlay);
         var panel = new PanelContainer
         {
-            Position = new Vector2(430, 150),
-            Size = new Vector2(420, 420),
+            Position = new Vector2(405, 124),
+            Size = new Vector2(470, 472),
         };
         panel.AddThemeStyleboxOverride("panel", GameUi.PanelStyle());
         _pauseOverlay.AddChild(panel);
