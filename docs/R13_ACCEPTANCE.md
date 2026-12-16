@@ -96,6 +96,11 @@
   - 汇总：`build/stage29-stage31-release-verification-20261216.json`。
 - 边界：`data/imported-characters/` 按导出预设不进入正式 PCK，因此上述研究配置验证是 **Release 程序集 + 编辑器加载路径**，不是研究配置打包进 EXE 的验证；正式包层面以第 2.2/2.3 节的 `build/windows` 9 场景与模式冒烟作为 Release 包验证。未伪造旧归档或旧指纹。
 
+## 7. 提交与推送
+
+- 提交 `33eee4a`（`perf: warm battle assets off-thread and expose authoring view`），已推送 `github.com:zziyoo/KOFWingPH` `main` 分支（`873f09a..33eee4a main -> main`）；`git ls-remote` 远端 `refs/heads/main` = `33eee4a`。HTTPS 代理对 git push 返回 502，改用本机既有 SSH 密钥推送成功。
+- 正式包与回退包在 `build/` 下（已 gitignore，仅本地磁盘保留）。`docs/mvp-e/e5/r11` 中 1.1 GB 回放截图帧不入库，文本/JSON 报告与 csv 记录已提交。
+
 ## 6. 遗留与说明
 
 - 首次进入战斗仍存在约 84–105 ms 的一次性同步初始化（其中约 50 ms 为场景节点/`_Ready`、约 16 ms 表现配置与角色视觉构建），已从原 1.39 s 降到约 0.08–0.10 s；首次 FPS 采样为 28/56/152（各档首个 1 秒窗口），随后稳定 30/60/165，逻辑帧 0 积压。若需完全消除首秒 fps 采样差，可继续把 `Battle.tscn` 预实例化与 HUD 首次绘制迁移到 VS 阶段，本轮未做以控制风险。
