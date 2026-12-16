@@ -1,8 +1,16 @@
-> 2026-12-16 R14：**通用战斗 AI 优化**。新增数据驱动招式目录 `AiMoveCatalog`、资源/距离/道具/MAX 合法性门禁、命中几何评分、取消连段（含预测取消窗口）、站蹲防御/飞行道具 ETA、走跑急退跳跃闪避对空惩罚、四档难度资源纪律与连招能力；可选 schemaVersion 2 `ai` 提示与 `FighterAuthoringView.AiHints`。审计 60 场匹配+29 场合成/满气场景：无效指令率 126.5→14.1‰（匹配）/660.6→7.5‰（合成与满气），不足气超杀尝试 957→0，空挥率 47.7%→26.0%，有效命中/千帧 9.76→14.67，KO 率 26.7%→38.3%，连招完成率 92.1%（316 次尝试），逻辑与内存分配同量级。C# 3550/3550、Python 141/141（0 跳过）；正式包 `build/windows` 已更新，回退 `build/windows-rollback`。详见 [R14_ACCEPTANCE.md](R14_ACCEPTANCE.md)。
+> 2026-12-16 R15：**练习模式与通用出招表**。新增假人 AI（R14 通用 AI 经普通输入驱动）、站/蹲/首次受击后/智能防御、能量回复、重置直接续练；新增逻辑帧录制/单次/循环回放/清除（相对/世界方向，F7/F8/F9）；重写动态出招表（普通技/特殊技/必杀技/超必杀技/投技/派生/爆气状态，P1/P2 独立分类翻页，基础操作不列、拳脚与 AB/CD 保留，帧数显示为起手/有效/收招，通用 MAX 术语改为爆气/爆气状态、招式名保留 MAX）；训练面板显示实际命中/防御帧优势、伤害修正与结果。C# 3566/3566、Python 141/141；导出包练习验收 16/16、AI 审计与 R14 一致、进战热测 86.2 ms；正式包 `build/windows` 联合指纹 `5c3504d9…`，回退 `build/windows-rollback`。详见 [R15_ACCEPTANCE.md](R15_ACCEPTANCE.md)。
 
 # AGENT_HANDOFF.md — Agent 交接说明
 
 ## R14 交接（2026-12-16）
+## R15 交接（2026-12-16）
+
+- 练习模式、假人录制回放、动态出招表、训练统计/实际帧优势、菜单体验已完成；导出包验收脚本 `tools/Stage31Validation/r15_practice_check.py` 16/16。正式包 `build/windows` 联合指纹 `5c3504d9…`，回退 `build/windows-rollback`（R14 包）。
+- 口径：出招表不列基础操作；拳脚与 AB/CD 组合键保留并显示帧数；中文通用 MAX 改为“爆气/爆气状态”，招式名（MAX 能量喷泉等）保留 MAX；帧数显示为“起手/有效/收招”。
+- 测试门禁：C# `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Debug`（3566）；Python `NEWKOF_TERRY_AUDIT=<repo> PYTHONPATH=tools/MugenImporter py -3.11 -m unittest discover -s tools/MugenImporter/tests -p "test_*.py"`（141）；包验收 `py -3.11 tools/Stage31Validation/r15_practice_check.py --package-dir build/windows --output <新目录>`；性能 `performance_first_entry.py`。
+- 已知遗留：首进战冷启动有磁盘/安全扫描波动（热测 86.2 ms）；录制上限 3600 逻辑帧；出招表条件详情最多两行。
+
+
 
 - 通用战斗 AI 已完成并推送：`AiMoveCatalog` + `AiController` 重写、`AiPolicyState` v2、难度新增资源纪律/连招能力、`schemaVersion: 2` 可选 `ai` 提示和 `FighterAuthoringView.AiHints`。
 - 验收：审计 60 场匹配 + 29 场满气/合成场景（`docs/r14/ai-audit-*.json`）；C# 3550/3550、Python 141/141；R13 进战性能复验无回退；正式包 `build/windows`，回退 `build/windows-rollback`。详见 `docs/R14_ACCEPTANCE.md`。

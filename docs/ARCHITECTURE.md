@@ -1,4 +1,12 @@
-> 2026-12-16 R14：**通用战斗 AI 优化**。新增数据驱动招式目录 `AiMoveCatalog`、资源/距离/道具/MAX 合法性门禁、命中几何评分、取消连段（含预测取消窗口）、站蹲防御/飞行道具 ETA、走跑急退跳跃闪避对空惩罚、四档难度资源纪律与连招能力；可选 schemaVersion 2 `ai` 提示与 `FighterAuthoringView.AiHints`。审计 60 场匹配+29 场合成/满气场景：无效指令率 126.5→14.1‰（匹配）/660.6→7.5‰（合成与满气），不足气超杀尝试 957→0，空挥率 47.7%→26.0%，有效命中/千帧 9.76→14.67，KO 率 26.7%→38.3%，连招完成率 92.1%（316 次尝试），逻辑与内存分配同量级。C# 3550/3550、Python 141/141（0 跳过）；正式包 `build/windows` 已更新，回退 `build/windows-rollback`。详见 [R14_ACCEPTANCE.md](R14_ACCEPTANCE.md)。
+> 2026-12-16 R15：**练习模式与通用出招表**。新增假人 AI（R14 通用 AI 经普通输入驱动）、站/蹲/首次受击后/智能防御、能量回复、重置直接续练；新增逻辑帧录制/单次/循环回放/清除（相对/世界方向，F7/F8/F9）；重写动态出招表（普通技/特殊技/必杀技/超必杀技/投技/派生/爆气状态，P1/P2 独立分类翻页，基础操作不列、拳脚与 AB/CD 保留，帧数显示为起手/有效/收招，通用 MAX 术语改为爆气/爆气状态、招式名保留 MAX）；训练面板显示实际命中/防御帧优势、伤害修正与结果。C# 3566/3566、Python 141/141；导出包练习验收 16/16、AI 审计与 R14 一致、进战热测 86.2 ms；正式包 `build/windows` 联合指纹 `5c3504d9…`，回退 `build/windows-rollback`。详见 [R15_ACCEPTANCE.md](R15_ACCEPTANCE.md)。
+
+## R15 练习模式与出招表（2026-12-16）
+
+- `core/BattleCore/Training/`：`DummyRecorder`（逻辑帧录制/相对与世界方向/单次循环）、`TrainingDummyAiDriver`（包装 R14 `AiController`，两阶段 Prepare/Commit，只输出 `InputBits`）、`TrainingStatsTracker`（消费 `PresentationFrame`，按双方实际恢复可行动逻辑帧算命中/防御帧优势，统计伤害/能量/结果）。训练规则仍只经 `TrainingRules` 注入练习模拟。
+- `scripts/Game/TrainingDirector.cs`：假人姿态/防御（含 `Smart` 低打点判断）/录制持有；`TrainingInputSource` 回放优先、AI 次之、策略/手动最后，提交后记录真实假人输入；重置停止回放回卷但保留片段，新练习会话创建新 director 清空。
+- `core/BattleCore/Authoring/MoveListBuilder.cs`：从 `FighterDefinition` 生成分类出招表条目（普通/特殊/必杀/超必杀/投技/派生/爆气状态），同指令变体合并、别名按钮合并、名称回退；不列基础操作。`MoveDefinition.DisplayName` 为 schemaVersion 2 可选字段。
+- UI：训练设置 23 行滚动菜单、训练面板 13 行统计、出招表双席独立分类/滚动与 8 行分页；中文通用 MAX 术语显示“爆气/爆气状态”，招式名保留 MAX。
+- 验收脚本 `tools/Stage31Validation/r15_practice_check.py`；结果与包指纹见 `docs/R15_ACCEPTANCE.md`。
 
 ## R14 通用战斗 AI（2026-12-16）
 

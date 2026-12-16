@@ -90,6 +90,13 @@ public sealed partial class GameRoot : Control
     private int _trainingScenario;
     private bool _trainingInfoVisible = true;
     private bool _trainingHitboxes;
+    private int _trainingPowerRegen;
+    private int _trainingRowScroll;
+    private int _moveListSeat;
+    private readonly int[] _moveListCategory = new int[2];
+    private readonly int[] _moveListScroll = new int[2];
+    private bool _trainingRecordWasActive;
+    private bool _trainingPlaybackWasActive;
     private readonly int[] _trainingLastDamage = new int[2];
     private readonly int[] _trainingComboDamage = new int[2];
     private readonly int[] _trainingPrevPower = { -1, -1 };
@@ -342,12 +349,26 @@ public sealed partial class GameRoot : Control
 
         if (_screen == Screen.Battle)
         {
-            if (key.Pressed && !key.Echo && key.Keycode == Key.F6 && _mode == MatchMode.Training &&
+            if (key.Pressed && !key.Echo && _mode == MatchMode.Training &&
                 !_trainingMenu && !_trainingMoveList)
             {
-                _trainingInfoVisible = !_trainingInfoVisible;
-                _hud.SetTrainingVisible(_trainingInfoVisible);
-                _audio.Confirm();
+                switch (key.Keycode)
+                {
+                    case Key.F6:
+                        _trainingInfoVisible = !_trainingInfoVisible;
+                        _hud.SetTrainingVisible(_trainingInfoVisible);
+                        _audio.Confirm();
+                        break;
+                    case Key.F7:
+                        ToggleTrainingRecording();
+                        break;
+                    case Key.F8:
+                        StartTrainingPlayback(false);
+                        break;
+                    case Key.F9:
+                        ToggleTrainingLoopPlayback();
+                        break;
+                }
             }
             return;
         }
@@ -587,12 +608,14 @@ public sealed partial class GameRoot : Control
         }
         if (_trainingMoveList)
         {
-            if (input.Command is MenuCommand.Back or MenuCommand.Pause or MenuCommand.Confirm)
+            if (input.Command is MenuCommand.Back or MenuCommand.Pause)
                 CloseTrainingMenu();
-            else if (input.Command == MenuCommand.Up)
-                ScrollMoveList(-1);
-            else if (input.Command == MenuCommand.Down)
-                ScrollMoveList(1);
+            else if (input.Command == MenuCommand.Confirm)
+                SwitchMoveListSeat();
+            else if (input.Command is MenuCommand.Left or MenuCommand.Right)
+                ChangeMoveListCategory(input.Command == MenuCommand.Left ? -1 : 1);
+            else if (input.Command is MenuCommand.Up or MenuCommand.Down)
+                ScrollMoveList(input.Command == MenuCommand.Up ? -1 : 1);
             return;
         }
         if (_trainingMenu)
@@ -1098,16 +1121,31 @@ public sealed partial class GameRoot : Control
             DummyGuard guard = ArgString("--ui-training-guard") switch
             {
                 "always" => DummyGuard.Always,
+                "stand" => DummyGuard.Always,
                 "after" => DummyGuard.AfterFirstHit,
+                "crouch" => DummyGuard.Crouch,
+                "smart" => DummyGuard.Smart,
                 _ => DummyGuard.Never,
             };
             DummyStance stance = Enum.TryParse(ArgString("--training-stance"), ignoreCase: true,
                 out DummyStance requested) ? requested : DummyStance.Stand;
             scene.SetTrainingDummy(stance, guard);
+            GD.Print($"[MvpTraining] dummy stance={stance} guard={guard}");
             scene.SetTrainingRecovery(0);
             scene.SetDebugBoxes(false);
+            _trainingPowerRegen = 0;
+            _trainingRowScroll = 0;
+            _moveListSeat = 0;
+            _moveListCategory[0] = _moveListCategory[1] = 0;
+            _moveListScroll[0] = _moveListScroll[1] = 0;
+            _trainingRecordWasActive = false;
+            _trainingPlaybackWasActive = false;
             _trainingLastDamage[0] = _trainingLastDamage[1] = 0;
             _trainingComboDamage[0] = _trainingComboDamage[1] = 0;
+            _trainingPrevPower[0] = _trainingPrevPower[1] = -1;
+            _trainingLastSpend[0] = _trainingLastSpend[1] = 0;
+            _trainingLastGain[0] = _trainingLastGain[1] = 0;
+            _trainingHitWindow = 0;
         }
         else
         {

@@ -1,0 +1,314 @@
+{
+  "packageDir": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\windows",
+  "package": {
+    "hashes": {
+      "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+      "NewKOF.pck": "2abd1addf2758b2f36a15c152a1fbacf306f9fcefa473c800b05991a8ccd5342",
+      "data_NewKOF_windows_x86_64/NewKOF.dll": "882073b62db35fd52b60f1846af71a417a7e6107a53033dfb377fdb2466fb054",
+      "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "fe317e106ca5c665a07361d30eb64b5d88f4820816adbe4b0efe7d6f2afe20bc"
+    },
+    "combinedSha256": "a19214b453ce62f80e0846428fcfe3dca46623f704746c3ab7ec46836e641654",
+    "matchesExpected": true
+  },
+  "fingerprintConsistent": true,
+  "userProfileUnchanged": true,
+  "userProfileHashes": {
+    "settings.json": "47674da8d1ea5f6b5ff757ffe591513287a5e1d16be83e0d7959d312f12ca8f7",
+    "input_bindings.json": "7666e91f819d3bd252ea2a7af5309c01994bac0b3a4bbf2673357d0a23b0bc85"
+  },
+  "results": [
+    {
+      "name": "first-60",
+      "tier": "60",
+      "exitCode": 0,
+      "seconds": 29.36,
+      "logSha256": "0a23097bfb8670cddfc306aa980a5fb0495fb3cd2f5fc39fbd1e2c60c51ae747",
+      "battleEntries": 1,
+      "expectedBattles": 1,
+      "firstEntryMs": 86.187,
+      "battleEntryMs": [
+        86.187
+      ],
+      "firstBattleFrames": [
+        {
+          "frames": 90,
+          "maxMs": 16.744
+        }
+      ],
+      "phaseMs": {
+        "boot-roster-stages": [
+          272.881
+        ],
+        "audio-stream-load": [
+          1.57,
+          0.043,
+          0.598,
+          0.034,
+          0.012,
+          0.023,
+          0.03
+        ],
+        "boot-title": [
+          29.774
+        ],
+        "warmup-request": [
+          0.718,
+          0.022,
+          0.018,
+          0.02,
+          0.018,
+          0.014,
+          0.014,
+          0.012,
+          0.009,
+          0.01,
+          0.009,
+          0.01,
+          0.01,
+          0.011,
+          0.009,
+          0.035,
+          0.028,
+          0.031,
+          0.013,
+          0.014,
+          0.013,
+          0.006,
+          0.012,
+          0.074,
+          0.02,
+          0.019,
+          0.019,
+          0.007,
+          0.006,
+          0.013,
+          0.013,
+          0.048,
+          0.024,
+          0.016,
+          0.019,
+          0.014,
+          0.018,
+          0.021,
+          0.021,
+          0.013,
+          0.018,
+          0.014,
+          0.017,
+          0.014,
+          0.018,
+          0.017,
+          0.025,
+          0.012,
+          0.018,
+          0.018,
+          0.032,
+          0.012,
+          0.017,
+          0.012,
+          0.017,
+          0.012,
+          0.017,
+          0.017,
+          0.018,
+          0.015,
+          0.027,
+          0.011,
+          0.017
+        ],
+        "boot-total": [
+          554.894
+        ],
+        "warmup-finalize": [
+          6.588,
+          0.044,
+          0.009,
+          0.009,
+          0.009,
+          0.01,
+          0.011,
+          0.007,
+          0.015,
+          0.007,
+          0.007,
+          0.007,
+          0.013,
+          0.008,
+          0.014,
+          0.014,
+          0.008,
+          0.008,
+          0.008,
+          0.009,
+          0.035,
+          0.008,
+          0.009,
+          0.008,
+          0.008,
+          0.008,
+          0.008,
+          0.007,
+          0.008,
+          0.007,
+          0.007,
+          0.032,
+          0.005,
+          0.025,
+          0.071,
+          0.022,
+          0.056,
+          0.026,
+          0.06,
+          0.031,
+          0.043,
+          0.022,
+          0.048,
+          0.023,
+          0.05,
+          0.02,
+          0.059,
+          0.019,
+          0.042,
+          0.021,
+          0.05,
+          0.018,
+          0.041,
+          0.021,
+          0.063,
+          0.019,
+          0.038,
+          0.021,
+          0.052,
+          0.027,
+          0.059,
+          0.03,
+          0.007
+        ],
+        "battle-free-previous": [
+          0.062
+        ],
+        "battle-scene-load-instantiate": [
+          11.768
+        ],
+        "battle-ready-catalog": [
+          0.336
+        ],
+        "battle-ready-presentation-sets": [
+          16.142
+        ],
+        "sprite-bind-parse": [
+          14.597,
+          0.882
+        ],
+        "create-visual-p1": [
+          15.84
+        ],
+        "create-visual-p2": [
+          0.959
+        ],
+        "battle-ready-fighter-visuals": [
+          17.011
+        ],
+        "battle-ready-sessions": [
+          2.929
+        ],
+        "battle-ready-total": [
+          46.272
+        ],
+        "battle-scene-add-child-ready": [
+          48.082
+        ],
+        "stage-texture-load": [
+          0.014
+        ],
+        "stage-visual-build": [
+          1.363
+        ],
+        "stage-visual-initialize": [
+          1.629
+        ],
+        "atlas-texture-load": [
+          0.101,
+          0.01,
+          0.007,
+          0.007,
+          0.006,
+          0.014,
+          0.007,
+          0.005,
+          0.006,
+          0.005
+        ],
+        "sprite-atlas-preload": [
+          4.259,
+          1.06
+        ],
+        "duel-bind-visual-preload": [
+          5.703
+        ],
+        "super-spark-preload": [
+          0.929
+        ],
+        "managed-duel-start": [
+          24.942
+        ],
+        "battle-managed-start-bind": [
+          25.302
+        ],
+        "battle-bgm-load": [
+          0.093
+        ],
+        "battle-entry-total": [
+          86.187
+        ],
+        "scene-advance": [
+          6.784
+        ],
+        "scene-sync-view": [
+          12.571
+        ]
+      },
+      "firstBattleFps": [
+        56,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60
+      ],
+      "minBattleFpsAfterEntry": 56,
+      "fpsSamples": [
+        56,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60
+      ],
+      "maxBacklog": 0,
+      "dropWarnings": [],
+      "hitchesOver25ms": [],
+      "maxHitchMs": 0.0,
+      "errors": [],
+      "problems": [],
+      "ok": true
+    }
+  ]
+}

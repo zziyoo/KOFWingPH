@@ -12,6 +12,7 @@ using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
+using NewKOF.BattleCore.Training;
 using NewKOF.BattleCore.Team;
 using NewKOF.Game;
 
@@ -121,6 +122,7 @@ public partial class BattleScene : Node2D
     private TrainingRules? _trainingRules;
     private TrainingDirector? _trainingDirector;
     private TrainingInputSource? _trainingInput;
+    private TrainingStatsTracker? _trainingStats;
     private int _trainingSpot = 1;
     private FixedPoint _trainingP1X = FixedPoint.FromInt(-40);
     private FixedPoint _trainingP2X = FixedPoint.FromInt(40);
@@ -136,6 +138,8 @@ public partial class BattleScene : Node2D
     public Action<string, float>? EffectSound { get; set; }
     public TrainingDirector? TrainingDirector => _trainingDirector;
     public TrainingRules? TrainingRules => _trainingRules;
+    public TrainingStatsTracker? TrainingStats => _trainingStats;
+    public string? TrainingDummyAiAction => _trainingInput?.DummyAiTarget ?? _trainingInput?.DummyAiAction;
     public FrameInput? CurrentEffectiveInput => _trainingInput?.LastEffective ??
         (TeamActive ? _team.BoutInputBuffer.LastInput : _match.RoundInputBuffer.LastInput);
     public IReadOnlyList<FrameInput> TrainingInputHistory => _trainingInput?.History ??
@@ -615,6 +619,7 @@ public partial class BattleScene : Node2D
             enableTimeout: false);
         _trainingRules = new TrainingRules { PreventKnockout = true, HealthRecoveryPerFrame = 0 };
         _trainingDirector = new TrainingDirector();
+        _trainingStats = new TrainingStatsTracker();
         _trainingSpot = 1;
         // Development evidence entry: the dummy still consumes ordinary InputBits
         // through TrainingInputSource; this only selects its policy.
@@ -645,7 +650,7 @@ public partial class BattleScene : Node2D
         if (!_trainingMode || _trainingDirector is null)
             return;
         _trainingInput = new TrainingInputSource(_match.RoundInputBuffer, _trainingDirector,
-            () => _match.CurrentBattleState);
+            () => _match.CurrentBattleState, _duelRoster);
         _tracedSource = _trainingInput;
     }
 
@@ -694,6 +699,7 @@ public partial class BattleScene : Node2D
         if (!_trainingMode || _trainingDirector is null)
             return;
         _trainingDirector.Reset();
+        _trainingStats?.Reset();
         _trainingRules!.ResetStats();
         _match.RestartMatch();
         BindDuelRound();
@@ -850,6 +856,7 @@ public partial class BattleScene : Node2D
         _trainingDirector = null;
         _trainingInput = null;
         _trainingRules = null;
+        _trainingStats = null;
         _paused = false;
         _inputLocked = true;
         if (_camera is not null)
@@ -1548,9 +1555,13 @@ public partial class BattleScene : Node2D
             FighterState player = auditState.Fighter(0);
             GD.Print($"[TrainingAudit] f={auditState.Frame} stance={_trainingDirector?.Stance} " +
                 $"guard={_trainingDirector?.Guard} p1power={player.Power} p2power={dummy.Power} " +
+                $"p1health={player.Health} p2health={dummy.Health} " +
                 $"infinite={_trainingRules?.InfinitePower} p1facing={player.Facing} " +
                 $"p1pos={player.PositionXUnits} p1bits={effective.Player1} p2facing={dummy.Facing} " +
-                $"p2pos={dummy.PositionXUnits} p2bits={effective.Player2}");
+                $"p2pos={dummy.PositionXUnits} p2bits={effective.Player2} " +
+                $"outcome0={_trainingStats?.LastOutcome[0]} hitAdv0={_trainingStats?.HitAdvantage[0]?.ToString() ?? "-"} " +
+                $"blockAdv0={_trainingStats?.BlockAdvantage[0]?.ToString() ?? "-"} " +
+                $"outcome1={_trainingStats?.LastOutcome[1]}");
         }
     }
 
@@ -2152,6 +2163,8 @@ public partial class BattleScene
         for (int i = 0; i < frames.Count; i++)
         {
             var frame = frames[i];
+            if (_trainingMode && _trainingStats is not null)
+                _trainingStats.Observe(frame);
             _throwVisual.Observe(frame.StateAfter, frame.Events);
             _projectileVisuals.Observe(frame.StateAfter);
             bool maxPaused = MaxActivationScreenFrozen(frame.StateAfter);

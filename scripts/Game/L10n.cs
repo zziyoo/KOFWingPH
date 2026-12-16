@@ -12,14 +12,17 @@ public static class L10n
 
     public static bool Chinese => Language == "zh_CN";
 
-    public static string T(string key, string? fallback = null)
+    public static string T(string key, string? fallback = null) =>
+        Lookup(key) ?? fallback ?? key;
+
+    /// <summary>Returns the localized value or null when the key is absent in the current language.</summary>
+    public static string? Lookup(string key)
     {
-        Dictionary<string, string> table = Table(Language);
-        if (table.TryGetValue(key, out string? text))
+        if (Table(Language).TryGetValue(key, out string? text))
             return text;
         if (Language != "zh_CN" && Table("zh_CN").TryGetValue(key, out string? zh))
             return zh;
-        return fallback ?? key;
+        return null;
     }
 
     public static string StageName(string stageId, string fallback) =>
@@ -33,6 +36,8 @@ public static class L10n
     };
 
     public static string MoveName(string moveId) => T("move." + moveId, moveId);
+
+    public static string? MoveNameOrNull(string moveId) => Lookup("move." + moveId);
 
     private static Dictionary<string, string> Table(string language)
     {

@@ -32,8 +32,12 @@ public partial class DebugBoxDrawer : Node2D
         _roster = roster;
     }
 
-    /// <summary>权威状态变化后由场景调用（触发一次重绘）。</summary>
-    public void Refresh() => QueueRedraw();
+    /// <summary>权威状态变化后由场景调用（触发一次重绘）；关闭判定框时避免无谓重绘。</summary>
+    public void Refresh()
+    {
+        if (Enabled)
+            QueueRedraw();
+    }
 
     public override void _Draw()
     {

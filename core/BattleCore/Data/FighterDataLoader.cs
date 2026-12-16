@@ -236,6 +236,17 @@ public static class FighterDataLoader
         return result;
     }
 
+    private static string? MoveDisplayName(string? value, string source, string path, int schema)
+    {
+        if (value is null) return null;
+        if (schema == LegacySchemaVersion)
+            throw Fail(source, path, "displayName requires schemaVersion 2.");
+        string trimmed = value.Trim();
+        if (trimmed.Length == 0 || trimmed.Length > 80)
+            throw Fail(source, path, "displayName length must be 1..80.");
+        return trimmed;
+    }
+
     private static GroundBodyWidths BuildBodyWidths(GroundBodyWidthsDto dto, string source, string path) =>
         Guard(() => new GroundBodyWidths(Fraction(dto.Front, source, path + ".front"),
             Fraction(dto.Back, source, path + ".back")), source, path);
@@ -461,6 +472,7 @@ public static class FighterDataLoader
             compressProjectileFormation: dto.CompressProjectileFormation,
             superTier: BuildSuperTier(dto.SuperTier, source, path + ".superTier"),
             excludeFromActionBuffer: schema == SupportedSchemaVersion && dto.ExcludeFromActionBuffer,
+            displayName: MoveDisplayName(dto.DisplayName, source, path + ".displayName", schema),
             maxModeCommandIds: dto.MaxModeCommandIds is { Count: > 0 }
                 ? dto.MaxModeCommandIds.Select(id => RequiredString(id, source, path + ".maxModeCommandIds"))
                     .ToArray()

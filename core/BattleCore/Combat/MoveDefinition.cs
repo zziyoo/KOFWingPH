@@ -96,7 +96,8 @@ public MoveDefinition(
     IReadOnlyList<string>? maxModeCommandIds = null,
     bool compressProjectileFormation = false,
     SuperTier superTier = SuperTier.None,
-    bool excludeFromActionBuffer = false)
+    bool excludeFromActionBuffer = false,
+    string? displayName = null)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -127,6 +128,13 @@ public MoveDefinition(
 
         MoveId = moveId;
         CommandId = commandId;
+        if (displayName is not null)
+        {
+            displayName = displayName.Trim();
+            if (displayName.Length == 0 || displayName.Length > 80)
+                throw new ArgumentException("招式显示名称长度必须为 1..80。", nameof(displayName));
+        }
+        DisplayName = displayName;
         StartupFrames = startupFrames;
         ActiveFrames = activeFrames;
         RecoveryFrames = recoveryFrames;
@@ -345,6 +353,9 @@ public MoveDefinition(
 
     /// <summary>招式唯一标识（同一角色内唯一）。</summary>
     public string MoveId { get; }
+
+    /// <summary>可选的招式显示名称（schemaVersion 2）；null 时出招表回退到本地化或派生名。</summary>
+    public string? DisplayName { get; }
 
     /// <summary>触发该招式的指令 ID（与角色指令表中的 <see cref="CommandDefinition.CommandId"/> 对应）。</summary>
     public string CommandId { get; }

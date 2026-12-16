@@ -247,23 +247,23 @@ public sealed partial class GameHud : Control
         AddChild(_trainingPanel);
         var trainShadeLeft = new ColorRect
         {
-            Color = new Color(0.01f, 0.015f, 0.03f, 0.34f),
-            Position = new Vector2(20, 168),
-            Size = new Vector2(336, 232),
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.42f),
+            Position = new Vector2(10, 136),
+            Size = new Vector2(378, 432),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         var trainShadeRight = new ColorRect
         {
-            Color = new Color(0.01f, 0.015f, 0.03f, 0.34f),
-            Position = new Vector2(924, 168),
-            Size = new Vector2(336, 232),
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.42f),
+            Position = new Vector2(892, 136),
+            Size = new Vector2(378, 432),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         _trainingPanel.AddChild(trainShadeLeft);
         _trainingPanel.AddChild(trainShadeRight);
-        _trainingP1 = TrainingText(new Rect2(30, 176, 316, 216), 13);
-        _trainingP2 = TrainingText(new Rect2(934, 176, 316, 216), 13);
-        _trainingStatus = TrainingText(new Rect2(360, 652, 560, 26), 14,
+        _trainingP1 = TrainingText(new Rect2(20, 142, 358, 420), 13);
+        _trainingP2 = TrainingText(new Rect2(902, 142, 358, 420), 13);
+        _trainingStatus = TrainingText(new Rect2(280, 628, 720, 60), 14,
             HorizontalAlignment.Center, Color.FromHtml("#F4C542"));
 
         _maxFlash = new ColorRect
@@ -276,7 +276,7 @@ public sealed partial class GameHud : Control
         AddChild(_maxFlash);
         _maxBurst = Text(new Rect2(0, 268, 1280, 84), 64, _extra, HorizontalAlignment.Center,
             Color.FromHtml("#FFB13D"));
-        _maxBurst.Text = "MAX!";
+        _maxBurst.Text = L10n.T("hud.maxBurst");
         _maxBurst.Visible = false;
 
         _pauseOverlay = new ColorRect
@@ -372,6 +372,7 @@ public sealed partial class GameHud : Control
         label.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.8f));
         label.AddThemeConstantOverride("shadow_offset_x", 1);
         label.AddThemeConstantOverride("shadow_offset_y", 1);
+        label.AddThemeConstantOverride("line_spacing", -3);
         _trainingPanel.AddChild(label);
         return label;
     }
@@ -505,7 +506,7 @@ public sealed partial class GameHud : Control
             if (frames > 0)
             {
                 peak = Math.Max(peak, frames);
-                label.Text = FormattableString.Invariant($"MAX {frames / 60.0:0.0}");
+                label.Text = FormattableString.Invariant($"{L10n.T("hud.maxState")} {frames / 60.0:0.0}");
                 bar.Value = peak > 0 ? frames / (float)peak : 0f;
             }
             else

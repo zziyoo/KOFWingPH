@@ -42,6 +42,8 @@ py -I $driver @fixed @audit --output local-mugen/stage31-repro-repeat `
 - Godot 可选 `--audit-cost-probe` 记录 GD.Print/参数读取总耗时和调用数；`--sprite-audit-unbatched` 使用原逐行输出，供相同构建等价比较。系统 write/flush 次数未作推断。
 - R13（2026-12-16）性能入口：`performance_first_entry.py --package-dir build/windows --output <新目录> [--expected-fingerprint <json>] [--only first-60]`，对真实导出包跑首次进战、再次进战（`--ui-training-cycles=2`）与连续对战（移动+超杀）× 30/60/高刷新率，采集 `--perf-probe` 阶段/首 90 帧、FPS、逻辑积压、卡顿并核对 EXE/PCK/两个核心 DLL 四文件指纹；脚本不改动用户 `user://settings.json`、`user://input_bindings.json`（运行前后哈希校验）。`performance_ab.py` 同步记录首次进战统计，新增 `--package-dir`／`--expected-fingerprint` 核对包四文件一致性。
 
+- R15（2026-12-16）练习模式验收：`r15_practice_check.py --package-dir build/windows --output <新目录>`，在真实导出包上用冻结默认键位与真实按键驱动练习入口、训练设置/AI 难度/能量回复/录制方向、重置位置与状态直接续练、暂停重置与重复进入、F7/F8/F9 录制与循环回放、R14 AI 假人、Smart/Crouch/Never/Always 防御实测、动态出招表分类/翻页上限/切换席位、输入测试退出安全及 960×540/1600×900 窗口，并校验四文件指纹与用户设置哈希。
+
 当前修复原理和验收状态以 `docs/STAGE31_ACCEPTANCE.md` 最新救援轮章节为准；记录的旧阶段成功不能跨核心 DLL 指纹沿用。
 
 ### 已删除历史归档的保留参考

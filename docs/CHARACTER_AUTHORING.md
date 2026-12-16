@@ -59,7 +59,7 @@ else
 ```
 
 - `Commands[]`：`Directions`/`Buttons` 及掩码、`AliasOf`、优先级、缓冲期限、蓄力与重叠历史策略、`BufferPolicy`。
-- `Moves[]`：`StartupFrames/ActiveFrames/RecoveryFrames/TotalFrames`、`AllowedFrom`、`IsSuper`/`SuperTier`/`IsMaxActivation`；`Resource`（`PowerCost/PowerCostFrame/PowerCostInMaxMode/RequiresMaxMode/RequiresNoMaxMode/ClearsMaxMode`）、`SuperPause`、`MaxMode`；`InvulnerableFrames`＋`InvulnerabilityWindows[]`（`Immunity` 为逗号分隔的 `Strike/Projectile/Throw/All`）；`Motion`（`AirMotion`、`PositionSteps`、起手距离、推挤关闭帧）；`Attacks[]`（生效帧、局部框、伤害/防御/硬直/击飞/气量，不变式同 `AttackDefinition`）；`Cancels[]`、`ReservedCancels[]`、`ContactTransition`、`Throws[]`、`Projectiles[]`。
+- `Moves[]`：`StartupFrames/ActiveFrames/RecoveryFrames/TotalFrames`、`AllowedFrom`、`IsSuper`/`SuperTier`/`IsMaxActivation`、`DisplayName`（可选招式显示名）；`Resource`（`PowerCost/PowerCostFrame/PowerCostInMaxMode/RequiresMaxMode/RequiresNoMaxMode/ClearsMaxMode`）、`SuperPause`、`MaxMode`；`InvulnerableFrames`＋`InvulnerabilityWindows[]`（`Immunity` 为逗号分隔的 `Strike/Projectile/Throw/All`）；`Motion`（`AirMotion`、`PositionSteps`、起手距离、推挤关闭帧）；`Attacks[]`（生效帧、局部框、伤害/防御/硬直/击飞/气量，不变式同 `AttackDefinition`）；`Cancels[]`、`ReservedCancels[]`、`ContactTransition`、`Throws[]`、`Projectiles[]`。
 - `AiMoves[]`：面向 AI 规划器的精简只读表——每个 `MoveId` 的帧数、`AllowedFrom`、消耗/MAX 门槛、取消目标、是否有道具/投技/反击、无敌帧、起手距离和 `ContactTransition` 标志。AI **不得**从这些字段另算判定；模拟仍由 BattleCore 结算。
 - `ToJson()` 输出确定性 JSON（camelCase，省略 null）；`ToJson(indented: true)` 仅供人工/工具查看。它是从已校验 `FighterDefinition` 派生的视图，**不要**把它当作第二套角色配置格式或回写输入；保存仍写原 `*.fighter.json`（`schemaVersion: 2`）。
 
@@ -96,6 +96,21 @@ AI 默认完全从招式/指令/取消/资源/道具/投技数据自动推导（
 | `contexts` | 逗号分隔：`Neutral`,`Punish`,`Combo`,`AntiAir`,`Zoning`,`Defense`,`Okizeme`，省略=全部 | 允许使用的战斗情境；`Combo`/`Punish` 同时控制取消目标可用性 |
 
 提示值通过 `FighterDataLoader` 严格校验（未知 `moveId`、未知情境、越界值、`minDistance > maxDistance`、v1 使用 `ai` 均带 `FieldPath` 报错），并在只读视图 `FighterAuthoringView.AiHints`／`ToJson()` 中可见。`AiController` 仍只输出普通 `InputBits`，复用现有预输入、资源、距离、取消与 MAX 规则。
+
+### 2.3 动态出招表接口（`MoveListBuilder`，复用 `FighterDefinition`）
+
+[`core/BattleCore/Authoring/MoveListBuilder.cs`](../core/BattleCore/Authoring/MoveListBuilder.cs) 直接从已校验的 `FighterDefinition` 生成分类条目，不建立第二套招式数据，也不需要为新角色修改全局 UI 代码：
+
+```csharp
+IReadOnlyList<MoveListEntry> entries = MoveListBuilder.Build(definition,
+    key => localizationLookup(key)); // key 形如 "move.<moveId>"；可传 null
+```
+
+- **分类**：不列基础移动/通用操作（行走、跳跃、防御、拆投、奔跑、急退由游戏操作直接承担）；出招表只列角色招式：`Normal`（无方向单键普通技）、`Special`（方向/组合指令特殊技与回避）、`Super`（耗气/超杀停顿/超杀等级招式）、`Throw`（只有投技判定的招式）、`FollowUp`（`isFollowUp` 自动派生，不参与独立指令选招）、`Max`（`maxMode` 爆气发动及仅爆气可用的独立招式；界面显示为“爆气状态相关招式”）。
+- **去重与变体**：同一 `commandId` + `allowedFrom` + 分类的近距离/远距离版本（如 Terry 的 200/205）合并为一条，`MoveIds[]` 保留全部来源；普通版与 `requiresMaxMode` 强化版同指令合并，`Conditions` 带 `HasMaxStateVariant`，`VariantNames[]` 给出强化版名称，`PowerCostInMaxMode`/`ClearsMaxMode` 给出 MAX 资源条件。站立与下蹲、空中版本因 `allowedFrom` 不同而分开显示；`FollowUp` 只出现在派生分类，带 `ParentMoveId`/`ParentNotation`。
+- **名称回退顺序**：招式 JSON 的可选 `displayName`（仅 `schemaVersion: 2`，长度 1..80）→ 本地化 `move.<moveId>` → `MoveListBuilder.FallbackName(moveId, fighterId)`（去掉角色 ID 前缀和末尾数字，按驼峰拆词）。未配置名称的新角色也能显示可读条目。
+- **字段**：`Category`、`Notation`（指令箭头 + A/B/C/D，支持 `aliasOf` 合并为 `A/C` 等）、`Name`、`Frames`（`起手/有效/收招`，界面逐项显示为“起手 X / 有效 Y / 收招 Z 帧”）、`PowerCost`、`PowerCostInMaxMode`、`IsFollowUp`、`ParentMoveId`、`ParentNotation`、`MoveIds[]`、`VariantNames[]`、`Conditions`（位标志：`RequiresMaxMode`、`HasMaxStateVariant`、`RequiresNoMaxMode`、`ClearsMaxMode`、`MaxTier`、`HasGuardCancel`、`RequiresNoActiveProjectiles`、`DistanceRestricted`、`AirOnly`、`CrouchOnly`、`Charge`、`AutoDerived`）。
+- 出招表界面按 P1/P2 独立维护分类与滚动位置，滚动限制在真实条目范围内；外部编辑器也可直接调用 `MoveListBuilder.Build` 获得与游戏一致的指令/名称/条件表。
 
 ## 3. 最小角色示例
 

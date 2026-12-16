@@ -522,6 +522,10 @@ public sealed class MoveDto
     [JsonPropertyName("moveId")]
     public string? MoveId { get; set; }
 
+    /// <summary>Optional display name for menus/move lists (schemaVersion 2).</summary>
+    [JsonPropertyName("displayName")]
+    public string? DisplayName { get; set; }
+
     [JsonPropertyName("commandId")]
     public string? CommandId { get; set; }
 

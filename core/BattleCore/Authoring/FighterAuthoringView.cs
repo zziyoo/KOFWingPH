@@ -188,7 +188,7 @@ public sealed record FighterAuthoringView(
             transition.EarliestTick, transition.LatestTick, transition.WhiffTick) : null,
         move.Throws.Select(ToThrow).ToArray(),
         move.Projectiles.Select(ToProjectile).ToArray(),
-        move.MaxModeCommandIds.ToArray());
+        move.MaxModeCommandIds.ToArray(), move.DisplayName);
 
     private static AuthoringAttack ToAttack(AttackDefinition attack, int index) => new(
         index, attack.FirstActiveFrame, attack.LastActiveFrame, attack.Height.ToString(),
@@ -359,7 +359,7 @@ public sealed record AuthoringMove(
     AuthoringReversal[] Reversals, AuthoringAttack[] Attacks, int[] ContactResetTicks,
     AuthoringCancel[] Cancels, AuthoringReservedCancel[] ReservedCancels,
     AuthoringContactTransition? ContactTransition, AuthoringThrow[] Throws,
-    AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds);
+    AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds, string? DisplayName = null);
 
 public sealed record AuthoringAiMove(
     string MoveId, string CommandId, string[] AllowedFrom,
