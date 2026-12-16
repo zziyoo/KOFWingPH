@@ -88,4 +88,4 @@
 - 正式包：`build/windows`；回退：`build/windows-rollback`（R13 正式包）。
 - 数据与审计：`docs/r14/ai-audit-baseline.json`、`docs/r14/ai-audit-new.json`、`docs/r14/mode-smoke.json`、`docs/r14/perf-first-entry.json`；审计工具 `tools/AiAudit/`。
 - 遗留：匹配套件中仍有 1.4% 新决策因观测延迟期间对手移动/距离变化未在预期帧发动（非非法状态或资源违规）；15 秒回合通常无足够气量自然施放超杀，超杀/MAX 验证以满气审计与专项单测为准；可选 `ai` 提示暂无正式角色启用（全部走自动推导）。
-- 提交与推送：见仓库 `main` 最新提交（R14 代码+文档）及本文件末尾的最终哈希记录。
+- 提交与推送：代码/测试/文档首提交 `73580ea`；本文件补记提交随后推送到 `origin/main`。远端 `main` 以推送后 `git ls-remote` 结果为准；正式包 `build/windows` 与首提交源码一致（本文件补记不改二进制）。
