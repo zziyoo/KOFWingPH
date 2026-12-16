@@ -34,13 +34,16 @@ public sealed class RosterDatabase
     private RosterDatabase(IReadOnlyList<RosterEntry> entries)
     {
         Entries = entries;
+        Selectable = entries.Where(e => !e.Hidden).ToArray();
+        if (Selectable.Count == 0)
+            throw new InvalidOperationException("Roster requires at least one visible fighter.");
         _byId = entries.ToDictionary(e => e.FighterId, StringComparer.Ordinal);
         Catalog = new FighterCatalog(entries.Select(e => e.CatalogEntry));
     }
 
     public IReadOnlyList<RosterEntry> Entries { get; }
     public FighterCatalog Catalog { get; }
-    public IReadOnlyList<RosterEntry> Selectable => Entries.Where(e => !e.Hidden).ToArray();
+    public IReadOnlyList<RosterEntry> Selectable { get; }
 
     public RosterEntry Get(string fighterId) =>
         _byId.TryGetValue(fighterId, out var entry)

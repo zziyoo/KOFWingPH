@@ -167,7 +167,7 @@
   "hud.combo": "{0} HIT COMBO",
   "hud.act": "ACT",
   "hud.wait": "WAIT",
-  "hud.ko": "KO",
+  "hud.ko": "K.O.",
   "pause.title": "PAUSE",
   "pause.resume": "RESUME",
   "pause.restart": "RESTART",
@@ -394,5 +394,13 @@
   "train.frameValue": "STARTUP {0} / ACTIVE {1} / RECOVERY {2}F",
   "move.cond.frames": "STARTUP {0} / ACTIVE {1} / RECOVERY {2}F",
   "move.TerryGuardCancelForward700": "GUARD CANCEL FORWARD EVADE",
-  "move.TerryGuardCancelBack710": "GUARD CANCEL BACK EVADE"
+  "move.TerryGuardCancelBack710": "GUARD CANCEL BACK EVADE",
+  "hud.score": "SCORE  P1 {0} : {1} P2",
+  "hud.finalScore": "FINAL SCORE  {0} : {1}",
+  "hud.remaining": "P1 {0} LEFT · P2 {1} LEFT",
+  "hud.doubleKo": "DOUBLE K.O.",
+  "hud.timeOver": "TIME OVER",
+  "hud.timeDraw": "TIME OVER · DRAW",
+  "hud.roundOver": "ROUND OVER",
+  "team.slot": "TEAM SLOT"
 }

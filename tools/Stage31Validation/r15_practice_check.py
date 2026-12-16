@@ -42,12 +42,12 @@ def open_training_menu(start=520):
             taps([start + 40], 'Enter'))
 
 
-def run_case(exe, folder, name, extra, timeout=120):
+def run_case(exe, folder, name, extra, timeout=120, engine_args=()):
     folder.mkdir(parents=True, exist_ok=True)
     log = folder / 'game.log'
     shots = folder / 'shots'
     shots.mkdir(exist_ok=True)
-    args = [str(exe), '--fixed-fps', '60', '--log-file', str(log), '--',
+    args = [str(exe), '--fixed-fps', '60', '--log-file', str(log), *engine_args, '--',
             '--frozen-default-bindings', f'--ui-shot-dir={shots}', *extra]
     proc = subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout)
     text = log.read_text(encoding='utf-8-sig', errors='replace') if log.is_file() else ''

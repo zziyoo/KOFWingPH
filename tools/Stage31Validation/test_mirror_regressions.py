@@ -3,11 +3,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import subprocess
+import os
 import sys
 import unittest
 from unittest.mock import patch
 
 import mirror_regressions as mirror
+
+# Replay-command unit tests need a recorded headless run, not a particular drive.
+# Override for another evidence checkout; missing evidence remains a hard failure.
+REFERENCE = Path(os.environ.get('NEWKOF_MIRROR_REFERENCE', str(
+    Path(__file__).resolve().parents[2] / 'local-mugen/astra-stage29-verify-20261215/'
+    'pack-full/250-hit-wave-24/sprite/duel.log')))
 
 
 class MirrorTests(unittest.TestCase):
@@ -19,7 +26,7 @@ class MirrorTests(unittest.TestCase):
                 mirror.pin(path, '0' * 64, {})
 
     def test_headless_replay_keeps_every_non_output_argument(self):
-        saved = Path('D:/NewKOF-stage30-delivery-r3-stage29/stage29-headless/250-hit-wave-24/sprite/duel.log')
+        saved = REFERENCE
         with TemporaryDirectory() as folder:
             target = Path(folder) / 'new-run'
             options = SimpleNamespace(godot=Path('fake-godot.exe'))
@@ -43,7 +50,7 @@ class MirrorTests(unittest.TestCase):
             self.assertFalse((target / 'end.png').exists())
 
     def test_nonzero_exit_is_recorded_and_rejected(self):
-        saved = Path('D:/NewKOF-stage30-delivery-r3-stage29/stage29-headless/250-hit-wave-24/sprite/duel.log')
+        saved = REFERENCE
         with TemporaryDirectory() as folder:
             runs = []
             def fail(command, stream, item):

@@ -35,6 +35,7 @@ public sealed partial class GameRoot
         Font font, Color? color = null, HorizontalAlignment align = HorizontalAlignment.Left)
     {
         Label label = GameUi.Label(text, fontSize, font, color, align);
+        label.ClipText = true;
         label.Position = position;
         label.Size = size;
         parent.AddChild(label);
@@ -223,22 +224,26 @@ public sealed partial class GameRoot
         AddLabel(panel, ready ? L10n.T("select.colorLocked") : L10n.T("select.colorAuto"),
             new Vector2(218, 208), new Vector2(188, 24), 13, _regular, GameUi.Muted);
         int count = Selectable.Count;
-        for (int i = 0; i < count; i++)
+        int selectedIndex = seat == 0 ? _p1Index : _p2Index;
+        int first = selectedIndex / 2 * 2;
+        for (int i = first; i < Math.Min(first + 2, count); i++)
         {
             bool selected = Selectable[i].FighterId == entry.FighterId;
             var card = new Panel
             {
-                Position = new Vector2(22 + i * 192, 288),
+                Position = new Vector2(22 + (i - first) * 192, 288),
                 Size = new Vector2(178, 46),
             };
             card.AddThemeStyleboxOverride("panel", GameUi.PanelStyle(
                 selected ? new Color(0.26f, 0.10f, 0.10f, 0.95f) : new Color(0.05f, 0.06f, 0.09f, 0.8f),
                 selected ? GameUi.Accent : new Color(1, 1, 1, 0.10f), 8, 2, 8));
             panel.AddChild(card);
-            AddLabel(card, (i + 1) + "  " + L10n.ModeName(Selectable[i].Mode),
+            AddLabel(card, (i + 1) + "  " + Selectable[i].LocalName + " · " + L10n.ModeName(Selectable[i].Mode),
                 new Vector2(10, 6), new Vector2(156, 32), 17, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Muted);
         }
+        AddLabel(panel, $"◀ {selectedIndex + 1} / {count} ▶", new Vector2(218, 244),
+            new Vector2(188, 24), 14, _regular, GameUi.Muted);
     }
 
     private void BuildTeamSelect()
@@ -251,22 +256,18 @@ public sealed partial class GameRoot
         BuildTeamPanel(1, new Rect2(692, 150, 540, 420), _p2Team, _p2TeamCursor, _p2Ready, "P2");
         var foot = AddPanel(new Rect2(48, 590, 1184, 86), GameUi.PanelSoft,
             new Color(1, 1, 1, 0.12f), 10);
-        AddLabel(foot,
-            "P1  " + KeyList(_bindings.Keys(0, FightAction.Up)) + "/" +
-            KeyList(_bindings.Keys(0, FightAction.Down)) + " " + L10n.T("select.slot") + "   " +
-            KeyList(_bindings.Keys(0, FightAction.Left)) + "/" +
-            KeyList(_bindings.Keys(0, FightAction.Right)) + " " + L10n.T("select.change") + "   " +
-            L10n.T("select.anyAttack") +
-            "        P2  " + KeyList(_bindings.Keys(1, FightAction.Up)) + "/" +
-            KeyList(_bindings.Keys(1, FightAction.Down)) + " " + L10n.T("select.slot") + "   " +
-            KeyList(_bindings.Keys(1, FightAction.Left)) + "/" +
-            KeyList(_bindings.Keys(1, FightAction.Right)) + " " + L10n.T("select.change") + "   " +
-            L10n.T("select.anyAttack"),
-            new Vector2(24, 14), new Vector2(1130, 24), 15, _bold, GameUi.Text);
+        for (int seat = 0; seat < 2; seat++)
+            AddLabel(foot, $"P{seat + 1}  " +
+                KeyList(_bindings.Keys(seat, FightAction.Up)) + "/" +
+                KeyList(_bindings.Keys(seat, FightAction.Down)) + " " + L10n.T("team.slot") + "   " +
+                KeyList(_bindings.Keys(seat, FightAction.Left)) + "/" +
+                KeyList(_bindings.Keys(seat, FightAction.Right)) + " " + L10n.T("select.change") + "   " +
+                L10n.T("select.anyAttack"),
+                new Vector2(24, 4 + seat * 25), new Vector2(1130, 24), 14, _bold, GameUi.Text);
         AddLabel(foot, _p1Ready && _p2Ready
                 ? L10n.T("team.ready")
                 : L10n.T("team.notReady"),
-            new Vector2(24, 46), new Vector2(1130, 24), 16, _extra,
+            new Vector2(24, 56), new Vector2(1130, 24), 16, _extra,
             _p1Ready && _p2Ready ? GameUi.Gold : GameUi.Muted);
     }
 
@@ -366,38 +367,40 @@ public sealed partial class GameRoot
 
     private void BuildVersus()
     {
+        RosterEntry p1Entry = _mode == MatchMode.Team ? Selectable[_p1Team[0]] : P1Entry;
+        RosterEntry p2Entry = _mode == MatchMode.Team ? Selectable[_p2Team[0]] : P2Entry;
         _backdrop.Dimmed = true;
         _backdrop.Art = LoadTex("res://data/ui/wing/title-galaxy.png");
         _backdrop.ArtOpacity = 0.68f;
         var left = AddPanel(new Rect2(70, 96, 470, 530), GameUi.Panel,
             new Color(1, 1, 1, 0.14f), 14);
-        left.AddChild(GameUi.Image(P1Entry.PortraitPath, new Rect2(28, 24, 200, 240)));
-        AddLabel(left, P1Entry.LocalName, new Vector2(244, 40), new Vector2(200, 46), 36, _extra,
+        left.AddChild(GameUi.Image(p1Entry.PortraitPath, new Rect2(28, 24, 200, 240)));
+        AddLabel(left, p1Entry.LocalName, new Vector2(244, 40), new Vector2(200, 46), 36, _extra,
             Colors.White);
-        AddLabel(left, P1Entry.LocalSubtitle, new Vector2(244, 88), new Vector2(200, 24), 90 > 0 ? 15 : 15,
+        AddLabel(left, p1Entry.LocalSubtitle, new Vector2(244, 88), new Vector2(200, 24), 90 > 0 ? 15 : 15,
             _bold, GameUi.Gold);
-        left.AddChild(GameUi.Image(P1Entry.FullBodyPath, new Rect2(28, 284, 250, 210)));
+        left.AddChild(GameUi.Image(p1Entry.FullBodyPath, new Rect2(28, 284, 250, 210)));
         AddLabel(left, "P1", new Vector2(300, 300), new Vector2(140, 40), 38, _extra, GameUi.Accent,
             HorizontalAlignment.Right);
         if (_mode == MatchMode.Team)
-            AddLabel(left, TeamLine(_p1Team), new Vector2(250, 490), new Vector2(190, 22), 13,
+            AddLabel(left, TeamLine(_p1Team), new Vector2(24, 442), new Vector2(420, 76), 13,
                 _regular, GameUi.Muted);
 
         var right = AddPanel(new Rect2(740, 96, 470, 530), GameUi.Panel,
             new Color(1, 1, 1, 0.14f), 14);
-        right.AddChild(GameUi.Image(P2Entry.PortraitPath, new Rect2(242, 24, 200, 240), flipH: true));
-        AddLabel(right, P2Entry.LocalName, new Vector2(26, 40), new Vector2(200, 46), 36, _extra,
+        right.AddChild(GameUi.Image(p2Entry.PortraitPath, new Rect2(242, 24, 200, 240), flipH: true));
+        AddLabel(right, p2Entry.LocalName, new Vector2(26, 40), new Vector2(200, 46), 36, _extra,
             Colors.White, HorizontalAlignment.Right);
-        AddLabel(right, P2Entry.LocalSubtitle, new Vector2(26, 88), new Vector2(200, 24), 15, _bold,
+        AddLabel(right, p2Entry.LocalSubtitle, new Vector2(26, 88), new Vector2(200, 24), 15, _bold,
             GameUi.Gold, HorizontalAlignment.Right);
-        var img = GameUi.Image(P2Entry.FullBodyPath, new Rect2(192, 284, 250, 210), flipH: true);
+        var img = GameUi.Image(p2Entry.FullBodyPath, new Rect2(192, 284, 250, 210), flipH: true);
         img.Modulate = new Color(0.74f, 0.84f, 1f);
         right.AddChild(img);
         AddLabel(right, _mode == MatchMode.Cpu ? L10n.T("versus.cpu") : _mode == MatchMode.Training ? L10n.T("versus.dummy") : L10n.T("versus.p2"),
             new Vector2(10, 300), new Vector2(180, 40), 32, _extra, GameUi.Accent,
             _mode == MatchMode.Training ? HorizontalAlignment.Left : HorizontalAlignment.Left);
         if (_mode == MatchMode.Team)
-            AddLabel(right, TeamLine(_p2Team), new Vector2(30, 490), new Vector2(190, 22), 13,
+            AddLabel(right, TeamLine(_p2Team), new Vector2(24, 442), new Vector2(420, 76), 13,
                 _regular, GameUi.Muted);
 
         AddLabel(_ui, "VS", new Vector2(540, 270), new Vector2(200, 120), 82, _extra,
@@ -409,7 +412,7 @@ public sealed partial class GameRoot
     }
 
     private string TeamLine(int[] team) =>
-        string.Join(" · ", team.Select(i => Selectable[i].LocalName + " " +
+        string.Join("\n", team.Select(i => Selectable[i].LocalName + " " +
             L10n.ModeName(Selectable[i].Mode)));
 
     private void BuildResults()
@@ -1375,7 +1378,7 @@ public sealed partial class GameRoot
             _phaseSeconds += delta;
             if (_phaseSeconds > 1.4)
                 _hud.ShowBanner(WinnerLine(state.CurrentRoundOutcome),
-                    $"SCORE  P1 {state.P1Wins} : {state.P2Wins} P2", GameUi.Gold);
+                    string.Format(L10n.T("hud.score"), state.P1Wins, state.P2Wins), GameUi.Gold);
             if (_phaseSeconds > 2.7)
             {
                 _roundEnded = false;
@@ -1403,7 +1406,7 @@ public sealed partial class GameRoot
                     MatchOutcome.P2Win => L10n.T("result.p2win"),
                     MatchOutcome.Draw => L10n.T("result.draw"),
                     _ => L10n.T("result.title"),
-                }, $"FINAL SCORE  {state.P1Wins} : {state.P2Wins}", GameUi.Gold);
+                }, string.Format(L10n.T("hud.finalScore"), state.P1Wins, state.P2Wins), GameUi.Gold);
             if (_phaseSeconds > 2.4)
                 ShowResults();
         }
@@ -1436,7 +1439,7 @@ public sealed partial class GameRoot
                 _fightPlayed = false;
                 _roundEnded = false;
                 _phaseSeconds = 0;
-                _hud.ShowBanner($"BOUT {state.BoutNumber}", WinnerLine(state.LastBoutOutcome), GameUi.Gold);
+                _hud.ShowBanner(string.Format(L10n.T("hud.bout"), state.BoutNumber), WinnerLine(state.LastBoutOutcome), GameUi.Gold);
                 _audio.Round();
                 battle.SetManagedPaused(true);
                 _introActive = true;
@@ -1474,7 +1477,7 @@ public sealed partial class GameRoot
             _phaseSeconds += delta;
             if (_phaseSeconds > 1.4)
                 _hud.ShowBanner(WinnerLine(state.LastBoutOutcome),
-                    $"P1 {state.P1?.RemainingCount ?? 0} LEFT   ·   P2 {state.P2?.RemainingCount ?? 0} LEFT",
+                    string.Format(L10n.T("hud.remaining"), state.P1?.RemainingCount ?? 0, state.P2?.RemainingCount ?? 0),
                     GameUi.Gold);
             if (_phaseSeconds > 2.7)
             {
@@ -1528,19 +1531,19 @@ public sealed partial class GameRoot
 
     private static string RoundCall(RoundEndReason reason) => reason switch
     {
-        RoundEndReason.Knockout => "K.O.",
-        RoundEndReason.DoubleKO => "DOUBLE K.O.",
-        RoundEndReason.TimeOver => "TIME OVER",
-        RoundEndReason.TimeOverDraw => "TIME OVER · DRAW",
-        _ => "ROUND OVER",
+        RoundEndReason.Knockout => L10n.T("hud.ko"),
+        RoundEndReason.DoubleKO => L10n.T("hud.doubleKo"),
+        RoundEndReason.TimeOver => L10n.T("hud.timeOver"),
+        RoundEndReason.TimeOverDraw => L10n.T("hud.timeDraw"),
+        _ => L10n.T("hud.roundOver"),
     };
 
     private static string WinnerLine(RoundOutcome outcome) => outcome switch
     {
-        RoundOutcome.P1Win => "P1 WINS",
-        RoundOutcome.P2Win => "P2 WINS",
-        RoundOutcome.DoubleKO => "DOUBLE K.O.",
-        RoundOutcome.Draw => "DRAW",
+        RoundOutcome.P1Win => L10n.T("result.p1win"),
+        RoundOutcome.P2Win => L10n.T("result.p2win"),
+        RoundOutcome.DoubleKO => L10n.T("hud.doubleKo"),
+        RoundOutcome.Draw => L10n.T("result.draw"),
         _ => "",
     };
 

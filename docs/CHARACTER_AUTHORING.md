@@ -145,6 +145,15 @@ IReadOnlyList<MoveListEntry> entries = MoveListBuilder.Build(definition,
 
 ## 4. 资源接线和验收
 
+### R16 名册与流程接口（2026-12-16）
+
+- `roster.json` 仍为 `schemaVersion: 1`，角色战斗数据仍为 `schemaVersion: 2`；不另建角色格式。名册 `fighterId` 必须与角色文件一致且唯一，至少有一名非隐藏角色；全隐藏/空名册明确拒绝加载。仅一名角色时允许镜像及三槽重复，不要求凑足三种角色。
+- 名册顺序就是选人循环顺序；每个席位独立分页（每页两项、索引/总数提示），奇数末页只有真实条目。新增角色无需更改选人代码。头像 `portrait`、立绘 `fullBody`、名称/中文名、`mode` 与 `subtitle` 都由名册读取。
+- 3v3 槽位顺序就是出战顺序；上下选择槽位、左右更换该槽位角色，可重复角色。选图取消、暂停重新选人、结算重新选人均返回组队选择；重赛保留整队和地图。主菜单清理旧战斗实例和暂停/开场状态。
+- `visualId` 用于预热 `data/characters/<visualId>/` 资源；战斗动画另需 `data/presentation/*.json` 中与 `fighterId` 匹配的表现配置，未配置时显示既有占位回退。只登记名册不会自动生成战斗动画。
+- 组队保留原规则：胜方保留实际体力、新队员满血；每场重建战斗/输入/计时，能量沿用现有席位继承实现。本轮不改继承规则。
+- 自动化夹具可传 `--ui-roster=<绝对路径>` 加载临时名册，配合 `--ui-flow-audit` 获取只读 JSON 状态；正常启动仍固定读取正式名册，无运行时热重载。验收脚本 `tools/Stage31Validation/r16_flow_check.py` 会合成 1/3/41 名角色，复用现有素材，不写入正式角色目录或用户设置。
+
 1. 新角色给自己分配稳定的 `fighterId`、`commandId`、`moveId`。改名时同批更新引用：`fighterId` 对齐名册和动画定义；`commandId` 的引用包括别名、普通／MAX 入口、强反和保留取消；`moveId` 的引用包括取消、自动后续、动作映射、特效和音效。历史回放仍依赖原 ID，不要重用或偷偷改名。
 2. 上屏时在 `data/roster.json` 登记角色文件、头像、立绘和 `visualId`；正式视觉根目录是 `data/characters/<visualId>/`，现有运行时按 `binding.json`、`manifest.json`、`atlas-###.png` 加载。产品不会打包 `data/imported-characters/` 研究目录；可选或缺失纹理不要写入硬判定。可使用 [MUGEN 资源导入](MUGEN_IMPORT.md)，但导入美术不能自动移植任意原版状态脚本；未经授权的原素材不随源码提交。不把特瑞的验证或迁移脚本当成其他角色的加载器。
 3. 用 `LoadDocument` 验 JSON、`LoadCatalog` 验整个目录的身份冲突，再用 `SpriteBinding.Parse` 和 `RosterDatabase.Load` 验接线。最后实际进练习：双方向出招、检查攻击框/受击框/投技、测试命中/格挡/空挥、动作取消、资源扣减、特效是否只播一次。现有回归从 `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj` 进入。

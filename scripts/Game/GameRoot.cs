@@ -131,7 +131,12 @@ public sealed partial class GameRoot : Control
         GetTree().AutoAcceptQuit = false;
         ProcessMode = ProcessModeEnum.Always;
         long perfReady = PerfProbe.Begin();
-        _roster = RosterDatabase.Load();
+        _roster = RosterDatabase.Load(ArgString("--ui-roster") ?? "res://data/roster.json");
+        for (int i = 0; i < 3; i++)
+        {
+            _p1Team[i] %= Selectable.Count;
+            _p2Team[i] %= Selectable.Count;
+        }
         _stages = StageCatalog.Load();
         PerfProbe.End("boot-roster-stages", perfReady, $"stages={_stages.Count}");
         // Menu-art composites and local test stages stay loadable but no longer sit in the
@@ -701,6 +706,10 @@ public sealed partial class GameRoot : Control
 
     private void ShowMainMenu()
     {
+        FreeBattle();
+        _p1Ready = _p2Ready = false;
+        _mode = MatchMode.Duel;
+        _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         _mainIndex = 0;
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
@@ -774,7 +783,8 @@ public sealed partial class GameRoot : Control
                 break;
             case Screen.StageSelect:
                 _audio.Back();
-                Go(Screen.CharacterSelect);
+                _p1Ready = _p2Ready = false;
+                Go(_mode == MatchMode.Team ? Screen.TeamSelect : Screen.CharacterSelect);
                 break;
             case Screen.Settings:
                 _audio.Back();
@@ -845,6 +855,11 @@ public sealed partial class GameRoot : Control
 
     private void BeginSelection(MatchMode mode)
     {
+        if (mode == MatchMode.Team)
+        {
+            BeginTeamSelection();
+            return;
+        }
         _mode = mode;
         _p1Ready = false;
         _p2Ready = false;
@@ -866,6 +881,7 @@ public sealed partial class GameRoot : Control
     private void BeginTeamSelection()
     {
         _mode = MatchMode.Team;
+        _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         _p1Ready = _p2Ready = false;
         _p1TeamCursor = _p2TeamCursor = 0;
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
@@ -1212,12 +1228,20 @@ public sealed partial class GameRoot : Control
 
     private void FreeBattle()
     {
-        if (_battle is null)
-            return;
-        _battle.StopManagedBattle();
-        RemoveChild(_battle);
-        _battle.QueueFree();
+        if (_battle is not null)
+        {
+            _battle.EffectSound = null;
+            _battle.StopManagedBattle();
+            RemoveChild(_battle);
+            _battle.QueueFree();
+        }
         _battle = null;
+        _introActive = false;
+        _introRound = 0;
+        _introDone = false;
+        _roundEnded = _resultsShown = false;
+        _playedEvents.Clear();
+        _hudTeamP1 = _hudTeamP2 = "";
         _hud.Visible = false;
         _hud.ShowPause(false);
         _hud.HideBanner();
@@ -1245,10 +1269,8 @@ public sealed partial class GameRoot : Control
             case 0:
                 _audio.Confirm();
                 FreeBattle();
-                _screen = Screen.Versus;
-                _screenEpoch++;
+                Go(Screen.Versus);
                 _versusTimer = 1.2;
-                Rebuild();
                 break;
             case 1:
                 _audio.Confirm();

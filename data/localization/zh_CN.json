@@ -163,11 +163,11 @@
   "move.back": "←/→ 切换分类  ↑/↓ 翻页  Enter 切换 P1/P2  Esc 返回",
   "hud.training": "训练模式",
   "hud.round": "第 {0} 回合",
-  "hud.bout": "第 {0} 场",
+  "hud.bout": "第 {0} 场交锋",
   "hud.combo": "{0} 连击",
   "hud.act": "出场",
   "hud.wait": "待机",
-  "hud.ko": "倒地",
+  "hud.ko": "击倒！",
   "pause.title": "暂停",
   "pause.resume": "继续",
   "pause.restart": "重新开始",
@@ -394,5 +394,13 @@
   "train.frameValue": "起手 {0} / 有效 {1} / 收招 {2} 帧",
   "move.cond.frames": "起手 {0} / 有效 {1} / 收招 {2} 帧",
   "move.TerryGuardCancelForward700": "防御取消前方回避",
-  "move.TerryGuardCancelBack710": "防御取消后方回避"
+  "move.TerryGuardCancelBack710": "防御取消后方回避",
+  "hud.score": "比分  P1 {0} : {1} P2",
+  "hud.finalScore": "最终比分  {0} : {1}",
+  "hud.remaining": "P1 剩余 {0} 人 · P2 剩余 {1} 人",
+  "hud.doubleKo": "双方击倒！",
+  "hud.timeOver": "时间结束",
+  "hud.timeDraw": "时间结束 · 平局",
+  "hud.roundOver": "回合结束",
+  "team.slot": "队员顺序"
 }

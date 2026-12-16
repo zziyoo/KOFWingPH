@@ -83,6 +83,8 @@ public sealed partial class UiCapture : Node
                 _logLogic = true;
             else if (arg.StartsWith("--ui-auto-start="))
                 _autoStart = arg["--ui-auto-start=".Length..];
+            else if (arg.StartsWith("--ui-flow-scenario="))
+                _flowScenario = arg["--ui-flow-scenario=".Length..];
             else if (arg.StartsWith("--ui-window-size="))
             {
                 string[] parts = arg["--ui-window-size=".Length..].Split(':');
@@ -208,6 +210,9 @@ public sealed partial class UiCapture : Node
             GD.Print($"[WindowAudit] render={_frame} window={DisplayServer.WindowGetSize()}");
         }
         GameRoot? game = GetParent() as GameRoot;
+        if (game is not null && _frame % 30 == 0 &&
+            OS.GetCmdlineUserArgs().Contains("--ui-flow-audit"))
+            game.PrintFlowAudit(_frame);
         if (game is not null)
         {
             int debugLogic = game.DebugLogicFrame;
@@ -375,7 +380,9 @@ public sealed partial class UiCapture : Node
             Input.ParseInputEvent(axis);
             GD.Print($"[UiCapture] frame={_frame} axis={step.Axis} dev={step.Device} value={step.Value}");
         }
-        if (_navTarget is not null && game is not null)
+        if (_flowScenario is not null && game is not null)
+            DriveFlow(game);
+        else if (_navTarget is not null && game is not null)
             DriveNav(game);
         else if (_trainingResetTest && game is not null)
             DriveTrainingReset(game);
