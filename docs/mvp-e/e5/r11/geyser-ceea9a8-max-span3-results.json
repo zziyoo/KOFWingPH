@@ -1,0 +1,250 @@
+[
+  {
+    "case": "p1-A-max-mid-air",
+    "status": "verified",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxPowerGeyser3050Weak"
+    ],
+    "contacts": [
+      {
+        "logic": "352",
+        "owner": "0",
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "id": "1",
+        "type": "TerryMaxGeyser3000A",
+        "age": "3",
+        "span": "3-3",
+        "launches": "True",
+        "before": "Airborne",
+        "after": "AirHitstun",
+        "vx": "294912",
+        "vy": "425984",
+        "damage": "161",
+        "reaction": "Back"
+      },
+      {
+        "logic": "364",
+        "owner": "0",
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "id": "2",
+        "type": "TerryMaxGeyser3002",
+        "age": "3",
+        "span": "3-3",
+        "launches": "True",
+        "before": "AirHitstun",
+        "after": "AirHitstun",
+        "vx": "131072",
+        "vy": "655360",
+        "damage": "156",
+        "reaction": "Up"
+      },
+      {
+        "logic": "408",
+        "owner": "0",
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "id": "3",
+        "type": "TerryMaxGeyser3001",
+        "age": "4",
+        "span": "4-10",
+        "launches": "True",
+        "before": "AirHitstun",
+        "after": "AirHitstun",
+        "vx": "393216",
+        "vy": "589824",
+        "damage": "156",
+        "reaction": "DiagonalUp"
+      }
+    ],
+    "outcome": "hit",
+    "log_sha256": "9d8fb9abef3beb2ef830d948181fbe6662349f25d2560d06e0394266d4a1b28d",
+    "scope": "Vulkan package, real mode2/mode2 PvP roster; saved keyboard ParseInputEvent at fixed logic ticks, not OS hardware timing or realtime FPS"
+  },
+  {
+    "case": "p1-C-max-mid-air",
+    "status": "verified",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxPowerGeyser3050Strong"
+    ],
+    "contacts": [
+      {
+        "logic": "352",
+        "owner": "0",
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "id": "1",
+        "type": "TerryMaxGeyser3000A",
+        "age": "3",
+        "span": "3-3",
+        "launches": "True",
+        "before": "Airborne",
+        "after": "AirHitstun",
+        "vx": "294912",
+        "vy": "425984",
+        "damage": "161",
+        "reaction": "Back"
+      },
+      {
+        "logic": "364",
+        "owner": "0",
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "id": "2",
+        "type": "TerryMaxGeyser3002",
+        "age": "3",
+        "span": "3-3",
+        "launches": "True",
+        "before": "AirHitstun",
+        "after": "AirHitstun",
+        "vx": "131072",
+        "vy": "655360",
+        "damage": "156",
+        "reaction": "Up"
+      },
+      {
+        "logic": "408",
+        "owner": "0",
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "id": "3",
+        "type": "TerryMaxGeyser3001",
+        "age": "4",
+        "span": "4-10",
+        "launches": "True",
+        "before": "AirHitstun",
+        "after": "AirHitstun",
+        "vx": "393216",
+        "vy": "589824",
+        "damage": "156",
+        "reaction": "DiagonalUp"
+      }
+    ],
+    "outcome": "hit",
+    "log_sha256": "1227d0f544ffeb1f20d9e55f4c478e55f4fa863cba586732b83fe8c247de75de",
+    "scope": "Vulkan package, real mode2/mode2 PvP roster; saved keyboard ParseInputEvent at fixed logic ticks, not OS hardware timing or realtime FPS"
+  },
+  {
+    "case": "p2-A-max-mid-air",
+    "status": "verified",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxPowerGeyser3050Weak"
+    ],
+    "contacts": [
+      {
+        "logic": "352",
+        "owner": "1",
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "id": "1",
+        "type": "TerryMaxGeyser3000A",
+        "age": "3",
+        "span": "3-3",
+        "launches": "True",
+        "before": "Airborne",
+        "after": "AirHitstun",
+        "vx": "-294912",
+        "vy": "425984",
+        "damage": "161",
+        "reaction": "Back"
+      },
+      {
+        "logic": "364",
+        "owner": "1",
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "id": "2",
+        "type": "TerryMaxGeyser3002",
+        "age": "3",
+        "span": "3-3",
+        "launches": "True",
+        "before": "AirHitstun",
+        "after": "AirHitstun",
+        "vx": "-131072",
+        "vy": "655360",
+        "damage": "156",
+        "reaction": "Up"
+      },
+      {
+        "logic": "408",
+        "owner": "1",
+        "move": "TerryMaxPowerGeyser3050Weak",
+        "id": "3",
+        "type": "TerryMaxGeyser3001",
+        "age": "4",
+        "span": "4-10",
+        "launches": "True",
+        "before": "AirHitstun",
+        "after": "AirHitstun",
+        "vx": "-393216",
+        "vy": "589824",
+        "damage": "156",
+        "reaction": "DiagonalUp"
+      }
+    ],
+    "outcome": "hit",
+    "log_sha256": "eed0f7010570d912e1d2518310eb66901b21d8e0fbd04b106584c1703509f3cd",
+    "scope": "Vulkan package, real mode2/mode2 PvP roster; saved keyboard ParseInputEvent at fixed logic ticks, not OS hardware timing or realtime FPS"
+  },
+  {
+    "case": "p2-C-max-mid-air",
+    "status": "verified",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxPowerGeyser3050Strong"
+    ],
+    "contacts": [
+      {
+        "logic": "352",
+        "owner": "1",
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "id": "1",
+        "type": "TerryMaxGeyser3000A",
+        "age": "3",
+        "span": "3-3",
+        "launches": "True",
+        "before": "Airborne",
+        "after": "AirHitstun",
+        "vx": "-294912",
+        "vy": "425984",
+        "damage": "161",
+        "reaction": "Back"
+      },
+      {
+        "logic": "364",
+        "owner": "1",
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "id": "2",
+        "type": "TerryMaxGeyser3002",
+        "age": "3",
+        "span": "3-3",
+        "launches": "True",
+        "before": "AirHitstun",
+        "after": "AirHitstun",
+        "vx": "-131072",
+        "vy": "655360",
+        "damage": "156",
+        "reaction": "Up"
+      },
+      {
+        "logic": "408",
+        "owner": "1",
+        "move": "TerryMaxPowerGeyser3050Strong",
+        "id": "3",
+        "type": "TerryMaxGeyser3001",
+        "age": "4",
+        "span": "4-10",
+        "launches": "True",
+        "before": "AirHitstun",
+        "after": "AirHitstun",
+        "vx": "-393216",
+        "vy": "589824",
+        "damage": "156",
+        "reaction": "DiagonalUp"
+      }
+    ],
+    "outcome": "hit",
+    "log_sha256": "2062494d00eaa279f7c4fbcea260a8b61c42bcdb06a3232fdcd7de814297cb4b",
+    "scope": "Vulkan package, real mode2/mode2 PvP roster; saved keyboard ParseInputEvent at fixed logic ticks, not OS hardware timing or realtime FPS"
+  }
+]

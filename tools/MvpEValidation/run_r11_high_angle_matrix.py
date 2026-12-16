@@ -13,13 +13,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id",required=True)
     parser.add_argument("--bindings",type=Path,required=True)
+    parser.add_argument("--guard-only",action="store_true")
+    parser.add_argument("--guard-distance",choices=("mid","near"),default="mid")
     options = parser.parse_args()
     keys = json.loads(options.bindings.read_text(encoding="utf-8-sig"))
+    profile = json.loads((ROOT/"data/characters/terry98-mvp-d-default/default.fighter.json").read_text(encoding="utf-8-sig"))
+    definitions = {move["moveId"]:move for move in profile["moves"]}
     pck = hashlib.sha256((ROOT/"build/windows-mvp-e/NewKOF.pck").read_bytes()).hexdigest()
     cases = [(seat,button,maximum,False) for seat in (0,1) for button in ("B","D") for maximum in (False,True)]
     cases += [(0,"B",False,True),(0,"D",True,True),(1,"B",True,True),(1,"D",False,True)]
     results = []
     for seat,button,maximum,guard in cases:
+        if options.guard_only and not guard:continue
         name = f"p{seat+1}-{button}-{'max' if maximum else 'normal'}-{'guard' if guard else 'hit'}"
         log = ROOT/f"local-mugen/r11-{options.run_id}-{name}.log"
         if log.exists():raise FileExistsError(log)
@@ -32,6 +37,7 @@ def main():
             events.extend((f"{prefix}={a}:down:{key}",f"{prefix}={b}:up:{key}"))
         hold(45,46,"Left",1,True)
         forward="Right" if seat==0 else "Left"
+        if guard and options.guard_distance=="near":hold(100,130,forward)
         if maximum:
             for action in ("LightPunch","LightKick","HeavyPunch"):hold(220,225,action)
         if guard:
@@ -51,6 +57,7 @@ def main():
         victim=[r for r in rows("[MoveAudit]") if r["fighter"]==str(1-seat)]
         moves=sorted({r["move"] for r in actor if r["move"]!="-"})
         expected="TerryMaxHighAngleGeyser3150" if maximum else "TerryPowerHighAngleGeyser"+("3100" if button=="B" else "3110")
+        actor_by_tick={int(row["logic"]):row for row in actor}
         contacts=[r for r in rows("[ProjectileContactAudit]") if r["owner"]==str(seat) and r["move"]==expected]
         changes=[{"tick":int(after["logic"]),"damage":int(before["health"])-int(after["health"]),
                   "before":before["state"],"after":after["state"],"vx":int(after["vx"])/65536,"vy":int(after["vy"])/65536}
@@ -66,7 +73,19 @@ def main():
                 assert all(c["after"]=="Blockstun" and c["vy"]==0 for c in changes),changes
                 helper_ticks={int(c["logic"]) for c in contacts}
                 assert all(c["damage"]==(9 if c["tick"] in helper_ticks else 7) for c in changes),changes
-                assert changes[0]["vx"]==0,"native initial guard contact is stationary"
+                for change in changes:
+                    if change["tick"] in helper_ticks:continue
+                    active=int(actor_by_tick[change["tick"]]["elapsed"])-definitions[expected]["startupFrames"]
+                    attack=next(a for a in definitions[expected]["attacks"] if a["firstActiveFrame"]<=active<=a["lastActiveFrame"])
+                    velocity=attack["blockKnockback"]
+                    assert abs(change["vx"])==velocity["numerator"]/velocity["denominator"],change
+                    pause=int(actor_by_tick[change["tick"]]["stop"])
+                    assert pause==attack["hitstopByOutcome"]["block"]["attackerFrames"],change
+                    change["contact_group"]=attack["contactGroup"]
+                    change["active_frame"]=active
+                    change["attacker_hitstop"]=pause
+                if options.guard_distance=="near":
+                    assert changes[0].get("contact_group")==1 and changes[0]["vx"]==0,changes
                 assert any(abs(c["vx"])==10.5 for c in changes[1:]),changes
             else:
                 allowed={59,61} if maximum else {96,99}

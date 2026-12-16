@@ -128,7 +128,8 @@ public sealed class CommandDefinition
         int transitionGapEntries = 0,
         int rollingChordFrames = 0,
         bool keyboardOverlapDirections = false,
-        int keyboardNeutralGapFrames = 0)
+        int keyboardNeutralGapFrames = 0,
+    bool keyboardWing246 = false)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("指令 ID 不能为空。", nameof(commandId));
@@ -270,6 +271,12 @@ public sealed class CommandDefinition
             sequence.Length < 2 || sequence.Contains(CommandDirection.Neutral) || maxSequenceFrames <= 1))
             throw new ArgumentException("Per-step neutral gaps require an opted-in keyboard motion.", nameof(keyboardNeutralGapFrames));
         KeyboardNeutralGapFrames = keyboardNeutralGapFrames;
+        if (keyboardWing246 && (!keyboardOverlapDirections || matchHeldMotion || matchHeldDirection ||
+                reserveGroundInput || chargeHoldFrames > 0 || requiredButtons == InputBits.None ||
+                sequence.Length != 3 || sequence[0] != CommandDirection.Down ||
+                sequence[1] != CommandDirection.Back || sequence[2] != CommandDirection.Forward))
+            throw new ArgumentException("Wing 246 edges require an opted-in Down/Back/Forward attack motion.", nameof(keyboardWing246));
+        KeyboardWing246 = keyboardWing246;
         NeutralGapFrames = neutralGapFrames;
         NeutralGapEntries = neutralGapEntries;
         ExactButtons = exactButtons;
@@ -313,6 +320,9 @@ public sealed class CommandDefinition
     /// <summary>Opted-in buffered keyboard motions budget neutral frames independently between matched
     /// elements. Zero retains the historical cumulative budget; total motion timeout is unchanged.</summary>
     public int KeyboardNeutralGapFrames { get; }
+
+    /// <summary>Try Wing's 246 and 2426 key-down sequences as a fallback to the directional trace.</summary>
+    public bool KeyboardWing246 { get; }
 
     /// <summary>裸按键指令要求按下边沿的按键集合恰好等于 <see cref="RequiredButtons"/>（禁止超集匹配）。</summary>
     public bool ExactButtons { get; }

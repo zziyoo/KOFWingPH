@@ -148,6 +148,7 @@ public partial class BattleScene : Node2D
 
     public override void _Ready()
     {
+        long perfReady = PerfProbe.Begin();
         _fighter1Node = GetNodeOrNull<Node2D>("Fighter1");
         _fighter2Node = GetNodeOrNull<Node2D>("Fighter2");
         _hudLabel = GetNodeOrNull<Label>("Hud/HudLabel");
@@ -177,21 +178,30 @@ public partial class BattleScene : Node2D
         CaptureInputOnly = HasArg("--capture-input-only") && ArgValue("--shot") is not null;
         _trace.Enabled = _diagnostics;
 
+        long perfStep = PerfProbe.Begin();
         _catalog = LoadFighterCatalog();
+        PerfProbe.End("battle-ready-catalog", perfStep);
         (_duelP1Override, _duelP2Override) = LoadDuelOverrides();
+        perfStep = PerfProbe.Begin();
         _presentationSets = LoadPresentationSets();
+        PerfProbe.End("battle-ready-presentation-sets", perfStep, $"sets={_presentationSets.Count}");
+        perfStep = PerfProbe.Begin();
         CreateFighterVisuals();
+        PerfProbe.End("battle-ready-fighter-visuals", perfStep);
         _rules = RulesFromArgs();
         _teamRules = TeamRulesFromArgs();
         _teamSelect = new TeamSelectionModel(_catalog);
         _p1Index = 0;
         _p2Index = _catalog.Entries.Count > 1 ? 1 : 0;
 
+        perfStep = PerfProbe.Begin();
         CreateDuelSession();
         CreateTeamSession();
+        PerfProbe.End("battle-ready-sessions", perfStep);
         _stage = Stage.ModeSelect;
         ConfigureAiFromArgs();
         SyncViewFromState();
+        PerfProbe.End("battle-ready-total", perfReady);
     }
 
     /// <summary>从 <c>res://data/fighters/*.json</c> 一次性加载全部角色配置（D115）。</summary>
@@ -581,6 +591,7 @@ public partial class BattleScene : Node2D
         _aiP2 = p2Ai;
         _rules = rules;
         _managedStartX = stage.StartHalfDistance;
+        long perfStart = PerfProbe.Begin();
         SetupManagedPresentation(stage);
         CreateDuelSession(stage.Definition);
         _match.SelectFighters(p1FighterId, p2FighterId);
@@ -590,6 +601,7 @@ public partial class BattleScene : Node2D
         SyncViewFromState();
         UpdateManagedCamera();
         _stageVisual?.Advance(0, paused: true);
+        PerfProbe.End("managed-duel-start", perfStart);
     }
 
     public void StartManagedTraining(string p1FighterId, string p2FighterId, StageRuntime stage)
@@ -886,8 +898,10 @@ public partial class BattleScene : Node2D
             AddChild(_stageVisual);
             MoveChild(_stageVisual, 0);
         }
+        long perfStage = PerfProbe.Begin();
         _stageVisual.Initialize(stage);
         _stageVisual.SetCamera(_camera.Position);
+        PerfProbe.End("stage-visual-initialize", perfStage, $"stage={stage.StageId} layers={stage.Layers.Count}");
     }
 
     private void RefreshGroundTravelRate()
@@ -1408,9 +1422,11 @@ public partial class BattleScene : Node2D
             _activeRoster = roster;
             BindAiInput(_match.RoundInputBuffer,()=>_match.CurrentBattleState!,roster,_match.State.RoundNumber,0,"1v1");
             _debugBoxes.Bind(round, roster);
+            long perfVisuals = PerfProbe.Begin();
             _visual1?.SetAnimationSet(SetFor(p1));
             _visual2?.SetAnimationSet(SetFor(p2));
             if (_managed) { _visual1?.PreloadBoundTextures(); _visual2?.PreloadBoundTextures(); }
+            PerfProbe.End("duel-bind-visual-preload", perfVisuals, $"p1={p1} p2={p2}");
             _visual1?.Reset();
             _visual2?.Reset();
             ResetFeedbackLayer();
@@ -1431,9 +1447,12 @@ public partial class BattleScene : Node2D
             BindAiInput(_team.BoutInputBuffer,()=>_team.CurrentBattleState!,roster,
                 _team.State.BoutNumber,p1.ActiveSlot*3+p2.ActiveSlot,"3v3");
             _debugBoxes.Bind(bout, roster);
+            long perfVisuals = PerfProbe.Begin();
             _visual1?.SetAnimationSet(SetFor(p1.ActiveFighterId));
             _visual2?.SetAnimationSet(SetFor(p2.ActiveFighterId));
             if (_managed) { _visual1?.PreloadBoundTextures(); _visual2?.PreloadBoundTextures(); }
+            PerfProbe.End("team-bind-visual-preload", perfVisuals,
+                $"p1={p1.ActiveFighterId} p2={p2.ActiveFighterId}");
             _visual1?.Reset();
             _visual2?.Reset();
             ResetFeedbackLayer();
@@ -1461,13 +1480,17 @@ public partial class BattleScene : Node2D
             }
         }
         AdvanceAiBoutIfRequested();
+        long perfAdvance = PerfProbe.Begin();
         int steps = TeamActive
             ? _team.Advance(delta, _tracedSource)
             : _match.Advance(delta, _tracedSource);
+        PerfProbe.EndIfSlow("scene-advance", perfAdvance, 6.0, $"steps={steps}");
 
         // 逐逻辑帧消费（D127/D128）：先按时间顺序推进两个动画时钟并生成命中特效，
         // 再渲染最终权威状态。一次 Advance 提交几帧就消费几帧，绝不只看最后一帧。
+        long perfDrain = PerfProbe.Begin();
         DrainPresentationFrames();
+        PerfProbe.EndIfSlow("scene-drain-presentation", perfDrain, 6.0);
 
         bool terminal = _stage == Stage.DuelBattle && !_match.State.IsRoundLive ||
                         _stage == Stage.TeamBattle && !_team.State.IsBoutLive;
@@ -1492,7 +1515,9 @@ public partial class BattleScene : Node2D
         {
             if (_diagnostics)
                 Trace("state", DescribeFrameState());
+            long perfSync = PerfProbe.Begin();
             SyncViewFromState();
+            PerfProbe.EndIfSlow("scene-sync-view", perfSync, 6.0, $"steps={steps}");
         }
 
         long dropped = TeamActive
@@ -1997,8 +2022,12 @@ public partial class BattleScene
     /// 一次性加载 <c>res://data/presentation/*.json</c>。
     /// <b>目录缺失 = 允许降级</b>（用内置 fallback 姿态）；<b>配置非法 = 明确报错</b>（带路径与字段）。
     /// </summary>
+    private static Dictionary<string, AnimationSet>? _presentationSetsCache;
+
     private static Dictionary<string, AnimationSet> LoadPresentationSets()
     {
+        if (_presentationSetsCache is not null)
+            return _presentationSetsCache;
         const string directory = "res://data/presentation";
         var sets = new Dictionary<string, AnimationSet>(StringComparer.Ordinal);
         if (!DirAccess.DirExistsAbsolute(directory))
@@ -2029,8 +2058,9 @@ public partial class BattleScene
 
         try
         {
-            return new Dictionary<string, AnimationSet>(
+            _presentationSetsCache = new Dictionary<string, AnimationSet>(
                 PresentationDataLoader.LoadCatalog(documents), StringComparer.Ordinal);
+            return _presentationSetsCache;
         }
         catch (PresentationDataException ex)
         {
@@ -2040,10 +2070,14 @@ public partial class BattleScene
 
     private void CreateFighterVisuals()
     {
+        long perfA = PerfProbe.Begin();
         if (_fighter1Node?.GetNodeOrNull<ColorRect>("Body") is ColorRect body1)
             _visual1 = new FighterVisual(_fighter1Node, body1, SetFor(DefaultFighterId(0)), ArgValue("--p1-visual"), ArgValue("--p1-visual-fighter"), _throwVisual);
+        PerfProbe.End("create-visual-p1", perfA, $"id={DefaultFighterId(0)}");
+        long perfB = PerfProbe.Begin();
         if (_fighter2Node?.GetNodeOrNull<ColorRect>("Body") is ColorRect body2)
             _visual2 = new FighterVisual(_fighter2Node, body2, SetFor(DefaultFighterId(1)), ArgValue("--p2-visual"), ArgValue("--p2-visual-fighter"), _throwVisual);
+        PerfProbe.End("create-visual-p2", perfB, $"id={DefaultFighterId(1)}");
     }
 
     private string DefaultFighterId(int player) =>

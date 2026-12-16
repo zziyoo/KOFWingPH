@@ -1,0 +1,330 @@
+[
+  {
+    "case": "p1-normal-normal-hit",
+    "status": "verified",
+    "pck_sha256": "8cdff651b2fdc77dca9cbf8960d441cbd2a2c12c97d69ee3e82b0db171ed0e0e",
+    "moves": [
+      "TerryPowerGeyserWeak3000",
+      "TerryStandHeavyPunch215"
+    ],
+    "transitions": [
+      {
+        "tick": 304,
+        "from": "-",
+        "from_phase": "Standing",
+        "from_elapsed": 0,
+        "to": "TerryStandHeavyPunch215"
+      },
+      {
+        "tick": 319,
+        "from": "TerryStandHeavyPunch215",
+        "from_phase": "Active",
+        "from_elapsed": 3,
+        "to": "TerryPowerGeyserWeak3000"
+      },
+      {
+        "tick": 417,
+        "from": "TerryPowerGeyserWeak3000",
+        "from_phase": "Recovery",
+        "from_elapsed": 97,
+        "to": "-"
+      }
+    ],
+    "log_sha256": "cf6b572bfe460ebe002df8c062c431a67b8ccfff13291fafacb3fca0d737129a",
+    "scope": "fixed60 actual exported Vulkan, saved physical-key events; no direct move/state injection or OS timing claim",
+    "accepted_cancel": {
+      "tick": 319,
+      "from": "TerryStandHeavyPunch215",
+      "from_phase": "Active",
+      "from_elapsed": 3,
+      "to": "TerryPowerGeyserWeak3000"
+    }
+  },
+  {
+    "case": "p2-normal-max-guard",
+    "status": "verified",
+    "pck_sha256": "8cdff651b2fdc77dca9cbf8960d441cbd2a2c12c97d69ee3e82b0db171ed0e0e",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxPowerGeyser3050Weak",
+      "TerryStandHeavyPunch215"
+    ],
+    "transitions": [
+      {
+        "tick": 222,
+        "from": "-",
+        "from_phase": "Standing",
+        "from_elapsed": 0,
+        "to": "TerryMaxActivate750"
+      },
+      {
+        "tick": 249,
+        "from": "TerryMaxActivate750",
+        "from_phase": "Recovery",
+        "from_elapsed": 26,
+        "to": "-"
+      },
+      {
+        "tick": 304,
+        "from": "-",
+        "from_phase": "Standing",
+        "from_elapsed": 0,
+        "to": "TerryStandHeavyPunch215"
+      },
+      {
+        "tick": 319,
+        "from": "TerryStandHeavyPunch215",
+        "from_phase": "Active",
+        "from_elapsed": 3,
+        "to": "TerryMaxPowerGeyser3050Weak"
+      },
+      {
+        "tick": 464,
+        "from": "TerryMaxPowerGeyser3050Weak",
+        "from_phase": "Recovery",
+        "from_elapsed": 144,
+        "to": "-"
+      }
+    ],
+    "log_sha256": "b0575f57a2f4b1c1fba0f147f90ab4f528361f821d1d85ad719d7bb240611793",
+    "scope": "fixed60 actual exported Vulkan, saved physical-key events; no direct move/state injection or OS timing claim",
+    "accepted_cancel": {
+      "tick": 319,
+      "from": "TerryStandHeavyPunch215",
+      "from_phase": "Active",
+      "from_elapsed": 3,
+      "to": "TerryMaxPowerGeyser3050Weak"
+    }
+  },
+  {
+    "case": "p1-6A-max-hit",
+    "status": "verified",
+    "pck_sha256": "8cdff651b2fdc77dca9cbf8960d441cbd2a2c12c97d69ee3e82b0db171ed0e0e",
+    "moves": [
+      "TerryBackKnuckle300",
+      "TerryMaxActivate750",
+      "TerryMaxPowerGeyser3050Weak"
+    ],
+    "transitions": [
+      {
+        "tick": 222,
+        "from": "-",
+        "from_phase": "Standing",
+        "from_elapsed": 0,
+        "to": "TerryMaxActivate750"
+      },
+      {
+        "tick": 249,
+        "from": "TerryMaxActivate750",
+        "from_phase": "Recovery",
+        "from_elapsed": 26,
+        "to": "-"
+      },
+      {
+        "tick": 302,
+        "from": "-",
+        "from_phase": "Standing",
+        "from_elapsed": 0,
+        "to": "TerryBackKnuckle300"
+      },
+      {
+        "tick": 325,
+        "from": "TerryBackKnuckle300",
+        "from_phase": "Active",
+        "from_elapsed": 11,
+        "to": "TerryMaxPowerGeyser3050Weak"
+      },
+      {
+        "tick": 470,
+        "from": "TerryMaxPowerGeyser3050Weak",
+        "from_phase": "Recovery",
+        "from_elapsed": 144,
+        "to": "-"
+      }
+    ],
+    "log_sha256": "32ab55d7ec5f6e08c5cc536e6f794642605e41f1d6e67c4c22ed3165e0664972",
+    "scope": "fixed60 actual exported Vulkan, saved physical-key events; no direct move/state injection or OS timing claim",
+    "accepted_cancel": {
+      "tick": 325,
+      "from": "TerryBackKnuckle300",
+      "from_phase": "Active",
+      "from_elapsed": 11,
+      "to": "TerryMaxPowerGeyser3050Weak"
+    }
+  },
+  {
+    "case": "p2-3C-normal-hit",
+    "status": "verified",
+    "pck_sha256": "8cdff651b2fdc77dca9cbf8960d441cbd2a2c12c97d69ee3e82b0db171ed0e0e",
+    "moves": [
+      "TerryPowerGeyserWeak3000",
+      "TerryRisingUpper310"
+    ],
+    "transitions": [
+      {
+        "tick": 302,
+        "from": "-",
+        "from_phase": "Crouching",
+        "from_elapsed": 0,
+        "to": "TerryRisingUpper310"
+      },
+      {
+        "tick": 318,
+        "from": "TerryRisingUpper310",
+        "from_phase": "Active",
+        "from_elapsed": 4,
+        "to": "TerryPowerGeyserWeak3000"
+      },
+      {
+        "tick": 416,
+        "from": "TerryPowerGeyserWeak3000",
+        "from_phase": "Recovery",
+        "from_elapsed": 97,
+        "to": "-"
+      }
+    ],
+    "log_sha256": "18a2bbc3dc98416a1d5c3292e2087eb0ea5c0d580edc2d20707d25d60db6ebc8",
+    "scope": "fixed60 actual exported Vulkan, saved physical-key events; no direct move/state injection or OS timing claim",
+    "accepted_cancel": {
+      "tick": 318,
+      "from": "TerryRisingUpper310",
+      "from_phase": "Active",
+      "from_elapsed": 4,
+      "to": "TerryPowerGeyserWeak3000"
+    }
+  },
+  {
+    "case": "p1-wave-normal-hit",
+    "status": "verified",
+    "pck_sha256": "8cdff651b2fdc77dca9cbf8960d441cbd2a2c12c97d69ee3e82b0db171ed0e0e",
+    "moves": [
+      "TerryPowerWave1000"
+    ],
+    "transitions": [
+      {
+        "tick": 306,
+        "from": "-",
+        "from_phase": "Crouching",
+        "from_elapsed": 0,
+        "to": "TerryPowerWave1000"
+      },
+      {
+        "tick": 369,
+        "from": "TerryPowerWave1000",
+        "from_phase": "Recovery",
+        "from_elapsed": 51,
+        "to": "-"
+      }
+    ],
+    "log_sha256": "f594d9e943f1312710ef680b4aede680356d08fee09611bc8566b01a7aec5038",
+    "scope": "fixed60 actual exported Vulkan, saved physical-key events; no direct move/state injection or OS timing claim"
+  },
+  {
+    "case": "p2-wave-max-hit",
+    "status": "verified",
+    "pck_sha256": "8cdff651b2fdc77dca9cbf8960d441cbd2a2c12c97d69ee3e82b0db171ed0e0e",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryPowerWave1000"
+    ],
+    "transitions": [
+      {
+        "tick": 222,
+        "from": "-",
+        "from_phase": "Standing",
+        "from_elapsed": 0,
+        "to": "TerryMaxActivate750"
+      },
+      {
+        "tick": 249,
+        "from": "TerryMaxActivate750",
+        "from_phase": "Recovery",
+        "from_elapsed": 26,
+        "to": "-"
+      },
+      {
+        "tick": 306,
+        "from": "-",
+        "from_phase": "Crouching",
+        "from_elapsed": 0,
+        "to": "TerryPowerWave1000"
+      },
+      {
+        "tick": 369,
+        "from": "TerryPowerWave1000",
+        "from_phase": "Recovery",
+        "from_elapsed": 51,
+        "to": "-"
+      }
+    ],
+    "log_sha256": "a761dc4e36aaea433c10f9b842526cd1d26545d4649bb7f08bc08b1debbdc104",
+    "scope": "fixed60 actual exported Vulkan, saved physical-key events; no direct move/state injection or OS timing claim"
+  },
+  {
+    "case": "p1-super-normal-hit",
+    "status": "verified",
+    "pck_sha256": "8cdff651b2fdc77dca9cbf8960d441cbd2a2c12c97d69ee3e82b0db171ed0e0e",
+    "moves": [
+      "TerryPowerGeyserWeak3000"
+    ],
+    "transitions": [
+      {
+        "tick": 310,
+        "from": "-",
+        "from_phase": "Standing",
+        "from_elapsed": 0,
+        "to": "TerryPowerGeyserWeak3000"
+      },
+      {
+        "tick": 408,
+        "from": "TerryPowerGeyserWeak3000",
+        "from_phase": "Recovery",
+        "from_elapsed": 97,
+        "to": "-"
+      }
+    ],
+    "log_sha256": "167f2520dc3d904e4fe804c86161a2334f4e6eb936f69dd2f27e216b914f02d4",
+    "scope": "fixed60 actual exported Vulkan, saved physical-key events; no direct move/state injection or OS timing claim"
+  },
+  {
+    "case": "p2-super-max-hit",
+    "status": "verified",
+    "pck_sha256": "8cdff651b2fdc77dca9cbf8960d441cbd2a2c12c97d69ee3e82b0db171ed0e0e",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxPowerGeyser3050Weak"
+    ],
+    "transitions": [
+      {
+        "tick": 222,
+        "from": "-",
+        "from_phase": "Standing",
+        "from_elapsed": 0,
+        "to": "TerryMaxActivate750"
+      },
+      {
+        "tick": 249,
+        "from": "TerryMaxActivate750",
+        "from_phase": "Recovery",
+        "from_elapsed": 26,
+        "to": "-"
+      },
+      {
+        "tick": 310,
+        "from": "-",
+        "from_phase": "Standing",
+        "from_elapsed": 0,
+        "to": "TerryMaxPowerGeyser3050Weak"
+      },
+      {
+        "tick": 455,
+        "from": "TerryMaxPowerGeyser3050Weak",
+        "from_phase": "Recovery",
+        "from_elapsed": 144,
+        "to": "-"
+      }
+    ],
+    "log_sha256": "145c92c7860fc11b55f341e7030d83795c24b060f4cb51f3e0c21b22620488da",
+    "scope": "fixed60 actual exported Vulkan, saved physical-key events; no direct move/state injection or OS timing claim"
+  }
+]

@@ -1,0 +1,1574 @@
+[
+  {
+    "case": "p1-A-normal-far-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [],
+    "log_sha256": "9a733b1211fa039331966d2ab6bddf7d2beae41fd621dae4766da12762e5e5e1",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p1-A-normal-mid-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 361,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": 4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 1,
+        "tick": 400,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "772c4c71d3139ddaaa6f0f96c1f5bfa110dcc682f8a2fffc2933b1575a5b476e",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p1-A-normal-near-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 357,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": 4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 1,
+        "tick": 396,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "c344c7cb51720ba40172bf4bb7c4f5a376252a2b525f256c5fc642658ae346cb",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 7.5
+  },
+  {
+    "case": "p1-A-normal-guard",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 361,
+        "before_state": "Crouching",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": 10.5,
+        "vy": 0.0
+      },
+      {
+        "fighter": 1,
+        "tick": 400,
+        "before_state": "Blockstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": 10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "024277f3729c5e0a9b742c1c062a705b0e1a47b03d64b2b9e21bd91817007c39",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p1-A-normal-wall-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [],
+    "log_sha256": "fed3dc7e11abcadb891fc8a5948d157009806561ca0d2cbb1789b67ffcf8fe90",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p1-A-normal-wall-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 357,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": 4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 1,
+        "tick": 396,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "0c78a6a60233b75f1753c67d038fbcfb7a53b1522ae2ed39cf112cf993dab507",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 0.0
+  },
+  {
+    "case": "p1-A-normal-interrupt",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 359,
+        "before_state": "Active",
+        "before_move": "TerryPowerBusterWolf3200",
+        "before_elapsed": 36,
+        "after_state": "Hitstun",
+        "damage": 107,
+        "vx": -6.0,
+        "vy": 0.0
+      },
+      {
+        "fighter": 1,
+        "tick": 359,
+        "before_state": "AirAttack",
+        "before_move": "TerryAirHeavyPunch610",
+        "before_elapsed": 5,
+        "after_state": "AirHitstun",
+        "damage": 215,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "ccdaa2ffabd2b422927b379c8fcfbd4a66a9c2f6bf8e3cee282ffa96cc6b87e8",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 28.379989624023438
+  },
+  {
+    "case": "p1-C-normal-far-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [],
+    "log_sha256": "83ce3eceefbe11eae88fe10296d07d3bf35e17936e1ec508be64d5533e8d1cb4",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p1-C-normal-mid-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 361,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": 4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 1,
+        "tick": 400,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "9b1dc0bb353713f4e63feb09760f6e9a86706b57b031c50a10f628b7cc190974",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p1-C-normal-near-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 357,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": 4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 1,
+        "tick": 396,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "83adde6a5729064c71a126aeac8da4612dd5fbfbc0846af4a71807794a8b9881",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 7.5
+  },
+  {
+    "case": "p1-C-normal-guard",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 361,
+        "before_state": "Crouching",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": 10.5,
+        "vy": 0.0
+      },
+      {
+        "fighter": 1,
+        "tick": 400,
+        "before_state": "Blockstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": 10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "e0b3b9666e93224eaf076d19548bce363e201bac854fd3c22af9ab588573f6ff",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p1-C-normal-wall-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [],
+    "log_sha256": "7081f65bafe3f41c6a0d4c61b8db0fc6a7b19ef6059754109e7205dca84fe373",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p1-C-normal-wall-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 357,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": 4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 1,
+        "tick": 396,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "c1aa6b3f5c51289a8ff7107a08b692f57f5303017670b13dff63647df3bf4403",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 0.0
+  },
+  {
+    "case": "p1-C-normal-interrupt",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 359,
+        "before_state": "Active",
+        "before_move": "TerryPowerBusterWolf3200",
+        "before_elapsed": 36,
+        "after_state": "Hitstun",
+        "damage": 107,
+        "vx": -6.0,
+        "vy": 0.0
+      },
+      {
+        "fighter": 1,
+        "tick": 359,
+        "before_state": "AirAttack",
+        "before_move": "TerryAirHeavyPunch610",
+        "before_elapsed": 5,
+        "after_state": "AirHitstun",
+        "damage": 215,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "4dc95201a66c2652b8fc345befa0d6f90bd0e98bec680a21578ee5c16bf9ba58",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 28.379989624023438
+  },
+  {
+    "case": "p2-A-normal-far-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [],
+    "log_sha256": "b03ea72cca5432add9213c15e8ffb121efd40bdfddde089789fdae0b611bd676",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p2-A-normal-mid-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 361,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": -4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 0,
+        "tick": 400,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "68ea0707f0385376c14e4922a92a432233cc12e36cde0caf851ef881d742a7e3",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p2-A-normal-near-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 357,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": -4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 0,
+        "tick": 396,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "f3c40ac108e54e8d82adc9e2aed73951b5f581f977c387bc65480bc5da26c3eb",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 7.5
+  },
+  {
+    "case": "p2-A-normal-guard",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 361,
+        "before_state": "Crouching",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": -10.5,
+        "vy": 0.0
+      },
+      {
+        "fighter": 0,
+        "tick": 400,
+        "before_state": "Blockstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": -10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "ed358d1443e4c714ed47a68c00d09a5d63d726267df3a56c89acbe1584d7d2b8",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p2-A-normal-wall-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [],
+    "log_sha256": "717d7ae840c4535374afafcaa9cd66b66b426c7ab67fa2adb88e62e18ae3c025",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p2-A-normal-wall-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 357,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": -4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 0,
+        "tick": 396,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "ced8a436e7101c98acea33f085ceefcc140e2ae0b80f57d63cc56b0572996752",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 0.0
+  },
+  {
+    "case": "p2-A-normal-interrupt",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 359,
+        "before_state": "Active",
+        "before_move": "TerryPowerBusterWolf3200",
+        "before_elapsed": 36,
+        "after_state": "Hitstun",
+        "damage": 107,
+        "vx": 6.0,
+        "vy": 0.0
+      },
+      {
+        "fighter": 0,
+        "tick": 359,
+        "before_state": "AirAttack",
+        "before_move": "TerryAirHeavyPunch610",
+        "before_elapsed": 5,
+        "after_state": "AirHitstun",
+        "damage": 215,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "956154303d9d30424e1f141d72438ca314ace924fa6b4016095439c5951f8705",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 28.379989624023438
+  },
+  {
+    "case": "p2-C-normal-far-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [],
+    "log_sha256": "1e99b04881311b445701fc58ac3f10c60e137965e3bbe080b9400f0ee03d287a",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p2-C-normal-mid-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 361,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": -4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 0,
+        "tick": 400,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "d794c3293dfd788e3450d5fd05ec86df57ce3d398b8b97aff2da487f14793b90",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p2-C-normal-near-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 357,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": -4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 0,
+        "tick": 396,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "eca73e14e43bd291086c2c28ec6bfa917c79c44209e424d901bec7d28cfc218e",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 7.5
+  },
+  {
+    "case": "p2-C-normal-guard",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 361,
+        "before_state": "Crouching",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": -10.5,
+        "vy": 0.0
+      },
+      {
+        "fighter": 0,
+        "tick": 400,
+        "before_state": "Blockstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": -10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "500be3cbe9cb95a12bc80b9cdce85d06cf9a654bf6a64c5db4b4b5f48bce9010",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p2-C-normal-wall-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [],
+    "log_sha256": "7e80219e2f9a09e0c82018131ec99bfb16ad1ed3a8d35cf680048e5ef3993063",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p2-C-normal-wall-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 357,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": -4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 0,
+        "tick": 396,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 149,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "eb4278f5ef5ee58b8d53ae2e207aac5aaee1973f76e9b9ad3030bdd12c36c5a2",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 0.0
+  },
+  {
+    "case": "p2-C-normal-interrupt",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 359,
+        "before_state": "Active",
+        "before_move": "TerryPowerBusterWolf3200",
+        "before_elapsed": 36,
+        "after_state": "Hitstun",
+        "damage": 107,
+        "vx": 6.0,
+        "vy": 0.0
+      },
+      {
+        "fighter": 0,
+        "tick": 359,
+        "before_state": "AirAttack",
+        "before_move": "TerryAirHeavyPunch610",
+        "before_elapsed": 5,
+        "after_state": "AirHitstun",
+        "damage": 215,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "7ae9bf7b7bfc5d87c92ab6f74e0ef0176f3e52a3702e0616c38434aba42ad398",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 28.379989624023438
+  },
+  {
+    "case": "p1-A-max-far-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250"
+    ],
+    "health_changes": [],
+    "log_sha256": "33afc25e88eaac8c87fbc0b6e21bccbbe90dfa306a72d3fbff4c53f39e979f32",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p1-A-max-mid-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250",
+      "TerryMaxBusterWolf3255"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 361,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 261,
+        "vx": 4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 1,
+        "tick": 399,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 253,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "fb4baacfa7506ef030e358d4b7c7881f735b1f4fd39c4ba78dcfe82afdfdd55f",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryMaxBusterWolf3255",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p1-A-max-guard",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250",
+      "TerryMaxBusterWolf3255"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 361,
+        "before_state": "Crouching",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": 10.5,
+        "vy": 0.0
+      },
+      {
+        "fighter": 1,
+        "tick": 399,
+        "before_state": "Blockstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": 10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "6afb9b7d86475ca6afd00690e1568373ccf1e186b2ccb7e157e09ac07e44308c",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryMaxBusterWolf3255",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p1-C-max-far-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250"
+    ],
+    "health_changes": [],
+    "log_sha256": "4ff11a50131ea85f1007e0cf83aebf382a9f70cea9753eef42a9a0ce4add936e",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p1-C-max-mid-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250",
+      "TerryMaxBusterWolf3255"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 361,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 261,
+        "vx": 4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 1,
+        "tick": 399,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 253,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "4ee84e53bddf7a0e72fc0ccf2a5bb9e574dc3f987ac44e9ef8821b55ed136618",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryMaxBusterWolf3255",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p1-C-max-guard",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250",
+      "TerryMaxBusterWolf3255"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 361,
+        "before_state": "Crouching",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": 10.5,
+        "vy": 0.0
+      },
+      {
+        "fighter": 1,
+        "tick": 399,
+        "before_state": "Blockstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": 10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "0ff6fbe8d28ff63567a43d0d612e165c373cf0aff24305d5a8261af8ed6f9f7c",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryMaxBusterWolf3255",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p2-A-max-far-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250"
+    ],
+    "health_changes": [],
+    "log_sha256": "ee1f8b9fd0ee298a36ee2857f32f88a35c9e3347b01c604f2a96b6927029875e",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p2-A-max-mid-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250",
+      "TerryMaxBusterWolf3255"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 361,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 261,
+        "vx": -4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 0,
+        "tick": 399,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 253,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "260d324ae23abb31433874ef4563d4bb94a90d5d0300eb8cb9e3fc0af2bc5152",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryMaxBusterWolf3255",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p2-A-max-guard",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250",
+      "TerryMaxBusterWolf3255"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 361,
+        "before_state": "Crouching",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": -10.5,
+        "vy": 0.0
+      },
+      {
+        "fighter": 0,
+        "tick": 399,
+        "before_state": "Blockstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": -10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "4a7e37de10583563fac1e3bd3a4dc89af243f8c27d9d135916c82437319685a7",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryMaxBusterWolf3255",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p2-C-max-far-whiff",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250"
+    ],
+    "health_changes": [],
+    "log_sha256": "d79f55608e08544435da2be369e1dfb5a6181244d524666d45b19c779e44c579",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 103.64799499511719
+  },
+  {
+    "case": "p2-C-max-mid-hit",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250",
+      "TerryMaxBusterWolf3255"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 361,
+        "before_state": "Standing",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 261,
+        "vx": -4.5,
+        "vy": 6.5
+      },
+      {
+        "fighter": 0,
+        "tick": 399,
+        "before_state": "AirHitstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "AirHitstun",
+        "damage": 253,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "e6a80979bc633c8c56dc520cef181bf248cd08220fcce593d4452ea1b260cea8",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryMaxBusterWolf3255",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  },
+  {
+    "case": "p2-C-max-guard",
+    "status": "verified",
+    "package_pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxBusterWolf3250",
+      "TerryMaxBusterWolf3255"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 361,
+        "before_state": "Crouching",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": -10.5,
+        "vy": 0.0
+      },
+      {
+        "fighter": 0,
+        "tick": 399,
+        "before_state": "Blockstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": -10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "eabda67d72e0b15e0ba52c8c43eeb1c9999ed52d2838832afa0535e16e09a656",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000,
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryMaxBusterWolf3255",
+        "seat": "1",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  }
+]

@@ -177,6 +177,7 @@ public sealed class FighterDefinition
         bool holdGroundBlockstunExitPosition = false,
         bool resetPauseClockOnCrouchEntry = false,
         OriginalPushDefinition? originalPush = null,
+        bool continueGroundGuardWhileHeld = false,
         bool useStandardActionBuffer = false)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
@@ -189,6 +190,7 @@ public sealed class FighterDefinition
         UseStandardActionBuffer = useStandardActionBuffer;
         AllowStrikeClash = allowStrikeClash;
         RetainProjectileGuard = retainProjectileGuard;
+        ContinueGroundGuardWhileHeld = continueGroundGuardWhileHeld;
         if (projectileGuardRecoveryFrames < 0 || (projectileGuardRecoveryFrames > 0 && !retainProjectileGuard))
             throw new ArgumentOutOfRangeException(nameof(projectileGuardRecoveryFrames));
         if (preserveGuardEntryMomentum && movement?.GroundReaction is null)
@@ -289,6 +291,13 @@ public sealed class FighterDefinition
                     throw new ArgumentException(
                         $"角色 {fighterId} 的招式 {move.MoveId} 接触分支指向了无效招式 {transition.TargetMoveId}。",
                         nameof(moves));
+                if (transition.WhiffTick.HasValue)
+                {
+                    var followUp = moveCopy.First(m => m.MoveId == transition.TargetMoveId);
+                    if (!followUp.IsFollowUp || followUp.ContactTransition is not null ||
+                        followUp.PowerCost != 0 || followUp.MaxMode is not null)
+                        throw new ArgumentException("挥空后续必须是独立且无额外耗气的末段。", nameof(moves));
+                }
             }
             foreach (ReservedCancelDefinition cancel in move.ReservedCancels)
                 if (!reserved.ContainsKey(cancel.CommandId))
@@ -409,6 +418,9 @@ public sealed class FighterDefinition
     public FixedPoint? ForwardGuardDistance { get; }
 
     public bool RetainProjectileGuard { get; }
+
+    /// <summary>Ground blockstun accepts a new valid held guard in formal player profiles.</summary>
+    public bool ContinueGroundGuardWhileHeld { get; }
     public bool PreserveGuardEntryMomentum { get; }
     public int ProjectileGuardRecoveryFrames { get; }
     public bool ProtectGroundHitstunExit { get; }

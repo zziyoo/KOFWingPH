@@ -5,7 +5,22 @@
     "camera_audit": "[CameraAudit] logic=1020 stage=interactive-training min=-190 max=190 p1=-190 p2=190 center=(160, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) visible=-58,378 bodyPixels=35.22936,1244.7706",
     "log_sha256": "410c73ef5ce0e6ea14206d72ed0bb0015cbb64b0973e2abd01b293f23110fc5c",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\interactive-training\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -218.0,
+        218.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "training-hd",
@@ -13,7 +28,22 @@
     "camera_audit": "[CameraAudit] logic=1080 stage=training-hd min=-285 max=285 p1=-285 p2=285 center=(160, 31.756248) zoom=(2.0447285, 2.0447285) viewport=(1280, 720) visible=-153,473 bodyPixels=24.536743,1255.4633",
     "log_sha256": "f6c8156bf24ed83d86d40e27b2f51535f8b0e5dcfee7cabe54b12e0ab4b59398",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\training-hd\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -313.0,
+        313.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-avant-village",
@@ -21,7 +51,22 @@
     "camera_audit": "[CameraAudit] logic=1080 stage=wing-avant-village min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "a36e58dcd7b83b162440fc0fb1302671b891ab21f7c4eaa96e40d2754431c379",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-avant-village\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-castle-gate",
@@ -29,7 +74,22 @@
     "camera_audit": "[CameraAudit] logic=1080 stage=wing-castle-gate min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "d9dcc719c28bec9dacaf1d6ab5f532f6ac3364b5da8fc535918d9e9b9fc93fa8",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-castle-gate\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-cathedral",
@@ -37,7 +97,22 @@
     "camera_audit": "[CameraAudit] logic=1140 stage=wing-cathedral min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "766004c31680fb2fd3d320fa59f900d63c903638d5421e4ca3f61a46c5590f4a",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-cathedral\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-east-lab",
@@ -45,7 +120,22 @@
     "camera_audit": "[CameraAudit] logic=1140 stage=wing-east-lab min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "b81b9e15cbfb16b19f52e175ea566b0ede08ce11c9701b211fa578f07b42e8f7",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-east-lab\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-entry",
@@ -53,7 +143,22 @@
     "camera_audit": "[CameraAudit] logic=1140 stage=wing-entry min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "b2a1a04415796e9f1b12d5336e4d86b886e66ac4e56840e1b997c0019e199276",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-entry\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-entry2",
@@ -61,7 +166,22 @@
     "camera_audit": "[CameraAudit] logic=1140 stage=wing-entry2 min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "36ae597a4eada0e46dbd4aa8b79ee8d33ee284bffeba8a3336393fa29e5fa6d0",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-entry2\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-evil-bridge",
@@ -69,7 +189,22 @@
     "camera_audit": "[CameraAudit] logic=1200 stage=wing-evil-bridge min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "55ff528ea616e3077afb724b3bb4b1c715775f3e74125cfdaa8bfe4c3208764d",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-evil-bridge\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-final-chamber",
@@ -77,7 +212,22 @@
     "camera_audit": "[CameraAudit] logic=1200 stage=wing-final-chamber min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "bacb26e77e64ce7226995628b73c26f6c0d29f86b93e7206da8efae955d21362",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-final-chamber\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-forbidden-cave",
@@ -85,7 +235,22 @@
     "camera_audit": "[CameraAudit] logic=1200 stage=wing-forbidden-cave min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "6c4d401ff01d00ced19f1a363b51bbb4aa301c31542274f4c4a06fd50d9912d7",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-forbidden-cave\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-hell-cave",
@@ -93,7 +258,22 @@
     "camera_audit": "[CameraAudit] logic=1260 stage=wing-hell-cave min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "f408cf89e391d5dd39a22ee1b51a0c92b12f1f4c4006fd91cac83f5d64a119b5",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-hell-cave\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-ice-tomb",
@@ -101,7 +281,22 @@
     "camera_audit": "[CameraAudit] logic=1260 stage=wing-ice-tomb min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "1f9023293c69c320096fb6dfaa5ee8f074dda90c284e6e2deeef74d55928751d",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-ice-tomb\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-minerva-ship",
@@ -109,7 +304,22 @@
     "camera_audit": "[CameraAudit] logic=1260 stage=wing-minerva-ship min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "374608f1751011d54bf5505091e9cb8de1072d740e1238b6b3f3dbd668b9b94f",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-minerva-ship\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-practice-xl",
@@ -117,7 +327,22 @@
     "camera_audit": "[CameraAudit] logic=1320 stage=wing-practice-xl min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "d53c9635957dfceaee3eea7ca1ee9161be593d7a3c8041a76425d80c6509789c",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-practice-xl\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-river-ai",
@@ -125,7 +350,22 @@
     "camera_audit": "[CameraAudit] logic=1320 stage=wing-river-ai min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "fe5be4b65d36eb80c3b813c8967784e479fe3f4cef7ba3ef4363307f1407ba49",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-river-ai\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-secret-lab",
@@ -133,7 +373,22 @@
     "camera_audit": "[CameraAudit] logic=1320 stage=wing-secret-lab min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "b10703e20534db85e0b217f265ed82d2a76ecaf9ac0f35a35609ad7f919b6b04",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-secret-lab\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-shadow-lord",
@@ -141,7 +396,22 @@
     "camera_audit": "[CameraAudit] logic=1320 stage=wing-shadow-lord min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "8ff56ee099b12bf8e8890b1eed38beb8955a1001e78036797b1d12c2c42944b1",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-shadow-lord\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-silent-garden",
@@ -149,7 +419,22 @@
     "camera_audit": "[CameraAudit] logic=1380 stage=wing-silent-garden min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "48e2cb2970e9fe89446317eb983b09d888fd57b4bdf2fc76e6c44af3b6b17994",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-silent-garden\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-tunnel",
@@ -157,7 +442,22 @@
     "camera_audit": "[CameraAudit] logic=1380 stage=wing-tunnel min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "4d580747f00d010318ae7a71d3689e01cb82be80bceb4ab0c13212ec6e16d8ab",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-tunnel\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-twin-dragon-tower",
@@ -165,7 +465,22 @@
     "camera_audit": "[CameraAudit] logic=1380 stage=wing-twin-dragon-tower min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "81f31d431a217292acafa27810fc17805adf2cd8f681398bcd512a9b80e422bb",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-twin-dragon-tower\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   },
   {
     "stage": "wing-underground-lab",
@@ -173,6 +488,21 @@
     "camera_audit": "[CameraAudit] logic=960 stage=wing-underground-lab min=-235 max=235 p1=-235 p2=235 center=(160, 51.44375) zoom=(2.43346, 2.43346) viewport=(1280, 720) visible=-103,423 bodyPixels=29.201519,1250.7985",
     "log_sha256": "04549d7016f025655478b223ea0aa98fce7dc6f8a5d9be0ae24513f5d767374a",
     "screenshot": "docs\\mvp-e\\e5\\r11\\screenshots\\stages\\wing-underground-lab\\r11-both-walls.png",
-    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix"
+    "scope": "both outward walls; Vulkan package fixture; not full movement/combat boundary matrix",
+    "coordinate_contract": {
+      "render_origin_x": 160,
+      "render_x": "160 + BattleCore.PositionX",
+      "camera_core_center_x": 0.0,
+      "visible_core_world_range": [
+        -263.0,
+        263.0
+      ],
+      "audit_visible_field": "Godot render world coordinates; subtract160 for BattleCore coordinates",
+      "body_half_width": 16,
+      "logical_viewport": [
+        1280,
+        720
+      ]
+    }
   }
 ]

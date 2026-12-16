@@ -1,0 +1,61 @@
+{
+  "source_commit": "7435c64019b30be24760434ef10a0593047d459a",
+  "package": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "9484a5652d6b351a32fa71afd958d2f1f80ded6154c2a8285c467ce3a566b132",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c52b8bc67bf31295e821647627e7e5cdfa835f1eefb62fac6c8844aa7701eb1d"
+  },
+  "bindings_sha256": "7666e91f819d3bd252ea2a7af5309c01994bac0b3a4bbf2673357d0a23b0bc85",
+  "jobs": [
+    {
+      "step": "geyser",
+      "run_id": "delivery-supplement-geyser",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/MvpEValidation/run_r11_geyser_matrix.py",
+        "--run-id",
+        "delivery-supplement-geyser",
+        "--bindings",
+        "C:\\Users\\32360\\AppData\\Roaming\\Godot\\app_userdata\\NewKOF\\input_bindings.json",
+        "--case",
+        "p1-A-normal-near-air",
+        "--case",
+        "p1-A-max-near-air",
+        "--case",
+        "p1-C-normal-near-air",
+        "--case",
+        "p1-C-max-near-air",
+        "--case",
+        "p2-A-normal-near-air",
+        "--case",
+        "p2-A-max-near-air",
+        "--case",
+        "p2-C-normal-near-air",
+        "--case",
+        "p2-C-max-near-air"
+      ],
+      "driver_log": "local-mugen\\r11-delivery-supplement-geyser-driver.log",
+      "exit_code": 0,
+      "driver_log_sha256": "9e5b8e4595c8c7f626c1941848042061a413171a033985351739c7034cd63a2c"
+    },
+    {
+      "step": "high-angle",
+      "run_id": "delivery-supplement-high-angle",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/MvpEValidation/run_r11_high_angle_matrix.py",
+        "--run-id",
+        "delivery-supplement-high-angle",
+        "--bindings",
+        "C:\\Users\\32360\\AppData\\Roaming\\Godot\\app_userdata\\NewKOF\\input_bindings.json",
+        "--guard-only",
+        "--guard-distance",
+        "near"
+      ],
+      "driver_log": "local-mugen\\r11-delivery-supplement-high-angle-driver.log",
+      "exit_code": 0,
+      "driver_log_sha256": "c3c6964f48ab8671369b10907e9e6de5230ff384c2861491a469397db2f92ac3"
+    }
+  ]
+}

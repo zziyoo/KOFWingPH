@@ -289,7 +289,7 @@ public sealed class E5R9SuperTests
 
     [Theory]
     [MemberData(nameof(Profiles))]
-    public void NormalBusterWolf_ExplosionOnlyAfterRushContact(string relative)
+    public void NormalBusterWolf_ExplosionAfterRushContactOrWhiff(string relative)
     {
         FighterDefinition fighter = Load(relative);
         MoveDefinition rush = fighter.FindMoveById("TerryPowerBusterWolf3200")!;
@@ -303,7 +303,8 @@ public sealed class E5R9SuperTests
         Assert.True(hit.Fighter(1).Health < 1000, "expected buster wolf damage");
 
         BattleState whiff = RunNormalBuster(sim, -300, 300, out bool whiffExplosion);
-        Assert.False(whiffExplosion, "whiffed rush must not play the explosion state");
+        Assert.True(whiffExplosion, "a missed rush still performs the finisher");
+        Assert.Equal(1000, whiff.Fighter(1).Health);
         Assert.NotEqual("TerryPowerBusterWolf3205", whiff.Fighter(0).MoveId);
     }
 

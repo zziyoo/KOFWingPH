@@ -1,0 +1,98 @@
+{
+  "source_commit": "7435c64019b30be24760434ef10a0593047d459a",
+  "build": {
+    "NewKOF.dll": "daee28cd122833ac917b28a85e0b5b0deb6b59360393cbc299788a53e7194b8f",
+    "NewKOF.BattleCore.dll": "e6e7f4d2bfe767854faebd7d672ee75430637d71293529f2991149fa8f04aa78"
+  },
+  "stage13c": {
+    "role_entity": 323,
+    "cancel": 69
+  },
+  "totals": {
+    "pairs": 542,
+    "frames": 65069,
+    "rows": 538586
+  },
+  "stages": [
+    {
+      "stage": 14,
+      "pairs": 8,
+      "frames": 640,
+      "rows": 2560
+    },
+    {
+      "stage": 15,
+      "pairs": 28,
+      "frames": 2710,
+      "rows": 10840
+    },
+    {
+      "stage": 16,
+      "pairs": 58,
+      "frames": 5676,
+      "rows": 22704
+    },
+    {
+      "stage": 17,
+      "pairs": 45,
+      "frames": 4247,
+      "rows": 25482
+    },
+    {
+      "stage": 18,
+      "pairs": 53,
+      "frames": 4972,
+      "rows": 39776
+    },
+    {
+      "stage": 19,
+      "pairs": 10,
+      "frames": 1207,
+      "rows": 11812
+    },
+    {
+      "stage": 20,
+      "pairs": 41,
+      "frames": 4623,
+      "rows": 43202
+    },
+    {
+      "stage": 21,
+      "pairs": 47,
+      "frames": 6062,
+      "rows": 56315
+    },
+    {
+      "stage": 22,
+      "pairs": 29,
+      "frames": 5249,
+      "rows": 48260
+    },
+    {
+      "stage": 23,
+      "pairs": 47,
+      "frames": 7898,
+      "rows": 73151
+    },
+    {
+      "stage": 24,
+      "pairs": 63,
+      "frames": 8192,
+      "rows": 79058
+    },
+    {
+      "stage": 25,
+      "pairs": 58,
+      "frames": 6116,
+      "rows": 56271
+    },
+    {
+      "stage": 26,
+      "pairs": 55,
+      "frames": 7477,
+      "rows": 69155
+    }
+  ],
+  "mono_shutdown_retries": 0,
+  "locked_manifest": "docs\\mvp-e\\e5\\r11\\locked-run-delivery-lock.json"
+}

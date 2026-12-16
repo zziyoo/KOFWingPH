@@ -45,6 +45,9 @@ public sealed class FighterDocumentDto
     [JsonPropertyName("retainProjectileGuard")]
     public bool RetainProjectileGuard { get; set; }
 
+    [JsonPropertyName("continueGroundGuardWhileHeld")]
+    public bool ContinueGroundGuardWhileHeld { get; set; }
+
     [JsonPropertyName("preserveGuardEntryMomentum")]
     public bool PreserveGuardEntryMomentum { get; set; }
 
@@ -389,6 +392,9 @@ public sealed class CommandDto
     [JsonPropertyName("keyboardNeutralGapFrames")]
     public int KeyboardNeutralGapFrames { get; set; }
 
+    [JsonPropertyName("keyboardWing246")]
+    public bool KeyboardWing246 { get; set; }
+
     /// <summary>裸按键要求精确匹配按键集合（禁止 ABC 输入触发 AB/单键）。</summary>
     [JsonPropertyName("exactButtons")]
     public bool ExactButtons { get; set; }
@@ -437,6 +443,9 @@ public sealed class ContactTransitionDto
 
     [JsonPropertyName("latestTick")]
     public int? LatestTick { get; set; }
+
+    [JsonPropertyName("whiffTick")]
+    public int? WhiffTick { get; set; }
 }
 
 public sealed class GroundReservationTargetDto

@@ -1,0 +1,41 @@
+[
+  {
+    "mode": "pvp",
+    "status": "verified",
+    "pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "result_render": 3614,
+    "round_or_bout_resets": 2,
+    "backlog_warnings": [],
+    "log_sha256": "5e82c6132f7f424383a032e9f70cec48f0e0e6d51d624abf67e125883bd9d74c",
+    "scope": "actual exported Vulkan package, full-health standard match flow; saved physical-key event schedule; fixed60 simulation, not realtime FPS",
+    "proof": "docs\\mvp-e\\e5\\r11\\full-match-delivery-final-matches-pvp\\ui-04000-state-00788.png",
+    "proof_sha256": "1d8e93eb7e6babd9c50dec47fb2409d4a3d75195511dc2a4c5d5f47336686df6",
+    "visual_review": "pending; log and image existence alone do not certify displayed Results"
+  },
+  {
+    "mode": "cpu",
+    "status": "verified",
+    "pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "result_render": 3813,
+    "round_or_bout_resets": 2,
+    "backlog_warnings": [],
+    "log_sha256": "7815569721309a8d5b5984a02a2402250ab698666d6acfc1b2bf15138367e7d5",
+    "scope": "actual exported Vulkan package, full-health standard match flow; saved physical-key event schedule; fixed60 simulation, not realtime FPS",
+    "proof": "docs\\mvp-e\\e5\\r11\\full-match-delivery-final-matches-cpu\\ui-04000-state-00991.png",
+    "proof_sha256": "6064c8b49a31d4661e93d65ec834189e0d52749bcbbdec234bdca208c6ca09c1",
+    "visual_review": "pending; log and image existence alone do not certify displayed Results"
+  },
+  {
+    "mode": "team",
+    "status": "verified",
+    "pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "result_render": 3614,
+    "round_or_bout_resets": 2,
+    "backlog_warnings": [],
+    "log_sha256": "a0964e81bfbc3f5143682f13bf182fb6793a0b3ae1d1bcaae1d3cb40020fef2a",
+    "scope": "actual exported Vulkan package, full-health standard match flow; saved physical-key event schedule; fixed60 simulation, not realtime FPS",
+    "proof": "docs\\mvp-e\\e5\\r11\\full-match-delivery-final-matches-team\\ui-04000-state-00788.png",
+    "proof_sha256": "5127a28f4a1b2e2c9b62e1824a7c6d3c71ef6f6273078d62d92f84e3bd1bc992",
+    "visual_review": "pending; log and image existence alone do not certify displayed Results"
+  }
+]

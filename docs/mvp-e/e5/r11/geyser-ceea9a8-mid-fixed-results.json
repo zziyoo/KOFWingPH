@@ -1,0 +1,147 @@
+[
+  {
+    "case": "p1-A-normal-mid-stand",
+    "status": "verified",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+    "moves": [
+      "TerryPowerGeyserWeak3000"
+    ],
+    "contacts": [
+      {
+        "logic": "351",
+        "owner": "0",
+        "move": "TerryPowerGeyserWeak3000",
+        "id": "1",
+        "type": "TerryPowerGeyser3020",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Standing",
+        "after": "AirHitstun",
+        "vx": "131072",
+        "vy": "819200",
+        "damage": "284",
+        "reaction": "Up"
+      }
+    ],
+    "outcome": "hit",
+    "log_sha256": "74dbf3529d2fa44d540fed97abb9f2b235776d17b3492a4b70af3454fa59bdc2",
+    "scope": "Vulkan package, real mode2/mode2 PvP roster; saved keyboard ParseInputEvent at fixed logic ticks, not OS hardware timing or realtime FPS"
+  },
+  {
+    "case": "p1-A-normal-mid-crouch",
+    "status": "verified",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+    "moves": [
+      "TerryPowerGeyserWeak3000"
+    ],
+    "contacts": [
+      {
+        "logic": "351",
+        "owner": "0",
+        "move": "TerryPowerGeyserWeak3000",
+        "id": "1",
+        "type": "TerryPowerGeyser3020",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Crouching",
+        "after": "AirHitstun",
+        "vx": "131072",
+        "vy": "819200",
+        "damage": "284",
+        "reaction": "Up"
+      }
+    ],
+    "outcome": "hit",
+    "log_sha256": "0b9f635eb0369647cf140707f5e2b6aaf13368cbf413f1fce98bbf065e640740",
+    "scope": "Vulkan package, real mode2/mode2 PvP roster; saved keyboard ParseInputEvent at fixed logic ticks, not OS hardware timing or realtime FPS"
+  },
+  {
+    "case": "p1-A-normal-mid-air",
+    "status": "verified",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+    "moves": [
+      "TerryPowerGeyserWeak3000"
+    ],
+    "contacts": [
+      {
+        "logic": "351",
+        "owner": "0",
+        "move": "TerryPowerGeyserWeak3000",
+        "id": "1",
+        "type": "TerryPowerGeyser3020",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Standing",
+        "after": "AirHitstun",
+        "vx": "131072",
+        "vy": "819200",
+        "damage": "284",
+        "reaction": "Up"
+      }
+    ],
+    "outcome": "hit",
+    "log_sha256": "df08379015bf511a3d8ac69bdcb391ce70b7b1f1f792a73fcbb480f6eea98d26",
+    "scope": "Vulkan package, real mode2/mode2 PvP roster; saved keyboard ParseInputEvent at fixed logic ticks, not OS hardware timing or realtime FPS"
+  },
+  {
+    "case": "p1-A-normal-mid-guard",
+    "status": "verified",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+    "moves": [
+      "TerryPowerGeyserWeak3000"
+    ],
+    "contacts": [
+      {
+        "logic": "351",
+        "owner": "0",
+        "move": "TerryPowerGeyserWeak3000",
+        "id": "1",
+        "type": "TerryPowerGeyser3020",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": "688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      }
+    ],
+    "outcome": "guard",
+    "log_sha256": "a40a8c147225e4f45a470c419b647d447a6263e2116f97d50b239df70d919636",
+    "scope": "Vulkan package, real mode2/mode2 PvP roster; saved keyboard ParseInputEvent at fixed logic ticks, not OS hardware timing or realtime FPS"
+  },
+  {
+    "case": "p2-C-normal-mid-air",
+    "status": "verified",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+    "moves": [
+      "TerryPowerGeyserStrong3010"
+    ],
+    "contacts": [
+      {
+        "logic": "352",
+        "owner": "1",
+        "move": "TerryPowerGeyserStrong3010",
+        "id": "1",
+        "type": "TerryPowerGeyser3020",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Standing",
+        "after": "AirHitstun",
+        "vx": "-131072",
+        "vy": "819200",
+        "damage": "284",
+        "reaction": "Up"
+      }
+    ],
+    "outcome": "hit",
+    "log_sha256": "38f95322460c433b34cbded554b0bbde08fed398f3e37793bc9eefc6b0f9c4c2",
+    "scope": "Vulkan package, real mode2/mode2 PvP roster; saved keyboard ParseInputEvent at fixed logic ticks, not OS hardware timing or realtime FPS"
+  }
+]

@@ -165,3 +165,4 @@ internal static class RecoveryInputCapture
         return string.CompareOrdinal(match.CommandId, old.CommandId) < 0;
     }
 }
+

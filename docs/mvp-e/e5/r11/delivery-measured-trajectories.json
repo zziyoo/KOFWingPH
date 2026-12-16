@@ -1,0 +1,34 @@
+{
+  "source_sha256": {
+    "native_geyser": "23324a61f33a3d483cdc5897d71f94416718546c339a04b2482d13459a6553dc",
+    "package_geyser": "50b82c449ae3c589dfe5280b45ebadefc423d8befd7018cbc71ac75ddcb0864d",
+    "native_buster": "333952954aa996776feeabd6c915d839cc28b999c436501c43ff7cf219c7ccbd",
+    "package_buster": "8b6b0c3063cc8220020f2ced489f472ef3ec0a7312fc2b09fa49483b43a2cf02"
+  },
+  "package_fingerprint": {
+    "build/windows-mvp-e/NewKOF.exe": {
+      "bytes": 109386752,
+      "sha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b"
+    },
+    "build/windows-mvp-e/NewKOF.pck": {
+      "bytes": 154987772,
+      "sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559"
+    },
+    "build/windows-mvp-e/data_NewKOF_windows_x86_64/NewKOF.dll": {
+      "bytes": 446976,
+      "sha256": "9484a5652d6b351a32fa71afd958d2f1f80ded6154c2a8285c467ce3a566b132"
+    },
+    "build/windows-mvp-e/data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": {
+      "bytes": 673280,
+      "sha256": "c52b8bc67bf31295e821647627e7e5cdfa835f1eefb62fac6c8844aa7701eb1d"
+    }
+  },
+  "geyser_max_airborne_height_error": 0.012612345937499991,
+  "gravity_quantization_error_bound": 0.013634277343795964,
+  "native_final_raw_height": -12.400142,
+  "package_final_height": 0.0,
+  "buster_max_position_error": 8.900488282392871e-05,
+  "native_buster_distance": 103.64808400000001,
+  "package_buster_distance": 103.64799499511719,
+  "scope": "Measured first flight and whiff; frozen repeats excluded. Native final below-floor integration sample retained raw in CSV and clamped to0 only in plot; Core clamps on landing. Airborne error includes deterministic16.16 gravity quantization. Buster uses authoritative positionSteps; stored VelocityX remains0. No Wing dynamic curve claim."
+}

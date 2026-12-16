@@ -1,0 +1,161 @@
+using Godot;
+
+namespace NewKOF.Game;
+
+/// <summary>
+/// Background ResourceLoader warm-up used by menus and the VS screen.
+/// Requests run off the main thread; gameplay still loads synchronously as a fallback,
+/// so resources that are not ready yet never change behaviour or deterministic frames.
+/// Disable with <c>--no-preload</c> for A/B comparisons.
+/// </summary>
+internal static class ResourceWarmup
+{
+    private static readonly bool Disabled = OS.GetCmdlineUserArgs().Contains("--no-preload");
+    private static readonly HashSet<string> Requested = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, string> Pending = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, Resource> Retained = new(StringComparer.Ordinal);
+    private static readonly string[] BattleAudio =
+    {
+        "res://data/audio/battle/hit.wav",
+        "res://data/audio/battle/guard.wav",
+        "res://data/audio/battle/explosion.wav",
+        "res://data/audio/battle/fight.wav",
+        "res://data/audio/battle/round.wav",
+        "res://data/audio/battle/ko.wav",
+        "res://data/audio/battle/super-flash.wav",
+        "res://data/audio/battle/max-burst.wav",
+        "res://data/audio/bgm/battle-dawn.mp3",
+        "res://data/audio/ui/confirm.wav",
+        "res://data/audio/ui/move.wav",
+        "res://data/audio/ui/back.wav",
+    };
+    private static readonly string[] SuperSparkAtlases =
+    {
+        "res://data/effects/kofxi-super-sparks/blue-violet.png",
+        "res://data/effects/kofxi-super-sparks/red.png",
+        "res://data/effects/kofxi-super-sparks/gold.png",
+    };
+
+    public static int PendingCount => Pending.Count;
+
+    public static void Request(string path, string typeHint = "")
+    {
+        if (Disabled || string.IsNullOrEmpty(path) || Requested.Contains(path))
+            return;
+        Requested.Add(path);
+        if (!ResourceLoader.Exists(path))
+            return;
+        long started = PerfProbe.Begin();
+        Error error = ResourceLoader.LoadThreadedRequest(path, typeHint, useSubThreads: true,
+            cacheMode: ResourceLoader.CacheMode.Reuse);
+        if (error == Error.Ok)
+            Pending[path] = typeHint;
+        PerfProbe.End("warmup-request", started, $"path={path} error={error}");
+    }
+
+    public static void WarmCommon()
+    {
+        foreach (string path in BattleAudio)
+            Request(path);
+        foreach (string path in SuperSparkAtlases)
+            Request(path, "Texture2D");
+        WarmSimulationJit();
+    }
+
+    private static Task? _jitTask;
+
+    /// <summary>
+    /// Run one throwaway BattleCore session off the main thread so the .NET JIT for the
+    /// first real logic tick does not land inside the first unpaused battle frame.
+    /// </summary>
+    public static void WarmSimulationJit()
+    {
+        if (Disabled || _jitTask is not null)
+            return;
+        _jitTask = Task.Run(() =>
+        {
+            try
+            {
+                var roster = NewKOF.BattleCore.Combat.DemoRoster.CreateKaiVsRei();
+                var rules = new NewKOF.BattleCore.Match.MatchRules(
+                    roundsToWin: 1, maxRounds: 1, roundTimeSeconds: 99, enableTimeout: false);
+                var session = new NewKOF.BattleCore.Match.MatchSession(rules, (_, _) => roster);
+                session.SelectFighters("Kai", "Rei");
+                session.StartMatch();
+                for (int i = 0; i < 12; i++)
+                    session.Advance(1.0 / 60.0);
+                PerfProbe.Mark("simulation-jit-warm");
+            }
+            catch
+            {
+                // Warm-up only; the real match still runs normally if this fails.
+            }
+        });
+    }
+
+    public static void WarmFighter(string? visualId)
+    {
+        if (string.IsNullOrEmpty(visualId) || !NewKOF.BattleCore.Presentation.SpriteBinding.ValidId(visualId))
+            return;
+        NewKOF.MugenSpriteVisual.Prefetch(visualId);
+        string[] roots = { "res://data/characters/", "res://data/imported-characters/" };
+        string? directory = null;
+        foreach (string root in roots)
+        {
+            string candidate = $"{root}{visualId}/";
+            if (Godot.FileAccess.FileExists(candidate + "manifest.json"))
+            {
+                directory = candidate;
+                break;
+            }
+        }
+        if (directory is null)
+            return;
+        for (int page = 0; page < 16; page++)
+        {
+            string path = $"{directory}atlas-{page:000}.png";
+            if (ResourceLoader.Exists(path, "Texture2D"))
+                Request(path, "Texture2D");
+        }
+    }
+
+    public static void WarmStage(StageRuntime? stage)
+    {
+        if (stage is null)
+            return;
+        if (!string.IsNullOrEmpty(stage.ThumbnailPath))
+            Request(stage.ThumbnailPath, "Texture2D");
+        foreach (StageLayer layer in stage.Layers)
+        {
+            if (!string.IsNullOrEmpty(layer.SpritePath))
+                Request(layer.SpritePath, "Texture2D");
+            foreach (StageFrame frame in layer.Frames)
+                if (!string.IsNullOrEmpty(frame.SpritePath))
+                    Request(frame.SpritePath, "Texture2D");
+        }
+    }
+
+    public static void Poll()
+    {
+        if (Pending.Count == 0)
+            return;
+        List<string>? done = null;
+        foreach (string path in Pending.Keys)
+        {
+            ResourceLoader.ThreadLoadStatus status = ResourceLoader.LoadThreadedGetStatus(path);
+            if (status == ResourceLoader.ThreadLoadStatus.InProgress)
+                continue;
+            long started = PerfProbe.Begin();
+            Resource? resource = ResourceLoader.LoadThreadedGet(path);
+            if (resource is not null)
+                Retained[path] = resource;
+            PerfProbe.End("warmup-finalize", started,
+                $"path={path} status={status} cached={ResourceLoader.HasCached(path)} resource={resource?.GetType().Name ?? "-"}");
+            (done ??= new List<string>()).Add(path);
+        }
+        if (done is null)
+            return;
+        foreach (string path in done)
+            Pending.Remove(path);
+    }
+}

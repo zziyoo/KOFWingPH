@@ -215,7 +215,7 @@ public sealed class R9FeedbackTests
     }
 
     [Fact]
-    public void BusterWolf_Whiff_DoesNotEnterExplosionFollowup()
+    public void BusterWolf_WhiffSlidesAndPerformsFinisherWithoutFalseContact()
     {
         FighterDefinition fighter = Load(DefaultProfile);
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
@@ -230,7 +230,8 @@ public sealed class R9FeedbackTests
             followup |= state.Fighter(0).MoveId == "TerryPowerBusterWolf3205";
         }
 
-        Assert.False(followup, "挥空的 Buster Wolf 不得进入 3205 爆炸姿态");
+        Assert.True(followup, "冲撞挥空后仍应进入 3205 末段");
+        Assert.Equal(1000, state.Fighter(1).Health);
         // Terry AIR elem11..16: 12 effective ticks, VelSet 15 then VelMul .892.
         double expected = Enumerable.Range(0, 12).Sum(t => 15 * Math.Pow(.892, t));
         Assert.InRange(state.Fighter(0).PositionX.ToDouble(), rushStartX + expected - .01, rushStartX + expected + .01);

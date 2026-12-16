@@ -1,0 +1,48 @@
+{
+  "original_results_sha256": "8a078fc68a60c0cec1eb13092130938cd83f96ddc6bf6b448f206738271d3c97",
+  "review": "Direct visual inspection of all3 original Vulkan PNGs; byte-identical copies retained in tracked results/final",
+  "results": [
+    {
+      "mode": "pvp",
+      "status": "verified",
+      "pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+      "result_render": 3614,
+      "round_or_bout_resets": 2,
+      "backlog_warnings": [],
+      "log_sha256": "5e82c6132f7f424383a032e9f70cec48f0e0e6d51d624abf67e125883bd9d74c",
+      "scope": "actual exported Vulkan package, full-health standard match flow; saved physical-key event schedule; fixed60 simulation, not realtime FPS",
+      "proof": "docs\\mvp-e\\e5\\r11\\full-match-delivery-final-matches-pvp\\ui-04000-state-00788.png",
+      "proof_sha256": "1d8e93eb7e6babd9c50dec47fb2409d4a3d75195511dc2a4c5d5f47336686df6",
+      "visual_review": "P1获胜；比分P1 3:0 P2；再战/重新选人/主菜单完整显示",
+      "reviewed_proof": "docs\\mvp-e\\e5\\r11\\results\\final\\pvp-results.png"
+    },
+    {
+      "mode": "cpu",
+      "status": "verified",
+      "pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+      "result_render": 3813,
+      "round_or_bout_resets": 2,
+      "backlog_warnings": [],
+      "log_sha256": "7815569721309a8d5b5984a02a2402250ab698666d6acfc1b2bf15138367e7d5",
+      "scope": "actual exported Vulkan package, full-health standard match flow; saved physical-key event schedule; fixed60 simulation, not realtime FPS",
+      "proof": "docs\\mvp-e\\e5\\r11\\full-match-delivery-final-matches-cpu\\ui-04000-state-00991.png",
+      "proof_sha256": "6064c8b49a31d4661e93d65ec834189e0d52749bcbbdec234bdca208c6ca09c1",
+      "visual_review": "P2获胜；比分P1 0:3 P2；再战/重新选人/主菜单完整显示",
+      "reviewed_proof": "docs\\mvp-e\\e5\\r11\\results\\final\\cpu-results.png"
+    },
+    {
+      "mode": "team",
+      "status": "verified",
+      "pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+      "result_render": 3614,
+      "round_or_bout_resets": 2,
+      "backlog_warnings": [],
+      "log_sha256": "a0964e81bfbc3f5143682f13bf182fb6793a0b3ae1d1bcaae1d3cb40020fef2a",
+      "scope": "actual exported Vulkan package, full-health standard match flow; saved physical-key event schedule; fixed60 simulation, not realtime FPS",
+      "proof": "docs\\mvp-e\\e5\\r11\\full-match-delivery-final-matches-team\\ui-04000-state-00788.png",
+      "proof_sha256": "5127a28f4a1b2e2c9b62e1824a7c6d3c71ef6f6273078d62d92f84e3bd1bc992",
+      "visual_review": "P1队伍获胜；最后一人站到最后；再战/重新选人/主菜单完整显示",
+      "reviewed_proof": "docs\\mvp-e\\e5\\r11\\results\\final\\team-results.png"
+    }
+  ]
+}

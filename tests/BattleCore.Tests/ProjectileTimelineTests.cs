@@ -60,10 +60,35 @@ public sealed class ProjectileTimelineTests
         Assert.Equal(2, result.State.Fighter(0).DamageScript.Variance);
         Assert.Equal(guard ? FighterLogicState.Blockstun : FighterLogicState.AirHitstun, result.State.Fighter(1).LogicState);
         Assert.Equal(guard ? null : (FixedPoint?)FixedPoint.FromFraction(1, 2), result.State.Fighter(1).HitLaunchGravity);
-        Assert.True(Assert.Single(result.State.Projectiles).HasContact);
+        ProjectileState projectile = Assert.Single(result.State.Projectiles);
+        Assert.True(projectile.HasContact);
+        AttackContactBox snapshot = Assert.Single(result.ContactBoxes);
+        Assert.Equal(projectile.ProjectileId, snapshot.ProjectileId);
+        Assert.Equal(0, snapshot.AttackerSeat);
+        Assert.Equal(guard, snapshot.Blocked);
+        Assert.Equal(Wave, snapshot.MoveId);
+        Assert.Equal(new FixedRect(projectile.PositionX + (mirrored ? -79 : 16),
+            projectile.PositionX + (mirrored ? -16 : 79), 1, 48), snapshot.Box);
+        Assert.Empty(simulation.Step(result.State, FrameInput.Empty(result.State.Frame)).ContactBoxes);
         Assert.Equal(result.State.Projectiles.ToArray(), simulation.Step(start, input).State.Projectiles.ToArray());
         Assert.DoesNotContain(simulation.Step(result.State, FrameInput.Empty(result.State.Frame)).Events,
             e => e.Type is BattleEventType.ProjectileHit or BattleEventType.ProjectileBlocked);
+    }
+
+    [Fact]
+    public void FighterStrikeRecordsItsAttackingBoxWithoutATrailingSnapshot()
+    {
+        BattleSimulation sim = CreateSimulation();
+        BattleState state = Duel(44);
+        BattleStepResult step = sim.Step(state, new FrameInput(state.Frame, InputBits.LightPunch, InputBits.None));
+        for (int i = 0; i < 8 && step.ContactBoxes.Count == 0; i++)
+            step = sim.Step(step.State, FrameInput.Empty(step.FrameAfter));
+        Assert.Contains(step.Events, e => e.Type == BattleEventType.Hit);
+        AttackContactBox snapshot = Assert.Single(step.ContactBoxes);
+        Assert.Null(snapshot.ProjectileId);
+        Assert.Equal("Jab", snapshot.MoveId);
+        Assert.Equal(new FixedRect(step.State.Fighter(0).PositionX + 15, step.State.Fighter(0).PositionX + 75, 30, 90), snapshot.Box);
+        Assert.Empty(sim.Step(step.State, FrameInput.Empty(step.FrameAfter)).ContactBoxes);
     }
 
     [Theory]

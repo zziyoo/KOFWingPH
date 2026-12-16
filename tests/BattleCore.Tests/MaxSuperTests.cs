@@ -338,7 +338,7 @@ public sealed class MaxSuperTests
         Assert.Equal((0, 11), (rushHit.FirstActiveFrame, rushHit.LastActiveFrame));
         Assert.Equal(34, rushHit.DynamicDamage!.NormalBase);
         Assert.Equal(42, rushHit.DynamicDamage!.CounterBase);
-        // E5：3255 爆炸只在冲撞 movecontact 后进入，不再固定 tick 播放。
+        // 正式玩法：有接触立即接 3255，挥空在滑行结束后主动接同一末段。
         Assert.Equal("TerryMaxBusterWolf3255", move.ContactTransition!.TargetMoveId);
         MoveDefinition explosion = fighter.FindMoveById("TerryMaxBusterWolf3255")!;
         Assert.True(explosion.IsFollowUp);

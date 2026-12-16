@@ -1,0 +1,104 @@
+{
+  "source_commit": "ceea9a879120ce557979d2266fb2edc3ded7efe4",
+  "build": {
+    "NewKOF.dll": "ed01b5ad8ca3794cff745ac322dd7b11a599a98eb319d720b30e013e23e98f41",
+    "NewKOF.BattleCore.dll": "a172a3f539e6f64006fb7bd5285c768af46985240ddb74f67979328bdec985d0"
+  },
+  "stage13c": {
+    "role_entity": 323,
+    "cancel": 69
+  },
+  "totals": {
+    "pairs": 542,
+    "frames": 65069,
+    "rows": 538586
+  },
+  "stages": [
+    {
+      "stage": 14,
+      "pairs": 8,
+      "frames": 640,
+      "rows": 2560
+    },
+    {
+      "stage": 15,
+      "pairs": 28,
+      "frames": 2710,
+      "rows": 10840
+    },
+    {
+      "stage": 16,
+      "pairs": 58,
+      "frames": 5676,
+      "rows": 22704
+    },
+    {
+      "stage": 17,
+      "pairs": 45,
+      "frames": 4247,
+      "rows": 25482
+    },
+    {
+      "stage": 18,
+      "pairs": 53,
+      "frames": 4972,
+      "rows": 39776
+    },
+    {
+      "stage": 19,
+      "pairs": 10,
+      "frames": 1207,
+      "rows": 11812
+    },
+    {
+      "stage": 20,
+      "pairs": 41,
+      "frames": 4623,
+      "rows": 43202
+    },
+    {
+      "stage": 21,
+      "pairs": 47,
+      "frames": 6062,
+      "rows": 56315
+    },
+    {
+      "stage": 22,
+      "pairs": 29,
+      "frames": 5249,
+      "rows": 48260
+    },
+    {
+      "stage": 23,
+      "pairs": 47,
+      "frames": 7898,
+      "rows": 73151
+    },
+    {
+      "stage": 24,
+      "pairs": 63,
+      "frames": 8192,
+      "rows": 79058
+    },
+    {
+      "stage": 25,
+      "pairs": 58,
+      "frames": 6116,
+      "rows": 56271
+    },
+    {
+      "stage": 26,
+      "pairs": 55,
+      "frames": 7477,
+      "rows": 69155
+    }
+  ],
+  "logs": {
+    "local-mugen\\r11-lock-ceea9a8-a.log": "52bb358da65ce9c3eef6208d1d1fc99ddc658e662921559937975bdb88582942",
+    "local-mugen\\r11-lock-ceea9a8-b.log": "f637b52667be0924193a317e31e562bc4f814ed1706b2f4281aa80a55b6d0f98",
+    "local-mugen\\r11-lock-ceea9a8-c.log": "0bf74d44597a9213f9668d94d1e00e84be7dfdb8e48e68af4813688945fce7d4",
+    "local-mugen\\r11-lock-ceea9a8-d.log": "11f969e8b098dbdb3223ad4d940a6417c622d8fc899ab3c11d3b08adfa1e1cb9"
+  },
+  "shutdown_retries": [],
+  "scope": "Current exact Debug DLLs; fixed60 authority headless, not realtime FPS; only existing CommandAudit dirs compatibility, no added ignored fields."
+}

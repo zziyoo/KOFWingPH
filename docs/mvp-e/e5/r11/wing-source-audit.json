@@ -1,0 +1,173 @@
+{
+  "snapshot_sha256": "ab0065a591d90d5a47fb5c2dd02865cda3fde8e8a078a6f2dc7cecb8d307827d",
+  "swf_header_fps": 35.0,
+  "sprite_timeline": {
+    "62025": {
+      "frames": 54,
+      "events": []
+    },
+    "62026": {
+      "frames": 64,
+      "events": []
+    },
+    "62077": {
+      "frames": 45,
+      "events": [
+        {
+          "frame": 7,
+          "place": 17396,
+          "depth": 10
+        },
+        {
+          "frame": 15,
+          "remove_depth": 10
+        }
+      ]
+    },
+    "62078": {
+      "frames": 46,
+      "events": [
+        {
+          "frame": 7,
+          "place": 17396,
+          "depth": 10
+        },
+        {
+          "frame": 15,
+          "remove_depth": 10
+        },
+        {
+          "frame": 15,
+          "place": 17396,
+          "depth": 10
+        },
+        {
+          "frame": 18,
+          "remove_depth": 10
+        }
+      ]
+    },
+    "62523": {
+      "frames": 327,
+      "events": [
+        {
+          "frame": 241,
+          "label": "dfdf_k"
+        },
+        {
+          "frame": 241,
+          "place": 62025,
+          "depth": 1
+        },
+        {
+          "frame": 247,
+          "label": "dfdf_k_max"
+        },
+        {
+          "frame": 247,
+          "place": 62026,
+          "depth": 1
+        },
+        {
+          "frame": 256,
+          "label": "dfdf_k_EX"
+        },
+        {
+          "frame": 256,
+          "place": 62077,
+          "depth": 1
+        },
+        {
+          "frame": 264,
+          "label": "dfdf_k_EX_max"
+        },
+        {
+          "frame": 264,
+          "place": 62078,
+          "depth": 1
+        }
+      ]
+    }
+  },
+  "source_sha256": {
+    "local-mugen\\r11-wing\\scripts\\__Packages\\HitCheck.as": "34f3568855d9330fb4d63b40f46fa4b0d3c0188517339d7a46ae2b1ef9a9abc0",
+    "local-mugen\\r11-wing\\scripts\\__Packages\\role_corn\\KeyControl.as": "650aaf859741e98529b8b84e2d8eefde38a1b653741a38c94dcd6c98916829aa",
+    "local-mugen\\r11-wing\\scripts\\__Packages\\role_corn\\Role.as": "f96897dc0abfa21b8d7fbbff3cc7f6096b1fca78078960df0032c8b5ef6b7060",
+    "local-mugen\\r11-wing\\scripts\\__Packages\\Stage_control2.as": "3751478b62930ac72c302320474bd79e985eb27e88386faf8899e7ab0bc4a5f5",
+    "local-mugen\\r11-wing\\scripts\\__Packages\\Terry_Player.as": "0fa0792ef30650a7675e2213c439716101fb0517c76932d6210e07fa49584400",
+    "local-mugen\\r11-wing\\scripts\\__Packages\\Terry_role.as": "b9f7941ce096e250be52f05e1d42a89691a59a815ac3109ab0eb560ae88add2b",
+    "local-mugen\\r11-wing\\scripts\\__Packages\\Type2_Terry_Player.as": "1edb2afa8be4c6308fd2fbfd50cb96ba77ae2dfabc641ff36305b97ed7b8cb06",
+    "local-mugen\\r11-wing\\scripts\\__Packages\\Type2_Terry_role.as": "efefee139b57315ab27ebd1bb1994eb6718973cf9d7f23f393b8beab79cb36f6",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_17396\\frame_1\\DoAction.as": "71333dc60908b8912cb846bf9e25a2f2174befd4ef1526af6268198bfdd2af51",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_10\\PlaceObject2_34988_7\\CLIPACTIONRECORD on(construct).as": "5b1f3562ebf998faa543c6978cb7b8f5dfe55fd0d86c20983b44ace6f75e3fb3",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_10\\PlaceObject2_44231_4\\CLIPACTIONRECORD on(construct).as": "9d3be1885b12a3eeaea61c3d74b7213ebaf7571c4d14d91ff7c2e1b68a272bed",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_12\\PlaceObject2_3733_HitCheck_mc_4\\CLIPACTIONRECORD on(construct).as": "398d77b6478f348c37f9800882aa0f3e724502589e394be5818d4963fd6e9541",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_13\\PlaceObject2_17402_6\\CLIPACTIONRECORD on(construct).as": "8011dce804c3362cf6ce5ad34495cc1b7a41460b34521b6814e235e0ce7b879f",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_14\\PlaceObject2_3733_HitCheck_mc_4\\CLIPACTIONRECORD on(construct).as": "7a250d0b189881163a995f46f57f1a301c46ca5d4e8a6cb704b3a32189940ebe",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_17\\PlaceObject2_3733_HitCheck_mc_4\\CLIPACTIONRECORD on(construct).as": "7a250d0b189881163a995f46f57f1a301c46ca5d4e8a6cb704b3a32189940ebe",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_28\\DoAction.as": "3271a793e3f9600314c6b0facc05023c4f3ed09c116d452966200a5d04735655",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_29\\PlaceObject2_17405_4\\CLIPACTIONRECORD on(construct).as": "31a478b3cd57095118f00a44c4f9e53ca3ef2beadea4d5e2573d14ec2796de1b",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_3\\PlaceObject2_17406_2\\CLIPACTIONRECORD on(construct).as": "c1d97c781bb6c23edc2fa14b9e3000f6d6028ab3c340552d136644895513fde7",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_4\\DoAction.as": "5c5c30029b6b247593b6e50b2b3640f16ac3b4dd3489f4612d9795541eb97cf5",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_5\\PlaceObject2_17396_6\\CLIPACTIONRECORD on(construct).as": "d5cbfd61d4d7bffc70f5654ca130f1bfb57e928b67876b322fb9ff043c2f6f9d",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_53\\DoAction.as": "d67b29b232960820338b0400d4ebab73da2fd5d8b0bffc7ee1119d3cb106c8c3",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_6\\PlaceObject2_3733_HitCheck_mc_4\\CLIPACTIONRECORD on(construct).as": "6399fe590bec464e89dedb0ab91803701c93079294475cc2fd954ac78c4a8933",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62025\\frame_9\\DoAction.as": "827a864e5b109fafcceea5a338b88d494ad0f75a3433121714f94d52d0743a3c",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_10\\PlaceObject2_34988_7\\CLIPACTIONRECORD on(construct).as": "5b1f3562ebf998faa543c6978cb7b8f5dfe55fd0d86c20983b44ace6f75e3fb3",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_10\\PlaceObject2_44231_4\\CLIPACTIONRECORD on(construct).as": "9d3be1885b12a3eeaea61c3d74b7213ebaf7571c4d14d91ff7c2e1b68a272bed",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_12\\PlaceObject2_3733_HitCheck_mc_4\\CLIPACTIONRECORD on(construct).as": "6d0942050c8859372db50b67b5b6a9697606146834773595559ea9250c5edf42",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_13\\PlaceObject2_17402_6\\CLIPACTIONRECORD on(construct).as": "f0c4b67dc0f13a254f4e20fdd2981e2fb8ed67784e7e0abacf4f3a40f8003a13",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_14\\PlaceObject2_3733_HitCheck_mc_4\\CLIPACTIONRECORD on(construct).as": "4d756225a917c608309919c02cdb838d37b644860bc93ac6a1ce2dd1eb8fb421",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_16\\PlaceObject2_3733_HitCheck_mc_4\\CLIPACTIONRECORD on(construct).as": "4d756225a917c608309919c02cdb838d37b644860bc93ac6a1ce2dd1eb8fb421",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_18\\PlaceObject2_3733_HitCheck_mc_4\\CLIPACTIONRECORD on(construct).as": "4d756225a917c608309919c02cdb838d37b644860bc93ac6a1ce2dd1eb8fb421",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_27\\DoAction.as": "3271a793e3f9600314c6b0facc05023c4f3ed09c116d452966200a5d04735655",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_28\\PlaceObject2_17405_4\\CLIPACTIONRECORD on(construct).as": "31a478b3cd57095118f00a44c4f9e53ca3ef2beadea4d5e2573d14ec2796de1b",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_3\\PlaceObject2_17406_2\\CLIPACTIONRECORD on(construct).as": "2e1d763a77283ecfa423192c70f66f0909ab6368e3c612c5297714326f0736c9",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_33\\PlaceObject2_17405_4\\CLIPACTIONRECORD on(construct).as": "31a478b3cd57095118f00a44c4f9e53ca3ef2beadea4d5e2573d14ec2796de1b",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_5\\PlaceObject2_17396_6\\CLIPACTIONRECORD on(construct).as": "d5cbfd61d4d7bffc70f5654ca130f1bfb57e928b67876b322fb9ff043c2f6f9d",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_6\\DoAction.as": "5c5c30029b6b247593b6e50b2b3640f16ac3b4dd3489f4612d9795541eb97cf5",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_6\\PlaceObject2_3733_HitCheck_mc_4\\CLIPACTIONRECORD on(construct).as": "8984b4350f134f6bf16a9592bc49f4b3ae4dcf2da70f08ef4aaf15122981d7e2",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_64\\DoAction.as": "d67b29b232960820338b0400d4ebab73da2fd5d8b0bffc7ee1119d3cb106c8c3",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62026\\frame_9\\DoAction.as": "827a864e5b109fafcceea5a338b88d494ad0f75a3433121714f94d52d0743a3c",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62077\\frame_23\\PlaceObject2_17405_4\\CLIPACTIONRECORD on(construct).as": "c2cb1d833b6a985dd25329425644684ea8d7ecf0e7ce586685aa65d241688ff3",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62077\\frame_3\\PlaceObject2_17406_2\\CLIPACTIONRECORD on(construct).as": "1cf789b6ea9452302519115b93b7fbb7bc97799eb9f31f24a215d4fde9931ebf",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62077\\frame_45\\DoAction.as": "d67b29b232960820338b0400d4ebab73da2fd5d8b0bffc7ee1119d3cb106c8c3",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62077\\frame_7\\PlaceObject2_17396_10\\CLIPACTIONRECORD on(construct).as": "211a08a85aed5c76ecee46d14da501daf3df7840972bfe4cf6ca086fd2408bbd",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62077\\frame_8\\PlaceObject2_17405_8\\CLIPACTIONRECORD on(construct).as": "4b1c3a2dac3997d9aa4da4959683da5c95b2444f6e4f5e459664785600725112",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62077\\frame_8\\PlaceObject2_3733_HitCheck_mc_12\\CLIPACTIONRECORD on(construct).as": "edf47322ae28e54facdc84b3853ec63f42267112e914d2c1be5cb4a2f32d6ce0",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62078\\frame_15\\DoAction.as": "1f33f0e6885921339e423462247c3107216a71f1a786fdccc92bfa74e53bb116",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62078\\frame_15\\PlaceObject2_17396_10\\CLIPACTIONRECORD on(construct).as": "f237ea987f206a634868240eba558bb65d84b6c27cb14c2078c9ce99d6f68ba0",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62078\\frame_19\\DoAction.as": "8f17d0f928dc946fec650bf78e4225f19a1a3f2796318fbb8b76ba5ed8cb27b3",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62078\\frame_23\\PlaceObject2_17405_4\\CLIPACTIONRECORD on(construct).as": "8931497f051c9faaee184fcb5398bd8e3c97b7017af85ed7c7916b664db20419",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62078\\frame_3\\PlaceObject2_17406_2\\CLIPACTIONRECORD on(construct).as": "68611e358627e8adcbf07e47ff8b0b1abfd8c7b8603cf6c196bccb0423a48db4",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62078\\frame_46\\DoAction.as": "d67b29b232960820338b0400d4ebab73da2fd5d8b0bffc7ee1119d3cb106c8c3",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62078\\frame_6\\DoAction.as": "b490edb25013ce792c01a09d34a193c0ba90e551d74bbd1a83d082adff2cd1fc",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62078\\frame_7\\PlaceObject2_17396_10\\CLIPACTIONRECORD on(construct).as": "5962578c5fc4288f197563f756e75a60406c73c2cdb457bfdeab31056d2554ff",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62078\\frame_8\\PlaceObject2_17405_8\\CLIPACTIONRECORD on(construct).as": "4b1c3a2dac3997d9aa4da4959683da5c95b2444f6e4f5e459664785600725112",
+    "local-mugen\\r11-wing\\scripts\\DefineSprite_62078\\frame_8\\PlaceObject2_3733_HitCheck_mc_12\\CLIPACTIONRECORD on(construct).as": "9755addf508558ff3171a14be8fa73010e4ede486b13b71cb52abbb37c40fae0"
+  },
+  "scope": "static SWF tag/source audit; not a live Wing motion recording",
+  "motion": {
+    "normal": {
+      "component": 17396,
+      "velocity_parameter": 40,
+      "placed": 7,
+      "removed": 15
+    },
+    "max": {
+      "velocity_parameters": [
+        58,
+        12
+      ],
+      "placed": [
+        7,
+        15
+      ],
+      "removed": [
+        15,
+        18
+      ]
+    },
+    "callback": "Role.start_move_X1 calls do_move with constant velocity until component disappears; pause/freeze and callback ordering affect actual distance"
+  }
+}

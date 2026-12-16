@@ -1,6 +1,22 @@
-> 2026-12-13 r11继续实施：C#2916/2916、Python141/141；锁定Debug的Stage14–26完整542对/65069帧/538586行Matched（Stage26按同构建严格resume）。新补Buster被防御后爆炸保防御修复；原版动态运动、当前包原始键位及结算证据已补。r11仍未最终验收，60FPS冷启动积压及完整场景矩阵待完成；Stage29/31原始依赖缺失且用户确认无备份，明确未执行。详细状态以[Codex审查记录](mvp-e/e5/r11/CODEX_REVIEW.md)及本轮证据为准，不引用下方r10 PASS代替。
+> 2026-12-16 R13：**首次进战性能优化与角色配置接口**。进战耗时编辑器 Debug 1389→126 ms、正式包约 84–105 ms；首次非暂停逻辑 tick 48→7.9 ms（后台 JIT/资源预热）；正式包 9 场景（首次/再次/连续×30/60/高刷）全部 exit 0、逻辑积压 0、用户设置不变；C# 3535/3535（新增 `FighterAuthoringViewTests` 12 项）、Python 141/141（0 跳过）；Stage 29/31 Release 程序集代表场景通过（与历史 Debug 归档分开记录）。正式包 `build/windows` 联合指纹 `eea38822…`，回退 `build/windows-rollback`。详见 [R13_ACCEPTANCE.md](R13_ACCEPTANCE.md)。
 
-> MVP-E5-r11 Codex候选修复（尚未最终验收）：见 [接管审查与证据](mvp-e/e5/r11/CODEX_REVIEW.md)。模式2 Power Geyser模板污染、输入重叠历史、Buster运动及重复爆炸音已修正并做定向验证；相机等专项仍需完整验收。当前权威版本25。历史正确总数为538,586行，r9/r10报告的528,586为汇总错误。不得引用本段为最终PASS。
+## r11 输入、快照与表现边界
+
+正式托管对局在BindDuelRound/BindTeamBout绑定当前角色后，预先读取其binding实际引用的AIR动作所需图集，并由主视觉持有纹理；Helper/特效通过Godot资源缓存复用。只提前加载呈现资源，不推进模拟、不执行虚构攻击、不改变补帧上限；研究回放入口不启用该预加载策略。首次命中同步读取图集的31–38ms耗时已在原失败诊断捕获。AIR缺少5060时遵循原版SelfAnimExist合同继续5050及已有时钟，不重启通用下落动作。
+
+LaunchReactionProfile可选animationType及liftFrames独立表达原HitDef受击类型和进入重力转换前的初始运动时长，默认Standard/1维持旧配置。ProjectileHitSpan.airLaunchReaction只在目标原本处于空中时覆盖地面反应；被选中的不可变profile随FighterState.LaunchReaction保存。正式喷泉声明Up/Diagup或Hard地面/Back空中，并使用原版反弹/倒地/起身时长。已有retainsGroundGuardOnFollowup许可同时适用于正式喷泉多Helper的连续地面防御。DamageRules.counterAirAttacks缺省false，仅正式玩家配置启用起手/有效期的空中普通技Counter检测。
+
+正式键盘输入分为两条路径：原始InputBits经DirectionResolver形成SOCD方向，供移动、防御和蓄力使用；显式开启keyboardOverlapDirections的多步命令另从物理电平差分取得新按下边沿，并维护独立指令历史。相反方向中新按下的一方可以进入指令历史；首次同帧同按无法确定先后时保持中立。方向赢家保存绝对按键，再按当前面向解析，不能把旧相对Forward跨面向直接复用。
+
+RecognitionState的PhysicalDirections、ResolvedPhysicalDirections、KeyboardDirections均为权威快照内容。PressRecord的Consumed表示候选认领，UsedByMove表示边沿已用于实际出招；正式held-motion只在声明的2tick聚合窗内借用尚未实际出招的边沿。最终MoveScheduler仍负责姿态、能量、MAX、普通/特殊技取消及禁止必杀/超杀取消超杀的资格。研究命令未开启键盘策略，消费路径保持旧合同。当前BattleState版本27；已测试跨模拟器恢复后重叠历史继续生效、实际出招旧按键不能复用。此处验证的是内存权威快照在另一模拟器恢复；历史回放以原配置按输入重演，不是旧存档文件格式迁移。
+
+ProjectileFormationOriginX在获许可的招式第一次生成喷泉时锁存，后续多tick阵型使用同一锚点和同一缩放比；普通飞行道具及研究配置没有此许可。ProjectileHitSpan可单独声明clashHitbox和requiresTargetAheadOfOwner，仅正式模式2能量波生成接触age0/age1开启。攻击补偿框、相杀框及目标方向资格因而分别表达，喷泉模板明确清除此类能量波字段。
+
+摄像机只读BattleCore坐标。角色渲染X=160+权威PositionX，舞台WorldScale仅用于背景/地图原坐标换算，不再次乘角色权威位置。逻辑比例固定16:9，基础取景再适配舞台边界、双方位置及空中高度；相机平滑之后还约束有效身体与当前不透明精灵区域可见。身体外侧后缘16、前缘15；不能用精灵中心代替身体边缘。
+
+正式manifest的opaqueBounds由生成器逐图块读取原atlas的alpha导出，排除透明留白，PNG字节不变。它属于表现数据，不参与命中/推挤。CameraAudit中visible是Godot渲染世界范围，减160才是BattleCore范围；屏幕X=(渲染世界X-Camera中心X+半视野宽)×Zoom。实际window与逻辑Viewport同时记录；改变窗口大小只重算投影，不建立新的Stage.MinX/MaxX，也不改变每tick权威输入/模拟参数。
+
+音效volumeDb为可选单条播放增益，缺省0；Buster爆炸仅moveSounds保留一份、增益-6dB。视觉Effect中的相同采样已去除，既有表现事件键/招式时钟负责去重，用户Master/SFX/BGM设置保持原值。
 
 # ARCHITECTURE.md — NewKOF 架构说明
 

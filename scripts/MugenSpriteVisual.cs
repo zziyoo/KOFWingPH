@@ -20,6 +20,38 @@ internal sealed class MugenSpriteVisual
     private readonly Func<string, Texture2D?> _loadTexture;
     private Rect2? _visibleLocalRect;
     private sealed record ActionData(JsonElement[] Frames, int LoopStart);
+    private sealed record ManifestData(int Localcoord, JsonElement[] Sprites, Dictionary<int, ActionData> Actions);
+    private sealed record SpriteTemplate(float Scale, SpriteBinding Binding,
+        Dictionary<int, ActionData> Actions, JsonElement[] Sprites);
+    private static readonly object TemplateLock = new();
+    private static readonly Dictionary<string, (ulong ManifestTime, ulong BindingTime,
+        long ManifestSize, long BindingSize, SpriteTemplate Template)> TemplateByDirectory =
+        new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (ulong Time, long Size, ManifestData? Data)> ManifestByDirectory =
+        new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, ManifestData> ManifestByHash = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (ulong Time, long Size, SpriteBinding? Binding)> BindingByDirectory =
+        new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, SpriteBinding> BindingByHash = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, Task> PrefetchTasks = new(StringComparer.Ordinal);
+    private static readonly Shader FlashShader = new()
+    {
+        Code = """
+            shader_type canvas_item;
+            uniform bool flash = false;
+            uniform bool max_blink = false;
+            uniform vec4 silhouette : source_color = vec4(0.0);
+            void fragment() {
+                if (flash) {
+                    COLOR.rgb = vec3(1.0);
+                } else if (silhouette.a > 0.0) {
+                    COLOR.rgb = silhouette.rgb;
+                } else if (max_blink) {
+                    COLOR.rgb = min(COLOR.rgb + vec3(0.22), vec3(1.0));
+                }
+            }
+            """
+    };
     public bool HasClip(string clip) => _clips.ContainsKey(clip);
     public IReadOnlyList<SpriteEffectBinding> EffectsFor(string moveId) => _binding.EffectsFor(moveId);
     public IReadOnlyList<SpriteSoundBinding> SoundsFor(string moveId) => _binding.SoundsFor(moveId);
@@ -90,21 +122,7 @@ internal sealed class MugenSpriteVisual
             root.AddChild(sprite);
             return (sprite, null);
         }
-        var material = new ShaderMaterial { Shader = new Shader { Code = """
-            shader_type canvas_item;
-            uniform bool flash = false;
-            uniform bool max_blink = false;
-            uniform vec4 silhouette : source_color = vec4(0.0);
-            void fragment() {
-                if (flash) {
-                    COLOR.rgb = vec3(1.0);
-                } else if (silhouette.a > 0.0) {
-                    COLOR.rgb = silhouette.rgb;
-                } else if (max_blink) {
-                    COLOR.rgb = min(COLOR.rgb + vec3(0.22), vec3(1.0));
-                }
-            }
-            """ } };
+        var material = new ShaderMaterial { Shader = FlashShader };
         sprite.Material = material;
         root.AddChild(sprite);
         return (sprite, material);
@@ -118,22 +136,7 @@ internal sealed class MugenSpriteVisual
             if (required) GD.PushWarning("MUGEN: invalid visual ID; geometric fallback.");
             return null;
         }
-        // MVP-A packages only data/characters; research profiles still live under
-        // data/imported-characters. Prefer the packaged tree, then the legacy tree.
-        string[] roots = baseDirectory == "res://data/imported-characters/"
-            ? new[] { "res://data/characters/", "res://data/imported-characters/" }
-            : new[] { baseDirectory };
-        string? directory = null;
-        foreach (string baseRoot in roots)
-        {
-            string candidate = $"{baseRoot}{fighterId}/";
-            if (Godot.FileAccess.FileExists(candidate + "binding.json") &&
-                Godot.FileAccess.FileExists(candidate + "manifest.json"))
-            {
-                directory = candidate;
-                break;
-            }
-        }
+        string? directory = ResolveDirectory(fighterId, baseDirectory);
         if (directory is null)
         {
             if (required) GD.PushWarning($"MUGEN {fighterId}: missing manifest or binding; geometric fallback.");
@@ -141,30 +144,190 @@ internal sealed class MugenSpriteVisual
         }
         string bindingPath = directory + "binding.json";
         string manifestPath = directory + "manifest.json";
+        long perfParse = PerfProbe.Begin();
         try
         {
-            var binding = SpriteBinding.Parse(Godot.FileAccess.GetFileAsString(bindingPath), fighterId);
-            using var document = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(manifestPath));
-            var rootData = document.RootElement;
-            int localcoord = rootData.GetProperty("localcoord").GetInt32();
-            if (localcoord <= 0 || localcoord > 8192) throw new ArgumentException("Invalid localcoord.");
-            var sprites = rootData.GetProperty("sprites").EnumerateArray().Select(x => x.Clone()).ToArray();
-            var actions = new Dictionary<int, ActionData>();
-            foreach (var a in rootData.GetProperty("actions").EnumerateArray())
-            {
-                var frames = a.GetProperty("frames").EnumerateArray().Select(x => x.Clone()).ToArray();
-                if (frames.Length == 0) continue;
-                int loop = a.GetProperty("loop_start").ValueKind == JsonValueKind.Null ? 0 : a.GetProperty("loop_start").GetInt32();
-                if (loop >= frames.Length) loop = 0;
-                actions.TryAdd(a.GetProperty("action").GetInt32(), new ActionData(frames, loop));
-            }
-            return new MugenSpriteVisual(root, directory, 320f / localcoord, binding, actions, sprites, loadTexture ?? LoadProjectTexture);
+            SpriteTemplate template = LoadTemplate(directory, bindingPath, manifestPath, fighterId);
+            var visual = new MugenSpriteVisual(root, directory, template.Scale, template.Binding,
+                template.Actions, template.Sprites, loadTexture ?? LoadProjectTexture);
+            PerfProbe.End("sprite-bind-parse", perfParse,
+                $"dir={fighterId} actions={template.Actions.Count} sprites={template.Sprites.Length} clips={visual._clips.Count}");
+            return visual;
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or OverflowException or FormatException or System.IO.IOException or UnauthorizedAccessException)
         {
             GD.PushWarning($"Invalid optional MUGEN presentation for {fighterId}: {ex.Message}");
             return null;
         }
+    }
+
+    private static string? ResolveDirectory(string fighterId,
+        string baseDirectory = "res://data/imported-characters/")
+    {
+        // MVP-A packages only data/characters; research profiles still live under
+        // data/imported-characters. Prefer the packaged tree, then the legacy tree.
+        string[] roots = baseDirectory == "res://data/imported-characters/"
+            ? new[] { "res://data/characters/", "res://data/imported-characters/" }
+            : new[] { baseDirectory };
+        foreach (string baseRoot in roots)
+        {
+            string candidate = $"{baseRoot}{fighterId}/";
+            if (Godot.FileAccess.FileExists(candidate + "binding.json") &&
+                Godot.FileAccess.FileExists(candidate + "manifest.json"))
+                return candidate;
+        }
+        return null;
+    }
+
+    /// <summary>Parse a visual's manifest/binding off the main thread while menus are visible.</summary>
+    internal static void Prefetch(string fighterId)
+    {
+        if (!SpriteBinding.ValidId(fighterId))
+            return;
+        string? directory = ResolveDirectory(fighterId);
+        if (directory is null)
+            return;
+        string manifestPath = directory + "manifest.json";
+        string bindingPath = directory + "binding.json";
+        ulong manifestTime = Godot.FileAccess.GetModifiedTime(manifestPath);
+        ulong bindingTime = Godot.FileAccess.GetModifiedTime(bindingPath);
+        long manifestSize = FileLength(manifestPath);
+        long bindingSize = FileLength(bindingPath);
+        lock (TemplateLock)
+        {
+            if (TryCachedTemplate(directory, manifestTime, bindingTime, manifestSize, bindingSize, out _))
+                return;
+            if (PrefetchTasks.ContainsKey(directory))
+                return;
+        }
+        string manifestText = Godot.FileAccess.GetFileAsString(manifestPath);
+        string bindingText = Godot.FileAccess.GetFileAsString(bindingPath);
+        Task task = Task.Run(() =>
+        {
+            try
+            {
+                BuildTemplate(directory, bindingPath, manifestPath, manifestTime, bindingTime,
+                    manifestSize, bindingSize, manifestText, bindingText, fighterId);
+            }
+            catch
+            {
+                // TryLoad falls back to synchronous parsing and reports the real error.
+            }
+        });
+        lock (TemplateLock) { PrefetchTasks[directory] = task; }
+    }
+
+    private static SpriteTemplate LoadTemplate(string directory, string bindingPath, string manifestPath,
+        string fighterId)
+    {
+        ulong manifestTime = Godot.FileAccess.GetModifiedTime(manifestPath);
+        ulong bindingTime = Godot.FileAccess.GetModifiedTime(bindingPath);
+        long manifestSize = FileLength(manifestPath);
+        long bindingSize = FileLength(bindingPath);
+        Task? pending;
+        lock (TemplateLock)
+        {
+            if (TryCachedTemplate(directory, manifestTime, bindingTime, manifestSize, bindingSize, out var cached))
+                return cached;
+            PrefetchTasks.TryGetValue(directory, out pending);
+        }
+        if (pending is not null)
+        {
+            try { pending.Wait(); } catch { }
+            lock (TemplateLock)
+            {
+                if (TryCachedTemplate(directory, manifestTime, bindingTime, manifestSize, bindingSize, out var ready))
+                    return ready;
+            }
+        }
+        string manifestText = Godot.FileAccess.GetFileAsString(manifestPath);
+        string bindingText = Godot.FileAccess.GetFileAsString(bindingPath);
+        return BuildTemplate(directory, bindingPath, manifestPath, manifestTime, bindingTime,
+            manifestSize, bindingSize, manifestText, bindingText, fighterId);
+    }
+
+    private static bool TryCachedTemplate(string directory, ulong manifestTime, ulong bindingTime,
+        long manifestSize, long bindingSize, out SpriteTemplate template)
+    {
+        if (TemplateByDirectory.TryGetValue(directory, out var cached) &&
+            cached.ManifestTime == manifestTime && cached.BindingTime == bindingTime &&
+            cached.ManifestSize == manifestSize && cached.BindingSize == bindingSize)
+        {
+            template = cached.Template;
+            return true;
+        }
+        template = null!;
+        return false;
+    }
+
+    private static SpriteTemplate BuildTemplate(string directory, string bindingPath, string manifestPath,
+        ulong manifestTime, ulong bindingTime, long manifestSize, long bindingSize,
+        string manifestText, string bindingText, string fighterId)
+    {
+        string manifestHash = HashText(manifestText);
+        string bindingHash = HashText(bindingText + "\n" + fighterId);
+        ManifestData? manifest;
+        SpriteBinding? binding;
+        lock (TemplateLock)
+        {
+            ManifestByDirectory.TryGetValue(manifestPath, out var manifestCached);
+            manifest = manifestCached.Data is not null && manifestCached.Time == manifestTime &&
+                manifestCached.Size == manifestSize
+                ? manifestCached.Data : (ManifestByHash.TryGetValue(manifestHash, out var byHash) ? byHash : null);
+            BindingByDirectory.TryGetValue(bindingPath, out var bindingCached);
+            binding = bindingCached.Binding is not null && bindingCached.Time == bindingTime &&
+                bindingCached.Size == bindingSize
+                ? bindingCached.Binding : (BindingByHash.TryGetValue(bindingHash, out var byHash2) ? byHash2 : null);
+        }
+        if (manifest is null)
+        {
+            using JsonDocument document = JsonDocument.Parse(manifestText);
+            JsonElement rootData = document.RootElement;
+            int localcoord = rootData.GetProperty("localcoord").GetInt32();
+            if (localcoord <= 0 || localcoord > 8192)
+                throw new ArgumentException("Invalid localcoord.");
+            JsonElement[] sprites = rootData.GetProperty("sprites").EnumerateArray().Select(x => x.Clone()).ToArray();
+            var actions = new Dictionary<int, ActionData>();
+            foreach (JsonElement a in rootData.GetProperty("actions").EnumerateArray())
+            {
+                JsonElement[] frames = a.GetProperty("frames").EnumerateArray().Select(x => x.Clone()).ToArray();
+                if (frames.Length == 0) continue;
+                int loop = a.GetProperty("loop_start").ValueKind == JsonValueKind.Null ? 0 : a.GetProperty("loop_start").GetInt32();
+                if (loop >= frames.Length) loop = 0;
+                actions.TryAdd(a.GetProperty("action").GetInt32(), new ActionData(frames, loop));
+            }
+            manifest = new ManifestData(localcoord, sprites, actions);
+            lock (TemplateLock)
+            {
+                ManifestByHash[manifestHash] = manifest;
+                ManifestByDirectory[manifestPath] = (manifestTime, manifestSize, manifest);
+            }
+        }
+        if (binding is null)
+        {
+            binding = SpriteBinding.Parse(bindingText, fighterId);
+            lock (TemplateLock)
+            {
+                BindingByHash[bindingHash] = binding;
+                BindingByDirectory[bindingPath] = (bindingTime, bindingSize, binding);
+            }
+        }
+        var template = new SpriteTemplate(320f / manifest.Localcoord, binding, manifest.Actions, manifest.Sprites);
+        lock (TemplateLock)
+        {
+            TemplateByDirectory[directory] = (manifestTime, bindingTime, manifestSize, bindingSize, template);
+        }
+        return template;
+    }
+
+    private static string HashText(string text) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(text)));
+
+    private static long FileLength(string path)
+    {
+        using var file = Godot.FileAccess.Open(path, Godot.FileAccess.ModeFlags.Read);
+        return file is null ? -1 : (long)file.GetLength();
     }
 
     private static Texture2D? LoadProjectTexture(string path) =>
@@ -175,13 +338,19 @@ internal sealed class MugenSpriteVisual
     // Companions then reuse Godot's resource cache instead of decoding on first hit.
     public void PreloadBoundTextures()
     {
+        long perfPreload = PerfProbe.Begin();
+        int loaded = 0, total = 0;
         foreach (int page in _clips.Values.SelectMany(c => c.Action.Frames)
             .Where(f => f.GetProperty("sprite_index").ValueKind == JsonValueKind.Number)
             .Select(f => f.GetProperty("sprite_index").GetInt32())
             .Where(i => i >= 0 && i < _sprites.Length)
             .Select(i => _sprites[i].GetProperty("region").GetProperty("page").GetInt32())
             .Distinct().Order())
-            TryGetTexture(page, "preload", out _);
+        {
+            total++;
+            if (TryGetTexture(page, "preload", out _)) loaded++;
+        }
+        PerfProbe.End("sprite-atlas-preload", perfPreload, $"dir={_directory} pages={total} hit={loaded}");
     }
 
     private bool TryGetTexture(int page, string clip, out Texture2D texture)
@@ -201,6 +370,7 @@ internal sealed class MugenSpriteVisual
         if (loaded is null) { _missingPages.Add(page); return Missing($"failed to load atlas {page}"); }
         texture = loaded;
         _textures.Add(page, texture);
+        PerfProbe.End("atlas-texture-load", loadStart, $"path={_directory}atlas-{page:000}.png clip={clip}");
         if (OS.GetCmdlineUserArgs().Contains("--sprite-load-audit"))
             GD.Print($"[SpriteLoadAudit] clip={clip} page={page} milliseconds={System.Diagnostics.Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds:F3}");
         return true;

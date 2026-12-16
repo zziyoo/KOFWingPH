@@ -10,6 +10,7 @@ internal sealed partial class ProjectileVisualLayer : Node2D
     private sealed record Entry(Node2D Root, Polygon2D Fallback, MugenSpriteVisual? Sprite, string Clip);
     private readonly Dictionary<int, Entry> _entries = new();
     private readonly ProjectileVisuals _clock = new();
+    private readonly bool _projectileBoxAudit = OS.GetCmdlineUserArgs().Contains("--projectile-box-audit");
 
     public void Observe(BattleState state) => _clock.Observe(state);
 
@@ -37,6 +38,13 @@ internal sealed partial class ProjectileVisualLayer : Node2D
             bool sprite = entry.Sprite?.Apply(entry.Clip, age, 0, false, left) == true;
             entry.Fallback.Visible = !sprite;
             entry.Fallback.Scale = new Vector2(left ? -1 : 1, 0.85f + 0.05f * (age % 4));
+            if (_projectileBoxAudit)
+            {
+                string visible = entry.Sprite?.VisibleWorldRect is Rect2 rect
+                    ? $"{rect.Position.X},{rect.End.X},{rect.Position.Y},{rect.End.Y}" : "-";
+                GD.Print($"[ProjectileAnchorAudit] state={state.Frame} id={projectile.ProjectileId} type={projectile.TypeId} " +
+                    $"age={age} left={left} root={entry.Root.Position.X},{entry.Root.Position.Y} visible={visible} fallback={!sprite}");
+            }
             if (audit)
                 SpriteAuditCost.Print($"[ProjectileRenderAudit] state={state.Frame} id={projectile.ProjectileId} owner={projectile.OwnerFighterId} " +
                     $"age={age} left={left} x={projectile.PositionX.RawValue} y={projectile.PositionY.RawValue} sprite={sprite} " +

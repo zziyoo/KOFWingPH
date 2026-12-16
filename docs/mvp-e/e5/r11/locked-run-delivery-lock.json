@@ -1,0 +1,360 @@
+{
+  "source_commit": "7435c64019b30be24760434ef10a0593047d459a",
+  "build": {
+    "NewKOF.dll": "daee28cd122833ac917b28a85e0b5b0deb6b59360393cbc299788a53e7194b8f",
+    "NewKOF.BattleCore.dll": "e6e7f4d2bfe767854faebd7d672ee75430637d71293529f2991149fa8f04aa78"
+  },
+  "runs": [
+    {
+      "stages": [
+        "13C"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-13C",
+      "log": "local-mugen\\r11-delivery-lock-13C.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-13C",
+        "--stage",
+        "13C"
+      ],
+      "exit_code": 0,
+      "log_sha256": "2426078e6eae84393d23658e271346c4aef40c7de40e8e0a339f62d0ddb9ad4c"
+    },
+    {
+      "stages": [
+        "14"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-14",
+      "log": "local-mugen\\r11-delivery-lock-14.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-14",
+        "--stage",
+        "14"
+      ],
+      "exit_code": 0,
+      "log_sha256": "7aba78c77fd60fb078f35ba1af9dbb9d03d64e19da22fc17e2a83b2db619e371"
+    },
+    {
+      "stages": [
+        "15"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-15",
+      "log": "local-mugen\\r11-delivery-lock-15.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-15",
+        "--stage",
+        "15"
+      ],
+      "exit_code": 0,
+      "log_sha256": "0bfdb2ced067adb9b8b3763c87277892f4435403e3f2b8c11e0fbaa803cd9a6b"
+    },
+    {
+      "stages": [
+        "16"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-16",
+      "log": "local-mugen\\r11-delivery-lock-16.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-16",
+        "--stage",
+        "16"
+      ],
+      "exit_code": 0,
+      "log_sha256": "ca4577b14839bd0610fb16af1ef57a2e2c98f047d813304ce9e0a59a71c68c9c"
+    },
+    {
+      "stages": [
+        "17"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-17",
+      "log": "local-mugen\\r11-delivery-lock-17.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-17",
+        "--stage",
+        "17"
+      ],
+      "exit_code": 0,
+      "log_sha256": "fb0041423e02e6d475c846a2f9c489b20b8b0192cbda48a95205660d1c436bd4"
+    },
+    {
+      "stages": [
+        "18"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-18",
+      "log": "local-mugen\\r11-delivery-lock-18.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-18",
+        "--stage",
+        "18"
+      ],
+      "exit_code": 0,
+      "log_sha256": "a128f454c50814e062d21ab941896a35caeb3d050c1022d0d36f7a3b1c1ecd8e"
+    },
+    {
+      "stages": [
+        "19"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-19",
+      "log": "local-mugen\\r11-delivery-lock-19.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-19",
+        "--stage",
+        "19"
+      ],
+      "exit_code": 0,
+      "log_sha256": "09938d2f786ad0d9bba9ec8870fe7a8a3fac7bec77d94cd9632f1b5211048fd3"
+    },
+    {
+      "stages": [
+        "20"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-20",
+      "log": "local-mugen\\r11-delivery-lock-20.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-20",
+        "--stage",
+        "20"
+      ],
+      "exit_code": 0,
+      "log_sha256": "59637baef10c3abd0d864f42f02aa6ae9a90ed0ba76d9467375ce2d0842e1047"
+    },
+    {
+      "stages": [
+        "21"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-21",
+      "log": "local-mugen\\r11-delivery-lock-21.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-21",
+        "--stage",
+        "21"
+      ],
+      "exit_code": 0,
+      "log_sha256": "9639b3a549a8279370b9a56b7347d88f04ce5dfc1475212fb70a8f057540145e"
+    },
+    {
+      "stages": [
+        "22"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-22",
+      "log": "local-mugen\\r11-delivery-lock-22.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-22",
+        "--stage",
+        "22"
+      ],
+      "exit_code": 0,
+      "log_sha256": "c57daad241069b20d52e3278661c8d84688792ecf4e21af33a8cace10e5ef076"
+    },
+    {
+      "stages": [
+        "23"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-23",
+      "log": "local-mugen\\r11-delivery-lock-23.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-23",
+        "--stage",
+        "23"
+      ],
+      "exit_code": 0,
+      "log_sha256": "1e8361fdf28155b7172ffd542cb8a82054ceb9890c420e83bb19bb3579ab352b"
+    },
+    {
+      "stages": [
+        "24"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-24",
+      "log": "local-mugen\\r11-delivery-lock-24.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-24",
+        "--stage",
+        "24"
+      ],
+      "exit_code": 0,
+      "log_sha256": "c7853592f5cd4b46f53c81e36a6dd3bcc6604ce85cf6a4708d5ccc29c9d404f0"
+    },
+    {
+      "stages": [
+        "25"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-25",
+      "log": "local-mugen\\r11-delivery-lock-25.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-25",
+        "--stage",
+        "25"
+      ],
+      "exit_code": 0,
+      "log_sha256": "b862af27957ede5c83cb18fc771e56172ab40893974410952b3a2ce3700ee1ee"
+    },
+    {
+      "stages": [
+        "26"
+      ],
+      "output": "local-mugen\\r11-delivery-lock-26",
+      "log": "local-mugen\\r11-delivery-lock-26.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-delivery-lock-26",
+        "--stage",
+        "26"
+      ],
+      "exit_code": 0,
+      "log_sha256": "ead7a150a1acb3680084f02a17979e5888c995bb4c49db7fefade3e6f14cc292"
+    }
+  ],
+  "scope": "fixed60 authority-only headless replay, no realtime Vulkan FPS claim"
+}

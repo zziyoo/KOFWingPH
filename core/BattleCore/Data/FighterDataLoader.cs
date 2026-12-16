@@ -54,6 +54,24 @@ public static class FighterDataLoader
         NumberHandling = JsonNumberHandling.Strict,
     };
 
+    /// <summary>Non-throwing form for editors: validate a document and return its diagnostic.</summary>
+    public static bool TryLoadDocument(string json, string sourceName,
+        out FighterDataResult result, out FighterDataException? error)
+    {
+        try
+        {
+            result = LoadDocument(json, sourceName);
+            error = null;
+            return true;
+        }
+        catch (FighterDataException ex)
+        {
+            result = default;
+            error = ex;
+            return false;
+        }
+    }
+
     /// <summary>从字符串加载单个角色配置。</summary>
     /// <exception cref="FighterDataException">格式/字段/构造期校验失败。</exception>
     public static FighterDefinition Load(string json, string sourceName = "fighters/<inline>.json") =>
@@ -158,7 +176,7 @@ public static class FighterDataLoader
                 dto.RetainProjectileGuard, dto.PreserveGuardEntryMomentum, dto.ProjectileGuardRecoveryFrames,
                 dto.ProtectGroundHitstunExit, dto.UseOrderedGroundHitstunExit, dto.ProtectGroundBlockstunExit,
                 dto.HoldGroundBlockstunExitPosition, dto.ResetPauseClockOnCrouchEntry,
-                originalPush,
+                originalPush, dto.ContinueGroundGuardWhileHeld,
                 useStandardActionBuffer: schema != LegacySchemaVersion),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
@@ -306,6 +324,7 @@ public static class FighterDataLoader
             aliasOf: dto.AliasOf,
             keyboardOverlapDirections: dto.KeyboardOverlapDirections,
             keyboardNeutralGapFrames: dto.KeyboardNeutralGapFrames,
+            keyboardWing246: dto.KeyboardWing246,
             neutralGapFrames: dto.NeutralGapFrames,
             neutralGapEntries: dto.NeutralGapEntries,
             exactButtons: dto.ExactButtons,
@@ -382,7 +401,7 @@ public static class FighterDataLoader
                 ? new MoveContactTransition(
                     RequiredString(transition.TargetMoveId, source, path + ".contactTransition.targetMoveId"),
                     transition.EarliestTick ?? 0,
-                    transition.LatestTick ?? int.MaxValue)
+                    transition.LatestTick ?? int.MaxValue, transition.WhiffTick)
                 : null,
             isFollowUp: dto.IsFollowUp,
             compressProjectileFormation: dto.CompressProjectileFormation,

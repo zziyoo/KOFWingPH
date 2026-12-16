@@ -164,12 +164,10 @@ public static class FighterStateMachine
             if (cancel is FighterActionTick cancelled)
                 return cancelled;
 
-            // 原版 movecontact 分支（E5）：确认命中/被防御后切换到后续招式；
-            // 挥空不会进入分支，自然收招。命中确认由上一帧结算写入。
+            // 接触确认优先；显式配置时，挥空也能在动作帧到达收招后开启同一个独立末段。
+            // 后续的命中、格挡和距离仍由正常碰撞判定，不继承或伪造首段接触。
             if (move.ContactTransition is { } transition &&
-                moveElapsedFrames >= transition.EarliestTick &&
-                moveElapsedFrames <= transition.LatestTick &&
-                (hitConfirmFrame >= 0 || blockConfirmFrame >= 0))
+                transition.IsReady(moveElapsedFrames, hitConfirmFrame >= 0 || blockConfirmFrame >= 0))
             {
                 MoveDefinition followUp = definition.FindMoveById(transition.TargetMoveId)
                     ?? throw new InvalidOperationException(
@@ -759,7 +757,7 @@ public static class FighterStateMachine
                 if (result.Consumed)
                     continue;
                 // 别名命令（如 246+C）复用目标指令的招式表；按招式表匹配而不是命令名。
-                if (!definition.FindMoves(result.Match.CommandId)
+                if (!MoveCandidates(definition, result.Match.CommandId, maxModeRemainingFrames)
                         .Any(candidate => candidate.MoveId == target.MoveId))
                     continue;
                 if (cancel.MaximumInputAge is { } age &&
@@ -792,6 +790,8 @@ public static class FighterStateMachine
         return null;
     }
 
+    // 待机与两条取消路径共用同一份候选；MAX 单键入口只在 MAX 计时有效时追加。
+    // 这里只做指令映射，不替代来源招式的取消窗口、接触、目标资格和能量检查。
     private static IEnumerable<MoveDefinition> MoveCandidates(FighterDefinition definition,
         string commandId, int maxModeRemainingFrames)
     {
@@ -863,7 +863,8 @@ public static class FighterStateMachine
                     !target.CanStartAtDistance(opponentDistance, opponentBodyDistance) ||
                     !CanStartTarget(target, power, maxModeRemainingFrames))
                     continue;
-                if (!definition.FindMoves(match.CommandId).Any(candidate => candidate.MoveId == target.MoveId))
+                if (!MoveCandidates(definition, match.CommandId, maxModeRemainingFrames)
+                        .Any(candidate => candidate.MoveId == target.MoveId))
                     continue;
                 if (target.AllowedFrom == MoveAllowedStates.Crouching && !input.Down)
                     continue;

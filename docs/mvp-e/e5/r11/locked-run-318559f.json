@@ -1,0 +1,127 @@
+{
+  "source_commit": "318559f5389df669af71f52b6ab01e5753a0421f",
+  "build": {
+    "NewKOF.dll": "8bfa03a9a7f72c18c25feb6c7de236818a4a9d39b1433968859a5c5dd471a222",
+    "NewKOF.BattleCore.dll": "3eeb204c4d59d2aee401e1f0fb60750f6c350f5396b481cf9f568f77da8b863d"
+  },
+  "runs": [
+    {
+      "output": "local-mugen/r11-lock-318559f-a",
+      "pid": 4996,
+      "stages": [
+        "13C",
+        "14",
+        "15",
+        "16"
+      ],
+      "arguments": [
+        "python",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:/Users/32360/Desktop/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "local-mugen/r11-lock-318559f-a",
+        "--stage",
+        "13C",
+        "--stage",
+        "14",
+        "--stage",
+        "15",
+        "--stage",
+        "16"
+      ]
+    },
+    {
+      "output": "local-mugen/r11-lock-318559f-b",
+      "pid": 2948,
+      "stages": [
+        "17",
+        "18",
+        "19",
+        "20"
+      ],
+      "arguments": [
+        "python",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:/Users/32360/Desktop/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "local-mugen/r11-lock-318559f-b",
+        "--stage",
+        "17",
+        "--stage",
+        "18",
+        "--stage",
+        "19",
+        "--stage",
+        "20"
+      ]
+    },
+    {
+      "output": "local-mugen/r11-lock-318559f-c",
+      "pid": 17964,
+      "stages": [
+        "21",
+        "22",
+        "23"
+      ],
+      "arguments": [
+        "python",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:/Users/32360/Desktop/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "local-mugen/r11-lock-318559f-c",
+        "--stage",
+        "21",
+        "--stage",
+        "22",
+        "--stage",
+        "23"
+      ]
+    },
+    {
+      "output": "local-mugen/r11-lock-318559f-d",
+      "pid": 7388,
+      "stages": [
+        "24",
+        "25",
+        "26"
+      ],
+      "arguments": [
+        "python",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:/Users/32360/Desktop/Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "local-mugen/r11-lock-318559f-d",
+        "--stage",
+        "24",
+        "--stage",
+        "25",
+        "--stage",
+        "26"
+      ]
+    }
+  ]
+}

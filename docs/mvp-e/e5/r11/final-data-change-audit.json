@@ -1,0 +1,51 @@
+{
+  "prior_pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+  "profiles": {
+    "default": {
+      "reconstructed_prior_file_sha256": "1ec8c67e759c9fcbb5826e5fd32c67e4827ce2cabe8d97637c98b0fd2807964c",
+      "prior_file_sha256_matches": true,
+      "new_file_sha256": "50b31ba3a33aab0350e5de1b00393f697ab379db8e5175513043674bb12e9c98",
+      "changed_moves": [
+        "TerryMaxHighAngleGeyser3150",
+        "TerryMaxBusterWolf3250",
+        "TerryPowerHighAngleGeyser3100",
+        "TerryPowerHighAngleGeyser3110"
+      ],
+      "added_keyboard_gap_policy_commands": [
+        "PowerGeyserWeak",
+        "PowerGeyserStrong",
+        "MaxPowerGeyser",
+        "MaxHighAngleGeyser",
+        "MaxBusterWolf",
+        "HighAngleGeyserB",
+        "HighAngleGeyserD",
+        "BusterWolfA",
+        "BusterWolfC"
+      ],
+      "all_other_data_identical_except_listed_moves_and_command_policy": true
+    },
+    "mode2": {
+      "reconstructed_prior_file_sha256": "43b5c4e7c42c45dcc3aed2780c0f11f7097096ff309f42eb6d7c4828bf047c35",
+      "prior_file_sha256_matches": true,
+      "new_file_sha256": "2fd157396e6c1072e42bf63d9d0ee7f2ef39efeca769b554f1f05a0ebd089092",
+      "changed_moves": [
+        "TerryMaxHighAngleGeyser3150",
+        "TerryMaxBusterWolf3250",
+        "TerryPowerHighAngleGeyser3100",
+        "TerryPowerHighAngleGeyser3110"
+      ],
+      "added_keyboard_gap_policy_commands": [
+        "PowerGeyserWeak",
+        "PowerGeyserStrong",
+        "MaxPowerGeyser",
+        "MaxHighAngleGeyser",
+        "MaxBusterWolf",
+        "HighAngleGeyserB",
+        "HighAngleGeyserD",
+        "BusterWolfA",
+        "BusterWolfC"
+      ],
+      "all_other_data_identical_except_listed_moves_and_command_policy": true
+    }
+  }
+}

@@ -1361,10 +1361,12 @@ public sealed partial class GameRoot
                 }
                 if (_introTimer >= 1.55)
                 {
+                    long perfUnpause = PerfProbe.Begin();
                     _hud.HideBanner();
                     _introDone = true;
                     _introActive = false;
                     battle.SetManagedPaused(false);
+                    PerfProbe.EndIfSlow("intro-unpause", perfUnpause, 1.0);
                 }
             }
         }
@@ -1459,10 +1461,12 @@ public sealed partial class GameRoot
                 }
                 if (_introTimer >= 1.55)
                 {
+                    long perfUnpause = PerfProbe.Begin();
                     _hud.HideBanner();
                     _introDone = true;
                     _introActive = false;
                     battle.SetManagedPaused(false);
+                    PerfProbe.EndIfSlow("intro-unpause", perfUnpause, 1.0);
                 }
             }
         }
@@ -1581,10 +1585,12 @@ public sealed partial class GameRoot
             }
             if (_introTimer >= 1.55)
             {
+                long perfUnpause = PerfProbe.Begin();
                 _hud.HideBanner();
                 _introDone = true;
                 _introActive = false;
                 battle.SetManagedPaused(false);
+                PerfProbe.EndIfSlow("intro-unpause", perfUnpause, 1.0);
             }
         }
         UpdateTrainingHud(battle);

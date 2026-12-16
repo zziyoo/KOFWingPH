@@ -289,16 +289,15 @@ public sealed class BattleSimulation
             int? actionFrames = _roster.ActionBufferFramesFor(i);
 
             // ── SuperPause（E2）：对手冻结；发起方在 movetime 内继续推进。
-            //    冻结期间不推进识别/动作/移动时钟，也不递减 Hitstop。
+            //    继续采样输入，只在恢复后按原规则消费，不推进招式、移动或 Hitstop。
             if (state.SuperPause.Frozen(i))
             {
                 RelativeInput pausedInput = DirectionResolver.Resolve(bits, fighter.Facing);
-                // 识别帧号必须逐帧连续（快照校验）：冻结期间只推进识别时钟，
-                // 但用 globalPaused 抑制新指令，恢复后不补发暂停期间的输入。
                 RecognitionState pausedRecognition = fighter.RecognitionState.Advance(
                     bits, fighter.Facing, state.Frame, i, definition.Commands,
                     useCommandPriority: definition.UseCommandPriority, inHitPause: true, globalPaused: true,
-                    keepMaxActivationInputs: true, actionBufferFrames: actionFrames,
+                    inSuperPause: true, keepMaxActivationInputs: true,
+                    actionBufferFrames: actionFrames,
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue);
                 candidates[i] = new FighterCandidate
                 {
@@ -1331,7 +1330,14 @@ public sealed class BattleSimulation
         for (int i = 0; i < anchors.Length; i++)
             anchors[i] = new EventAnchor(clashEvents[i].EventId,
                 clashPositions[i].AnchorX!.Value, clashPositions[i].AnchorY!.Value);
-        return new BattleStepResult(state.Frame, frameAfter, input, nextState, contacts, events, anchors);
+        List<AttackContactBox>? contactBoxes = null;
+        foreach (CombatSettlement? outcome in outcomes)
+            if (outcome?.ContactBox is { } hit)
+                (contactBoxes ??= new()).Add(hit);
+        foreach (ProjectileEvent stepEvent in projectileStep.Events)
+            if (stepEvent.ContactBox is { } hit)
+                (contactBoxes ??= new()).Add(hit);
+        return new BattleStepResult(state.Frame, frameAfter, input, nextState, contacts, events, anchors, contactBoxes);
     }
 
     private MoveReversalContact? FindMoveReversal(FighterState[] fighters)
@@ -2610,7 +2616,8 @@ public sealed class BattleSimulation
 
             alreadyHit[target] = true;
             ApplyProjectileHit(
-                fighters, projectile, definition, candidates[target].BackHeld, events, span, waveInputs);
+                fighters, projectile, definition, candidates[target].BackHeld, candidates[target].DownHeld,
+                events, span, waveInputs);
             if (span is not null)
                 survivors.Add(projectile with { HasContact = true });
         }
@@ -2747,7 +2754,8 @@ public sealed class BattleSimulation
                 continue;
 
             alreadyHit[target] = true;
-            ApplyProjectileHit(fighters, projectile, definition, candidates[target].BackHeld, events, span, waveInputs);
+            ApplyProjectileHit(fighters, projectile, definition, candidates[target].BackHeld, candidates[target].DownHeld,
+                events, span, waveInputs);
             survivors[i] = projectile with { HasContact = true };
         }
 
@@ -2784,6 +2792,25 @@ public sealed class BattleSimulation
             projectile.PositionX + definition.Hit.HalfWidth,
             projectile.PositionY - definition.Hit.HalfHeight,
             projectile.PositionY + definition.Hit.HalfHeight);
+
+    /// <summary>
+    /// Projects this entity's attack box from committed state for the debug overlay.
+    /// The box is a contact candidate, not a guarantee against a particular target's defenses.
+    /// </summary>
+    public static FixedRect? ProjectileHitboxForDisplay(ProjectileState projectile, ProjectileDefinition definition)
+    {
+        if (projectile.Reversed || projectile.EntityHitstopRemainingFrames > 0)
+            return null;
+        if (definition.Timeline is not { } timeline)
+            return ProjectileBox(projectile, definition);
+        if (projectile.HasContact)
+            return null;
+
+        int age = definition.LifetimeFrames - projectile.RemainingLifetime;
+        ProjectileHitSpan? span = age == 0 && timeline.ContactOnSpawnFrame
+            ? timeline.HitSpans[0] : timeline.HitAt(age);
+        return span is null ? null : EntityHitbox(projectile, span);
+    }
 
     private static bool ClashEligible(ProjectileDefinition definition) =>
         definition.Timeline is null || definition.Timeline.ProjectileClash;
@@ -2866,6 +2893,7 @@ public sealed class BattleSimulation
         ProjectileState projectile,
         ProjectileDefinition definition,
         bool backHeld,
+        bool downHeld,
         List<ProjectileEvent> events,
         ProjectileHitSpan? span,
         FighterState[]? waveInputs)
@@ -2875,11 +2903,18 @@ public sealed class BattleSimulation
         bool defenderAirborne = defender.IsAirborne;
 
         AttackDefinition hit = span?.Hit ?? definition.Hit;
-        bool guarding = CanGuard(defender, backHeld, hit.Height, hit.GroundGuardOnly, _roster.Fighter(target).Movement.ShortHopCanGuard) ||
-            (span is not null && hit.Height == AttackHeight.Mid &&
-             (_roster.Fighter(target).RetainProjectileGuard || hit.RetainsGroundGuardOnFollowup) &&
-             (defender.LogicState == FighterLogicState.Blockstun || defender.ProjectileGuardRecoveryRemaining > 0));
+        FighterDefinition defenderDefinition = _roster.Fighter(target);
+        bool? heldGuard = HeldGroundBlockstunGuard(defender, defenderDefinition, backHeld, downHeld);
+        bool guarding = heldGuard is { } crouching
+            ? GuardCovers(hit.Height, crouching ? FighterLogicState.Crouching : FighterLogicState.Standing)
+            : CanGuard(defender, backHeld, hit.Height, hit.GroundGuardOnly, defenderDefinition.Movement.ShortHopCanGuard) ||
+              (span is not null && hit.Height == AttackHeight.Mid &&
+               (defenderDefinition.RetainProjectileGuard || hit.RetainsGroundGuardOnFollowup) &&
+               (defender.LogicState == FighterLogicState.Blockstun || defender.ProjectileGuardRecoveryRemaining > 0));
         HitstopByOutcome? stop = hit.HitstopByOutcome;
+        var contactBox = new AttackContactBox(projectile.OwnerFighterId, projectile.SourceMoveId,
+            span is null ? ProjectileBox(projectile, definition) : EntityHitbox(projectile, span),
+            projectile.ProjectileId, guarding);
 
         // 方向 = 投掷物自己的飞行方向（不是「远离发射者」——弹可能已经飞过发射者）。
         int direction = projectile.SpawnFacing is { } facing
@@ -2899,7 +2934,7 @@ public sealed class BattleSimulation
             fighters[target] = defender with
             {
                 LogicState = defenderAirborne ? FighterLogicState.AirBlockstun : FighterLogicState.Blockstun,
-                GroundGuardCrouching = ResolveGroundGuard(defender, _roster.Fighter(target)),
+                GroundGuardCrouching = heldGuard ?? ResolveGroundGuard(defender, defenderDefinition),
                 MoveId = null,
                 PhaseRemainingFrames = 0,
                 StunRemainingFrames = hit.BlockstunFrames,
@@ -2918,7 +2953,7 @@ public sealed class BattleSimulation
                 fighters[projectile.OwnerFighterId], hit.GetPowerGuard);
             fighters[target] = GrantPower(fighters[target], hit.GivePowerGuard);
             events.Add(new ProjectileEvent(BattleEventType.ProjectileBlocked,
-                projectile.OwnerFighterId, target, projectile.TypeId, hit.BlockstunFrames));
+                projectile.OwnerFighterId, target, projectile.TypeId, hit.BlockstunFrames, ContactBox: contactBox));
             // 成功防御与命中走同一个停顿入口（D103）：只冻结目标，不冻结远处发射者。
             ApplyRemoteHitstop(fighters, target, stop?.Block.DefenderFrames ?? hit.HitstopFrames);
             return;
@@ -3042,7 +3077,7 @@ public sealed class BattleSimulation
 
         events.Add(new ProjectileEvent(BattleEventType.ProjectileHit,
             projectile.OwnerFighterId, target, projectile.TypeId, appliedDamage,
-            RequestPauseOnHit: definition.Timeline?.RequestPauseOnHit == true));
+            RequestPauseOnHit: definition.Timeline?.RequestPauseOnHit == true, ContactBox: contactBox));
     }
 
     /// <summary>
@@ -3152,25 +3187,33 @@ public sealed class BattleSimulation
             uint group = attack.ContactGroup == 0 ? 0 : 1u << (attack.ContactGroup - 1);
             if (sameInstance && (group == 0 || (priorGroups & group) != 0))
                 continue;
-            return ResolveAttack(attack, moveId, attackerState, defenderState, backHeld, downHeld, priorGroups, group,
-                _roster.Fighter(1 - defender).DamageRules, _roster.Fighter(defender).DamageRules,
-                _roster.Fighter(defender).Movement.ShortHopCanGuard,
+            FighterDefinition attackerDefinition = _roster.Fighter(1 - defender);
+            CombatSettlement settlement = ResolveAttack(attack, moveId, attackerState, defenderState,
+                backHeld, downHeld, priorGroups, group, attackerDefinition.DamageRules,
+                _roster.Fighter(defender),
                 IsAttacking(defenderState, _roster.Fighter(defender)));
+            foreach (ActiveHitbox hitbox in FighterBoxes.GetActiveHitboxesWithIndex(attackerState, attackerDefinition))
+                if (hitbox.AttackIndex == contact.AttackIndex)
+                    return settlement with
+                    {
+                        ContactBox = new AttackContactBox(1 - defender, moveId, hitbox.Box, Blocked: settlement.Blocked),
+                    };
+            return settlement;
         }
         return null;
     }
 
     private static CombatSettlement ResolveAttack(AttackDefinition attack, string moveId,
         FighterState attackerState, FighterState defenderState, bool backHeld, bool downHeld, uint priorGroups, uint group,
-        DynamicDamageRules? attackerRules, DynamicDamageRules? defenderRules, bool shortHopCanGuard, bool defenderAttacking)
+        DynamicDamageRules? attackerRules, FighterDefinition defenderDefinition, bool defenderAttacking)
     {
-        // 防御资格（D79）：站立/蹲下待机 + 按住「后」（帧开始朝向解析的相对输入）。
-        // D131：正常 Airborne 可防 High/Mid，AirHitstun 与动作状态没有防御资格。
+        DynamicDamageRules? defenderRules = defenderDefinition.DamageRules;
+        // D79 与 D131 的传统状态资格保持不变。正式档允许在地面防御硬直中继续持后防独立接触。
         bool? followupGuardCrouching = attack.RetainsGroundGuardOnFollowup && defenderState.LogicState == FighterLogicState.Blockstun
-            ? downHeld : null;
+            ? downHeld : HeldGroundBlockstunGuard(defenderState, defenderDefinition, backHeld, downHeld);
         bool guarding = followupGuardCrouching is { } crouching
             ? GuardCovers(attack.Height, crouching ? FighterLogicState.Crouching : FighterLogicState.Standing)
-            : CanGuard(defenderState, backHeld, attack.Height, attack.GroundGuardOnly, shortHopCanGuard) ||
+            : CanGuard(defenderState, backHeld, attack.Height, attack.GroundGuardOnly, defenderDefinition.Movement.ShortHopCanGuard) ||
                 (priorGroups != 0 && defenderState.LogicState == FighterLogicState.Blockstun && attack.Height == AttackHeight.Mid);
 
         // 击退/击飞方向（D92/D93）：按<b>命中时双方的权威相对位置</b>决定「远离攻击者」；
@@ -3259,6 +3302,11 @@ public sealed class BattleSimulation
                 ? defender.GroundGuardCrouching ?? false
                 : defender.LogicState == FighterLogicState.Crouching;
 
+    private static bool? HeldGroundBlockstunGuard(
+        FighterState defender, FighterDefinition definition, bool backHeld, bool downHeld)
+        => definition.ContinueGroundGuardWhileHeld && backHeld && defender.LogicState == FighterLogicState.Blockstun
+            ? downHeld : null;
+
     /// <summary>防御高度表（D77）：High 只能站防、Low 只能蹲防、Mid 皆可。</summary>
     private static bool CanGuard(FighterState defender, bool backHeld, AttackHeight height, bool groundGuardOnly, bool shortHopCanGuard) =>
         backHeld && (defender.LogicState == FighterLogicState.Airborne
@@ -3305,7 +3353,8 @@ public sealed class BattleSimulation
         FixedPoint? AnchorX = null,
         FixedPoint? AnchorY = null,
         bool RequestPauseOnHit = false,
-        int? ProjectileId = null);
+        int? ProjectileId = null,
+        AttackContactBox? ContactBox = null);
 
     /// <summary>本帧飞行道具阶段的输出（D99）：存活实体、事件、下一个可分配 ID。</summary>
     private readonly record struct ProjectileStep(
@@ -3584,7 +3633,8 @@ public sealed class BattleSimulation
         bool? FollowupGuardCrouching = null,
         bool CounterHit = false,
         int AttackerPower = 0,
-        int DefenderPower = 0);
+        int DefenderPower = 0,
+        AttackContactBox? ContactBox = null);
 
     /// <summary>
     /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置

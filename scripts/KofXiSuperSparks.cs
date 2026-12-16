@@ -11,8 +11,10 @@ internal sealed class KofXiSuperSparks
 
     public void Preload()
     {
+        long perfPreload = PerfProbe.Begin();
         _ = Atlas(SuperTier.Normal);
         _ = Atlas(SuperTier.Max);
+        PerfProbe.End("super-spark-preload", perfPreload, $"normal={Has(SuperTier.Normal)} max={Has(SuperTier.Max)}");
     }
 
     private Texture2D? Atlas(SuperTier tier)
@@ -85,3 +87,4 @@ internal sealed class KofXiSuperSparks
 
     public int Count => _active.Count;
 }
+

@@ -1,0 +1,374 @@
+{
+  "runtime_source_commit": "7435c64019b30be24760434ef10a0593047d459a",
+  "package": {
+    "build/windows-mvp-e/NewKOF.exe": {
+      "bytes": 109386752,
+      "sha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b"
+    },
+    "build/windows-mvp-e/NewKOF.pck": {
+      "bytes": 154987772,
+      "sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559"
+    },
+    "build/windows-mvp-e/data_NewKOF_windows_x86_64/NewKOF.dll": {
+      "bytes": 446976,
+      "sha256": "9484a5652d6b351a32fa71afd958d2f1f80ded6154c2a8285c467ce3a566b132"
+    },
+    "build/windows-mvp-e/data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": {
+      "bytes": 673280,
+      "sha256": "c52b8bc67bf31295e821647627e7e5cdfa835f1eefb62fac6c8844aa7701eb1d"
+    }
+  },
+  "debug_build": {
+    "NewKOF.dll": "daee28cd122833ac917b28a85e0b5b0deb6b59360393cbc299788a53e7194b8f",
+    "NewKOF.BattleCore.dll": "e6e7f4d2bfe767854faebd7d672ee75430637d71293529f2991149fa8f04aa78"
+  },
+  "results": {
+    "delivery-final-geyser": {
+      "cases": 16,
+      "statuses": {
+        "verified": 16
+      },
+      "file_sha256": "2e77037b5eaf2fc589724474b92d2342341ec110f6be9b30bf1d127529b8c414"
+    },
+    "delivery-final-buster": {
+      "cases": 40,
+      "statuses": {
+        "verified": 40
+      },
+      "file_sha256": "becb3e15cfe4161de8c4d8eb09c662eb0a9259b6dc7616b7ebeefb207972ddee"
+    },
+    "delivery-final-high-angle": {
+      "cases": 12,
+      "statuses": {
+        "verified": 8,
+        "FAILED": 4
+      },
+      "file_sha256": "5263e0d6d29bc544766a296f8a88ee130fb5c706f23be59b861044dad32cdc9d"
+    },
+    "delivery-final-camera": {
+      "cases": 5,
+      "statuses": {
+        "checked": 5
+      },
+      "file_sha256": "373e66944c3916726aa6640bb7fe40282257f6149524da11480d77ebca531e17"
+    },
+    "delivery-final-stages": {
+      "cases": 7,
+      "statuses": {
+        "verified opposite walls": 7
+      },
+      "file_sha256": "19345ae260e06e59b394948f55c36620b9f6daf023db55361735be94874d2548"
+    },
+    "delivery-final-matches": {
+      "state": "not collected"
+    },
+    "delivery-final-cancel": {
+      "state": "not collected"
+    },
+    "delivery-final-mirror-key": {
+      "state": "not collected"
+    },
+    "delivery-practice": {
+      "cases": 5,
+      "statuses": {
+        "verified": 5
+      },
+      "file_sha256": "c725fb4e65d333b243344e8ff25705e4385df148cf27752f3913be78c2b63805"
+    },
+    "delivery-realtime": {
+      "cases": 4,
+      "statuses": {
+        "verified": 3,
+        "FAILED": 1
+      },
+      "file_sha256": "83ffc8d8f702038e02df9c0b8a450c97e2748cf1b2593e6e8b332ed1304d286c"
+    },
+    "delivery-supplement-geyser": {
+      "state": "not collected"
+    },
+    "delivery-supplement-high-angle": {
+      "state": "not collected"
+    },
+    "delivery-visuals-research-visuals.json": {
+      "file_sha256": "dd14dbe35dfd371fae01fac8b995c85f4c88d5484a0e94c44171071ab1abfab3",
+      "data": {
+        "build": {
+          "NewKOF.dll": "daee28cd122833ac917b28a85e0b5b0deb6b59360393cbc299788a53e7194b8f",
+          "NewKOF.BattleCore.dll": "e6e7f4d2bfe767854faebd7d672ee75430637d71293529f2991149fa8f04aa78"
+        },
+        "results": [
+          {
+            "gate": "stage32-strong",
+            "exit_code": 0,
+            "arguments": [
+              "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+              "-I",
+              "tools/Stage32Validation/strong_tackle_duel.py",
+              "--godot",
+              "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+              "--profile-dir",
+              "data/imported-characters/terry98-stage32-tackle-r2",
+              "--fixed-resolution",
+              "320x180",
+              "--compare-plain",
+              "--reference",
+              "local-mugen/stage32-native-competition-final3/results",
+              "--reference",
+              "local-mugen/stage32-native-competition-final/results",
+              "--reference",
+              "local-mugen/stage32-native-pilot-r1/results",
+              "--reference",
+              "local-mugen/stage32-native-strong-guard-r1/results",
+              "--reference",
+              "local-mugen/stage32-native-latch-contact-r1/results",
+              "--output",
+              "local-mugen/r11-delivery-visuals-stage32-strong",
+              "--scene",
+              "1210-whiff",
+              "--scene",
+              "1210-hit",
+              "--scene",
+              "1210-guard",
+              "--scene",
+              "1210-crouch-guard",
+              "--scene",
+              "1210-latched-late-contact",
+              "--scene",
+              "1210-reversal-310",
+              "--scene",
+              "1210-air-held-back",
+              "--scene",
+              "1210-competition-1200",
+              "--scene",
+              "1210-competition-wave",
+              "--scene",
+              "1210-competition-1200-normal",
+              "--scene",
+              "1210-competition-300",
+              "--scene",
+              "1210-competition-1200-310",
+              "--scene",
+              "1210-side-switch"
+            ],
+            "log_sha256": "2ef2bba320178508430456b609bdb2033608a5195965fc51abb856d2f7d9751d"
+          }
+        ]
+      }
+    },
+    "delivery-final-high-angle-reviewed-results.json": {
+      "file_sha256": "be6c8b109415e0807e36e29663026ec9a871ec95d071a76440dcfa420c297105",
+      "data": {
+        "original_results_sha256": "5263e0d6d29bc544766a296f8a88ee130fb5c706f23be59b861044dad32cdc9d",
+        "profile_sha256": "613322fad759d361a6c3a09e71259b53148effffe3d7f6050582a49ab5c3a732",
+        "scope": "Review of unchanged recorded samples; original4 FAILED rows retained. Separate near-distance phase1 runtime cases required.",
+        "results": [
+          {
+            "case": "p1-B-normal-hit",
+            "recorded_status": "verified",
+            "review_status": "verified"
+          },
+          {
+            "case": "p1-B-max-hit",
+            "recorded_status": "verified",
+            "review_status": "verified"
+          },
+          {
+            "case": "p1-D-normal-hit",
+            "recorded_status": "verified",
+            "review_status": "verified"
+          },
+          {
+            "case": "p1-D-max-hit",
+            "recorded_status": "verified",
+            "review_status": "verified"
+          },
+          {
+            "case": "p2-B-normal-hit",
+            "recorded_status": "verified",
+            "review_status": "verified"
+          },
+          {
+            "case": "p2-B-max-hit",
+            "recorded_status": "verified",
+            "review_status": "verified"
+          },
+          {
+            "case": "p2-D-normal-hit",
+            "recorded_status": "verified",
+            "review_status": "verified"
+          },
+          {
+            "case": "p2-D-max-hit",
+            "recorded_status": "verified",
+            "review_status": "verified"
+          },
+          {
+            "case": "p1-B-normal-guard",
+            "recorded_status": "FAILED",
+            "review_status": "verified",
+            "melee_contacts": [
+              {
+                "tick": 365,
+                "move": "TerryPowerHighAngleGeyser3100",
+                "elapsed": 43,
+                "active_frame": 10,
+                "contact_group": 2,
+                "observed_vx": 10.5
+              }
+            ],
+            "reason": "Mid-distance phase1 missed; first actual contact is phase2, correctly10.5. Original script incorrectly assumed first observed hit was phase1."
+          },
+          {
+            "case": "p1-D-max-guard",
+            "recorded_status": "FAILED",
+            "review_status": "verified",
+            "melee_contacts": [
+              {
+                "tick": 370,
+                "move": "TerryMaxHighAngleGeyser3150",
+                "elapsed": 48,
+                "active_frame": 13,
+                "contact_group": 2,
+                "observed_vx": 10.5
+              }
+            ],
+            "reason": "Mid-distance phase1 missed; first actual contact is phase2, correctly10.5. Original script incorrectly assumed first observed hit was phase1."
+          },
+          {
+            "case": "p2-B-max-guard",
+            "recorded_status": "FAILED",
+            "review_status": "verified",
+            "melee_contacts": [
+              {
+                "tick": 370,
+                "move": "TerryMaxHighAngleGeyser3150",
+                "elapsed": 48,
+                "active_frame": 13,
+                "contact_group": 2,
+                "observed_vx": -10.5
+              }
+            ],
+            "reason": "Mid-distance phase1 missed; first actual contact is phase2, correctly10.5. Original script incorrectly assumed first observed hit was phase1."
+          },
+          {
+            "case": "p2-D-normal-guard",
+            "recorded_status": "FAILED",
+            "review_status": "verified",
+            "melee_contacts": [
+              {
+                "tick": 373,
+                "move": "TerryPowerHighAngleGeyser3110",
+                "elapsed": 51,
+                "active_frame": 13,
+                "contact_group": 2,
+                "observed_vx": -10.5
+              }
+            ],
+            "reason": "Mid-distance phase1 missed; first actual contact is phase2, correctly10.5. Original script incorrectly assumed first observed hit was phase1."
+          }
+        ]
+      }
+    },
+    "final-data-change-audit.json": {
+      "file_sha256": "8d53ed1d0f4e38270d9d00aa9e5f9a63fcab11faccef330cc994878ff5a26012",
+      "data": {
+        "prior_pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7",
+        "profiles": {
+          "default": {
+            "reconstructed_prior_file_sha256": "1ec8c67e759c9fcbb5826e5fd32c67e4827ce2cabe8d97637c98b0fd2807964c",
+            "prior_file_sha256_matches": true,
+            "new_file_sha256": "613322fad759d361a6c3a09e71259b53148effffe3d7f6050582a49ab5c3a732",
+            "changed_moves": [
+              "TerryMaxHighAngleGeyser3150",
+              "TerryMaxBusterWolf3250",
+              "TerryPowerHighAngleGeyser3100",
+              "TerryPowerHighAngleGeyser3110"
+            ],
+            "all_other_fighter_data_identical": true
+          },
+          "mode2": {
+            "reconstructed_prior_file_sha256": "43b5c4e7c42c45dcc3aed2780c0f11f7097096ff309f42eb6d7c4828bf047c35",
+            "prior_file_sha256_matches": true,
+            "new_file_sha256": "0750778506760a7166d760ab3ac342fe00bbbd4e7761047961c18c3f0a5a4b41",
+            "changed_moves": [
+              "TerryMaxHighAngleGeyser3150",
+              "TerryMaxBusterWolf3250",
+              "TerryPowerHighAngleGeyser3100",
+              "TerryPowerHighAngleGeyser3110"
+            ],
+            "all_other_fighter_data_identical": true
+          }
+        }
+      }
+    },
+    "delivery-measured-trajectories.json": {
+      "file_sha256": "f3534756be0b9b777e6ae150bf935830ba326cdc4aec8461859f1683717a9618",
+      "data": {
+        "source_sha256": {
+          "native_geyser": "23324a61f33a3d483cdc5897d71f94416718546c339a04b2482d13459a6553dc",
+          "package_geyser": "50b82c449ae3c589dfe5280b45ebadefc423d8befd7018cbc71ac75ddcb0864d",
+          "native_buster": "333952954aa996776feeabd6c915d839cc28b999c436501c43ff7cf219c7ccbd",
+          "package_buster": "8b6b0c3063cc8220020f2ced489f472ef3ec0a7312fc2b09fa49483b43a2cf02"
+        },
+        "package_fingerprint": {
+          "build/windows-mvp-e/NewKOF.exe": {
+            "bytes": 109386752,
+            "sha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b"
+          },
+          "build/windows-mvp-e/NewKOF.pck": {
+            "bytes": 154987772,
+            "sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559"
+          },
+          "build/windows-mvp-e/data_NewKOF_windows_x86_64/NewKOF.dll": {
+            "bytes": 446976,
+            "sha256": "9484a5652d6b351a32fa71afd958d2f1f80ded6154c2a8285c467ce3a566b132"
+          },
+          "build/windows-mvp-e/data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": {
+            "bytes": 673280,
+            "sha256": "c52b8bc67bf31295e821647627e7e5cdfa835f1eefb62fac6c8844aa7701eb1d"
+          }
+        },
+        "geyser_max_airborne_height_error": 0.012612345937499991,
+        "gravity_quantization_error_bound": 0.013634277343795964,
+        "native_final_raw_height": -12.400142,
+        "package_final_height": 0.0,
+        "buster_max_position_error": 8.900488282392871e-05,
+        "native_buster_distance": 103.64808400000001,
+        "package_buster_distance": 103.64799499511719,
+        "scope": "Measured first flight and whiff; frozen repeats excluded. Native final below-floor integration sample retained raw in CSV and clamped to0 only in plot; Core clamps on landing. Airborne error includes deterministic16.16 gravity quantization. Buster uses authoritative positionSteps; stored VelocityX remains0. No Wing dynamic curve claim."
+      }
+    }
+  },
+  "csharp": {
+    "counters": {
+      "total": "3021",
+      "executed": "3021",
+      "passed": "3021",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "trx_sha256": "a2beadce2933231b42291a00f9bf81ae942ea694d2ea542e894eea3d11dea63f"
+  },
+  "python": {
+    "passed": 141,
+    "log_sha256": "9b61626fd3156c638b092b22a07680a535b11b9af48d277a3acdc8f2619d0953"
+  },
+  "unexecuted_or_manual": [
+    "Stage29/31 fixed-source mirror archives missing; user confirmed no backup",
+    "Wing current-window complete dynamic command and Buster motion matrix",
+    "complete OS physical-key timing matrix",
+    "human explosion-volume listening confirmation"
+  ],
+  "performance_limitation": "Final strict60 Buster contains one51FPS sample and0 logic-backlog warnings. Preserve FAILED verdict; earlier preloading-build4/4 pass does not replace it."
+}

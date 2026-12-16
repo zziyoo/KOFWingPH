@@ -25,3 +25,4 @@ internal static class SuperSparkCatalog
     public static int ImageAt(int age) =>
         age < 0 || age >= Duration ? -1 : age < 20 ? age / 2 : age - 10;
 }
+

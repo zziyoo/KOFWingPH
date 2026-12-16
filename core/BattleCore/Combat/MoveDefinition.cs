@@ -213,8 +213,9 @@ public MoveDefinition(
         }
         if (contactTransition is { } transition &&
             (transition.TargetMoveId == moveId || transition.EarliestTick >= moveLength ||
-             transition.LatestTick >= moveLength))
-            throw new ArgumentException("接触分支必须指向其他招式，且窗口落在本招式时间线内。",
+             transition.LatestTick >= moveLength ||
+             transition.WhiffTick is { } whiff && (whiff < startupFrames + activeFrames || whiff >= moveLength)))
+            throw new ArgumentException("接触分支必须指向其他招式，且窗口落在本招式时间线内；挥空后续仅在收招阶段触发。",
                 nameof(contactTransition));
         ContactTransition = contactTransition;
         IsFollowUp = isFollowUp;

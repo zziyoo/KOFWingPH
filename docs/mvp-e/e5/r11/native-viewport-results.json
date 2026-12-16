@@ -1,0 +1,304 @@
+[
+  {
+    "case": "960x540",
+    "windows": [
+      [
+        "960",
+        "540"
+      ]
+    ],
+    "screenshots": [
+      [
+        "r11-both-walls.png",
+        [
+          960,
+          540
+        ]
+      ],
+      [
+        "ui-00890-state-00227.png",
+        [
+          960,
+          540
+        ]
+      ],
+      [
+        "ui-00930-state-00267.png",
+        [
+          960,
+          540
+        ]
+      ],
+      [
+        "ui-00990-state-00327.png",
+        [
+          960,
+          540
+        ]
+      ],
+      [
+        "ui-01050-state-00387.png",
+        [
+          960,
+          540
+        ]
+      ],
+      [
+        "ui-01110-state-00447.png",
+        [
+          960,
+          540
+        ]
+      ]
+    ],
+    "log_sha256": "f70c58a2877dd568a8650c9707dcd58c7dbcfe47531d512fec9ab27198072cdc",
+    "authority_rows": 2744,
+    "authority_sha256": "6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9",
+    "actual_size_verified": true,
+    "visual_envelope_inside_logical_viewport": true
+  },
+  {
+    "case": "1280x720",
+    "windows": [
+      [
+        "1280",
+        "720"
+      ]
+    ],
+    "screenshots": [
+      [
+        "r11-both-walls.png",
+        [
+          1280,
+          720
+        ]
+      ],
+      [
+        "ui-00890-state-00227.png",
+        [
+          1280,
+          720
+        ]
+      ],
+      [
+        "ui-00930-state-00267.png",
+        [
+          1280,
+          720
+        ]
+      ],
+      [
+        "ui-00990-state-00327.png",
+        [
+          1280,
+          720
+        ]
+      ],
+      [
+        "ui-01050-state-00387.png",
+        [
+          1280,
+          720
+        ]
+      ],
+      [
+        "ui-01110-state-00447.png",
+        [
+          1280,
+          720
+        ]
+      ]
+    ],
+    "log_sha256": "f060197399e1e50360f506461903b72c03e6e0bb20f36a9cbabb97a2fbcd7b6a",
+    "authority_rows": 2744,
+    "authority_sha256": "6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9",
+    "actual_size_verified": true,
+    "visual_envelope_inside_logical_viewport": true
+  },
+  {
+    "case": "1600x900",
+    "windows": [
+      [
+        "1600",
+        "900"
+      ]
+    ],
+    "screenshots": [
+      [
+        "r11-both-walls.png",
+        [
+          1600,
+          900
+        ]
+      ],
+      [
+        "ui-00890-state-00227.png",
+        [
+          1600,
+          900
+        ]
+      ],
+      [
+        "ui-00930-state-00267.png",
+        [
+          1600,
+          900
+        ]
+      ],
+      [
+        "ui-00990-state-00327.png",
+        [
+          1600,
+          900
+        ]
+      ],
+      [
+        "ui-01050-state-00387.png",
+        [
+          1600,
+          900
+        ]
+      ],
+      [
+        "ui-01110-state-00447.png",
+        [
+          1600,
+          900
+        ]
+      ]
+    ],
+    "log_sha256": "f8bdb962e0081687327353241d08153456fbee8c22b7853ad3750d38dade1fca",
+    "authority_rows": 2744,
+    "authority_sha256": "6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9",
+    "actual_size_verified": true,
+    "visual_envelope_inside_logical_viewport": true
+  },
+  {
+    "case": "1920x1080",
+    "windows": [
+      [
+        "1920",
+        "1080"
+      ]
+    ],
+    "screenshots": [
+      [
+        "r11-both-walls.png",
+        [
+          1920,
+          1080
+        ]
+      ],
+      [
+        "ui-00890-state-00227.png",
+        [
+          1920,
+          1080
+        ]
+      ],
+      [
+        "ui-00930-state-00267.png",
+        [
+          1920,
+          1080
+        ]
+      ],
+      [
+        "ui-00990-state-00327.png",
+        [
+          1920,
+          1080
+        ]
+      ],
+      [
+        "ui-01050-state-00387.png",
+        [
+          1920,
+          1080
+        ]
+      ],
+      [
+        "ui-01110-state-00447.png",
+        [
+          1920,
+          1080
+        ]
+      ]
+    ],
+    "log_sha256": "f198d8a0dce0abbee54f4df5e2279f13fd8ca8bf02c1c6edd73b89ed1ad00c79",
+    "authority_rows": 2744,
+    "authority_sha256": "6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9",
+    "actual_size_verified": true,
+    "visual_envelope_inside_logical_viewport": true
+  },
+  {
+    "case": "resize",
+    "windows": [
+      [
+        "1280",
+        "720"
+      ],
+      [
+        "1600",
+        "900"
+      ],
+      [
+        "1920",
+        "1080"
+      ],
+      [
+        "960",
+        "540"
+      ]
+    ],
+    "screenshots": [
+      [
+        "r11-both-walls.png",
+        [
+          960,
+          540
+        ]
+      ],
+      [
+        "ui-00890-state-00227.png",
+        [
+          1280,
+          720
+        ]
+      ],
+      [
+        "ui-00930-state-00267.png",
+        [
+          960,
+          540
+        ]
+      ],
+      [
+        "ui-00990-state-00327.png",
+        [
+          1600,
+          900
+        ]
+      ],
+      [
+        "ui-01050-state-00387.png",
+        [
+          1920,
+          1080
+        ]
+      ],
+      [
+        "ui-01110-state-00447.png",
+        [
+          1280,
+          720
+        ]
+      ]
+    ],
+    "log_sha256": "b1ef964ce10d2506c1b1e7b66b882363769e31ccbdf2961642f34301e6349fcd",
+    "authority_rows": 2744,
+    "authority_sha256": "6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9",
+    "actual_size_verified": true,
+    "visual_envelope_inside_logical_viewport": true
+  }
+]

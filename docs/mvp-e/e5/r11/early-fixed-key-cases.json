@@ -1,0 +1,23 @@
+[
+  {
+    "name": "default-p2-236A-early1",
+    "mode": "default",
+    "seat": 1,
+    "motion": "236A",
+    "early": 1
+  },
+  {
+    "name": "default-p2-623A-early1",
+    "mode": "default",
+    "seat": 1,
+    "motion": "623A",
+    "early": 1
+  },
+  {
+    "name": "default-p2-623C-early1",
+    "mode": "default",
+    "seat": 1,
+    "motion": "623C",
+    "early": 1
+  }
+]

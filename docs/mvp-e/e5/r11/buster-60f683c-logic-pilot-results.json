@@ -1,0 +1,14 @@
+[
+  {
+    "case": "p1-A-normal-guard",
+    "status": "FAILED",
+    "package_pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+    "moves": [],
+    "health_changes": [],
+    "log_sha256": "a734065608436815856a022061f94f9c8a6062afb7ec31aa474097fd32912274",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [],
+    "explosion_sound_events": [],
+    "reason": "late battle key delivery"
+  }
+]

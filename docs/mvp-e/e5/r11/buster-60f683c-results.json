@@ -1,0 +1,50 @@
+[
+  {
+    "case": "p1-A-normal-far-whiff",
+    "status": "FAILED",
+    "package_pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+    "moves": [],
+    "health_changes": [],
+    "log_sha256": "0abd803dc141c6c73d9f5964dc746d9dccfa58da50dcfed442093d49c173f384",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster and saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [],
+    "explosion_sound_events": [],
+    "reason": "[]"
+  },
+  {
+    "case": "p1-A-normal-mid-hit",
+    "status": "FAILED",
+    "package_pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+    "moves": [],
+    "health_changes": [],
+    "log_sha256": "615cb499ca1eb2ae4c0c4e7716d4410607c4359972742aa55436b45677555ba5",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster and saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [],
+    "explosion_sound_events": [],
+    "reason": "[]"
+  },
+  {
+    "case": "p1-A-normal-near-hit",
+    "status": "FAILED",
+    "package_pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+    "moves": [],
+    "health_changes": [],
+    "log_sha256": "6a5bcfdb4a74421df1faafc4802bcba9b9d6fa4b2358aa4aa418aea5eb8002d2",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster and saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [],
+    "explosion_sound_events": [],
+    "reason": "[]"
+  },
+  {
+    "case": "p1-A-normal-guard",
+    "status": "FAILED",
+    "package_pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+    "moves": [],
+    "health_changes": [],
+    "log_sha256": "bcefbc629e79fe9d83d5ccb17b5ebb397a4f78da5a675fed8ee909a6139e51b3",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster and saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [],
+    "explosion_sound_events": [],
+    "reason": "[]"
+  }
+]

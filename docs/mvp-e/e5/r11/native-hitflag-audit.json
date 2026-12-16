@@ -1,0 +1,44 @@
+{
+  "scope": "Pinned CNS literal hitflag inventory and native ST_L eligibility; not a dynamic juggle proof.",
+  "flags": {
+    "MAFP": 10,
+    "MAF": 76,
+    "MA": 6,
+    "M-": 2
+  },
+  "explicit_down": [],
+  "source_sha256": {
+    "common_kof.cns": "3b934b5390e0b805df549db35601b4882d6c28b9165b56e3dcff72d3bd86c65b",
+    "Config.cns": "331cfd1ee377f4649dc49b94d0fc0759f448206086ffc7bfe12e2c3073c5645c",
+    "Constants.cns": "f2dec82cca8857f78a702ee03149642c632a2efa2a70f01ac2129ca82fa98c55",
+    "Helper.cns": "b2d683f70a3c6dd76587edee1a54f0638f9c6e006d5c70af598ff9b0163dd62a",
+    "Member.cns": "ede81972bdebd227faf4ca2d78e0bd15980f1b250f949a4d00d5dd4844e717b3",
+    "Terry-2-3.cns": "90b83cdacd33a3800a825ee42bdbd6502b7989f4dec358126587edeb4495fdc4",
+    "Terry-H.cns": "ddba420dfe66339b83370f69e9b2e0c7a8558dba6618a94353774b32c6afed7e",
+    "Terry-N.cns": "dcbee6b2378faf00c7b7912a393e3c640ff3b9179b113b14b7c2ce9a5ecbab75",
+    "Terry-S.cns": "60171bf640c7e8316d34e2b0ab001f663472bfd14dc66d174dcf5a8eebd8dc21",
+    "Terry.cns": "d1c25e17949ce0322742dd41cc4aa5a5490bf123a85803dfb5c2576460eb7fc1"
+  },
+  "native_char_go_sha256": "1c1d6a17bc8ecb9485f8f87a05065244057af15cc0c6b8333b4c149a9c5cb187",
+  "profiles": {
+    "default": {
+      "5C": [
+        "TerryStandHeavyPunch215",
+        "TerryStandHeavyPunch210"
+      ],
+      "rejectsFallingTargets": [
+        "TerryCrouchLightKick430"
+      ]
+    },
+    "mode2": {
+      "5C": [
+        "TerryStandHeavyPunch215",
+        "TerryStandHeavyPunch210"
+      ],
+      "rejectsFallingTargets": [
+        "TerryCrouchLightKick430"
+      ]
+    }
+  },
+  "runtime_core_gate": "E5R11GroundContactTests:24/24 (separate log, not implied by this static audit)"
+}

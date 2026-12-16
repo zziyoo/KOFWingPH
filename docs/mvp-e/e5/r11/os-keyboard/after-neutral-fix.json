@@ -1,0 +1,60 @@
+[
+  {
+    "case": "mode2-246-A",
+    "started": "2026-12-14T13:44:15.852Z",
+    "keys": [
+      {
+        "key": "s",
+        "milliseconds": 219
+      },
+      {
+        "key": "a",
+        "milliseconds": 142
+      },
+      {
+        "key": "d+u",
+        "milliseconds": 136
+      }
+    ]
+  },
+  {
+    "case": "mode2-246-C-delayed-button",
+    "started": "2026-12-14T13:45:39.962Z",
+    "keys": [
+      {
+        "key": "s",
+        "milliseconds": 228
+      },
+      {
+        "key": "a",
+        "milliseconds": 150
+      },
+      {
+        "key": "d",
+        "milliseconds": 152
+      },
+      {
+        "key": "j",
+        "milliseconds": 189
+      }
+    ]
+  },
+  {
+    "case": "mode2-246-C-simultaneous",
+    "started": "2026-12-14T13:47:46.196Z",
+    "keys": [
+      {
+        "key": "s",
+        "milliseconds": 414
+      },
+      {
+        "key": "a",
+        "milliseconds": 157
+      },
+      {
+        "key": "d+j",
+        "milliseconds": 207
+      }
+    ]
+  }
+]

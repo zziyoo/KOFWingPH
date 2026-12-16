@@ -1,3 +1,9 @@
 full-match-*/
 match-final-*/
 result-proof-*/
+final-export-match-*/
+final-result-proof-*/
+
+# Generated replay capture frames/ticks from local validation (large; not committed)
+**/ui-*.png
+**/ticks.csv

@@ -1,8 +1,13 @@
-> 2026-12-13 r11继续实施：C#2916/2916、Python141/141；锁定Debug的Stage14–26完整542对/65069帧/538586行Matched（Stage26按同构建严格resume）。新补Buster被防御后爆炸保防御修复；原版动态运动、当前包原始键位及结算证据已补。r11仍未最终验收，60FPS冷启动积压及完整场景矩阵待完成；Stage29/31原始依赖缺失且用户确认无备份，明确未执行。详细状态以[Codex审查记录](mvp-e/e5/r11/CODEX_REVIEW.md)及本轮证据为准，不引用下方r10 PASS代替。
-
-> MVP-E5-r11 Codex候选修复（尚未最终验收）：见 [接管审查与证据](mvp-e/e5/r11/CODEX_REVIEW.md)。模式2 Power Geyser模板污染、输入重叠历史、Buster运动及重复爆炸音已修正并做定向验证；相机等专项仍需完整验收。当前权威版本25。历史正确总数为538,586行，r9/r10报告的528,586为汇总错误。不得引用本段为最终PASS。
+> 2026-12-16 R13：**首次进战性能优化与角色配置接口**。进战耗时编辑器 Debug 1389→126 ms、正式包约 84–105 ms；首次非暂停逻辑 tick 48→7.9 ms（后台 JIT/资源预热）；正式包 9 场景（首次/再次/连续×30/60/高刷）全部 exit 0、逻辑积压 0、用户设置不变；C# 3535/3535（新增 `FighterAuthoringViewTests` 12 项）、Python 141/141（0 跳过）；Stage 29/31 Release 程序集代表场景通过（与历史 Debug 归档分开记录）。正式包 `build/windows` 联合指纹 `eea38822…`，回退 `build/windows-rollback`。详见 [R13_ACCEPTANCE.md](R13_ACCEPTANCE.md)。
 
 # PROGRESS.md — NewKOF 开发进度
+
+## 2026-12-16 R13 首次进战性能与角色接口
+
+- P0：`MugenSpriteVisual` 解析缓存/共享 Shader、`ResourceWarmup` 菜单期线程预加载 + 后台 JIT、`GameAudio` 音频缓存、表现配置静态缓存、`BattleScene` 阶段探针；`--perf-probe` 默认关闭。进战 1389→126 ms（编辑器同命令），正式包首次 84–105 ms、再次 6.5–8.7 ms，首 90 帧最大 16.7 ms@60 / 6.5 ms@165，逻辑积压 0。
+- 新增 `tools/Stage31Validation/performance_first_entry.py` 与增强 `performance_ab.py`（首次进战统计 + 四文件包指纹核对）。
+- P2：`core/BattleCore/Authoring/FighterAuthoringView.cs` 统一只读接口与 `FighterDataLoader.TryLoadDocument`；AI 摘要 `AiMoves[]`；`docs/CHARACTER_AUTHORING.md` 更新。C# 3535/3535、Python 141/141。
+- Stage 29/31 用 Release 程序集补跑代表场景（Stage29 2/2、Stage31 3/3，exit 0），与历史 Debug 记录分开；正式包 `build/windows`（联合指纹 `eea38822…`）、回退 `build/windows-rollback`。详见 [R13_ACCEPTANCE.md](R13_ACCEPTANCE.md)。
 
 > 2026-12-12 MVP-E5-r10：**实机反馈修订**。（1）模式 2 板边 26A：`TerryPowerWave1070` 保留手前 64 生成点与速度，timeline 判定后缘延伸到 -76，贴墙/近身不再穿过对手后无判定消失。（2）板边喷泉：定点 timeline 投射物在角色与墙空间不足时按整组最大前向偏移等比压缩，3050 三发/3150 五发留在画面内并命中角落；离墙比例恒 1。（3）板边贴画面：`StageCatalog` 用摄像机画面边缘计算可走边界，去掉 MUGEN [Bound] screenLeft/Right 内缩。（4）246 残留 ←：指令匹配视图在 ←+→ 同时存在时接受当帧 →；移动/防御仍 SOCD 中立；真实 Vulkan `--ui-e5=simple-a-held-back` 发动 3000。（5）High Angle 喷泉击飞：真实 Vulkan 命中后 AirHitstun 并击飞，板边单测 ProjectileHit 后 VelocityY=6.5。（6）Buster Wolf：3200 不再 tick 38 切 3205，冲撞段不播命中/爆炸语音/burst；挥空只有 snd(9,0)/10,49，命中 movecontact 进入 3205 并播 s10,50/s12,10。（7）伤害固定：正式配置 `varianceMaximum=0`。（8）BGM：对战循环 `battle-dawn.mp3`，选人 `select.mp3` 只播一次（loop=False）。（9）回归：C# 1918/1918、Python 141/141、键位自检 14/14、13C 323+69 Matched；生成器连续两次 0 changes；Stage14–26 共 542 对/65,069 帧/528,586 行全部 Matched（零关闭重试，`local-mugen/r10-final.log`）。交付：包 `build/windows-mvp-e`（EXE `3536F30B…`、PCK 154,147,132 B `7938EAE4…`、BattleCore DLL 662,528 B `FA5A5117…`，总 344,933,117 B；headless exit=0），上一版 `build/windows-mvp-e-e5-r9`；bundle `build/NewKOF-mvp-e-e5-r10.bundle`（252,978,582 B `7FB58A55…`，complete history，verify okay，含提交 `2e2ef25`）。已推送 `2f2d649..c77fdff` 到 origin/main（r10 bundle HEAD `2e2ef25`）。未开启 MVP-F/阶段34。
 

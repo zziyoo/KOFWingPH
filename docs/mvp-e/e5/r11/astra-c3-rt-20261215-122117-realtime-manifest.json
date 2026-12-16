@@ -1,0 +1,14 @@
+{
+  "run_id": "astra-c3-rt-20261215-122117",
+  "source_commit": "c3aa8e4a39802d28e4f38034f0f2efa5ab912bec",
+  "package": {
+    "build/windows-mvp-e/NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "build/windows-mvp-e/NewKOF.pck": "e2f3bd5dd2c941f59e52b18f538cee34d3958edd18b36858788f9dd7b64b5819",
+    "build/windows-mvp-e/data_NewKOF_windows_x86_64/NewKOF.dll": "7ce5203ce17181c6cf038674c0a4d39a73930952b7d50acc5b83432173254989",
+    "build/windows-mvp-e/data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "33a6cbace03863370e8d76261cbbb3284919f428219a8bad5b74bb32ef1b79e3"
+  },
+  "bindings_sha256": "7666e91f819d3bd252ea2a7af5309c01994bac0b3a4bbf2673357d0a23b0bc85",
+  "script_sha256": "ef16c1d4745661765178e12565c0214a27374fce7988cceead3db9d9cc8cbc61",
+  "started_at": "2026-12-15T12:21:17.916958+08:00",
+  "scope": "Four independent real-time Vulkan package cases, default Buster 60 first. No fixed FPS, no screenshot readback. Each case once only."
+}

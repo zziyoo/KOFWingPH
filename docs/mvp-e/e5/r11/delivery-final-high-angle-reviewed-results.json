@@ -1,0 +1,115 @@
+{
+  "original_results_sha256": "5263e0d6d29bc544766a296f8a88ee130fb5c706f23be59b861044dad32cdc9d",
+  "profile_sha256": "613322fad759d361a6c3a09e71259b53148effffe3d7f6050582a49ab5c3a732",
+  "scope": "Review of unchanged recorded samples; original4 FAILED rows retained. Separate near-distance phase1 runtime cases required.",
+  "results": [
+    {
+      "case": "p1-B-normal-hit",
+      "recorded_status": "verified",
+      "review_status": "verified"
+    },
+    {
+      "case": "p1-B-max-hit",
+      "recorded_status": "verified",
+      "review_status": "verified"
+    },
+    {
+      "case": "p1-D-normal-hit",
+      "recorded_status": "verified",
+      "review_status": "verified"
+    },
+    {
+      "case": "p1-D-max-hit",
+      "recorded_status": "verified",
+      "review_status": "verified"
+    },
+    {
+      "case": "p2-B-normal-hit",
+      "recorded_status": "verified",
+      "review_status": "verified"
+    },
+    {
+      "case": "p2-B-max-hit",
+      "recorded_status": "verified",
+      "review_status": "verified"
+    },
+    {
+      "case": "p2-D-normal-hit",
+      "recorded_status": "verified",
+      "review_status": "verified"
+    },
+    {
+      "case": "p2-D-max-hit",
+      "recorded_status": "verified",
+      "review_status": "verified"
+    },
+    {
+      "case": "p1-B-normal-guard",
+      "recorded_status": "FAILED",
+      "review_status": "verified",
+      "melee_contacts": [
+        {
+          "tick": 365,
+          "move": "TerryPowerHighAngleGeyser3100",
+          "elapsed": 43,
+          "active_frame": 10,
+          "contact_group": 2,
+          "observed_vx": 10.5,
+          "attacker_hitstop": 11
+        }
+      ],
+      "reason": "Mid-distance phase1 missed; first actual contact is phase2, correctly10.5. Original script incorrectly assumed first observed hit was phase1."
+    },
+    {
+      "case": "p1-D-max-guard",
+      "recorded_status": "FAILED",
+      "review_status": "verified",
+      "melee_contacts": [
+        {
+          "tick": 370,
+          "move": "TerryMaxHighAngleGeyser3150",
+          "elapsed": 48,
+          "active_frame": 13,
+          "contact_group": 2,
+          "observed_vx": 10.5,
+          "attacker_hitstop": 11
+        }
+      ],
+      "reason": "Mid-distance phase1 missed; first actual contact is phase2, correctly10.5. Original script incorrectly assumed first observed hit was phase1."
+    },
+    {
+      "case": "p2-B-max-guard",
+      "recorded_status": "FAILED",
+      "review_status": "verified",
+      "melee_contacts": [
+        {
+          "tick": 370,
+          "move": "TerryMaxHighAngleGeyser3150",
+          "elapsed": 48,
+          "active_frame": 13,
+          "contact_group": 2,
+          "observed_vx": -10.5,
+          "attacker_hitstop": 11
+        }
+      ],
+      "reason": "Mid-distance phase1 missed; first actual contact is phase2, correctly10.5. Original script incorrectly assumed first observed hit was phase1."
+    },
+    {
+      "case": "p2-D-normal-guard",
+      "recorded_status": "FAILED",
+      "review_status": "verified",
+      "melee_contacts": [
+        {
+          "tick": 373,
+          "move": "TerryPowerHighAngleGeyser3110",
+          "elapsed": 51,
+          "active_frame": 13,
+          "contact_group": 2,
+          "observed_vx": -10.5,
+          "attacker_hitstop": 11
+        }
+      ],
+      "reason": "Mid-distance phase1 missed; first actual contact is phase2, correctly10.5. Original script incorrectly assumed first observed hit was phase1."
+    }
+  ]
+}

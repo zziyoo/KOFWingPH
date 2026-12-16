@@ -1,0 +1,14 @@
+{
+  "pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+  "arguments": [
+    "C:\\Users\\32360\\Desktop\\NewKOF\\build\\windows-mvp-e\\NewKOF.exe",
+    "--headless",
+    "--log-file",
+    "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-bindings-60f683c.log",
+    "--",
+    "--bindings-selftest"
+  ],
+  "passes": 14,
+  "failures": 0,
+  "log_sha256": "5de9a39b83e5af28151d17df99852ef7318814a1e38d046cd71ec9dd2bdf20c4"
+}

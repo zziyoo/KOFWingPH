@@ -77,3 +77,12 @@ Godot Engine 4.7.2 Mono is licensed under the MIT License.
    not shipped). Stage BGM files (data/audio/bgm/wing-*.mp3) are copied from the same
    local package using the original stageBG character mapping in sound/list.txt.
    Redistribution terms are NOT confirmed; internal-test only.
+
+11. KOF XI super sparks (local presentation)
+   Source: user-supplied NewKOF_KOFXI_Super_Sparks folder, from the
+   KOF XI PlayStation 2 Super Sparks sheet (The Spriters Resource asset 38757);
+   gold and red are palette variants supplied with the source folder.
+   tools/MvpEValidation/import_kofxi_super_sparks.py packs the three 18-frame
+   sets into data/effects/kofxi-super-sparks/*.png without altering RGBA pixels.
+   Redistribution terms are unconfirmed. Assets are ignored by Git and this
+   export remains internal-test only; do not redistribute these images.

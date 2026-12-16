@@ -40,6 +40,7 @@ py -I $driver @fixed @audit --output local-mugen/stage31-repro-repeat `
 - 实时完整审计沿用 `--fps 30 --realtime-render 276` 或 `--fps 60 --realtime-render 294`；每次新输出目录，单独运行，勿与其他 Godot 回放并行。
 - `performance_ab.py` 为独立、顺序的诊断入口，依赖本机 `psutil`（本轮 7.2.2）、`nvidia-smi`、`powercfg`。`--baseline-bin` 指向从固定阶段 30 源独立构建的两份 DLL，`--command-file` 指向上述实时入口产生的 duel.args.txt，`--candidate-profile` 指向新配置，`--output` 必须不存在。脚本先保存当前 DLL，再串行 A/B/A/B × audit ON/OFF，停止并等待其拥有的 Godot 进程树后还原 DLL；不修改电源方案。脚本拒绝已有 Godot 进程。输入 SHA 只取完整 renderkey 列表，两种配置与视觉别名分别显式记录。
 - Godot 可选 `--audit-cost-probe` 记录 GD.Print/参数读取总耗时和调用数；`--sprite-audit-unbatched` 使用原逐行输出，供相同构建等价比较。系统 write/flush 次数未作推断。
+- R13（2026-12-16）性能入口：`performance_first_entry.py --package-dir build/windows --output <新目录> [--expected-fingerprint <json>] [--only first-60]`，对真实导出包跑首次进战、再次进战（`--ui-training-cycles=2`）与连续对战（移动+超杀）× 30/60/高刷新率，采集 `--perf-probe` 阶段/首 90 帧、FPS、逻辑积压、卡顿并核对 EXE/PCK/两个核心 DLL 四文件指纹；脚本不改动用户 `user://settings.json`、`user://input_bindings.json`（运行前后哈希校验）。`performance_ab.py` 同步记录首次进战统计，新增 `--package-dir`／`--expected-fingerprint` 核对包四文件一致性。
 
 当前修复原理和验收状态以 `docs/STAGE31_ACCEPTANCE.md` 最新救援轮章节为准；记录的旧阶段成功不能跨核心 DLL 指纹沿用。
 

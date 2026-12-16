@@ -123,8 +123,10 @@ public sealed partial class GameRoot : Control
         MouseFilter = MouseFilterEnum.Ignore;
         GetTree().AutoAcceptQuit = false;
         ProcessMode = ProcessModeEnum.Always;
+        long perfReady = PerfProbe.Begin();
         _roster = RosterDatabase.Load();
         _stages = StageCatalog.Load();
+        PerfProbe.End("boot-roster-stages", perfReady, $"stages={_stages.Count}");
         // Menu-art composites and local test stages stay loadable but no longer sit in the
         // formal competitive carousel; training rooms get their own list.
         _versusStages = _stages.Where(stage => stage.Category == "competitive").ToArray();
@@ -217,7 +219,13 @@ public sealed partial class GameRoot : Control
         if (ArgInt("--ui-maxfps", 0) is int maxFps and > 0)
             Engine.MaxFps = maxFps;
 
+        long perfTitle = PerfProbe.Begin();
         ShowTitle();
+        PerfProbe.End("boot-title", perfTitle);
+        ResourceWarmup.WarmCommon();
+        ResourceWarmup.WarmFighter(P1Entry.VisualId);
+        ResourceWarmup.WarmFighter(P2Entry.VisualId);
+        PerfProbe.End("boot-total", perfReady);
     }
 
     public override void _ExitTree()
@@ -367,6 +375,42 @@ public sealed partial class GameRoot : Control
 
     public override void _Process(double delta)
     {
+        ResourceWarmup.Poll();
+        if (PerfProbe.Enabled)
+        {
+            long nowTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (_perfBattleFramesLeft > 0)
+            {
+                if (_perfBattleFrameIndex > 0)
+                {
+                    double frameMs = (nowTicks - _perfBattleFrameTicks) * 1000.0 /
+                        System.Diagnostics.Stopwatch.Frequency;
+                    if (frameMs > _perfBattleFrameMax)
+                    {
+                        _perfBattleFrameMax = frameMs;
+                        _perfBattleFrameMaxAt = _perfBattleFrameIndex;
+                    }
+                    GD.Print($"[PerfProbe] frame={_perfBattleFrameIndex} ms={frameMs:0.000}");
+                }
+                _perfBattleFrameIndex++;
+                _perfBattleFramesLeft--;
+                if (_perfBattleFramesLeft == 0)
+                    GD.Print($"[PerfProbe] phase=battle-first-frames n={_perfBattleFrameIndex} " +
+                        $"maxMs={_perfBattleFrameMax:0.000} maxAt={_perfBattleFrameMaxAt}");
+            }
+            else if (_screen == Screen.Battle)
+            {
+                double gapMs = (nowTicks - _perfBattleFrameTicks) * 1000.0 /
+                    System.Diagnostics.Stopwatch.Frequency;
+                double budgetMs = Engine.MaxFps > 0 ? 1000.0 / Engine.MaxFps : 1000.0 / 60.0;
+                double hitchThreshold = Math.Max(25.0, budgetMs * 1.8);
+                if (gapMs > hitchThreshold)
+                    GD.Print($"[PerfProbe] hitch ms={gapMs:0.000} logic={CurrentLogicFrame} " +
+                        $"gc=({GC.CollectionCount(0)},{GC.CollectionCount(1)},{GC.CollectionCount(2)}) " +
+                        $"heap={GC.GetTotalMemory(false)} threshold={hitchThreshold:0.0}");
+            }
+            _perfBattleFrameTicks = nowTicks;
+        }
         if (_selfTestFailures >= 0)
         {
             int failures = _selfTestFailures;
@@ -586,6 +630,23 @@ public sealed partial class GameRoot : Control
             case Screen.KeyConfig: BuildKeyConfig(); break;
             case Screen.PadConfig: BuildPadConfig(); break;
             case Screen.InputTest: BuildInputTest(); break;
+        }
+        switch (_screen)
+        {
+            case Screen.CharacterSelect:
+                ResourceWarmup.WarmFighter(P1Entry.VisualId);
+                ResourceWarmup.WarmFighter(P2Entry.VisualId);
+                break;
+            case Screen.TeamSelect:
+                foreach (int index in _p1Team) ResourceWarmup.WarmFighter(Selectable[index].VisualId);
+                foreach (int index in _p2Team) ResourceWarmup.WarmFighter(Selectable[index].VisualId);
+                break;
+            case Screen.StageSelect:
+            case Screen.Versus:
+                ResourceWarmup.WarmStage(Stage);
+                ResourceWarmup.WarmFighter(P1Entry.VisualId);
+                ResourceWarmup.WarmFighter(P2Entry.VisualId);
+                break;
         }
     }
 
@@ -963,6 +1024,7 @@ public sealed partial class GameRoot : Control
 
     private void StartVersus()
     {
+        WarmBattleResources();
         _screen = Screen.Versus;
         _screenEpoch++;
         GD.Print("[MvpScreen] Versus");
@@ -972,9 +1034,27 @@ public sealed partial class GameRoot : Control
         Rebuild();
     }
 
+    private void WarmBattleResources()
+    {
+        ResourceWarmup.WarmStage(Stage);
+        if (_mode == MatchMode.Team)
+        {
+            foreach (int index in _p1Team) ResourceWarmup.WarmFighter(Selectable[index].VisualId);
+            foreach (int index in _p2Team) ResourceWarmup.WarmFighter(Selectable[index].VisualId);
+        }
+        else
+        {
+            ResourceWarmup.WarmFighter(P1Entry.VisualId);
+            ResourceWarmup.WarmFighter(P2Entry.VisualId);
+        }
+    }
+
     private void StartBattle()
     {
+        long perfBattle = PerfProbe.Begin();
+        long perfStep = PerfProbe.Begin();
         FreeBattle();
+        PerfProbe.End("battle-free-previous", perfStep);
         GameSettings current = _settings;
         int rounds = ArgInt("--ui-rounds", current.RoundsToWin);
         int roundSeconds = ArgInt("--ui-round-time", current.RoundTimeSeconds);
@@ -982,13 +1062,18 @@ public sealed partial class GameRoot : Control
         int maxRounds = Math.Max(current.MaxRounds, rounds * 2 - 1);
         MatchRules rules = new(roundsToWin: rounds, maxRounds: maxRounds,
             roundTimeSeconds: roundSeconds);
+        perfStep = PerfProbe.Begin();
         var scene = GD.Load<PackedScene>("res://scenes/Battle.tscn").Instantiate<BattleScene>();
         scene.Name = "Battle";
+        PerfProbe.End("battle-scene-load-instantiate", perfStep);
+        perfStep = PerfProbe.Begin();
         AddChild(scene);
+        PerfProbe.End("battle-scene-add-child-ready", perfStep);
         BattleScene.InjectedCatalog = _roster.Catalog;
         scene.SetManagedAiDifficulty(ai);
         _hud.TrainingMode = _mode == MatchMode.Training;
         _hud.SetTrainingVisible(_mode == MatchMode.Training && _trainingInfoVisible);
+        perfStep = PerfProbe.Begin();
         if (_mode == MatchMode.Team)
         {
             string[] p1 = _p1Team.Select(i => Selectable[i].FighterId).ToArray();
@@ -1030,6 +1115,7 @@ public sealed partial class GameRoot : Control
                 _mode == MatchMode.Cpu, rules);
             _hud.BindFighters(P1Entry, P2Entry);
         }
+        PerfProbe.End("battle-managed-start-bind", perfStep);
         scene.SetSeatTint(1, new Color(0.74f, 0.84f, 1f));
         scene.EffectSound = (path, gain) => _audio.Sfx(path, gain);
         scene.SetManagedPaused(true);
@@ -1066,8 +1152,25 @@ public sealed partial class GameRoot : Control
         _lastBoutNumber = 0;
         _playedEvents.Clear();
         // 玩家指定：对战 BGM 暂时统一使用《拂晓》，循环播放，后续再按舞台调整。
+        perfStep = PerfProbe.Begin();
         _audio.PlayBgm("res://data/audio/bgm/battle-dawn.mp3");
+        PerfProbe.End("battle-bgm-load", perfStep);
+        PerfProbe.End("battle-entry-total", perfBattle);
+        if (PerfProbe.Enabled)
+        {
+            _perfBattleFramesLeft = 90; // first rendered frames after battle setup
+            _perfBattleFrameIndex = 0;
+            _perfBattleFrameMax = 0;
+            _perfBattleFrameMaxAt = 0;
+            _perfBattleFrameTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+        }
     }
+
+    private int _perfBattleFramesLeft;
+    private long _perfBattleFrameTicks;
+    private int _perfBattleFrameIndex;
+    private double _perfBattleFrameMax;
+    private int _perfBattleFrameMaxAt;
 
     private void FreeBattle()
     {

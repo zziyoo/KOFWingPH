@@ -1,6 +1,4 @@
-> 2026-12-13 r11继续实施：C#2916/2916、Python141/141；锁定Debug的Stage14–26完整542对/65069帧/538586行Matched（Stage26按同构建严格resume）。新补Buster被防御后爆炸保防御修复；原版动态运动、当前包原始键位及结算证据已补。r11仍未最终验收，60FPS冷启动积压及完整场景矩阵待完成；Stage29/31原始依赖缺失且用户确认无备份，明确未执行。详细状态以[Codex审查记录](mvp-e/e5/r11/CODEX_REVIEW.md)及本轮证据为准，不引用下方r10 PASS代替。
-
-> MVP-E5-r11 Codex候选修复（尚未最终验收）：见 [接管审查与证据](mvp-e/e5/r11/CODEX_REVIEW.md)。模式2 Power Geyser模板污染、输入重叠历史、Buster运动及重复爆炸音已修正并做定向验证；相机等专项仍需完整验收。当前权威版本25。历史正确总数为538,586行，r9/r10报告的528,586为汇总错误。不得引用本段为最终PASS。
+> 2026-12-16 R13：**首次进战性能优化与角色配置接口**。进战耗时编辑器 Debug 1389→126 ms、正式包约 84–105 ms；首次非暂停逻辑 tick 48→7.9 ms（后台 JIT/资源预热）；正式包 9 场景（首次/再次/连续×30/60/高刷）全部 exit 0、逻辑积压 0、用户设置不变；C# 3535/3535（新增 `FighterAuthoringViewTests` 12 项）、Python 141/141（0 跳过）；Stage 29/31 Release 程序集代表场景通过（与历史 Debug 归档分开记录）。正式包 `build/windows` 联合指纹 `eea38822…`，回退 `build/windows-rollback`。详见 [R13_ACCEPTANCE.md](R13_ACCEPTANCE.md)。
 
 # AGENT_HANDOFF.md — Agent 交接说明
 

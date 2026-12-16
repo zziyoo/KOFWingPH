@@ -1,0 +1,53 @@
+{
+  "pinned_swf_sha256": "ab0065a591d90d5a47fb5c2dd02865cda3fde8e8a078a6f2dc7cecb8d307827d",
+  "current_exe_sha256": "415baf487f5ed2a54df845304989b068d3fa90f0415f0eb9b2c2c56af0ef94b9",
+  "current_exe_embedded_swf_sha256": "1b6ed41e5c3a3ce2f229f6f7654b6b8c078871f354a18bdc5f5ad4120cdcbc60",
+  "scope": "Read-only current Wing executable. Exact DoInitAction bytecode excluding linkage sprite ID; no source/resource mutation. Whole Role differences do not identify a particular changed method.",
+  "classes": {
+    "KeyControl": {
+      "pinned_matches": 1,
+      "sha256": [
+        "1130dcaebc74a3a9bd482ffcdc9884d971732df256fcf07761d1e9be448d3cd5"
+      ],
+      "identical_in_current": [
+        true
+      ]
+    },
+    "Stage_control2": {
+      "pinned_matches": 1,
+      "sha256": [
+        "19b62711ad62c5c1011c5473b9c6ab35736f73076057cc94e6ba8d85cf355fc6"
+      ],
+      "identical_in_current": [
+        true
+      ]
+    },
+    "Role": {
+      "pinned_matches": 1,
+      "sha256": [
+        "75c479e6be9a48bc45ab87a53b5a29c7d602953b35ace2c200dbdd3a938b86b5"
+      ],
+      "identical_in_current": [
+        false
+      ]
+    },
+    "Terry_Player": {
+      "pinned_matches": 1,
+      "sha256": [
+        "b43c58c62c7441bc87b063804f6e94236456dea85c47c6b5b78b405c95b9431d"
+      ],
+      "identical_in_current": [
+        true
+      ]
+    },
+    "Type2_Terry_Player": {
+      "pinned_matches": 1,
+      "sha256": [
+        "8e50bef4d67ad58ba04ba12cd7c6039cb7d8d16b5cfd1fd7d9e0cdf257526347"
+      ],
+      "identical_in_current": [
+        true
+      ]
+    }
+  }
+}

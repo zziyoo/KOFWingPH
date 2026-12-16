@@ -1,5 +1,9 @@
 namespace NewKOF.BattleCore.Simulation;
 
+/// <summary>The precise world-space attack box that resolved a hit or guard this step.</summary>
+public readonly record struct AttackContactBox(
+    int AttackerSeat, string MoveId, Combat.FixedRect Box, int? ProjectileId = null, bool Blocked = false);
+
 /// <summary>
 /// 单次 <c>Step()</c> 的结果。不可变。
 /// 同时返回“推进后的新状态”和“本帧发生了什么”的描述，便于表现层与测试消费。
@@ -34,6 +38,9 @@ public sealed record BattleStepResult
 
     public IReadOnlyList<EventAnchor> EventAnchors { get; }
 
+    /// <summary>Read-only overlay metadata. Never stored in BattleState or replay inputs.</summary>
+    public IReadOnlyList<AttackContactBox> ContactBoxes { get; }
+
     public BattleStepResult(
         int frameBefore,
         int frameAfter,
@@ -41,8 +48,12 @@ public sealed record BattleStepResult
         State.BattleState state,
         IReadOnlyList<Combat.AttackContact>? contacts = null,
         IReadOnlyList<BattleEvent>? events = null,
-        IReadOnlyList<EventAnchor>? eventAnchors = null)
+        IReadOnlyList<EventAnchor>? eventAnchors = null,
+        IReadOnlyList<AttackContactBox>? contactBoxes = null)
     {
+        ContactBoxes = contactBoxes is { Count: > 0 }
+            ? Array.AsReadOnly(contactBoxes.ToArray())
+            : Array.Empty<AttackContactBox>();
         EventAnchors = Array.AsReadOnly((eventAnchors ?? Array.Empty<EventAnchor>()).ToArray());
         FrameBefore = frameBefore;
         FrameAfter = frameAfter;

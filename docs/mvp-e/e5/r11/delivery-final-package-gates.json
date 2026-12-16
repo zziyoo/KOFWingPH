@@ -1,0 +1,161 @@
+{
+  "source_commit": "7435c64019b30be24760434ef10a0593047d459a",
+  "package": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "9484a5652d6b351a32fa71afd958d2f1f80ded6154c2a8285c467ce3a566b132",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c52b8bc67bf31295e821647627e7e5cdfa835f1eefb62fac6c8844aa7701eb1d"
+  },
+  "bindings_sha256": "7666e91f819d3bd252ea2a7af5309c01994bac0b3a4bbf2673357d0a23b0bc85",
+  "jobs": [
+    {
+      "step": "geyser",
+      "run_id": "delivery-final-geyser",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/MvpEValidation/run_r11_geyser_matrix.py",
+        "--run-id",
+        "delivery-final-geyser",
+        "--bindings",
+        "C:\\Users\\32360\\AppData\\Roaming\\Godot\\app_userdata\\NewKOF\\input_bindings.json",
+        "--case",
+        "p1-A-normal-near-stand",
+        "--case",
+        "p1-A-normal-near-guard",
+        "--case",
+        "p1-A-max-near-stand",
+        "--case",
+        "p1-A-max-near-guard",
+        "--case",
+        "p1-C-normal-near-stand",
+        "--case",
+        "p1-C-normal-near-guard",
+        "--case",
+        "p1-C-max-near-stand",
+        "--case",
+        "p1-C-max-near-guard",
+        "--case",
+        "p2-A-normal-near-stand",
+        "--case",
+        "p2-A-normal-near-guard",
+        "--case",
+        "p2-A-max-near-stand",
+        "--case",
+        "p2-A-max-near-guard",
+        "--case",
+        "p2-C-normal-near-stand",
+        "--case",
+        "p2-C-normal-near-guard",
+        "--case",
+        "p2-C-max-near-stand",
+        "--case",
+        "p2-C-max-near-guard"
+      ],
+      "driver_log": "local-mugen\\r11-delivery-final-geyser-driver.log",
+      "exit_code": 0,
+      "driver_log_sha256": "13bc95976c25458b2ab761def9ce5e41afb57f3aa7fb21c5562d9fef706a23c7"
+    },
+    {
+      "step": "buster",
+      "run_id": "delivery-final-buster",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/MvpEValidation/run_r11_buster_matrix.py",
+        "--run-id",
+        "delivery-final-buster",
+        "--bindings",
+        "C:\\Users\\32360\\AppData\\Roaming\\Godot\\app_userdata\\NewKOF\\input_bindings.json"
+      ],
+      "driver_log": "local-mugen\\r11-delivery-final-buster-driver.log",
+      "exit_code": 0,
+      "driver_log_sha256": "0c7f64ac2d0d0dffafaf786d73594c81adc17d30c5c001b9cc20ead9259b91b7"
+    },
+    {
+      "step": "high-angle",
+      "run_id": "delivery-final-high-angle",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/MvpEValidation/run_r11_high_angle_matrix.py",
+        "--run-id",
+        "delivery-final-high-angle",
+        "--bindings",
+        "C:\\Users\\32360\\AppData\\Roaming\\Godot\\app_userdata\\NewKOF\\input_bindings.json"
+      ],
+      "driver_log": "local-mugen\\r11-delivery-final-high-angle-driver.log",
+      "exit_code": 1,
+      "driver_log_sha256": "034b4b0aafd07c2324420d18719b4950f6966b8662e3cb9285d9d1269065182e"
+    },
+    {
+      "step": "camera",
+      "run_id": "delivery-final-camera",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/MvpEValidation/run_r11_viewports.py",
+        "--run-id",
+        "delivery-final-camera"
+      ],
+      "driver_log": "local-mugen\\r11-delivery-final-camera-driver.log",
+      "exit_code": 0,
+      "driver_log_sha256": "4c1c13a8493d3ced2ece11ee349c3eb87d86988130ec52dc0503f45e4434789a",
+      "summary_exit_code": 0
+    },
+    {
+      "step": "stages",
+      "run_id": "delivery-final-stages",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/MvpEValidation/run_r11_stages.py",
+        "--run-id",
+        "delivery-final-stages"
+      ],
+      "driver_log": "local-mugen\\r11-delivery-final-stages-driver.log",
+      "exit_code": 0,
+      "driver_log_sha256": "57cfa2dddb1430348429a11142f8924d290fbfa4284da8103fa4d4eedcb362f6"
+    },
+    {
+      "step": "matches",
+      "run_id": "delivery-final-matches",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/MvpEValidation/run_r11_full_matches.py",
+        "--run-id",
+        "delivery-final-matches",
+        "--bindings",
+        "C:\\Users\\32360\\AppData\\Roaming\\Godot\\app_userdata\\NewKOF\\input_bindings.json"
+      ],
+      "driver_log": "local-mugen\\r11-delivery-final-matches-driver.log",
+      "exit_code": 0,
+      "driver_log_sha256": "b506b8c29c814fb547a15ea89652e9261635eb271521564a5f207dfbdabf2b1d"
+    },
+    {
+      "step": "cancel",
+      "run_id": "delivery-final-cancel",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/MvpEValidation/run_r11_cancel_matrix.py",
+        "--run-id",
+        "delivery-final-cancel",
+        "--bindings",
+        "C:\\Users\\32360\\AppData\\Roaming\\Godot\\app_userdata\\NewKOF\\input_bindings.json"
+      ],
+      "driver_log": "local-mugen\\r11-delivery-final-cancel-driver.log",
+      "exit_code": 0,
+      "driver_log_sha256": "f4ea4d279abea7da3164f39f5af21731e0a7ac791ee56ced4717e876e80820e4"
+    },
+    {
+      "step": "mirror",
+      "run_id": "delivery-final-mirror",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/MvpEValidation/run_r11_mirror_keys.py",
+        "--run-id",
+        "delivery-final-mirror",
+        "--bindings",
+        "C:\\Users\\32360\\AppData\\Roaming\\Godot\\app_userdata\\NewKOF\\input_bindings.json"
+      ],
+      "driver_log": "local-mugen\\r11-delivery-final-mirror-driver.log",
+      "exit_code": 0,
+      "driver_log_sha256": "a790ba8891dcf4a98c9365c5bf58e9c22f82cd429660707915012a17a5612028"
+    }
+  ]
+}

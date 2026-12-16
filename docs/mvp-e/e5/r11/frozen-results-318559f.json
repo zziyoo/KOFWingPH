@@ -1,0 +1,98 @@
+{
+  "build": {
+    "NewKOF.dll": "8bfa03a9a7f72c18c25feb6c7de236818a4a9d39b1433968859a5c5dd471a222",
+    "NewKOF.BattleCore.dll": "3eeb204c4d59d2aee401e1f0fb60750f6c350f5396b481cf9f568f77da8b863d"
+  },
+  "runtime_source_commit": "318559f",
+  "generator_commit_at_end": "60f683c",
+  "stages": [
+    [
+      14,
+      8,
+      640,
+      2560
+    ],
+    [
+      15,
+      28,
+      2710,
+      10840
+    ],
+    [
+      16,
+      58,
+      5676,
+      22704
+    ],
+    [
+      17,
+      45,
+      4247,
+      25482
+    ],
+    [
+      18,
+      53,
+      4972,
+      39776
+    ],
+    [
+      19,
+      10,
+      1207,
+      11812
+    ],
+    [
+      20,
+      41,
+      4623,
+      43202
+    ],
+    [
+      21,
+      47,
+      6062,
+      56315
+    ],
+    [
+      22,
+      29,
+      5249,
+      48260
+    ],
+    [
+      23,
+      47,
+      7898,
+      73151
+    ],
+    [
+      24,
+      63,
+      8192,
+      79058
+    ],
+    [
+      25,
+      58,
+      6116,
+      56271
+    ],
+    [
+      26,
+      55,
+      7477,
+      69155
+    ]
+  ],
+  "totals": {
+    "pairs": 542,
+    "logic_frames": 65069,
+    "authority_rows": 538586
+  },
+  "stage13c": {
+    "role_entity_frames": 323,
+    "cancel_frames": 69
+  },
+  "scope": "Current locked Debug authority. Final guard-only generator changes do not touch these archived research profiles. Additional air-counter correction has not been built yet."
+}

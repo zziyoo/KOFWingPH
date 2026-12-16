@@ -1,0 +1,52 @@
+[
+  {
+    "case": "p1-A-normal-guard",
+    "status": "verified",
+    "package_pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+    "moves": [
+      "TerryPowerBusterWolf3200",
+      "TerryPowerBusterWolf3205"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 361,
+        "before_state": "Crouching",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": 10.5,
+        "vy": 0.0
+      },
+      {
+        "fighter": 1,
+        "tick": 400,
+        "before_state": "Blockstun",
+        "before_move": "-",
+        "before_elapsed": 0,
+        "after_state": "Blockstun",
+        "damage": 7,
+        "vx": 10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "5191771382cfc400911043137725ac7e1da4bfaa8b64b8445f793f28699eef16",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [
+      {
+        "source": "move",
+        "tick": "2",
+        "move": "TerryPowerBusterWolf3205",
+        "seat": "0",
+        "sound": "res://data/audio/voice/terry-buster-explosion.wav",
+        "gainDb": "-6",
+        "original": "snd(12,10)"
+      }
+    ],
+    "rush_displacement": 60.45713806152344
+  }
+]

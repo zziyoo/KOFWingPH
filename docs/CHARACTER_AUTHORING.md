@@ -6,7 +6,8 @@
 
 | 文件 | 格式及入口 | 用途 |
 | --- | --- | --- |
-| 角色 `*.fighter.json` | `schemaVersion: 2`，[`FighterDataLoader.LoadDocument(json, sourceName)`](../core/BattleCore/Data/FighterDataLoader.cs) | 读取身份和战斗定义；同批校验用 `LoadCatalog(IEnumerable<FighterDataDocument>)`。精确字段以 [`FighterDataDtos.cs`](../core/BattleCore/Data/FighterDataDtos.cs) 为准。 |
+| 角色 `*.fighter.json` | `schemaVersion: 2`，[`FighterDataLoader.LoadDocument(json, sourceName)`](../core/BattleCore/Data/FighterDataLoader.cs) | 读取身份和战斗定义；同批校验用 `LoadCatalog(IEnumerable<FighterDataDocument>)`。编辑器不抛异常校验用 `TryLoadDocument(...)`。精确字段以 [`FighterDataDtos.cs`](../core/BattleCore/Data/FighterDataDtos.cs) 为准。 |
+| 只读视图（编辑器／AI） | [`FighterAuthoring.Load(json, sourceName)`](../core/BattleCore/Authoring/FighterAuthoringView.cs) | 复用上面的正式加载器，失败返回 `AuthoringDiagnostic(SourceName, FieldPath, Reason)`，成功返回 `FighterAuthoringView`（命令、招式帧数、资源/MAX、取消窗、无敌窗、攻击框、投技、道具和 AI 可读摘要）。`view.ToJson()` 是派生报告，**不是**可导入的新格式。 |
 | [`data/roster.json`](../data/roster.json) | `schemaVersion: 1`，[`RosterDatabase.Load()`](../scripts/Game/RosterDatabase.cs)（Godot） | `characters[]` 的 `fighterId` 必须与 `fighterPath` 指向的 JSON 一致；`visualId` 选美术目录，`mode` 和中英文名称是选人信息，`hidden` 控制是否可选。两套模式用独立角色条目。 |
 | 动画 `binding.json` | v1、v2，[`SpriteBinding.Parse(json, visualId)`](../core/BattleCore/Presentation/SpriteBinding.cs) | 指定 `clips`、状态／招式映射、`moveTimelines`、`effects`、`moveSounds`。`visualId` 要与所选资源目录一致。若用几何预览动画，`data/presentation/*.json` 另走 [`PresentationDataLoader.Load`](../core/BattleCore/Data/PresentationDataLoader.cs)（v1）。 |
 | 玩家本机设置 | [`GameSettings`](../scripts/Game/GameSettings.cs) 与 [`InputBindings`](../scripts/Game/InputBindings.cs) | `user://settings.json`（当前写 v1）记录全局设置；`user://input_bindings.json`（当前写 v6）记录实体键位。重绑调用 `RebindKey`／`RebindPad`（菜单用对应 `RebindMenu…`），再 `Save()`，保留原有冲突处理；角色指令使用逻辑按钮，不存实体键名。 |
@@ -29,7 +30,7 @@
 
 `maxMode.activationEffectFrames` 不写时，v2 用 **9 逻辑帧**，第 0–8 tick 是同一段停屏、保护和爆气表现，第 9 tick 退出该窗口；v1 省略仍用旧行为（0），显式 `0` 可保留无新切入。爆气扣气会在该窗口结束前或结束当帧完成。给爆气招式配置原有 `effects[moveId]` 的第 0 tick 动画，演出按实际窗口重采样，别再为它加一个超杀闪光。
 
-招式的 `superTier` 只选共用闪光：`Normal` 蓝紫、`Max` 红、`Potential` 金，省略／`None` 不启用。它不改耗气、取消规则或停顿；爆气招和不应再次闪光的后续段不要标。正式角色目前没有潜在超必杀，金色可供后续数据使用。共用素材 `data/effects/kofxi-super-sparks/` 存在时替代原 `sdm_flash_a`／`sdm_flash_b`，其余效果和音轨保留；素材缺失时继续原绑定。
+招式的 `superTier` 只选共用闪光：`Normal` 蓝紫、`Max` 红、`Potential` 金，省略／`None` 不启用。它不改耗气、取消规则或停顿；爆气招和不应再次闪光的后续段不要标。正式角色目前没有潜在超必杀，金色可供后续数据使用。共用素材 `data/effects/kofxi-super-sparks/` 存在时替代原 `sdm_flash_a`／`sdm_flash_b`，其余效果和音轨保留；素材缺失时继续原绑定。手动调整超杀闪光大小：显示尺寸由 [`KofXiSuperSparks.Start`](../scripts/KofXiSuperSparks.cs) 的 `Scale`（当前 `0.85f` 统一三档）控制，锚点在 [`EffectVisualLayer.Apply`](../scripts/EffectVisualLayer.cs) 的 `origin + (PositionX, -PositionY - 85)`；三张图集均为 `1728×432`，每帧 `288×144`（6 列×3 行，18 帧），若只改 PNG 渲染尺寸请保持该格子并在 `SuperSparkCatalog.cs` 同步 `CellWidth/CellHeight/Columns`，改完执行一次 `--headless --path . --import` 重新导入；若只改单档大小可把 `Scale` 改为按 `SuperTier` 取值。
 
 玩家设置 `actionBufferFrames` 以 `GameSettings.Current.ActionBufferFrames` 读写：省略／`null` = **11**，`0` = 不留已识别的动作到以后帧（当帧合法仍能出招），`1`–`12` 是普通动作可保留的后续逻辑帧数。`0` 也关闭角色的动作预留队列；正值不拉长角色特有的 `bufferPolicy`／`reserveGroundInput`。不改方向、组合、蓄力或同时按键的识别，新回合／新局读入设置。v1 仍沿用各指令的原缓冲期限；设置不要写进角色文件。
 
@@ -38,6 +39,29 @@ V2 另有独立的**自然收招预输入**：在自己动作还未结束时，�
 招式可加 `"excludeFromActionBuffer": true`（`MoveDefinition.ExcludeFromActionBuffer`，缺省 `false`）。这条黑名单只禁止排入收招预输入和从普通动作缓冲中延迟发动该招，不影响当帧合法的直接输入与已配置取消。更晚按到列黑的招不会覆盖此前可排入的招。方向识别本身仍进行，设 `actionBufferFrames: 0` 可关掉两种跨帧动作缓冲。此字段对冻结的 v1 研究配置无效。
 
 预览用 [`BattleSimulation.Step(state, input)`](../core/BattleCore/Simulation/BattleSimulation.cs) 读取返回的 `State`、`Contacts` 和 `Events`；碰撞可视化读取 [`FighterBoxes.GetHurtboxes`／`GetActiveHitboxes`](../core/BattleCore/Combat/HitDetection.cs)。不要根据贴图或本地按钮状态另算一套判定。
+
+### 2.1 编辑器／AI 只读接口（`schemaVersion: 2` 复用）
+
+```csharp
+AuthoringLoadResult loaded = FighterAuthoring.Load(json, "fighters/EditorKite.json");
+if (!loaded.Ok)
+{
+    AuthoringDiagnostic d = loaded.Diagnostic!; // SourceName / FieldPath / Reason，不抛异常
+}
+else
+{
+    FighterAuthoringView view = loaded.View!;
+    AuthoringMove move = view.FindMove("SignalKite")!;
+    double startup = move.StartupFrames;          // 逻辑帧（60 Hz），与显示 FPS 无关
+    double cancelEnd = move.Cancels[0].WindowLastFrame;
+    string report = view.ToJson();                // 只读派生报告，不用于回写加载
+}
+```
+
+- `Commands[]`：`Directions`/`Buttons` 及掩码、`AliasOf`、优先级、缓冲期限、蓄力与重叠历史策略、`BufferPolicy`。
+- `Moves[]`：`StartupFrames/ActiveFrames/RecoveryFrames/TotalFrames`、`AllowedFrom`、`IsSuper`/`SuperTier`/`IsMaxActivation`；`Resource`（`PowerCost/PowerCostFrame/PowerCostInMaxMode/RequiresMaxMode/RequiresNoMaxMode/ClearsMaxMode`）、`SuperPause`、`MaxMode`；`InvulnerableFrames`＋`InvulnerabilityWindows[]`（`Immunity` 为逗号分隔的 `Strike/Projectile/Throw/All`）；`Motion`（`AirMotion`、`PositionSteps`、起手距离、推挤关闭帧）；`Attacks[]`（生效帧、局部框、伤害/防御/硬直/击飞/气量，不变式同 `AttackDefinition`）；`Cancels[]`、`ReservedCancels[]`、`ContactTransition`、`Throws[]`、`Projectiles[]`。
+- `AiMoves[]`：面向 AI 规划器的精简只读表——每个 `MoveId` 的帧数、`AllowedFrom`、消耗/MAX 门槛、取消目标、是否有道具/投技/反击、无敌帧、起手距离和 `ContactTransition` 标志。AI **不得**从这些字段另算判定；模拟仍由 BattleCore 结算。
+- `ToJson()` 输出确定性 JSON（camelCase，省略 null）；`ToJson(indented: true)` 仅供人工/工具查看。它是从已校验 `FighterDefinition` 派生的视图，**不要**把它当作第二套角色配置格式或回写输入；保存仍写原 `*.fighter.json`（`schemaVersion: 2`）。
 
 ## 3. 最小角色示例
 

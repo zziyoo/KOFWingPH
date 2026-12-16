@@ -1,0 +1,18 @@
+{
+  "command": [
+    "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "tools/MvpEValidation/apply_e5_player_controls.py",
+    "--write"
+  ],
+  "exit_code": 0,
+  "stdout": "0 changes\n",
+  "before": {
+    "data\\characters\\terry98-mvp-d-default\\default.fighter.json": "613322fad759d361a6c3a09e71259b53148effffe3d7f6050582a49ab5c3a732",
+    "data\\characters\\terry98-mvp-d-mode2\\mode2.fighter.json": "0750778506760a7166d760ab3ac342fe00bbbd4e7761047961c18c3f0a5a4b41"
+  },
+  "after": {
+    "data\\characters\\terry98-mvp-d-default\\default.fighter.json": "613322fad759d361a6c3a09e71259b53148effffe3d7f6050582a49ab5c3a732",
+    "data\\characters\\terry98-mvp-d-mode2\\mode2.fighter.json": "0750778506760a7166d760ab3ac342fe00bbbd4e7761047961c18c3f0a5a4b41"
+  },
+  "unchanged": true
+}

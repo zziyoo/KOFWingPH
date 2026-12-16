@@ -1,0 +1,62 @@
+{
+  "build": {
+    "NewKOF.dll": "8bfa03a9a7f72c18c25feb6c7de236818a4a9d39b1433968859a5c5dd471a222",
+    "NewKOF.BattleCore.dll": "3eeb204c4d59d2aee401e1f0fb60750f6c350f5396b481cf9f568f77da8b863d"
+  },
+  "results": [
+    {
+      "gate": "stage33",
+      "exit_code": 0,
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-I",
+        "tools/Stage33Validation/mode2_wave_duel.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--profile-dir",
+        "data/imported-characters/terry98-stage33-wave-r1",
+        "--reference",
+        "local-mugen/stage33-native-probe-r1",
+        "--compare-plain",
+        "--fixed-resolution",
+        "320x180",
+        "--output",
+        "local-mugen/r11-lock-318559f-stage33-corrected-stage33",
+        "--scene",
+        "hit-100",
+        "--scene",
+        "guard-100",
+        "--scene",
+        "crouch-guard-100",
+        "--scene",
+        "hit-150",
+        "--scene",
+        "hit-160",
+        "--scene",
+        "jump-120",
+        "--scene",
+        "interrupt36k",
+        "--scene",
+        "cancel205"
+      ],
+      "log_sha256": "0f08e6050bb18b8092a25ee5bf9d1cb680ca0e69fc206fb4b98d3464d13528e8"
+    },
+    {
+      "gate": "gpu-pixels",
+      "exit_code": 0,
+      "arguments": [
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--path",
+        "C:\\Users\\32360\\Desktop\\NewKOF",
+        "--rendering-method",
+        "forward_plus",
+        "--rendering-driver",
+        "vulkan",
+        "res://tests/fixtures/mugen/SpriteSmoke.tscn",
+        "--",
+        "--gpu-pixels"
+      ],
+      "log_sha256": "5b3261f00932640c7dbf576bb006dac689151784eee73609f00bc15f8a2e97d0"
+    }
+  ]
+}

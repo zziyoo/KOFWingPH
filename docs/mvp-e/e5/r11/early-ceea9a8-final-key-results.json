@@ -1,0 +1,152 @@
+[
+  {
+    "name": "default-p1-236A-early1",
+    "mode": "default",
+    "seat": 0,
+    "motion": "236A",
+    "early": 1,
+    "status": "verified",
+    "actual_fighter_id": "TerryStrongRisingTackle",
+    "expected_move": "TerryPowerWave1000",
+    "actual_moves": [
+      "TerryPowerWave1000"
+    ],
+    "log_sha256": "46ec22d339416036dc864c9b5ee1d890cc92aa3bd20c32400d447ef94621df2c",
+    "scope": "exported Vulkan package, saved-key Godot events; not OS hardware timing"
+  },
+  {
+    "name": "default-p1-623A-early1",
+    "mode": "default",
+    "seat": 0,
+    "motion": "623A",
+    "early": 1,
+    "status": "verified",
+    "actual_fighter_id": "TerryStrongRisingTackle",
+    "expected_move": "TerryRisingTackle1200",
+    "actual_moves": [
+      "TerryRisingTackle1200"
+    ],
+    "log_sha256": "a637ba2e0e59631589e9b6779cdbfb3036a9d78b224a294f95761e3aa7c2c847",
+    "scope": "exported Vulkan package, saved-key Godot events; not OS hardware timing"
+  },
+  {
+    "name": "default-p1-623C-early1",
+    "mode": "default",
+    "seat": 0,
+    "motion": "623C",
+    "early": 1,
+    "status": "verified",
+    "actual_fighter_id": "TerryStrongRisingTackle",
+    "expected_move": "TerryRisingTackle1210",
+    "actual_moves": [
+      "TerryRisingTackle1210"
+    ],
+    "log_sha256": "847e253a3b4bac70f71b82cee87b672281a408758b8b909a44206e199800606a",
+    "scope": "exported Vulkan package, saved-key Godot events; not OS hardware timing"
+  },
+  {
+    "name": "default-p2-236A-early1",
+    "mode": "default",
+    "seat": 1,
+    "motion": "236A",
+    "early": 1,
+    "status": "verified",
+    "actual_fighter_id": "TerryStrongRisingTackle",
+    "expected_move": "TerryPowerWave1000",
+    "actual_moves": [
+      "TerryPowerWave1000"
+    ],
+    "log_sha256": "09446abe94ae24775b6d32a3daac3665be80fadbb04c94094b3f83a7d08307de",
+    "scope": "exported Vulkan package, saved-key Godot events; not OS hardware timing"
+  },
+  {
+    "name": "default-p2-623A-early1",
+    "mode": "default",
+    "seat": 1,
+    "motion": "623A",
+    "early": 1,
+    "status": "verified",
+    "actual_fighter_id": "TerryStrongRisingTackle",
+    "expected_move": "TerryRisingTackle1200",
+    "actual_moves": [
+      "TerryRisingTackle1200"
+    ],
+    "log_sha256": "01497bed26201647c76beaf20021e635d69d0db799781f3ea516b2e8513acb99",
+    "scope": "exported Vulkan package, saved-key Godot events; not OS hardware timing"
+  },
+  {
+    "name": "default-p2-623C-early1",
+    "mode": "default",
+    "seat": 1,
+    "motion": "623C",
+    "early": 1,
+    "status": "verified",
+    "actual_fighter_id": "TerryStrongRisingTackle",
+    "expected_move": "TerryRisingTackle1210",
+    "actual_moves": [
+      "TerryRisingTackle1210"
+    ],
+    "log_sha256": "1d0bcc83a5c4e948d719e859f322d233903fcb034469a1bed718621a835c842c",
+    "scope": "exported Vulkan package, saved-key Godot events; not OS hardware timing"
+  },
+  {
+    "name": "mode2-p1-236A-early1",
+    "mode": "mode2",
+    "seat": 0,
+    "motion": "236A",
+    "early": 1,
+    "status": "verified",
+    "actual_fighter_id": "TerryStrongRisingTackleMode2",
+    "expected_move": "TerryPowerWave1050",
+    "actual_moves": [
+      "TerryPowerWave1050"
+    ],
+    "log_sha256": "2745dc086521cb70ad0934bacf5acf0ee6f8a739e0d8ac67c78a0c3d9449987e",
+    "scope": "exported Vulkan package, saved-key Godot events; not OS hardware timing"
+  },
+  {
+    "name": "mode2-p2-236A-early1",
+    "mode": "mode2",
+    "seat": 1,
+    "motion": "236A",
+    "early": 1,
+    "status": "verified",
+    "actual_fighter_id": "TerryStrongRisingTackleMode2",
+    "expected_move": "TerryPowerWave1050",
+    "actual_moves": [
+      "TerryPowerWave1050"
+    ],
+    "log_sha256": "035f9af587a022815f1d967b7765b984e88db75cd83c5131641440bd37a9be21",
+    "scope": "exported Vulkan package, saved-key Godot events; not OS hardware timing"
+  },
+  {
+    "name": "default-p1-236A-early3",
+    "mode": "default",
+    "seat": 0,
+    "motion": "236A",
+    "early": 3,
+    "status": "verified",
+    "actual_fighter_id": "TerryStrongRisingTackle",
+    "expected_move": "TerryPowerWave1000",
+    "actual_moves": [
+      "TerryCrouchLightPunch400"
+    ],
+    "log_sha256": "b38e58235e3a9b288ce692fe5bf2bc1fb4a5d2ee31770ee3a78e21575ae27c6a",
+    "scope": "exported Vulkan package, saved-key Godot events; not OS hardware timing"
+  },
+  {
+    "name": "default-p1-623C-early3",
+    "mode": "default",
+    "seat": 0,
+    "motion": "623C",
+    "early": 3,
+    "status": "verified",
+    "actual_fighter_id": "TerryStrongRisingTackle",
+    "expected_move": "TerryRisingTackle1210",
+    "actual_moves": [
+      "TerryCrouchHeavyPunch410"
+    ],
+    "log_sha256": "1804fc7f19b92cc0ee283e57816d913db6eeb22f0c366823a7ac17a617926ec6",
+    "scope": "exported Vulkan package, saved-key Godot events; not OS hardware timing"
+  }
+]

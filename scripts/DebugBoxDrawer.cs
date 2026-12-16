@@ -17,6 +17,7 @@ public partial class DebugBoxDrawer : Node2D
 {
     private BattleSession? _session;
     private FightRoster? _roster;
+    private readonly bool _projectileBoxAudit = OS.GetCmdlineUserArgs().Contains("--projectile-box-audit");
 
     /// <summary>调试显示开关（F2 切换）。</summary>
     public bool Enabled { get; set; } = true;
@@ -46,8 +47,12 @@ public partial class DebugBoxDrawer : Node2D
             FighterDefinition definition = _roster.Fighter(i);
 
             // Hurtbox：蓝色半透明（受击面）。
-            foreach (FixedRect hurtbox in FighterBoxes.GetHurtboxes(fighter, definition))
-                DrawRect(ToScreenRect(hurtbox), new Color(0.3f, 0.55f, 1f, 0.30f));
+            if (!BattleSimulation.IsMoveInvulnerable(definition, fighter, HitImmunity.Strike) ||
+                !BattleSimulation.IsMoveInvulnerable(definition, fighter, HitImmunity.Projectile))
+            {
+                foreach (FixedRect hurtbox in FighterBoxes.GetHurtboxes(fighter, definition))
+                    DrawRect(ToScreenRect(hurtbox), new Color(0.3f, 0.55f, 1f, 0.30f));
+            }
 
             // Pushbox：绿色轮廓（实体占位；权威推挤仍由内核 D73 负责）。
             GroundBodyWidths? widths = _roster.FacingGroundSeparation.HasValue ? definition.GroundBodyWidths : null;
@@ -66,14 +71,51 @@ public partial class DebugBoxDrawer : Node2D
             if (definition is null)
                 continue;
 
-            FixedRect box = new(
-                projectile.PositionX - definition.Hit.HalfWidth,
-                projectile.PositionX + definition.Hit.HalfWidth,
-                projectile.PositionY - definition.Hit.HalfHeight,
-                projectile.PositionY + definition.Hit.HalfHeight);
+            FixedRect? hitbox = BattleSimulation.ProjectileHitboxForDisplay(projectile, definition);
+            if (_projectileBoxAudit)
+            {
+                string rect = hitbox is { } b ? $"{b.MinX.RawValue},{b.MaxX.RawValue},{b.MinY.RawValue},{b.MaxY.RawValue}" : "-";
+                GD.Print($"[ProjectileBoxAudit] state={state.Frame} id={projectile.ProjectileId} type={projectile.TypeId} " +
+                    $"age={definition.LifetimeFrames-projectile.RemainingLifetime} facing={projectile.SpawnFacing} box={rect}");
+            }
+            if (hitbox is not { } box)
+                continue;
 
             DrawRect(ToScreenRect(box), new Color(1f, 0.6f, 0.1f, 0.55f));
             DrawRect(ToScreenRect(box), new Color(1f, 0.85f, 0.2f, 0.95f), filled: false, width: 2f);
+        }
+
+        // A single-use HitDef may be spent before Godot draws its commit.
+        // Show the exact contact geometry for that logic frame only, as an
+        // outline rather than pretending the spent effect is still active.
+        if (_session.LastCommittedStep is { } step && step.FrameAfter == state.Frame)
+        {
+            foreach (AttackContactBox contact in step.ContactBoxes)
+            {
+                bool alreadyDrawn;
+                if (contact.ProjectileId is { } id)
+                {
+                    alreadyDrawn = state.Projectiles.Any(p => p.ProjectileId == id
+                        && ResolveProjectile(p) is { } definition
+                        && BattleSimulation.ProjectileHitboxForDisplay(p, definition) == contact.Box);
+                }
+                else
+                {
+                    alreadyDrawn = FighterBoxes.GetActiveHitboxes(state.Fighter(contact.AttackerSeat),
+                        _roster.Fighter(contact.AttackerSeat)).Contains(contact.Box);
+                }
+                if (_projectileBoxAudit)
+                {
+                    var b = contact.Box;
+                    GD.Print($"[AttackContactBoxAudit] state={state.Frame} seat={contact.AttackerSeat} " +
+                        $"move={contact.MoveId} proj={contact.ProjectileId?.ToString() ?? "-"} blocked={contact.Blocked} " +
+                        $"box={b.MinX.RawValue},{b.MaxX.RawValue},{b.MinY.RawValue},{b.MaxY.RawValue} separate={!alreadyDrawn}");
+                }
+                if (!alreadyDrawn)
+                    DrawRect(ToScreenRect(contact.Box),
+                        contact.ProjectileId.HasValue ? new Color(1f, .85f, .2f, .9f) : new Color(1f, .2f, .15f, .9f),
+                        filled: false, width: 2f);
+            }
         }
     }
 

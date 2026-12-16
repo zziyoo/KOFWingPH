@@ -257,6 +257,11 @@ public sealed class RecognitionState
     /// <summary>方向条目数量上限（兜底，防极端抖动输入下无界增长）。</summary>
     private const int MaxDirectionEntries = 64;
 
+    private const int Wing246EdgeGapFrames = 12; // Wing's 200 ms edge gap at 60 logic ticks/s.
+    private const int Wing246EarlyButtonFrames = 2; // Wing's short attack-aggregation window.
+    private const int MaxKeyboardEdges = 6;
+    private readonly record struct KeyboardEdge(int Frame, CommandDirection Direction, bool Overlap);
+
     /// <summary>未观察过的初始状态（无任何历史；蓄力槽位在首次推进时按指令数补齐）。
     /// 共享实例被多角色/多对局使用，因此与常规状态一样是只读包装（D61）。</summary>
     public static RecognitionState Empty { get; } = new(
@@ -281,7 +286,8 @@ public sealed class RecognitionState
         HeldGroundDirections heldReservationDirections = default,
         InputBits physicalDirections = InputBits.None,
         IReadOnlyList<DirectionEntry>? keyboardDirections = null,
-        InputBits resolvedPhysicalDirections = InputBits.None)
+        InputBits resolvedPhysicalDirections = InputBits.None,
+        IReadOnlyList<KeyboardEdge>? keyboardEdges = null)
     {
         LastObservedFrame = lastObservedFrame;
         HeldAttacks = heldAttacks;
@@ -295,6 +301,7 @@ public sealed class RecognitionState
         PhysicalDirections = physicalDirections;
         ResolvedPhysicalDirections = resolvedPhysicalDirections;
         KeyboardDirections = keyboardDirections ?? Array.AsReadOnly(Array.Empty<DirectionEntry>());
+        KeyboardEdges = keyboardEdges ?? Array.Empty<KeyboardEdge>();
     }
 
     /// <summary>最后一次观察的逻辑帧号（-1 = 尚未观察）。</summary>
@@ -306,6 +313,7 @@ public sealed class RecognitionState
     public InputBits PhysicalDirections { get; }
     public InputBits ResolvedPhysicalDirections { get; }
     public IReadOnlyList<DirectionEntry> KeyboardDirections { get; }
+    private IReadOnlyList<KeyboardEdge> KeyboardEdges { get; }
 
     /// <summary>按「变化」压缩的方向历史（只读）。</summary>
     public IReadOnlyList<DirectionEntry> Directions { get; }
@@ -408,10 +416,25 @@ public sealed class RecognitionState
         bool keyboardPolicy = definitions.Any(d => d.KeyboardOverlapDirections);
         InputBits physical = keyboardPolicy ? bits & (InputBits.Left | InputBits.Right | InputBits.Up | InputBits.Down) : InputBits.None;
         var keyboardDirections = new List<DirectionEntry>(KeyboardDirections);
+        var keyboardEdges = KeyboardEdges;
         InputBits resolved = physical;
         if (keyboardPolicy)
         {
             InputBits pressedDirections = physical & ~PhysicalDirections;
+            if (pressedDirections != InputBits.None && definitions.Any(d => d.KeyboardWing246))
+            {
+                // Wing records independently pressed cardinal keys, not the held diagonal or
+                // a release restoring the opposite key. Do not guess order inside one tick.
+                var edge = pressedDirections switch
+                {
+                    InputBits.Down => CommandDirection.Down,
+                    InputBits.Left => facing == Facing.Left ? CommandDirection.Forward : CommandDirection.Back,
+                    InputBits.Right => facing == Facing.Left ? CommandDirection.Back : CommandDirection.Forward,
+                    _ => CommandDirection.Neutral, // Up or ambiguous simultaneous directional presses break the tail.
+                };
+                keyboardEdges = Array.AsReadOnly(KeyboardEdges.TakeLast(MaxKeyboardEdges - 1)
+                    .Append(new KeyboardEdge(frame, edge, (physical & ~pressedDirections) != InputBits.None)).ToArray());
+            }
             ResolveOpposites(InputBits.Left, InputBits.Right);
             ResolveOpposites(InputBits.Down, InputBits.Up);
             var commandDirection = ToCommandDirection(DirectionResolver.Resolve(resolved, facing));
@@ -485,7 +508,7 @@ public sealed class RecognitionState
         {
             CommandDefinition definition = definitions[definitionIndex];
             if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, definition.KeyboardOverlapDirections ? keyboardDirections : directions, presses, buffer,
-                    deferredConsumedPresses, attacks, rootDirection, inHitPause, actionBufferFrames.HasValue,
+                    deferredConsumedPresses, attacks, rootDirection, inHitPause, keyboardEdges, actionBufferFrames.HasValue,
                     frame, playerIndex, out CommandMatch? match, out int pressIndex, out int endFrame))
                 continue;
 
@@ -534,7 +557,7 @@ public sealed class RecognitionState
                 new ReadOnlyCollection<BufferedResult>(buffer),
                 new ReadOnlyCollection<int>(consumedEndFrames),
                 new ReadOnlyCollection<ChargePending>(pendings),
-                Last, reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved);
+                Last, reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved, keyboardEdges);
         }
 
         // 蓄力是一次性资源（D53）：产生过候选的蓄力指令其释放挂起立即作废。
@@ -587,7 +610,7 @@ public sealed class RecognitionState
             new ReadOnlyCollection<ChargePending>(pendings),
             ActionBufferOptions.EffectiveFrames(bestDefinition!, actionBufferFrames) is int framesForBest
                 ? best.WithActionBufferFrames(framesForBest) : best,
-            reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved);
+            reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved, keyboardEdges);
     }
 
     /// <summary>
@@ -642,7 +665,7 @@ public sealed class RecognitionState
                 : press).ToArray());
         }
         return new RecognitionState(LastObservedFrame, HeldAttacks, Directions, presses,
-            new ReadOnlyCollection<BufferedResult>(buffer), ConsumedEndFrames, ChargePendings, Last, ReservationDirections, PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections);
+            new ReadOnlyCollection<BufferedResult>(buffer), ConsumedEndFrames, ChargePendings, Last, ReservationDirections, PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections, KeyboardEdges);
     }
 
     internal bool IsDelayedAction(CommandMatch match, int frame, bool air = false) =>
@@ -665,7 +688,7 @@ public sealed class RecognitionState
             : press).ToArray();
         return new RecognitionState(LastObservedFrame, HeldAttacks, Directions, Array.AsReadOnly(presses),
             Array.AsReadOnly(buffer), ConsumedEndFrames, ChargePendings, Last, ReservationDirections,
-            PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections);
+            PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections, KeyboardEdges);
     }
 
     internal RecognitionState WithReservedGroundInputConsumed(int recognizedFrame, int frame)
@@ -678,7 +701,7 @@ public sealed class RecognitionState
     /// <summary>丢弃全部识别结果缓冲（回合终局演出期间禁止再启动新招式）。</summary>
     internal RecognitionState WithoutBufferedResults() => new(LastObservedFrame, HeldAttacks, Directions, Presses,
         new ReadOnlyCollection<BufferedResult>(Array.Empty<BufferedResult>()),
-        ConsumedEndFrames, ChargePendings, Last, ReservationDirections, PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections);
+        ConsumedEndFrames, ChargePendings, Last, ReservationDirections, PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections, KeyboardEdges);
 
     /// <summary>
     /// 更新每条蓄力指令的「释放挂起」状态（D51/D52/D54，规则与 03B 一致）：
@@ -769,6 +792,7 @@ public sealed class RecognitionState
         InputBits heldAttacks,
         CommandDirection rootDirection,
         bool inHitPause,
+        IReadOnlyList<KeyboardEdge> keyboardEdges,
         bool rejectStartedEdges,
         int frame,
         int playerIndex,
@@ -893,9 +917,6 @@ public sealed class RecognitionState
         // 历史只需容纳「尾段」（第 2 个及以后元素）；普通指令需要完整序列。
         bool isCharge = definition.ChargeHoldFrames > 0;
         int matchElementCount = isCharge ? sequence.Count - 1 : sequence.Count;
-        if (directions.Count < matchElementCount)
-            return false;
-
         // 从最近的方向条目向前尝试：末方向不必是「当前方向」——
         // 允许在容差窗口内稍早完成（D39）。
         for (int endIndex = directions.Count - 1; endIndex >= matchElementCount - 1; endIndex--)
@@ -977,7 +998,53 @@ public sealed class RecognitionState
             return true;
         }
 
-        return false;
+        return definition.KeyboardWing246 &&
+            TryMatchWing246(definition, keyboardEdges, presses, consumedEndFrames, frame, playerIndex,
+                out match, out pressIndex, out matchedEndFrame);
+    }
+
+    private static bool TryMatchWing246(CommandDefinition definition, IReadOnlyList<KeyboardEdge> edges,
+        List<PressRecord> presses, IReadOnlyList<int> consumedEndFrames, int frame, int playerIndex,
+        out CommandMatch match, out int pressIndex, out int matchedEndFrame)
+    {
+        match = null!;
+        pressIndex = -1;
+        matchedEndFrame = -1;
+        if (edges.Count < 3 || edges[^1].Direction != CommandDirection.Forward)
+            return false;
+
+        int end = edges[^1].Frame;
+        if (frame - end > definition.ButtonToleranceFrames || consumedEndFrames.Contains(end))
+            return false;
+        int back = edges.Count - 2;
+        if (edges[back].Direction == CommandDirection.Down)
+            back--; // Wing also maps the strict edge tail 2→4→2→6.
+        int start = back - 1;
+        if (start < 0 || edges[back].Direction != CommandDirection.Back ||
+            edges[start].Direction != CommandDirection.Down || end - edges[start].Frame > definition.MaxSequenceFrames)
+            return false;
+        // Clean 246 uses the existing parser and its exact neutral/transition budgets.
+        // This alternative is only for hidden cardinal edges or Wing's distinct 2426 tail.
+        if (back == edges.Count - 2 && !edges[start].Overlap && !edges[back].Overlap && !edges[^1].Overlap)
+            return false;
+        for (int i = start + 1; i < edges.Count; i++)
+            if (edges[i].Frame - edges[i - 1].Frame > Wing246EdgeGapFrames)
+                return false;
+
+        // Recover a pending early press, but never reuse a button that already started another move.
+        // The initiating attack cannot be reused as the new super's button.
+        int button = FindPressIndex(presses, definition.RequiredButtons, end, definition.ButtonToleranceFrames,
+            exact: definition.ExactButtons, ignoreConsumed: true, rejectUsedByMove: true,
+            earliest: Math.Max(edges[back].Frame, end - Wing246EarlyButtonFrames));
+        if (button < 0)
+            return false;
+
+        pressIndex = button;
+        matchedEndFrame = end;
+        int[] frames = edges.Skip(start).Select(edge => edge.Frame).ToArray();
+        match = new CommandMatch(definition.CommandId, playerIndex, frame, frames[0], end, presses[button].Frame,
+            definition.Priority, frames.Length, checked(frame + definition.BufferLifetimeFrames), frames);
+        return true;
     }
 
     private static bool TryMatchHeldMotion(CommandDefinition definition, List<DirectionEntry> directions,
@@ -1179,6 +1246,7 @@ public sealed class RecognitionState
         bool exact = false,
         bool ignoreConsumed = false,
         bool rejectUsedByMove = false,
+        int earliest = 0,
         bool rejectReusedAction = false)
     {
         int bestIndex = -1;
@@ -1187,8 +1255,8 @@ public sealed class RecognitionState
         for (int i = 0; i < presses.Count; i++)
         {
             PressRecord press = presses[i];
-            if ((press.Consumed && !ignoreConsumed) || (rejectUsedByMove && press.UsedByMove) ||
-                (rejectReusedAction && press.PreventNewChord))
+            if (press.Frame < earliest || (press.Consumed && !ignoreConsumed) ||
+                (rejectUsedByMove && press.UsedByMove) || (rejectReusedAction && press.PreventNewChord))
                 continue;
             if (exact ? press.Bits != requiredButtons : (press.Bits & requiredButtons) != requiredButtons)
                 continue;
@@ -1379,7 +1447,7 @@ public sealed class RecognitionState
         LastObservedFrame == other.LastObservedFrame &&
         HeldAttacks == other.HeldAttacks &&
         PhysicalDirections == other.PhysicalDirections && ResolvedPhysicalDirections == other.ResolvedPhysicalDirections &&
-        KeyboardDirections.SequenceEqual(other.KeyboardDirections) &&
+        KeyboardDirections.SequenceEqual(other.KeyboardDirections) && KeyboardEdges.SequenceEqual(other.KeyboardEdges) &&
         ReservationDirections == other.ReservationDirections &&
         Directions.SequenceEqual(other.Directions) &&
         Presses.SequenceEqual(other.Presses) &&

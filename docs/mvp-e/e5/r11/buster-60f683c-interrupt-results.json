@@ -1,0 +1,158 @@
+[
+  {
+    "case": "p1-A-normal-interrupt",
+    "status": "verified",
+    "package_pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 359,
+        "before_state": "Active",
+        "before_move": "TerryPowerBusterWolf3200",
+        "before_elapsed": 36,
+        "after_state": "Hitstun",
+        "damage": 107,
+        "vx": -6.0,
+        "vy": 0.0
+      },
+      {
+        "fighter": 1,
+        "tick": 359,
+        "before_state": "AirAttack",
+        "before_move": "TerryAirHeavyPunch610",
+        "before_elapsed": 5,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "069f80908c51606dbce1438e89069ef70bf7abdad150fbe7e7cb466845ccf4bd",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 28.379989624023438
+  },
+  {
+    "case": "p1-C-normal-interrupt",
+    "status": "verified",
+    "package_pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [
+      {
+        "fighter": 0,
+        "tick": 359,
+        "before_state": "Active",
+        "before_move": "TerryPowerBusterWolf3200",
+        "before_elapsed": 36,
+        "after_state": "Hitstun",
+        "damage": 107,
+        "vx": -6.0,
+        "vy": 0.0
+      },
+      {
+        "fighter": 1,
+        "tick": 359,
+        "before_state": "AirAttack",
+        "before_move": "TerryAirHeavyPunch610",
+        "before_elapsed": 5,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": 4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "f74f2eea5da27d5252044ab60802633d40828ed73aaedacecbc5bf16ae217c51",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 28.379989624023438
+  },
+  {
+    "case": "p2-A-normal-interrupt",
+    "status": "verified",
+    "package_pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 359,
+        "before_state": "Active",
+        "before_move": "TerryPowerBusterWolf3200",
+        "before_elapsed": 36,
+        "after_state": "Hitstun",
+        "damage": 107,
+        "vx": 6.0,
+        "vy": 0.0
+      },
+      {
+        "fighter": 0,
+        "tick": 359,
+        "before_state": "AirAttack",
+        "before_move": "TerryAirHeavyPunch610",
+        "before_elapsed": 5,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "c739c86168f340feaa9d1f654fd21538e4fe4b239db517695e23bb92e07b1181",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 28.379989624023438
+  },
+  {
+    "case": "p2-C-normal-interrupt",
+    "status": "verified",
+    "package_pck_sha256": "8ba654361a07d5cb27885ed5ea025a28221d8e6e8531faac527aa2da10cc8922",
+    "moves": [
+      "TerryPowerBusterWolf3200"
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 359,
+        "before_state": "Active",
+        "before_move": "TerryPowerBusterWolf3200",
+        "before_elapsed": 36,
+        "after_state": "Hitstun",
+        "damage": 107,
+        "vx": 6.0,
+        "vy": 0.0
+      },
+      {
+        "fighter": 0,
+        "tick": 359,
+        "before_state": "AirAttack",
+        "before_move": "TerryAirHeavyPunch610",
+        "before_elapsed": 5,
+        "after_state": "AirHitstun",
+        "damage": 154,
+        "vx": -4.5,
+        "vy": 6.5
+      }
+    ],
+    "log_sha256": "ab2bffb32ff4aeed93bdc18f2802af9d5c169d38754c7886a21fdcffc108b157",
+    "scope": "fixed-tick Vulkan package, actual PvP default/default roster; battle logic-timed saved-key events; explicit initial power3000, not an OS timing or realtime FPS test",
+    "power_cost_events": [
+      -1000
+    ],
+    "explosion_sound_events": [],
+    "rush_displacement": 28.379989624023438
+  }
+]

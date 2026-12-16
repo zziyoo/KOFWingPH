@@ -1,0 +1,295 @@
+[
+  {
+    "case": "both-left",
+    "status": "verified",
+    "moves": [],
+    "states": [
+      "Standing"
+    ],
+    "final_positions": [
+      -190.0,
+      -160.0
+    ],
+    "health_changes": [],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=-190 p2=-160 center=(152, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-66,370 bodyPixels=58.715595,240.73395 visualPixels=5.8715596,293.57797",
+    "log_sha256": "1c736ad2d1f5f5ef3c07301eda15049ea86b8ce2232ec1e17510758bf6d7af6f",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "both-right",
+    "status": "verified",
+    "moves": [],
+    "states": [
+      "Standing"
+    ],
+    "final_positions": [
+      160.0,
+      190.0
+    ],
+    "health_changes": [],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=160 p2=190 center=(168, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-50,386 bodyPixels=1039.2661,1221.2844 visualPixels=986.422,1274.1284",
+    "log_sha256": "9100c464a9c70f11a51153b48bfa0ee704f508d2d518d4df8924038b986fa73a",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "push-right",
+    "status": "verified",
+    "moves": [],
+    "states": [
+      "Standing"
+    ],
+    "final_positions": [
+      160.0,
+      190.0
+    ],
+    "health_changes": [],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=160 p2=190 center=(168, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-50,386 bodyPixels=1039.2661,1221.2844 visualPixels=986.422,1274.1284",
+    "log_sha256": "f633b7d7021554c46728a9d4a0fe56c9c931f4a8f4205865e53f2f5a2d64a65f",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "run-right",
+    "status": "verified",
+    "moves": [],
+    "states": [
+      "RunStop",
+      "Running",
+      "Standing"
+    ],
+    "final_positions": [
+      160.0,
+      190.0
+    ],
+    "health_changes": [],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=160 p2=190 center=(168, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-50,386 bodyPixels=1039.2661,1221.2844 visualPixels=986.422,1274.1284",
+    "log_sha256": "8d140cae6db2e1b5216e21d402467f283a47ddb5762245ff7629d33b53ad0377",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "backdash-left",
+    "status": "verified",
+    "moves": [],
+    "states": [
+      "BackDash",
+      "BackDashLanding",
+      "Standing"
+    ],
+    "final_positions": [
+      -190.0,
+      41.80000305175781
+    ],
+    "health_changes": [],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=-190 p2=41.80000305175781 center=(152, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-66,370 bodyPixels=58.715595,833.17426 visualPixels=5.8715596,886.0183",
+    "log_sha256": "2b49516422d67b2dce2db905392ecce6e1e97de764fa13e9f4b8b61351388a51",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "ab-left",
+    "status": "verified",
+    "moves": [
+      "TerryDodgeBack710"
+    ],
+    "states": [
+      "Active",
+      "Recovery",
+      "Standing",
+      "Startup"
+    ],
+    "final_positions": [
+      -190.0,
+      41.80000305175781
+    ],
+    "health_changes": [],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=-190 p2=41.80000305175781 center=(152, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-66,370 bodyPixels=58.715595,833.17426 visualPixels=5.8715596,886.0183",
+    "log_sha256": "d8ad16250f345fe5e74df7d51ab055b9be44092dac48707e0c46043cb5da9e6f",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "jump-left",
+    "status": "verified",
+    "moves": [],
+    "states": [
+      "Airborne",
+      "PreJump",
+      "Standing"
+    ],
+    "final_positions": [
+      -190.0,
+      41.80000305175781
+    ],
+    "health_changes": [],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=-190 p2=41.80000305175781 center=(152, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-66,370 bodyPixels=58.715595,833.17426 visualPixels=5.8715596,886.0183",
+    "log_sha256": "ec974de6be544e16b0fdbea783a1562a87ecc33d18f1efefaae594d9c5218aaf",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "normal-right",
+    "status": "verified",
+    "moves": [
+      "TerryStandHeavyPunch215"
+    ],
+    "states": [
+      "Active",
+      "Hitstun",
+      "Recovery",
+      "Standing",
+      "Startup"
+    ],
+    "final_positions": [
+      96.11813354492188,
+      190.0
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 692,
+        "state": "Hitstun",
+        "damage": 69,
+        "vx": 0.0,
+        "vy": 0.0
+      },
+      {
+        "fighter": 1,
+        "tick": 706,
+        "state": "Hitstun",
+        "damage": 29,
+        "vx": 10.5,
+        "vy": 0.0
+      }
+    ],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=96.11813354492188 p2=190 center=(168, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-50,386 bodyPixels=851.72296,1221.2844 visualPixels=798.8789,1274.1284",
+    "log_sha256": "e347a1edd540709e9ec51362c0ab22c384839523de88d20c0927a3c3773a14e1",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "throw-right",
+    "status": "verified",
+    "moves": [
+      "TerryHeavyPunchThrow800"
+    ],
+    "states": [
+      "Active",
+      "AirHitstun",
+      "Knockdown",
+      "Recovery",
+      "Standing",
+      "Startup",
+      "Thrown",
+      "Wakeup"
+    ],
+    "final_positions": [
+      160.0,
+      190.0
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 710,
+        "state": "Thrown",
+        "damage": 148,
+        "vx": 0.0,
+        "vy": 0.0
+      }
+    ],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=160 p2=190 center=(168, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-50,386 bodyPixels=1039.2661,1221.2844 visualPixels=986.422,1274.1284",
+    "log_sha256": "9a08921322455342ed200cd1ad50b21cf7f4ae5c5888f2fea705d54a713f5435",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "wave-right",
+    "status": "verified",
+    "moves": [
+      "TerryPowerWave1050"
+    ],
+    "states": [
+      "Active",
+      "Crouching",
+      "Hitstun",
+      "Recovery",
+      "Standing",
+      "Startup"
+    ],
+    "final_positions": [
+      160.0,
+      190.0
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 691,
+        "state": "Hitstun",
+        "damage": 84,
+        "vx": 10.5,
+        "vy": 0.0
+      }
+    ],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=160 p2=190 center=(168, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-50,386 bodyPixels=1039.2661,1221.2844 visualPixels=986.422,1274.1284",
+    "log_sha256": "2a39478c2a02b3932d151613e109a77f3fdb2d9e3c830dd1e10c077863854975",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "geyser-right",
+    "status": "verified",
+    "moves": [
+      "TerryPowerGeyserWeak3000"
+    ],
+    "states": [
+      "Active",
+      "AirHitstun",
+      "Crouching",
+      "Knockdown",
+      "Recovery",
+      "Standing",
+      "Startup",
+      "Wakeup"
+    ],
+    "final_positions": [
+      147.328125,
+      190.0
+    ],
+    "health_changes": [
+      {
+        "fighter": 1,
+        "tick": 718,
+        "state": "AirHitstun",
+        "damage": 369,
+        "vx": 2.0,
+        "vy": 12.5
+      }
+    ],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=147.328125 p2=190 center=(168, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-50,386 bodyPixels=1002.0642,1221.2844 visualPixels=949.22015,1274.1284",
+    "log_sha256": "db7e8338bda5fab0cbfd69db89b8413732aa524609b718dbb15593b7cc1212fa",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  },
+  {
+    "case": "quick248-left",
+    "status": "verified",
+    "moves": [],
+    "states": [
+      "Airborne",
+      "Crouching",
+      "PreJump",
+      "Standing"
+    ],
+    "final_positions": [
+      -190.0,
+      41.80000305175781
+    ],
+    "health_changes": [],
+    "camera_samples": 108,
+    "last_camera": "[CameraAudit] logic=900 stage=interactive-training min=-190 max=190 p1=-190 p2=41.80000305175781 center=(152, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(1280, 720) visible=-66,370 bodyPixels=58.715595,833.17426 visualPixels=5.8715596,886.0183",
+    "log_sha256": "46bb40379fc78ef95db153a255d877bc7b79313a8e6626df37868fbd31e59f6f",
+    "scope": "saved-key Vulkan package wall scenario; running case pushes opponent at190 and stops actor at160"
+  }
+]

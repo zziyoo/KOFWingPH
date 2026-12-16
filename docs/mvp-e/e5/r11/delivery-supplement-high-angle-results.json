@@ -1,0 +1,480 @@
+[
+  {
+    "case": "p1-B-normal-guard",
+    "status": "verified",
+    "pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerHighAngleGeyser3100"
+    ],
+    "helper_contacts": [
+      {
+        "logic": "443",
+        "owner": "0",
+        "move": "TerryPowerHighAngleGeyser3100",
+        "id": "1",
+        "type": "TerryPowerHighAngleGeyser3120",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": "688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      }
+    ],
+    "health_changes": [
+      {
+        "tick": 355,
+        "damage": 7,
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": 0.0,
+        "vy": 0.0,
+        "contact_group": 1,
+        "active_frame": 0,
+        "attacker_hitstop": 32
+      },
+      {
+        "tick": 397,
+        "damage": 7,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": 10.5,
+        "vy": 0.0,
+        "contact_group": 2,
+        "active_frame": 10,
+        "attacker_hitstop": 11
+      },
+      {
+        "tick": 411,
+        "damage": 7,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": 10.5,
+        "vy": 0.0,
+        "contact_group": 3,
+        "active_frame": 13,
+        "attacker_hitstop": 3
+      },
+      {
+        "tick": 443,
+        "damage": 9,
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": 10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "0082f6227f93f2c28db2fefc7b279667ffb4e13f0accd9bd3e1ebcf3ce981f0b",
+    "scope": "fixed60 Vulkan actual default/default PvP, saved-key inputs; separate from mode2 Power Geyser acceptance"
+  },
+  {
+    "case": "p1-D-max-guard",
+    "status": "verified",
+    "pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxHighAngleGeyser3150"
+    ],
+    "helper_contacts": [
+      {
+        "logic": "451",
+        "owner": "0",
+        "move": "TerryMaxHighAngleGeyser3150",
+        "id": "1",
+        "type": "TerryMaxHighAngleGeyser31601",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": "688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      },
+      {
+        "logic": "456",
+        "owner": "0",
+        "move": "TerryMaxHighAngleGeyser3150",
+        "id": "2",
+        "type": "TerryMaxHighAngleGeyser31602",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": "688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      },
+      {
+        "logic": "461",
+        "owner": "0",
+        "move": "TerryMaxHighAngleGeyser3150",
+        "id": "3",
+        "type": "TerryMaxHighAngleGeyser31603",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": "688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      },
+      {
+        "logic": "466",
+        "owner": "0",
+        "move": "TerryMaxHighAngleGeyser3150",
+        "id": "4",
+        "type": "TerryMaxHighAngleGeyser31604",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": "688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      },
+      {
+        "logic": "471",
+        "owner": "0",
+        "move": "TerryMaxHighAngleGeyser3150",
+        "id": "5",
+        "type": "TerryMaxHighAngleGeyser31605",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": "688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      }
+    ],
+    "health_changes": [
+      {
+        "tick": 357,
+        "damage": 7,
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": 0.0,
+        "vy": 0.0,
+        "contact_group": 1,
+        "active_frame": 0,
+        "attacker_hitstop": 32
+      },
+      {
+        "tick": 402,
+        "damage": 7,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": 10.5,
+        "vy": 0.0,
+        "contact_group": 2,
+        "active_frame": 13,
+        "attacker_hitstop": 11
+      },
+      {
+        "tick": 416,
+        "damage": 7,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": 10.5,
+        "vy": 0.0,
+        "contact_group": 3,
+        "active_frame": 16,
+        "attacker_hitstop": 3
+      },
+      {
+        "tick": 451,
+        "damage": 9,
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": 10.5,
+        "vy": 0.0
+      },
+      {
+        "tick": 456,
+        "damage": 9,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": 10.5,
+        "vy": 0.0
+      },
+      {
+        "tick": 461,
+        "damage": 9,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": 10.5,
+        "vy": 0.0
+      },
+      {
+        "tick": 466,
+        "damage": 9,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": 10.5,
+        "vy": 0.0
+      },
+      {
+        "tick": 471,
+        "damage": 9,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": 10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "a92eff960cddd0a399aa79de213c5db0aae0651998480c640011affdecd23e38",
+    "scope": "fixed60 Vulkan actual default/default PvP, saved-key inputs; separate from mode2 Power Geyser acceptance"
+  },
+  {
+    "case": "p2-B-max-guard",
+    "status": "verified",
+    "pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryMaxActivate750",
+      "TerryMaxHighAngleGeyser3150"
+    ],
+    "helper_contacts": [
+      {
+        "logic": "451",
+        "owner": "1",
+        "move": "TerryMaxHighAngleGeyser3150",
+        "id": "1",
+        "type": "TerryMaxHighAngleGeyser31601",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": "-688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      },
+      {
+        "logic": "456",
+        "owner": "1",
+        "move": "TerryMaxHighAngleGeyser3150",
+        "id": "2",
+        "type": "TerryMaxHighAngleGeyser31602",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": "-688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      },
+      {
+        "logic": "461",
+        "owner": "1",
+        "move": "TerryMaxHighAngleGeyser3150",
+        "id": "3",
+        "type": "TerryMaxHighAngleGeyser31603",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": "-688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      },
+      {
+        "logic": "466",
+        "owner": "1",
+        "move": "TerryMaxHighAngleGeyser3150",
+        "id": "4",
+        "type": "TerryMaxHighAngleGeyser31604",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": "-688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      },
+      {
+        "logic": "471",
+        "owner": "1",
+        "move": "TerryMaxHighAngleGeyser3150",
+        "id": "5",
+        "type": "TerryMaxHighAngleGeyser31605",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": "-688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      }
+    ],
+    "health_changes": [
+      {
+        "tick": 357,
+        "damage": 7,
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": 0.0,
+        "vy": 0.0,
+        "contact_group": 1,
+        "active_frame": 0,
+        "attacker_hitstop": 32
+      },
+      {
+        "tick": 402,
+        "damage": 7,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": -10.5,
+        "vy": 0.0,
+        "contact_group": 2,
+        "active_frame": 13,
+        "attacker_hitstop": 11
+      },
+      {
+        "tick": 416,
+        "damage": 7,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": -10.5,
+        "vy": 0.0,
+        "contact_group": 3,
+        "active_frame": 16,
+        "attacker_hitstop": 3
+      },
+      {
+        "tick": 451,
+        "damage": 9,
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": -10.5,
+        "vy": 0.0
+      },
+      {
+        "tick": 456,
+        "damage": 9,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": -10.5,
+        "vy": 0.0
+      },
+      {
+        "tick": 461,
+        "damage": 9,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": -10.5,
+        "vy": 0.0
+      },
+      {
+        "tick": 466,
+        "damage": 9,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": -10.5,
+        "vy": 0.0
+      },
+      {
+        "tick": 471,
+        "damage": 9,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": -10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "dc3ab85cc7e6bea73c9832532eaecdc31c1efa95e6760c968cfbf710a18b38a5",
+    "scope": "fixed60 Vulkan actual default/default PvP, saved-key inputs; separate from mode2 Power Geyser acceptance"
+  },
+  {
+    "case": "p2-D-normal-guard",
+    "status": "verified",
+    "pck_sha256": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+    "moves": [
+      "TerryPowerHighAngleGeyser3110"
+    ],
+    "helper_contacts": [
+      {
+        "logic": "451",
+        "owner": "1",
+        "move": "TerryPowerHighAngleGeyser3110",
+        "id": "1",
+        "type": "TerryPowerHighAngleGeyser3120",
+        "age": "2",
+        "span": "2-2",
+        "launches": "True",
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": "-688128",
+        "vy": "0",
+        "damage": "9",
+        "reaction": ""
+      }
+    ],
+    "health_changes": [
+      {
+        "tick": 360,
+        "damage": 7,
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": 0.0,
+        "vy": 0.0,
+        "contact_group": 1,
+        "active_frame": 0,
+        "attacker_hitstop": 32
+      },
+      {
+        "tick": 405,
+        "damage": 7,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": -10.5,
+        "vy": 0.0,
+        "contact_group": 2,
+        "active_frame": 13,
+        "attacker_hitstop": 11
+      },
+      {
+        "tick": 419,
+        "damage": 7,
+        "before": "Blockstun",
+        "after": "Blockstun",
+        "vx": -10.5,
+        "vy": 0.0,
+        "contact_group": 3,
+        "active_frame": 16,
+        "attacker_hitstop": 3
+      },
+      {
+        "tick": 451,
+        "damage": 9,
+        "before": "Crouching",
+        "after": "Blockstun",
+        "vx": -10.5,
+        "vy": 0.0
+      }
+    ],
+    "log_sha256": "e6742e1a91cec97e98b9f5454a1399a2dcc27d70104e43d5efd652ece0843ee5",
+    "scope": "fixed60 Vulkan actual default/default PvP, saved-key inputs; separate from mode2 Power Geyser acceptance"
+  }
+]

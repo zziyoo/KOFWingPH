@@ -179,7 +179,7 @@ public sealed class E5InputContractTests
 
     [Theory]
     [MemberData(nameof(Profiles))]
-    public void BusterWolf_ExplosionOnlyAfterRushContact(string relative)
+    public void BusterWolf_ExplosionAfterRushContactOrWhiff(string relative)
     {
         FighterDefinition fighter = Load(relative);
         MoveDefinition rush = fighter.FindMoveById("TerryMaxBusterWolf3250")!;
@@ -193,7 +193,8 @@ public sealed class E5InputContractTests
         Assert.True(hitExplosion, $"contact should enter 3255; final={hit.Fighter(0).MoveId}");
 
         BattleState whiff = RunBusterWolf(sim, -300, 300, out bool whiffExplosion);
-        Assert.False(whiffExplosion, "whiffed rush must not play the explosion state");
+        Assert.True(whiffExplosion, "a missed rush still performs the finisher");
+        Assert.Equal(1000, whiff.Fighter(1).Health);
         Assert.NotEqual("TerryMaxBusterWolf3255", whiff.Fighter(0).MoveId);
     }
 

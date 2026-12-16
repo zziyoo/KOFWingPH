@@ -359,6 +359,8 @@ def patch_commands(fighter: dict) -> list[str]:
                 command.pop("rollingChordFrames", None)
         if command["commandId"] in SIMPLIFIED_246:
             command["directions"] = list(D246)
+        if command["commandId"] in SIMPLIFIED_246 | {"MaxPowerGeyser"}:
+            command["keyboardWing246"] = True
         if command["commandId"] in SUPER_INPUT:
             command["maxSequenceFrames"] = 48
             command["buttonToleranceFrames"] = 8
@@ -811,10 +813,6 @@ def patch_normal_supers(fighter: dict, binding: dict) -> list[str]:
             {"startTick": 51, "clip": "state3101"},
             {"startTick": 81, "clip": "state3102"},
         ],
-        # 玩家反馈：挥空时不能提前切到爆炸姿态/语音；3205 只由 movecontact 进入。
-        "TerryPowerBusterWolf3200": [
-            {"startTick": 0, "clip": "state3200"},
-        ],
         "TerryPowerBusterWolf3205": [
             {"startTick": 0, "clip": "state3205"},
         ],
@@ -831,7 +829,7 @@ def patch_normal_supers(fighter: dict, binding: dict) -> list[str]:
         "TerryPowerHighAngleGeyser3110": {
             "Startup": "state3110", "Active": "state3110", "Recovery": "state3102"},
         "TerryPowerBusterWolf3200": {
-            "Startup": "state3200", "Active": "state3200", "Recovery": "state3205"},
+            "Startup": "state3200", "Active": "state3200", "Recovery": "state3200"},
         "TerryPowerBusterWolf3205": {
             "Startup": "state3205", "Active": "state3205", "Recovery": "state3205"},
     }
@@ -1312,6 +1310,23 @@ def patch_super_cancels(fighter: dict) -> list[str]:
     return changes
 
 
+def patch_roll_immunity(fighter: dict) -> list[str]:
+    # Protect from the first executed AB frame, not the input recognition delay.
+    # Recovery, throw eligibility and original PlayerPush timing are unchanged.
+    changes = []
+    for move in fighter["moves"]:
+        if move["moveId"] not in {"TerryDodgeForward700", "TerryDodgeForward700N", "TerryDodgeBack710",
+                                  "TerryGuardCancelForward700", "TerryGuardCancelBack710"}:
+            continue
+        last = move["startupFrames"] + move["activeFrames"] - 1
+        window = [{"firstFrame": 0, "lastFrame": last,
+                   "immunity": "Strike,Projectile"}]
+        if move.get("invulnerabilityWindows") != window:
+            move["invulnerabilityWindows"] = window
+            changes.append(f"{move['moveId']}: strike/projectile immunity from AB entry through active")
+    return changes
+
+
 def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     fighter_path = CHARACTERS / folder / name
     binding_path = CHARACTERS / folder / "binding.json"
@@ -1325,6 +1340,10 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     changes += patch_commands(fighter)
     if upgrade_player_schema(fighter):
         changes.append("player schema v2 standard MAX cut-in")
+    changes += patch_roll_immunity(fighter)
+    if fighter.get("continueGroundGuardWhileHeld") is not True:
+        fighter["continueGroundGuardWhileHeld"] = True
+        changes.append("hold valid standing/crouching guard through grounded blockstun")
     changes += patch_normal_supers(fighter, binding)
     changes += patch_buster_wolf(fighter, binding)
     changes += patch_effects(binding)
@@ -1397,6 +1416,7 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
             if move.get("positionSteps") != desired:
                 move["positionSteps"] = desired
                 changes.append(f"{move['moveId']}: original decaying rush")
+    changes += patch_buster_finisher(fighter, binding, fighter_path.with_name("manifest.json"))
     changes += patch_wave_reach(fighter)
     for move in fighter["moves"]:
         tier = SUPER_PRESENTATION_TIERS.get(move["moveId"])
@@ -1473,6 +1493,65 @@ def patch_localization(write: bool) -> list[str]:
             changes.append(f"{name}: move localization refreshed")
             if write:
                 path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return changes
+
+
+
+def patch_buster_finisher(fighter: dict, binding: dict, manifest_path: Path) -> list[str]:
+    """At the end of a missed rush, perform the same real 3205/3255 attack."""
+    changes = []
+    ids = {"TerryPowerBusterWolf3200": "state3200", "TerryMaxBusterWolf3250": "state3250"}
+    by_id = {move["moveId"]: move for move in fighter["moves"]}
+    timelines = binding.setdefault("moveTimelines", {})
+    for move_id, opening in ids.items():
+        rush = by_id[move_id]
+        transition = rush["contactTransition"]
+        finish = rush["startupFrames"] + rush["activeFrames"]
+        desired = dict(transition, whiffTick=finish, latestTick=max(transition["latestTick"], finish))
+        if transition != desired:
+            rush["contactTransition"] = desired
+            changes.append(f"{move_id}: whiff may continue into the original finisher at tick {finish}")
+        normal_appearance = [{"startTick": 0, "clip": opening}]
+        if timelines.get(move_id) != normal_appearance:
+            timelines[move_id] = normal_appearance
+            changes.append(f"{move_id}: stay in rush pose until actual phase change")
+
+    # Standard's 65-tick finisher already matches AIR 3205. MAX's established
+    # 32-tick finisher keeps its startup/impact (ticks 0..5) but now shows its
+    # full authored body recovery too. No animation timing changes the hitbox.
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+    poses = next(action["frames"] for action in manifest["actions"] if action["action"] == 3205)
+    durations = [pose["time"] for pose in poses]
+    require(len(durations) >= 5 and all(d > 0 for d in durations), "expected a finite 3205 AIR timeline")
+    keep = 4
+    require(sum(durations[:keep]) == 6, "unexpected 3205 startup pose duration")
+    max_finish = by_id["TerryMaxBusterWolf3255"]
+    budget = sum(max_finish[name] for name in ("startupFrames", "activeFrames", "recoveryFrames"))
+    extra = budget - sum(durations[:keep]) - len(durations[keep:])
+    require(extra >= 0, "MAX Buster logical recovery cannot display the complete AIR")
+    weights = [d - 1 for d in durations[keep:]]
+    total = sum(weights)
+    require(total > 0, "missing AIR recovery pose weights")
+    schedule = [index for index, hold in enumerate(durations[:keep]) for _ in range(hold)]
+    weight_so_far = awarded = 0
+    for index, weight in enumerate(weights, keep):
+        weight_so_far += weight
+        up_to = (extra * weight_so_far + total // 2) // total
+        schedule.extend([index] * (1 + up_to - awarded))
+        awarded = up_to
+
+    clips = binding["clips"]
+    if clips.pop("buster_whiff_finish", None) is not None:
+        changes.append("remove superseded cosmetic-only whiff clip")
+    clip = "buster_max_finish"
+    wanted = {"action": 3205, "loop": False, "frameSchedule": schedule}
+    if clips.get(clip) != wanted:
+        clips[clip] = wanted
+        changes.append(f"clip {clip}: all {len(poses)} poses over {budget} ticks")
+    desired = [{"startTick": 0, "clip": clip}]
+    if timelines.get("TerryMaxBusterWolf3255") != desired:
+        timelines["TerryMaxBusterWolf3255"] = desired
+        changes.append("MAX finisher: keep the full authored body sequence")
     return changes
 
 

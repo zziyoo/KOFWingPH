@@ -29,12 +29,14 @@ public sealed partial class StageVisualLayer : Node2D
 
     public void Initialize(StageRuntime stage)
     {
+        long perfInit = PerfProbe.Begin();
         _stage = stage;
         _camera = new Vector2(StageRuntime.WorldCenterX, StageRuntime.WorldCenterY);
         foreach (StageLayer layer in stage.Layers)
             CreateLayer(layer);
         SetCamera(_camera);
         Advance(0, paused: true);
+        PerfProbe.End("stage-visual-build", perfInit, $"stage={stage.StageId} nodes={_layers.Count}");
     }
 
     private void CreateLayer(StageLayer layer)
@@ -97,7 +99,9 @@ public sealed partial class StageVisualLayer : Node2D
             return texture;
         if (!ResourceLoader.Exists(path, "Texture2D"))
             return null;
+        long perfLoad = PerfProbe.Begin();
         texture = ResourceLoader.Load<Texture2D>(path);
+        PerfProbe.End("stage-texture-load", perfLoad, $"path={path}");
         if (texture is not null)
             _textures[path] = texture;
         return texture;

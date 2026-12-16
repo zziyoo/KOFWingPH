@@ -1,0 +1,49 @@
+{
+  "package": {
+    "build\\windows-mvp-e\\NewKOF.exe": {
+      "bytes": 109386752,
+      "sha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b"
+    },
+    "build\\windows-mvp-e\\NewKOF.pck": {
+      "bytes": 154163388,
+      "sha256": "71738c3425018d1e6137b540ac752d39dbf449e12306d8a5444d5a8f07734406"
+    },
+    "build\\windows-mvp-e\\data_NewKOF_windows_x86_64\\NewKOF.dll": {
+      "bytes": 439296,
+      "sha256": "c0b6e3dec46d0274312e5d246dacad66a2fe8eb1771ca25e9e5e9a3e01c5841d"
+    },
+    "build\\windows-mvp-e\\data_NewKOF_windows_x86_64\\NewKOF.BattleCore.dll": {
+      "bytes": 668160,
+      "sha256": "15cdccb71cda12349268cdf1294a6850ec6aea2e9a5dff7c1b07b41e950fdc62"
+    }
+  },
+  "cases": [
+    {
+      "mode": "pvp",
+      "results": true,
+      "backlog_warning": false,
+      "log_sha256": "99427f2f656fa125a027b53798f91453862cd96302555e95ab1bad80da1a389c",
+      "source_screenshot": "docs\\mvp-e\\e5\\r11\\final-result-proof-pvp\\ui-03614-state-00788.png",
+      "screenshot_sha256": "72904c38ac46a12073f0e64b632117ce2f3608aab43dc0d4c6b22b8e6157594c",
+      "visual_verified": "Results screen viewed; selected exact result tick, not the last screenshot after rematch"
+    },
+    {
+      "mode": "cpu",
+      "results": true,
+      "backlog_warning": false,
+      "log_sha256": "0fab24b97af04e10b93333c42a7418ff2a58f9685c8d0c16829e719d32eb9e8e",
+      "source_screenshot": "docs\\mvp-e\\e5\\r11\\final-result-proof-cpu\\ui-03808-state-00986.png",
+      "screenshot_sha256": "e85cbad9ac0998aa94d12f3d00aa91ae8438c206ec2d48353c1c6a069f3a2fc4",
+      "visual_verified": "Results screen viewed; selected exact result tick, not the last screenshot after rematch"
+    },
+    {
+      "mode": "team",
+      "results": true,
+      "backlog_warning": false,
+      "log_sha256": "63c4490bb8ba3d1c8cc1c156c9c06bd1617a099ffd7719675ea1e57de4202038",
+      "source_screenshot": "docs\\mvp-e\\e5\\r11\\final-result-proof-team\\ui-03614-state-00788.png",
+      "screenshot_sha256": "1969c3536ac62e0af8a6581f402c7e70443d638bd3ccc85ef4d5f33c7107ec93",
+      "visual_verified": "Results screen viewed; selected exact result tick, not the last screenshot after rematch"
+    }
+  ]
+}

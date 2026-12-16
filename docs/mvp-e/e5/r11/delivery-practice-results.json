@@ -1,0 +1,74 @@
+[
+  {
+    "case": "p1-shortcuts",
+    "status": "verified",
+    "package": {
+      "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+      "NewKOF.pck": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+      "data_NewKOF_windows_x86_64/NewKOF.dll": "9484a5652d6b351a32fa71afd958d2f1f80ded6154c2a8285c467ce3a566b132",
+      "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c52b8bc67bf31295e821647627e7e5cdfa835f1eefb62fac6c8844aa7701eb1d"
+    },
+    "log_sha256": "2777755743bd05a0ac5e268f725102b3f5612e6eabdef29b2c970b01612aa669",
+    "moves": [
+      "-",
+      "TerryDodgeForward700",
+      "TerryGroundBlowback250",
+      "TerryMaxActivate750"
+    ]
+  },
+  {
+    "case": "p2-shortcuts",
+    "status": "verified",
+    "package": {
+      "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+      "NewKOF.pck": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+      "data_NewKOF_windows_x86_64/NewKOF.dll": "9484a5652d6b351a32fa71afd958d2f1f80ded6154c2a8285c467ce3a566b132",
+      "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c52b8bc67bf31295e821647627e7e5cdfa835f1eefb62fac6c8844aa7701eb1d"
+    },
+    "log_sha256": "128d57aa516d4cb5fca97ec8bfbbaf282a7321b9829cfa028d95306b295d57cc",
+    "moves": [
+      "-",
+      "TerryDodgeForward700",
+      "TerryGroundBlowback250",
+      "TerryMaxActivate750"
+    ]
+  },
+  {
+    "case": "training-cycles",
+    "status": "verified",
+    "package": {
+      "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+      "NewKOF.pck": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+      "data_NewKOF_windows_x86_64/NewKOF.dll": "9484a5652d6b351a32fa71afd958d2f1f80ded6154c2a8285c467ce3a566b132",
+      "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c52b8bc67bf31295e821647627e7e5cdfa835f1eefb62fac6c8844aa7701eb1d"
+    },
+    "log_sha256": "1f3684588197c432e411805a13e5d120ac5418697511087e0847d4c7015e26d9",
+    "running_cycles": [
+      "1",
+      "2",
+      "3"
+    ]
+  },
+  {
+    "case": "training-reset",
+    "status": "verified",
+    "package": {
+      "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+      "NewKOF.pck": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+      "data_NewKOF_windows_x86_64/NewKOF.dll": "9484a5652d6b351a32fa71afd958d2f1f80ded6154c2a8285c467ce3a566b132",
+      "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c52b8bc67bf31295e821647627e7e5cdfa835f1eefb62fac6c8844aa7701eb1d"
+    },
+    "log_sha256": "9ab81c5aad686bc34ba7be833e22b5da73cdc731aac3f4d8498d58bf48178570"
+  },
+  {
+    "case": "bindings",
+    "status": "verified",
+    "package": {
+      "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+      "NewKOF.pck": "d07829c94ff4b246e2b420f27e25d0f27a41226be184b8f874626aaf193e4559",
+      "data_NewKOF_windows_x86_64/NewKOF.dll": "9484a5652d6b351a32fa71afd958d2f1f80ded6154c2a8285c467ce3a566b132",
+      "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c52b8bc67bf31295e821647627e7e5cdfa835f1eefb62fac6c8844aa7701eb1d"
+    },
+    "log_sha256": "5de9a39b83e5af28151d17df99852ef7318814a1e38d046cd71ec9dd2bdf20c4"
+  }
+]

@@ -1,0 +1,387 @@
+[
+  {
+    "case": "960x540",
+    "windows": [
+      [
+        960,
+        540
+      ]
+    ],
+    "authority_rows": 2744,
+    "initial_native_window_unavailable_samples": [],
+    "authority_sha256": "6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9",
+    "screenshots": [
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\960x540\\r11-both-walls.png",
+        "size": [
+          960,
+          540
+        ],
+        "terry_color_edge_pixels": [
+          4,
+          955
+        ],
+        "sha256": "f97f4c43b75ec1b7e3b58c6ba6c7d5eccdd8d85a640ddabe6b484cfc6dc2e3ee"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\960x540\\ui-00890-state-00227.png",
+        "size": [
+          960,
+          540
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "808a8947646af39396aedb0a29e3f34680139631c7c97403fbf1ecd4d4a0c634"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\960x540\\ui-00930-state-00267.png",
+        "size": [
+          960,
+          540
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "3bb502f6cb241692d23688003f6bfad9b853ff9c50afd44bb5eb6a357aaa09ea"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\960x540\\ui-00990-state-00327.png",
+        "size": [
+          960,
+          540
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "fee6280d2bbea0770525da2520caea16541565c43e8aaac638bea304ade3e25c"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\960x540\\ui-01050-state-00387.png",
+        "size": [
+          960,
+          540
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "736f4d98f57268e2386d4ce7f3762560e101b239e821f7835564be13917a6da9"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\960x540\\ui-01110-state-00447.png",
+        "size": [
+          960,
+          540
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "44531b91ab91c1a82fefe74c332f7625fa5e6d01b06230d0d4d2ba813e069621"
+      }
+    ],
+    "log_sha256": "19bef9cb07b1f3f79dbfbecf2bc9508cf2e0b9e1d37d4ce7c018993f9c3b897b",
+    "camera_samples": 104,
+    "visual_envelope_inside_logical_viewport": true
+  },
+  {
+    "case": "1280x720",
+    "windows": [
+      [
+        1280,
+        720
+      ]
+    ],
+    "authority_rows": 2744,
+    "initial_native_window_unavailable_samples": [],
+    "authority_sha256": "6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9",
+    "screenshots": [
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1280x720\\r11-both-walls.png",
+        "size": [
+          1280,
+          720
+        ],
+        "terry_color_edge_pixels": [
+          6,
+          1273
+        ],
+        "sha256": "075c608bb2ba009ca641c54ed68bdd21911ab1e0b8c7d3c7cc44286bc8563e14"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1280x720\\ui-00890-state-00227.png",
+        "size": [
+          1280,
+          720
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "e330748b0eba054180af6c852c968aacbde5e0d16b8146969728d7bff50c47ae"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1280x720\\ui-00930-state-00267.png",
+        "size": [
+          1280,
+          720
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "f743af6a700f9d96ddbfefe4c79ca20f3da3b94080124ecb7f59be7ccb5e48d4"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1280x720\\ui-00990-state-00327.png",
+        "size": [
+          1280,
+          720
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "8b97d02bc22b5b78e67c3a405338a78337ed1ce6d08a1560fab8baaffec1e7d3"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1280x720\\ui-01050-state-00387.png",
+        "size": [
+          1280,
+          720
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "35abe39a9b8a3aaead7e66e5c91519c619e0acb9fb3b6e128c3bd841cb960ee7"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1280x720\\ui-01110-state-00447.png",
+        "size": [
+          1280,
+          720
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "453c70c82874910142bb6f2894bb3f6dc3134cb1bfd7d86c42aaaf1489a5b07f"
+      }
+    ],
+    "log_sha256": "476de1dc78fcdf324340ca424475f1e52246c12b0b28be460e41d0235a850f43",
+    "camera_samples": 104,
+    "visual_envelope_inside_logical_viewport": true
+  },
+  {
+    "case": "1600x900",
+    "windows": [
+      [
+        1600,
+        900
+      ]
+    ],
+    "authority_rows": 2744,
+    "initial_native_window_unavailable_samples": [
+      "[CameraAudit] logic=0 stage=interactive-training min=-190 max=190 p1=-70 p2=70 center=(160, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(0, 0) visible=-58,378 bodyPixels=387.52295,892.47705 visualPixels=334.6789,945.3211",
+      "[CameraAudit] logic=0 stage=interactive-training min=-190 max=190 p1=-70 p2=70 center=(160, 69.1625) zoom=(2.9357798, 2.9357798) viewport=(1280, 720) window=(0, 0) visible=-58,378 bodyPixels=387.52295,892.47705 visualPixels=334.6789,945.3211"
+    ],
+    "authority_sha256": "6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9",
+    "screenshots": [
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1600x900\\r11-both-walls.png",
+        "size": [
+          1600,
+          900
+        ],
+        "terry_color_edge_pixels": [
+          7,
+          1592
+        ],
+        "sha256": "76f45ab1b1da1d6bab04b8e32f67a5ddb558696c7fe5ac41e51557fe110165d2"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1600x900\\ui-00890-state-00227.png",
+        "size": [
+          1600,
+          900
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "3a577482257d9bfc30741c22f383c143c2d22e348f1f22adfc960d012f297210"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1600x900\\ui-00930-state-00267.png",
+        "size": [
+          1600,
+          900
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "8f8e92c53cea8ac7dc213a8e0e98ce23b5926b4498441aa90cf2c08741c9c149"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1600x900\\ui-00990-state-00327.png",
+        "size": [
+          1600,
+          900
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "e451d08e408c7b6cf5f5b89793ec1091805459fdcc1a3beb40cc49f1a1b6879e"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1600x900\\ui-01050-state-00387.png",
+        "size": [
+          1600,
+          900
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "a5860a4a506f6763fb93bdad6d8c4e062dd2a68f06a4f7639404083a27d60650"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1600x900\\ui-01110-state-00447.png",
+        "size": [
+          1600,
+          900
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "9d02aa7ddfe0c7ae2051b93e90d3f88b7b31381b6b92e072f955b272d05b61be"
+      }
+    ],
+    "log_sha256": "168505bf4387f2dfd39c6a8a28615ee7c562702b891aba91e6ef9133f8aa58f0",
+    "camera_samples": 104,
+    "visual_envelope_inside_logical_viewport": true
+  },
+  {
+    "case": "1920x1080",
+    "windows": [
+      [
+        1920,
+        1080
+      ]
+    ],
+    "authority_rows": 2744,
+    "initial_native_window_unavailable_samples": [],
+    "authority_sha256": "6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9",
+    "screenshots": [
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1920x1080\\r11-both-walls.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "terry_color_edge_pixels": [
+          9,
+          1910
+        ],
+        "sha256": "ff66b990f27c60021c3ec100d3a775c920e2e26921037f47afb2adae30c3a642"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1920x1080\\ui-00890-state-00227.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "c1da6af12344ec93e4312595a6bb8536c5cbc4f2e04c9120acd3fb40f26bc174"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1920x1080\\ui-00930-state-00267.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "851f6d57b098329ad94fbe4d8ec202d147a3e6b72678e2c38e2f4f0bb4c483f5"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1920x1080\\ui-00990-state-00327.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "e9d5c5e873684ad4ca9a800d9a5ecb616de23481507ed5b5c6f5793af4a62a1c"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1920x1080\\ui-01050-state-00387.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "0075254d543b1ceba1290998afc6b8bcfe1d8f7e2805505f1336afbf3ef265fc"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\1920x1080\\ui-01110-state-00447.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "11e48487cabeb9cbe01550c413927b24a37976b79924d23e7f3bafd5e46b690b"
+      }
+    ],
+    "log_sha256": "5b32c5c8a06d0c81db877b51da8e94bc6fb76673231b3590cdaa488ca42b257e",
+    "camera_samples": 104,
+    "visual_envelope_inside_logical_viewport": true
+  },
+  {
+    "case": "resize",
+    "windows": [
+      [
+        960,
+        540
+      ],
+      [
+        1280,
+        720
+      ],
+      [
+        1600,
+        900
+      ],
+      [
+        1920,
+        1080
+      ]
+    ],
+    "authority_rows": 2744,
+    "initial_native_window_unavailable_samples": [],
+    "authority_sha256": "6b0a8aa43162c1034d9e3a75a5c6baf3aa7518cb7870e490fe7106ed8f78cdc9",
+    "screenshots": [
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\resize\\r11-both-walls.png",
+        "size": [
+          960,
+          540
+        ],
+        "terry_color_edge_pixels": [
+          4,
+          955
+        ],
+        "sha256": "f97f4c43b75ec1b7e3b58c6ba6c7d5eccdd8d85a640ddabe6b484cfc6dc2e3ee"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\resize\\ui-00890-state-00227.png",
+        "size": [
+          1280,
+          720
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "e330748b0eba054180af6c852c968aacbde5e0d16b8146969728d7bff50c47ae"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\resize\\ui-00930-state-00267.png",
+        "size": [
+          960,
+          540
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "3bb502f6cb241692d23688003f6bfad9b853ff9c50afd44bb5eb6a357aaa09ea"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\resize\\ui-00990-state-00327.png",
+        "size": [
+          1600,
+          900
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "e451d08e408c7b6cf5f5b89793ec1091805459fdcc1a3beb40cc49f1a1b6879e"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\resize\\ui-01050-state-00387.png",
+        "size": [
+          1920,
+          1080
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "0075254d543b1ceba1290998afc6b8bcfe1d8f7e2805505f1336afbf3ef265fc"
+      },
+      {
+        "file": "docs\\mvp-e\\e5\\r11\\viewport-ceea9a8-final\\resize\\ui-01110-state-00447.png",
+        "size": [
+          1280,
+          720
+        ],
+        "terry_color_edge_pixels": null,
+        "sha256": "453c70c82874910142bb6f2894bb3f6dc3134cb1bfd7d86c42aaaf1489a5b07f"
+      }
+    ],
+    "log_sha256": "89e3ce6318f7840081cf172415e68161b12a91f1ff7b99a9161c5f1a0ab75572",
+    "camera_samples": 104,
+    "visual_envelope_inside_logical_viewport": true
+  }
+]

@@ -8,6 +8,18 @@ public sealed partial class GameAudio : Node
     private AudioStreamPlayer? _bgm;
     private string? _bgmPath;
     private readonly List<AudioStreamPlayer> _sfx = new();
+    private static readonly Dictionary<string, AudioStream?> Streams = new(StringComparer.Ordinal);
+
+    private static AudioStream? LoadStream(string path)
+    {
+        if (Streams.TryGetValue(path, out AudioStream? cached))
+            return cached;
+        long perfLoad = PerfProbe.Begin();
+        AudioStream? stream = ResourceLoader.Exists(path) ? ResourceLoader.Load<AudioStream>(path) : null;
+        PerfProbe.End("audio-stream-load", perfLoad, $"path={path}");
+        Streams[path] = stream;
+        return stream;
+    }
 
     public void Initialize()
     {
@@ -53,12 +65,17 @@ public sealed partial class GameAudio : Node
             _bgm = new AudioStreamPlayer { Bus = "BGM", ProcessMode = ProcessModeEnum.Always };
             AddChild(_bgm);
         }
-        AudioStream? stream = ResourceLoader.Load<AudioStream>(path);
-        if (stream is AudioStreamWav wav && loop)
+        AudioStream? stream = LoadStream(path);
+        if (stream is null)
         {
-            wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+            StopBgm();
+            return;
+        }
+        if (stream is AudioStreamWav wav)
+        {
+            wav.LoopMode = loop ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled;
             wav.LoopBegin = 0;
-            wav.LoopEnd = (int)(wav.GetLength() * wav.MixRate);
+            wav.LoopEnd = loop ? (int)(wav.GetLength() * wav.MixRate) : 0;
         }
         else if (stream is AudioStreamMP3 mp3)
         {
@@ -98,11 +115,12 @@ public sealed partial class GameAudio : Node
 
     public void Sfx(string path, float volumeDb = 0)
     {
-        if (!ResourceLoader.Exists(path))
+        AudioStream? stream = LoadStream(path);
+        if (stream is null)
             return;
         var player = new AudioStreamPlayer
         {
-            Stream = ResourceLoader.Load<AudioStream>(path),
+            Stream = stream,
             VolumeDb = volumeDb,
             Bus = "SFX",
             ProcessMode = ProcessModeEnum.Always,

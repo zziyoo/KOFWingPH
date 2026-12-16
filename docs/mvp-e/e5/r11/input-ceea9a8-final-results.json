@@ -1,0 +1,22 @@
+[
+  {
+    "case": "mode2-geyser-c-overlap-delay",
+    "status": "verified",
+    "moves": [
+      "TerryPowerGeyserStrong3010"
+    ],
+    "log_sha256": "34db5400c1e8e7b4d0c9e3d14b4bae9d929b12ea2904beab7bf80af8f3d4f364",
+    "scope": "Actual mode2 package saved keyboard events, not OS timing",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7"
+  },
+  {
+    "case": "mode2-geyser-missing-down",
+    "status": "verified",
+    "moves": [
+      "TerryStandHeavyPunch210"
+    ],
+    "log_sha256": "3182d0c0f7f2347a687d0df47e40dbf89e61228d4b3e158b5486cca7ce9be7a8",
+    "scope": "Actual mode2 package saved keyboard events, not OS timing",
+    "pck_sha256": "93c77c2ca050b57071c12a43d97e1421d9b03e425d57d11cf03edf19d0eef0b7"
+  }
+]

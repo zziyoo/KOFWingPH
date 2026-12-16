@@ -1,0 +1,140 @@
+{
+  "source_commit": "ceea9a879120ce557979d2266fb2edc3ded7efe4",
+  "build": {
+    "NewKOF.dll": "ed01b5ad8ca3794cff745ac322dd7b11a599a98eb319d720b30e013e23e98f41",
+    "NewKOF.BattleCore.dll": "a172a3f539e6f64006fb7bd5285c768af46985240ddb74f67979328bdec985d0"
+  },
+  "runs": [
+    {
+      "stages": [
+        "13C",
+        "14",
+        "15",
+        "16"
+      ],
+      "output": "local-mugen\\r11-lock-ceea9a8-a",
+      "log": "local-mugen\\r11-lock-ceea9a8-a.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-lock-ceea9a8-a",
+        "--stage",
+        "13C",
+        "--stage",
+        "14",
+        "--stage",
+        "15",
+        "--stage",
+        "16"
+      ],
+      "exit_code": 0,
+      "log_sha256": "52bb358da65ce9c3eef6208d1d1fc99ddc658e662921559937975bdb88582942"
+    },
+    {
+      "stages": [
+        "17",
+        "18",
+        "19",
+        "20"
+      ],
+      "output": "local-mugen\\r11-lock-ceea9a8-b",
+      "log": "local-mugen\\r11-lock-ceea9a8-b.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-lock-ceea9a8-b",
+        "--stage",
+        "17",
+        "--stage",
+        "18",
+        "--stage",
+        "19",
+        "--stage",
+        "20"
+      ],
+      "exit_code": 0,
+      "log_sha256": "f637b52667be0924193a317e31e562bc4f814ed1706b2f4281aa80a55b6d0f98"
+    },
+    {
+      "stages": [
+        "21",
+        "22",
+        "23"
+      ],
+      "output": "local-mugen\\r11-lock-ceea9a8-c",
+      "log": "local-mugen\\r11-lock-ceea9a8-c.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-lock-ceea9a8-c",
+        "--stage",
+        "21",
+        "--stage",
+        "22",
+        "--stage",
+        "23"
+      ],
+      "exit_code": 0,
+      "log_sha256": "0bf74d44597a9213f9668d94d1e00e84be7dfdb8e48e68af4813688945fce7d4"
+    },
+    {
+      "stages": [
+        "24",
+        "25",
+        "26"
+      ],
+      "output": "local-mugen\\r11-lock-ceea9a8-d",
+      "log": "local-mugen\\r11-lock-ceea9a8-d.log",
+      "arguments": [
+        "C:\\Users\\32360\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "tools/Stage27Validation/frozen_replay.py",
+        "--godot",
+        "C:\\Users\\32360\\Desktop\\Godot_v4.7.2-stable_mono_win64\\Godot_v4.7.2-stable_mono_win64_console.exe",
+        "--archive",
+        "local-mugen/mvp-a-frozen-archive",
+        "--headless-authority",
+        "--unthrottled-headless",
+        "--pruned-archive-images",
+        "--strip-command-audit-dirs",
+        "--output",
+        "C:\\Users\\32360\\Desktop\\NewKOF\\local-mugen\\r11-lock-ceea9a8-d",
+        "--stage",
+        "24",
+        "--stage",
+        "25",
+        "--stage",
+        "26"
+      ],
+      "exit_code": 0,
+      "log_sha256": "11f969e8b098dbdb3223ad4d940a6417c622d8fc899ab3c11d3b08adfa1e1cb9"
+    }
+  ],
+  "scope": "fixed60 authority-only headless replay, no realtime Vulkan FPS claim"
+}

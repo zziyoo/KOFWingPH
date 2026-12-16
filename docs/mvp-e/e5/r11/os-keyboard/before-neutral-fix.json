@@ -1,0 +1,20 @@
+[
+  {
+    "case": "mode2-246-A",
+    "keys": [
+      {
+        "key": "s",
+        "milliseconds": 255
+      },
+      {
+        "key": "a",
+        "milliseconds": 145
+      },
+      {
+        "key": "d+u",
+        "milliseconds": 152
+      }
+    ],
+    "started": "2026-12-14T13:27:10.816Z"
+  }
+]
