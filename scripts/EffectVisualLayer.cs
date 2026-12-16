@@ -168,12 +168,15 @@ internal sealed partial class EffectVisualLayer : Node2D
     {
         if (!source.HasClip(effect.Clip))
             return null;
+        float flashScale = effect.Clip is "sdm_flash_a" or "sdm_flash_b"
+            ? SuperSparkCatalog.FlashScale : 1f;
+        float displayScale = (float)effect.Scale * flashScale;
         var root = new Node2D
         {
             Position = origin + new Vector2(
                 (float)fighter.PositionX.ToDouble() + (fighter.Facing == BattleCore.State.Facing.Right ? 1 : -1) * effect.OffsetX,
                 -(float)fighter.PositionY.ToDouble() + effect.OffsetY),
-            Scale = new Vector2((float)effect.Scale, (float)effect.Scale),
+            Scale = new Vector2(displayScale, displayScale),
             ZIndex = effect.Layer,
             Modulate = new Color(1, 1, 1, (float)effect.Alpha),
         };

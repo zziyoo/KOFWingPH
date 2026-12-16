@@ -37,7 +37,7 @@ internal sealed class KofXiSuperSparks
         {
             Texture = Atlas(tier),
             Position = position,
-            Scale = new Vector2(0.85f, 0.85f),
+            Scale = new Vector2(SuperSparkCatalog.FlashScale, SuperSparkCatalog.FlashScale),
             RegionEnabled = true,
             RegionFilterClipEnabled = true,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
