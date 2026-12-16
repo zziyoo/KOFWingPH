@@ -1,0 +1,539 @@
+{
+  "schemaVersion": 2,
+  "fighterId": "Krizalid",
+  "displayName": "古利查力度 · R17 验证配置",
+  "useCommandPriority": true,
+  "movement": {
+    "walkForwardSpeed": {
+      "numerator": 14,
+      "denominator": 5
+    },
+    "walkBackwardSpeed": {
+      "numerator": 12,
+      "denominator": 5
+    },
+    "preJumpFrames": {
+      "numerator": 3,
+      "denominator": 1
+    },
+    "shortHopInitialVelocity": {
+      "numerator": 83,
+      "denominator": 20
+    },
+    "highJumpInitialVelocity": {
+      "numerator": 83,
+      "denominator": 10
+    },
+    "jumpGravity": {
+      "numerator": 23,
+      "denominator": 50
+    },
+    "horizontalJumpSpeed": {
+      "numerator": 53,
+      "denominator": 20
+    },
+    "velocityBeforeGravity": true
+  },
+  "groundBodyWidths": {
+    "front": {
+      "numerator": 18,
+      "denominator": 1
+    },
+    "back": {
+      "numerator": 18,
+      "denominator": 1
+    }
+  },
+  "airBodyWidths": {
+    "front": {
+      "numerator": 16,
+      "denominator": 1
+    },
+    "back": {
+      "numerator": 16,
+      "denominator": 1
+    }
+  },
+  "commands": [
+    {
+      "commandId": "5A",
+      "directions": [],
+      "buttons": [
+        "LightPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "5C",
+      "directions": [],
+      "buttons": [
+        "HeavyPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "5B",
+      "directions": [],
+      "buttons": [
+        "LightKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "5D",
+      "directions": [],
+      "buttons": [
+        "HeavyKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "2A",
+      "directions": [
+        "Down"
+      ],
+      "buttons": [
+        "LightPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true
+    },
+    {
+      "commandId": "2C",
+      "directions": [
+        "Down"
+      ],
+      "buttons": [
+        "HeavyPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true
+    },
+    {
+      "commandId": "2B",
+      "directions": [
+        "Down"
+      ],
+      "buttons": [
+        "LightKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true
+    },
+    {
+      "commandId": "2D",
+      "directions": [
+        "Down"
+      ],
+      "buttons": [
+        "HeavyKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true
+    },
+    {
+      "commandId": "jA",
+      "directions": [],
+      "buttons": [
+        "LightPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "jC",
+      "directions": [],
+      "buttons": [
+        "HeavyPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "jB",
+      "directions": [],
+      "buttons": [
+        "LightKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "jD",
+      "directions": [],
+      "buttons": [
+        "HeavyKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    }
+  ],
+  "moves": [
+    {
+      "moveId": "KrizalidNormal200",
+      "displayName": "5A（接入验证）",
+      "commandId": "5A",
+      "allowedFrom": "Standing",
+      "startupFrames": 2,
+      "activeFrames": 5,
+      "recoveryFrames": 3,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "KrizalidNormal210",
+      "displayName": "5C（接入验证）",
+      "commandId": "5C",
+      "allowedFrom": "Standing",
+      "startupFrames": 9,
+      "activeFrames": 7,
+      "recoveryFrames": 22,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "KrizalidNormal230",
+      "displayName": "5B（接入验证）",
+      "commandId": "5B",
+      "allowedFrom": "Standing",
+      "startupFrames": 4,
+      "activeFrames": 5,
+      "recoveryFrames": 7,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "KrizalidNormal240",
+      "displayName": "5D（接入验证）",
+      "commandId": "5D",
+      "allowedFrom": "Standing",
+      "startupFrames": 4,
+      "activeFrames": 8,
+      "recoveryFrames": 14,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "KrizalidNormal400",
+      "displayName": "2A（接入验证）",
+      "commandId": "2A",
+      "allowedFrom": "Crouching",
+      "startupFrames": 2,
+      "activeFrames": 5,
+      "recoveryFrames": 3,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "returnsToCrouch": true
+    },
+    {
+      "moveId": "KrizalidNormal410",
+      "displayName": "2C（接入验证）",
+      "commandId": "2C",
+      "allowedFrom": "Crouching",
+      "startupFrames": 4,
+      "activeFrames": 8,
+      "recoveryFrames": 6,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "returnsToCrouch": true
+    },
+    {
+      "moveId": "KrizalidNormal430",
+      "displayName": "2B（接入验证）",
+      "commandId": "2B",
+      "allowedFrom": "Crouching",
+      "startupFrames": 2,
+      "activeFrames": 5,
+      "recoveryFrames": 3,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "returnsToCrouch": true
+    },
+    {
+      "moveId": "KrizalidNormal440",
+      "displayName": "2D（接入验证）",
+      "commandId": "2D",
+      "allowedFrom": "Crouching",
+      "startupFrames": 11,
+      "activeFrames": 6,
+      "recoveryFrames": 5,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "returnsToCrouch": true
+    },
+    {
+      "moveId": "KrizalidNormal600",
+      "displayName": "jA（接入验证）",
+      "commandId": "jA",
+      "allowedFrom": "Airborne",
+      "startupFrames": 1,
+      "activeFrames": 11,
+      "recoveryFrames": 12,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "KrizalidNormal610",
+      "displayName": "jC（接入验证）",
+      "commandId": "jC",
+      "allowedFrom": "Airborne",
+      "startupFrames": 6,
+      "activeFrames": 8,
+      "recoveryFrames": 14,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "KrizalidNormal630",
+      "displayName": "jB（接入验证）",
+      "commandId": "jB",
+      "allowedFrom": "Airborne",
+      "startupFrames": 2,
+      "activeFrames": 13,
+      "recoveryFrames": 12,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "KrizalidNormal640",
+      "displayName": "jD（接入验证）",
+      "commandId": "jD",
+      "allowedFrom": "Airborne",
+      "startupFrames": 2,
+      "activeFrames": 13,
+      "recoveryFrames": 12,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    }
+  ],
+  "groundHurtboxes": {
+    "standing": [
+      {
+        "minX": {
+          "numerator": -5,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 7,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 96,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 112,
+          "denominator": 1
+        }
+      },
+      {
+        "minX": {
+          "numerator": -12,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 16,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 39,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 96,
+          "denominator": 1
+        }
+      },
+      {
+        "minX": {
+          "numerator": -21,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 23,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 0,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 39,
+          "denominator": 1
+        }
+      }
+    ],
+    "crouching": [
+      {
+        "minX": {
+          "numerator": 0,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 24,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 41,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 60,
+          "denominator": 1
+        }
+      },
+      {
+        "minX": {
+          "numerator": -42,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 40,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 0,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 16,
+          "denominator": 1
+        }
+      },
+      {
+        "minX": {
+          "numerator": -22,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 28,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 16,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 27,
+          "denominator": 1
+        }
+      },
+      {
+        "minX": {
+          "numerator": -7,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 14,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 27,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 41,
+          "denominator": 1
+        }
+      },
+      {
+        "minX": {
+          "numerator": 20,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 32,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 49,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 64,
+          "denominator": 1
+        }
+      }
+    ]
+  }
+}

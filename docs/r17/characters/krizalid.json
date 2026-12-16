@@ -1,0 +1,1900 @@
+{
+  "fighterId": "Krizalid",
+  "visualId": "krizalid",
+  "status": "hidden-integration-preview",
+  "completeCombatAccepted": false,
+  "originalDataMissing": false,
+  "normalActions": [
+    {
+      "moveId": "KrizalidNormal200",
+      "state": 200,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 1090,
+      "action": 200,
+      "duration": 10,
+      "hitdefs": [
+        {
+          "section": "State 200, Hit.D",
+          "line": 1101,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1102
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 2",
+              "line": 1103
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 1104
+            },
+            {
+              "key": "damage",
+              "value": "30, 0",
+              "line": 1105
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 1106
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 1107
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1108
+            },
+            {
+              "key": "priority",
+              "value": "3, Hit",
+              "line": 1109
+            },
+            {
+              "key": "pausetime",
+              "value": "10, 10",
+              "line": 1110
+            },
+            {
+              "key": "sparkno",
+              "value": "s7000",
+              "line": 1111
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7020",
+              "line": 1112
+            },
+            {
+              "key": "sparkxy",
+              "value": "0, -73",
+              "line": 1113
+            },
+            {
+              "key": "hitsound",
+              "value": "s1, 0",
+              "line": 1114
+            },
+            {
+              "key": "guardsound",
+              "value": "s2, 0",
+              "line": 1115
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 1116
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "11",
+              "line": 1117
+            },
+            {
+              "key": "ground.hittime",
+              "value": "14",
+              "line": 1118
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5",
+              "line": 1119
+            },
+            {
+              "key": "airguard.velocity",
+              "value": "-1.9,-.8",
+              "line": 1120
+            },
+            {
+              "key": "air.type",
+              "value": "High",
+              "line": 1121
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3,-4",
+              "line": 1122
+            },
+            {
+              "key": "air.hittime",
+              "value": "5",
+              "line": 1123
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal210",
+      "state": 210,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 1172,
+      "action": 210,
+      "duration": 38,
+      "hitdefs": [
+        {
+          "section": "State 210, Hit.D-1",
+          "line": 1192,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1193
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 5",
+              "line": 1194
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 1195
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 1196
+            },
+            {
+              "key": "damage",
+              "value": "45",
+              "line": 1197
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1198
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 1199
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 1200
+            },
+            {
+              "key": "sparkno",
+              "value": "s7005",
+              "line": 1201
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7025",
+              "line": 1202
+            },
+            {
+              "key": "sparkxy",
+              "value": "-20,-85",
+              "line": 1203
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,2",
+              "line": 1204
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1205
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 1206
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "20",
+              "line": 1207
+            },
+            {
+              "key": "ground.hittime",
+              "value": "18",
+              "line": 1208
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-2",
+              "line": 1209
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.5,-5",
+              "line": 1210
+            },
+            {
+              "key": "air.hittime",
+              "value": "8",
+              "line": 1211
+            }
+          ]
+        },
+        {
+          "section": "State 210, Hit.D-2",
+          "line": 1213,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1214
+            },
+            {
+              "key": "triggerall",
+              "value": "(movecontact != 1 && P2Statetype != A)",
+              "line": 1215
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 6",
+              "line": 1216
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 1217
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 1218
+            },
+            {
+              "key": "damage",
+              "value": "45",
+              "line": 1219
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1220
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 1221
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 1222
+            },
+            {
+              "key": "sparkno",
+              "value": "s7005",
+              "line": 1223
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7025",
+              "line": 1224
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-110",
+              "line": 1225
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,2",
+              "line": 1226
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1227
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 1228
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "20",
+              "line": 1229
+            },
+            {
+              "key": "ground.hittime",
+              "value": "18",
+              "line": 1230
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-8",
+              "line": 1231
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.5,-5.5",
+              "line": 1232
+            },
+            {
+              "key": "air.hittime",
+              "value": "6",
+              "line": 1233
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal230",
+      "state": 230,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 1287,
+      "action": 230,
+      "duration": 16,
+      "hitdefs": [
+        {
+          "section": "State 230, Hit.D",
+          "line": 1297,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1298
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 3",
+              "line": 1299
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 1300
+            },
+            {
+              "key": "animtype",
+              "value": "Medium",
+              "line": 1301
+            },
+            {
+              "key": "damage",
+              "value": "35",
+              "line": 1302
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 1303
+            },
+            {
+              "key": "pausetime",
+              "value": "10,10",
+              "line": 1304
+            },
+            {
+              "key": "sparkno",
+              "value": "s7000",
+              "line": 1305
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7020",
+              "line": 1306
+            },
+            {
+              "key": "sparkxy",
+              "value": "-5,-72",
+              "line": 1307
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,1",
+              "line": 1308
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1309
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 1310
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "12",
+              "line": 1311
+            },
+            {
+              "key": "ground.hittime",
+              "value": "14",
+              "line": 1312
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-6",
+              "line": 1313
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3,-4",
+              "line": 1314
+            },
+            {
+              "key": "air.hittime",
+              "value": "5",
+              "line": 1315
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal240",
+      "state": 240,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 1383,
+      "action": 240,
+      "duration": 26,
+      "hitdefs": [
+        {
+          "section": "State 240, Hit.D-1",
+          "line": 1393,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1394
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 3",
+              "line": 1395
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 1396
+            },
+            {
+              "key": "animtype",
+              "value": "Medium",
+              "line": 1397
+            },
+            {
+              "key": "damage",
+              "value": "35",
+              "line": 1398
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 1399
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 1400
+            },
+            {
+              "key": "sparkno",
+              "value": "s7005",
+              "line": 1401
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7025",
+              "line": 1402
+            },
+            {
+              "key": "sparkxy",
+              "value": "-5,-75",
+              "line": 1403
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,3",
+              "line": 1404
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1405
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 1406
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "20",
+              "line": 1407
+            },
+            {
+              "key": "ground.hittime",
+              "value": "15",
+              "line": 1408
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5",
+              "line": 1409
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.5,-5.5",
+              "line": 1410
+            },
+            {
+              "key": "air.hittime",
+              "value": "5",
+              "line": 1411
+            }
+          ]
+        },
+        {
+          "section": "State 240, Hit.D-2",
+          "line": 1413,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1414
+            },
+            {
+              "key": "triggerall",
+              "value": "(movecontact != 1 && P2Statetype != A)",
+              "line": 1415
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 4",
+              "line": 1416
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 1417
+            },
+            {
+              "key": "animtype",
+              "value": "Medium",
+              "line": 1418
+            },
+            {
+              "key": "damage",
+              "value": "35",
+              "line": 1419
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 1420
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 1421
+            },
+            {
+              "key": "sparkno",
+              "value": "s7005",
+              "line": 1422
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7025",
+              "line": 1423
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-80",
+              "line": 1424
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,3",
+              "line": 1425
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1426
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 1427
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "20",
+              "line": 1428
+            },
+            {
+              "key": "ground.hittime",
+              "value": "15",
+              "line": 1429
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5",
+              "line": 1430
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.5,-5.5",
+              "line": 1431
+            },
+            {
+              "key": "air.hittime",
+              "value": "5",
+              "line": 1432
+            }
+          ]
+        },
+        {
+          "section": "State 240, Hit.D-3",
+          "line": 1434,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1435
+            },
+            {
+              "key": "triggerall",
+              "value": "(movecontact != 1 && P2Statetype != A)",
+              "line": 1436
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 5",
+              "line": 1437
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 1438
+            },
+            {
+              "key": "animtype",
+              "value": "Medium",
+              "line": 1439
+            },
+            {
+              "key": "damage",
+              "value": "35",
+              "line": 1440
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 1441
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 1442
+            },
+            {
+              "key": "sparkno",
+              "value": "s7005",
+              "line": 1443
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7025",
+              "line": 1444
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-70",
+              "line": 1445
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,3",
+              "line": 1446
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1447
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 1448
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "20",
+              "line": 1449
+            },
+            {
+              "key": "ground.hittime",
+              "value": "15",
+              "line": 1450
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-6",
+              "line": 1451
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.5,-5.5",
+              "line": 1452
+            },
+            {
+              "key": "air.hittime",
+              "value": "6",
+              "line": 1453
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal400",
+      "state": 400,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 1809,
+      "action": 400,
+      "duration": 10,
+      "hitdefs": [
+        {
+          "section": "State 400, Hit.D",
+          "line": 1818,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1819
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 2",
+              "line": 1820
+            },
+            {
+              "key": "attr",
+              "value": "C, NA",
+              "line": 1821
+            },
+            {
+              "key": "damage",
+              "value": "25",
+              "line": 1822
+            },
+            {
+              "key": "priority",
+              "value": "3",
+              "line": 1823
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 1824
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1825
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 1826
+            },
+            {
+              "key": "pausetime",
+              "value": "10,10",
+              "line": 1827
+            },
+            {
+              "key": "sparkno",
+              "value": "s7000",
+              "line": 1828
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7020",
+              "line": 1829
+            },
+            {
+              "key": "sparkxy",
+              "value": "-5,-55",
+              "line": 1830
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,0",
+              "line": 1831
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1832
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 1833
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "7",
+              "line": 1834
+            },
+            {
+              "key": "ground.hittime",
+              "value": "10",
+              "line": 1835
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5.5",
+              "line": 1836
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3,-4",
+              "line": 1837
+            },
+            {
+              "key": "air.hittime",
+              "value": "5",
+              "line": 1838
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal410",
+      "state": 410,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 1848,
+      "action": 410,
+      "duration": 18,
+      "hitdefs": [
+        {
+          "section": "State 410, Hit.D",
+          "line": 1857,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1858
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 2",
+              "line": 1859
+            },
+            {
+              "key": "attr",
+              "value": "C, NA",
+              "line": 1860
+            },
+            {
+              "key": "damage",
+              "value": "65",
+              "line": 1861
+            },
+            {
+              "key": "animtype",
+              "value": "hard",
+              "line": 1862
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1863
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 1864
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 1865
+            },
+            {
+              "key": "sparkno",
+              "value": "s7005",
+              "line": 1866
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7025",
+              "line": 1867
+            },
+            {
+              "key": "sparkxy",
+              "value": "-5,-50",
+              "line": 1868
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,2",
+              "line": 1869
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1870
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 1871
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "25",
+              "line": 1872
+            },
+            {
+              "key": "ground.hittime",
+              "value": "18",
+              "line": 1873
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-8",
+              "line": 1874
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3,-5",
+              "line": 1875
+            },
+            {
+              "key": "air.hittime",
+              "value": "7",
+              "line": 1876
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal430",
+      "state": 430,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 1886,
+      "action": 430,
+      "duration": 10,
+      "hitdefs": [
+        {
+          "section": "State 430, Hit.D",
+          "line": 1895,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1896
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 2",
+              "line": 1897
+            },
+            {
+              "key": "attr",
+              "value": "C, NA",
+              "line": 1898
+            },
+            {
+              "key": "damage",
+              "value": "30",
+              "line": 1899
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 1900
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1901
+            },
+            {
+              "key": "guardflag",
+              "value": "L",
+              "line": 1902
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 1903
+            },
+            {
+              "key": "sparkno",
+              "value": "s7000",
+              "line": 1904
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7020",
+              "line": 1905
+            },
+            {
+              "key": "sparkxy",
+              "value": "-5,-10",
+              "line": 1906
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,1",
+              "line": 1907
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1908
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 1909
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "6",
+              "line": 1910
+            },
+            {
+              "key": "ground.hittime",
+              "value": "12",
+              "line": 1911
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-6",
+              "line": 1912
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3,-4",
+              "line": 1913
+            },
+            {
+              "key": "air.hittime",
+              "value": "5",
+              "line": 1914
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal440",
+      "state": 440,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 1924,
+      "action": 440,
+      "duration": 22,
+      "hitdefs": [
+        {
+          "section": "State 440, Hit.D",
+          "line": 1938,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1939
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 4",
+              "line": 1940
+            },
+            {
+              "key": "attr",
+              "value": "C, NA",
+              "line": 1941
+            },
+            {
+              "key": "damage",
+              "value": "80",
+              "line": 1942
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1943
+            },
+            {
+              "key": "guardflag",
+              "value": "L",
+              "line": 1944
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 1945
+            },
+            {
+              "key": "sparkno",
+              "value": "s7005",
+              "line": 1946
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7025",
+              "line": 1947
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-15",
+              "line": 1948
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,3",
+              "line": 1949
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1950
+            },
+            {
+              "key": "ground.type",
+              "value": "Trip",
+              "line": 1951
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "25",
+              "line": 1952
+            },
+            {
+              "key": "ground.hittime",
+              "value": "16",
+              "line": 1953
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-1.5,-7",
+              "line": 1954
+            },
+            {
+              "key": "air.velocity",
+              "value": "-1.5,-5",
+              "line": 1955
+            },
+            {
+              "key": "guard.velocity",
+              "value": "-7",
+              "line": 1956
+            },
+            {
+              "key": "fall",
+              "value": "1",
+              "line": 1957
+            },
+            {
+              "key": "fall.recover",
+              "value": "1",
+              "line": 1958
+            },
+            {
+              "key": "fall.recovertime",
+              "value": "23",
+              "line": 1959
+            },
+            {
+              "key": "yaccel",
+              "value": ".6",
+              "line": 1960
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal600",
+      "state": 600,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 1970,
+      "action": 600,
+      "duration": 24,
+      "hitdefs": [
+        {
+          "section": "State 600, Hit.D",
+          "line": 1979,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1980
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 1",
+              "line": 1981
+            },
+            {
+              "key": "attr",
+              "value": "A, NA",
+              "line": 1982
+            },
+            {
+              "key": "damage",
+              "value": "30",
+              "line": 1983
+            },
+            {
+              "key": "guardflag",
+              "value": "HA",
+              "line": 1984
+            },
+            {
+              "key": "priority",
+              "value": "3",
+              "line": 1985
+            },
+            {
+              "key": "pausetime",
+              "value": "8,8",
+              "line": 1986
+            },
+            {
+              "key": "sparkno",
+              "value": "s7000",
+              "line": 1987
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7020",
+              "line": 1988
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-70",
+              "line": 1989
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,0",
+              "line": 1990
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 1991
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 1992
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "10",
+              "line": 1993
+            },
+            {
+              "key": "ground.hittime",
+              "value": "12",
+              "line": 1994
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5",
+              "line": 1995
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.5,-4.5",
+              "line": 1996
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal610",
+      "state": 610,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 2000,
+      "action": 610,
+      "duration": 28,
+      "hitdefs": [
+        {
+          "section": "State 610, Hit.D-1",
+          "line": 2009,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 2010
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 3",
+              "line": 2011
+            },
+            {
+              "key": "attr",
+              "value": "A, NA",
+              "line": 2012
+            },
+            {
+              "key": "damage",
+              "value": "50",
+              "line": 2013
+            },
+            {
+              "key": "guardflag",
+              "value": "HA",
+              "line": 2014
+            },
+            {
+              "key": "priority",
+              "value": "4",
+              "line": 2015
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 2016
+            },
+            {
+              "key": "sparkno",
+              "value": "s7005",
+              "line": 2017
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7025",
+              "line": 2018
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-80",
+              "line": 2019
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,2",
+              "line": 2020
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 2021
+            },
+            {
+              "key": "animtype",
+              "value": "Med",
+              "line": 2022
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 2023
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "10",
+              "line": 2024
+            },
+            {
+              "key": "ground.hittime",
+              "value": "12",
+              "line": 2025
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-4",
+              "line": 2026
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.5,-4.5",
+              "line": 2027
+            }
+          ]
+        },
+        {
+          "section": "State 610, Hit.D-2",
+          "line": 2029,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 2030
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 4",
+              "line": 2031
+            },
+            {
+              "key": "attr",
+              "value": "A, NA",
+              "line": 2032
+            },
+            {
+              "key": "damage",
+              "value": "50",
+              "line": 2033
+            },
+            {
+              "key": "guardflag",
+              "value": "HA",
+              "line": 2034
+            },
+            {
+              "key": "priority",
+              "value": "4",
+              "line": 2035
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 2036
+            },
+            {
+              "key": "sparkno",
+              "value": "s7005",
+              "line": 2037
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7025",
+              "line": 2038
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-80",
+              "line": 2039
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,2",
+              "line": 2040
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 2041
+            },
+            {
+              "key": "animtype",
+              "value": "Med",
+              "line": 2042
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 2043
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "10",
+              "line": 2044
+            },
+            {
+              "key": "ground.hittime",
+              "value": "12",
+              "line": 2045
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-6",
+              "line": 2046
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.5,-4.5",
+              "line": 2047
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal630",
+      "state": 630,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 2051,
+      "action": 630,
+      "duration": 27,
+      "hitdefs": [
+        {
+          "section": "State 630, Hit.D",
+          "line": 2060,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 2061
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 1",
+              "line": 2062
+            },
+            {
+              "key": "attr",
+              "value": "A, NA",
+              "line": 2063
+            },
+            {
+              "key": "damage",
+              "value": "35",
+              "line": 2064
+            },
+            {
+              "key": "guardflag",
+              "value": "HA",
+              "line": 2065
+            },
+            {
+              "key": "priority",
+              "value": "3",
+              "line": 2066
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 2067
+            },
+            {
+              "key": "sparkno",
+              "value": "s7000",
+              "line": 2068
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7020",
+              "line": 2069
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-65",
+              "line": 2070
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,1",
+              "line": 2071
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 2072
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 2073
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "10",
+              "line": 2074
+            },
+            {
+              "key": "ground.hittime",
+              "value": "12",
+              "line": 2075
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5",
+              "line": 2076
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.5,-4.5",
+              "line": 2077
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KrizalidNormal640",
+      "state": 640,
+      "source": "Krizalid/krizalid_N0.cns",
+      "line": 2112,
+      "action": 640,
+      "duration": 27,
+      "hitdefs": [
+        {
+          "section": "State 640, Hit.D",
+          "line": 2121,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 2122
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 2",
+              "line": 2123
+            },
+            {
+              "key": "attr",
+              "value": "A, NA",
+              "line": 2124
+            },
+            {
+              "key": "damage",
+              "value": "70",
+              "line": 2125
+            },
+            {
+              "key": "guardflag",
+              "value": "HA",
+              "line": 2126
+            },
+            {
+              "key": "priority",
+              "value": "4",
+              "line": 2127
+            },
+            {
+              "key": "pausetime",
+              "value": "12,12",
+              "line": 2128
+            },
+            {
+              "key": "sparkno",
+              "value": "s7005",
+              "line": 2129
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S7025",
+              "line": 2130
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-65",
+              "line": 2131
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,3",
+              "line": 2132
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 2133
+            },
+            {
+              "key": "animtype",
+              "value": "Med",
+              "line": 2134
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 2135
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "10",
+              "line": 2136
+            },
+            {
+              "key": "ground.hittime",
+              "value": "12",
+              "line": 2137
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-6",
+              "line": 2138
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.5,-4.5",
+              "line": 2139
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    }
+  ],
+  "missingResources": [],
+  "diagnostics": [
+    "line 5283: duplicate action 7060",
+    "duplicate sprite 7510,0 at 1056; first index 1055 used",
+    "action 1001 frame 0: missing sprite 8205,5",
+    "action 7777 frame 0: missing sprite 7777,0",
+    "action 7000 frame 11: missing sprite 7000,11",
+    "action 7005 frame 10: missing sprite 7005,10",
+    "action 7035 frame 7: missing sprite 7035,7",
+    "action 7045 frame 0: missing sprite 7045,9",
+    "action 7055 frame 8: missing sprite 7055,8",
+    "action 7311 frame 0: missing sprite 7310,100",
+    "action 7360 frame 1: missing sprite 7340,50",
+    "action 7360 frame 3: missing sprite 7340,50",
+    "action 7360 frame 5: missing sprite 7340,50",
+    "action 7360 frame 7: missing sprite 7340,50",
+    "action 7360 frame 9: missing sprite 7340,50",
+    "action 7360 frame 11: missing sprite 7340,50",
+    "action 7360 frame 13: missing sprite 7340,50",
+    "action 7515 frame 0: missing sprite 7515,0",
+    "action 7600 frame 1: missing sprite 7600,10",
+    "action 7600 frame 3: missing sprite 7600,10",
+    "action 7600 frame 5: missing sprite 7600,10",
+    "action 7600 frame 7: missing sprite 7600,10",
+    "action 7600 frame 9: missing sprite 7600,10",
+    "action 7600 frame 11: missing sprite 7600,10",
+    "action 2104 frame 0: missing sprite 2101,0",
+    "action 2104 frame 1: missing sprite 2101,1",
+    "action 2104 frame 2: missing sprite 2101,2",
+    "action 2104 frame 3: missing sprite 2101,3",
+    "action 2104 frame 4: missing sprite 2101,4",
+    "action 2104 frame 5: missing sprite 2101,5",
+    "action 2104 frame 6: missing sprite 2101,6",
+    "action 2104 frame 7: missing sprite 2101,7",
+    "action 2104 frame 8: missing sprite 2101,8",
+    "action 2104 frame 9: missing sprite 2101,9",
+    "action 2104 frame 10: missing sprite 2101,10",
+    "action 2104 frame 11: missing sprite 2101,11",
+    "action 2104 frame 12: missing sprite 2101,12",
+    "action 2104 frame 13: missing sprite 2101,13",
+    "action 2104 frame 14: missing sprite 2101,14",
+    "action 2104 frame 15: missing sprite 2101,15",
+    "action 2104 frame 16: missing sprite 2101,16",
+    "action 2104 frame 17: missing sprite 2101,17",
+    "action 2104 frame 18: missing sprite 2101,18",
+    "action 2104 frame 19: missing sprite 2101,19",
+    "action 2104 frame 20: missing sprite 2101,20",
+    "action 2104 frame 21: missing sprite 2101,21",
+    "action 2104 frame 22: missing sprite 2101,22",
+    "action 2104 frame 23: missing sprite 2101,23",
+    "action 2104 frame 24: missing sprite 2101,24",
+    "action 2104 frame 25: missing sprite 2101,25",
+    "action 2104 frame 26: missing sprite 2101,26",
+    "action 2104 frame 27: missing sprite 2101,27",
+    "action 2104 frame 28: missing sprite 2101,28",
+    "action 2104 frame 29: missing sprite 2101,29",
+    "action 2105 frame 0: missing sprite 2102,0",
+    "action 2105 frame 1: missing sprite 2102,0",
+    "action 2105 frame 2: missing sprite 2102,0",
+    "action 2105 frame 3: missing sprite 2102,0",
+    "action 2105 frame 4: missing sprite 2102,0",
+    "action 2105 frame 5: missing sprite 2102,0",
+    "action 2105 frame 6: missing sprite 2102,0",
+    "action 2105 frame 7: missing sprite 2102,0",
+    "action 2105 frame 8: missing sprite 2102,0",
+    "action 2105 frame 9: missing sprite 2102,0",
+    "action 2105 frame 10: missing sprite 2102,0",
+    "action 2106 frame 0: missing sprite 2102,0",
+    "action 2106 frame 1: missing sprite 2102,0",
+    "action 2106 frame 2: missing sprite 2102,0",
+    "action 2106 frame 3: missing sprite 2102,0",
+    "action 2106 frame 4: missing sprite 2102,0",
+    "action 2106 frame 5: missing sprite 2102,0",
+    "action 2106 frame 6: missing sprite 2102,0",
+    "action 2106 frame 7: missing sprite 2102,0",
+    "action 2106 frame 8: missing sprite 2102,0",
+    "action 2106 frame 9: missing sprite 2102,0",
+    "action 2106 frame 10: missing sprite 2102,0",
+    "action 2107 frame 0: missing sprite 2102,0",
+    "action 2107 frame 1: missing sprite 2102,0",
+    "action 2107 frame 2: missing sprite 2102,0",
+    "action 2107 frame 3: missing sprite 2102,0",
+    "action 2107 frame 4: missing sprite 2102,0",
+    "action 2107 frame 5: missing sprite 2102,0",
+    "action 2107 frame 6: missing sprite 2102,0",
+    "action 2107 frame 7: missing sprite 2102,0",
+    "action 2107 frame 8: missing sprite 2102,0",
+    "action 2107 frame 9: missing sprite 2102,0",
+    "action 2107 frame 10: missing sprite 2102,0",
+    "action 2109 frame 16: missing sprite 2101,0",
+    "action 2109 frame 17: missing sprite 2101,1",
+    "action 2109 frame 18: missing sprite 2101,2",
+    "action 2109 frame 19: missing sprite 2101,3",
+    "action 2109 frame 20: missing sprite 2101,4",
+    "action 2109 frame 21: missing sprite 2101,5",
+    "action 2109 frame 22: missing sprite 2101,6",
+    "action 2109 frame 23: missing sprite 2101,7",
+    "action 2109 frame 24: missing sprite 2101,8",
+    "action 2109 frame 25: missing sprite 2101,9",
+    "action 2109 frame 26: missing sprite 2101,10",
+    "action 2109 frame 27: missing sprite 2101,11",
+    "action 2109 frame 28: missing sprite 2101,12",
+    "action 2109 frame 29: missing sprite 2101,13",
+    "action 2109 frame 30: missing sprite 2101,14",
+    "action 2109 frame 31: missing sprite 2101,15",
+    "action 2109 frame 32: missing sprite 2101,16",
+    "action 2109 frame 33: missing sprite 2101,17",
+    "action 2109 frame 34: missing sprite 2101,18",
+    "action 2109 frame 35: missing sprite 2101,19",
+    "action 2109 frame 36: missing sprite 2101,20",
+    "action 2109 frame 37: missing sprite 2101,21",
+    "action 2109 frame 38: missing sprite 2101,22",
+    "action 2109 frame 39: missing sprite 2101,23",
+    "action 2109 frame 40: missing sprite 2101,24",
+    "action 2109 frame 41: missing sprite 2101,25",
+    "action 2109 frame 42: missing sprite 2101,26",
+    "action 2109 frame 43: missing sprite 2101,27",
+    "action 2109 frame 44: missing sprite 2101,28",
+    "action 2109 frame 45: missing sprite 2101,29",
+    "action 2110 frame 0: missing sprite 2100,0",
+    "action 2110 frame 1: missing sprite 2100,1",
+    "action 2110 frame 2: missing sprite 2100,2",
+    "action 2110 frame 3: missing sprite 2100,3",
+    "action 2110 frame 4: missing sprite 2100,4",
+    "action 2110 frame 5: missing sprite 2100,5"
+  ],
+  "provisionalChoices": [
+    "普通技仅动作/输入验证，无攻击判定、伤害、取消或投技。",
+    "小跳初速临时使用本角色高跳初速的一半，水平跳跃暂复用前跳速度。",
+    "尚未翻译无限动画的结束条件，预览用 1 tick 保持帧。",
+    "尚未接入跑动、急退、AB/CD、必杀、投技、MAX及超必杀配置。"
+  ],
+  "totalSourceStates": 150,
+  "totalActions": 259,
+  "atlasPages": 4,
+  "filesBytes": 4458508
+}

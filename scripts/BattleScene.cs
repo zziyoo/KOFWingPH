@@ -2245,7 +2245,7 @@ public partial class BattleScene
                 foreach (var entity in frame.StateAfter.Projectiles.Where(p => p.HasContact &&
                              !frame.StateBefore.Projectiles.Any(old => old.ProjectileId == p.ProjectileId && old.HasContact)))
                 {
-                    var definition = contactRoster.Fighter(entity.OwnerFighterId).FindMoveById(entity.SourceMoveId)?
+                    var definition = contactRoster.Fighter(entity.DefinitionOwner).FindMoveById(entity.SourceMoveId)?
                         .Projectiles.FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId);
                     if (definition is null) continue;
                     int age = definition.LifetimeFrames-entity.RemainingLifetime;

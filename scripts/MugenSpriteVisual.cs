@@ -217,6 +217,20 @@ internal sealed class MugenSpriteVisual
         lock (TemplateLock) { PrefetchTasks[directory] = task; }
     }
 
+    internal static IReadOnlyList<string>? PrefetchedAudio(string visualId)
+    {
+        string? directory = ResolveDirectory(visualId);
+        if (directory is null) return Array.Empty<string>();
+        lock (TemplateLock)
+        {
+            if (TemplateByDirectory.TryGetValue(directory, out var template))
+                return template.Template.Binding.AudioPaths;
+            if (PrefetchTasks.TryGetValue(directory, out var task) && task.IsCompleted)
+                return Array.Empty<string>(); // The regular loader reports a failed optional binding.
+        }
+        return null;
+    }
+
     private static SpriteTemplate LoadTemplate(string directory, string bindingPath, string manifestPath,
         string fighterId)
     {

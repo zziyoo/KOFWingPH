@@ -47,6 +47,16 @@ any public release.
 
 Godot Engine 4.7.2 Mono is licensed under the MIT License.
 
+R17 user-supplied character inputs
+  U7卢卡尔（2002版）.zip, Kyo-OrochiType.zip, Krizalid.zip,
+  V1.3克隆Zero（2000版）.zip were supplied for local integration testing.
+  Raw members remain under local-mugen/r17/raw with per-file provenance.
+  Generated atlases, portraits and unchanged SND payloads are under the ignored
+  data/characters directories. These original/derived art and audio files are
+  not added to Git. Redistribution permission has not been established by this
+  integration task. R17 source audits and generated JSON profiles identify
+  provisional content and do not assert final character balance or completeness.
+
 7. KOF Wing UI backgrounds and BGM (MVP-C)
    Source: local KOF Wing EX 1.2 package (wingEX1.2.../data/game.swf bitmaps and
    sound/*.mp3). Extracted by tools/wing_extract/extract_swf_bitmaps.py.

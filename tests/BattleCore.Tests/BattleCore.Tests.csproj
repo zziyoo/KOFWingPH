@@ -23,6 +23,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="..\..\data\fighters\r17\*.json" Link="data\fighters\r17\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\tools\R17\profiles\*.binding.json" Link="data\r17\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\examples\R17EditorExample.fighter.json" Link="data\r17\R17EditorExample.fighter.json"
+             CopyToOutputDirectory="PreserveNewest" />
     <!-- 09D：角色 JSON 作为测试数据复制到输出目录，供加载器与等价性测试读取。 -->
     <Content Include="..\..\data\fighters\*.json" Link="data\fighters\%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" />

@@ -165,6 +165,7 @@ public sealed class BattleSimulation
         public FixedPoint? HitLaunchGravity;
         public LaunchReactionState? LaunchReaction;
         public bool ProtectWakeup;
+        public int RecoveryProtectionRemainingFrames;
         public bool ProtectGroundStunExit;
         public bool AirAttackUsed;
         public MovementInputState MovementInput;
@@ -426,9 +427,19 @@ public sealed class BattleSimulation
             if (fighter.LaunchReaction is not null)
             {
                 // The source recovery controller owns movement until control returns on the next tick.
-                const InputBits groundTech = InputBits.LightPunch | InputBits.LightKick;
-                bool techPressed = (bits & ~fighter.RecognitionState.HeldAttacks & groundTech) == groundTech;
-                FighterState reaction = ScriptedLaunchLanding.Advance(fighter, techPressed);
+                GroundTechProfile? groundTech = fighter.LaunchReaction.Value.Profile.GroundTech;
+                InputBits groundButtons = groundTech?.Buttons ?? (InputBits.LightPunch | InputBits.LightKick);
+                InputBits groundEdges = bits & ~fighter.RecognitionState.HeldAttacks & groundButtons;
+                bool techPressed = groundTech?.RequireAllButtonEdges != false ? groundEdges == groundButtons :
+                    (bits & groundButtons) == groundButtons && groundEdges != 0;
+                AirTechProfile? airTech = fighter.LaunchReaction.Value.Profile.AirTech;
+                bool airPressed = airTech is not null && (bits & airTech.Buttons) == airTech.Buttons &&
+                    (bits & ~fighter.RecognitionState.HeldAttacks & airTech.Buttons) != 0;
+                FighterState reaction = ScriptedLaunchLanding.Advance(fighter, techPressed, airPressed,
+                    resolved.Forward ? (int)fighter.Facing : resolved.Back ? -(int)fighter.Facing : 0);
+                if (reaction.LaunchReaction?.Phase is LaunchReactionPhase.AirTech or LaunchReactionPhase.Tech &&
+                    fighter.LaunchReaction?.Phase != reaction.LaunchReaction?.Phase)
+                    recognition = recognition.WithoutBufferedResults();
                 candidates[i] = new FighterCandidate
                 {
                     LogicState = reaction.LogicState,
@@ -437,6 +448,7 @@ public sealed class BattleSimulation
                     PositionY = reaction.PositionY,
                     VelocityX = reaction.VelocityX,
                     VelocityY = reaction.VelocityY,
+                    JumpKind = reaction.JumpKind,
                     Facing = reaction.Facing,
                     UpHeld = resolved.Up,
                     BackHeld = resolved.Back,
@@ -449,7 +461,7 @@ public sealed class BattleSimulation
                     LandingWakeupFrames = reaction.LandingWakeupFrames,
                     HitLaunchGravity = reaction.HitLaunchGravity,
                     LaunchReaction = reaction.LaunchReaction,
-                    ProtectWakeup = ProtectsRecovery(fighter.LaunchReaction) || ProtectsRecovery(reaction.LaunchReaction),
+                    ProtectWakeup = RecoveryProtectionForTick(fighter.LaunchReaction, reaction.LaunchReaction),
                     AirAttackUsed = reaction.LogicState.IsAirborneLike() && fighter.AirAttackUsed,
                     MovementInput = fighter.Movement.Advance(resolved, state.Frame),
                     MovementTicks = 0,
@@ -827,6 +839,18 @@ public sealed class BattleSimulation
              IsMaxActivationFreezeTick(_roster.Fighter(1), candidates[1].MoveId, candidates[1].MoveElapsedFrames)))
             return CommitMaxActivationPause(state, input, candidates);
 
+        for (int i = 0; i < candidates.Length; i++)
+        {
+            FighterState previous = state.Fighter(i);
+            int protection = previous.RecoveryProtectionRemainingFrames;
+            candidates[i].ProtectWakeup |= protection > 0;
+            candidates[i].RecoveryProtectionRemainingFrames = frozenThisFrame[i]
+                ? protection : Math.Max(0, protection - 1);
+            if (previous.LaunchReaction is { Phase: LaunchReactionPhase.Tech } groundRecovery &&
+                candidates[i].LaunchReaction is null && candidates[i].LogicState == FighterLogicState.Standing)
+                candidates[i].RecoveryProtectionRemainingFrames = groundRecovery.Profile.GroundTech!.PostRecoveryProtectionFrames;
+        }
+
         // 终局演出：双方不再参与攻击/投掷物接触，只完成当前动作与受击运动。
         if (roundOutroPending)
             for (int i = 0; i < candidates.Length; i++)
@@ -905,6 +929,7 @@ public sealed class BattleSimulation
                 KnockbackFriction = candidates[i].KnockbackFriction,
                 LandingKnockdownFrames = candidates[i].LandingKnockdownFrames,
                 LandingWakeupFrames = candidates[i].LandingWakeupFrames,
+                RecoveryProtectionRemainingFrames = candidates[i].RecoveryProtectionRemainingFrames,
                 MoveElapsedFrames = candidates[i].MoveElapsedFrames,
                 ReversedStrike = candidates[i].MoveStartedFrame == fighter.MoveStartedFrame ? fighter.ReversedStrike : null,
                 CrouchReturnTicks = candidates[i].CrouchReturnTicks,
@@ -1310,8 +1335,10 @@ public sealed class BattleSimulation
             : superPauseRequest ?? default;
 
         int snapshotVersion = reversed.HasValue ? Math.Max(state.StateVersion, BattleState.CurrentStateVersion) : state.StateVersion;
-        if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0) ||
-            nextSuperPause.IsActive || nextOutro.IsActive)
+        if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0 ||
+                f.LaunchReaction is { AirElapsedTicks: > 0 } || f.RecoveryProtectionRemainingFrames > 0) ||
+            nextSuperPause.IsActive || nextOutro.IsActive || projectileStep.Projectiles.Any(p =>
+                p.DefinitionOwnerFighterId is not null || p.RemainingClashHits is not null || p.ReflectionCount != 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
@@ -1851,7 +1878,10 @@ public sealed class BattleSimulation
                     KnockbackFriction = FixedPoint.Zero,
                     LandingKnockdownFrames = 0,
                     LandingWakeupFrames = 0,
-                    HitLaunchGravity = defenderState.LaunchReaction is null ? null : defenderState.HitLaunchGravity,
+                    HitLaunchGravity = defenderState.LaunchReaction is null or { Phase: LaunchReactionPhase.AirTech }
+                        ? null : defenderState.HitLaunchGravity,
+                    LaunchReaction = defenderState.LaunchReaction?.Phase == LaunchReactionPhase.AirTech
+                        ? null : defenderState.LaunchReaction,
                     LastHitAttackStartFrame = settled.AttackStartFrame,
                     LastHitContactGroups = settled.ContactGroups,
                     MoveStartedFrame = -1,
@@ -2412,13 +2442,24 @@ public sealed class BattleSimulation
         var events = new List<ProjectileEvent>(4);
         var alive = new List<ProjectileState>(incoming.Count);
         var definitions = new List<ProjectileDefinition>(incoming.Count);
+        var frozenInteractionEntities = new HashSet<int>();
 
         // ① 运动 + 寿命 + 出界。
         for (int i = 0; i < incoming.Count; i++)
         {
             ProjectileState projectile = incoming[i];
+            ProjectileDefinition incomingDefinition = ResolveProjectile(projectile);
+            if (incomingDefinition.Interaction?.FreezeDuringSuperPause == true && before.SuperPause.IsActive)
+            {
+                frozenInteractionEntities.Add(projectile.ProjectileId);
+                alive.Add(projectile);
+                definitions.Add(incomingDefinition);
+                continue;
+            }
             if (projectile.EntityHitstopRemainingFrames > 0)
             {
+                if (incomingDefinition.Interaction is not null)
+                    frozenInteractionEntities.Add(projectile.ProjectileId);
                 alive.Add(projectile with
                 {
                     EntityHitstopRemainingFrames = projectile.EntityHitstopRemainingFrames - 1,
@@ -2476,6 +2517,77 @@ public sealed class BattleSimulation
 
         // ② 投掷物 × 投掷物：不同发射者、正面积重叠 → 同归于尽。
         var destroyed = new bool[alive.Count];
+        var redirected = new HashSet<int>();
+        bool InteractionLive(int index) => !frozenInteractionEntities.Contains(alive[index].ProjectileId) &&
+            HasInteractionHitbox(alive[index], definitions[index]);
+        // Explicit response windows operate on live projectiles before fighter contact.
+        if (resolveFighterContacts && definitions.Any(d => d.Interaction is not null))
+        {
+            for (int source = 0; source < fighters.Length; source++)
+            {
+                FighterState actor = fighters[source];
+                if (!actor.IsInMove || before.Fighter(source).HitstopRemainingFrames > 0 ||
+                    before.SuperPause.Frozen(source) || before.PendingThrow is not null ||
+                    throwImmune?[source] == true) continue;
+                MoveDefinition? move = _roster.Fighter(source).FindMoveById(actor.MoveId!);
+                if (move is null) continue;
+                foreach (MoveReversal response in move.Reversals)
+                {
+                    if (response.ProjectileResponse == ProjectileResponse.LegacyReversal) continue;
+                    for (int index = 0; index < alive.Count; index++)
+                    {
+                        ProjectileState entity = alive[index];
+                        ProjectileDefinition definition = definitions[index];
+                        ProjectileInteractionProfile? policy = definition.Interaction;
+                        if (destroyed[index] || redirected.Contains(entity.ProjectileId) ||
+                            entity.OwnerFighterId == source || policy is null ||
+                            response.ProjectileResponse == ProjectileResponse.Reflect && !policy.Reflectable ||
+                            response.ProjectileResponse == ProjectileResponse.Destroy && !policy.DestructibleByStrikes ||
+                            !InteractionLive(index)) continue;
+                        var contact = MoveReversalResolver.DetectProjectile(actor, [response],
+                            [new ProjectileReversalCandidate(entity.ProjectileId, ClashBox(entity, definition))]);
+                        if (contact is null) continue;
+                        redirected.Add(entity.ProjectileId);
+                        if (response.ProjectileResponse == ProjectileResponse.Destroy)
+                            destroyed[index] = true;
+                        else
+                        {
+                            long? payload = entity.DynamicDamagePayload;
+                            bool counter = entity.DynamicCounterHit;
+                            int origin = entity.DefinitionOwner;
+                            if (payload is null && definition.Timeline?.HitSpans.FirstOrDefault(s => s.DynamicDamage is not null)
+                                ?.DynamicDamage is { } dynamic)
+                            {
+                                payload = _roster.Fighter(origin).DamageRules!.EvaluatePayload(dynamic, before.Fighter(origin).DamageScript);
+                                counter = before.Fighter(origin).DamageScript.CounterAge > 0;
+                            }
+                            alive[index] = entity with { OwnerFighterId = source, DefinitionOwnerFighterId = origin,
+                                VelocityX = -entity.VelocityX, SpawnFacing = entity.SpawnFacing is { } facing
+                                    ? facing == Facing.Left ? Facing.Right : Facing.Left : null,
+                                ReflectionCount = checked(entity.ReflectionCount + 1),
+                                DynamicDamagePayload = payload, DynamicCounterHit = counter,
+                                EntityHitstopRemainingFrames = response.TargetHitstop };
+                        }
+                        ApplyRemoteHitstop(fighters, source, response.SourceHitstop);
+                        events.Add(new ProjectileEvent(response.ProjectileResponse == ProjectileResponse.Reflect
+                            ? BattleEventType.ProjectileReflected : BattleEventType.ProjectileDestroyed,
+                            source, entity.OwnerFighterId, entity.TypeId, 0, ProjectileId: entity.ProjectileId));
+                    }
+                }
+                foreach (ActiveHitbox strike in FighterBoxes.GetActiveHitboxesWithIndex(actor, _roster.Fighter(source)))
+                    for (int index = 0; index < alive.Count; index++)
+                    {
+                        ProjectileState entity = alive[index];
+                        ProjectileDefinition definition = definitions[index];
+                        if (destroyed[index] || redirected.Contains(entity.ProjectileId) || entity.OwnerFighterId == source ||
+                            definition.Interaction?.DestructibleByStrikes != true || !InteractionLive(index) ||
+                            !strike.Box.Overlaps(ClashBox(entity, definition))) continue;
+                        destroyed[index] = true;
+                        events.Add(new ProjectileEvent(BattleEventType.ProjectileDestroyed, source, entity.OwnerFighterId,
+                            entity.TypeId, 0, ProjectileId: entity.ProjectileId));
+                    }
+            }
+        }
         for (int i = 0; i < alive.Count; i++)
         {
             for (int j = i + 1; j < alive.Count; j++)
@@ -2486,12 +2598,25 @@ public sealed class BattleSimulation
                     continue;
                 if (!ClashEligible(definitions[i]) || !ClashEligible(definitions[j]))
                     continue;
+                if (definitions[i].Interaction is not null && !InteractionLive(i) ||
+                    definitions[j].Interaction is not null && !InteractionLive(j))
+                    continue;
 
                 if (!ClashBox(alive[i], definitions[i]).Overlaps(ClashBox(alive[j], definitions[j])))
                     continue;
 
-                destroyed[i] = true;
-                destroyed[j] = true;
+                int priorityI = definitions[i].Interaction?.Priority ?? 0;
+                int priorityJ = definitions[j].Interaction?.Priority ?? 0;
+                int hitsI = alive[i].RemainingClashHits ?? definitions[i].Interaction?.ClashHits ?? 1;
+                int hitsJ = alive[j].RemainingClashHits ?? definitions[j].Interaction?.ClashHits ?? 1;
+                if (priorityI <= priorityJ) hitsI--;
+                if (priorityJ <= priorityI) hitsJ--;
+                destroyed[i] = hitsI == 0;
+                destroyed[j] = hitsJ == 0;
+                if (!destroyed[i] && definitions[i].Interaction is not null)
+                    alive[i] = alive[i] with { RemainingClashHits = hitsI };
+                if (!destroyed[j] && definitions[j].Interaction is not null)
+                    alive[j] = alive[j] with { RemainingClashHits = hitsJ };
                 events.Add(new ProjectileEvent(
                     BattleEventType.ProjectileClash,
                     Math.Min(alive[i].OwnerFighterId, alive[j].OwnerFighterId),
@@ -2514,12 +2639,15 @@ public sealed class BattleSimulation
                 ? _roster.Fighter(source).FindMoveById(moveId) : null;
             if (!reverser.IsInMove || move is null || move.Reversals.Count == 0)
                 continue;
+            MoveReversal[] legacyReversals = move.Reversals.Where(r =>
+                r.ProjectileResponse == ProjectileResponse.LegacyReversal).ToArray();
 
             var candidatesForReversal = new List<ProjectileReversalCandidate>();
             for (int i = 0; i < alive.Count; i++)
             {
                 ProjectileState entity = alive[i];
-                if (entity.OwnerFighterId == source || entity.Reversed || entity.EntityHitstopRemainingFrames > 0)
+                if (destroyed[i] || frozenInteractionEntities.Contains(entity.ProjectileId) || entity.OwnerFighterId == source ||
+                    entity.Reversed || entity.EntityHitstopRemainingFrames > 0)
                     continue;
 
                 ProjectileDefinition definition = definitions[i];
@@ -2531,7 +2659,7 @@ public sealed class BattleSimulation
             }
 
             ProjectileReversalContact? contact = MoveReversalResolver.DetectProjectile(
-                reverser, move.Reversals, candidatesForReversal);
+                reverser, legacyReversals, candidatesForReversal);
             if (contact is not { } reversal)
                 continue;
 
@@ -2579,7 +2707,7 @@ public sealed class BattleSimulation
 
             ProjectileState projectile = alive[i];
             int target = 1 - projectile.OwnerFighterId;
-            if (projectile.Reversed || projectile.EntityHitstopRemainingFrames > 0)
+            if (frozenInteractionEntities.Contains(projectile.ProjectileId) || projectile.Reversed || projectile.EntityHitstopRemainingFrames > 0)
             {
                 survivors.Add(projectile);
                 continue;
@@ -2813,7 +2941,12 @@ public sealed class BattleSimulation
     }
 
     private static bool ClashEligible(ProjectileDefinition definition) =>
-        definition.Timeline is null || definition.Timeline.ProjectileClash;
+        definition.Interaction?.ClashesWithProjectiles ?? (definition.Timeline is null || definition.Timeline.ProjectileClash);
+
+    private static bool HasInteractionHitbox(ProjectileState entity, ProjectileDefinition definition) =>
+        !entity.Reversed && !entity.HasContact && entity.EntityHitstopRemainingFrames == 0 &&
+        (definition.Timeline is null || definition.Timeline.HitAt(definition.LifetimeFrames - entity.RemainingLifetime) is not null ||
+         definition.Timeline.ContactOnSpawnFrame && entity.RemainingLifetime == definition.LifetimeFrames);
 
     private static FixedRect ClashBox(ProjectileState projectile, ProjectileDefinition definition)
     {
@@ -2850,7 +2983,7 @@ public sealed class BattleSimulation
     /// <summary>按来源身份解析投掷物定义（配置缺失立即失败，不静默跳过）。</summary>
     private ProjectileDefinition ResolveProjectile(ProjectileState projectile)
     {
-        MoveDefinition? move = _roster.Fighter(projectile.OwnerFighterId).FindMoveById(projectile.SourceMoveId);
+        MoveDefinition? move = _roster.Fighter(projectile.DefinitionOwner).FindMoveById(projectile.SourceMoveId);
         if (move is not null)
         {
             for (int i = 0; i < move.Projectiles.Count; i++)
@@ -2963,7 +3096,7 @@ public sealed class BattleSimulation
         bool counterHit = IsAttacking(defender, _roster.Fighter(target));
         if (span?.DynamicDamage is { } dynamic)
         {
-            int owner = projectile.OwnerFighterId;
+            int owner = projectile.DefinitionOwner;
             DynamicDamageRules rules = _roster.Fighter(owner).DamageRules!;
             if (projectile.DynamicDamagePayload is { } latched)
             {
@@ -3031,7 +3164,10 @@ public sealed class BattleSimulation
                 KnockbackFriction = FixedPoint.Zero,
                 LandingKnockdownFrames = 0,
                 LandingWakeupFrames = 0,
-                HitLaunchGravity = defender.LaunchReaction is null ? null : defender.HitLaunchGravity,
+                HitLaunchGravity = defender.LaunchReaction is null or { Phase: LaunchReactionPhase.AirTech }
+                    ? null : defender.HitLaunchGravity,
+                LaunchReaction = defender.LaunchReaction?.Phase == LaunchReactionPhase.AirTech
+                    ? null : defender.LaunchReaction,
                 MoveStartedFrame = -1,
                 MoveElapsedFrames = 0,
                 ProjectileSpawnMask = 0,
@@ -3142,8 +3278,15 @@ public sealed class BattleSimulation
         return cleared ? fighter : fighter with { LandingKnockdownFrames = 0, LandingWakeupFrames = 0 };
     }
 
-    private static bool ProtectsRecovery(LaunchReactionState? reaction) =>
-        reaction?.Phase is LaunchReactionPhase.Wakeup or LaunchReactionPhase.Tech;
+    private static bool ProtectsRecovery(LaunchReactionState? reaction) => reaction is { } r &&
+        (r.Phase == LaunchReactionPhase.Wakeup || r.Phase == LaunchReactionPhase.Tech &&
+            (r.Profile.GroundTech?.ProtectionFrames is not { } ground || r.Ticks <= ground) ||
+         r.Phase == LaunchReactionPhase.AirTech && r.Ticks <= r.Profile.AirTech!.ProtectionFrames);
+
+    private static bool RecoveryProtectionForTick(LaunchReactionState? previous, LaunchReactionState? next) =>
+        previous?.Phase == LaunchReactionPhase.AirTech || previous?.Phase == LaunchReactionPhase.Tech &&
+        previous.Value.Profile.GroundTech?.ProtectionFrames is not null
+            ? ProtectsRecovery(next) : ProtectsRecovery(previous) || ProtectsRecovery(next);
 
     /// <summary>
     /// 命中/防御确认帧归一化（阶段 07B，D91）：确认只属于当前攻击实例。

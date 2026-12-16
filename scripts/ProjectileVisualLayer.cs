@@ -27,7 +27,7 @@ internal sealed partial class ProjectileVisualLayer : Node2D
         {
             if (!_entries.TryGetValue(projectile.ProjectileId, out var entry))
             {
-                var source = (projectile.OwnerFighterId == 0 ? p1 : p2)?.SpriteSource;
+                var source = (projectile.DefinitionOwner == 0 ? p1 : p2)?.SpriteSource;
                 entry = Create(projectile, source);
                 _entries.Add(projectile.ProjectileId, entry);
             }

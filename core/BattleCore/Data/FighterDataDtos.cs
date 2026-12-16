@@ -723,6 +723,8 @@ public sealed class MoveAirMotionDto
 
 public sealed class MoveReversalDto
 {
+    [JsonPropertyName("projectileResponse")]
+    public string? ProjectileResponse { get; set; }
     [JsonPropertyName("firstFrame")]
     public int? FirstFrame { get; set; }
 
@@ -1098,6 +1100,8 @@ public sealed class ThrowReleaseDto
 
 public sealed class ProjectileDto
 {
+    [JsonPropertyName("interaction")]
+    public ProjectileInteractionDto? Interaction { get; set; }
     [JsonPropertyName("projectileTypeId")]
     public string? ProjectileTypeId { get; set; }
 
@@ -1125,6 +1129,22 @@ public sealed class ProjectileDto
 
     [JsonPropertyName("edgeBound")]
     public FractionDto? EdgeBound { get; set; }
+}
+
+public sealed class ProjectileInteractionDto
+{
+    [JsonPropertyName("freezeDuringSuperPause")]
+    public bool FreezeDuringSuperPause { get; set; }
+    [JsonPropertyName("reflectable")]
+    public bool Reflectable { get; set; }
+    [JsonPropertyName("destructibleByStrikes")]
+    public bool DestructibleByStrikes { get; set; }
+    [JsonPropertyName("clashesWithProjectiles")]
+    public bool ClashesWithProjectiles { get; set; } = true;
+    [JsonPropertyName("clashHits")]
+    public int ClashHits { get; set; } = 1;
+    [JsonPropertyName("priority")]
+    public int Priority { get; set; }
 }
 
 public sealed class ProjectileTimelineDto
@@ -1197,6 +1217,8 @@ public sealed class ProjectileHitSpanDto
 
 public sealed class LaunchReactionDto
 {
+    [JsonPropertyName("airTech")]
+    public AirTechDto? AirTech { get; set; }
     [JsonPropertyName("liftFrames")]
     public int LiftFrames { get; set; } = 1;
     [JsonPropertyName("animationType")]
@@ -1241,8 +1263,38 @@ public sealed class LaunchReactionDto
     public int? TransitionGravitySteps { get; set; }
 }
 
+public sealed class AirTechDto
+{
+    [JsonPropertyName("buttons")]
+    public List<string>? Buttons { get; set; }
+    [JsonPropertyName("minimumReactionFrames")]
+    public int? MinimumReactionFrames { get; set; }
+    [JsonPropertyName("minimumHeight")]
+    public FractionDto? MinimumHeight { get; set; }
+    [JsonPropertyName("durationFrames")]
+    public int? DurationFrames { get; set; }
+    [JsonPropertyName("protectionFrames")]
+    public int? ProtectionFrames { get; set; }
+    [JsonPropertyName("horizontalSpeed")]
+    public FractionDto? HorizontalSpeed { get; set; }
+    [JsonPropertyName("upwardSpeed")]
+    public FractionDto? UpwardSpeed { get; set; }
+    [JsonPropertyName("gravity")]
+    public FractionDto? Gravity { get; set; }
+    [JsonPropertyName("descendingOnly")]
+    public bool DescendingOnly { get; set; }
+}
+
 public sealed class GroundTechDto
 {
+    [JsonPropertyName("buttons")]
+    public List<string>? Buttons { get; set; }
+    [JsonPropertyName("requireAllButtonEdges")]
+    public bool RequireAllButtonEdges { get; set; } = true;
+    [JsonPropertyName("postRecoveryProtectionFrames")]
+    public int PostRecoveryProtectionFrames { get; set; }
+    [JsonPropertyName("protectionFrames")]
+    public int? ProtectionFrames { get; set; }
     [JsonPropertyName("inputBufferFrames")]
     public int? InputBufferFrames { get; set; }
 

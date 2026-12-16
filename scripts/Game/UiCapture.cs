@@ -57,6 +57,7 @@ public sealed partial class UiCapture : Node
     private int _cycleTimer;
     private int _cycleEntryLogic = -1;
     private int _cycleFailures;
+    private bool _cycleRoster;
     private readonly List<Key> _autoUps = new();
     private readonly List<(int Device, JoyButton Button)> _autoPadUps = new();
     private int _frame;
@@ -96,6 +97,8 @@ public sealed partial class UiCapture : Node
             else if (arg.StartsWith("--ui-training-cycles=") &&
                 int.TryParse(arg["--ui-training-cycles=".Length..], out int cycles))
                 _trainingCycles = Math.Max(0, cycles);
+            else if (arg == "--ui-cycle-roster")
+                _cycleRoster = true;
             else if (arg == "--ui-training-reset")
                 _trainingResetTest = true;
             else if (arg == "--ui-max-reset")
@@ -1529,7 +1532,7 @@ public sealed partial class UiCapture : Node
     /// </summary>
     private void DriveTrainingCycle(GameRoot game)
     {
-        if (_cycleIndex >= _trainingCycles)
+        if (_cycleIndex >= _trainingCycles && _cyclePhase != 6)
             return;
         _cycleTimer++;
         string screen = game.ShellScreen;
@@ -1577,6 +1580,8 @@ public sealed partial class UiCapture : Node
                 }
                 break;
             case 3: // 只按 P1 的拳脚：确认自己 → 自动切到假人 → 再确认
+                if (_cycleRoster && _cycleTimer is 4 or 22)
+                    SendP1Tap(FightAction.Right);
                 if (_cycleTimer == 10 || _cycleTimer == 28)
                     SendP1Confirm();
                 if (screen == "StageSelect")

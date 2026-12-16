@@ -1,0 +1,1397 @@
+{
+  "fighterId": "KyoOrochiType",
+  "visualId": "kyo-orochi",
+  "status": "hidden-integration-preview",
+  "completeCombatAccepted": false,
+  "originalDataMissing": false,
+  "normalActions": [
+    {
+      "moveId": "KyoOrochiTypeNormal200",
+      "state": 200,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 7,
+      "action": 200,
+      "duration": 8,
+      "hitdefs": [
+        {
+          "section": "State 200, ヒット定義",
+          "line": 18,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 19
+            },
+            {
+              "key": "trigger1",
+              "value": "time = 0",
+              "line": 20
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 21
+            },
+            {
+              "key": "damage",
+              "value": "23, 0",
+              "line": 22
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 23
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 24
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 25
+            },
+            {
+              "key": "priority",
+              "value": "3, Hit",
+              "line": 26
+            },
+            {
+              "key": "pausetime",
+              "value": "9, 10",
+              "line": 27
+            },
+            {
+              "key": "sparkno",
+              "value": "s4000",
+              "line": 28
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4100",
+              "line": 29
+            },
+            {
+              "key": "sparkxy",
+              "value": "-20, -80",
+              "line": 30
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,0",
+              "line": 31
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 32
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 33
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "8",
+              "line": 34
+            },
+            {
+              "key": "ground.hittime",
+              "value": "10",
+              "line": 35
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-4.5,0",
+              "line": 36
+            },
+            {
+              "key": "airguard.velocity",
+              "value": "-1.9,-.8",
+              "line": 37
+            },
+            {
+              "key": "air.type",
+              "value": "Low",
+              "line": 38
+            },
+            {
+              "key": "air.velocity",
+              "value": "-1.4,-3",
+              "line": 39
+            },
+            {
+              "key": "air.hittime",
+              "value": "12",
+              "line": 40
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal210",
+      "state": 210,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 117,
+      "action": 210,
+      "duration": 27,
+      "hitdefs": [
+        {
+          "section": "State 200, ヒット定義",
+          "line": 128,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 129
+            },
+            {
+              "key": "trigger1",
+              "value": "time = 0",
+              "line": 130
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 131
+            },
+            {
+              "key": "damage",
+              "value": "57, 0",
+              "line": 132
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 133
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 134
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 135
+            },
+            {
+              "key": "priority",
+              "value": "3, Hit",
+              "line": 136
+            },
+            {
+              "key": "pausetime",
+              "value": "10, 11",
+              "line": 137
+            },
+            {
+              "key": "sparkno",
+              "value": "s4010",
+              "line": 138
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4110",
+              "line": 139
+            },
+            {
+              "key": "sparkxy",
+              "value": "-25, -80",
+              "line": 140
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,1",
+              "line": 141
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 142
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 143
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "16",
+              "line": 144
+            },
+            {
+              "key": "ground.hittime",
+              "value": "18",
+              "line": 145
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-7.5",
+              "line": 146
+            },
+            {
+              "key": "airguard.velocity",
+              "value": "-2.3,-1.8",
+              "line": 147
+            },
+            {
+              "key": "air.type",
+              "value": "High",
+              "line": 148
+            },
+            {
+              "key": "air.velocity",
+              "value": "-2.5,-3",
+              "line": 149
+            },
+            {
+              "key": "air.hittime",
+              "value": "12",
+              "line": 150
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal230",
+      "state": 230,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 227,
+      "action": 230,
+      "duration": 21,
+      "hitdefs": [
+        {
+          "section": "State 230, ヒット定義",
+          "line": 248,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 249
+            },
+            {
+              "key": "trigger1",
+              "value": "time = 0",
+              "line": 250
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 251
+            },
+            {
+              "key": "animtype",
+              "value": "Medium",
+              "line": 252
+            },
+            {
+              "key": "damage",
+              "value": "26",
+              "line": 253
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 254
+            },
+            {
+              "key": "pausetime",
+              "value": "9,10",
+              "line": 255
+            },
+            {
+              "key": "sparkno",
+              "value": "s4000",
+              "line": 256
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4100",
+              "line": 257
+            },
+            {
+              "key": "sparkxy",
+              "value": "-20, -70",
+              "line": 258
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,2",
+              "line": 259
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 260
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 261
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "8",
+              "line": 262
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 263
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5",
+              "line": 264
+            },
+            {
+              "key": "air.velocity",
+              "value": "-2.5,-3.5",
+              "line": 265
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal240",
+      "state": 240,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 357,
+      "action": 240,
+      "duration": 31,
+      "hitdefs": [
+        {
+          "section": "State 240, ヒット定義",
+          "line": 373,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 374
+            },
+            {
+              "key": "trigger1",
+              "value": "Time = 0",
+              "line": 375
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 376
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 377
+            },
+            {
+              "key": "damage",
+              "value": "59",
+              "line": 378
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 379
+            },
+            {
+              "key": "pausetime",
+              "value": "10,11",
+              "line": 380
+            },
+            {
+              "key": "sparkno",
+              "value": "s4010",
+              "line": 381
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4110",
+              "line": 382
+            },
+            {
+              "key": "sparkxy",
+              "value": "-25,-70",
+              "line": 383
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,3",
+              "line": 384
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 385
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 386
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "16",
+              "line": 387
+            },
+            {
+              "key": "ground.hittime",
+              "value": "18",
+              "line": 388
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-9",
+              "line": 389
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3.2,-3.2",
+              "line": 390
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal400",
+      "state": 400,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 472,
+      "action": 400,
+      "duration": 8,
+      "hitdefs": [
+        {
+          "section": "State 400, ヒット定義",
+          "line": 494,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 495
+            },
+            {
+              "key": "trigger1",
+              "value": "time = 0",
+              "line": 496
+            },
+            {
+              "key": "attr",
+              "value": "C, NA",
+              "line": 497
+            },
+            {
+              "key": "damage",
+              "value": "23",
+              "line": 498
+            },
+            {
+              "key": "priority",
+              "value": "3",
+              "line": 499
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 500
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 501
+            },
+            {
+              "key": "guardflag",
+              "value": "M",
+              "line": 502
+            },
+            {
+              "key": "pausetime",
+              "value": "9,9",
+              "line": 503
+            },
+            {
+              "key": "sparkno",
+              "value": "s4000",
+              "line": 504
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4100",
+              "line": 505
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-40",
+              "line": 506
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,0",
+              "line": 507
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 508
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 509
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "8",
+              "line": 510
+            },
+            {
+              "key": "ground.hittime",
+              "value": "12",
+              "line": 511
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5",
+              "line": 512
+            },
+            {
+              "key": "air.velocity",
+              "value": "-1.5,-3",
+              "line": 513
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal410",
+      "state": 410,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 523,
+      "action": 410,
+      "duration": 29,
+      "hitdefs": [
+        {
+          "section": "State 200, ヒット定義",
+          "line": 545,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 546
+            },
+            {
+              "key": "trigger1",
+              "value": "time = 0",
+              "line": 547
+            },
+            {
+              "key": "attr",
+              "value": "S, NA",
+              "line": 548
+            },
+            {
+              "key": "damage",
+              "value": "57, 0",
+              "line": 549
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 550
+            },
+            {
+              "key": "guardflag",
+              "value": "MA",
+              "line": 551
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 552
+            },
+            {
+              "key": "priority",
+              "value": "3, Hit",
+              "line": 553
+            },
+            {
+              "key": "pausetime",
+              "value": "10, 11",
+              "line": 554
+            },
+            {
+              "key": "sparkno",
+              "value": "s4010",
+              "line": 555
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4110",
+              "line": 556
+            },
+            {
+              "key": "sparkxy",
+              "value": "-20,-80",
+              "line": 557
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,1",
+              "line": 558
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 559
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 560
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "21",
+              "line": 561
+            },
+            {
+              "key": "ground.hittime",
+              "value": "22",
+              "line": 562
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-7.5",
+              "line": 563
+            },
+            {
+              "key": "airguard.velocity",
+              "value": "-2.3,-1.8",
+              "line": 564
+            },
+            {
+              "key": "air.type",
+              "value": "High",
+              "line": 565
+            },
+            {
+              "key": "air.velocity",
+              "value": "-2.5,-3",
+              "line": 566
+            },
+            {
+              "key": "air.hittime",
+              "value": "12",
+              "line": 567
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal430",
+      "state": 430,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 577,
+      "action": 430,
+      "duration": 8,
+      "hitdefs": [
+        {
+          "section": "State 430, ヒット定義",
+          "line": 599,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 600
+            },
+            {
+              "key": "trigger1",
+              "value": "Time = 0",
+              "line": 601
+            },
+            {
+              "key": "attr",
+              "value": "C, NA",
+              "line": 602
+            },
+            {
+              "key": "damage",
+              "value": "28",
+              "line": 603
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 604
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 605
+            },
+            {
+              "key": "guardflag",
+              "value": "L",
+              "line": 606
+            },
+            {
+              "key": "pausetime",
+              "value": "9,9",
+              "line": 607
+            },
+            {
+              "key": "sparkno",
+              "value": "s4000",
+              "line": 608
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4100",
+              "line": 609
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-8",
+              "line": 610
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,2",
+              "line": 611
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 612
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 613
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "8",
+              "line": 614
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 615
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5.5",
+              "line": 616
+            },
+            {
+              "key": "air.velocity",
+              "value": "-2,-3",
+              "line": 617
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal440",
+      "state": 440,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 632,
+      "action": 440,
+      "duration": 33,
+      "hitdefs": [
+        {
+          "section": "State 440, ヒット定義",
+          "line": 654,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 655
+            },
+            {
+              "key": "trigger1",
+              "value": "Time = 0",
+              "line": 656
+            },
+            {
+              "key": "attr",
+              "value": "C, NA",
+              "line": 657
+            },
+            {
+              "key": "damage",
+              "value": "64",
+              "line": 658
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 659
+            },
+            {
+              "key": "guardflag",
+              "value": "L",
+              "line": 660
+            },
+            {
+              "key": "pausetime",
+              "value": "10,11",
+              "line": 661
+            },
+            {
+              "key": "sparkno",
+              "value": "s4010",
+              "line": 662
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4110",
+              "line": 663
+            },
+            {
+              "key": "sparkxy",
+              "value": "-20,-10",
+              "line": 664
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,3",
+              "line": 665
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 666
+            },
+            {
+              "key": "ground.type",
+              "value": "Trip",
+              "line": 667
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "13",
+              "line": 668
+            },
+            {
+              "key": "ground.hittime",
+              "value": "15",
+              "line": 669
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-3,-4.5",
+              "line": 670
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3,-4.5",
+              "line": 671
+            },
+            {
+              "key": "guard.velocity",
+              "value": "-7",
+              "line": 672
+            },
+            {
+              "key": "fall",
+              "value": "1",
+              "line": 673
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal600",
+      "state": 600,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 683,
+      "action": 600,
+      "duration": 24,
+      "hitdefs": [
+        {
+          "section": "State 600, ヒット定義",
+          "line": 703,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 704
+            },
+            {
+              "key": "trigger1",
+              "value": "Time = 0",
+              "line": 705
+            },
+            {
+              "key": "attr",
+              "value": "A, NA",
+              "line": 706
+            },
+            {
+              "key": "damage",
+              "value": "20",
+              "line": 707
+            },
+            {
+              "key": "guardflag",
+              "value": "HA",
+              "line": 708
+            },
+            {
+              "key": "priority",
+              "value": "3",
+              "line": 709
+            },
+            {
+              "key": "pausetime",
+              "value": "8,9",
+              "line": 710
+            },
+            {
+              "key": "sparkno",
+              "value": "s4000",
+              "line": 711
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4100",
+              "line": 712
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-60",
+              "line": 713
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,0",
+              "line": 714
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 715
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 716
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 717
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 718
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-4",
+              "line": 719
+            },
+            {
+              "key": "air.velocity",
+              "value": "-1.3,-3",
+              "line": 720
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal610",
+      "state": 610,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 724,
+      "action": 610,
+      "duration": 21,
+      "hitdefs": [
+        {
+          "section": "State 610, ヒット定義",
+          "line": 744,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 745
+            },
+            {
+              "key": "trigger1",
+              "value": "Time = 0",
+              "line": 746
+            },
+            {
+              "key": "attr",
+              "value": "A, NA",
+              "line": 747
+            },
+            {
+              "key": "damage",
+              "value": "72",
+              "line": 748
+            },
+            {
+              "key": "guardflag",
+              "value": "HA",
+              "line": 749
+            },
+            {
+              "key": "priority",
+              "value": "4",
+              "line": 750
+            },
+            {
+              "key": "pausetime",
+              "value": "13,13",
+              "line": 751
+            },
+            {
+              "key": "sparkno",
+              "value": "s4010",
+              "line": 752
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4110",
+              "line": 753
+            },
+            {
+              "key": "sparkxy",
+              "value": "-20,-80",
+              "line": 754
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,1",
+              "line": 755
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 756
+            },
+            {
+              "key": "animtype",
+              "value": "Medium",
+              "line": 757
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 758
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "16",
+              "line": 759
+            },
+            {
+              "key": "ground.hittime",
+              "value": "16",
+              "line": 760
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5",
+              "line": 761
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3,-4",
+              "line": 762
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal630",
+      "state": 630,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 766,
+      "action": 630,
+      "duration": 21,
+      "hitdefs": [
+        {
+          "section": "State 630, ヒット定義",
+          "line": 786,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 787
+            },
+            {
+              "key": "trigger1",
+              "value": "Time = 0",
+              "line": 788
+            },
+            {
+              "key": "attr",
+              "value": "A, NA",
+              "line": 789
+            },
+            {
+              "key": "damage",
+              "value": "26",
+              "line": 790
+            },
+            {
+              "key": "guardflag",
+              "value": "HA",
+              "line": 791
+            },
+            {
+              "key": "priority",
+              "value": "3",
+              "line": 792
+            },
+            {
+              "key": "pausetime",
+              "value": "9,10",
+              "line": 793
+            },
+            {
+              "key": "sparkno",
+              "value": "s4000",
+              "line": 794
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4100",
+              "line": 795
+            },
+            {
+              "key": "sparkxy",
+              "value": "-20,-90",
+              "line": 796
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,2",
+              "line": 797
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 798
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 799
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 800
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 801
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-4",
+              "line": 802
+            },
+            {
+              "key": "air.velocity",
+              "value": "-2,-3",
+              "line": 803
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "KyoOrochiTypeNormal640",
+      "state": 640,
+      "source": "Kyo-OrochiType/Kyo-98-N.cns",
+      "line": 848,
+      "action": 640,
+      "duration": 29,
+      "hitdefs": [
+        {
+          "section": "State 640, ヒット定義",
+          "line": 868,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 869
+            },
+            {
+              "key": "trigger1",
+              "value": "Time = 0",
+              "line": 870
+            },
+            {
+              "key": "attr",
+              "value": "A, NA",
+              "line": 871
+            },
+            {
+              "key": "damage",
+              "value": "70",
+              "line": 872
+            },
+            {
+              "key": "guardflag",
+              "value": "HA",
+              "line": 873
+            },
+            {
+              "key": "priority",
+              "value": "4",
+              "line": 874
+            },
+            {
+              "key": "pausetime",
+              "value": "12,13",
+              "line": 875
+            },
+            {
+              "key": "sparkno",
+              "value": "s4010",
+              "line": 876
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "s4110",
+              "line": 877
+            },
+            {
+              "key": "sparkxy",
+              "value": "-25,-70",
+              "line": 878
+            },
+            {
+              "key": "hitsound",
+              "value": "s1,3",
+              "line": 879
+            },
+            {
+              "key": "guardsound",
+              "value": "s2,0",
+              "line": 880
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 881
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 882
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "16",
+              "line": 883
+            },
+            {
+              "key": "ground.hittime",
+              "value": "16",
+              "line": 884
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5",
+              "line": 885
+            },
+            {
+              "key": "air.velocity",
+              "value": "-3,-4",
+              "line": 886
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    }
+  ],
+  "missingResources": [],
+  "diagnostics": [
+    "action 2015 frame 7: missing sprite 9999,0",
+    "action 2200 frame 10: missing sprite 9999,0",
+    "action 2515 frame 7: missing sprite 9999,0",
+    "action 3000 frame 22: missing sprite 9999,0",
+    "action 3000 frame 28: missing sprite 9999,0",
+    "action 3010 frame 18: missing sprite 3000,19",
+    "action 3011 frame 0: missing sprite 9999,0",
+    "action 3011 frame 1: missing sprite 9999,0",
+    "action 3011 frame 2: missing sprite 9999,0",
+    "action 3011 frame 3: missing sprite 9999,0",
+    "action 3011 frame 4: missing sprite 9999,0",
+    "action 3011 frame 5: missing sprite 9999,0",
+    "action 3011 frame 6: missing sprite 9999,0",
+    "action 3011 frame 7: missing sprite 9999,0",
+    "action 3011 frame 8: missing sprite 9999,0",
+    "action 3011 frame 9: missing sprite 9999,0",
+    "action 3011 frame 10: missing sprite 9999,0",
+    "action 3011 frame 11: missing sprite 9999,0",
+    "action 3011 frame 12: missing sprite 9999,0",
+    "action 3015 frame 0: missing sprite 9999,0",
+    "action 3015 frame 13: missing sprite 9999,0",
+    "action 3015 frame 19: missing sprite 9999,0",
+    "action 3020 frame 0: missing sprite 9999,0",
+    "action 3020 frame 13: missing sprite 9999,0",
+    "action 3020 frame 19: missing sprite 9999,0",
+    "action 3025 frame 0: missing sprite 9999,0",
+    "action 3025 frame 13: missing sprite 9999,0",
+    "action 3025 frame 19: missing sprite 9999,0",
+    "action 9999 frame 0: missing sprite 9999,0"
+  ],
+  "provisionalChoices": [
+    "普通技仅动作/输入验证，无攻击判定、伤害、取消或投技。",
+    "小跳初速临时使用本角色高跳初速的一半，水平跳跃暂复用前跳速度。",
+    "尚未翻译无限动画的结束条件，预览用 1 tick 保持帧。",
+    "尚未接入跑动、急退、AB/CD、必杀、投技、MAX及超必杀配置。"
+  ],
+  "totalSourceStates": 116,
+  "totalActions": 235,
+  "atlasPages": 3,
+  "filesBytes": 9586772
+}

@@ -111,7 +111,7 @@ public sealed class FighterVisual
                 return (launch, reaction.Phase switch
                 {
                     LaunchReactionPhase.Shake or LaunchReactionPhase.Lift => 0,
-                    LaunchReactionPhase.Tech => reaction.Ticks - 1,
+                    LaunchReactionPhase.Tech or LaunchReactionPhase.AirTech => reaction.Ticks - 1,
                     _ when reaction.Profile.StartInFall => reaction.Ticks - 1,
                     _ => _sprite.LaunchReactionTick(_hitReaction.MoveId, reaction.Ticks),
                 });

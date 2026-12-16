@@ -129,7 +129,7 @@ public partial class DebugBoxDrawer : Node2D
         if (_roster is null)
             return null;
 
-        MoveDefinition? move = _roster.Fighter(projectile.OwnerFighterId).FindMoveById(projectile.SourceMoveId);
+        MoveDefinition? move = _roster.Fighter(projectile.DefinitionOwner).FindMoveById(projectile.SourceMoveId);
         if (move is null)
             return null;
 

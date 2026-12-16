@@ -1,0 +1,8329 @@
+{
+  "fighterId": "Krizalid",
+  "dependencies": [
+    {
+      "key": "cmd",
+      "path": "krizalid_N.cmd",
+      "presentInArchive": true
+    },
+    {
+      "key": "cns",
+      "path": "krizalid_N0.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "st",
+      "path": "krizalid_N0.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "st1",
+      "path": "krizalid_N0.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "st2",
+      "path": "krizalid_N1.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "st3",
+      "path": "krizalid_N2.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "st4",
+      "path": "krizalid_N3.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "stcommon",
+      "path": "common1.cns",
+      "presentInArchive": false
+    },
+    {
+      "key": "sprite",
+      "path": "krizalid_N.sff",
+      "presentInArchive": true
+    },
+    {
+      "key": "anim",
+      "path": "krizalid_N.air",
+      "presentInArchive": true
+    },
+    {
+      "key": "sound",
+      "path": "krizalid_N.snd",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal1",
+      "path": "act/kz00-01.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal2",
+      "path": "act/kz00-02.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal3",
+      "path": "act/kz00-03.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal4",
+      "path": "act/kz00-04.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal5",
+      "path": "act/kz00-05.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal6",
+      "path": "act/kz00-06.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal7",
+      "path": "act/kz00-07.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal8",
+      "path": "act/kz00-08.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal9",
+      "path": "act/kz00-09.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal10",
+      "path": "act/kz00-10.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal11",
+      "path": "act/kz00-11.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal12",
+      "path": "act/kz00-12.act",
+      "presentInArchive": true
+    }
+  ],
+  "commandRoutes": [
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_800",
+      "line": 441,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 442
+        },
+        {
+          "key": "value",
+          "value": "800",
+          "line": 443
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 444
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 445
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 446
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S || P2statetype = C",
+          "line": 447
+        },
+        {
+          "key": "triggerall",
+          "value": "P2movetype != A || P2movetype != H",
+          "line": 448
+        },
+        {
+          "key": "trigger1",
+          "value": "P2bodydist X = (0,15)",
+          "line": 449
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 300",
+          "line": 450
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 451
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 452
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_200",
+      "line": 456,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 457
+        },
+        {
+          "key": "value",
+          "value": "200",
+          "line": 458
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 459
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 460
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 461
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 462
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S",
+          "line": 463
+        },
+        {
+          "key": "trigger1",
+          "value": "P2BodyDist X = (19,23)",
+          "line": 464
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 200",
+          "line": 465
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 466
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 467
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_230",
+      "line": 470,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 471
+        },
+        {
+          "key": "value",
+          "value": "230",
+          "line": 472
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 473
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 474
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 475
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S || P2statetype = C",
+          "line": 476
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 477
+        },
+        {
+          "key": "trigger1",
+          "value": "P2BodyDist X = (19,26)",
+          "line": 478
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 220",
+          "line": 479
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 480
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 481
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_240",
+      "line": 484,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 485
+        },
+        {
+          "key": "value",
+          "value": "240",
+          "line": 486
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 487
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 488
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 489
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S || P2statetype = C",
+          "line": 490
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 491
+        },
+        {
+          "key": "trigger1",
+          "value": "P2BodyDist X = (19,38)",
+          "line": 492
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 220",
+          "line": 493
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 494
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 495
+        },
+        {
+          "key": "trigger3",
+          "value": "p2bodydist X = (55,180)",
+          "line": 496
+        },
+        {
+          "key": "trigger3",
+          "value": "random <= 20",
+          "line": 497
+        },
+        {
+          "key": "trigger3",
+          "value": "ctrl",
+          "line": 498
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 100",
+          "line": 499
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_240",
+      "line": 502,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 503
+        },
+        {
+          "key": "value",
+          "value": "210",
+          "line": 504
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 505
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 506
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 507
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype != L",
+          "line": 508
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 509
+        },
+        {
+          "key": "trigger1",
+          "value": "P2bodydist Y = (-150,-70)",
+          "line": 510
+        },
+        {
+          "key": "trigger1",
+          "value": "P2bodydist X = (19,45)",
+          "line": 511
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 210",
+          "line": 512
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 513
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 514
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_400",
+      "line": 518,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 519
+        },
+        {
+          "key": "value",
+          "value": "400",
+          "line": 520
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 521
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 522
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = C",
+          "line": 523
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S || P2statetype = C",
+          "line": 524
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 525
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X <= 20",
+          "line": 526
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 230",
+          "line": 527
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 528
+        },
+        {
+          "key": "trigger2",
+          "value": "(stateno = 400) || (stateno = 430)",
+          "line": 529
+        },
+        {
+          "key": "trigger2",
+          "value": "(time > 9) || (movecontact && time > 5)",
+          "line": 530
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 100",
+          "line": 531
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_430",
+      "line": 534,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 535
+        },
+        {
+          "key": "value",
+          "value": "430",
+          "line": 536
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 537
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 538
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = C",
+          "line": 539
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S || P2statetype = C",
+          "line": 540
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 541
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X <= 20",
+          "line": 542
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 230",
+          "line": 543
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 544
+        },
+        {
+          "key": "trigger2",
+          "value": "(stateno = 400) || (stateno = 430)",
+          "line": 545
+        },
+        {
+          "key": "trigger2",
+          "value": "(time > 9) || (movecontact && time > 5)",
+          "line": 546
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 100",
+          "line": 547
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_410",
+      "line": 550,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 551
+        },
+        {
+          "key": "value",
+          "value": "410",
+          "line": 552
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 553
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 554
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = C",
+          "line": 555
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S || P2statetype = C",
+          "line": 556
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 557
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X <= 40",
+          "line": 558
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 230",
+          "line": 559
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 560
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 561
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_440",
+      "line": 564,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 565
+        },
+        {
+          "key": "value",
+          "value": "440",
+          "line": 566
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 567
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 568
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = C",
+          "line": 569
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S || P2statetype = C",
+          "line": 570
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 571
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X = (30,60)",
+          "line": 572
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 230",
+          "line": 573
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 574
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 575
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_201",
+      "line": 579,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 580
+        },
+        {
+          "key": "value",
+          "value": "201",
+          "line": 581
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 582
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 583
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 584
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S",
+          "line": 585
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 586
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 200",
+          "line": 587
+        },
+        {
+          "key": "trigger1",
+          "value": "P2BodyDist X = (3,18)",
+          "line": 588
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 589
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 590
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_231",
+      "line": 593,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 594
+        },
+        {
+          "key": "value",
+          "value": "231",
+          "line": 595
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 596
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 597
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 598
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S || P2statetype = C",
+          "line": 599
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 600
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 200",
+          "line": 601
+        },
+        {
+          "key": "trigger1",
+          "value": "P2BodyDist X = (3,18)",
+          "line": 602
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 603
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 604
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_211",
+      "line": 607,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 608
+        },
+        {
+          "key": "value",
+          "value": "211",
+          "line": 609
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 610
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 611
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 612
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S",
+          "line": 613
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 614
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 210",
+          "line": 615
+        },
+        {
+          "key": "trigger1",
+          "value": "P2BodyDist X = (3,18)",
+          "line": 616
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 617
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 618
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_241",
+      "line": 621,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 622
+        },
+        {
+          "key": "value",
+          "value": "241",
+          "line": 623
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 624
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 625
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 626
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S || P2statetype = C",
+          "line": 627
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 628
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 205",
+          "line": 629
+        },
+        {
+          "key": "trigger1",
+          "value": "P2BodyDist X = (3,18)",
+          "line": 630
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 631
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 632
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, AI_202",
+      "line": 636,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 637
+        },
+        {
+          "key": "value",
+          "value": "202",
+          "line": 638
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 639
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 640
+        },
+        {
+          "key": "triggerall",
+          "value": "P2statetype = S || P2statetype = C",
+          "line": 641
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 642
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 643
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X = (5,30)",
+          "line": 644
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 200",
+          "line": 645
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 646
+        },
+        {
+          "key": "trigger2",
+          "value": "movehit",
+          "line": 647
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 648
+        },
+        {
+          "key": "trigger3",
+          "value": "movehit",
+          "line": 649
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430",
+          "line": 650
+        },
+        {
+          "key": "trigger4",
+          "value": "movehit",
+          "line": 651
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 652
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 100",
+          "line": 653
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1,A",
+      "line": 657,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 658
+        },
+        {
+          "key": "value",
+          "value": "1020",
+          "line": 659
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 660
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 661
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 662
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 100",
+          "line": 663
+        },
+        {
+          "key": "trigger1",
+          "value": "P2statetype = A",
+          "line": 664
+        },
+        {
+          "key": "trigger1",
+          "value": "P2BodyDist X = (5,60)",
+          "line": 665
+        },
+        {
+          "key": "trigger1",
+          "value": "P2bodydist Y = (-150,-60)",
+          "line": 666
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 667
+        },
+        {
+          "key": "trigger2",
+          "value": "movehit",
+          "line": 668
+        },
+        {
+          "key": "trigger2",
+          "value": "P2BodyDist X <= 50",
+          "line": 669
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 670
+        },
+        {
+          "key": "trigger3",
+          "value": "movehit",
+          "line": 671
+        },
+        {
+          "key": "trigger3",
+          "value": "P2BodyDist X <= 50",
+          "line": 672
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 673
+        },
+        {
+          "key": "trigger4",
+          "value": "movehit",
+          "line": 674
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 675
+        },
+        {
+          "key": "trigger5",
+          "value": "P2MoveType = A",
+          "line": 676
+        },
+        {
+          "key": "trigger5",
+          "value": "P2BodyDist X <= 45",
+          "line": 677
+        },
+        {
+          "key": "trigger5",
+          "value": "ctrl",
+          "line": 678
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1,A",
+      "line": 681,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 682
+        },
+        {
+          "key": "value",
+          "value": "1023",
+          "line": 683
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 684
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 685
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 686
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 90",
+          "line": 687
+        },
+        {
+          "key": "trigger1",
+          "value": "P2statetype = A",
+          "line": 688
+        },
+        {
+          "key": "trigger1",
+          "value": "P2BodyDist X = (10,60)",
+          "line": 689
+        },
+        {
+          "key": "trigger1",
+          "value": "P2bodydist Y = (-150,-60)",
+          "line": 690
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 691
+        },
+        {
+          "key": "trigger2",
+          "value": "movehit",
+          "line": 692
+        },
+        {
+          "key": "trigger2",
+          "value": "P2BodyDist X <= 52",
+          "line": 693
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 694
+        },
+        {
+          "key": "trigger3",
+          "value": "movehit",
+          "line": 695
+        },
+        {
+          "key": "trigger3",
+          "value": "P2BodyDist X <= 52",
+          "line": 696
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 697
+        },
+        {
+          "key": "trigger4",
+          "value": "movehit",
+          "line": 698
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 699
+        },
+        {
+          "key": "trigger5",
+          "value": "P2MoveType = A",
+          "line": 700
+        },
+        {
+          "key": "trigger5",
+          "value": "P2BodyDist X <= 45",
+          "line": 701
+        },
+        {
+          "key": "trigger5",
+          "value": "ctrl",
+          "line": 702
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 706,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 707
+        },
+        {
+          "key": "value",
+          "value": "1000",
+          "line": 708
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 709
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 710
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 712
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 713
+        },
+        {
+          "key": "triggerall",
+          "value": "p2bodydist X = (55,180)",
+          "line": 714
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 50",
+          "line": 715
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 716
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 717
+        },
+        {
+          "key": "trigger2",
+          "value": "P2BodyDist X <= 50",
+          "line": 718
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 719
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 720
+        },
+        {
+          "key": "trigger3",
+          "value": "P2BodyDist X <= 50",
+          "line": 721
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 722
+        },
+        {
+          "key": "trigger4",
+          "value": "movecontact",
+          "line": 723
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 724
+        },
+        {
+          "key": "trigger5",
+          "value": "p2bodydist X > 100",
+          "line": 725
+        },
+        {
+          "key": "trigger5",
+          "value": "(P2Movetype = A) || (Enemy,NumProj)",
+          "line": 726
+        },
+        {
+          "key": "trigger5",
+          "value": "ctrl",
+          "line": 727
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 730,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 731
+        },
+        {
+          "key": "value",
+          "value": "1005",
+          "line": 732
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 733
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 734
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 736
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 737
+        },
+        {
+          "key": "triggerall",
+          "value": "p2bodydist X = (10,80)",
+          "line": 738
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 50",
+          "line": 739
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 740
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 741
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 742
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 743
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 744
+        },
+        {
+          "key": "trigger4",
+          "value": "movecontact",
+          "line": 745
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 746
+        },
+        {
+          "key": "trigger5",
+          "value": "(P2Movetype = A) || (Enemy,NumProj)",
+          "line": 747
+        },
+        {
+          "key": "trigger5",
+          "value": "ctrl",
+          "line": 748
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 752,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 753
+        },
+        {
+          "key": "value",
+          "value": "1010",
+          "line": 754
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 755
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 756
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 757
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 758
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X = (5,60)",
+          "line": 759
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 80",
+          "line": 760
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 761
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 762
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 763
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 764
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 765
+        },
+        {
+          "key": "trigger4",
+          "value": "movecontact",
+          "line": 766
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 767
+        },
+        {
+          "key": "trigger5",
+          "value": "P2MoveType = A && ctrl",
+          "line": 768
+        },
+        {
+          "key": "trigger5",
+          "value": "Enemy,NumProj!",
+          "line": 769
+        },
+        {
+          "key": "trigger6",
+          "value": "ctrl",
+          "line": 770
+        },
+        {
+          "key": "trigger6",
+          "value": "P2BodyDist X = (10,60)",
+          "line": 771
+        },
+        {
+          "key": "trigger6",
+          "value": "P2bodydist Y = (-150,-60)",
+          "line": 772
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 776,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 777
+        },
+        {
+          "key": "value",
+          "value": "1017",
+          "line": 778
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 779
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 780
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 781
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 782
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X = (5,60)",
+          "line": 783
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 80",
+          "line": 784
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 785
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 786
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 787
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 788
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 789
+        },
+        {
+          "key": "trigger4",
+          "value": "movecontact",
+          "line": 790
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 791
+        },
+        {
+          "key": "trigger5",
+          "value": "P2MoveType = A && ctrl",
+          "line": 792
+        },
+        {
+          "key": "trigger5",
+          "value": "Enemy,NumProj!",
+          "line": 793
+        },
+        {
+          "key": "trigger6",
+          "value": "ctrl",
+          "line": 794
+        },
+        {
+          "key": "trigger6",
+          "value": "P2BodyDist X = (10,60)",
+          "line": 795
+        },
+        {
+          "key": "trigger6",
+          "value": "P2bodydist Y = (-150,-60)",
+          "line": 796
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 800,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 801
+        },
+        {
+          "key": "value",
+          "value": "1030",
+          "line": 802
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 803
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 804
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 805
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 806
+        },
+        {
+          "key": "triggerall",
+          "value": "P2MoveType != A",
+          "line": 807
+        },
+        {
+          "key": "triggerall",
+          "value": "p2bodydist X <= 140",
+          "line": 808
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 35",
+          "line": 809
+        },
+        {
+          "key": "trigger1",
+          "value": "Enemy,NumProj!",
+          "line": 810
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 811
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 812
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 813
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 814
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 815
+        },
+        {
+          "key": "trigger4",
+          "value": "movecontact",
+          "line": 816
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 817
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 821,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 822
+        },
+        {
+          "key": "value",
+          "value": "1040",
+          "line": 823
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 824
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 825
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != L",
+          "line": 826
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 827
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype = S",
+          "line": 828
+        },
+        {
+          "key": "triggerall",
+          "value": "p2bodydist X > 130",
+          "line": 829
+        },
+        {
+          "key": "trigger1",
+          "value": "random < 8",
+          "line": 830
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 831
+        },
+        {
+          "key": "trigger1",
+          "value": "Enemy,NumProj!",
+          "line": 832
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 835,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 836
+        },
+        {
+          "key": "value",
+          "value": "1041",
+          "line": 837
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 838
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 839
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 840
+        },
+        {
+          "key": "triggerall",
+          "value": "P2StateType != A",
+          "line": 841
+        },
+        {
+          "key": "triggerall",
+          "value": "p2bodydist X <= 65",
+          "line": 842
+        },
+        {
+          "key": "triggerall",
+          "value": "random < 14",
+          "line": 843
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 844
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 845
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 846
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 847
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 848
+        },
+        {
+          "key": "trigger4",
+          "value": "movecontact",
+          "line": 849
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 850
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 854,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 855
+        },
+        {
+          "key": "value",
+          "value": "3500",
+          "line": 856
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 857
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 3000",
+          "line": 858
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 859
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 860
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 861
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != A",
+          "line": 862
+        },
+        {
+          "key": "triggerall",
+          "value": "p2bodydist X <= 60",
+          "line": 863
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 80",
+          "line": 864
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 865
+        },
+        {
+          "key": "trigger2",
+          "value": "movehit",
+          "line": 866
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 867
+        },
+        {
+          "key": "trigger3",
+          "value": "movehit",
+          "line": 868
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 869
+        },
+        {
+          "key": "trigger4",
+          "value": "movehit",
+          "line": 870
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 871
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 875,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 876
+        },
+        {
+          "key": "value",
+          "value": "3100",
+          "line": 877
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 878
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 2200",
+          "line": 879
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 880
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 881
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 882
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != A",
+          "line": 883
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X <= 140",
+          "line": 884
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 10",
+          "line": 885
+        },
+        {
+          "key": "trigger1",
+          "value": "Enemy,NumProj!",
+          "line": 886
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 887
+        },
+        {
+          "key": "trigger2",
+          "value": "movehit",
+          "line": 888
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 889
+        },
+        {
+          "key": "trigger3",
+          "value": "movehit",
+          "line": 890
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 891
+        },
+        {
+          "key": "trigger4",
+          "value": "movehit",
+          "line": 892
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 893
+        },
+        {
+          "key": "trigger5",
+          "value": "P2MoveType = A",
+          "line": 894
+        },
+        {
+          "key": "trigger5",
+          "value": "p2bodydist X <= 70",
+          "line": 895
+        },
+        {
+          "key": "trigger5",
+          "value": "random <= 10",
+          "line": 896
+        },
+        {
+          "key": "trigger5",
+          "value": "ctrl",
+          "line": 897
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 901,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 902
+        },
+        {
+          "key": "value",
+          "value": "ifelse(random<500,2100,3000)",
+          "line": 903
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 904
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1200",
+          "line": 905
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 906
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 907
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 908
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != A",
+          "line": 909
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X <= 150",
+          "line": 910
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 10",
+          "line": 911
+        },
+        {
+          "key": "trigger1",
+          "value": "Enemy,NumProj!",
+          "line": 912
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 913
+        },
+        {
+          "key": "trigger2",
+          "value": "movehit",
+          "line": 914
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=235||stateno=240||stateno=241",
+          "line": 915
+        },
+        {
+          "key": "trigger3",
+          "value": "movehit",
+          "line": 916
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 917
+        },
+        {
+          "key": "trigger4",
+          "value": "movehit",
+          "line": 918
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno=231&&AnimElem=3",
+          "line": 919
+        },
+        {
+          "key": "trigger5",
+          "value": "P2MoveType = A",
+          "line": 920
+        },
+        {
+          "key": "trigger5",
+          "value": "p2bodydist X <= 70",
+          "line": 921
+        },
+        {
+          "key": "trigger5",
+          "value": "random <= 10",
+          "line": 922
+        },
+        {
+          "key": "trigger5",
+          "value": "ctrl",
+          "line": 923
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 927,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 928
+        },
+        {
+          "key": "value",
+          "value": "ifelse(random<500,2100,3200)",
+          "line": 929
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 930
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1200",
+          "line": 931
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 932
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 933
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 934
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X <= 60",
+          "line": 935
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist Y = (-180,-70)",
+          "line": 936
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 60",
+          "line": 937
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 938
+        },
+        {
+          "key": "trigger2",
+          "value": "p2bodydist X <= 60",
+          "line": 939
+        },
+        {
+          "key": "trigger2",
+          "value": "p2bodydist Y = (-180,-70)",
+          "line": 940
+        },
+        {
+          "key": "trigger2",
+          "value": "P2MoveType = A",
+          "line": 941
+        },
+        {
+          "key": "trigger2",
+          "value": "random <= 60",
+          "line": 942
+        },
+        {
+          "key": "trigger2",
+          "value": "ctrl",
+          "line": 943
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 947,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 948
+        },
+        {
+          "key": "value",
+          "value": "3300",
+          "line": 949
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 950
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 2100",
+          "line": 951
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 952
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 953
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X = [50,160]",
+          "line": 954
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 10",
+          "line": 955
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 956
+        },
+        {
+          "key": "trigger2",
+          "value": "p2bodydist X <= 50",
+          "line": 957
+        },
+        {
+          "key": "trigger2",
+          "value": "p2bodydist Y = (-180,-60)",
+          "line": 958
+        },
+        {
+          "key": "trigger2",
+          "value": "random <= 20",
+          "line": 959
+        },
+        {
+          "key": "trigger2",
+          "value": "ctrl",
+          "line": 960
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 964,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 965
+        },
+        {
+          "key": "value",
+          "value": "ifelse(random<500,2100,3400)",
+          "line": 966
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 967
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1250",
+          "line": 968
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 969
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 970
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 971
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != C",
+          "line": 972
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X >= 90",
+          "line": 973
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 5",
+          "line": 974
+        },
+        {
+          "key": "trigger1",
+          "value": "(P2Movetype = A) || (Enemy,NumProj)",
+          "line": 975
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 976
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 979,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 980
+        },
+        {
+          "key": "value",
+          "value": "ifelse(random<500,2100,3405)",
+          "line": 981
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 982
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1250",
+          "line": 983
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 984
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 985
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 986
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != C",
+          "line": 987
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X >= 90",
+          "line": 988
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 5",
+          "line": 989
+        },
+        {
+          "key": "trigger1",
+          "value": "(P2Movetype = A) || (Enemy,NumProj)",
+          "line": 990
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 991
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 994,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 995
+        },
+        {
+          "key": "value",
+          "value": "3410",
+          "line": 996
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 997
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 2100",
+          "line": 998
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 999
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1000
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 1001
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != C",
+          "line": 1002
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X >= 90",
+          "line": 1003
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 5",
+          "line": 1004
+        },
+        {
+          "key": "trigger1",
+          "value": "(P2Movetype = A) || (Enemy,NumProj)",
+          "line": 1005
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1006
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Taunt",
+      "line": 1010,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1011
+        },
+        {
+          "key": "value",
+          "value": "195",
+          "line": 1012
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 1013
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 1014
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1015
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype = L",
+          "line": 1016
+        },
+        {
+          "key": "trigger1",
+          "value": "random < 5",
+          "line": 1017
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1018
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, 空中強Ｐ",
+      "line": 1021,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1022
+        },
+        {
+          "key": "value",
+          "value": "610",
+          "line": 1023
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 1024
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 1025
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = A",
+          "line": 1026
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 1027
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X = (20,65)",
+          "line": 1028
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 100",
+          "line": 1029
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1030
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, 空中強Ｋ",
+      "line": 1032,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1033
+        },
+        {
+          "key": "value",
+          "value": "640",
+          "line": 1034
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 1035
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 1036
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = A",
+          "line": 1037
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 1038
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X = (20,70)",
+          "line": 1039
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 90",
+          "line": 1040
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1041
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, 空中弱Ｐ",
+      "line": 1043,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1044
+        },
+        {
+          "key": "value",
+          "value": "600",
+          "line": 1045
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 1046
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 1047
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = A",
+          "line": 1048
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 1049
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X = (5,40)",
+          "line": 1050
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 90",
+          "line": 1051
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1052
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, 空中弱Ｋ",
+      "line": 1054,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1055
+        },
+        {
+          "key": "value",
+          "value": "630",
+          "line": 1056
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 1057
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 1058
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = A",
+          "line": 1059
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 1060
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X = (5,40)",
+          "line": 1061
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 90",
+          "line": 1062
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1063
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, 空中ふっとばし",
+      "line": 1065,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1066
+        },
+        {
+          "key": "value",
+          "value": "650",
+          "line": 1067
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 1068
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 1069
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = A",
+          "line": 1070
+        },
+        {
+          "key": "triggerall",
+          "value": "p2statetype != L",
+          "line": 1071
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X = (20,70)",
+          "line": 1072
+        },
+        {
+          "key": "trigger1",
+          "value": "random <= 100",
+          "line": 1073
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1074
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1078,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1079
+        },
+        {
+          "key": "value",
+          "value": "1050",
+          "line": 1080
+        },
+        {
+          "key": "triggerall",
+          "value": "Facing != enemynear,Facing",
+          "line": 1081
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 1082
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 1083
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 70",
+          "line": 1084
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X = (20,80)",
+          "line": 1085
+        },
+        {
+          "key": "trigger1",
+          "value": "Pos Y <= -60",
+          "line": 1086
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1087
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1088
+        },
+        {
+          "key": "trigger2",
+          "value": "movehit",
+          "line": 1089
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=600||stateno=610||stateno=630||stateno=631||stateno=640",
+          "line": 1090
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1093,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1094
+        },
+        {
+          "key": "value",
+          "value": "1055",
+          "line": 1095
+        },
+        {
+          "key": "triggerall",
+          "value": "Facing != enemynear,Facing",
+          "line": 1096
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 1",
+          "line": 1097
+        },
+        {
+          "key": "triggerall",
+          "value": "roundstate = 2",
+          "line": 1098
+        },
+        {
+          "key": "triggerall",
+          "value": "random <= 70",
+          "line": 1099
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X = (30,100)",
+          "line": 1100
+        },
+        {
+          "key": "trigger1",
+          "value": "Pos Y <= -60",
+          "line": 1101
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1102
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1103
+        },
+        {
+          "key": "trigger2",
+          "value": "movehit",
+          "line": 1104
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=600||stateno=610||stateno=630||stateno=631||stateno=640",
+          "line": 1105
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1109,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1110
+        },
+        {
+          "key": "value",
+          "value": "850",
+          "line": 1111
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a+x\" || command = \"z\"",
+          "line": 1112
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holdback\"",
+          "line": 1113
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 100",
+          "line": 1114
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl && statetype != A",
+          "line": 1115
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1118,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1119
+        },
+        {
+          "key": "value",
+          "value": "860",
+          "line": 1120
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a+x\"|| command = \"z\"",
+          "line": 1121
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holdback\"",
+          "line": 1122
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl && statetype != A",
+          "line": 1123
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1124
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1127,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1128
+        },
+        {
+          "key": "value",
+          "value": "851",
+          "line": 1129
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a+x\" || command = \"z\"",
+          "line": 1130
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl && statetype != A",
+          "line": 1131
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1132
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1136,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1137
+        },
+        {
+          "key": "value",
+          "value": "ifelse(command != \"holdback\",830,835)",
+          "line": 1138
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a+x\" || command = \"z\"",
+          "line": 1139
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000",
+          "line": 1140
+        },
+        {
+          "key": "trigger1",
+          "value": "stateno = [150,153]",
+          "line": 1141
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1145,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1146
+        },
+        {
+          "key": "value",
+          "value": "840",
+          "line": 1147
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b+y\"|| command = \"c\"",
+          "line": 1148
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000",
+          "line": 1149
+        },
+        {
+          "key": "trigger1",
+          "value": "stateno = [150,153]",
+          "line": 1150
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Run Fwd",
+      "line": 1154,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1155
+        },
+        {
+          "key": "value",
+          "value": "100",
+          "line": 1156
+        },
+        {
+          "key": "trigger1",
+          "value": "command = \"FF\"",
+          "line": 1157
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1158
+        },
+        {
+          "key": "trigger1",
+          "value": "Stateno != 100",
+          "line": 1159
+        },
+        {
+          "key": "trigger1",
+          "value": "Stateno != 101",
+          "line": 1160
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1161
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Run Back",
+      "line": 1165,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1166
+        },
+        {
+          "key": "value",
+          "value": "105",
+          "line": 1167
+        },
+        {
+          "key": "trigger1",
+          "value": "command = \"BB\"",
+          "line": 1168
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1169
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1170
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1174,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1175
+        },
+        {
+          "key": "value",
+          "value": "2100",
+          "line": 1176
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000",
+          "line": 1177
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"shaodayi\"",
+          "line": 1178
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1179
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1180
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1181
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1182
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1183
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1184
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1185
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1189,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1190
+        },
+        {
+          "key": "value",
+          "value": "3500",
+          "line": 1191
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 3000",
+          "line": 1192
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"hado_ab\"",
+          "line": 1193
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1194
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1195
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1196
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1197
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1198
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1199
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1200
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1204,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1205
+        },
+        {
+          "key": "value",
+          "value": "3100",
+          "line": 1206
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 2000",
+          "line": 1207
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"deth_xy\"",
+          "line": 1208
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1209
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1210
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1211
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1212
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1213
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1214
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1215
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1219,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1220
+        },
+        {
+          "key": "value",
+          "value": "3000",
+          "line": 1221
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000",
+          "line": 1222
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"deth_x\"",
+          "line": 1223
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1224
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1225
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1226
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1227
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1228
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1229
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1230
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1234,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1235
+        },
+        {
+          "key": "value",
+          "value": "3001",
+          "line": 1236
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000",
+          "line": 1237
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"deth_y\"",
+          "line": 1238
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1239
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1240
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1241
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1242
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1243
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1244
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1245
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1249,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1250
+        },
+        {
+          "key": "value",
+          "value": "3300",
+          "line": 1251
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 2000",
+          "line": 1252
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"end_xy\"",
+          "line": 1253
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1254
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1255
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1256
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1257
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1258
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1259
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1260
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1264,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1265
+        },
+        {
+          "key": "value",
+          "value": "3200",
+          "line": 1266
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000",
+          "line": 1267
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"end_x\" || command = \"end_y\"",
+          "line": 1268
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1269
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1270
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1271
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1272
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1273
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1274
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1275
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1279,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1280
+        },
+        {
+          "key": "value",
+          "value": "3410",
+          "line": 1281
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 2000",
+          "line": 1282
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"hado2_xy\"",
+          "line": 1283
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1284
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1285
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1286
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1287
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1288
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1289
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1290
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1294,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1295
+        },
+        {
+          "key": "value",
+          "value": "3400",
+          "line": 1296
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000",
+          "line": 1297
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"hado2_x\"",
+          "line": 1298
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1299
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1300
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1301
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1302
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1303
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1304
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1305
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1309,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1310
+        },
+        {
+          "key": "value",
+          "value": "3405",
+          "line": 1311
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000",
+          "line": 1312
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"hado2_y\"",
+          "line": 1313
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1314
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1315
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1316
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1317
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1318
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1319
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1320
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1324,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1325
+        },
+        {
+          "key": "value",
+          "value": "1020",
+          "line": 1326
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"syoryu_x\"",
+          "line": 1327
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1328
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1329
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1330
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1331
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1332
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1333
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1334
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1337,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1338
+        },
+        {
+          "key": "value",
+          "value": "1023",
+          "line": 1339
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"syoryu_y\"",
+          "line": 1340
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1341
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1342
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1343
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1344
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1345
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1346
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1347
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1351,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1352
+        },
+        {
+          "key": "value",
+          "value": "1000",
+          "line": 1353
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"hado_x\"",
+          "line": 1354
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1355
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1356
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1357
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1358
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1359
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1360
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1361
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1364,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1365
+        },
+        {
+          "key": "value",
+          "value": "1005",
+          "line": 1366
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"hado_y\"",
+          "line": 1367
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1368
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1369
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1370
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1371
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1372
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1373
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1374
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1378,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1379
+        },
+        {
+          "key": "value",
+          "value": "1010",
+          "line": 1380
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"hado_a\"",
+          "line": 1381
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1382
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1383
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1384
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1385
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1386
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1387
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1388
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1391,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1392
+        },
+        {
+          "key": "value",
+          "value": "1017",
+          "line": 1393
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"hado_b\"",
+          "line": 1394
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1395
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1396
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1397
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1398
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1399
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1400
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1401
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1405,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1406
+        },
+        {
+          "key": "value",
+          "value": "1030",
+          "line": 1407
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"gyakuyoga_x\"",
+          "line": 1408
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1409
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1410
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1411
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1412
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1413
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1414
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1415
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1418,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1419
+        },
+        {
+          "key": "value",
+          "value": "1035",
+          "line": 1420
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"gyakuyoga_y\"",
+          "line": 1421
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1422
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1423
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1424
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1425
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1426
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1427
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1428
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1432,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1433
+        },
+        {
+          "key": "value",
+          "value": "1045",
+          "line": 1434
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"tatumaki_ab\"",
+          "line": 1435
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1436
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1437
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1438
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1439
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1440
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1441
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1442
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1445,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1446
+        },
+        {
+          "key": "value",
+          "value": "1040",
+          "line": 1447
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"tatumaki_a\"",
+          "line": 1448
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1449
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1450
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1451
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1452
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1453
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1454
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1455
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1458,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1459
+        },
+        {
+          "key": "value",
+          "value": "1041",
+          "line": 1460
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"tatumaki_b\"",
+          "line": 1461
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1462
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1463
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1464
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1465
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1466
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430||stateno=202",
+          "line": 1467
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1468
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1472,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1473
+        },
+        {
+          "key": "value",
+          "value": "1050",
+          "line": 1474
+        },
+        {
+          "key": "triggerall",
+          "value": "Facing != enemynear,Facing",
+          "line": 1475
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"hado_a\"",
+          "line": 1476
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1477
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1478
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1479
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=600||stateno=610||stateno=630||stateno=631||stateno=640||stateno=650",
+          "line": 1480
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1483,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1484
+        },
+        {
+          "key": "value",
+          "value": "1053",
+          "line": 1485
+        },
+        {
+          "key": "triggerall",
+          "value": "Facing = enemynear,Facing",
+          "line": 1486
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"tatumaki_a\"",
+          "line": 1487
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1488
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1489
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1490
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=600||stateno=610||stateno=630||stateno=631||stateno=640||stateno=650",
+          "line": 1491
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1495,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1496
+        },
+        {
+          "key": "value",
+          "value": "1055",
+          "line": 1497
+        },
+        {
+          "key": "triggerall",
+          "value": "Facing != enemynear,Facing",
+          "line": 1498
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"hado_b\"",
+          "line": 1499
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1500
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1501
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1502
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=600||stateno=610||stateno=630||stateno=631||stateno=640||stateno=650",
+          "line": 1503
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1506,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1507
+        },
+        {
+          "key": "value",
+          "value": "1057",
+          "line": 1508
+        },
+        {
+          "key": "triggerall",
+          "value": "Facing = enemynear,Facing",
+          "line": 1509
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"tatumaki_b\"",
+          "line": 1510
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1511
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1512
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1513
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=600||stateno=610||stateno=630||stateno=631||stateno=640||stateno=650",
+          "line": 1514
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1518,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1519
+        },
+        {
+          "key": "value",
+          "value": "202",
+          "line": 1520
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"fwd_x\"",
+          "line": 1521
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1522
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1523
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1524
+        },
+        {
+          "key": "trigger2",
+          "value": "movecontact",
+          "line": 1525
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno=200||stateno=201||stateno=210||stateno=211||stateno=230||stateno=231||stateno=235||stateno=240||stateno=241",
+          "line": 1526
+        },
+        {
+          "key": "trigger3",
+          "value": "movecontact",
+          "line": 1527
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno=400||stateno=410||stateno=430",
+          "line": 1528
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 250",
+          "line": 1529
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 100",
+          "line": 1530
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1534,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1535
+        },
+        {
+          "key": "value",
+          "value": "250",
+          "line": 1536
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b+y\"|| command = \"c\"",
+          "line": 1537
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1538
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1539
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1540
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1,Throw",
+      "line": 1544,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1545
+        },
+        {
+          "key": "value",
+          "value": "800",
+          "line": 1546
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\" || command = \"b\"",
+          "line": 1547
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1548
+        },
+        {
+          "key": "triggerall",
+          "value": "ctrl",
+          "line": 1549
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 100",
+          "line": 1550
+        },
+        {
+          "key": "trigger1",
+          "value": "command = \"holdfwd\"",
+          "line": 1551
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X < 5",
+          "line": 1552
+        },
+        {
+          "key": "trigger1",
+          "value": "(p2statetype = S) || (p2statetype = C)",
+          "line": 1553
+        },
+        {
+          "key": "trigger1",
+          "value": "p2movetype != H",
+          "line": 1554
+        },
+        {
+          "key": "trigger2",
+          "value": "command = \"holdback\"",
+          "line": 1555
+        },
+        {
+          "key": "trigger2",
+          "value": "p2bodydist X < 5",
+          "line": 1556
+        },
+        {
+          "key": "trigger2",
+          "value": "(p2statetype = S) || (p2statetype = C)",
+          "line": 1557
+        },
+        {
+          "key": "trigger2",
+          "value": "p2movetype != H",
+          "line": 1558
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 1092",
+          "line": 1559
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 100",
+          "line": 1560
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Stand Light Punch",
+      "line": 1564,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1565
+        },
+        {
+          "key": "value",
+          "value": "201",
+          "line": 1566
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"x\"",
+          "line": 1567
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1568
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X <= 18",
+          "line": 1569
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1570
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1571
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1572
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Stand Light Punch",
+      "line": 1575,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1576
+        },
+        {
+          "key": "value",
+          "value": "200",
+          "line": 1577
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"x\"",
+          "line": 1578
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1579
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1580
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1581
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 400",
+          "line": 1582
+        },
+        {
+          "key": "trigger3",
+          "value": "StateNo = 200 && (time > 9)",
+          "line": 1583
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 100",
+          "line": 1584
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Stand Strong Punch",
+      "line": 1588,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1589
+        },
+        {
+          "key": "value",
+          "value": "211",
+          "line": 1590
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\"",
+          "line": 1591
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1592
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X <= 18",
+          "line": 1593
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1594
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1595
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1596
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Stand Strong Punch",
+      "line": 1599,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1600
+        },
+        {
+          "key": "value",
+          "value": "210",
+          "line": 1601
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\"",
+          "line": 1602
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1603
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1604
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1605
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1606
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Stand Light Kick",
+      "line": 1610,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1611
+        },
+        {
+          "key": "value",
+          "value": "231",
+          "line": 1612
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\"",
+          "line": 1613
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1614
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X <= 18",
+          "line": 1615
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1616
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1617
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1618
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Stand Light Kick",
+      "line": 1621,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1622
+        },
+        {
+          "key": "value",
+          "value": "230",
+          "line": 1623
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\"",
+          "line": 1624
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1625
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1626
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1627
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1628
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Standing Strong Kick",
+      "line": 1632,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1633
+        },
+        {
+          "key": "value",
+          "value": "241",
+          "line": 1634
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\"",
+          "line": 1635
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1636
+        },
+        {
+          "key": "triggerall",
+          "value": "P2BodyDist X <= 18",
+          "line": 1637
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1638
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1639
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1640
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Standing Strong Kick",
+      "line": 1643,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1644
+        },
+        {
+          "key": "value",
+          "value": "240",
+          "line": 1645
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\"",
+          "line": 1646
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1647
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1648
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1649
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1650
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Taunt",
+      "line": 1654,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1655
+        },
+        {
+          "key": "value",
+          "value": "196",
+          "line": 1656
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"6s\"",
+          "line": 1657
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1658
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1659
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Taunt",
+      "line": 1662,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1663
+        },
+        {
+          "key": "value",
+          "value": "195",
+          "line": 1664
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"start\"",
+          "line": 1665
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1666
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1667
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Crouching Light Punch",
+      "line": 1671,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1672
+        },
+        {
+          "key": "value",
+          "value": "400",
+          "line": 1673
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"x\"",
+          "line": 1674
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\"",
+          "line": 1675
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = C",
+          "line": 1676
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1677
+        },
+        {
+          "key": "trigger2",
+          "value": "(stateno = 400) || (stateno = 430)",
+          "line": 1678
+        },
+        {
+          "key": "trigger2",
+          "value": "(time > 9) || (movecontact && time > 5)",
+          "line": 1679
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 100",
+          "line": 1680
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Crouching Strong Punch",
+      "line": 1684,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1685
+        },
+        {
+          "key": "value",
+          "value": "410",
+          "line": 1686
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\"",
+          "line": 1687
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\"",
+          "line": 1688
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = C",
+          "line": 1689
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1690
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1691
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Crouching Light Kick",
+      "line": 1695,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1696
+        },
+        {
+          "key": "value",
+          "value": "430",
+          "line": 1697
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\"",
+          "line": 1698
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\"",
+          "line": 1699
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = C",
+          "line": 1700
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1701
+        },
+        {
+          "key": "trigger2",
+          "value": "(stateno = 400) || (stateno = 430)",
+          "line": 1702
+        },
+        {
+          "key": "trigger2",
+          "value": "(time > 9) || (movecontact && time > 5)",
+          "line": 1703
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 100",
+          "line": 1704
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Crouching Strong Kick",
+      "line": 1708,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1709
+        },
+        {
+          "key": "value",
+          "value": "440",
+          "line": 1710
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\"",
+          "line": 1711
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\"",
+          "line": 1712
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = C",
+          "line": 1713
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1714
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 1715
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1",
+      "line": 1719,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1720
+        },
+        {
+          "key": "value",
+          "value": "650",
+          "line": 1721
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b+y\"|| command = \"c\"",
+          "line": 1722
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1723
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1724
+        },
+        {
+          "key": "trigger2",
+          "value": "(stateno = 1091) && Var(9) = 1",
+          "line": 1725
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Jump Light Punch",
+      "line": 1729,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1730
+        },
+        {
+          "key": "value",
+          "value": "600",
+          "line": 1731
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"x\" && statetype = A",
+          "line": 1732
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1733
+        },
+        {
+          "key": "trigger2",
+          "value": "(stateno = 1091) && Var(9) = 1",
+          "line": 1734
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Jump Strong Punch",
+      "line": 1738,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1739
+        },
+        {
+          "key": "value",
+          "value": "610",
+          "line": 1740
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\" && statetype = A",
+          "line": 1741
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1742
+        },
+        {
+          "key": "trigger2",
+          "value": "(stateno = 1091) && Var(9) = 1",
+          "line": 1743
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Jump Light Kick",
+      "line": 1747,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1748
+        },
+        {
+          "key": "value",
+          "value": "630",
+          "line": 1749
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\" && vel x  && statetype = A",
+          "line": 1750
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1751
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Jump Light Kick",
+      "line": 1754,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1755
+        },
+        {
+          "key": "value",
+          "value": "631",
+          "line": 1756
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\" && statetype = A",
+          "line": 1757
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1758
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "State -1, Jump Strong Kick",
+      "line": 1762,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1763
+        },
+        {
+          "key": "value",
+          "value": "640",
+          "line": 1764
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\" && statetype = A",
+          "line": 1765
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1766
+        }
+      ]
+    }
+  ],
+  "mechanismControllers": [
+    {
+      "state": 170,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 170, Nhitby",
+      "line": 77,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 78
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 79
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 80
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 81
+        }
+      ]
+    },
+    {
+      "state": 10193,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 1000, Proj-1",
+      "line": 386,
+      "fields": [
+        {
+          "key": "type",
+          "value": "Projectile",
+          "line": 387
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 8,1",
+          "line": 388
+        },
+        {
+          "key": "attr",
+          "value": "A, SP",
+          "line": 389
+        },
+        {
+          "key": "projid",
+          "value": "10194",
+          "line": 390
+        },
+        {
+          "key": "projanim",
+          "value": "10194",
+          "line": 391
+        },
+        {
+          "key": "projhitanim",
+          "value": "10194",
+          "line": 392
+        },
+        {
+          "key": "projpriority",
+          "value": "2",
+          "line": 393
+        },
+        {
+          "key": "projremovetime",
+          "value": "29",
+          "line": 394
+        },
+        {
+          "key": "guardflag",
+          "value": "MA",
+          "line": 395
+        },
+        {
+          "key": "sprpriority",
+          "value": "5",
+          "line": 396
+        },
+        {
+          "key": "velocity",
+          "value": "1",
+          "line": 397
+        },
+        {
+          "key": "remvelocity",
+          "value": "2.5",
+          "line": 398
+        },
+        {
+          "key": "offset",
+          "value": "20,0",
+          "line": 399
+        },
+        {
+          "key": "damage",
+          "value": "ifelse ((Stateno = 1000 && Movehit ),25,80),5",
+          "line": 400
+        },
+        {
+          "key": "getpower",
+          "value": "60,30",
+          "line": 401
+        },
+        {
+          "key": "animtype",
+          "value": "diagup",
+          "line": 402
+        },
+        {
+          "key": "givepower",
+          "value": "15",
+          "line": 403
+        },
+        {
+          "key": "pausetime",
+          "value": "0,12",
+          "line": 404
+        },
+        {
+          "key": "sparkno",
+          "value": "-1",
+          "line": 405
+        },
+        {
+          "key": "guard.sparkno",
+          "value": "S7030",
+          "line": 406
+        },
+        {
+          "key": "sparkxy",
+          "value": "90,-65",
+          "line": 407
+        },
+        {
+          "key": "hitsound",
+          "value": "s1,6",
+          "line": 408
+        },
+        {
+          "key": "guardsound",
+          "value": "s2,1",
+          "line": 409
+        },
+        {
+          "key": "guard.velocity",
+          "value": "-12",
+          "line": 410
+        },
+        {
+          "key": "air.velocity",
+          "value": "-4,-7",
+          "line": 411
+        },
+        {
+          "key": "airguard.velocity",
+          "value": "-4,-8",
+          "line": 412
+        },
+        {
+          "key": "ground.cornerpush.veloff",
+          "value": "0",
+          "line": 413
+        },
+        {
+          "key": "yaccel",
+          "value": ".45",
+          "line": 414
+        },
+        {
+          "key": "fall",
+          "value": "1",
+          "line": 415
+        },
+        {
+          "key": "fall.recover",
+          "value": "0",
+          "line": 416
+        },
+        {
+          "key": "p2stateno",
+          "value": "1002",
+          "line": 417
+        },
+        {
+          "key": "accel",
+          "value": "0, 0",
+          "line": 418
+        },
+        {
+          "key": "ownpal",
+          "value": "1",
+          "line": 419
+        },
+        {
+          "key": "air.juggle",
+          "value": "10",
+          "line": 420
+        }
+      ]
+    },
+    {
+      "state": 210,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 210, Hit.B",
+      "line": 1235,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitBy",
+          "line": 1236
+        },
+        {
+          "key": "trigger1",
+          "value": "(StateNo = 210 && MoveHit)",
+          "line": 1237
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1238
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 1239
+        }
+      ]
+    },
+    {
+      "state": 250,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 250, Reversal.D",
+      "line": 1711,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 1712
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 1",
+          "line": 1713
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SCA, NA, SA",
+          "line": 1714
+        },
+        {
+          "key": "numhits",
+          "value": "0",
+          "line": 1715
+        },
+        {
+          "key": "pausetime",
+          "value": "12,12",
+          "line": 1716
+        },
+        {
+          "key": "sparkno",
+          "value": "S7025",
+          "line": 1717
+        },
+        {
+          "key": "sparkxy",
+          "value": "0,-40",
+          "line": 1718
+        },
+        {
+          "key": "hitsound",
+          "value": "S2,0",
+          "line": 1719
+        }
+      ]
+    },
+    {
+      "state": 251,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 251, NHB",
+      "line": 1738,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1739
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 0",
+          "line": 1740
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1741
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 1742
+        }
+      ]
+    },
+    {
+      "state": 252,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 252, NHB",
+      "line": 1773,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1774
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 0",
+          "line": 1775
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1776
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 1777
+        }
+      ]
+    },
+    {
+      "state": 810,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 810, T.Bind-7",
+      "line": 2304,
+      "fields": [
+        {
+          "key": "type",
+          "value": "TargetState",
+          "line": 2305
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 6,5",
+          "line": 2306
+        },
+        {
+          "key": "value",
+          "value": "821",
+          "line": 2307
+        }
+      ]
+    },
+    {
+      "state": 850,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 850, 2",
+      "line": 2433,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2434
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 3,< 0",
+          "line": 2435
+        },
+        {
+          "key": "value",
+          "value": ",NA,NP,SA,SP,HA,HP",
+          "line": 2436
+        }
+      ]
+    },
+    {
+      "state": 851,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 851, 2",
+      "line": 2487,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2488
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 3,< 0",
+          "line": 2489
+        },
+        {
+          "key": "value",
+          "value": ",NA,NP,SA,SP,HA,HP",
+          "line": 2490
+        }
+      ]
+    },
+    {
+      "state": 860,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 860, 2",
+      "line": 2541,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2542
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 3,< 0",
+          "line": 2543
+        },
+        {
+          "key": "value",
+          "value": ",NA,NP,SA,SP,HA,HP",
+          "line": 2544
+        }
+      ]
+    },
+    {
+      "state": 835,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 835,2",
+      "line": 2657,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2658
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 2659
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2660
+        }
+      ]
+    },
+    {
+      "state": 840,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 840, 1",
+      "line": 2722,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2723
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 2724
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2725
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 2726
+        }
+      ]
+    },
+    {
+      "state": 5210,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 5210, 6",
+      "line": 2829,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2830
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 2831
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2832
+        },
+        {
+          "key": "time",
+          "value": "13",
+          "line": 2833
+        }
+      ]
+    },
+    {
+      "state": 5201,
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "State 5201, 4",
+      "line": 2876,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2877
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 2878
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2879
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 2880
+        }
+      ]
+    },
+    {
+      "state": 1000,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1000, NHB",
+      "line": 28,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 29
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 30
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 31
+        },
+        {
+          "key": "time",
+          "value": "3",
+          "line": 32
+        }
+      ]
+    },
+    {
+      "state": 1000,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1000, Proj-1",
+      "line": 97,
+      "fields": [
+        {
+          "key": "type",
+          "value": "Projectile",
+          "line": 98
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 7,1",
+          "line": 99
+        },
+        {
+          "key": "attr",
+          "value": "A, SP",
+          "line": 100
+        },
+        {
+          "key": "projid",
+          "value": "7205",
+          "line": 101
+        },
+        {
+          "key": "projanim",
+          "value": "7205",
+          "line": 102
+        },
+        {
+          "key": "projhitanim",
+          "value": "7205",
+          "line": 103
+        },
+        {
+          "key": "projpriority",
+          "value": "2",
+          "line": 104
+        },
+        {
+          "key": "projremovetime",
+          "value": "29",
+          "line": 105
+        },
+        {
+          "key": "guardflag",
+          "value": "MA",
+          "line": 106
+        },
+        {
+          "key": "sprpriority",
+          "value": "5",
+          "line": 107
+        },
+        {
+          "key": "velocity",
+          "value": "2.7",
+          "line": 108
+        },
+        {
+          "key": "remvelocity",
+          "value": "2.2",
+          "line": 109
+        },
+        {
+          "key": "offset",
+          "value": "20,0",
+          "line": 110
+        },
+        {
+          "key": "damage",
+          "value": "ifelse ((Stateno = 1000 && Movehit),25,75),5",
+          "line": 111
+        },
+        {
+          "key": "getpower",
+          "value": "60,30",
+          "line": 112
+        },
+        {
+          "key": "animtype",
+          "value": "diagup",
+          "line": 113
+        },
+        {
+          "key": "givepower",
+          "value": "15",
+          "line": 114
+        },
+        {
+          "key": "pausetime",
+          "value": "0,12",
+          "line": 115
+        },
+        {
+          "key": "sparkno",
+          "value": "-1",
+          "line": 116
+        },
+        {
+          "key": "guard.sparkno",
+          "value": "S7030",
+          "line": 117
+        },
+        {
+          "key": "sparkxy",
+          "value": "90,-65",
+          "line": 118
+        },
+        {
+          "key": "hitsound",
+          "value": "s1,6",
+          "line": 119
+        },
+        {
+          "key": "guardsound",
+          "value": "s2,1",
+          "line": 120
+        },
+        {
+          "key": "guard.velocity",
+          "value": "-12",
+          "line": 121
+        },
+        {
+          "key": "air.velocity",
+          "value": "-4,-7",
+          "line": 122
+        },
+        {
+          "key": "airguard.velocity",
+          "value": "-4,-8",
+          "line": 123
+        },
+        {
+          "key": "ground.cornerpush.veloff",
+          "value": "0",
+          "line": 124
+        },
+        {
+          "key": "yaccel",
+          "value": ".45",
+          "line": 125
+        },
+        {
+          "key": "fall",
+          "value": "1",
+          "line": 126
+        },
+        {
+          "key": "fall.recover",
+          "value": "0",
+          "line": 127
+        },
+        {
+          "key": "p2stateno",
+          "value": "1002",
+          "line": 128
+        },
+        {
+          "key": "accel",
+          "value": "0, 0",
+          "line": 129
+        },
+        {
+          "key": "ownpal",
+          "value": "1",
+          "line": 130
+        },
+        {
+          "key": "air.juggle",
+          "value": "10",
+          "line": 131
+        },
+        {
+          "key": "envshake.time",
+          "value": "6",
+          "line": 132
+        },
+        {
+          "key": "envshake.ampl",
+          "value": "3",
+          "line": 133
+        },
+        {
+          "key": "envshake.freq",
+          "value": "90",
+          "line": 134
+        }
+      ]
+    },
+    {
+      "state": 1002,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1002, NHB",
+      "line": 277,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 278
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 0",
+          "line": 279
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 280
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 281
+        }
+      ]
+    },
+    {
+      "state": 1003,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1003, NHB",
+      "line": 314,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 315
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 0",
+          "line": 316
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 317
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 318
+        }
+      ]
+    },
+    {
+      "state": 1005,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1000, NHB",
+      "line": 398,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 399
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 400
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 401
+        },
+        {
+          "key": "time",
+          "value": "3",
+          "line": 402
+        }
+      ]
+    },
+    {
+      "state": 1005,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1005, Proj-1",
+      "line": 464,
+      "fields": [
+        {
+          "key": "type",
+          "value": "Projectile",
+          "line": 465
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 7,1",
+          "line": 466
+        },
+        {
+          "key": "projid",
+          "value": "1000",
+          "line": 467
+        },
+        {
+          "key": "projanim",
+          "value": "7200",
+          "line": 468
+        },
+        {
+          "key": "projhitanim",
+          "value": "7201",
+          "line": 469
+        },
+        {
+          "key": "projremanim",
+          "value": "7200",
+          "line": 470
+        },
+        {
+          "key": "projpriority",
+          "value": "8",
+          "line": 471
+        },
+        {
+          "key": "projremovetime",
+          "value": "44",
+          "line": 472
+        },
+        {
+          "key": "velocity",
+          "value": "0",
+          "line": 473
+        },
+        {
+          "key": "offset",
+          "value": "28,0",
+          "line": 474
+        },
+        {
+          "key": "attr",
+          "value": "S, SP",
+          "line": 475
+        },
+        {
+          "key": "damage",
+          "value": "ifelse ((Stateno = 1005 && Movehit),30,80),5",
+          "line": 476
+        },
+        {
+          "key": "getpower",
+          "value": "60,30",
+          "line": 477
+        },
+        {
+          "key": "animtype",
+          "value": "diagup",
+          "line": 478
+        },
+        {
+          "key": "givepower",
+          "value": "15",
+          "line": 479
+        },
+        {
+          "key": "sprpriority",
+          "value": "2",
+          "line": 480
+        },
+        {
+          "key": "guardflag",
+          "value": "MA",
+          "line": 481
+        },
+        {
+          "key": "pausetime",
+          "value": "0,13",
+          "line": 482
+        },
+        {
+          "key": "ground.slidetime",
+          "value": "20",
+          "line": 483
+        },
+        {
+          "key": "ground.hittime",
+          "value": "15",
+          "line": 484
+        },
+        {
+          "key": "sparkno",
+          "value": "-1",
+          "line": 485
+        },
+        {
+          "key": "guard.sparkno",
+          "value": "S7030",
+          "line": 486
+        },
+        {
+          "key": "sparkxy",
+          "value": "50,-70",
+          "line": 487
+        },
+        {
+          "key": "hitsound",
+          "value": "s1,6",
+          "line": 488
+        },
+        {
+          "key": "guardsound",
+          "value": "s2,1",
+          "line": 489
+        },
+        {
+          "key": "guard.velocity",
+          "value": "-10",
+          "line": 490
+        },
+        {
+          "key": "airguard.velocity",
+          "value": "-5.5,-6",
+          "line": 491
+        },
+        {
+          "key": "ground.cornerpush.veloff",
+          "value": "-3",
+          "line": 492
+        },
+        {
+          "key": "yaccel",
+          "value": ".45",
+          "line": 493
+        },
+        {
+          "key": "fall",
+          "value": "1",
+          "line": 494
+        },
+        {
+          "key": "fall.recover",
+          "value": "0",
+          "line": 495
+        },
+        {
+          "key": "p2stateno",
+          "value": "1002",
+          "line": 496
+        },
+        {
+          "key": "air.juggle",
+          "value": "10",
+          "line": 497
+        },
+        {
+          "key": "envshake.time",
+          "value": "6",
+          "line": 498
+        },
+        {
+          "key": "envshake.ampl",
+          "value": "3",
+          "line": 499
+        },
+        {
+          "key": "envshake.freq",
+          "value": "90",
+          "line": 500
+        }
+      ]
+    },
+    {
+      "state": 1010,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1023, NHB",
+      "line": 557,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 558
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 559
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 560
+        },
+        {
+          "key": "time",
+          "value": "4",
+          "line": 561
+        }
+      ]
+    },
+    {
+      "state": 1017,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1023, NHB",
+      "line": 751,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 752
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 753
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 754
+        },
+        {
+          "key": "time",
+          "value": "4",
+          "line": 755
+        }
+      ]
+    },
+    {
+      "state": 1012,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1012, TargetS",
+      "line": 1101,
+      "fields": [
+        {
+          "key": "type",
+          "value": "TargetState",
+          "line": 1102
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 15",
+          "line": 1103
+        },
+        {
+          "key": "value",
+          "value": "1014",
+          "line": 1104
+        }
+      ]
+    },
+    {
+      "state": 1015,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1015, TargetS",
+      "line": 1288,
+      "fields": [
+        {
+          "key": "type",
+          "value": "TargetState",
+          "line": 1289
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 10",
+          "line": 1290
+        },
+        {
+          "key": "value",
+          "value": "1014",
+          "line": 1291
+        }
+      ]
+    },
+    {
+      "state": 1020,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1020, NHB",
+      "line": 1362,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1363
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1364
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1365
+        },
+        {
+          "key": "time",
+          "value": "12",
+          "line": 1366
+        }
+      ]
+    },
+    {
+      "state": 1023,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1023, NHB",
+      "line": 1657,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1658
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1659
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1660
+        },
+        {
+          "key": "time",
+          "value": "12",
+          "line": 1661
+        }
+      ]
+    },
+    {
+      "state": 1030,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1030, NHB",
+      "line": 1924,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1925
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1926
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1927
+        },
+        {
+          "key": "time",
+          "value": "7",
+          "line": 1928
+        }
+      ]
+    },
+    {
+      "state": 1035,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1035, NHB",
+      "line": 2509,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2510
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 2511
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2512
+        },
+        {
+          "key": "time",
+          "value": "7",
+          "line": 2513
+        }
+      ]
+    },
+    {
+      "state": 1040,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1040, NHB",
+      "line": 2590,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2591
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 2592
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2593
+        },
+        {
+          "key": "time",
+          "value": "3",
+          "line": 2594
+        }
+      ]
+    },
+    {
+      "state": 1042,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1042, 3",
+      "line": 2741,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2742
+        },
+        {
+          "key": "trigger1",
+          "value": "P2Name = \"krizalid\"",
+          "line": 2743
+        },
+        {
+          "key": "trigger1",
+          "value": "P2StateNo = 1030 || P2StateNo = 1035",
+          "line": 2744
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2745
+        }
+      ]
+    },
+    {
+      "state": 1045,
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "State 1000, NHB",
+      "line": 2804,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2805
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 2806
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2807
+        },
+        {
+          "key": "time",
+          "value": "6",
+          "line": 2808
+        }
+      ]
+    },
+    {
+      "state": 2100,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3000, 3",
+      "line": 49,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 50
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 51
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 52
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 53
+        }
+      ]
+    },
+    {
+      "state": 2100,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 170, 1",
+      "line": 73,
+      "fields": [
+        {
+          "key": "type",
+          "value": "notHitBy",
+          "line": 74
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 75
+        },
+        {
+          "key": "value",
+          "value": "SCA, AP,AA,AT",
+          "line": 76
+        },
+        {
+          "key": "time",
+          "value": "2",
+          "line": 77
+        },
+        {
+          "key": "ignorehitpause",
+          "value": "1",
+          "line": 78
+        }
+      ]
+    },
+    {
+      "state": 2101,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 1034, 2",
+      "line": 228,
+      "fields": [
+        {
+          "key": "type",
+          "value": "Projectile",
+          "line": 229
+        },
+        {
+          "key": "projid",
+          "value": "1000",
+          "line": 230
+        },
+        {
+          "key": "trigger1",
+          "value": "animelem = 1 >= 0",
+          "line": 231
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 232
+        },
+        {
+          "key": "projremove",
+          "value": "0",
+          "line": 233
+        },
+        {
+          "key": "projremovetime",
+          "value": "2",
+          "line": 234
+        },
+        {
+          "key": "projhits",
+          "value": "0",
+          "line": 235
+        },
+        {
+          "key": "projremanim",
+          "value": "-1",
+          "line": 236
+        },
+        {
+          "key": "projpriority",
+          "value": "9999999999",
+          "line": 237
+        },
+        {
+          "key": "projanim",
+          "value": "2108",
+          "line": 238
+        },
+        {
+          "key": "offset",
+          "value": "0,0",
+          "line": 239
+        },
+        {
+          "key": "velocity",
+          "value": "0,0",
+          "line": 240
+        },
+        {
+          "key": "attr",
+          "value": "S, SP",
+          "line": 241
+        }
+      ]
+    },
+    {
+      "state": 2101,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State -3, 2.0201",
+      "line": 320,
+      "fields": [
+        {
+          "key": "type",
+          "value": "nothitby",
+          "line": 321
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 322
+        },
+        {
+          "key": "time",
+          "value": "2",
+          "line": 323
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 324
+        }
+      ]
+    },
+    {
+      "state": 513,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 170, 1",
+      "line": 853,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 854
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 855
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 856
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 857
+        }
+      ]
+    },
+    {
+      "state": 3000,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3000, 3",
+      "line": 893,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 894
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 895
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 896
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 897
+        }
+      ]
+    },
+    {
+      "state": 3001,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3001, 3",
+      "line": 1035,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1036
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1037
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 1038
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 1039
+        }
+      ]
+    },
+    {
+      "state": 3005,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3005, TState-2",
+      "line": 1227,
+      "fields": [
+        {
+          "key": "type",
+          "value": "TargetState",
+          "line": 1228
+        },
+        {
+          "key": "trigger1",
+          "value": "FrontEdgeBodydist <=15",
+          "line": 1229
+        },
+        {
+          "key": "trigger2",
+          "value": "AnimTime = 0",
+          "line": 1230
+        },
+        {
+          "key": "trigger3",
+          "value": "time >=260",
+          "line": 1231
+        },
+        {
+          "key": "value",
+          "value": "3035",
+          "line": 1232
+        }
+      ]
+    },
+    {
+      "state": 3020,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3020, NHB",
+      "line": 1388,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitBy",
+          "line": 1389
+        },
+        {
+          "key": "trigger1",
+          "value": "P2Stateno = 3040",
+          "line": 1390
+        },
+        {
+          "key": "value",
+          "value": "S,HA",
+          "line": 1391
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 1392
+        }
+      ]
+    },
+    {
+      "state": 3045,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3045, HB",
+      "line": 1647,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitBy",
+          "line": 1648
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 0",
+          "line": 1649
+        },
+        {
+          "key": "value",
+          "value": "S,HA",
+          "line": 1650
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 1651
+        }
+      ]
+    },
+    {
+      "state": 3100,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3100, 3",
+      "line": 1694,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1695
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1696
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 1697
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 1698
+        }
+      ]
+    },
+    {
+      "state": 3101,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3101, Bind-2",
+      "line": 1844,
+      "fields": [
+        {
+          "key": "type",
+          "value": "TargetState",
+          "line": 1845
+        },
+        {
+          "key": "trigger1",
+          "value": "FrontEdgeBodydist <=15",
+          "line": 1846
+        },
+        {
+          "key": "trigger2",
+          "value": "AnimTime = 0",
+          "line": 1847
+        },
+        {
+          "key": "trigger3",
+          "value": "time >=260",
+          "line": 1848
+        },
+        {
+          "key": "value",
+          "value": "3125",
+          "line": 1849
+        }
+      ]
+    },
+    {
+      "state": 3115,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3115, NHB",
+      "line": 2005,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitBy",
+          "line": 2006
+        },
+        {
+          "key": "trigger1",
+          "value": "P2Stateno = 3135",
+          "line": 2007
+        },
+        {
+          "key": "value",
+          "value": "S,HA",
+          "line": 2008
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 2009
+        }
+      ]
+    },
+    {
+      "state": 3135,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3135, HB",
+      "line": 2359,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitBy",
+          "line": 2360
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 0",
+          "line": 2361
+        },
+        {
+          "key": "value",
+          "value": "S,HT",
+          "line": 2362
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 2363
+        }
+      ]
+    },
+    {
+      "state": 3140,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3140, NHB",
+      "line": 2385,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2386
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 0",
+          "line": 2387
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2388
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 2389
+        }
+      ]
+    },
+    {
+      "state": 3200,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3200, 3",
+      "line": 2475,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2476
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 2477
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2478
+        },
+        {
+          "key": "time",
+          "value": "60",
+          "line": 2479
+        }
+      ]
+    },
+    {
+      "state": 3225,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3225, NHB",
+      "line": 3027,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 3028
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 13",
+          "line": 3029
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 3030
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 3031
+        }
+      ]
+    },
+    {
+      "state": 3300,
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "State 3300, 3",
+      "line": 3187,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 3188
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 3189
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 3190
+        },
+        {
+          "key": "time",
+          "value": "112",
+          "line": 3191
+        }
+      ]
+    },
+    {
+      "state": 3400,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 3400, 3",
+      "line": 44,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 45
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 46
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 47
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 48
+        }
+      ]
+    },
+    {
+      "state": 3400,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 3400, 3",
+      "line": 50,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 51
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 13",
+          "line": 52
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 53
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 54
+        }
+      ]
+    },
+    {
+      "state": 7320,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 7320, 1",
+      "line": 293,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 294
+        },
+        {
+          "key": "trigger1",
+          "value": "Time >= 0",
+          "line": 295
+        },
+        {
+          "key": "value",
+          "value": "SCA,AA,AT",
+          "line": 296
+        }
+      ]
+    },
+    {
+      "state": 7321,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 7321, 1",
+      "line": 386,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 387
+        },
+        {
+          "key": "trigger1",
+          "value": "Time >= 0",
+          "line": 388
+        },
+        {
+          "key": "value",
+          "value": "SCA,AA,AT",
+          "line": 389
+        }
+      ]
+    },
+    {
+      "state": 7322,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 7322, NHB",
+      "line": 412,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 413
+        },
+        {
+          "key": "triggerall",
+          "value": "P2StateNo = 7321",
+          "line": 414
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 0",
+          "line": 415
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 416
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 417
+        }
+      ]
+    },
+    {
+      "state": 7324,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 7324, NHB",
+      "line": 524,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 525
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 0",
+          "line": 526
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 527
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 528
+        }
+      ]
+    },
+    {
+      "state": 7325,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 7325, NHB",
+      "line": 565,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 566
+        },
+        {
+          "key": "trigger1",
+          "value": "time >= 0",
+          "line": 567
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 568
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 569
+        }
+      ]
+    },
+    {
+      "state": 3405,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 3405, 3",
+      "line": 738,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 739
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 740
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 741
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 742
+        }
+      ]
+    },
+    {
+      "state": 3405,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 3405, 3",
+      "line": 744,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 745
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 13",
+          "line": 746
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 747
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 748
+        }
+      ]
+    },
+    {
+      "state": 7326,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 7326, 1",
+      "line": 987,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 988
+        },
+        {
+          "key": "trigger1",
+          "value": "Time >= 0",
+          "line": 989
+        },
+        {
+          "key": "value",
+          "value": "SCA,AA,AT",
+          "line": 990
+        }
+      ]
+    },
+    {
+      "state": 7327,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 7327, 1",
+      "line": 1080,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1081
+        },
+        {
+          "key": "trigger1",
+          "value": "Time >= 0",
+          "line": 1082
+        },
+        {
+          "key": "value",
+          "value": "SCA,AA,AT",
+          "line": 1083
+        }
+      ]
+    },
+    {
+      "state": 3410,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 3410, 3",
+      "line": 1137,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1138
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1139
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 1140
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 1141
+        }
+      ]
+    },
+    {
+      "state": 3410,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 3410, 3",
+      "line": 1143,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1144
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 13",
+          "line": 1145
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 1146
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 1147
+        }
+      ]
+    },
+    {
+      "state": 3410,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 1075, 2",
+      "line": 1278,
+      "fields": [
+        {
+          "key": "type",
+          "value": "Projectile",
+          "line": 1279
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 8",
+          "line": 1280
+        },
+        {
+          "key": "projid",
+          "value": "7350",
+          "line": 1281
+        },
+        {
+          "key": "projanim",
+          "value": "7350",
+          "line": 1282
+        },
+        {
+          "key": "projhitanim",
+          "value": "7330",
+          "line": 1283
+        },
+        {
+          "key": "projsprpriority",
+          "value": "6",
+          "line": 1284
+        },
+        {
+          "key": "velocity",
+          "value": "8",
+          "line": 1285
+        },
+        {
+          "key": "offset",
+          "value": "60,-85",
+          "line": 1286
+        },
+        {
+          "key": "projpriority",
+          "value": "4",
+          "line": 1287
+        },
+        {
+          "key": "attr",
+          "value": "S, SP",
+          "line": 1288
+        },
+        {
+          "key": "damage",
+          "value": "60,15",
+          "line": 1289
+        },
+        {
+          "key": "animtype",
+          "value": "hard",
+          "line": 1290
+        },
+        {
+          "key": "getpower",
+          "value": "0",
+          "line": 1291
+        },
+        {
+          "key": "givepower",
+          "value": "0",
+          "line": 1292
+        },
+        {
+          "key": "hitflag",
+          "value": "MAFP",
+          "line": 1293
+        },
+        {
+          "key": "guardflag",
+          "value": "M",
+          "line": 1294
+        },
+        {
+          "key": "pausetime",
+          "value": "6,6",
+          "line": 1295
+        },
+        {
+          "key": "sparkno",
+          "value": "S7329",
+          "line": 1296
+        },
+        {
+          "key": "guard.sparkno",
+          "value": "S7030",
+          "line": 1297
+        },
+        {
+          "key": "sparkxy",
+          "value": "15,0",
+          "line": 1298
+        },
+        {
+          "key": "hitsound",
+          "value": "s1,4",
+          "line": 1299
+        },
+        {
+          "key": "guardsound",
+          "value": "s2,1",
+          "line": 1300
+        },
+        {
+          "key": "ground.type",
+          "value": "High",
+          "line": 1301
+        },
+        {
+          "key": "ground.slidetime",
+          "value": "10",
+          "line": 1302
+        },
+        {
+          "key": "guard.slidetime",
+          "value": "8",
+          "line": 1303
+        },
+        {
+          "key": "ground.hittime",
+          "value": "18",
+          "line": 1304
+        },
+        {
+          "key": "ground.velocity",
+          "value": "-8.5",
+          "line": 1305
+        },
+        {
+          "key": "air.velocity",
+          "value": "-6,-1",
+          "line": 1306
+        },
+        {
+          "key": "air.hittime",
+          "value": "18",
+          "line": 1307
+        },
+        {
+          "key": "air.fall",
+          "value": "1",
+          "line": 1308
+        },
+        {
+          "key": "air.fall.recover",
+          "value": "0",
+          "line": 1309
+        },
+        {
+          "key": "palfx.time",
+          "value": "30",
+          "line": 1310
+        },
+        {
+          "key": "palfx.add",
+          "value": "0,0,0",
+          "line": 1311
+        },
+        {
+          "key": "palfx.mul",
+          "value": "100,100,100",
+          "line": 1312
+        },
+        {
+          "key": "palfx.sinadd",
+          "value": "80,80,80,4",
+          "line": 1313
+        },
+        {
+          "key": "palfx.invertall",
+          "value": "1",
+          "line": 1314
+        },
+        {
+          "key": "projhits",
+          "value": "8",
+          "line": 1315
+        },
+        {
+          "key": "projmisstime",
+          "value": "3",
+          "line": 1316
+        }
+      ]
+    },
+    {
+      "state": 3500,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 3500, 3",
+      "line": 1357,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1358
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1359
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 1360
+        },
+        {
+          "key": "time",
+          "value": "5",
+          "line": 1361
+        }
+      ]
+    },
+    {
+      "state": 3500,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 3500, RD",
+      "line": 1410,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 1411
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 1",
+          "line": 1412
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SCA, NA, SA",
+          "line": 1413
+        },
+        {
+          "key": "numhits",
+          "value": "0",
+          "line": 1414
+        },
+        {
+          "key": "pausetime",
+          "value": "12,12",
+          "line": 1415
+        },
+        {
+          "key": "sparkno",
+          "value": "S7025",
+          "line": 1416
+        },
+        {
+          "key": "sparkxy",
+          "value": "0,-40",
+          "line": 1417
+        },
+        {
+          "key": "hitsound",
+          "value": "S2,0",
+          "line": 1418
+        }
+      ]
+    },
+    {
+      "state": 3505,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 3505, RD",
+      "line": 1552,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 1553
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 1",
+          "line": 1554
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SCA, NA, SA",
+          "line": 1555
+        },
+        {
+          "key": "numhits",
+          "value": "0",
+          "line": 1556
+        },
+        {
+          "key": "pausetime",
+          "value": "12,12",
+          "line": 1557
+        },
+        {
+          "key": "sparkno",
+          "value": "S7025",
+          "line": 1558
+        },
+        {
+          "key": "sparkxy",
+          "value": "0,-40",
+          "line": 1559
+        },
+        {
+          "key": "hitsound",
+          "value": "S2,0",
+          "line": 1560
+        }
+      ]
+    },
+    {
+      "state": 3510,
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "State 3510, 3",
+      "line": 1703,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1704
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1705
+        },
+        {
+          "key": "value",
+          "value": "S,NA",
+          "line": 1706
+        },
+        {
+          "key": "time",
+          "value": "80",
+          "line": 1707
+        }
+      ]
+    }
+  ],
+  "runtimeTranslationStatus": "Only the twelve registered normal-action visual/input previews are translated. These controller records are source evidence, not executable NewKOF moves."
+}

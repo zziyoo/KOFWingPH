@@ -46,6 +46,10 @@ public sealed class SpriteBinding
         _effects.TryGetValue(moveId, out var effects) ? effects : Array.Empty<SpriteEffectBinding>();
     public IReadOnlyList<SpriteSoundBinding> SoundsFor(string moveId) =>
         _sounds.TryGetValue(moveId, out var sounds) ? sounds : Array.Empty<SpriteSoundBinding>();
+    /// <summary>Only referenced samples are candidates for asynchronous presentation warm-up.</summary>
+    public IReadOnlyList<string> AudioPaths => Array.AsReadOnly(_sounds.Values.SelectMany(s => s).Select(s => s.Sound)
+        .Concat(_effects.Values.SelectMany(e => e).Where(e => e.Sound is not null).Select(e => e.Sound!))
+        .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray());
     public string ResolveClip(string defaultClip, string? moveId, string phase)
     {
         if (moveId is null || !_moves.TryGetValue(moveId, out var stages))

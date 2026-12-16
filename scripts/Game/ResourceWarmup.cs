@@ -14,6 +14,8 @@ internal static class ResourceWarmup
     private static readonly HashSet<string> Requested = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> Pending = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Resource> Retained = new(StringComparer.Ordinal);
+    private static readonly HashSet<string> WaitingFighterAudio = new(StringComparer.Ordinal);
+    private static readonly HashSet<string> RequestedFighterAudio = new(StringComparer.Ordinal);
     private static readonly string[] BattleAudio =
     {
         "res://data/audio/battle/hit.wav",
@@ -98,6 +100,8 @@ internal static class ResourceWarmup
         if (string.IsNullOrEmpty(visualId) || !NewKOF.BattleCore.Presentation.SpriteBinding.ValidId(visualId))
             return;
         NewKOF.MugenSpriteVisual.Prefetch(visualId);
+        if (!Disabled && RequestedFighterAudio.Add(visualId))
+            WaitingFighterAudio.Add(visualId);
         string[] roots = { "res://data/characters/", "res://data/imported-characters/" };
         string? directory = null;
         foreach (string root in roots)
@@ -137,6 +141,13 @@ internal static class ResourceWarmup
 
     public static void Poll()
     {
+        foreach (string visual in WaitingFighterAudio.ToArray())
+        {
+            if (NewKOF.MugenSpriteVisual.PrefetchedAudio(visual) is not { } paths) continue;
+            foreach (string path in paths) Request(path, "AudioStream");
+            WaitingFighterAudio.Remove(visual);
+            PerfProbe.Mark("fighter-audio-warm", $"visual={visual} samples={paths.Count}");
+        }
         if (Pending.Count == 0)
             return;
         List<string>? done = null;

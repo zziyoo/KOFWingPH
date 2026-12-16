@@ -1,0 +1,3046 @@
+{
+  "fighterId": "KyoOrochiType",
+  "visualId": "kyo-orochi",
+  "displayName": "草薙京（大蛇型）",
+  "archive": "Kyo-OrochiType.zip",
+  "archiveSha256": "f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb",
+  "sourceInfo": [
+    {
+      "section": "Info",
+      "line": 1,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"Kyo-OrochiType\"",
+          "line": 2
+        },
+        {
+          "key": "displayname",
+          "value": "\"草薙京\"",
+          "line": 3
+        },
+        {
+          "key": "versiondate",
+          "value": "02,04,2018",
+          "line": 4
+        },
+        {
+          "key": "author",
+          "value": "\"Zelgadis+JINB\"",
+          "line": 5
+        },
+        {
+          "key": "pal.defaults",
+          "value": "1,2,3,4,5,6",
+          "line": 6
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "archiveMember": "Kyo-OrochiType/26a1.gif",
+      "path": "Kyo-OrochiType/26a1.gif",
+      "bytes": 5960,
+      "sha256": "f0630b8e0c9abd062461ff8d8a6d61e3d9b0c1b691420c0342972ad434411c9b"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/26a2.gif",
+      "path": "Kyo-OrochiType/26a2.gif",
+      "bytes": 19396,
+      "sha256": "e267b394d9156921edd2bb910c64893dcdafd3b9e86fd134312db34954d5cdc3"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/26aíña.gif",
+      "path": "Kyo-OrochiType/26a·a.gif",
+      "bytes": 13381,
+      "sha256": "4701369c6497d7666615b843169365049ad75814b896129704f952982eae86b0"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/26aíñaíña.gif",
+      "path": "Kyo-OrochiType/26a·a·a.gif",
+      "bytes": 10041,
+      "sha256": "cc89911304ce7ef978b01caba10ddefd25ddadd2164ac27b0dced2d8e857cf3d"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/26aíñaíñd.gif",
+      "path": "Kyo-OrochiType/26a·a·d.gif",
+      "bytes": 13301,
+      "sha256": "4fb5b64d72f51b91ff22a4d5335e15dfa1793f5bf595929f9850f805d7e4e4f5"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/26bbdd.gif",
+      "path": "Kyo-OrochiType/26bbdd.gif",
+      "bytes": 8464,
+      "sha256": "104c1f1d3a5bf6430f7f1cabe9b7d8b6a82d56fbca60314418a147556192d289"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/26bd.gif",
+      "path": "Kyo-OrochiType/26bd.gif",
+      "bytes": 12957,
+      "sha256": "c694cb2d978d98ae8e5605c44dc317f8494b9b7ae612ca2e91dff7de8df93feb"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/26c.gif",
+      "path": "Kyo-OrochiType/26c.gif",
+      "bytes": 21531,
+      "sha256": "caabd2acc7ce38bffbbecd48e50587fd7d02d1a0c01568a7b4b3f9c569cc9866"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/26cíñc.gif",
+      "path": "Kyo-OrochiType/26c·c.gif",
+      "bytes": 13173,
+      "sha256": "57d9affe6988bb368c83dfde0c8f617e69b337a5ecd46394d808b9f882baf8a6"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/26cíñcíñc.gif",
+      "path": "Kyo-OrochiType/26c·c·c.gif",
+      "bytes": 8647,
+      "sha256": "4fc6e9dd803a18d78d6bb4bb960907e847a650a1bfb9b7ca9b77ce502350bfda"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/424b.gif",
+      "path": "Kyo-OrochiType/424b.gif",
+      "bytes": 15653,
+      "sha256": "7f8e105f7c4b8d3a6101675e8e5a670e52161af0005a49f62ab6fda15304bf88"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/4ab.gif",
+      "path": "Kyo-OrochiType/4ab.gif",
+      "bytes": 13011,
+      "sha256": "a9b7479a67c59a310fabb4325bb5c754aec9f952af58b510c39fac123c6477ea"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/5cd.gif",
+      "path": "Kyo-OrochiType/5cd.gif",
+      "bytes": 11265,
+      "sha256": "80dd243566a3d9d22ea81020a755ecdb92c06b701de056779207aada5cc220eb"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/624bd.gif",
+      "path": "Kyo-OrochiType/624bd.gif",
+      "bytes": 9534,
+      "sha256": "ee055f2b6cfc5c7639a420fdae0eeb8dbb5e889230a6c547eb929b28cf18975b"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/626a1.gif",
+      "path": "Kyo-OrochiType/626a1.gif",
+      "bytes": 3270,
+      "sha256": "e1dca3557b0094998c75515f3902392f2f7888039d5918fa1ade942018877f8f"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/626a2.gif",
+      "path": "Kyo-OrochiType/626a2.gif",
+      "bytes": 12080,
+      "sha256": "ba54d94006778ad9baa9287fccfefe102b2a91fb4618e2322c3103e71e18ab55"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/6ab.gif",
+      "path": "Kyo-OrochiType/6ab.gif",
+      "bytes": 13112,
+      "sha256": "03d50ac9da452710410f16eb31c0501b2a42f5897732155f13887ef462c24d35"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/c═╢.gif",
+      "path": "Kyo-OrochiType/c投.gif",
+      "bytes": 11881,
+      "sha256": "2745e152f3279e9019c66d9d61f4e13d58d2cf5095eea6df4fa5a81c2aa601e0"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/d═╢.gif",
+      "path": "Kyo-OrochiType/d投.gif",
+      "bytes": 13104,
+      "sha256": "590aee6437cb1f8ac7e0c0fbada1f390a863877fc5ceadab7370bf65c50e4d0f"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Kyo-98-2-3.cns",
+      "path": "Kyo-OrochiType/Kyo-98-2-3.cns",
+      "bytes": 26245,
+      "sha256": "cc109b5ab304f3d44347d1d275c8b3da0fc92a8fd6bdb0debdced84ceba86e9a"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Kyo-98-H.cns",
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "bytes": 48750,
+      "sha256": "891b871f4cb1272f4db0ac23fbc9ca79b30e8cbf48a1daa143b184961a4ce81c"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Kyo-98-N.cns",
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "bytes": 29642,
+      "sha256": "60c97cca09ecda6fe1f4c1031666b3cb9122df3e5ec7b8322375e7315f2f235c"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Kyo-98-S.cns",
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "bytes": 55533,
+      "sha256": "23932858420f2b9068254e207c6fb313a33c6a79268ee20ba9f34f823a080c38"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Kyo-98.air",
+      "path": "Kyo-OrochiType/Kyo-98.air",
+      "bytes": 93490,
+      "sha256": "d422668c6a12abdd0a0272f0459f5683f11adc9ea82814f32e129fde88517f9e"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Kyo-98.cmd",
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "bytes": 36645,
+      "sha256": "5a87681767c68ca281811abbebfc5beca21da9030725397ae18689b91fd8ee66"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Kyo-98.cns",
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "bytes": 30445,
+      "sha256": "81966ce45f7f09d8514a735c11bcc14deeec11484947cf5509ba898888064c4d"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Kyo-98.sff",
+      "path": "Kyo-OrochiType/Kyo-98.sff",
+      "bytes": 1944652,
+      "sha256": "deb350d34f4c0565657d49b3d39aa72dc8525c502946c6d693a3b3d40ea0dd66"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Kyo-98.snd",
+      "path": "Kyo-OrochiType/Kyo-98.snd",
+      "bytes": 7753418,
+      "sha256": "f25d8c7d77861f79d50ca9d3606b3a9085afa374479e2208a1682659f21b23c3"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Kyo-OrochiType.def",
+      "path": "Kyo-OrochiType/Kyo-OrochiType.def",
+      "bytes": 802,
+      "sha256": "f0c91f5ef7a72122ff91af59f36c21ab92a3596f758073ddb1527e7593027b3c"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Paletas/Kyo-98-01.act",
+      "path": "Kyo-OrochiType/Paletas/Kyo-98-01.act",
+      "bytes": 768,
+      "sha256": "08bac26226e6fb98c85a227f6537ba9ed3c05d947f61b3ae23ee38a7ab6ef4af"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Paletas/Kyo-98-02.act",
+      "path": "Kyo-OrochiType/Paletas/Kyo-98-02.act",
+      "bytes": 768,
+      "sha256": "0abfdb5564a8a7a96c1199e932af93e4e33e978cca937de74b4e71771772f146"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Paletas/Kyo-98-03.act",
+      "path": "Kyo-OrochiType/Paletas/Kyo-98-03.act",
+      "bytes": 768,
+      "sha256": "d947d104d26d3ffacd56dbc5e3e725fe770a9cf5edbab5e344cf932ba33c1786"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Paletas/Kyo-98-05.act",
+      "path": "Kyo-OrochiType/Paletas/Kyo-98-05.act",
+      "bytes": 768,
+      "sha256": "2977ce49be2e0ae5c1a3685af5345395ff7c01ae37f5bda9934b9696b9502796"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Paletas/Kyo-98-06.act",
+      "path": "Kyo-OrochiType/Paletas/Kyo-98-06.act",
+      "bytes": 768,
+      "sha256": "219f74e904f64f23296afdebbdb766037ffea918ea7a3f6e1ff40617b2fd773f"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Paletas/Kyo-98-Original.act",
+      "path": "Kyo-OrochiType/Paletas/Kyo-98-Original.act",
+      "bytes": 768,
+      "sha256": "8c659c1ec56cffc046a6deb543d6301d81ea71b3a7cabd09a79cb29b2bea277c"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/╝╝─▄▒φ.txt",
+      "path": "Kyo-OrochiType/技能表.txt",
+      "bytes": 1105,
+      "sha256": "41913211786f0cc91cea5aaa152b471cb34759decae767db534f2bc004457d61"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/╒╛┴ó.gif",
+      "path": "Kyo-OrochiType/站立.gif",
+      "bytes": 15257,
+      "sha256": "99d4e51e04ec42a8504fb8278c179859a6a1e6edcf22e68594d49ba67be7a4d4"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/Θ÷╠·╕─.gif",
+      "path": "Kyo-OrochiType/轹铁改.gif",
+      "bytes": 42693,
+      "sha256": "a3e907f2ec5ec98e4e82e0d5b2bed7fb88d76d114f86f7c341c9fbda6a5dc9c2"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/╜ⁿ5a.gif",
+      "path": "Kyo-OrochiType/近5a.gif",
+      "bytes": 4806,
+      "sha256": "90e2abe426d6bf17755221b09876881f07ab9afad2ab44552ad8d1f7c3a11923"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/╜ⁿ5c.gif",
+      "path": "Kyo-OrochiType/近5c.gif",
+      "bytes": 7807,
+      "sha256": "d203d7c49da97adbbb3578a26c37420f6c67f2bab62de8aba2a08856b5cff2ca"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/╘╢5a.gif",
+      "path": "Kyo-OrochiType/远5a.gif",
+      "bytes": 5037,
+      "sha256": "f21b359771e26f748c66374964da7be70b358e6fc61b87541c93087c24136a52"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/╘╢5b.gif",
+      "path": "Kyo-OrochiType/远5b.gif",
+      "bytes": 11187,
+      "sha256": "1fc07cd52ba746fac608d9208fc9fac34ed3f9b859d4ff5c49b6fa28b2d19681"
+    },
+    {
+      "archiveMember": "Kyo-OrochiType/╘╢5c.gif",
+      "path": "Kyo-OrochiType/远5c.gif",
+      "bytes": 9172,
+      "sha256": "41ee51857b200c89b5f6234a6c00c22f047b6433bacdc42d161a28981be36bb9"
+    }
+  ],
+  "controllers": {
+    "afterimage": 2,
+    "afterimagetime": 1,
+    "assertspecial": 21,
+    "attackmulset": 3,
+    "bindtoparent": 8,
+    "changeanim": 15,
+    "changeanim2": 6,
+    "changestate": 200,
+    "ctrlset": 2,
+    "destroyself": 10,
+    "displaytoclipboard": 1,
+    "envcolor": 20,
+    "envshake": 8,
+    "explod": 75,
+    "helper": 9,
+    "hitby": 5,
+    "hitdef": 79,
+    "hitoverride": 5,
+    "makedust": 1,
+    "nothitby": 31,
+    "null": 1,
+    "palfx": 10,
+    "pause": 2,
+    "playerpush": 5,
+    "playsnd": 194,
+    "posadd": 74,
+    "posset": 8,
+    "poweradd": 4,
+    "projectile": 4,
+    "removeexplod": 11,
+    "reversaldef": 8,
+    "screenbound": 3,
+    "selfstate": 5,
+    "sprpriority": 1,
+    "statetypeset": 17,
+    "stopsnd": 7,
+    "superpause": 9,
+    "targetbind": 10,
+    "targetlifeadd": 2,
+    "targetstate": 1,
+    "trans": 4,
+    "turn": 1,
+    "varadd": 2,
+    "varrandom": 2,
+    "varset": 53,
+    "veladd": 24,
+    "velmul": 2,
+    "velset": 60,
+    "width": 44
+  },
+  "stateDefinitions": [
+    {
+      "path": "Kyo-OrochiType/Kyo-98-2-3.cns",
+      "section": "Statedef -2",
+      "line": 2
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-2-3.cns",
+      "section": "Statedef -3",
+      "line": 668
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2000",
+      "line": 7
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2010",
+      "line": 107
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2020",
+      "line": 231
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2025",
+      "line": 365
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2200",
+      "line": 390
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2205",
+      "line": 688
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2210",
+      "line": 785
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2500",
+      "line": 821
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2510",
+      "line": 979
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2520",
+      "line": 1123
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2525",
+      "line": 1257
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 2530",
+      "line": 1391
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "StateDef 2511",
+      "line": 1525
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 3000",
+      "line": 1563
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 3005",
+      "line": 2044
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 3010",
+      "line": 2250
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 3015",
+      "line": 2456
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "Statedef 3040",
+      "line": 2661
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 200",
+      "line": 7
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 205",
+      "line": 62
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 210",
+      "line": 117
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 215",
+      "line": 172
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 230",
+      "line": 227
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 235",
+      "line": 287
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 240",
+      "line": 357
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 245",
+      "line": 412
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 400",
+      "line": 472
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 410",
+      "line": 523
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 430",
+      "line": 577
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 440",
+      "line": 632
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 600",
+      "line": 683
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 610",
+      "line": 724
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 630",
+      "line": 766
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 635",
+      "line": 807
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 640",
+      "line": 848
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 645",
+      "line": 890
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 310",
+      "line": 932
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 315",
+      "line": 1036
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 320",
+      "line": 1136
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 330",
+      "line": 1232
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 800",
+      "line": 1283
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 810",
+      "line": 1334
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 820",
+      "line": 1413
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 830",
+      "line": 1439
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 840",
+      "line": 1566
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "Statedef 845",
+      "line": 1595
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1000",
+      "line": 7
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1050",
+      "line": 89
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1100",
+      "line": 171
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1105",
+      "line": 210
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1120",
+      "line": 321
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1150",
+      "line": 357
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1155",
+      "line": 395
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1160",
+      "line": 544
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1200",
+      "line": 580
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1205",
+      "line": 688
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1250",
+      "line": 760
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1255",
+      "line": 868
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1300",
+      "line": 941
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1350",
+      "line": 1036
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1305",
+      "line": 1131
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1310",
+      "line": 1222
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1400",
+      "line": 1308
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1450",
+      "line": 1360
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1405",
+      "line": 1412
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1410",
+      "line": 1487
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1415",
+      "line": 1555
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1420",
+      "line": 1670
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1500",
+      "line": 1696
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1550",
+      "line": 1798
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1600",
+      "line": 1952
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1605",
+      "line": 1995
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1610",
+      "line": 2123
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1620",
+      "line": 2249
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1630",
+      "line": 2373
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1640",
+      "line": 2451
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1700",
+      "line": 2543
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1710",
+      "line": 2675
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1720",
+      "line": 2783
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1800",
+      "line": 2867
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "Statedef 1850",
+      "line": 2961
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Statedef -1",
+      "line": 465
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 170",
+      "line": 67
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 180",
+      "line": 85
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 181",
+      "line": 124
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 182",
+      "line": 142
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 183",
+      "line": 166
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 184",
+      "line": 193
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 190",
+      "line": 227
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 191",
+      "line": 259
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 192",
+      "line": 297
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 193",
+      "line": 320
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 194",
+      "line": 347
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 195",
+      "line": 404
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 10",
+      "line": 426
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 11",
+      "line": 443
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 100",
+      "line": 461
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 105",
+      "line": 501
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 106",
+      "line": 529
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 40",
+      "line": 566
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 50",
+      "line": 628
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 52",
+      "line": 684
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 300",
+      "line": 720
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 650",
+      "line": 852
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 700",
+      "line": 900
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 710",
+      "line": 994
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 720",
+      "line": 1064
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 721",
+      "line": 1098
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 5201",
+      "line": 1139
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 910",
+      "line": 1222
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 911",
+      "line": 1248
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 912",
+      "line": 1288
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 313",
+      "line": 1316
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 6010",
+      "line": 1366
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 5150",
+      "line": 1426
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 5255",
+      "line": 1534
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "Statedef 900",
+      "line": 1608
+    }
+  ],
+  "commands": [
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 22,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"Orochinagi\"",
+          "line": 23
+        },
+        {
+          "key": "command",
+          "value": "~F, B, F, x",
+          "line": 24
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 27,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"Orochinagi\"",
+          "line": 28
+        },
+        {
+          "key": "command",
+          "value": "~F, B, F, y",
+          "line": 29
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 32,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"volcan\"",
+          "line": 33
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, x",
+          "line": 34
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 35
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 37,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"volcan\"",
+          "line": 38
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, D, DF, F, y",
+          "line": 39
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 40
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 45,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"弱百式・鬼焼き\"",
+          "line": 46
+        },
+        {
+          "key": "command",
+          "value": "~F, D, DF, x",
+          "line": 47
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 49,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"強百式・鬼焼き\"",
+          "line": 50
+        },
+        {
+          "key": "command",
+          "value": "~F, D, DF, y",
+          "line": 51
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 53,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"弱九百拾式・鵺摘み\"",
+          "line": 54
+        },
+        {
+          "key": "command",
+          "value": "~D, DB, B, x",
+          "line": 55
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 57,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"強九百拾式・鵺摘み\"",
+          "line": 58
+        },
+        {
+          "key": "command",
+          "value": "~D, DB, B, y",
+          "line": 59
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 61,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"弱百壱式・朧車\"",
+          "line": 62
+        },
+        {
+          "key": "command",
+          "value": "~B, D, B, a",
+          "line": 63
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 64,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"強百壱式・朧車\"",
+          "line": 65
+        },
+        {
+          "key": "command",
+          "value": "~B, D, B, b",
+          "line": 66
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 68,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"弱弐百拾弐式・琴月　陽\"",
+          "line": 69
+        },
+        {
+          "key": "command",
+          "value": "~D, B, a",
+          "line": 70
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 72,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"強弐百拾弐式・琴月　陽\"",
+          "line": 73
+        },
+        {
+          "key": "command",
+          "value": "~D, B, b",
+          "line": 74
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 76,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"弱七拾五式・改\"",
+          "line": 77
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, a",
+          "line": 78
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 80,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"強七拾五式・改\"",
+          "line": 81
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, b",
+          "line": 82
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 84,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"弱百八式・闇払い\"",
+          "line": 85
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, x",
+          "line": 86
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 88,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"強百八式・闇払い\"",
+          "line": 89
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, y",
+          "line": 90
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 92,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"jump\"",
+          "line": 93
+        },
+        {
+          "key": "command",
+          "value": "D, $U",
+          "line": 94
+        },
+        {
+          "key": "time",
+          "value": "12",
+          "line": 95
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 99,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"FF\"",
+          "line": 100
+        },
+        {
+          "key": "command",
+          "value": "F, F",
+          "line": 101
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 102
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 104,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"BB\"",
+          "line": 105
+        },
+        {
+          "key": "command",
+          "value": "B, B",
+          "line": 106
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 107
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 111,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"recovery\"",
+          "line": 112
+        },
+        {
+          "key": "command",
+          "value": "x+a",
+          "line": 113
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 114
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 116,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"recovery\"",
+          "line": 117
+        },
+        {
+          "key": "command",
+          "value": "z",
+          "line": 118
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 119
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 121,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"ふっとばし\"",
+          "line": 122
+        },
+        {
+          "key": "command",
+          "value": "y+b",
+          "line": 123
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 124
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 126,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"ふっとばし\"",
+          "line": 127
+        },
+        {
+          "key": "command",
+          "value": "c",
+          "line": 128
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 129
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 131,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"x+y\"",
+          "line": 132
+        },
+        {
+          "key": "command",
+          "value": "x+y",
+          "line": 133
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 134
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 136,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"a+b\"",
+          "line": 137
+        },
+        {
+          "key": "command",
+          "value": "a+b",
+          "line": 138
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 139
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 144,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"down_a\"",
+          "line": 145
+        },
+        {
+          "key": "command",
+          "value": "/$D,a",
+          "line": 146
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 147
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 149,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"down_b\"",
+          "line": 150
+        },
+        {
+          "key": "command",
+          "value": "/$D,b",
+          "line": 151
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 152
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 156,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"a\"",
+          "line": 157
+        },
+        {
+          "key": "command",
+          "value": "a",
+          "line": 158
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 159
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 161,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"b\"",
+          "line": 162
+        },
+        {
+          "key": "command",
+          "value": "b",
+          "line": 163
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 164
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 166,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"c\"",
+          "line": 167
+        },
+        {
+          "key": "command",
+          "value": "c",
+          "line": 168
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 169
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 171,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"x\"",
+          "line": 172
+        },
+        {
+          "key": "command",
+          "value": "x",
+          "line": 173
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 174
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 176,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"y\"",
+          "line": 177
+        },
+        {
+          "key": "command",
+          "value": "y",
+          "line": 178
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 179
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 181,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"z\"",
+          "line": 182
+        },
+        {
+          "key": "command",
+          "value": "z",
+          "line": 183
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 184
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 186,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"start\"",
+          "line": 187
+        },
+        {
+          "key": "command",
+          "value": "s",
+          "line": 188
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 189
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 193,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdfwd\"",
+          "line": 194
+        },
+        {
+          "key": "command",
+          "value": "/$F",
+          "line": 195
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 196
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 198,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdback\"",
+          "line": 199
+        },
+        {
+          "key": "command",
+          "value": "/$B",
+          "line": 200
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 201
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 203,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdup\"",
+          "line": 204
+        },
+        {
+          "key": "command",
+          "value": "/$U",
+          "line": 205
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 206
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 208,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holddown\"",
+          "line": 209
+        },
+        {
+          "key": "command",
+          "value": "/$D",
+          "line": 210
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 211
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 213,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdxy\"",
+          "line": 214
+        },
+        {
+          "key": "command",
+          "value": "/$x+y",
+          "line": 215
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 216
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 218,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdc\"",
+          "line": 219
+        },
+        {
+          "key": "command",
+          "value": "/$c",
+          "line": 220
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 221
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 223,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdx\"",
+          "line": 224
+        },
+        {
+          "key": "command",
+          "value": "/$x",
+          "line": 225
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 226
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 228,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdy\"",
+          "line": 229
+        },
+        {
+          "key": "command",
+          "value": "/$y",
+          "line": 230
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 231
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 233,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holda\"",
+          "line": 234
+        },
+        {
+          "key": "command",
+          "value": "/$a",
+          "line": 235
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 236
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 238,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdb\"",
+          "line": 239
+        },
+        {
+          "key": "command",
+          "value": "/$b",
+          "line": 240
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 241
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 243,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hold_a\"",
+          "line": 244
+        },
+        {
+          "key": "command",
+          "value": "/$a",
+          "line": 245
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 246
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 248,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hold_y\"",
+          "line": 249
+        },
+        {
+          "key": "command",
+          "value": "/$y",
+          "line": 250
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 251
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 253,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hold_s\"",
+          "line": 254
+        },
+        {
+          "key": "command",
+          "value": "/$s",
+          "line": 255
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 256
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 259,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI0\"",
+          "line": 260
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 261
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 262
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 263,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI1\"",
+          "line": 264
+        },
+        {
+          "key": "command",
+          "value": "b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b",
+          "line": 265
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 266
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 267,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI2\"",
+          "line": 268
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 269
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 270
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 271,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI3\"",
+          "line": 272
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 273
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 274
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 275,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI4\"",
+          "line": 276
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 277
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 278
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 279,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI5\"",
+          "line": 280
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 281
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 282
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 283,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI6\"",
+          "line": 284
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 285
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 286
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 287,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI7\"",
+          "line": 288
+        },
+        {
+          "key": "command",
+          "value": "F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F",
+          "line": 289
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 290
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 291,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI8\"",
+          "line": 292
+        },
+        {
+          "key": "command",
+          "value": "D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D",
+          "line": 293
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 294
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 295,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI9\"",
+          "line": 296
+        },
+        {
+          "key": "command",
+          "value": "B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B",
+          "line": 297
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 298
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 299,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI10\"",
+          "line": 300
+        },
+        {
+          "key": "command",
+          "value": "U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U",
+          "line": 301
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 302
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 303,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI11\"",
+          "line": 304
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 305
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 306
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 307,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI12\"",
+          "line": 308
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 309
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 310
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 311,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI13\"",
+          "line": 312
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 313
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 314
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 315,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI14\"",
+          "line": 316
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 317
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 318
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 319,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI15\"",
+          "line": 320
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 321
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 322
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 323,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI16\"",
+          "line": 324
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 325
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 326
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 327,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI17\"",
+          "line": 328
+        },
+        {
+          "key": "command",
+          "value": "a,B,c,x,y,z,s,B,D,F,U,a,b,c,x,y,z,s,s",
+          "line": 329
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 330
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 331,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI18\"",
+          "line": 332
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 333
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 334
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 335,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI19\"",
+          "line": 336
+        },
+        {
+          "key": "command",
+          "value": "b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b",
+          "line": 337
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 338
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 339,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI20\"",
+          "line": 340
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 341
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 342
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 343,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI21\"",
+          "line": 344
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 345
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 346
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 347,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI22\"",
+          "line": 348
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 349
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 350
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 351,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI23\"",
+          "line": 352
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 353
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 354
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 355,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI24\"",
+          "line": 356
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 357
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 358
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 359,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI25\"",
+          "line": 360
+        },
+        {
+          "key": "command",
+          "value": "F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F",
+          "line": 361
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 362
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 363,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI26\"",
+          "line": 364
+        },
+        {
+          "key": "command",
+          "value": "D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D",
+          "line": 365
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 366
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 367,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI27\"",
+          "line": 368
+        },
+        {
+          "key": "command",
+          "value": "B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B",
+          "line": 369
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 370
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 371,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI28\"",
+          "line": 372
+        },
+        {
+          "key": "command",
+          "value": "U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U",
+          "line": 373
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 374
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 375,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI29\"",
+          "line": 376
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 377
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 378
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 379,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI30\"",
+          "line": 380
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 381
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 382
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 383,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI31\"",
+          "line": 384
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 385
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 386
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 387,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI32\"",
+          "line": 388
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 389
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 390
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 391,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI33\"",
+          "line": 392
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 393
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 394
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 395,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI34\"",
+          "line": 396
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 397
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 398
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 399,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI35\"",
+          "line": 400
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 401
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 402
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 403,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI36\"",
+          "line": 404
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,a,a,a,z,z,z,z,z,z,z,z,z,z",
+          "line": 405
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 406
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 407,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI37\"",
+          "line": 408
+        },
+        {
+          "key": "command",
+          "value": "z,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,z,z,z",
+          "line": 409
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 410
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 411,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI38\"",
+          "line": 412
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,a,a,a,z,z,z,z,z,a,a,a,z,z,z",
+          "line": 413
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 414
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 415,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI39\"",
+          "line": 416
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,a,a,a,z,z,z,z,z,z,a,a,z,z,z",
+          "line": 417
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 418
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 419,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI40\"",
+          "line": 420
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,a,a,a,z,z,z,z,a,z,z,a,a,z,z,z",
+          "line": 421
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 422
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 423,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI41\"",
+          "line": 424
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,a,z,z,z,z,z,z,z,z,z,a,a,z,z,z,z",
+          "line": 425
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 426
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 427,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI42\"",
+          "line": 428
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 429
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 430
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 431,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI43\"",
+          "line": 432
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,a,a,z",
+          "line": 433
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 434
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 435,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI44\"",
+          "line": 436
+        },
+        {
+          "key": "command",
+          "value": "z,z,a,a,a,a,z,z,z,z,z,z,z,z,z,a,a,a,z",
+          "line": 437
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 438
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 439,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI45\"",
+          "line": 440
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,a,a,z,z,z,z,z,a,a,a,a,z,z",
+          "line": 441
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 442
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 443,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI46\"",
+          "line": 444
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,a,a,a,a,a,a,z,z,z,z,z",
+          "line": 445
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 446
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 447,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI47\"",
+          "line": 448
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,a,a,a,a,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 449
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 450
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 451,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI48\"",
+          "line": 452
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,a,a,a,z,z,z,a,a,a,z,z,a,z,a",
+          "line": 453
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 454
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 455,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI49\"",
+          "line": 456
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,a,a,a,z,z,z,z,z,a,a,a,z,z,z,z",
+          "line": 457
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 458
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "Command",
+      "line": 459,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI50\"",
+          "line": 460
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,a,a,z,z,z,z,z,z,z,z,z,a,a,z,z,z",
+          "line": 461
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 462
+        }
+      ]
+    }
+  ]
+}

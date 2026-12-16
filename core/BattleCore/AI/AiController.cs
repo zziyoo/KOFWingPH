@@ -1120,7 +1120,7 @@ public sealed class AiController : IAiPolicy
             if (projectile.OwnerFighterId == player) continue;
             if (projectile.OwnerFighterId != seen.Opponent.Id) continue;
             ProjectileDefinition? definition = null;
-            if (oppDef.FindMoveById(projectile.SourceMoveId) is { } source)
+            if (seen.Roster.Fighter(projectile.DefinitionOwner).FindMoveById(projectile.SourceMoveId) is { } source)
             {
                 foreach (ProjectileDefinition p in source.Projectiles)
                     if (string.Equals(p.ProjectileTypeId, projectile.TypeId, StringComparison.Ordinal))

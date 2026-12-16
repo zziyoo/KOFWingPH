@@ -1,0 +1,337 @@
+{
+  "fighterId": "CloneZero2000",
+  "visualId": "clone-zero-2000",
+  "files": [
+    {
+      "path": "atlas-000.png",
+      "bytes": 461907,
+      "sha256": "8365b60d4aa9bd0a966008de4a05e0d3db044a69d4b697f4bfe27e8a7824a1e8"
+    },
+    {
+      "path": "atlas-001.png",
+      "bytes": 623112,
+      "sha256": "5c58e9878ddc862587299d323bc01830546561e3049993399754e74e40f3360f"
+    },
+    {
+      "path": "atlas-002.png",
+      "bytes": 214818,
+      "sha256": "18e1cc92c3f7c3e2a400e9b4779db1f9172e70c6f5927213b7e20595bc41afd7"
+    },
+    {
+      "path": "audio/0-0.wav",
+      "bytes": 69734,
+      "sha256": "252d60fb58d46115578972a7797712de356b9482783a3ed230b5d7e6043781bc"
+    },
+    {
+      "path": "audio/0-1.wav",
+      "bytes": 65702,
+      "sha256": "90cda2e6a2683b79e7acae8881de526d68244efb3a908e89ca9852de66f31629"
+    },
+    {
+      "path": "audio/0-2.wav",
+      "bytes": 69862,
+      "sha256": "daf6dffe23fbfaa900b8ca3c42c2900d685fd5045fd1e49c784cf1a5a71a99f4"
+    },
+    {
+      "path": "audio/0-3.wav",
+      "bytes": 21094,
+      "sha256": "eb16050e5c3cf624a08e4c8115489c56e8aa1bd65969ca4b96349a397aff958a"
+    },
+    {
+      "path": "audio/0-4.wav",
+      "bytes": 35942,
+      "sha256": "18fbb06d809bed28ae86587758b7fcb21b9d5313eba6884170fa0f9d5305bd9f"
+    },
+    {
+      "path": "audio/0-5.wav",
+      "bytes": 90470,
+      "sha256": "9f955c119c849729298041b33dd507bfa33284ec846e3999af3f0cc1e0701265"
+    },
+    {
+      "path": "audio/1-0.wav",
+      "bytes": 9990,
+      "sha256": "8f026722fd5d2511081e354f78062958a9527a7236b53c4ada1dc11151983ad9"
+    },
+    {
+      "path": "audio/1-1.wav",
+      "bytes": 12902,
+      "sha256": "0b3acd4d03e213afeb5d66687b869a8837ade856f8f2e59620e7bb9a72cda935"
+    },
+    {
+      "path": "audio/1-2.wav",
+      "bytes": 15718,
+      "sha256": "2373339dafacd8326d8abfd4456f66a5db2283ff7e59ee176da12001797c71cf"
+    },
+    {
+      "path": "audio/1-3.wav",
+      "bytes": 17446,
+      "sha256": "58f3c2953acd331977a6c51ecd638f8c28a01f55afafda9b74202ac2826f63a6"
+    },
+    {
+      "path": "audio/1-4.wav",
+      "bytes": 18918,
+      "sha256": "7069e9cb3b5778313c43341e134575d3a6fa8860b8220c5f7e9e1ace3314caad"
+    },
+    {
+      "path": "audio/1-5.wav",
+      "bytes": 12134,
+      "sha256": "9a416d8ea15ba3f298aeb0f20a827a7e835b5793abcf46309f51b3aa7473157f"
+    },
+    {
+      "path": "audio/1-6.wav",
+      "bytes": 14822,
+      "sha256": "4477281701dbc6ebb090246c3da5b011facfe1b646e531d1ae587755daad6cbe"
+    },
+    {
+      "path": "audio/1-7.wav",
+      "bytes": 72806,
+      "sha256": "2760e6daac16b9e7ff0f0fdbfb0a64056228fcab1d1f34d5d841a81e8c86b47a"
+    },
+    {
+      "path": "audio/11-0.wav",
+      "bytes": 35572,
+      "sha256": "b87497a2eb7d8bd2775198459ccebb975b33be8d66129ce274f7373e0165da25"
+    },
+    {
+      "path": "audio/2-0.wav",
+      "bytes": 6438,
+      "sha256": "6e9eb2456e62c0dec046bc3347d5696d5cb2b4b4e661d9e5f801da2850f30b12"
+    },
+    {
+      "path": "audio/2-1.wav",
+      "bytes": 6662,
+      "sha256": "4f548ce3b1829e31c8cf9b26d2f55e6f038ec47246860a4adb40e09926fa55ea"
+    },
+    {
+      "path": "audio/2-2.wav",
+      "bytes": 12070,
+      "sha256": "022adeef19ab90446d2408048184fb8e839fc8c33ace1fa9c51828a1188c415e"
+    },
+    {
+      "path": "audio/2-3.wav",
+      "bytes": 9126,
+      "sha256": "0b0af4fdfb5dfcd48449b3c73edf0d9a3b9bf1179eb7edb3109e4f7b23f23f2b"
+    },
+    {
+      "path": "audio/2-4.wav",
+      "bytes": 7398,
+      "sha256": "eae924df954a15d6e868488a9c82673b43919f41e2abc4a1309ce1bc401df38a"
+    },
+    {
+      "path": "audio/2-5.wav",
+      "bytes": 30310,
+      "sha256": "60182e6274873e76a666968703be5a1bbe7abc3264ad5c0f232cb5cfd79cd510"
+    },
+    {
+      "path": "audio/2-6.wav",
+      "bytes": 7142,
+      "sha256": "e8161a59faf7482a9f76fec5bae0d6dcc1a03b5ad41234e6bbd440c820ccfa35"
+    },
+    {
+      "path": "audio/3-0.wav",
+      "bytes": 6534,
+      "sha256": "c9c10c60c8d0f6dbd4f0fb89564e72a3d2dd3894e055446ed57a0c84c69af362"
+    },
+    {
+      "path": "audio/3-1.wav",
+      "bytes": 12134,
+      "sha256": "25d92fa70850eb34c786b9db7472a4f2f1f7583a1d39725203752a3c2367784c"
+    },
+    {
+      "path": "audio/3-2.wav",
+      "bytes": 7686,
+      "sha256": "98393c3dc6bf9b96d07a730f5de1c04069b9e60e606f2c1e0d60dd19f2ab6de5"
+    },
+    {
+      "path": "audio/4-0.wav",
+      "bytes": 14662,
+      "sha256": "c4194835bd158f20fa80062343292b327dc5e5425121f7d1539f8713eb6da1d7"
+    },
+    {
+      "path": "audio/4-1.wav",
+      "bytes": 26772,
+      "sha256": "c46d4dea6ea83d7ff09713ec75f247e962331d2901b5e92d3ab518ff42eadce9"
+    },
+    {
+      "path": "audio/4-2.wav",
+      "bytes": 116466,
+      "sha256": "2a46bb26bfaa480343d2eba976050ccd411da274eb7734dec1eb1936d20e63ef"
+    },
+    {
+      "path": "audio/4-3.wav",
+      "bytes": 98302,
+      "sha256": "b426d22186797444b3e3d53467dfe24f5cf48b803bbcbfb8ebdaa6db397b86b7"
+    },
+    {
+      "path": "audio/4-4.wav",
+      "bytes": 19046,
+      "sha256": "fb339e9eaf84b5f988e638ee16dd4eff962f38efbc3b9b58e8bbe66c7531dfde"
+    },
+    {
+      "path": "audio/4-5.wav",
+      "bytes": 87232,
+      "sha256": "50f2b46d4a6d5781952bfbc6aa05cb8a87ea8bf9f691a3653dbd59fb667ce954"
+    },
+    {
+      "path": "audio/4-6.wav",
+      "bytes": 17574,
+      "sha256": "e51d3d86d8471e738e06b3ecfdbc25b50a112b86d37d6c1eafe7d03effdab482"
+    },
+    {
+      "path": "audio/4-7.wav",
+      "bytes": 32870,
+      "sha256": "cec45bfa675aa67db56e6914d9ada3560d6a516cedb96fda408daa4e28b1496a"
+    },
+    {
+      "path": "audio/4-8.wav",
+      "bytes": 118246,
+      "sha256": "c4aed04dd9167ad0d77861df1d7fd4be67536ad15ba4a46bb67ed9311dfef519"
+    },
+    {
+      "path": "audio/5-0.wav",
+      "bytes": 51238,
+      "sha256": "c030fcc3e96528e27944ae76ff84f02566b30254dddc43b924f73ff9bbebb0fc"
+    },
+    {
+      "path": "audio/5-1.wav",
+      "bytes": 45430,
+      "sha256": "3564bec60692c3580e75d9a71ea02b4934a31ddbd92299b817595bfd84c896ca"
+    },
+    {
+      "path": "audio/5-2.wav",
+      "bytes": 46364,
+      "sha256": "202d5b6a585899e915203f46cd81b7f91de4df33f6a4eb622fd5aa23358e1a7e"
+    },
+    {
+      "path": "audio/5-3.wav",
+      "bytes": 48802,
+      "sha256": "9c1b5b09a627d0040b5d1dc00c3d009b49535be8a90f8104cccf050114cc2473"
+    },
+    {
+      "path": "audio/5-4.wav",
+      "bytes": 90258,
+      "sha256": "cb69b36d7cc1f196952b972ae57b4b345dd35536ab1ea72d4aca89b2de2d0425"
+    },
+    {
+      "path": "audio/5-5.wav",
+      "bytes": 21970,
+      "sha256": "2156a5eaf2bd1a8e8d6bd1e0e61758c7ffff3de138d392acdbfb4d5eec48128d"
+    },
+    {
+      "path": "audio/5-6.wav",
+      "bytes": 41406,
+      "sha256": "5a3d3fd8c997294b28455c7618f2e4a4e7157916ffd318167c7a7dac9121435e"
+    },
+    {
+      "path": "audio/5-7.wav",
+      "bytes": 60738,
+      "sha256": "c3e037206cdc0cee7530ac5b9ef73769fca1f63f8434d414355eacad9d21540a"
+    },
+    {
+      "path": "audio/5-8.wav",
+      "bytes": 13414,
+      "sha256": "30fd32501f7ade914dfe0435d8c1bb948a0eefde72703b10a4dce891cc159384"
+    },
+    {
+      "path": "audio/5-9.wav",
+      "bytes": 51238,
+      "sha256": "9e067c875540b9a7eab80060d0cdda082071263e3ab19aae8c74d7e9ed340ddb"
+    },
+    {
+      "path": "audio/6-0.wav",
+      "bytes": 34170,
+      "sha256": "d19f259142c640669804dc1d6d24e6b29b280f788f5d2a821751ffef99bbe304"
+    },
+    {
+      "path": "audio/6-1.wav",
+      "bytes": 36418,
+      "sha256": "5c409a2ebeb28fe5b9b87e6d3d8d241ef398bbb080724bf1a823f782f6c791f0"
+    },
+    {
+      "path": "audio/7-0.wav",
+      "bytes": 47576,
+      "sha256": "4c820a65becc4e11aed599e9849440b0117169ae7daa0ab15622ad843adfcbbf"
+    },
+    {
+      "path": "audio/7-1.wav",
+      "bytes": 65864,
+      "sha256": "559ad46417a6c1d3952dc31dd2c93f49e0d9835d8b6ec6de8b3da45bde68be8d"
+    },
+    {
+      "path": "audio/7-2.wav",
+      "bytes": 18166,
+      "sha256": "a7ddba39e874db6b4f38069bad4764dae91f4d31037648388b223186184f64e0"
+    },
+    {
+      "path": "audio/7-3.wav",
+      "bytes": 101484,
+      "sha256": "19884688c7333099913a965f49e36b648ecf6ef4a8dde3324e09361d0419fba1"
+    },
+    {
+      "path": "audio/7-4.wav",
+      "bytes": 48786,
+      "sha256": "c60a039807eedfd14eebb32d65a48281a38c663b3ce2f2de0ba322c8df2e0e96"
+    },
+    {
+      "path": "audio/7-5.wav",
+      "bytes": 68304,
+      "sha256": "7f4ddc869dbdc4df7c4dc4bf2762561631f4c9060962ef4a78265d8b827da8d2"
+    },
+    {
+      "path": "audio/7-6.wav",
+      "bytes": 65902,
+      "sha256": "e059802c90fbc31e3a5625baaa470e2c80daf838afd6a4f4d0380ab78b30650f"
+    },
+    {
+      "path": "audio/8-0.wav",
+      "bytes": 53568,
+      "sha256": "8fccc6d00b51b0411a543a2f04e991286af9114afa01552adfd7f2e35da432f6"
+    },
+    {
+      "path": "audio/8-1.wav",
+      "bytes": 75628,
+      "sha256": "e981573dc954a544b81320ff36895576c81e3a43b6bddfd3389f364e09d3e178"
+    },
+    {
+      "path": "audio/8-2.wav",
+      "bytes": 25118,
+      "sha256": "25f1e4005c05daf97e17f13b9cc7181fe2d9fcedb73be9650d7f3f589bad6726"
+    },
+    {
+      "path": "binding.json",
+      "bytes": 10649,
+      "sha256": "0342fe5fea82ca0d18868e1fb55e4e24c7a719ed97e33d35f0d6f6b28e1a9c9e"
+    },
+    {
+      "path": "fighter.json",
+      "bytes": 10069,
+      "sha256": "d54c8e9cafdedf5ecce96d977b14b98ea7d53e72777cc2fe2eb94275bf245462"
+    },
+    {
+      "path": "full-body.png",
+      "bytes": 16165,
+      "sha256": "a8a71ed1937c72663800c648a9d0a0a8e3152cb63073c99f5646465aeea35b40"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 836561,
+      "sha256": "4d02dbb06b2f23ad3fe50e839cc1f18fc7d0348abcd3cf99b52e880c622ebf03"
+    },
+    {
+      "path": "portrait.png",
+      "bytes": 815,
+      "sha256": "6a73655b54c088c262a63372781d4363c25e1ea0acab4fff53262aba5efa47e1"
+    },
+    {
+      "path": "sounds.json",
+      "bytes": 9576,
+      "sha256": "14952e64b51e615d5c683dc5eb802d6a0d9a5f6a6c416c63ff9761e2fe1570a5"
+    }
+  ],
+  "referencedSounds": [
+    "res://data/characters/clone-zero-2000/audio/2-1.wav",
+    "res://data/characters/clone-zero-2000/audio/4-0.wav",
+    "res://data/characters/clone-zero-2000/audio/4-1.wav"
+  ],
+  "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4"
+}

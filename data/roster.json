@@ -26,6 +26,58 @@
       "hidden": false,
       "displayNameZh": "特瑞",
       "subtitleZh": "拳皇 '98 · 模式 2"
+    },
+    {
+      "fighterId": "Rugal2002",
+      "displayName": "Rugal2002",
+      "displayNameZh": "卢卡尔（2002）",
+      "subtitle": "R17 INTEGRATION PREVIEW",
+      "subtitleZh": "R17 接入验证 · 招式未验收",
+      "mode": "R17 preview",
+      "fighterPath": "res://data/fighters/r17/Rugal2002.json",
+      "visualId": "rugal-2002",
+      "portrait": "res://data/characters/rugal-2002/portrait.png",
+      "fullBody": "res://data/characters/rugal-2002/full-body.png",
+      "hidden": true
+    },
+    {
+      "fighterId": "KyoOrochiType",
+      "displayName": "KyoOrochiType",
+      "displayNameZh": "草薙京（大蛇型）",
+      "subtitle": "R17 INTEGRATION PREVIEW",
+      "subtitleZh": "R17 接入验证 · 招式未验收",
+      "mode": "R17 preview",
+      "fighterPath": "res://data/fighters/r17/KyoOrochiType.json",
+      "visualId": "kyo-orochi",
+      "portrait": "res://data/characters/kyo-orochi/portrait.png",
+      "fullBody": "res://data/characters/kyo-orochi/full-body.png",
+      "hidden": true
+    },
+    {
+      "fighterId": "Krizalid",
+      "displayName": "Krizalid",
+      "displayNameZh": "古利查力度",
+      "subtitle": "R17 INTEGRATION PREVIEW",
+      "subtitleZh": "R17 接入验证 · 招式未验收",
+      "mode": "R17 preview",
+      "fighterPath": "res://data/fighters/r17/Krizalid.json",
+      "visualId": "krizalid",
+      "portrait": "res://data/characters/krizalid/portrait.png",
+      "fullBody": "res://data/characters/krizalid/full-body.png",
+      "hidden": true
+    },
+    {
+      "fighterId": "CloneZero2000",
+      "displayName": "CloneZero2000",
+      "displayNameZh": "克隆 ZERO（2000）",
+      "subtitle": "R17 INTEGRATION PREVIEW",
+      "subtitleZh": "R17 接入验证 · 招式未验收",
+      "mode": "R17 preview",
+      "fighterPath": "res://data/fighters/r17/CloneZero2000.json",
+      "visualId": "clone-zero-2000",
+      "portrait": "res://data/characters/clone-zero-2000/portrait.png",
+      "fullBody": "res://data/characters/clone-zero-2000/full-body.png",
+      "hidden": true
     }
   ]
 }
