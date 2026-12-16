@@ -1,6 +1,13 @@
-> 2026-12-16 R13：**首次进战性能优化与角色配置接口**。进战耗时编辑器 Debug 1389→126 ms、正式包约 84–105 ms；首次非暂停逻辑 tick 48→7.9 ms（后台 JIT/资源预热）；正式包 9 场景（首次/再次/连续×30/60/高刷）全部 exit 0、逻辑积压 0、用户设置不变；C# 3535/3535（新增 `FighterAuthoringViewTests` 12 项）、Python 141/141（0 跳过）；Stage 29/31 Release 程序集代表场景通过（与历史 Debug 归档分开记录）。正式包 `build/windows` 联合指纹 `eea38822…`，回退 `build/windows-rollback`。详见 [R13_ACCEPTANCE.md](R13_ACCEPTANCE.md)。
+> 2026-12-16 R14：**通用战斗 AI 优化**。新增数据驱动招式目录 `AiMoveCatalog`、资源/距离/道具/MAX 合法性门禁、命中几何评分、取消连段（含预测取消窗口）、站蹲防御/飞行道具 ETA、走跑急退跳跃闪避对空惩罚、四档难度资源纪律与连招能力；可选 schemaVersion 2 `ai` 提示与 `FighterAuthoringView.AiHints`。审计 60 场匹配+29 场合成/满气场景：无效指令率 126.5→14.1‰（匹配）/660.6→7.5‰（合成与满气），不足气超杀尝试 957→0，空挥率 47.7%→26.0%，有效命中/千帧 9.76→14.67，KO 率 26.7%→38.3%，连招完成率 92.1%（316 次尝试），逻辑与内存分配同量级。C# 3550/3550、Python 141/141（0 跳过）；正式包 `build/windows` 已更新，回退 `build/windows-rollback`。详见 [R14_ACCEPTANCE.md](R14_ACCEPTANCE.md)。
 
 # PROGRESS.md — NewKOF 开发进度
+
+## 2026-12-16 R14 通用战斗 AI 优化
+
+- P0/P1/P2/P3/P4：`AiMoveCatalog` 从角色数据推导招式计划、消耗/MAX、取消目标、投技/飞行道具/无敌/帧数；`AiController` 仅在观测延迟与反应延迟后行动，输出普通输入。资源/距离/身体距离/同类型道具上限/`RequiresNoActiveProjectiles`/MAX 状态门禁；当前状态不可发动、暂停/终局/硬直不启动；站/蹲/必杀/超必杀取消按 `CancelDefinition.ConfirmSatisfied` 与实际有效经过帧预测窗口；连段依赖命中确认，空挥不会进入命中确认分支。
+- 通用评分条：距离与几何、起手/有效/收招风险、伤害/硬直/击飞/倒地、格挡风险、位移/无敌、道具、投技范围与状态、能量/MAX/残血/时间、取消后续；重复招式两槽阻尼避免单招刷屏；走/跑（双击）/急退/闪避无敌招/跳入空中攻击；四档难度新增 `ResourceDiscipline`/`ComboSkill`，三种战术保持只改倾向不改数值。
+- 角色接口：`schemaVersion: 2` 根级可选 `ai`（`preferredDistance`、`moves.<id>{weight,risk,allowActive,minDistance,maxDistance,comboPriority,contexts}`），默认完全自动推导；`FighterAuthoringView.AiHints`；严格校验并写入 `docs/CHARACTER_AUTHORING.md`。取消 EX 机制与独立角色编辑器开发计划，本工程继续维护接口与加载器。
+- 验收：`tools/AiAudit` 60 场匹配（Kai/Terry 镜像×4 难度×3 战术×2 种子 + 交叉 + 模式2）与 29 场满气/合成角色场景；同种子重跑指标逐位一致。匹配套件无效指令 126.5→14.1‰、空挥 47.7%→26.0%、有效命中/千帧 9.76→14.67、KO 26.7%→38.3%、连招尝试 0→316（完成 92.1%）、多段命中占比 6.75%→30.3%；满气/合成套件不足气超杀尝试 957→0、无效指令 660.6→7.5‰、KO 0/29→17/29。C# 3550/3550（新增 `AiGeneralTests` 15 项）、Python 141/141；正式包 PvP 首进战 88–102 ms、CPU/3v3 冒烟 0 积压 0 错误。证据 [docs/r14](r14/ai-audit-new.json) 与 [R14_ACCEPTANCE.md](R14_ACCEPTANCE.md)。
 
 ## 2026-12-16 R13 首次进战性能与角色接口
 

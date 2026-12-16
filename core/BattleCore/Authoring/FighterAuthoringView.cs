@@ -66,7 +66,8 @@ public sealed record FighterAuthoringView(
     AuthoringBody Body,
     AuthoringCommand[] Commands,
     AuthoringMove[] Moves,
-    AuthoringAiMove[] AiMoves)
+    AuthoringAiMove[] AiMoves,
+    FighterAiHints? AiHints = null)
 {
     private static readonly JsonSerializerOptions CompactJson = new()
     {
@@ -110,7 +111,7 @@ public sealed record FighterAuthoringView(
             definition.ProtectGroundBlockstunExit, definition.HoldGroundBlockstunExitPosition,
             definition.ResetPauseClockOnCrouchEntry, definition.AllowStrikeClash,
             ToMovement(definition.Movement), ToBody(definition),
-            authoringCommands, moves, aiMoves);
+            authoringCommands, moves, aiMoves, definition.AiHints);
     }
 
     private static AuthoringMovement ToMovement(MovementDefinition movement) => new(

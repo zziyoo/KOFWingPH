@@ -27,11 +27,16 @@ public sealed record AiDifficultyProfile
     /// TechChance still determines whether the AI attempts a tech.
     /// </summary>
     public int TechReactionFrames { get; }
+    /// <summary>0..1000: how strongly the policy avoids low-value resource spending.</summary>
+    public int ResourceDiscipline { get; }
+    /// <summary>0..1000: probability of executing an available, legal chain follow-up.</summary>
+    public int ComboSkill { get; }
 
     public AiDifficultyProfile(int observationDelayFrames, int reactionDelayFrames,
         int decisionIntervalFrames, int guardChance, int attackChance, int throwChance,
         int techChance, int mistakeChance, int actionCooldownFrames,
-        FixedPoint preferredDistance, int counterChance, int techReactionFrames = 2)
+        FixedPoint preferredDistance, int counterChance, int techReactionFrames = 2,
+        int resourceDiscipline = 500, int comboSkill = 500)
     {
         if(observationDelayFrames is < 0 or > 121) throw new ArgumentOutOfRangeException(nameof(observationDelayFrames));
         ArgumentOutOfRangeException.ThrowIfNegative(reactionDelayFrames);
@@ -46,6 +51,8 @@ public sealed record AiDifficultyProfile
         ValidateChance(techChance, nameof(techChance));
         ValidateChance(mistakeChance, nameof(mistakeChance));
         ValidateChance(counterChance, nameof(counterChance));
+        ValidateChance(resourceDiscipline, nameof(resourceDiscipline));
+        ValidateChance(comboSkill, nameof(comboSkill));
 
         ObservationDelayFrames = observationDelayFrames;
         ReactionDelayFrames = reactionDelayFrames;
@@ -59,14 +66,16 @@ public sealed record AiDifficultyProfile
         PreferredDistance = preferredDistance;
         CounterChance = counterChance;
         TechReactionFrames = techReactionFrames;
+        ResourceDiscipline = resourceDiscipline;
+        ComboSkill = comboSkill;
     }
 
     public static AiDifficultyProfile For(AiDifficulty difficulty) => difficulty switch
     {
-        AiDifficulty.Easy   => new(4, 18, 8, 350, 450,  80, 100, 220, 18, 105, 100, 4),
-        AiDifficulty.Normal => new(3, 12, 6, 550, 580, 160, 300, 130, 12,  95, 250, 3),
-        AiDifficulty.Hard   => new(2,  7, 4, 740, 700, 240, 550,  65,  8,  85, 450, 2),
-        AiDifficulty.Expert => new(1,  4, 2, 850, 800, 320, 800,  25,  5,  75, 650, 1),
+        AiDifficulty.Easy   => new(4, 18, 8, 350, 450,  80, 100, 220, 18, 105, 100, 4, 150, 180),
+        AiDifficulty.Normal => new(3, 12, 6, 550, 580, 160, 300, 130, 12,  95, 250, 3, 400, 420),
+        AiDifficulty.Hard   => new(2,  7, 4, 740, 700, 240, 550,  65,  8,  85, 450, 2, 650, 680),
+        AiDifficulty.Expert => new(1,  4, 2, 850, 800, 320, 800,  25,  5,  75, 650, 1, 850, 880),
         _ => throw new ArgumentOutOfRangeException(nameof(difficulty)),
     };
 

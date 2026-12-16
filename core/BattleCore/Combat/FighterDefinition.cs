@@ -178,7 +178,8 @@ public sealed class FighterDefinition
         bool resetPauseClockOnCrouchEntry = false,
         OriginalPushDefinition? originalPush = null,
         bool continueGroundGuardWhileHeld = false,
-        bool useStandardActionBuffer = false)
+        bool useStandardActionBuffer = false,
+        FighterAiHints? aiHints = null)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -186,6 +187,7 @@ public sealed class FighterDefinition
         ArgumentNullException.ThrowIfNull(moves);
 
         FighterId = fighterId;
+        AiHints = aiHints;
         UseCommandPriority = useCommandPriority;
         UseStandardActionBuffer = useStandardActionBuffer;
         AllowStrikeClash = allowStrikeClash;
@@ -402,6 +404,9 @@ public sealed class FighterDefinition
 
     /// <summary>角色唯一标识。</summary>
     public string FighterId { get; }
+
+    /// <summary>Optional AI tuning hints; null uses automatic data-derived evaluation.</summary>
+    public FighterAiHints? AiHints { get; }
 
     /// <summary>该角色的专属指令表（只读，识别器按此匹配）。</summary>
     public IReadOnlyList<CommandDefinition> Commands { get; }

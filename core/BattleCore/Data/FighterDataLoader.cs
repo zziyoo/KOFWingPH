@@ -114,6 +114,8 @@ public static class FighterDataLoader
 
         string fighterId = RequiredString(dto.FighterId, sourceName, "fighterId");
         string displayName = RequiredString(dto.DisplayName, sourceName, "displayName");
+        if (schema == LegacySchemaVersion && dto.Ai is not null)
+            throw Fail(sourceName, "ai", "AI hints require schemaVersion 2.");
 
         if (dto.Movement is null)
             throw Fail(sourceName, "movement", "必填对象缺失或为 null。");
@@ -177,9 +179,61 @@ public static class FighterDataLoader
                 dto.ProtectGroundHitstunExit, dto.UseOrderedGroundHitstunExit, dto.ProtectGroundBlockstunExit,
                 dto.HoldGroundBlockstunExitPosition, dto.ResetPauseClockOnCrouchEntry,
                 originalPush, dto.ContinueGroundGuardWhileHeld,
-                useStandardActionBuffer: schema != LegacySchemaVersion),
+                useStandardActionBuffer: schema != LegacySchemaVersion,
+                aiHints: BuildAiHints(dto.Ai, moves, sourceName)),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
+    }
+
+    private static FighterAiHints? BuildAiHints(FighterAiDto? dto, MoveDefinition[] moves, string source)
+    {
+        if (dto is null) return null;
+        FixedPoint? preferred = dto.PreferredDistance is { } pd
+            ? Fraction(pd, source, "ai.preferredDistance") : null;
+        if (dto.Moves is null) return new FighterAiHints(preferred);
+        var moveIds = new HashSet<string>(moves.Select(m => m.MoveId), StringComparer.Ordinal);
+        var result = new Dictionary<string, MoveAiHints>(StringComparer.Ordinal);
+        foreach (var pair in dto.Moves)
+        {
+            if (string.IsNullOrWhiteSpace(pair.Key))
+                throw Fail(source, "ai.moves", "Move id cannot be empty.");
+            if (!moveIds.Contains(pair.Key))
+                throw Fail(source, $"ai.moves.{pair.Key}", $"Unknown moveId {pair.Key}.");
+            MoveAiDto m = pair.Value ?? throw Fail(source, $"ai.moves.{pair.Key}", "AI hint cannot be null.");
+            double weight = m.Weight is null ? 1.0 : Fraction(m.Weight, source, $"ai.moves.{pair.Key}.weight").ToDouble();
+            if (weight is < 0 or > 4)
+                throw Fail(source, $"ai.moves.{pair.Key}.weight", "weight must be within 0..4.");
+            int risk = m.Risk ?? 0;
+            if (risk is < 0 or > 100)
+                throw Fail(source, $"ai.moves.{pair.Key}.risk", "risk must be within 0..100.");
+            int comboPriority = m.ComboPriority ?? 0;
+            if (comboPriority is < 0 or > 100)
+                throw Fail(source, $"ai.moves.{pair.Key}.comboPriority", "comboPriority must be within 0..100.");
+            double? minD = m.MinDistance is { } min ? Fraction(min, source, $"ai.moves.{pair.Key}.minDistance").ToDouble() : null;
+            double? maxD = m.MaxDistance is { } max ? Fraction(max, source, $"ai.moves.{pair.Key}.maxDistance").ToDouble() : null;
+            if (minD is < 0 || maxD is < 0)
+                throw Fail(source, $"ai.moves.{pair.Key}", "distance hints cannot be negative.");
+            if (minD is { } lo && maxD is { } hi && lo > hi)
+                throw Fail(source, $"ai.moves.{pair.Key}.minDistance", "minDistance cannot exceed maxDistance.");
+            AiMoveContext contexts = ParseAiContexts(m.Contexts, source, $"ai.moves.{pair.Key}.contexts");
+            result[pair.Key] = new MoveAiHints(weight, risk, m.AllowActive ?? true, minD, maxD, comboPriority, contexts);
+        }
+        return new FighterAiHints(preferred, result);
+    }
+
+    private static AiMoveContext ParseAiContexts(string? text, string source, string path)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return AiMoveContext.None;
+        AiMoveContext result = AiMoveContext.None;
+        foreach (string raw in text.Split(',', StringSplitOptions.TrimEntries))
+        {
+            if (raw.Length == 0) continue;
+            if (!Enum.TryParse<AiMoveContext>(raw, ignoreCase: false, out AiMoveContext value) ||
+                value == AiMoveContext.None || (value & (value - 1)) != 0)
+                throw Fail(source, path, $"Unknown AI context {raw}.");
+            result |= value;
+        }
+        return result;
     }
 
     private static GroundBodyWidths BuildBodyWidths(GroundBodyWidthsDto dto, string source, string path) =>

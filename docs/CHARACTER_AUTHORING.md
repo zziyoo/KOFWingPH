@@ -63,6 +63,40 @@ else
 - `AiMoves[]`：面向 AI 规划器的精简只读表——每个 `MoveId` 的帧数、`AllowedFrom`、消耗/MAX 门槛、取消目标、是否有道具/投技/反击、无敌帧、起手距离和 `ContactTransition` 标志。AI **不得**从这些字段另算判定；模拟仍由 BattleCore 结算。
 - `ToJson()` 输出确定性 JSON（camelCase，省略 null）；`ToJson(indented: true)` 仅供人工/工具查看。它是从已校验 `FighterDefinition` 派生的视图，**不要**把它当作第二套角色配置格式或回写输入；保存仍写原 `*.fighter.json`（`schemaVersion: 2`）。
 
+
+### 2.2 可选 AI 提示（`schemaVersion: 2`，根级 `ai`）
+
+AI 默认完全从招式/指令/取消/资源/道具/投技数据自动推导（`core/BattleCore/AI/AiMoveCatalog.cs`），不需要给新角色写专用 AI。需要微调时可在角色文件根级增加可选 `ai` 对象；缺省字段保持自动推导。`ai` 仅支持 `schemaVersion: 2`，v1 出现 `ai` 会被加载器拒绝；它只影响 AI 选招倾向，不修改任何战斗规则或数值。
+
+```json
+"ai": {
+  "preferredDistance": {"numerator": 100, "denominator": 1},
+  "moves": {
+    "TerryStandLightPunch205": {
+      "weight": {"numerator": 3, "denominator": 2},
+      "risk": 20,
+      "allowActive": true,
+      "minDistance": {"numerator": 20, "denominator": 1},
+      "maxDistance": {"numerator": 160, "denominator": 1},
+      "comboPriority": 80,
+      "contexts": "Neutral,Punish,Combo"
+    }
+  }
+}
+```
+
+| 字段 | 范围/默认 | 含义 |
+| --- | --- | --- |
+| `preferredDistance` | 分数 `(0, 640]`，省略=四档难度默认 | 角色倾向交战距离；仍叠加战术倾向修正 |
+| `moves.<moveId>.weight` | 分数 `0..4`，默认 `1` | 直接选招评分倍率（`0` 等同禁用主动使用） |
+| `risk` | 整数 `0..100`，默认 `0` | 额外风险惩罚（对己方收招/被反击风险的保守程度） |
+| `allowActive` | 布尔，默认 `true` | `false` 时不会被主动选招，但仍可作为已确认取消的连段目标 |
+| `minDistance` / `maxDistance` | 分数 `≥0`，且 `minDistance ≤ maxDistance` | 直接主动使用时的推荐距离范围（按当前观测中心距） |
+| `comboPriority` | 整数 `0..100`，默认 `0` | 在取消连段中的优先级加成 |
+| `contexts` | 逗号分隔：`Neutral`,`Punish`,`Combo`,`AntiAir`,`Zoning`,`Defense`,`Okizeme`，省略=全部 | 允许使用的战斗情境；`Combo`/`Punish` 同时控制取消目标可用性 |
+
+提示值通过 `FighterDataLoader` 严格校验（未知 `moveId`、未知情境、越界值、`minDistance > maxDistance`、v1 使用 `ai` 均带 `FieldPath` 报错），并在只读视图 `FighterAuthoringView.AiHints`／`ToJson()` 中可见。`AiController` 仍只输出普通 `InputBits`，复用现有预输入、资源、距离、取消与 MAX 规则。
+
 ## 3. 最小角色示例
 
 以下能由角色加载器读取；没有 `attacks` 判定，因此不扣血。这适合先验身份、输入和闪光，再添加命中数据。
@@ -100,4 +134,4 @@ else
 2. 上屏时在 `data/roster.json` 登记角色文件、头像、立绘和 `visualId`；正式视觉根目录是 `data/characters/<visualId>/`，现有运行时按 `binding.json`、`manifest.json`、`atlas-###.png` 加载。产品不会打包 `data/imported-characters/` 研究目录；可选或缺失纹理不要写入硬判定。可使用 [MUGEN 资源导入](MUGEN_IMPORT.md)，但导入美术不能自动移植任意原版状态脚本；未经授权的原素材不随源码提交。不把特瑞的验证或迁移脚本当成其他角色的加载器。
 3. 用 `LoadDocument` 验 JSON、`LoadCatalog` 验整个目录的身份冲突，再用 `SpriteBinding.Parse` 和 `RosterDatabase.Load` 验接线。最后实际进练习：双方向出招、检查攻击框/受击框/投技、测试命中/格挡/空挥、动作取消、资源扣减、特效是否只播一次。现有回归从 `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj` 进入。
 
-当前是数据读取与校验接口，没有独立角色编辑器、任意脚本回调、自动把动画转成判定或对局内热重载接口。新机制超出现有字段时先扩展 BattleCore 和测试，再暴露给编辑器。
+本工程只维护数据读取、校验、战斗内核和 AI 接口，不包含独立角色编辑器 UI、任意脚本回调、自动把动画转成判定或对局内热重载接口；外部编辑器按上述接口读写 `schemaVersion: 2` JSON 即可。新机制超出现有字段时先扩展 BattleCore 和测试，再暴露给编辑器。

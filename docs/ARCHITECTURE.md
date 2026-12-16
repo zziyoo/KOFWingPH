@@ -1,4 +1,12 @@
-> 2026-12-16 R13：**首次进战性能优化与角色配置接口**。进战耗时编辑器 Debug 1389→126 ms、正式包约 84–105 ms；首次非暂停逻辑 tick 48→7.9 ms（后台 JIT/资源预热）；正式包 9 场景（首次/再次/连续×30/60/高刷）全部 exit 0、逻辑积压 0、用户设置不变；C# 3535/3535（新增 `FighterAuthoringViewTests` 12 项）、Python 141/141（0 跳过）；Stage 29/31 Release 程序集代表场景通过（与历史 Debug 归档分开记录）。正式包 `build/windows` 联合指纹 `eea38822…`，回退 `build/windows-rollback`。详见 [R13_ACCEPTANCE.md](R13_ACCEPTANCE.md)。
+> 2026-12-16 R14：**通用战斗 AI 优化**。新增数据驱动招式目录 `AiMoveCatalog`、资源/距离/道具/MAX 合法性门禁、命中几何评分、取消连段（含预测取消窗口）、站蹲防御/飞行道具 ETA、走跑急退跳跃闪避对空惩罚、四档难度资源纪律与连招能力；可选 schemaVersion 2 `ai` 提示与 `FighterAuthoringView.AiHints`。审计 60 场匹配+29 场合成/满气场景：无效指令率 126.5→14.1‰（匹配）/660.6→7.5‰（合成与满气），不足气超杀尝试 957→0，空挥率 47.7%→26.0%，有效命中/千帧 9.76→14.67，KO 率 26.7%→38.3%，连招完成率 92.1%（316 次尝试），逻辑与内存分配同量级。C# 3550/3550、Python 141/141（0 跳过）；正式包 `build/windows` 已更新，回退 `build/windows-rollback`。详见 [R14_ACCEPTANCE.md](R14_ACCEPTANCE.md)。
+
+## R14 通用战斗 AI（2026-12-16）
+
+- `core/BattleCore/AI/AiMoveCatalog.cs` 从 `FighterDefinition` 派生只读招式目录（计划、资源/MAX、取消目标、投技/道具/无敌/帧数、可选 `ai` 提示），按定义缓存；不另建角色数据格式。
+- `AiController` 仍为纯输入策略：终局/暂停/抓取/硬直保护、观测与反应延迟、资源/距离/身体距离/道具同类型上限/MAX 门禁、几何命中与道具到达估计、风险评分与重复阻尼、取消窗口预测（`MoveElapsedFrames`/`CancelDefinition.ConfirmSatisfied`）、站蹲防御/飞行道具 ETA、走跑/急退/无敌闪避/跳入空中攻击。模拟与结算仍由 `BattleSimulation` 唯一负责；不改为 AI 专用判定。
+- `AiPolicyState` 格式 v2：新增 `RecentMoveId`、`GuardLow`、`NextCancelFrame`、`ComboDepth`、`RetreatStreak`，`ContentEquals` 全覆盖；`AiDifficultyProfile` 新增 `ResourceDiscipline`/`ComboSkill`（仅四档难度默认值，不改角色数值）。
+- `FighterDefinition.AiHints`（`schemaVersion: 2` 可选根级 `ai`，`FighterDataLoader` 严格校验）经 `FighterAuthoringView.AiHints` 暴露；缺省自动推导。`docs/CHARACTER_AUTHORING.md` 2.2 为外部编辑器接口说明。
+- 审计：`tools/AiAudit` 与 `docs/r14/ai-audit-*.json`；结果、性能与遗留见 `docs/R14_ACCEPTANCE.md`。路线：取消 EX 机制计划；本工程不制作独立角色编辑器 UI。
 
 ## r11 输入、快照与表现边界
 

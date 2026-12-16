@@ -1,0 +1,20 @@
+{
+  "cpu": {
+    "battles": 1,
+    "maxLogic": 268,
+    "maxBacklog": 0,
+    "entryMs": [
+      85.479
+    ],
+    "errors": []
+  },
+  "team": {
+    "battles": 1,
+    "maxLogic": 810,
+    "maxBacklog": 0,
+    "entryMs": [
+      85.763
+    ],
+    "errors": []
+  }
+}

@@ -1,6 +1,13 @@
-> 2026-12-16 R13：**首次进战性能优化与角色配置接口**。进战耗时编辑器 Debug 1389→126 ms、正式包约 84–105 ms；首次非暂停逻辑 tick 48→7.9 ms（后台 JIT/资源预热）；正式包 9 场景（首次/再次/连续×30/60/高刷）全部 exit 0、逻辑积压 0、用户设置不变；C# 3535/3535（新增 `FighterAuthoringViewTests` 12 项）、Python 141/141（0 跳过）；Stage 29/31 Release 程序集代表场景通过（与历史 Debug 归档分开记录）。正式包 `build/windows` 联合指纹 `eea38822…`，回退 `build/windows-rollback`。详见 [R13_ACCEPTANCE.md](R13_ACCEPTANCE.md)。
+> 2026-12-16 R14：**通用战斗 AI 优化**。新增数据驱动招式目录 `AiMoveCatalog`、资源/距离/道具/MAX 合法性门禁、命中几何评分、取消连段（含预测取消窗口）、站蹲防御/飞行道具 ETA、走跑急退跳跃闪避对空惩罚、四档难度资源纪律与连招能力；可选 schemaVersion 2 `ai` 提示与 `FighterAuthoringView.AiHints`。审计 60 场匹配+29 场合成/满气场景：无效指令率 126.5→14.1‰（匹配）/660.6→7.5‰（合成与满气），不足气超杀尝试 957→0，空挥率 47.7%→26.0%，有效命中/千帧 9.76→14.67，KO 率 26.7%→38.3%，连招完成率 92.1%（316 次尝试），逻辑与内存分配同量级。C# 3550/3550、Python 141/141（0 跳过）；正式包 `build/windows` 已更新，回退 `build/windows-rollback`。详见 [R14_ACCEPTANCE.md](R14_ACCEPTANCE.md)。
 
 # AGENT_HANDOFF.md — Agent 交接说明
+
+## R14 交接（2026-12-16）
+
+- 通用战斗 AI 已完成并推送：`AiMoveCatalog` + `AiController` 重写、`AiPolicyState` v2、难度新增资源纪律/连招能力、`schemaVersion: 2` 可选 `ai` 提示和 `FighterAuthoringView.AiHints`。
+- 验收：审计 60 场匹配 + 29 场满气/合成场景（`docs/r14/ai-audit-*.json`）；C# 3550/3550、Python 141/141；R13 进战性能复验无回退；正式包 `build/windows`，回退 `build/windows-rollback`。详见 `docs/R14_ACCEPTANCE.md`。
+- 本工程不再排期 EX 技/EX 机制或独立角色编辑器 UI；外部编辑器只通过已有 `schemaVersion: 2` 和只读视图对接。下一阶段为练习模式、动态出招表及游戏体验完善。
+- 测试/交接门禁：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Debug`、`NEWKOF_TERRY_AUDIT=<repo> PYTHONPATH=tools/MugenImporter py -3.11 -m unittest discover -s tools/MugenImporter/tests -p "test_*.py"`、`dotnet run --project tools/AiAudit -c Release -- --root . --out build/ai-audit.json --suite core`。
 
 > 2026-12-12 MVP-E5-r10：**实机反馈修订**。`RecognitionState` 在 ←+→ 同时按住（SOCD 中立）时，仅为指令匹配追加当帧 Forward 视图，真实方向历史/移动/防御不变，246 不再强制松开 ←。`BattleSimulation` 对定点 timeline 投射物（速度 0）在角色与墙空间不足时按整组最大 `offsetForward` 等比压缩，离墙比例恒 1；模式 2 `TerryPowerWave1070` timeline 判定后缘 -76，贴墙/近身波不再越过对手消失。`StageCatalog` 可走边界改为摄像机画面边缘，去掉 `[Bound]` screenLeft/Right 内缩。Buster Wolf：3200 移除 tick38→3205 视觉切换与 tick34 burst/命中爆炸语音，3205/3255 在 tick0/2 播 s10,50/s12,10；挥空只有 s9,0/s10,49。正式配置 `damageRules.varianceMaximum=0` 固定伤害。对战 BGM 统一循环 `data/audio/bgm/battle-dawn.mp3`，选人 `select.mp3` loop=False。回归 C# 1918/1918、Python 141/141、键位自检 14/14、13C 323+69；生成器连续两次 0 changes；Stage14–26 共 542 对/65,069 帧/528,586 行全部 Matched（零关闭重试，`local-mugen/r10-final.log`）。交付：包 `build/windows-mvp-e`（EXE `3536F30B…`、PCK 154,147,132 B `7938EAE4…`、DLL 662,528 B `FA5A5117…`，总 344,933,117 B；headless exit=0），上一版 `build/windows-mvp-e-e5-r9`；bundle `build/NewKOF-mvp-e-e5-r10.bundle`（252,978,582 B `7FB58A55…`，complete history，verify okay，含提交 `2e2ef25`）。已推送 `2f2d649..c77fdff` 到 origin/main（r10 bundle HEAD `2e2ef25`）。未开启 MVP-F/阶段34。
 

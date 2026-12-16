@@ -86,6 +86,48 @@ public sealed class FighterDocumentDto
 
     [JsonPropertyName("damageRules")]
     public DamageRulesDto? DamageRules { get; set; }
+
+    [JsonPropertyName("ai")]
+    public FighterAiDto? Ai { get; set; }
+}
+
+/// <summary>Optional AI hints (schemaVersion 2+). Missing fields use automatic evaluation.</summary>
+public sealed class FighterAiDto
+{
+    [JsonPropertyName("preferredDistance")]
+    public FractionDto? PreferredDistance { get; set; }
+
+    [JsonPropertyName("moves")]
+    public Dictionary<string, MoveAiDto>? Moves { get; set; }
+}
+
+public sealed class MoveAiDto
+{
+    /// <summary>Multiplier applied to the derived score; 0 disables, default 1.</summary>
+    [JsonPropertyName("weight")]
+    public FractionDto? Weight { get; set; }
+
+    /// <summary>Additional risk penalty 0..100.</summary>
+    [JsonPropertyName("risk")]
+    public int? Risk { get; set; }
+
+    /// <summary>Whether direct neutral selection is allowed (default true).</summary>
+    [JsonPropertyName("allowActive")]
+    public bool? AllowActive { get; set; }
+
+    [JsonPropertyName("minDistance")]
+    public FractionDto? MinDistance { get; set; }
+
+    [JsonPropertyName("maxDistance")]
+    public FractionDto? MaxDistance { get; set; }
+
+    /// <summary>Priority added when used as a combo follow-up, 0..100.</summary>
+    [JsonPropertyName("comboPriority")]
+    public int? ComboPriority { get; set; }
+
+    /// <summary>Optional comma-separated contexts: Neutral,Punish,Combo,AntiAir,Zoning,Defense,Okizeme.</summary>
+    [JsonPropertyName("contexts")]
+    public string? Contexts { get; set; }
 }
 
 public sealed class DamageRulesDto
