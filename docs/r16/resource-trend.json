@@ -1,0 +1,27 @@
+{
+  "windows": [
+    {
+      "seconds": [
+        120,
+        180
+      ],
+      "medianRssMiB": 899.357421875,
+      "medianPrivateMiB": 1557.0390625,
+      "handlesMin": 1023,
+      "handlesMax": 1036
+    },
+    {
+      "seconds": [
+        540,
+        600
+      ],
+      "medianRssMiB": 857.17578125,
+      "medianPrivateMiB": 1555.796875,
+      "handlesMin": 1023,
+      "handlesMax": 1025
+    }
+  ],
+  "peakRssMiB": 909.96875,
+  "peakPrivateMiB": 1569.984375,
+  "meaning": "bounded 603.5 second observation; no claim of multi-hour leak freedom"
+}

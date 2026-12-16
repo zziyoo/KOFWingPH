@@ -1,0 +1,156 @@
+{
+  "date": "2026-12-16",
+  "package": {
+    "hashes": {
+      "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+      "NewKOF.pck": "344f225ece967baf0c13d9b66e80dd195303568b2dfa60caaf43d8459eaa4e53",
+      "data_NewKOF_windows_x86_64/NewKOF.dll": "58a794d9172d4378e54106602f4bef07c22d9ac143b985350cabb5563c27060c",
+      "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c9cbd2bd55983acea7dac751273fbb3eb8b221d12a5a11e804b495d855840209"
+    },
+    "combinedSha256": "9d4402c25a7b14c04bd44e4b7e10589f447a8e88425d593bb6a0d00f00167472"
+  },
+  "userProfileUnchanged": true,
+  "cases": [
+    {
+      "name": "training-basic",
+      "exit": 0,
+      "logSha256": "8ea09b84ae459f5b4f59e9a219b329af29e466bc4daa366258587258e10c11ed",
+      "shots": [
+        "ui-00450-state-00129.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "training-menu",
+      "exit": 0,
+      "logSha256": "ae494af7f17c6f7ed1fe4de85c1433350d41b1ab2480f7b17f146022264bc980",
+      "shots": [
+        "ui-00590-state-00199.png",
+        "ui-00920-state-00199.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "reset-position",
+      "exit": 0,
+      "logSha256": "062ade54d25649eb10e780cb15e5c5a07300f13c7f2590f90b940b1a013dd715",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "reset-state",
+      "exit": 0,
+      "logSha256": "dc375d683e5ba81a983d6722e7f7d99ea88c874478ace5ecfbbf182030dba8a0",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "training-reset-auto",
+      "exit": 0,
+      "logSha256": "36fc8e6fc4cca89c7461292a02842dc267613ca12662a1bfd2e09f7038d5cb72",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "training-cycles",
+      "exit": 0,
+      "logSha256": "387b39b1584733663dbbafe9253c23bfc34e731fd57a0aeefdd21003bbb7c23b",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "record-playback",
+      "exit": 0,
+      "logSha256": "7f55a74eb9b12728295b3a8b690531e04222c234de8ad2020ebe122a1f1d6c5b",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "dummy-ai",
+      "exit": 0,
+      "logSha256": "06cab8cf4985af3988198f11a5cbb9df9de0828c25638ba1cacdff04afd5e441",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "guard-smart",
+      "exit": 0,
+      "logSha256": "c1dd64c630e26d5a7dd81fb952c80e8794a6b8feeaabc03d8ee91583a3418bbc",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "guard-crouch",
+      "exit": 0,
+      "logSha256": "ac0eda26c48e5af4096057fc478a435d23053742d941f99cbb43964fb25e4c3f",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "guard-never",
+      "exit": 0,
+      "logSha256": "aaa84ca07e379e0ba6e61cd8ea8aabd10c16fac16263f05ef80aacad0aff2c04",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "guard-always",
+      "exit": 0,
+      "logSha256": "bd201f9ed5bd94ad73b8d13b00cce555e478e57c35d02f068b7df5ef608a26a3",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "move-list",
+      "exit": 0,
+      "logSha256": "5c133ab4595eaf77ef404577d7108cc776a77a5c52265218ececcaa4bbfe5a12",
+      "shots": [
+        "ui-00770-state-00199.png",
+        "ui-00930-state-00199.png",
+        "ui-01040-state-00199.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "input-test-exit",
+      "exit": 0,
+      "logSha256": "20f8246ad184752d8f34642552cf1a93b0c17c8b8b57f5db0815a682cd1f6821",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "resolution-960x540",
+      "exit": 0,
+      "logSha256": "040432de6fb485bad23e236ef67d8c45d574a1a806a79a96b58a96a959f49a12",
+      "shots": [
+        "ui-00450-state-00129.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "resolution-1600x900",
+      "exit": 0,
+      "logSha256": "de78473d26ff3ed869b700494cb8c77c5d3c26e7d6393478aee3698fbc960c9e",
+      "shots": [
+        "ui-00450-state-00129.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    }
+  ]
+}

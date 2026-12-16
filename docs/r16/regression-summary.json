@@ -1,0 +1,27 @@
+{
+  "csharp": {
+    "passed": 3566,
+    "skipped": 0,
+    "log": "build/r16-final-csharp.log",
+    "sha256": "b6bea990eb9cb7e285b6707167ae8c178d7f78aa3c90c4d69ff7dc7f113c3add"
+  },
+  "pythonImporter": {
+    "passed": 141,
+    "skipped": 0,
+    "log": "build/r16-python.log",
+    "sha256": "ee9e37deb039f04672889c65695e3e410e5898871d1e1717d01fb86d1ece3923"
+  },
+  "pythonStage31": {
+    "passed": 8,
+    "skipped": 0,
+    "log": "build/r16-python-stage31-final.log",
+    "initialFailure": "2 hardcoded D: reference paths; changed to repository reference / NEWKOF_MIRROR_REFERENCE; original failure log preserved",
+    "sha256": "51d5895f64aa9e0493d444d88b5bcbf3d220f152613b582bbad20d47bc249aee"
+  },
+  "pythonStage32": {
+    "passed": 13,
+    "skipped": 0,
+    "log": "build/r16-python-stage32.log",
+    "sha256": "a33810fbb229fcde188dd2ea6021b128b93821a206f82ce9ff9f74aae4d5e1c7"
+  }
+}

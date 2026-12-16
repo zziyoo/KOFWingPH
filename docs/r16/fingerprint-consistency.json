@@ -1,0 +1,22 @@
+{
+  "allVerified": true,
+  "checks": {
+    "flow-summary": true,
+    "navigation-summary": true,
+    "ko-summary": true,
+    "r15-regression-summary": true,
+    "performance-first": true,
+    "performance-repeat": true,
+    "currentFormalDirectory": true,
+    "bindingsSelfTest": true,
+    "lifecycle-summary": true,
+    "mode-cycle-summary": true,
+    "userSettingsStillMatchBaseline": true
+  },
+  "hashes": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "344f225ece967baf0c13d9b66e80dd195303568b2dfa60caaf43d8459eaa4e53",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "58a794d9172d4378e54106602f4bef07c22d9ac143b985350cabb5563c27060c",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c9cbd2bd55983acea7dac751273fbb3eb8b221d12a5a11e804b495d855840209"
+  }
+}

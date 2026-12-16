@@ -1,0 +1,210 @@
+{
+  "package": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\windows-r16-final",
+  "fingerprint": {
+    "hashes": {
+      "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+      "NewKOF.pck": "344f225ece967baf0c13d9b66e80dd195303568b2dfa60caaf43d8459eaa4e53",
+      "data_NewKOF_windows_x86_64/NewKOF.dll": "58a794d9172d4378e54106602f4bef07c22d9ac143b985350cabb5563c27060c",
+      "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c9cbd2bd55983acea7dac751273fbb3eb8b221d12a5a11e804b495d855840209"
+    },
+    "combinedSha256": "6ed5ae1ef03f7a0dadb47df9fe527a483799406daf6fe677a6aff1ffd296d008"
+  },
+  "settingsBefore": {
+    "settings.json": "47674da8d1ea5f6b5ff757ffe591513287a5e1d16be83e0d7959d312f12ca8f7",
+    "input_bindings.json": "7666e91f819d3bd252ea2a7af5309c01994bac0b3a4bbf2673357d0a23b0bc85"
+  },
+  "settingsAfter": {
+    "settings.json": "47674da8d1ea5f6b5ff757ffe591513287a5e1d16be83e0d7959d312f12ca8f7",
+    "input_bindings.json": "7666e91f819d3bd252ea2a7af5309c01994bac0b3a4bbf2673357d0a23b0bc85"
+  },
+  "settingsUnchanged": true,
+  "cases": [
+    {
+      "name": "pvp-pause-cycle",
+      "exit": 0,
+      "logSha256": "3303041de021d22d7051519c53b6dc469972356f5aae847781bcd415195c8120",
+      "shots": [
+        "ui-00450-state-00000.png",
+        "ui-00900.png",
+        "ui-01150-state-00021.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "cpu-pause-cycle",
+      "exit": 0,
+      "logSha256": "701bff0ee85e1aecb956cd4748036fac7712c3f13e9bfb4d2a629492b40699e0",
+      "shots": [
+        "ui-00450-state-00107.png",
+        "ui-00900.png",
+        "ui-01150-state-00003.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "team-pause-cycle",
+      "exit": 0,
+      "logSha256": "4273d37e0551b12aa388d07d8abe4e8145c723fe646970b662d038d6eac9218f",
+      "shots": [
+        "ui-00450-state-00107.png",
+        "ui-00900.png",
+        "ui-01150-state-00000.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "training-pause-cycle",
+      "exit": 0,
+      "logSha256": "3b1e8f88a6def1192daabe05e6a479fbc83abcd748e9bff094331b19fc4673c9",
+      "shots": [
+        "ui-00450-state-00107.png",
+        "ui-00900.png",
+        "ui-01150-state-00067.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "pvp-result-rematch",
+      "exit": 0,
+      "logSha256": "ae30b448a062622bb08df26064e37f559ac3bbd2c188c983e969de51f1053c27",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "pvp-result-reselect",
+      "exit": 0,
+      "logSha256": "7aad4f0a877efcff2b136df16d3304d6fffeacd7b19ba19f8ce8f52da85b1f2c",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "pvp-result-main",
+      "exit": 0,
+      "logSha256": "e1633538ae1ba83d5c4b4ae3c6afac349f36008edbf3e276e69731b2d1d7388a",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "cpu-result-rematch",
+      "exit": 0,
+      "logSha256": "e6227064a50515c21ee47810e1c7f62761b8eb355e1a841c361c06ed98415b88",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "cpu-result-reselect",
+      "exit": 0,
+      "logSha256": "ea9bd9977715b6a8e60910ab49c70e16a56f9aad5fcffa1f5ffe6aece22362ba",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "cpu-result-main",
+      "exit": 0,
+      "logSha256": "d0b6785a98f4f53ef28768d6e3e306899101b37a0004ba7e091aa5cb6c7c245b",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "team-result-rematch",
+      "exit": 0,
+      "logSha256": "3517b4aef0fca72623dc663bee20648994b7a71f5591b86f23ccc6e67e8cf055",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "team-result-reselect",
+      "exit": 0,
+      "logSha256": "28fed00d3858ceb2bd0b1adc8b3092daf877528786306b5fd9768d6255641efe",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "team-result-main",
+      "exit": 0,
+      "logSha256": "5fd613459a1f79c0a0a5120027b051b0fdc6fc4e97e12a6426d122a0657382bf",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "roster-1-pvp",
+      "exit": 0,
+      "logSha256": "96b16f7cf4e4560fc74dd6a3e1338717fbff7aeaf9bf9fbb6bee90be671361fb",
+      "shots": [
+        "ui-00100.png",
+        "ui-00900.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "roster-1-team",
+      "exit": 0,
+      "logSha256": "40fda6f39874e3c9e99b3c891a0b1dad8930d6ae09d5c70e511c2d2d4d84afc2",
+      "shots": [
+        "ui-00100.png",
+        "ui-00900.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "roster-3-pvp",
+      "exit": 0,
+      "logSha256": "434a9be3b6f257ddf4041d747fd4eb41b0c8d4a21300d40df8e0593efa5302db",
+      "shots": [
+        "ui-00100.png",
+        "ui-00900.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "roster-3-team",
+      "exit": 0,
+      "logSha256": "85fe5c7f69501e21a0e071ea014b76863f474733dbb9f27101667526f310d026",
+      "shots": [
+        "ui-00100.png",
+        "ui-00900.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "roster-41-pvp",
+      "exit": 0,
+      "logSha256": "e025955d470911b5162d592204309142e367554f17085ddcb05b49bfb81c3d86",
+      "shots": [
+        "ui-00100.png",
+        "ui-00900.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "roster-41-team",
+      "exit": 0,
+      "logSha256": "624cd9526c25d6d7e3989c4717835d5a544c9b68f63aa37b00f07975d38a60b6",
+      "shots": [
+        "ui-00100.png",
+        "ui-00900.png"
+      ],
+      "errors": [],
+      "status": "verified"
+    }
+  ],
+  "passed": 19
+}

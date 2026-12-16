@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "name": "pvp-jab",
+      "exit": 0,
+      "logSha256": "d8759d012e901e28b6d4cf90fdd7e2a592f2fa49a2c552af831410834097a1a9",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "team-jab",
+      "exit": 0,
+      "logSha256": "afaa91eacc2810ffa0f66e5bef06af5613b35160ff8e2924956078ed2c2db051",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "pvp-projectile",
+      "exit": 0,
+      "logSha256": "e5a41103da20e513b2e7863e85f61f44086c99fb7e63153b2308ac5b3863b19c",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    },
+    {
+      "name": "pvp-super",
+      "exit": 0,
+      "logSha256": "c89722f20d6397f16a63e30c47d1f75c1db3d66767e22ed3cfb98944de441f3f",
+      "shots": [],
+      "errors": [],
+      "status": "verified"
+    }
+  ],
+  "settingsUnchanged": true,
+  "fingerprint": {
+    "hashes": {
+      "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+      "NewKOF.pck": "344f225ece967baf0c13d9b66e80dd195303568b2dfa60caaf43d8459eaa4e53",
+      "data_NewKOF_windows_x86_64/NewKOF.dll": "58a794d9172d4378e54106602f4bef07c22d9ac143b985350cabb5563c27060c",
+      "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "c9cbd2bd55983acea7dac751273fbb3eb8b221d12a5a11e804b495d855840209"
+    },
+    "combinedSha256": "6ed5ae1ef03f7a0dadb47df9fe527a483799406daf6fe677a6aff1ffd296d008"
+  }
+}

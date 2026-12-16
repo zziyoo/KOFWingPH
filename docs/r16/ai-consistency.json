@@ -1,0 +1,8 @@
+{
+  "baseline": "docs/r14/ai-audit-new.json",
+  "identical": true,
+  "excludedKeys": "elapsed*,allocated*,msPer*,kbPer*",
+  "scenarioCount": 60,
+  "frames": 244092,
+  "customScenarios": 29
+}
