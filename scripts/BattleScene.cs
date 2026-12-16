@@ -204,7 +204,11 @@ public partial class BattleScene : Node2D
         PerfProbe.End("battle-ready-sessions", perfStep);
         _stage = Stage.ModeSelect;
         ConfigureAiFromArgs();
-        SyncViewFromState();
+        // GameRoot calls StartManaged* immediately after AddChild. Do not bind the
+        // legacy selection preview (including the last, possibly hidden, fighter)
+        // before the managed match has supplied its actual pair.
+        if (InjectedCatalog is null)
+            SyncViewFromState();
         PerfProbe.End("battle-ready-total", perfReady);
     }
 
@@ -2245,7 +2249,7 @@ public partial class BattleScene
                 foreach (var entity in frame.StateAfter.Projectiles.Where(p => p.HasContact &&
                              !frame.StateBefore.Projectiles.Any(old => old.ProjectileId == p.ProjectileId && old.HasContact)))
                 {
-                    var definition = contactRoster.Fighter(entity.OwnerFighterId).FindMoveById(entity.SourceMoveId)?
+                    var definition = contactRoster.Fighter(entity.DefinitionOwner).FindMoveById(entity.SourceMoveId)?
                         .Projectiles.FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId);
                     if (definition is null) continue;
                     int age = definition.LifetimeFrames-entity.RemainingLifetime;

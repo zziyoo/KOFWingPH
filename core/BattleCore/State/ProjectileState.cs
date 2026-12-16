@@ -31,8 +31,13 @@ public readonly record struct ProjectileState(
     bool Reversed = false,
     int EntityHitstopRemainingFrames = 0,
     long? DynamicDamagePayload = null,
-    bool DynamicCounterHit = false)
+    bool DynamicCounterHit = false,
+    int? DefinitionOwnerFighterId = null,
+    int? RemainingClashHits = null,
+    int ReflectionCount = 0)
 {
+    /// <summary>Resource and combat definition origin stays fixed when hit ownership changes.</summary>
+    public int DefinitionOwner => DefinitionOwnerFighterId ?? OwnerFighterId;
     /// <summary>校验基本不变式（非法实体不允许进入快照）。</summary>
     public void Validate()
     {
@@ -41,6 +46,9 @@ public readonly record struct ProjectileState(
         if (OwnerFighterId is < 0 or > 1)
             throw new InvalidOperationException(
                 $"投掷物 {ProjectileId} 的发射者 ID 非法：{OwnerFighterId}（只支持 0/1）。");
+        if (DefinitionOwnerFighterId is < 0 or > 1 || RemainingClashHits is < 1 or > 64 ||
+            ReflectionCount is < 0 or > 1200 || ReflectionCount > 0 && DefinitionOwnerFighterId is null)
+            throw new InvalidOperationException("Invalid projectile interaction state.");
         if (string.IsNullOrWhiteSpace(TypeId))
             throw new InvalidOperationException($"投掷物 {ProjectileId} 缺少类型 ID。");
         if (string.IsNullOrWhiteSpace(SourceMoveId))

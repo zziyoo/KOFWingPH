@@ -12,7 +12,7 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 27;
+    public const int CurrentStateVersion = 28;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
@@ -121,6 +121,9 @@ public sealed record BattleState
         foreach (ProjectileState projectile in projectileCopy)
         {
             projectile.Validate();
+            if (stateVersion < 28 && (projectile.DefinitionOwnerFighterId is not null ||
+                projectile.RemainingClashHits is not null || projectile.ReflectionCount != 0))
+                throw new ArgumentException("Projectile interaction state requires snapshot version 28.", nameof(stateVersion));
             if (!seenIds.Add(projectile.ProjectileId))
                 throw new ArgumentException(
                     $"投掷物 ID 重复：{projectile.ProjectileId}（同一快照内必须唯一）。", nameof(projectiles));
@@ -155,6 +158,10 @@ public sealed record BattleState
                     nameof(stateVersion));
             if (fighter.MaxModeRemainingFrames > 0 && stateVersion < MaxModeStateVersion)
                 throw new ArgumentException("MAX mode requires snapshot version 22.", nameof(stateVersion));
+            if (stateVersion < 28 && (fighter.RecoveryProtectionRemainingFrames > 0 ||
+                fighter.LaunchReaction is { } reaction &&
+                (reaction.AirElapsedTicks != 0 || reaction.Phase == LaunchReactionPhase.AirTech)))
+                throw new ArgumentException("Air tech state requires snapshot version 28.", nameof(stateVersion));
         }
         if (PendingThrow is { } grab &&
             (!Fighters[grab.Thrower].IsInMove ||

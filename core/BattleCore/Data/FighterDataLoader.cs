@@ -510,7 +510,10 @@ public static class FighterDataLoader
             RequiredInt(dto.LastFrame, source, path + ".lastFrame"),
             BuildArray(dto.Boxes, source, path + ".boxes", BuildHurtbox),
             RequiredInt(dto.SourceHitstop, source, path + ".sourceHitstop"),
-            RequiredInt(dto.TargetHitstop, source, path + ".targetHitstop"));
+            RequiredInt(dto.TargetHitstop, source, path + ".targetHitstop"),
+            dto.ProjectileResponse is { } response
+                ? ParseEnum<ProjectileResponse>(response, source, path + ".projectileResponse")
+                : ProjectileResponse.LegacyReversal);
 
     private static MovePositionStep BuildMovePositionStep(MovePositionStepDto dto, string source, string path) =>
         new(RequiredInt(dto.Frame, source, path + ".frame"), Fraction(dto.X, source, path + ".x"));
@@ -711,7 +714,10 @@ public static class FighterDataLoader
                 timeline.RequestPauseOnHit, timeline.GuardThreatFrames, timeline.RespectsAirFollowupRestriction,
                 timeline.ContactOnSpawnFrame, timeline.RemoveAfterFirstContact,
                 timeline.ProjectileClash, timeline.LatchesDynamicDamageAtSpawn) : null,
-            edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null),
+            edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null,
+            interaction: dto.Interaction is { } interaction ? new ProjectileInteractionProfile(
+                interaction.Reflectable, interaction.DestructibleByStrikes, interaction.ClashesWithProjectiles,
+                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause) : null),
         source, path);
 
     private static ProjectileHitSpan BuildProjectileHitSpan(ProjectileHitSpanDto dto, string source, string path) => Guard(
@@ -744,7 +750,8 @@ public static class FighterDataLoader
             dto.GroundTech is { } tech ? BuildGroundTech(tech, source, path + ".groundTech") : null,
             dto.SuppressOwnerProjectilesDuringFall, dto.AllowOwnerProjectilesOnCounter,
             dto.AnimationType is { } animation ? ParseEnum<LaunchAnimationType>(animation, source, path + ".animationType")
-                : LaunchAnimationType.Standard, dto.LiftFrames),
+                : LaunchAnimationType.Standard, dto.LiftFrames,
+            dto.AirTech is { } air ? BuildAirTech(air, source, path + ".airTech") : null),
         source, path);
 
     private static GroundTechProfile BuildGroundTech(GroundTechDto dto, string source, string path) => Guard(
@@ -753,8 +760,20 @@ public static class FighterDataLoader
             RequiredInt(dto.DurationFrames, source, path + ".durationFrames"),
             RequiredInt(dto.SlideFrames, source, path + ".slideFrames"),
             Fraction(dto.InitialSpeed, source, path + ".initialSpeed"),
-            Fraction(dto.VelocityRetention, source, path + ".velocityRetention")),
+            Fraction(dto.VelocityRetention, source, path + ".velocityRetention"), dto.ProtectionFrames,
+            dto.PostRecoveryProtectionFrames, dto.Buttons is null ? InputBits.LightPunch | InputBits.LightKick
+                : BuildButtons(dto.Buttons, source, path + ".buttons"), dto.RequireAllButtonEdges),
         source, path);
+
+    private static AirTechProfile BuildAirTech(AirTechDto dto, string source, string path) => Guard(
+        () => new AirTechProfile(BuildButtons(dto.Buttons, source, path + ".buttons"),
+            RequiredInt(dto.MinimumReactionFrames, source, path + ".minimumReactionFrames"),
+            Fraction(dto.MinimumHeight, source, path + ".minimumHeight"),
+            RequiredInt(dto.DurationFrames, source, path + ".durationFrames"),
+            RequiredInt(dto.ProtectionFrames, source, path + ".protectionFrames"),
+            Fraction(dto.HorizontalSpeed, source, path + ".horizontalSpeed"),
+            Fraction(dto.UpwardSpeed, source, path + ".upwardSpeed"),
+            Fraction(dto.Gravity, source, path + ".gravity"), dto.DescendingOnly), source, path);
 
     // ── 字段级校验 ──────────────────────────────────────────────────
 

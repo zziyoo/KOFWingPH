@@ -1,0 +1,27 @@
+{
+  "files": [
+    {
+      "character": "krizalid",
+      "file": "蹲防.gif",
+      "fileSha256": "37ae8a665d63f5293bee8c0051f8db67860c1c76db57e04dc9468c13bfb1a6e7",
+      "framePixelSha256": [
+        "984e9614dfbcb6ca14ff6913d2dc53d35d32b2f2eb423e0c75c1663c47281b0f",
+        "03309a80168d4d43e5dbb595162a963baae2292c9a31d7d9a188c054486e87e0"
+      ]
+    },
+    {
+      "character": "clone-zero-2000",
+      "file": "蹲防.gif",
+      "fileSha256": "fd40ae61e7f141a1837d9ff08c41960ee1385cd6c4d75b059d8ba7bc6570c72b",
+      "framePixelSha256": [
+        "e7cbfe413b1f6c6c2dc55902d5e523b03e361c3d9d72152b93dfe34639bb7482",
+        "418cfcdf4f652f86debbdff61ddc7106fc6a9d294faa631f9584898e298a8a1d"
+      ]
+    }
+  ],
+  "firstFramePixelsEqual": false,
+  "sameCharacterByVisualInspection": true,
+  "zeroAir11UsesIdleSprites": true,
+  "zeroSffHasCrouchGroup10to12": false,
+  "binding": "self idle action 0 with magenta silhouette placeholder; never external GIF"
+}

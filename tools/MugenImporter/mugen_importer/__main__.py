@@ -29,11 +29,13 @@ def member(archive, suffix, required=True):
     return archive.read(info)
 
 def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
-        sff_suffix='.sff', air_suffix='.air', def_suffix='.def'):
+        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy'):
     if not re.fullmatch(r'[a-z0-9_-]+', character):
         raise ValueError('character ID must contain only lowercase ASCII letters, digits, _ or -')
     if atlas_size < 32 or atlas_size > 4096:
         raise ValueError('atlas size must be between 32 and 4096')
+    if palette_policy not in ('legacy', 'character'):
+        raise ValueError('unknown SFF palette policy')
     if output.exists() and any(output.iterdir()):
         raise ValueError('output directory must be empty to avoid stale generated files')
     output.mkdir(parents=True, exist_ok=True)
@@ -48,6 +50,12 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
         act_bytes = member(archive, act) if act else None
     act_palette = read_act(act_bytes) if act_bytes else None
     sprites = read_sff(sff_bytes)
+    character_palette = None
+    if palette_policy == 'character' and act_palette is not None:
+        first_body = next((s for s in sprites if (s.group, s.image) == (0, 0)), None)
+        if first_body is None or first_body.linked_to is not None or first_body.same_palette:
+            raise ValueError('character palette policy requires an independent 0,0 sprite')
+        character_palette = decode_pcx(first_body.pcx).palette
     actions, diagnostics = parse_air(air_bytes.decode('latin1'))
     atlas = Atlas(output, atlas_size)
     records, keys, shared_palette = [], {}, None
@@ -60,10 +68,18 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
         if sprite.linked_to is not None:
             region = records[sprite.linked_to]['region']
         else:
-            palette = (act_palette or shared_palette) if sprite.same_palette else None
-            image = decode_pcx(sprite.pcx, palette)
-            if not sprite.same_palette:
-                shared_palette = image.palette
+            if palette_policy == 'legacy':
+                palette = (act_palette or shared_palette) if sprite.same_palette else None
+                image = decode_pcx(sprite.pcx, palette)
+                if not sprite.same_palette:
+                    shared_palette = image.palette
+            else:
+                # Sharing follows the preceding independent PCX palette bank. ACT replaces
+                # the character bank, including its first independent 0,0 frame. Independent
+                # effect banks keep their own colors, including their shared successors.
+                native = decode_pcx(sprite.pcx, shared_palette if sprite.same_palette else None)
+                shared_palette = native.palette
+                image = decode_pcx(sprite.pcx, act_palette) if character_palette is not None and native.palette == character_palette else native
             region = atlas.add(image)
         records.append({'index': i, 'group': sprite.group, 'image': sprite.image,
                         'origin_x': sprite.x, 'origin_y': sprite.y, 'link': sprite.linked_to,
@@ -82,6 +98,9 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
                 'options': {'palette': act, 'atlas_size': atlas.size, 'sff_suffix': sff_suffix,
                             'air_suffix': air_suffix, 'def_suffix': def_suffix},
                 'sprites': records, 'actions': actions, 'diagnostics': diagnostics}
+    if palette_policy != 'legacy':
+        manifest['importer'] = '0.3'
+        manifest['options']['palette_policy'] = palette_policy
     (output / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=True, indent=2) + '\n', encoding='utf8', newline='\n')
     print(f'{len(sprites)} sprites, {sum(s.linked_to is not None for s in sprites)} links, '
           f'{len(actions)} actions, {sum(len(a["frames"]) for a in actions)} frames; '
@@ -97,9 +116,10 @@ def main():
     parser.add_argument('--air', default='.air', help='unique ZIP member suffix')
     parser.add_argument('--def-file', default='.def', help='unique ZIP member suffix')
     parser.add_argument('--atlas-size', type=int, default=2048)
+    parser.add_argument('--palette-policy', choices=['legacy', 'character'], default='legacy')
     args = parser.parse_args()
     run(args.zip_path, args.output, args.character, args.act, args.atlas_size,
-        args.sff, args.air, args.def_file)
+        args.sff, args.air, args.def_file, args.palette_policy)
 
 if __name__ == '__main__':
     main()

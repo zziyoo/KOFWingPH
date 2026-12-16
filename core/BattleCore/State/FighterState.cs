@@ -90,7 +90,8 @@ public readonly record struct FighterState(
     int MovementTicks = 0,
     bool JumpHyper = false,
     int MaxModeRemainingFrames = 0,
-    FixedPoint? ProjectileFormationOriginX = null)
+    FixedPoint? ProjectileFormationOriginX = null,
+    int RecoveryProtectionRemainingFrames = 0)
 {
     /// <summary>Original Terry constants: power gauge maximum 3000 (three 1000-point bars).</summary>
     public const int MaxPower = 3000;
@@ -420,14 +421,18 @@ public readonly record struct FighterState(
                 $"角色 {Id} 处于 {LogicState} 但携带硬直剩余帧数 {StunRemainingFrames}（必须为 0）。");
         }
 
+        if (RecoveryProtectionRemainingFrames is < 0 or > 600)
+            throw new InvalidOperationException("Recovery protection counter must be within 0..600.");
         if (HitLaunchGravity is { } hitGravity && (LogicState != FighterLogicState.AirHitstun ||
             hitGravity <= FixedPoint.Zero || hitGravity > FixedPoint.FromInt(MovementDefinition.MaxGravityUnits)))
             throw new InvalidOperationException($"角色 {Id} 的受击重力 {HitLaunchGravity} 与当前状态不符。");
         if (LaunchReaction is { } reaction && (reaction.Profile is null || !Enum.IsDefined(reaction.Phase) ||
             reaction.LogicState != LogicState || reaction.Ticks < 0 ||
             !reaction.HasValidOwner(Id) ||
-            reaction.TechInputTicks < 0 || reaction.TechInputTicks > (reaction.Profile.GroundTech?.InputBufferFrames ?? 0) ||
+            reaction.AirElapsedTicks < 0 || reaction.TechInputTicks < 0 || reaction.TechInputTicks > (reaction.Profile.GroundTech?.InputBufferFrames ?? 0) ||
             reaction.Phase == LaunchReactionPhase.Tech && reaction.Profile.GroundTech is null ||
+            reaction.Phase == LaunchReactionPhase.AirTech && (reaction.Profile.AirTech is null ||
+                reaction.Ticks > reaction.Profile.AirTech.DurationFrames || HitLaunchGravity is null) ||
             (reaction.Phase == LaunchReactionPhase.Shake) != (reaction.Ticks == 0) ||
             HitLaunchGravity is null && reaction.Phase is (LaunchReactionPhase.Shake or LaunchReactionPhase.Lift or
                 LaunchReactionPhase.Rise or LaunchReactionPhase.Fall) ||

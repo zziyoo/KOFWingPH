@@ -1,0 +1,6112 @@
+{
+  "fighterId": "KyoOrochiType",
+  "dependencies": [
+    {
+      "key": "cmd",
+      "path": "Kyo-98.cmd",
+      "presentInArchive": true
+    },
+    {
+      "key": "cns",
+      "path": "Kyo-98.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "st",
+      "path": "Kyo-98.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "stcommon",
+      "path": "common1.cns",
+      "presentInArchive": false
+    },
+    {
+      "key": "sprite",
+      "path": "Kyo-98.sff",
+      "presentInArchive": true
+    },
+    {
+      "key": "anim",
+      "path": "Kyo-98.air",
+      "presentInArchive": true
+    },
+    {
+      "key": "sound",
+      "path": "Kyo-98.snd",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal1",
+      "path": "Paletas/Kyo-98-Original.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal2",
+      "path": "Paletas/Kyo-98-02.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal3",
+      "path": "Paletas/Kyo-98-03.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal4",
+      "path": "Paletas/Kyo-98-01.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal5",
+      "path": "Paletas/Kyo-98-05.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal6",
+      "path": "Paletas/Kyo-98-06.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal7",
+      "path": "Paletas/Kyo-98-01.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal8",
+      "path": "Paletas/Kyo-98-02.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal9",
+      "path": "Paletas/Kyo-98-03.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal10",
+      "path": "Paletas/Kyo-98-Original.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal11",
+      "path": "Paletas/Kyo-98-05.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "pal12",
+      "path": "Paletas/Kyo-98-06.act",
+      "presentInArchive": true
+    },
+    {
+      "key": "st1",
+      "path": "Kyo-98-N.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "st2",
+      "path": "Kyo-98-S.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "st3",
+      "path": "Kyo-98-H.cns",
+      "presentInArchive": true
+    },
+    {
+      "key": "st4",
+      "path": "Kyo-98-2-3.cns",
+      "presentInArchive": true
+    }
+  ],
+  "commandRoutes": [
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, ZEROSHIKI",
+      "line": 469,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 470
+        },
+        {
+          "key": "value",
+          "value": "3000",
+          "line": 471
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 472
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"volcan\"",
+          "line": 473
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000 && var(7) > 0",
+          "line": 474
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 0",
+          "line": 475
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 476
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 477
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 478
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210 && movecontact",
+          "line": 479
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 480
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 481
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 482
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 483
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 484
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 485
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 486
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 487
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Doble Orochinagi",
+      "line": 490,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 491
+        },
+        {
+          "key": "value",
+          "value": "2500",
+          "line": 492
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 493
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"Orochinagi\"",
+          "line": 494
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000 && (var(7) > 0 || (var(5) = 1 && lifemax/life > 4))",
+          "line": 495
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 496
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 497
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 498
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210 && movecontact",
+          "line": 499
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 500
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 501
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 502
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 503
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 504
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 505
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 506
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 507
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 721 && movecontact",
+          "line": 508
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Orochinagi",
+      "line": 511,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 512
+        },
+        {
+          "key": "value",
+          "value": "2000",
+          "line": 513
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 514
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"Orochinagi\"",
+          "line": 515
+        },
+        {
+          "key": "triggerall",
+          "value": "(var(5) = 1 && lifemax/life > 4)||(power >= 1000 && var(7) <= 0)",
+          "line": 516
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 517
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 518
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 519
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210 && movecontact",
+          "line": 520
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 521
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 522
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 523
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 524
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 525
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 526
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 527
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 528
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 721 && movecontact",
+          "line": 529
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, ZEROSIKI 01",
+      "line": 532,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 533
+        },
+        {
+          "key": "value",
+          "value": "2200",
+          "line": 534
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 535
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"volcan\"",
+          "line": 536
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 0 && var(7) = 0",
+          "line": 537
+        },
+        {
+          "key": "triggerall",
+          "value": "power >= 1000",
+          "line": 538
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 539
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 540
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 541
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210 && movecontact",
+          "line": 542
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 543
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 544
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 545
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 546
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 547
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 548
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 549
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 550
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, L RED",
+      "line": 553,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 554
+        },
+        {
+          "key": "value",
+          "value": "1800",
+          "line": 555
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 556
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"弱百壱式・朧車\"",
+          "line": 557
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 558
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 0",
+          "line": 559
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 560
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 561
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 562
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 563
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 564
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 565
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 566
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 567
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 568
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 569
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 570
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 571
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, S RED",
+      "line": 574,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 575
+        },
+        {
+          "key": "value",
+          "value": "1850",
+          "line": 576
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 577
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"強百壱式・朧車\"",
+          "line": 578
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 579
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 0",
+          "line": 580
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 581
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 582
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 583
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 584
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 585
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 586
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 587
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 588
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 589
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 590
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 591
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 592
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, L ONIYAKI",
+      "line": 596,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 597
+        },
+        {
+          "key": "value",
+          "value": "1500",
+          "line": 598
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 599
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"弱百壱式・朧車\"",
+          "line": 600
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 601
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 1",
+          "line": 602
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 603
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 604
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 605
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 606
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 607
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 608
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 609
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 610
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 611
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 612
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 613
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 614
+        },
+        {
+          "key": "trigger13",
+          "value": "stateno = 721 && movecontact",
+          "line": 615
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, S ONIYAKI",
+      "line": 619,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 620
+        },
+        {
+          "key": "value",
+          "value": "1550",
+          "line": 621
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 622
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"強百壱式・朧車\"",
+          "line": 623
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 624
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 1",
+          "line": 625
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 626
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 627
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 628
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 629
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 630
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 631
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 632
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 633
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 634
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 635
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 636
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 637
+        },
+        {
+          "key": "trigger13",
+          "value": "stateno = 721 && movecontact",
+          "line": 638
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, L KOTOTSUKI",
+      "line": 642,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 643
+        },
+        {
+          "key": "value",
+          "value": "1400",
+          "line": 644
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 645
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"弱弐百拾弐式・琴月　陽\"",
+          "line": 646
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 647
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 648
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 649
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 650
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 651
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 652
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 653
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 654
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 655
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 656
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 657
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 658
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 659
+        },
+        {
+          "key": "trigger13",
+          "value": "stateno = 721 && movecontact",
+          "line": 660
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, S KOTOTSUKI",
+      "line": 664,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 665
+        },
+        {
+          "key": "value",
+          "value": "1450",
+          "line": 666
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 667
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"強弐百拾弐式・琴月　陽\"",
+          "line": 668
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 669
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 670
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 671
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 672
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 673
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 674
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 675
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 676
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 677
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 678
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 679
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 680
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 681
+        },
+        {
+          "key": "trigger13",
+          "value": "stateno = 721 && movecontact",
+          "line": 682
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, L ONIYAKI",
+      "line": 686,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 687
+        },
+        {
+          "key": "value",
+          "value": "1100",
+          "line": 688
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 689
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"弱百式・鬼焼き\"",
+          "line": 690
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 691
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 692
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 693
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 694
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 695
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 696
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 697
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 698
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 699
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 700
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 701
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 702
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 703
+        },
+        {
+          "key": "trigger13",
+          "value": "stateno = 721 && movecontact",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, S ONIYAKI",
+      "line": 708,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 709
+        },
+        {
+          "key": "value",
+          "value": "1150",
+          "line": 710
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 711
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"強百式・鬼焼き\"",
+          "line": 712
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 713
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 714
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 715
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 716
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 717
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 718
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 719
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 720
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 721
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 722
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 723
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 724
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 725
+        },
+        {
+          "key": "trigger13",
+          "value": "stateno = 721 && movecontact",
+          "line": 726
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, L 910",
+      "line": 730,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 731
+        },
+        {
+          "key": "value",
+          "value": "1300",
+          "line": 732
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 733
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"弱九百拾式・鵺摘み\"",
+          "line": 734
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 735
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 0",
+          "line": 736
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 737
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 738
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 739
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 740
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 741
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 742
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 743
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 744
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 745
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 746
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 747
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 748
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, S 910",
+      "line": 752,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 753
+        },
+        {
+          "key": "value",
+          "value": "1350",
+          "line": 754
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 755
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"強九百拾式・鵺摘み\"",
+          "line": 756
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 757
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 0",
+          "line": 758
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 759
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 760
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 761
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 762
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 763
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 764
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 765
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 766
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 767
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 768
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 769
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 770
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, L 75",
+      "line": 774,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 775
+        },
+        {
+          "key": "value",
+          "value": "1200",
+          "line": 776
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 777
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"弱七拾五式・改\"",
+          "line": 778
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 779
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 780
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 781
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 782
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 783
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 784
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 785
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 786
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 787
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 788
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 789
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 790
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 791
+        },
+        {
+          "key": "trigger13",
+          "value": "stateno = 721 && movecontact",
+          "line": 792
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, S 75",
+      "line": 796,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 797
+        },
+        {
+          "key": "value",
+          "value": "1250",
+          "line": 798
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 799
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"強七拾五式・改\"",
+          "line": 800
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 801
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 802
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 803
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 804
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 805
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 806
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 807
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 808
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 809
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 810
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 811
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 812
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 813
+        },
+        {
+          "key": "trigger13",
+          "value": "stateno = 721 && movecontact",
+          "line": 814
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, ARAGAMI",
+      "line": 818,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 819
+        },
+        {
+          "key": "value",
+          "value": "1600",
+          "line": 820
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 821
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"弱百八式・闇払い\"",
+          "line": 822
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 823
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 0",
+          "line": 824
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 825
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 826
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 827
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 828
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 829
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 830
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 831
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 832
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 833
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 834
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 835
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 836
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, DOKUGAMI",
+      "line": 840,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 841
+        },
+        {
+          "key": "value",
+          "value": "1700",
+          "line": 842
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 843
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"強百八式・闇払い\"",
+          "line": 844
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 845
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 0",
+          "line": 846
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 847
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 848
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 849
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 850
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 851
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 852
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 853
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 854
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 855
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 856
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 857
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 858
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, L YAMIBARAI",
+      "line": 862,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 863
+        },
+        {
+          "key": "value",
+          "value": "1000",
+          "line": 864
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 865
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"弱百八式・闇払い\"",
+          "line": 866
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 867
+        },
+        {
+          "key": "triggerall",
+          "value": "numprojID(1000) = 0",
+          "line": 868
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 1",
+          "line": 869
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 870
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 871
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 872
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 873
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 874
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 875
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 876
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 877
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 878
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 879
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 880
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 881
+        },
+        {
+          "key": "trigger13",
+          "value": "stateno = 721 && movecontact",
+          "line": 882
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, S YAMIBARAI",
+      "line": 886,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 887
+        },
+        {
+          "key": "value",
+          "value": "1050",
+          "line": 888
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 889
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"強百八式・闇払い\"",
+          "line": 890
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 891
+        },
+        {
+          "key": "triggerall",
+          "value": "numprojID(1000) = 0",
+          "line": 892
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 1",
+          "line": 893
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 894
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 895
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210",
+          "line": 896
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 897
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 898
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 899
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 900
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 901
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 902
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 903
+        },
+        {
+          "key": "trigger11",
+          "value": "stateno = 300 && movecontact",
+          "line": 904
+        },
+        {
+          "key": "trigger12",
+          "value": "stateno = 315  && movecontact && time = [22,39]",
+          "line": 905
+        },
+        {
+          "key": "trigger13",
+          "value": "stateno = 721 && movecontact",
+          "line": 906
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, T S",
+      "line": 910,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 911
+        },
+        {
+          "key": "value",
+          "value": "710",
+          "line": 912
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 913
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"recovery\" && command = \"holdback\"",
+          "line": 914
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 915
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 916
+        },
+        {
+          "key": "trigger2",
+          "value": "power >= 1000",
+          "line": 917
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = [150,151]",
+          "line": 918
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, T S",
+      "line": 921,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 922
+        },
+        {
+          "key": "value",
+          "value": "700",
+          "line": 923
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 924
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"recovery\" && command = \"holdfwd\"",
+          "line": 925
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 926
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 927
+        },
+        {
+          "key": "trigger2",
+          "value": "power >= 1000",
+          "line": 928
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = [150,151]",
+          "line": 929
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 100",
+          "line": 930
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, T S",
+      "line": 932,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 933
+        },
+        {
+          "key": "value",
+          "value": "720",
+          "line": 934
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 935
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"recovery\"",
+          "line": 936
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 937
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 938
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 100",
+          "line": 939
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Throw",
+      "line": 942,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 943
+        },
+        {
+          "key": "value",
+          "value": "300",
+          "line": 944
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 945
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"ふっとばし\"",
+          "line": 946
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 947
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 100",
+          "line": 948
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 949
+        },
+        {
+          "key": "trigger2",
+          "value": "power >= 1000",
+          "line": 950
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = [150,151]",
+          "line": 951
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, CD",
+      "line": 955,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 956
+        },
+        {
+          "key": "value",
+          "value": "650",
+          "line": 957
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 958
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"ふっとばし\"",
+          "line": 959
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = A",
+          "line": 960
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 961
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Throw",
+      "line": 965,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 966
+        },
+        {
+          "key": "value",
+          "value": "800",
+          "line": 967
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 968
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\"",
+          "line": 969
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holdfwd\" || command = \"holdback\"",
+          "line": 970
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 971
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 100",
+          "line": 972
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X < 15",
+          "line": 973
+        },
+        {
+          "key": "trigger1",
+          "value": "p2statetype != A && p2movetype != H",
+          "line": 974
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 975
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Throw",
+      "line": 979,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 980
+        },
+        {
+          "key": "value",
+          "value": "800",
+          "line": 981
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 982
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\"",
+          "line": 983
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holdfwd\" || command = \"holdback\"",
+          "line": 984
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 985
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 100",
+          "line": 986
+        },
+        {
+          "key": "trigger1",
+          "value": "p2bodydist X < 15",
+          "line": 987
+        },
+        {
+          "key": "trigger1",
+          "value": "p2statetype != A && p2movetype != H",
+          "line": 988
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 989
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, NARAKU",
+      "line": 993,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 994
+        },
+        {
+          "key": "value",
+          "value": "330",
+          "line": 995
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 996
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\"",
+          "line": 997
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\"",
+          "line": 998
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = A",
+          "line": 999
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1000
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 105",
+          "line": 1001
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, 88",
+      "line": 1005,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1006
+        },
+        {
+          "key": "value",
+          "value": "320",
+          "line": 1007
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1008
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\"",
+          "line": 1009
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holdfwd\"",
+          "line": 1010
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\"",
+          "line": 1011
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype != A",
+          "line": 1012
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1013
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 1014
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210 && movecontact",
+          "line": 1015
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 1016
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 1017
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 1018
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 1019
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 1020
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 1021
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 1022
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, GOUHU",
+      "line": 1026,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1027
+        },
+        {
+          "key": "value",
+          "value": "310",
+          "line": 1028
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1029
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\"",
+          "line": 1030
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holdfwd\"",
+          "line": 1031
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1032
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1033
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 205 && movecontact",
+          "line": 1034
+        },
+        {
+          "key": "trigger3",
+          "value": "stateno = 210 && movecontact",
+          "line": 1035
+        },
+        {
+          "key": "trigger4",
+          "value": "stateno = 215 && movecontact",
+          "line": 1036
+        },
+        {
+          "key": "trigger5",
+          "value": "stateno = 235 && movecontact",
+          "line": 1037
+        },
+        {
+          "key": "trigger6",
+          "value": "stateno = 245 && movecontact",
+          "line": 1038
+        },
+        {
+          "key": "trigger7",
+          "value": "stateno = 400 && movecontact",
+          "line": 1039
+        },
+        {
+          "key": "trigger8",
+          "value": "stateno = 410 && movecontact",
+          "line": 1040
+        },
+        {
+          "key": "trigger9",
+          "value": "stateno = 430 && movecontact",
+          "line": 1041
+        },
+        {
+          "key": "trigger10",
+          "value": "stateno = 440 && movecontact",
+          "line": 1042
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1",
+      "line": 1047,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1048
+        },
+        {
+          "key": "value",
+          "value": "900",
+          "line": 1049
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1050
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1051
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 0",
+          "line": 1052
+        },
+        {
+          "key": "triggerall",
+          "value": "var(7) <= 0",
+          "line": 1053
+        },
+        {
+          "key": "triggerall",
+          "value": "Power >= 1000",
+          "line": 1054
+        },
+        {
+          "key": "triggerall",
+          "value": "ctrl = 1",
+          "line": 1055
+        },
+        {
+          "key": "trigger1",
+          "value": "command = \"a\"",
+          "line": 1056
+        },
+        {
+          "key": "trigger1",
+          "value": "command = \"y\"",
+          "line": 1057
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1",
+      "line": 1059,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1060
+        },
+        {
+          "key": "value",
+          "value": "910",
+          "line": 1061
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1062
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1063
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 1",
+          "line": 1064
+        },
+        {
+          "key": "triggerall",
+          "value": "Power < powermax",
+          "line": 1065
+        },
+        {
+          "key": "triggerall",
+          "value": "ctrl = 1",
+          "line": 1066
+        },
+        {
+          "key": "trigger1",
+          "value": "command = \"holda\"",
+          "line": 1067
+        },
+        {
+          "key": "trigger1",
+          "value": "command = \"holdy\"",
+          "line": 1068
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Dash",
+      "line": 1071,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1072
+        },
+        {
+          "key": "value",
+          "value": "100",
+          "line": 1073
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1074
+        },
+        {
+          "key": "trigger1",
+          "value": "command = \"FF\"",
+          "line": 1075
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1076
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1077
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Back Step",
+      "line": 1080,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1081
+        },
+        {
+          "key": "value",
+          "value": "105",
+          "line": 1082
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1083
+        },
+        {
+          "key": "trigger1",
+          "value": "command = \"BB\"",
+          "line": 1084
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = S",
+          "line": 1085
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1086
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Stand Light Punch",
+      "line": 1090,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1091
+        },
+        {
+          "key": "value",
+          "value": "205",
+          "line": 1092
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1093
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"x\"",
+          "line": 1094
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1095
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1096
+        },
+        {
+          "key": "triggerall",
+          "value": "p2bodydist X < 18",
+          "line": 1097
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1098
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Stand Light Punch",
+      "line": 1101,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1102
+        },
+        {
+          "key": "value",
+          "value": "200",
+          "line": 1103
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1104
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"x\"",
+          "line": 1105
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1106
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1107
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1108
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Stand Strong Punch",
+      "line": 1111,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1112
+        },
+        {
+          "key": "value",
+          "value": "215",
+          "line": 1113
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1114
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\"",
+          "line": 1115
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1116
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1117
+        },
+        {
+          "key": "triggerall",
+          "value": "p2bodydist X < 40",
+          "line": 1118
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1119
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Stand Strong Punch",
+      "line": 1122,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1123
+        },
+        {
+          "key": "value",
+          "value": "210",
+          "line": 1124
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1125
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\"",
+          "line": 1126
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1127
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1128
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1129
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Stand Light Kick",
+      "line": 1133,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1134
+        },
+        {
+          "key": "value",
+          "value": "235",
+          "line": 1135
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1136
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\"",
+          "line": 1137
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1138
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1139
+        },
+        {
+          "key": "triggerall",
+          "value": "p2bodydist X < 14",
+          "line": 1140
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1141
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Stand Light Kick",
+      "line": 1144,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1145
+        },
+        {
+          "key": "value",
+          "value": "230",
+          "line": 1146
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1147
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\"",
+          "line": 1148
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1149
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1150
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1151
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Standing Strong Kick",
+      "line": 1154,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1155
+        },
+        {
+          "key": "value",
+          "value": "245",
+          "line": 1156
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1157
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\"",
+          "line": 1158
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1159
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1160
+        },
+        {
+          "key": "triggerall",
+          "value": "p2bodydist X < 40",
+          "line": 1161
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1162
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Standing Strong Kick",
+      "line": 1165,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1166
+        },
+        {
+          "key": "value",
+          "value": "240",
+          "line": 1167
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1168
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\"",
+          "line": 1169
+        },
+        {
+          "key": "triggerall",
+          "value": "command != \"holddown\"",
+          "line": 1170
+        },
+        {
+          "key": "triggerall",
+          "value": "statetype = S",
+          "line": 1171
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1172
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Taunt",
+      "line": 1176,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1177
+        },
+        {
+          "key": "value",
+          "value": "2210",
+          "line": 1178
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1179
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\" && command = \"start\"",
+          "line": 1180
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 0",
+          "line": 1181
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1182
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1183
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Taunt",
+      "line": 1186,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1187
+        },
+        {
+          "key": "value",
+          "value": "195",
+          "line": 1188
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1189
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"start\"",
+          "line": 1190
+        },
+        {
+          "key": "triggerall",
+          "value": "var(20) = 0",
+          "line": 1191
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype != A",
+          "line": 1192
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1193
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Crouching Light Punch",
+      "line": 1197,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1198
+        },
+        {
+          "key": "value",
+          "value": "400",
+          "line": 1199
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1200
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"x\"",
+          "line": 1201
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\"",
+          "line": 1202
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = C",
+          "line": 1203
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1204
+        },
+        {
+          "key": "trigger2",
+          "value": "stateno = 430 && time >= 4 && movecontact",
+          "line": 1205
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Crouching Strong Punch",
+      "line": 1208,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1209
+        },
+        {
+          "key": "value",
+          "value": "410",
+          "line": 1210
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1211
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\"",
+          "line": 1212
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\"",
+          "line": 1213
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = C",
+          "line": 1214
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1215
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Crouching Light Kick",
+      "line": 1219,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1220
+        },
+        {
+          "key": "value",
+          "value": "430",
+          "line": 1221
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1222
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\"",
+          "line": 1223
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\"",
+          "line": 1224
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = C",
+          "line": 1225
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1226
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Crouching Strong Kick",
+      "line": 1229,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1230
+        },
+        {
+          "key": "value",
+          "value": "440",
+          "line": 1231
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1232
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\"",
+          "line": 1233
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"holddown\"",
+          "line": 1234
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = C",
+          "line": 1235
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1236
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Jump Light Punch",
+      "line": 1240,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1241
+        },
+        {
+          "key": "value",
+          "value": "600",
+          "line": 1242
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1243
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"x\"",
+          "line": 1244
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 105",
+          "line": 1245
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1246
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1247
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Jump Strong Punch",
+      "line": 1250,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1251
+        },
+        {
+          "key": "value",
+          "value": "610",
+          "line": 1252
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1253
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"y\"",
+          "line": 1254
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 105",
+          "line": 1255
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1256
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1257
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Jump Light Kick",
+      "line": 1261,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1262
+        },
+        {
+          "key": "value",
+          "value": "630",
+          "line": 1263
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1264
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\"",
+          "line": 1265
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 105",
+          "line": 1266
+        },
+        {
+          "key": "triggerall",
+          "value": "vel X = 0",
+          "line": 1267
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1268
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1269
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Jump Light Kick",
+      "line": 1272,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1273
+        },
+        {
+          "key": "value",
+          "value": "635",
+          "line": 1274
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1275
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"a\"",
+          "line": 1276
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 105",
+          "line": 1277
+        },
+        {
+          "key": "triggerall",
+          "value": "vel X != 0",
+          "line": 1278
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1279
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1280
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Jump Strong Kick",
+      "line": 1283,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1284
+        },
+        {
+          "key": "value",
+          "value": "640",
+          "line": 1285
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1286
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\"",
+          "line": 1287
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 105",
+          "line": 1288
+        },
+        {
+          "key": "triggerall",
+          "value": "vel X = 0",
+          "line": 1289
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1290
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1291
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1, Jump Strong Kick",
+      "line": 1294,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1295
+        },
+        {
+          "key": "value",
+          "value": "645",
+          "line": 1296
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1297
+        },
+        {
+          "key": "triggerall",
+          "value": "command = \"b\"",
+          "line": 1298
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno != 105",
+          "line": 1299
+        },
+        {
+          "key": "triggerall",
+          "value": "vel X != 0",
+          "line": 1300
+        },
+        {
+          "key": "trigger1",
+          "value": "statetype = A",
+          "line": 1301
+        },
+        {
+          "key": "trigger1",
+          "value": "ctrl",
+          "line": 1302
+        }
+      ]
+    },
+    {
+      "path": "Kyo-OrochiType/Kyo-98.cmd",
+      "section": "State -1",
+      "line": 1304,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ChangeState",
+          "line": 1305
+        },
+        {
+          "key": "value",
+          "value": "721",
+          "line": 1306
+        },
+        {
+          "key": "triggerall",
+          "value": "!var(59)",
+          "line": 1307
+        },
+        {
+          "key": "triggerall",
+          "value": "stateno = 720",
+          "line": 1308
+        },
+        {
+          "key": "triggerall",
+          "value": "var(5) = 1",
+          "line": 1309
+        },
+        {
+          "key": "triggerall",
+          "value": "AnimElem = 2, >= 0 && AnimElem = 5, < 0",
+          "line": 1310
+        },
+        {
+          "key": "trigger1",
+          "value": "command = \"a\"",
+          "line": 1311
+        },
+        {
+          "key": "trigger2",
+          "value": "command = \"b\"",
+          "line": 1312
+        },
+        {
+          "key": "trigger3",
+          "value": "command = \"x\"",
+          "line": 1313
+        },
+        {
+          "key": "trigger4",
+          "value": "command = \"y\"",
+          "line": 1314
+        }
+      ]
+    }
+  ],
+  "mechanismControllers": [
+    {
+      "state": 2000,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 17,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 18
+        },
+        {
+          "key": "trigger1",
+          "value": "time = 0",
+          "line": 19
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 20
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "state": 2020,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 242,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 243
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 244
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 245
+        }
+      ]
+    },
+    {
+      "state": 2020,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 2001, 攻撃を受けたら消滅ステートに移動",
+      "line": 352,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitOverride",
+          "line": 353
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 354
+        },
+        {
+          "key": "attr",
+          "value": "SCA, NT, ST, HT, NA, SA, HA, NP, SP, HP",
+          "line": 355
+        },
+        {
+          "key": "stateno",
+          "value": "2025",
+          "line": 356
+        },
+        {
+          "key": "time",
+          "value": "-1",
+          "line": 357
+        }
+      ]
+    },
+    {
+      "state": 2025,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 376,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 377
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 378
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 379
+        }
+      ]
+    },
+    {
+      "state": 2200,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 1000, HitBy",
+      "line": 400,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitBy",
+          "line": 401
+        },
+        {
+          "key": "trigger1",
+          "value": "time = [0,45]",
+          "line": 402
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 403
+        }
+      ]
+    },
+    {
+      "state": 2200,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 1000",
+      "line": 576,
+      "fields": [
+        {
+          "key": "type",
+          "value": "Projectile",
+          "line": 577
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 6",
+          "line": 578
+        },
+        {
+          "key": "projid",
+          "value": "2200",
+          "line": 579
+        },
+        {
+          "key": "projanim",
+          "value": "3011",
+          "line": 580
+        },
+        {
+          "key": "projremove",
+          "value": "0",
+          "line": 581
+        },
+        {
+          "key": "projpriority",
+          "value": "5",
+          "line": 582
+        },
+        {
+          "key": "projsprpriority",
+          "value": "10",
+          "line": 583
+        },
+        {
+          "key": "projshadow",
+          "value": "0,0,0",
+          "line": 584
+        },
+        {
+          "key": "projhitanim",
+          "value": "-1",
+          "line": 585
+        },
+        {
+          "key": "projremanim",
+          "value": "-1",
+          "line": 586
+        },
+        {
+          "key": "projhits",
+          "value": "1",
+          "line": 587
+        },
+        {
+          "key": "projremovetime",
+          "value": "16",
+          "line": 588
+        },
+        {
+          "key": "getpower",
+          "value": "0",
+          "line": 589
+        },
+        {
+          "key": "ownpal",
+          "value": "1",
+          "line": 590
+        },
+        {
+          "key": "offset",
+          "value": "70, 0",
+          "line": 591
+        },
+        {
+          "key": "velocity",
+          "value": "0, 0",
+          "line": 592
+        },
+        {
+          "key": "attr",
+          "value": "S, HP",
+          "line": 593
+        },
+        {
+          "key": "animtype",
+          "value": "Hard",
+          "line": 594
+        },
+        {
+          "key": "damage",
+          "value": "130 ,26",
+          "line": 595
+        },
+        {
+          "key": "hitflag",
+          "value": "MA",
+          "line": 596
+        },
+        {
+          "key": "guardflag",
+          "value": "M",
+          "line": 597
+        },
+        {
+          "key": "hitsound",
+          "value": "s12,8",
+          "line": 598
+        },
+        {
+          "key": "guardsound",
+          "value": "s2,1",
+          "line": 599
+        },
+        {
+          "key": "pausetime",
+          "value": "0,2",
+          "line": 600
+        },
+        {
+          "key": "sparkno",
+          "value": "s4025",
+          "line": 601
+        },
+        {
+          "key": "guard.sparkno",
+          "value": "s4120",
+          "line": 602
+        },
+        {
+          "key": "sparkxy",
+          "value": "(floor(p2bodydist X)),-65 + (floor(p2bodydist Y))",
+          "line": 603
+        },
+        {
+          "key": "ground.type",
+          "value": "High",
+          "line": 604
+        },
+        {
+          "key": "ground.hittime",
+          "value": "30",
+          "line": 605
+        },
+        {
+          "key": "ground.slidetime",
+          "value": "30",
+          "line": 606
+        },
+        {
+          "key": "ground.velocity",
+          "value": "-12",
+          "line": 607
+        },
+        {
+          "key": "air.velocity",
+          "value": "-3, -6",
+          "line": 608
+        },
+        {
+          "key": "air.juggle",
+          "value": "0",
+          "line": 609
+        },
+        {
+          "key": "air.fall",
+          "value": "1",
+          "line": 610
+        },
+        {
+          "key": "fall.recover",
+          "value": "0",
+          "line": 611
+        },
+        {
+          "key": "palfx.time",
+          "value": "30",
+          "line": 612
+        },
+        {
+          "key": "palfx.add",
+          "value": "80,-40,-140",
+          "line": 613
+        },
+        {
+          "key": "palfx.mul",
+          "value": "256,256,256",
+          "line": 614
+        },
+        {
+          "key": "palfx.sinadd",
+          "value": "100,100,100,15",
+          "line": 615
+        },
+        {
+          "key": "palfx.invertall",
+          "value": "1",
+          "line": 616
+        },
+        {
+          "key": "palfx.color",
+          "value": "0",
+          "line": 617
+        },
+        {
+          "key": "ground.cornerpush.veloff",
+          "value": "0",
+          "line": 618
+        },
+        {
+          "key": "air.cornerpush.veloff",
+          "value": "0",
+          "line": 619
+        }
+      ]
+    },
+    {
+      "state": 2200,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 1000, p2GCRUSH",
+      "line": 659,
+      "fields": [
+        {
+          "key": "type",
+          "value": "targetstate",
+          "line": 660
+        },
+        {
+          "key": "trigger1",
+          "value": "moveguarded",
+          "line": 661
+        },
+        {
+          "key": "trigger1",
+          "value": "p2statetype != A",
+          "line": 662
+        },
+        {
+          "key": "persistent",
+          "value": "0",
+          "line": 663
+        },
+        {
+          "key": "ignorehitpause",
+          "value": "1",
+          "line": 664
+        },
+        {
+          "key": "value",
+          "value": "5255",
+          "line": 665
+        },
+        {
+          "key": "ctrl",
+          "value": "0",
+          "line": 666
+        }
+      ]
+    },
+    {
+      "state": 2205,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 699,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 700
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 701
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 702
+        }
+      ]
+    },
+    {
+      "state": 2500,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 831,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 832
+        },
+        {
+          "key": "trigger1",
+          "value": "time = 0",
+          "line": 833
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 834
+        },
+        {
+          "key": "time",
+          "value": "50",
+          "line": 835
+        }
+      ]
+    },
+    {
+      "state": 2520,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 1134,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1135
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1136
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1137
+        }
+      ]
+    },
+    {
+      "state": 2520,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 2001, 攻撃を受けたら消滅ステートに移動",
+      "line": 1244,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitOverride",
+          "line": 1245
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1246
+        },
+        {
+          "key": "attr",
+          "value": "SCA, NT, ST, HT, NA, SA, HA, NP, SP, HP",
+          "line": 1247
+        },
+        {
+          "key": "stateno",
+          "value": "2025",
+          "line": 1248
+        },
+        {
+          "key": "time",
+          "value": "-1",
+          "line": 1249
+        }
+      ]
+    },
+    {
+      "state": 2525,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 1268,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1269
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1270
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1271
+        }
+      ]
+    },
+    {
+      "state": 2525,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 2001, 攻撃を受けたら消滅ステートに移動",
+      "line": 1378,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitOverride",
+          "line": 1379
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1380
+        },
+        {
+          "key": "attr",
+          "value": "SCA, NT, ST, HT, NA, SA, HA, NP, SP, HP",
+          "line": 1381
+        },
+        {
+          "key": "stateno",
+          "value": "2025",
+          "line": 1382
+        },
+        {
+          "key": "time",
+          "value": "-1",
+          "line": 1383
+        }
+      ]
+    },
+    {
+      "state": 2530,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 1402,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1403
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1404
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1405
+        }
+      ]
+    },
+    {
+      "state": 2530,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 2001, 攻撃を受けたら消滅ステートに移動",
+      "line": 1512,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitOverride",
+          "line": 1513
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 1514
+        },
+        {
+          "key": "attr",
+          "value": "SCA, NT, ST, HT, NA, SA, HA, NP, SP, HP",
+          "line": 1515
+        },
+        {
+          "key": "stateno",
+          "value": "2025",
+          "line": 1516
+        },
+        {
+          "key": "time",
+          "value": "-1",
+          "line": 1517
+        }
+      ]
+    },
+    {
+      "state": 2511,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "state 1000",
+      "line": 1541,
+      "fields": [
+        {
+          "key": "type",
+          "value": "nothitby",
+          "line": 1542
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1543
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1544
+        },
+        {
+          "key": "time",
+          "value": "-1",
+          "line": 1545
+        }
+      ]
+    },
+    {
+      "state": 2511,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "state 1000",
+      "line": 1547,
+      "fields": [
+        {
+          "key": "type",
+          "value": "hitby",
+          "line": 1548
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1549
+        },
+        {
+          "key": "value",
+          "value": "SCA,NP,SP",
+          "line": 1550
+        },
+        {
+          "key": "time",
+          "value": "-1",
+          "line": 1551
+        }
+      ]
+    },
+    {
+      "state": 2511,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "state 1000",
+      "line": 1553,
+      "fields": [
+        {
+          "key": "type",
+          "value": "hitoverride",
+          "line": 1554
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1555
+        },
+        {
+          "key": "attr",
+          "value": "SCA,NP,SP",
+          "line": 1556
+        },
+        {
+          "key": "stateno",
+          "value": "2511",
+          "line": 1557
+        }
+      ]
+    },
+    {
+      "state": 3000,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 1000, HitBy",
+      "line": 1573,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitBy",
+          "line": 1574
+        },
+        {
+          "key": "trigger1",
+          "value": "time = [0,50]",
+          "line": 1575
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1576
+        }
+      ]
+    },
+    {
+      "state": 3000,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 3000",
+      "line": 1846,
+      "fields": [
+        {
+          "key": "type",
+          "value": "Projectile",
+          "line": 1847
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 6",
+          "line": 1848
+        },
+        {
+          "key": "projid",
+          "value": "3000",
+          "line": 1849
+        },
+        {
+          "key": "projanim",
+          "value": "3011",
+          "line": 1850
+        },
+        {
+          "key": "projremove",
+          "value": "0",
+          "line": 1851
+        },
+        {
+          "key": "projpriority",
+          "value": "5",
+          "line": 1852
+        },
+        {
+          "key": "projsprpriority",
+          "value": "10",
+          "line": 1853
+        },
+        {
+          "key": "projshadow",
+          "value": "0,0,0",
+          "line": 1854
+        },
+        {
+          "key": "projhitanim",
+          "value": "-1",
+          "line": 1855
+        },
+        {
+          "key": "projremanim",
+          "value": "-1",
+          "line": 1856
+        },
+        {
+          "key": "projhits",
+          "value": "1",
+          "line": 1857
+        },
+        {
+          "key": "projremovetime",
+          "value": "16",
+          "line": 1858
+        },
+        {
+          "key": "getpower",
+          "value": "0",
+          "line": 1859
+        },
+        {
+          "key": "ownpal",
+          "value": "1",
+          "line": 1860
+        },
+        {
+          "key": "offset",
+          "value": "70, 0",
+          "line": 1861
+        },
+        {
+          "key": "velocity",
+          "value": "0, 0",
+          "line": 1862
+        },
+        {
+          "key": "attr",
+          "value": "S, HP",
+          "line": 1863
+        },
+        {
+          "key": "animtype",
+          "value": "Hard",
+          "line": 1864
+        },
+        {
+          "key": "damage",
+          "value": "100 ,40",
+          "line": 1865
+        },
+        {
+          "key": "hitflag",
+          "value": "MAF",
+          "line": 1866
+        },
+        {
+          "key": "guardflag",
+          "value": "M",
+          "line": 1867
+        },
+        {
+          "key": "hitsound",
+          "value": "s12,8",
+          "line": 1868
+        },
+        {
+          "key": "guardsound",
+          "value": "s2,1",
+          "line": 1869
+        },
+        {
+          "key": "pausetime",
+          "value": "13,13",
+          "line": 1870
+        },
+        {
+          "key": "sparkno",
+          "value": "s4025",
+          "line": 1871
+        },
+        {
+          "key": "guard.sparkno",
+          "value": "s4120",
+          "line": 1872
+        },
+        {
+          "key": "sparkxy",
+          "value": "(floor(p2bodydist X)),-65 + (floor(p2bodydist Y))",
+          "line": 1873
+        },
+        {
+          "key": "ground.type",
+          "value": "High",
+          "line": 1874
+        },
+        {
+          "key": "ground.hittime",
+          "value": "30",
+          "line": 1875
+        },
+        {
+          "key": "ground.slidetime",
+          "value": "30",
+          "line": 1876
+        },
+        {
+          "key": "ground.velocity",
+          "value": "-12",
+          "line": 1877
+        },
+        {
+          "key": "air.velocity",
+          "value": "-3, -6",
+          "line": 1878
+        },
+        {
+          "key": "air.juggle",
+          "value": "0",
+          "line": 1879
+        },
+        {
+          "key": "air.fall",
+          "value": "1",
+          "line": 1880
+        },
+        {
+          "key": "fall.recover",
+          "value": "0",
+          "line": 1881
+        },
+        {
+          "key": "palfx.time",
+          "value": "60",
+          "line": 1882
+        },
+        {
+          "key": "palfx.add",
+          "value": "80,-40,-140",
+          "line": 1883
+        },
+        {
+          "key": "palfx.mul",
+          "value": "256,256,256",
+          "line": 1884
+        },
+        {
+          "key": "palfx.sinadd",
+          "value": "100,100,100,15",
+          "line": 1885
+        },
+        {
+          "key": "palfx.invertall",
+          "value": "1",
+          "line": 1886
+        },
+        {
+          "key": "palfx.color",
+          "value": "0",
+          "line": 1887
+        },
+        {
+          "key": "ground.cornerpush.veloff",
+          "value": "0",
+          "line": 1888
+        },
+        {
+          "key": "air.cornerpush.veloff",
+          "value": "0",
+          "line": 1889
+        }
+      ]
+    },
+    {
+      "state": 3005,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 2055,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2056
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 2057
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2058
+        }
+      ]
+    },
+    {
+      "state": 3010,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 2261,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2262
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 2263
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2264
+        }
+      ]
+    },
+    {
+      "state": 3015,
+      "path": "Kyo-OrochiType/Kyo-98-H.cns",
+      "section": "State 170, 無敵",
+      "line": 2467,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 2468
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 2469
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 2470
+        }
+      ]
+    },
+    {
+      "state": 800,
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "State 170, 無敵",
+      "line": 1320,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1321
+        },
+        {
+          "key": "trigger1",
+          "value": "time = 0",
+          "line": 1322
+        },
+        {
+          "key": "value",
+          "value": "SCA,NT,ST,HT",
+          "line": 1323
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 1324
+        }
+      ]
+    },
+    {
+      "state": 810,
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "State 170, 無敵",
+      "line": 1340,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1341
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1342
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1343
+        }
+      ]
+    },
+    {
+      "state": 830,
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "State 170, 無敵",
+      "line": 1445,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1446
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1447
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1448
+        }
+      ]
+    },
+    {
+      "state": 845,
+      "path": "Kyo-OrochiType/Kyo-98-N.cns",
+      "section": "State 170, 無敵",
+      "line": 1601,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1602
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1603
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1604
+        }
+      ]
+    },
+    {
+      "state": 1000,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 3000",
+      "line": 28,
+      "fields": [
+        {
+          "key": "type",
+          "value": "Projectile",
+          "line": 29
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 5",
+          "line": 30
+        },
+        {
+          "key": "projid",
+          "value": "1000",
+          "line": 31
+        },
+        {
+          "key": "projanim",
+          "value": "1010",
+          "line": 32
+        },
+        {
+          "key": "projremove",
+          "value": "1",
+          "line": 33
+        },
+        {
+          "key": "projpriority",
+          "value": "1",
+          "line": 34
+        },
+        {
+          "key": "projhitanim",
+          "value": "1015",
+          "line": 35
+        },
+        {
+          "key": "projremanim",
+          "value": "1015",
+          "line": 36
+        },
+        {
+          "key": "projsprpriority",
+          "value": "5",
+          "line": 37
+        },
+        {
+          "key": "projshadow",
+          "value": "0,0,0",
+          "line": 38
+        },
+        {
+          "key": "projremovetime",
+          "value": "-1",
+          "line": 39
+        },
+        {
+          "key": "getpower",
+          "value": "100",
+          "line": 40
+        },
+        {
+          "key": "ownpal",
+          "value": "1",
+          "line": 41
+        },
+        {
+          "key": "offset",
+          "value": "25,0",
+          "line": 42
+        },
+        {
+          "key": "velocity",
+          "value": "4, 0",
+          "line": 43
+        },
+        {
+          "key": "attr",
+          "value": "S, SP",
+          "line": 44
+        },
+        {
+          "key": "animtype",
+          "value": "Hard",
+          "line": 45
+        },
+        {
+          "key": "damage",
+          "value": "90 ,18",
+          "line": 46
+        },
+        {
+          "key": "hitflag",
+          "value": "MAF",
+          "line": 47
+        },
+        {
+          "key": "guardflag",
+          "value": "M",
+          "line": 48
+        },
+        {
+          "key": "hitsound",
+          "value": "s12,8",
+          "line": 49
+        },
+        {
+          "key": "guardsound",
+          "value": "s2,1",
+          "line": 50
+        },
+        {
+          "key": "pausetime",
+          "value": "0,10",
+          "line": 51
+        },
+        {
+          "key": "sparkno",
+          "value": "s4020",
+          "line": 52
+        },
+        {
+          "key": "guard.sparkno",
+          "value": "s4120",
+          "line": 53
+        },
+        {
+          "key": "sparkxy",
+          "value": "20,-45",
+          "line": 54
+        },
+        {
+          "key": "ground.type",
+          "value": "Low",
+          "line": 55
+        },
+        {
+          "key": "ground.hittime",
+          "value": "23",
+          "line": 56
+        },
+        {
+          "key": "ground.slidetime",
+          "value": "23",
+          "line": 57
+        },
+        {
+          "key": "ground.velocity",
+          "value": "-9",
+          "line": 58
+        },
+        {
+          "key": "air.juggle",
+          "value": "8",
+          "line": 59
+        },
+        {
+          "key": "air.velocity",
+          "value": "-3.6,-3.8",
+          "line": 60
+        },
+        {
+          "key": "air.fall",
+          "value": "1",
+          "line": 61
+        },
+        {
+          "key": "palfx.time",
+          "value": "25",
+          "line": 62
+        },
+        {
+          "key": "palfx.add",
+          "value": "80,-40,-140",
+          "line": 63
+        },
+        {
+          "key": "palfx.mul",
+          "value": "256,256,256",
+          "line": 64
+        },
+        {
+          "key": "palfx.sinadd",
+          "value": "100,100,100,15",
+          "line": 65
+        },
+        {
+          "key": "palfx.invertall",
+          "value": "1",
+          "line": 66
+        },
+        {
+          "key": "palfx.color",
+          "value": "0",
+          "line": 67
+        }
+      ]
+    },
+    {
+      "state": 1050,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 3000",
+      "line": 110,
+      "fields": [
+        {
+          "key": "type",
+          "value": "Projectile",
+          "line": 111
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 5",
+          "line": 112
+        },
+        {
+          "key": "projid",
+          "value": "1000",
+          "line": 113
+        },
+        {
+          "key": "projanim",
+          "value": "1010",
+          "line": 114
+        },
+        {
+          "key": "projremove",
+          "value": "1",
+          "line": 115
+        },
+        {
+          "key": "projpriority",
+          "value": "1",
+          "line": 116
+        },
+        {
+          "key": "projhitanim",
+          "value": "1015",
+          "line": 117
+        },
+        {
+          "key": "projremanim",
+          "value": "1015",
+          "line": 118
+        },
+        {
+          "key": "projsprpriority",
+          "value": "5",
+          "line": 119
+        },
+        {
+          "key": "projshadow",
+          "value": "0,0,0",
+          "line": 120
+        },
+        {
+          "key": "projremovetime",
+          "value": "-1",
+          "line": 121
+        },
+        {
+          "key": "getpower",
+          "value": "100",
+          "line": 122
+        },
+        {
+          "key": "ownpal",
+          "value": "1",
+          "line": 123
+        },
+        {
+          "key": "offset",
+          "value": "25,0",
+          "line": 124
+        },
+        {
+          "key": "velocity",
+          "value": "8, 0",
+          "line": 125
+        },
+        {
+          "key": "attr",
+          "value": "S, SP",
+          "line": 126
+        },
+        {
+          "key": "animtype",
+          "value": "Hard",
+          "line": 127
+        },
+        {
+          "key": "damage",
+          "value": "90 ,18",
+          "line": 128
+        },
+        {
+          "key": "hitflag",
+          "value": "MAF",
+          "line": 129
+        },
+        {
+          "key": "guardflag",
+          "value": "M",
+          "line": 130
+        },
+        {
+          "key": "hitsound",
+          "value": "s12,8",
+          "line": 131
+        },
+        {
+          "key": "guardsound",
+          "value": "s2,1",
+          "line": 132
+        },
+        {
+          "key": "pausetime",
+          "value": "0,10",
+          "line": 133
+        },
+        {
+          "key": "sparkno",
+          "value": "s4020",
+          "line": 134
+        },
+        {
+          "key": "guard.sparkno",
+          "value": "s4120",
+          "line": 135
+        },
+        {
+          "key": "sparkxy",
+          "value": "20,-45",
+          "line": 136
+        },
+        {
+          "key": "ground.type",
+          "value": "Low",
+          "line": 137
+        },
+        {
+          "key": "ground.hittime",
+          "value": "23",
+          "line": 138
+        },
+        {
+          "key": "ground.slidetime",
+          "value": "23",
+          "line": 139
+        },
+        {
+          "key": "ground.velocity",
+          "value": "-9",
+          "line": 140
+        },
+        {
+          "key": "air.juggle",
+          "value": "8",
+          "line": 141
+        },
+        {
+          "key": "air.velocity",
+          "value": "-3.6,-3.8",
+          "line": 142
+        },
+        {
+          "key": "air.fall",
+          "value": "1",
+          "line": 143
+        },
+        {
+          "key": "palfx.time",
+          "value": "25",
+          "line": 144
+        },
+        {
+          "key": "palfx.add",
+          "value": "80,-40,-140",
+          "line": 145
+        },
+        {
+          "key": "palfx.mul",
+          "value": "256,256,256",
+          "line": 146
+        },
+        {
+          "key": "palfx.sinadd",
+          "value": "100,100,100,15",
+          "line": 147
+        },
+        {
+          "key": "palfx.invertall",
+          "value": "1",
+          "line": 148
+        },
+        {
+          "key": "palfx.color",
+          "value": "0",
+          "line": 149
+        }
+      ]
+    },
+    {
+      "state": 1100,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1120, 全身無敵",
+      "line": 182,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 183
+        },
+        {
+          "key": "trigger1",
+          "value": "Time = 0",
+          "line": 184
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 185
+        },
+        {
+          "key": "time",
+          "value": "3",
+          "line": 186
+        }
+      ]
+    },
+    {
+      "state": 1100,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1200, ",
+      "line": 193,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 194
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 195
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SA,NA,SA",
+          "line": 196
+        },
+        {
+          "key": "numhits",
+          "value": "0",
+          "line": 197
+        },
+        {
+          "key": "pausetime",
+          "value": "12,13",
+          "line": 198
+        },
+        {
+          "key": "sparkno",
+          "value": "s4120",
+          "line": 199
+        },
+        {
+          "key": "hitsound",
+          "value": "s2,1",
+          "line": 200
+        }
+      ]
+    },
+    {
+      "state": 1150,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1120, 全身無敵",
+      "line": 368,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 369
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 370
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 371
+        }
+      ]
+    },
+    {
+      "state": 1150,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1200, ",
+      "line": 378,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 379
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 380
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SA,NA,SA",
+          "line": 381
+        },
+        {
+          "key": "numhits",
+          "value": "0",
+          "line": 382
+        },
+        {
+          "key": "pausetime",
+          "value": "12,13",
+          "line": 383
+        },
+        {
+          "key": "sparkno",
+          "value": "s4120",
+          "line": 384
+        },
+        {
+          "key": "hitsound",
+          "value": "s2,1",
+          "line": 385
+        }
+      ]
+    },
+    {
+      "state": 1155,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State a",
+      "line": 406,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 407
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 5, < 0",
+          "line": 408
+        },
+        {
+          "key": "value",
+          "value": "SCA,NA",
+          "line": 409
+        }
+      ]
+    },
+    {
+      "state": 1300,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1300",
+      "line": 972,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 973
+        },
+        {
+          "key": "trigger1",
+          "value": "animelem = 5, < 0",
+          "line": 974
+        },
+        {
+          "key": "value",
+          "value": "SCA,NA,SA",
+          "line": 975
+        },
+        {
+          "key": "ignorehitpause",
+          "value": "1",
+          "line": 976
+        }
+      ]
+    },
+    {
+      "state": 1300,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1400, ",
+      "line": 978,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 979
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 2",
+          "line": 980
+        },
+        {
+          "key": "attr",
+          "value": "S,SA",
+          "line": 981
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SC,AA",
+          "line": 982
+        },
+        {
+          "key": "sparkxy",
+          "value": "50,0",
+          "line": 983
+        },
+        {
+          "key": "sparkno",
+          "value": "s4110",
+          "line": 984
+        },
+        {
+          "key": "pausetime",
+          "value": "12,14",
+          "line": 985
+        },
+        {
+          "key": "hitsound",
+          "value": "s2,1",
+          "line": 986
+        },
+        {
+          "key": "p1stateno",
+          "value": "1305",
+          "line": 987
+        }
+      ]
+    },
+    {
+      "state": 1300,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1400, ",
+      "line": 989,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 990
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 4",
+          "line": 991
+        },
+        {
+          "key": "attr",
+          "value": "S,SA",
+          "line": 992
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SCA,AA",
+          "line": 993
+        },
+        {
+          "key": "sparkxy",
+          "value": "50,0",
+          "line": 994
+        },
+        {
+          "key": "sparkno",
+          "value": "s4110",
+          "line": 995
+        },
+        {
+          "key": "pausetime",
+          "value": "12,14",
+          "line": 996
+        },
+        {
+          "key": "hitsound",
+          "value": "s2,1",
+          "line": 997
+        },
+        {
+          "key": "p1stateno",
+          "value": "1310",
+          "line": 998
+        }
+      ]
+    },
+    {
+      "state": 1350,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1300",
+      "line": 1067,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1068
+        },
+        {
+          "key": "trigger1",
+          "value": "animelem = 5, < 0",
+          "line": 1069
+        },
+        {
+          "key": "value",
+          "value": "SCA,NA,SA",
+          "line": 1070
+        },
+        {
+          "key": "ignorehitpause",
+          "value": "1",
+          "line": 1071
+        }
+      ]
+    },
+    {
+      "state": 1350,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1400, ",
+      "line": 1073,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 1074
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 2",
+          "line": 1075
+        },
+        {
+          "key": "attr",
+          "value": "S,SA",
+          "line": 1076
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SC,AA",
+          "line": 1077
+        },
+        {
+          "key": "sparkxy",
+          "value": "50,0",
+          "line": 1078
+        },
+        {
+          "key": "sparkno",
+          "value": "s4110",
+          "line": 1079
+        },
+        {
+          "key": "pausetime",
+          "value": "12,14",
+          "line": 1080
+        },
+        {
+          "key": "hitsound",
+          "value": "s2,1",
+          "line": 1081
+        },
+        {
+          "key": "p1stateno",
+          "value": "1305",
+          "line": 1082
+        }
+      ]
+    },
+    {
+      "state": 1350,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1400, ",
+      "line": 1084,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 1085
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 4",
+          "line": 1086
+        },
+        {
+          "key": "attr",
+          "value": "S,SA",
+          "line": 1087
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SCA,AA",
+          "line": 1088
+        },
+        {
+          "key": "sparkxy",
+          "value": "50,0",
+          "line": 1089
+        },
+        {
+          "key": "sparkno",
+          "value": "s4110",
+          "line": 1090
+        },
+        {
+          "key": "pausetime",
+          "value": "12,14",
+          "line": 1091
+        },
+        {
+          "key": "hitsound",
+          "value": "s2,1",
+          "line": 1092
+        },
+        {
+          "key": "p1stateno",
+          "value": "1310",
+          "line": 1093
+        }
+      ]
+    },
+    {
+      "state": 1305,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1120, ",
+      "line": 1142,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1143
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 6, < 0",
+          "line": 1144
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1145
+        }
+      ]
+    },
+    {
+      "state": 1310,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1120, ",
+      "line": 1233,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1234
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 5, < 0",
+          "line": 1235
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1236
+        }
+      ]
+    },
+    {
+      "state": 1415,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 170, 無敵",
+      "line": 1566,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1567
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1568
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1569
+        }
+      ]
+    },
+    {
+      "state": 1600,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1200, ",
+      "line": 1973,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 1974
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1975
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SCA,NA,SA,NP,SP",
+          "line": 1976
+        },
+        {
+          "key": "numhits",
+          "value": "0",
+          "line": 1977
+        },
+        {
+          "key": "pausetime",
+          "value": "12,13",
+          "line": 1978
+        },
+        {
+          "key": "sparkno",
+          "value": "s4120",
+          "line": 1979
+        },
+        {
+          "key": "hitsound",
+          "value": "s2,1",
+          "line": 1980
+        }
+      ]
+    },
+    {
+      "state": 1700,
+      "path": "Kyo-OrochiType/Kyo-98-S.cns",
+      "section": "State 1200, ",
+      "line": 2601,
+      "fields": [
+        {
+          "key": "type",
+          "value": "ReversalDef",
+          "line": 2602
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 11, < 0",
+          "line": 2603
+        },
+        {
+          "key": "reversal.attr",
+          "value": "SCA,NA,SA,NP,SP",
+          "line": 2604
+        },
+        {
+          "key": "numhits",
+          "value": "0",
+          "line": 2605
+        },
+        {
+          "key": "pausetime",
+          "value": "12,13",
+          "line": 2606
+        },
+        {
+          "key": "sparkno",
+          "value": "s4120",
+          "line": 2607
+        },
+        {
+          "key": "hitsound",
+          "value": "s2,1",
+          "line": 2608
+        }
+      ]
+    },
+    {
+      "state": 170,
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "State 170, 柍揋",
+      "line": 78,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 79
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 80
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 81
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 82
+        }
+      ]
+    },
+    {
+      "state": 300,
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "State 300,",
+      "line": 752,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 753
+        },
+        {
+          "key": "trigger1",
+          "value": "prevstateno = [150,151]",
+          "line": 754
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 755
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 756
+        }
+      ]
+    },
+    {
+      "state": 700,
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "State 2100, 旕柍揋",
+      "line": 944,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitBy",
+          "line": 945
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 8, <= 0",
+          "line": 946
+        },
+        {
+          "key": "value",
+          "value": "SC, NT, ST, HT",
+          "line": 947
+        }
+      ]
+    },
+    {
+      "state": 710,
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "State 2110, 旕柍揋",
+      "line": 1038,
+      "fields": [
+        {
+          "key": "type",
+          "value": "HitBy",
+          "line": 1039
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 8, <= 0",
+          "line": 1040
+        },
+        {
+          "key": "value",
+          "value": "SC, NT, ST, HT",
+          "line": 1041
+        }
+      ]
+    },
+    {
+      "state": 720,
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "State 245, 1",
+      "line": 1071,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1072
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 5, < 0",
+          "line": 1073
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1074
+        }
+      ]
+    },
+    {
+      "state": 721,
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "State 245, 1",
+      "line": 1127,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1128
+        },
+        {
+          "key": "trigger1",
+          "value": "AnimElem = 4, < 3",
+          "line": 1129
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1130
+        }
+      ]
+    },
+    {
+      "state": 5201,
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "State 2110, 柍揋",
+      "line": 1157,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1158
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1159
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1160
+        }
+      ]
+    },
+    {
+      "state": 5150,
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "State 5150, 8",
+      "line": 1527,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1528
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1529
+        },
+        {
+          "key": "value",
+          "value": "SCA",
+          "line": 1530
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 1531
+        }
+      ]
+    },
+    {
+      "state": 900,
+      "path": "Kyo-OrochiType/Kyo-98.cns",
+      "section": "State 900, NotHitBy",
+      "line": 1618,
+      "fields": [
+        {
+          "key": "type",
+          "value": "NotHitBy",
+          "line": 1619
+        },
+        {
+          "key": "trigger1",
+          "value": "1",
+          "line": 1620
+        },
+        {
+          "key": "value",
+          "value": ",AT",
+          "line": 1621
+        }
+      ]
+    }
+  ],
+  "runtimeTranslationStatus": "Only the twelve registered normal-action visual/input previews are translated. These controller records are source evidence, not executable NewKOF moves."
+}

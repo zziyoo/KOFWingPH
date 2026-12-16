@@ -1,0 +1,3274 @@
+{
+  "fighterId": "CloneZero2000",
+  "visualId": "clone-zero-2000",
+  "displayName": "克隆零",
+  "archive": "V1.3克隆Zero（2000版）.zip",
+  "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+  "sourceInfo": [
+    {
+      "section": "Info",
+      "line": 1,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"Zero\"",
+          "line": 2
+        },
+        {
+          "key": "displayname",
+          "value": "\"Clonezero'2000\"",
+          "line": 3
+        },
+        {
+          "key": "author",
+          "value": "\"TightRiam\"",
+          "line": 5
+        },
+        {
+          "key": "pal.defaults",
+          "value": "7,8,9,10,11,12",
+          "line": 6
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/2626BD.gif",
+      "path": "V1.3克隆Zero（2000版）/2626BD.gif",
+      "bytes": 132906,
+      "sha256": "b1eaf48778862a6db2342ec82e9de9d1cb0f98b9d224136ea5c1ad2eccb8e508"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/2626BD╜ß╩°.gif",
+      "path": "V1.3克隆Zero（2000版）/2626BD结束.gif",
+      "bytes": 32682,
+      "sha256": "5c8ecb924b98be721daa2a3332c27d7c0e6da878530598be854a99aeefb2285d"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/26D.gif",
+      "path": "V1.3克隆Zero（2000版）/26D.gif",
+      "bytes": 67145,
+      "sha256": "fedc7b20a10d72c72733fc4efcf183a81dd6357dc5145d1d1782c44fb11bef4f"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/626C.gif",
+      "path": "V1.3克隆Zero（2000版）/626C.gif",
+      "bytes": 62165,
+      "sha256": "021bb2af66ebb95cccf7cb9bdb98ddb3e09fbf1172ad73ee9f7c6f4aeda8f9ad"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/6A.gif",
+      "path": "V1.3克隆Zero（2000版）/6A.gif",
+      "bytes": 29252,
+      "sha256": "32bc14695e06e46e709586e53c75ee4b2a8e88181bc4e86ebf1117e1a91a380e"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/BossAI/Zero2k0_AI.txt",
+      "path": "V1.3克隆Zero（2000版）/BossAI/Zero2k0_AI.txt",
+      "bytes": 127968,
+      "sha256": "8186439c45c12c5357ffeba92e8055def313c668b419e6a754a2f1d28b0aee63"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/CD.gif",
+      "path": "V1.3克隆Zero（2000版）/CD.gif",
+      "bytes": 40884,
+      "sha256": "8c29edbb3cb8ac58920726ede6a080dcf2a6b146db96aa612375ff877a591e3e"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/hurt1.gif",
+      "path": "V1.3克隆Zero（2000版）/hurt1.gif",
+      "bytes": 5164,
+      "sha256": "b2bc694dc95c4eb5f085c0181c69538dd956f43d9c02f784d11423d2bebc6ff7"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/hurt3.gif",
+      "path": "V1.3克隆Zero（2000版）/hurt3.gif",
+      "bytes": 5261,
+      "sha256": "aa47d38525b42df20252a68a47c1897d595575813458386589bd436eda50a50b"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/jCD.gif",
+      "path": "V1.3克隆Zero（2000版）/jCD.gif",
+      "bytes": 8374,
+      "sha256": "59d205fc868a8ebcb36acc684c544b160c3a4b53768e3a27466fa72128c893d3"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/ReadMe.txt",
+      "path": "V1.3克隆Zero（2000版）/ReadMe.txt",
+      "bytes": 3815,
+      "sha256": "3f954c66fb4f572385a91169eb88bf597882babc6540448c91036e69181db624"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0.air",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.air",
+      "bytes": 99491,
+      "sha256": "c68cfc8dddbdd80b98b53a4d490479f7110d4c1d0039833a5896e0937fb4a369"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0.cmd",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "bytes": 35493,
+      "sha256": "b7e96dd3a238b38b9af3ddfe0174b894f38209e72328968339b8636a3154a0b1"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0.cns",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "bytes": 157522,
+      "sha256": "186ecf660db993fec52ff0a89fbc57b87f5da1c3df70cc995f9c7bcaf2509588"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0.sff",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.sff",
+      "bytes": 2666711,
+      "sha256": "71f6e47085ec752e63406925920515e4dbefd2a1c25dfff140d32dccce3ac212"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0.snd",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.snd",
+      "bytes": 2313032,
+      "sha256": "baaf389627121f163aa014123913036cb457cd2732e03e0a06cc280e2aa0c2c4"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0Boss.def",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0Boss.def",
+      "bytes": 677,
+      "sha256": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0_-2.cns",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_-2.cns",
+      "bytes": 23540,
+      "sha256": "e745b7133d60541d85a63aee7f093f6c12046b690342c5b90e473e1bacfae684"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0_01.act",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_01.act",
+      "bytes": 768,
+      "sha256": "4d11936743dbd8686406d7f686458b676a6e5daa4fbb7f9b7919adeaa7a1631f"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0_02.act",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_02.act",
+      "bytes": 768,
+      "sha256": "add8e83bb160ba2683319dab9b00ea1877861d13b7bdc273e5495fcbd0648e2b"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0_AI.txt",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_AI.txt",
+      "bytes": 127913,
+      "sha256": "653b5285052a2ef96c7012658bc0d29276e8b27f4bd7d16c964f784448971556"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0_common.cns",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "bytes": 50362,
+      "sha256": "6158b9322d70e5947ae367837113800fe5c2700810e2d7089250f654e59e9619"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/Zero2k0_Helper.cns",
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_Helper.cns",
+      "bytes": 35661,
+      "sha256": "1d9a290e079482c47c2e9a60fe3c6db9f3efbeaec9138aa63e9e44f75e424838"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/â[âìâXâeü[âgêΩùù.txt",
+      "path": "V1.3克隆Zero（2000版）/僛儘僗僥乕僩堦棗.txt",
+      "bytes": 5683,
+      "sha256": "a93ba881eb94645d655edbd15c6b546236b90a27c8cc59217b89017011d5d457"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╟░╜°.gif",
+      "path": "V1.3克隆Zero（2000版）/前进.gif",
+      "bytes": 15374,
+      "sha256": "30414343596640098ca651dd77f5da67290baca01a20bf6fc56f4759d890b3f9"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/▒╝┼▄.gif",
+      "path": "V1.3克隆Zero（2000版）/奔跑.gif",
+      "bytes": 6750,
+      "sha256": "08f4d3dbb4fa342eb0ebad6f85e48764720abe323fc4a5e19137457e64e7a6a1"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/┐¬│í.gif",
+      "path": "V1.3克隆Zero（2000版）/开场.gif",
+      "bytes": 22700,
+      "sha256": "63c52efe04d10f05d050dc2895fc40e35efe003342db4222d714112789f8343f"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╗≡╗¿1.gif",
+      "path": "V1.3克隆Zero（2000版）/火花1.gif",
+      "bytes": 5737,
+      "sha256": "b0f44de17cbe03a1b00431f42813b16b1ee89e9b142ab192fbe7ea2836b5a750"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╗≡╗¿2.gif",
+      "path": "V1.3克隆Zero（2000版）/火花2.gif",
+      "bytes": 8279,
+      "sha256": "1d2cf4798f01a9fb1acc5b84dcbf9ef401449bca7616b435ea1540ad5c7b7327"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╗≡╗¿3.gif",
+      "path": "V1.3克隆Zero（2000版）/火花3.gif",
+      "bytes": 7178,
+      "sha256": "a0be2f77ac76e217ec3848c02e529702aa3e691c30214c56bbe326dc05254b4f"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╙±1.gif",
+      "path": "V1.3克隆Zero（2000版）/玉1.gif",
+      "bytes": 10375,
+      "sha256": "c240c5c5872ae8775abd783a56596f5b00b5f1bd71a312fa6f25feabde50e5f5"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╙±2.gif",
+      "path": "V1.3克隆Zero（2000版）/玉2.gif",
+      "bytes": 8908,
+      "sha256": "5aa99cf1e0f6cb174ad24e01aa44c5f469482105f36e5a87bca80867b330df02"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╙±3.gif",
+      "path": "V1.3克隆Zero（2000版）/玉3.gif",
+      "bytes": 10616,
+      "sha256": "f1fdcffbb37c32d756fea159118af26843870eb34754e8b6eaedb29822a8497e"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/░╫┬▐╠╪╨º.gif",
+      "path": "V1.3克隆Zero（2000版）/白罗特效.gif",
+      "bytes": 31528,
+      "sha256": "621301a16b1f3e73c688a18d2a1fdd5ff61014b77679a15942c738fb543ec21b"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/░╫┬▐╠╪╨º╜ß╩°.gif",
+      "path": "V1.3克隆Zero（2000版）/白罗特效结束.gif",
+      "bytes": 64541,
+      "sha256": "a85d08e68addab35528ec55eb6c3c35dfa79490b7956b258f3361ea40fb17473"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╘╥╡╪╗≡╗¿.gif",
+      "path": "V1.3克隆Zero（2000版）/砸地火花.gif",
+      "bytes": 5593,
+      "sha256": "d74a80e3fe2f845010f769a2cb6ba8f1f0747b78afc65c8e152e40f540757dd9"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╒╛╫╦.gif",
+      "path": "V1.3克隆Zero（2000版）/站姿.gif",
+      "bytes": 32725,
+      "sha256": "1adcb3f88090105db2a4bd1bc51a285aa7dfb2653d625ae41a74aa6e8fb508a7"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╩ñ└√.gif",
+      "path": "V1.3克隆Zero（2000版）/胜利.gif",
+      "bytes": 54404,
+      "sha256": "fd8f9dfcbe3a0fde85ca31146bc2004ebae889ac1cf320ea06947a6432c51f1c"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/┬Σ╡╪.gif",
+      "path": "V1.3克隆Zero（2000版）/落地.gif",
+      "bytes": 9007,
+      "sha256": "f51daccf2bcb7704db75a21c27e37b3362880cfdceffbe3d53806903803cc728"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/┬Σ╡╪╗≡╗¿.gif",
+      "path": "V1.3克隆Zero（2000版）/落地火花.gif",
+      "bytes": 2148,
+      "sha256": "c16e7c7bf73162552c4319ce811f3075d97557c226dac609e8319fe38e3a8f3d"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╞≡╠°.gif",
+      "path": "V1.3克隆Zero（2000版）/起跳.gif",
+      "bytes": 4884,
+      "sha256": "4cc0f212e635ea3ee1f6e00d39e2e11a96270cc7f0725cc5a874b9bbe6f71ebc"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╠°╘╛.gif",
+      "path": "V1.3克隆Zero（2000版）/跳跃.gif",
+      "bytes": 11791,
+      "sha256": "a9c4ad10e2ec9eb6b7bc469d671adb6623c14b122d8c7b30bfa49308ac4f13b3"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╢╫╖└.gif",
+      "path": "V1.3克隆Zero（2000版）/蹲防.gif",
+      "bytes": 3820,
+      "sha256": "fd40ae61e7f141a1837d9ff08c41960ee1385cd6c4d75b059d8ba7bc6570c72b"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╔┴╣Γ.gif",
+      "path": "V1.3克隆Zero（2000版）/闪光.gif",
+      "bytes": 8320,
+      "sha256": "393e04cb1ccf7cdb166847ec13a867cf18fa8aeb780d4f3e7a04d29b36e90f94"
+    },
+    {
+      "archiveMember": "V1.3┐╦┬íZeroú¿2000░µú⌐/╔┴╣Γ2.gif",
+      "path": "V1.3克隆Zero（2000版）/闪光2.gif",
+      "bytes": 7506,
+      "sha256": "5d4993c9ad52a6cd01b5dda07663dc26a4d001b097d0bc7fe67872b341781a10"
+    }
+  ],
+  "controllers": {
+    "afterimage": 4,
+    "assertspecial": 19,
+    "attackdist": 37,
+    "bindtoroot": 2,
+    "changeanim": 66,
+    "changeanim2": 15,
+    "changestate": 162,
+    "ctrlset": 37,
+    "defencemulset": 13,
+    "destroyself": 32,
+    "envcolor": 16,
+    "envshake": 4,
+    "explod": 62,
+    "fallenvshake": 2,
+    "forcefeedback": 15,
+    "gamemakeanim": 1,
+    "helper": 7,
+    "hitadd": 1,
+    "hitby": 3,
+    "hitdef": 86,
+    "hitfalldamage": 2,
+    "hitfallset": 1,
+    "hitfallvel": 1,
+    "hitoverride": 2,
+    "hitvelset": 7,
+    "lifeadd": 2,
+    "makedust": 1,
+    "modifyexplod": 6,
+    "nothitby": 43,
+    "null": 8,
+    "palfx": 3,
+    "parentvarset": 13,
+    "pause": 5,
+    "playerpush": 3,
+    "playsnd": 106,
+    "posadd": 7,
+    "posfreeze": 1,
+    "posset": 12,
+    "poweradd": 6,
+    "powerset": 1,
+    "projectile": 19,
+    "removeexplod": 30,
+    "screenbound": 1,
+    "selfstate": 14,
+    "statetypeset": 28,
+    "stopsnd": 3,
+    "superpause": 4,
+    "targetbind": 8,
+    "targetdrop": 1,
+    "targetlifeadd": 6,
+    "targetstate": 18,
+    "turn": 30,
+    "varadd": 61,
+    "varrandom": 1,
+    "varrangeset": 2,
+    "varset": 89,
+    "veladd": 17,
+    "velmul": 6,
+    "velset": 109,
+    "width": 13
+  },
+  "stateDefinitions": [
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Statedef -1",
+      "line": 475
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 180",
+      "line": 84
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 181",
+      "line": 100
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 182",
+      "line": 119
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 190",
+      "line": 143
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 191",
+      "line": 200
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 192",
+      "line": 224
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 193",
+      "line": 248
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 195",
+      "line": 272
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 200",
+      "line": 301
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 205",
+      "line": 388
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 210",
+      "line": 477
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 215",
+      "line": 567
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 220",
+      "line": 658
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 225",
+      "line": 747
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 230",
+      "line": 836
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 231",
+      "line": 927
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 232",
+      "line": 961
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 235",
+      "line": 1011
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 250",
+      "line": 1099
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 255",
+      "line": 1194
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 260",
+      "line": 1322
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 265",
+      "line": 1425
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 400",
+      "line": 1518
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 410",
+      "line": 1605
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 420",
+      "line": 1692
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 430",
+      "line": 1780
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 600",
+      "line": 1869
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 605",
+      "line": 1929
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 610",
+      "line": 1989
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 615",
+      "line": 2048
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 620",
+      "line": 2107
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 625",
+      "line": 2167
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 630",
+      "line": 2227
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 635",
+      "line": 2286
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 640",
+      "line": 2345
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 700",
+      "line": 2409
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 750",
+      "line": 2558
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 800",
+      "line": 2690
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 810",
+      "line": 2742
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 820",
+      "line": 2854
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 821",
+      "line": 2888
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 822",
+      "line": 2912
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 900",
+      "line": 2937
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 950",
+      "line": 3053
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1000",
+      "line": 3175
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1005",
+      "line": 3550
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1006",
+      "line": 3590
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1007",
+      "line": 3625
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1100",
+      "line": 3660
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1200",
+      "line": 4072
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1300",
+      "line": 4510
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1301",
+      "line": 4898
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1400",
+      "line": 4942
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1401",
+      "line": 5083
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1402",
+      "line": 5114
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1403",
+      "line": 5241
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1404",
+      "line": 5260
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1405",
+      "line": 5273
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1406",
+      "line": 5286
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1500",
+      "line": 5354
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1501",
+      "line": 5418
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 1502",
+      "line": 5514
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 2000",
+      "line": 5554
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 2100",
+      "line": 7071
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 2101",
+      "line": 8085
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 2102",
+      "line": 8122
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+      "section": "Statedef 2103",
+      "line": 8150
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_-2.cns",
+      "section": "Statedef -2",
+      "line": 2
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 0",
+      "line": 5
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 10",
+      "line": 40
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 11",
+      "line": 69
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 12",
+      "line": 82
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 20",
+      "line": 94
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 21",
+      "line": 132
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 22",
+      "line": 169
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 40",
+      "line": 209
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 41",
+      "line": 291
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 42",
+      "line": 351
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 43",
+      "line": 423
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 50",
+      "line": 499
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 51",
+      "line": 552
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 52",
+      "line": 562
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 100",
+      "line": 596
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 101",
+      "line": 647
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 105",
+      "line": 669
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 106",
+      "line": 708
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 120",
+      "line": 739
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 130",
+      "line": 810
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 131",
+      "line": 860
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 140",
+      "line": 899
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 150",
+      "line": 940
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 151",
+      "line": 998
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 152",
+      "line": 1062
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 153",
+      "line": 1115
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 154",
+      "line": 1173
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 170",
+      "line": 1185
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 175",
+      "line": 1199
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 190",
+      "line": 1223
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 191",
+      "line": 1240
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5000",
+      "line": 1251
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5001",
+      "line": 1332
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5010",
+      "line": 1375
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5011",
+      "line": 1452
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5020",
+      "line": 1496
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5030",
+      "line": 1565
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5035",
+      "line": 1610
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5040",
+      "line": 1657
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5050",
+      "line": 1709
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5070",
+      "line": 1789
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5071",
+      "line": 1819
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5080",
+      "line": 1848
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5081",
+      "line": 1897
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5100",
+      "line": 1929
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5101",
+      "line": 2028
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5110",
+      "line": 2074
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5120",
+      "line": 2200
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5150",
+      "line": 2260
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5200",
+      "line": 2321
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5201",
+      "line": 2356
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5210",
+      "line": 2410
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5500",
+      "line": 2442
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_common.cns",
+      "section": "Statedef 5900",
+      "line": 2456
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_Helper.cns",
+      "section": "Statedef 8000",
+      "line": 5
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_Helper.cns",
+      "section": "Statedef 8800",
+      "line": 970
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_Helper.cns",
+      "section": "Statedef 9000",
+      "line": 1155
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_Helper.cns",
+      "section": "Statedef 9001",
+      "line": 1189
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_Helper.cns",
+      "section": "Statedef 9500",
+      "line": 1250
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_Helper.cns",
+      "section": "Statedef 12000",
+      "line": 1266
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_Helper.cns",
+      "section": "Statedef 15000",
+      "line": 1304
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_Helper.cns",
+      "section": "Statedef 20000",
+      "line": 1405
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0_Helper.cns",
+      "section": "Statedef 30000",
+      "line": 1463
+    }
+  ],
+  "commands": [
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 2,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI0\"",
+          "line": 3
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 4
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 6,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI1\"",
+          "line": 7
+        },
+        {
+          "key": "command",
+          "value": "b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b",
+          "line": 8
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 10,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI2\"",
+          "line": 11
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 12
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 14,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI3\"",
+          "line": 15
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 16
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 18,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI4\"",
+          "line": 19
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 20
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 22,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI5\"",
+          "line": 23
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 24
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 26,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI6\"",
+          "line": 27
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 28
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 30,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI7\"",
+          "line": 31
+        },
+        {
+          "key": "command",
+          "value": "F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F",
+          "line": 32
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 33
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 34,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI8\"",
+          "line": 35
+        },
+        {
+          "key": "command",
+          "value": "D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D",
+          "line": 36
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 37
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 38,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI9\"",
+          "line": 39
+        },
+        {
+          "key": "command",
+          "value": "B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B",
+          "line": 40
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 41
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 42,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI10\"",
+          "line": 43
+        },
+        {
+          "key": "command",
+          "value": "U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U",
+          "line": 44
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 46,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI11\"",
+          "line": 47
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 48
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 49
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 50,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI12\"",
+          "line": 51
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 52
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 53
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 54,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI13\"",
+          "line": 55
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 56
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 57
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 58,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI14\"",
+          "line": 59
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 60
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 61
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 62,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI15\"",
+          "line": 63
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 64
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 65
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 66,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI16\"",
+          "line": 67
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 68
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 69
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 70,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI17\"",
+          "line": 71
+        },
+        {
+          "key": "command",
+          "value": "a,B,c,x,y,z,s,B,D,F,U,a,b,c,x,y,z,s,s",
+          "line": 72
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 73
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 74,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI18\"",
+          "line": 75
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 76
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 77
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 78,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI19\"",
+          "line": 79
+        },
+        {
+          "key": "command",
+          "value": "b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b",
+          "line": 80
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 81
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 82,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI20\"",
+          "line": 83
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 84
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 85
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 86,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI21\"",
+          "line": 87
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 88
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 89
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 90,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI22\"",
+          "line": 91
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 92
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 93
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 94,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI23\"",
+          "line": 95
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 96
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 97
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 98,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI24\"",
+          "line": 99
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 100
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 101
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 102,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI25\"",
+          "line": 103
+        },
+        {
+          "key": "command",
+          "value": "F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F",
+          "line": 104
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 105
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 106,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI26\"",
+          "line": 107
+        },
+        {
+          "key": "command",
+          "value": "D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D",
+          "line": 108
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 109
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 110,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI27\"",
+          "line": 111
+        },
+        {
+          "key": "command",
+          "value": "B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B",
+          "line": 112
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 113
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 114,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI28\"",
+          "line": 115
+        },
+        {
+          "key": "command",
+          "value": "U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U",
+          "line": 116
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 117
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 118,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI29\"",
+          "line": 119
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 120
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 121
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 122,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI30\"",
+          "line": 123
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 124
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 125
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 126,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI31\"",
+          "line": 127
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 128
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 129
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 130,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI32\"",
+          "line": 131
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 132
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 133
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 134,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI33\"",
+          "line": 135
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 136
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 137
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 138,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI34\"",
+          "line": 139
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 140
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 141
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 142,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI35\"",
+          "line": 143
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 144
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 145
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 146,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI36\"",
+          "line": 147
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,a,a,a,z,z,z,z,z,z,z,z,z,z",
+          "line": 148
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 149
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 150,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI37\"",
+          "line": 151
+        },
+        {
+          "key": "command",
+          "value": "z,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,z,z,z",
+          "line": 152
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 153
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 154,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI38\"",
+          "line": 155
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,a,a,a,z,z,z,z,z,a,a,a,z,z,z",
+          "line": 156
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 157
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 158,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI39\"",
+          "line": 159
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,a,a,a,z,z,z,z,z,z,a,a,z,z,z",
+          "line": 160
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 161
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 162,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI40\"",
+          "line": 163
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,a,a,a,z,z,z,z,a,z,z,a,a,z,z,z",
+          "line": 164
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 165
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 166,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI41\"",
+          "line": 167
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,a,z,z,z,z,z,z,z,z,z,a,a,z,z,z,z",
+          "line": 168
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 169
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 170,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI42\"",
+          "line": 171
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 172
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 173
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 174,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI43\"",
+          "line": 175
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,a,a,z",
+          "line": 176
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 177
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 178,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI44\"",
+          "line": 179
+        },
+        {
+          "key": "command",
+          "value": "z,z,a,a,a,a,z,z,z,z,z,z,z,z,z,a,a,a,z",
+          "line": 180
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 181
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 182,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI45\"",
+          "line": 183
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,a,a,z,z,z,z,z,a,a,a,a,z,z",
+          "line": 184
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 185
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 186,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI46\"",
+          "line": 187
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,a,a,a,a,a,a,z,z,z,z,z",
+          "line": 188
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 189
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 190,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI47\"",
+          "line": 191
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,a,a,a,a,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 192
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 193
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 194,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI48\"",
+          "line": 195
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,a,a,a,z,z,z,a,a,a,z,z,a,z,a",
+          "line": 196
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 197
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 198,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI49\"",
+          "line": 199
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,a,a,a,z,z,z,z,z,a,a,a,z,z,z,z",
+          "line": 200
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 201
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 202,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI50\"",
+          "line": 203
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,a,a,z,z,z,z,z,z,z,z,z,a,a,z,z,z",
+          "line": 204
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 205
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 209,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"獄鎖斬陣\"",
+          "line": 210
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, D, DF, F,  x",
+          "line": 211
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 212
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 213
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 215,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"獄鎖斬陣\"",
+          "line": 216
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, x",
+          "line": 217
+        },
+        {
+          "key": "time",
+          "value": "15",
+          "line": 218
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 219
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 221,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"獄鎖斬陣\"",
+          "line": 222
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, D, DF, F,  y",
+          "line": 223
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 224
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 225
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 227,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"獄鎖斬陣\"",
+          "line": 228
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, y",
+          "line": 229
+        },
+        {
+          "key": "time",
+          "value": "15",
+          "line": 230
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 231
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 233,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"白羅滅精\"",
+          "line": 234
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, D, DF, F,  a",
+          "line": 235
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 236
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 237
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 239,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"白羅滅精\"",
+          "line": 240
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, a",
+          "line": 241
+        },
+        {
+          "key": "time",
+          "value": "15",
+          "line": 242
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 243
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 245,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"白羅滅精\"",
+          "line": 246
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, D, DF, F,  b",
+          "line": 247
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 248
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 249
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 251,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"白羅滅精\"",
+          "line": 252
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, b",
+          "line": 253
+        },
+        {
+          "key": "time",
+          "value": "15",
+          "line": 254
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 255
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 259,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"斬風燕破・叛鏡\"",
+          "line": 260
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, x",
+          "line": 261
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 262
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 263
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 265,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"斬風燕破・殺魔\"",
+          "line": 266
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, y",
+          "line": 267
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 268
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 269
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 271,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"疾火煌陣\"",
+          "line": 272
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, a",
+          "line": 273
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 274
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 275
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 277,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"疾火煌陣\"",
+          "line": 278
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, b",
+          "line": 279
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 280
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 281
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 283,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"魔舞紅躁\"",
+          "line": 284
+        },
+        {
+          "key": "command",
+          "value": "~D, DB, B, a",
+          "line": 285
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 286
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 287
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 289,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"魔舞紅躁\"",
+          "line": 290
+        },
+        {
+          "key": "command",
+          "value": "~D, DB, B, b",
+          "line": 291
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 292
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 293
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 295,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"斬風燕破・凰牙\"",
+          "line": 296
+        },
+        {
+          "key": "command",
+          "value": "~F, D, DF, x",
+          "line": 297
+        },
+        {
+          "key": "time",
+          "value": "12",
+          "line": 298
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 299
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 301,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"斬風燕破・翔覇\"",
+          "line": 302
+        },
+        {
+          "key": "command",
+          "value": "~F, D, DF, y",
+          "line": 303
+        },
+        {
+          "key": "time",
+          "value": "12",
+          "line": 304
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 305
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 309,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"FF\"",
+          "line": 310
+        },
+        {
+          "key": "command",
+          "value": "F, F",
+          "line": 311
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 312
+        },
+        {
+          "key": "buffer.time",
+          "value": "1",
+          "line": 313
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 315,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"BB\"",
+          "line": 316
+        },
+        {
+          "key": "command",
+          "value": "B, B",
+          "line": 317
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 318
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 320,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"longjump\"",
+          "line": 321
+        },
+        {
+          "key": "command",
+          "value": "D, $U",
+          "line": 322
+        },
+        {
+          "key": "time",
+          "value": "18",
+          "line": 323
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 327,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"a+b+c\"",
+          "line": 328
+        },
+        {
+          "key": "command",
+          "value": "x+a+y",
+          "line": 329
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 330
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 332,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"b+c+d\"",
+          "line": 333
+        },
+        {
+          "key": "command",
+          "value": "a+y+b",
+          "line": 334
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 335
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 337,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"a+b\"",
+          "line": 338
+        },
+        {
+          "key": "command",
+          "value": "x+a",
+          "line": 339
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 340
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 342,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"a+b\"",
+          "line": 343
+        },
+        {
+          "key": "command",
+          "value": "z",
+          "line": 344
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 345
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 347,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"b+c\"",
+          "line": 348
+        },
+        {
+          "key": "command",
+          "value": "a+y",
+          "line": 349
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 350
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 352,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"c+d\"",
+          "line": 353
+        },
+        {
+          "key": "command",
+          "value": "y+b",
+          "line": 354
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 355
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 357,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"c+d\"",
+          "line": 358
+        },
+        {
+          "key": "command",
+          "value": "c",
+          "line": 359
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 360
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 364,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"a\"",
+          "line": 365
+        },
+        {
+          "key": "command",
+          "value": "a",
+          "line": 366
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 367
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 369,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"b\"",
+          "line": 370
+        },
+        {
+          "key": "command",
+          "value": "b",
+          "line": 371
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 372
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 374,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"c\"",
+          "line": 375
+        },
+        {
+          "key": "command",
+          "value": "c",
+          "line": 376
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 377
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 379,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"x\"",
+          "line": 380
+        },
+        {
+          "key": "command",
+          "value": "x",
+          "line": 381
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 382
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 384,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"y\"",
+          "line": 385
+        },
+        {
+          "key": "command",
+          "value": "y",
+          "line": 386
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 387
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 389,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"z\"",
+          "line": 390
+        },
+        {
+          "key": "command",
+          "value": "z",
+          "line": 391
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 392
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 394,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"start\"",
+          "line": 395
+        },
+        {
+          "key": "command",
+          "value": "s",
+          "line": 396
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 397
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 401,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdfwd\"",
+          "line": 402
+        },
+        {
+          "key": "command",
+          "value": "/$F",
+          "line": 403
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 404
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 406,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdback\"",
+          "line": 407
+        },
+        {
+          "key": "command",
+          "value": "/$B",
+          "line": 408
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 409
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 411,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdup\"",
+          "line": 412
+        },
+        {
+          "key": "command",
+          "value": "/$U",
+          "line": 413
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 414
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 416,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holddown\"",
+          "line": 417
+        },
+        {
+          "key": "command",
+          "value": "/$D",
+          "line": 418
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 419
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 421,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdx\"",
+          "line": 422
+        },
+        {
+          "key": "command",
+          "value": "/$x",
+          "line": 423
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 424
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 426,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdy\"",
+          "line": 427
+        },
+        {
+          "key": "command",
+          "value": "/$y",
+          "line": 428
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 429
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 431,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdｚ\"",
+          "line": 432
+        },
+        {
+          "key": "command",
+          "value": "/$z",
+          "line": 433
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 434
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 436,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holda\"",
+          "line": 437
+        },
+        {
+          "key": "command",
+          "value": "/$a",
+          "line": 438
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 439
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 441,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdb\"",
+          "line": 442
+        },
+        {
+          "key": "command",
+          "value": "/$b",
+          "line": 443
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 444
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 446,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdc\"",
+          "line": 447
+        },
+        {
+          "key": "command",
+          "value": "/$c",
+          "line": 448
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 449
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 451,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"fwd\"",
+          "line": 452
+        },
+        {
+          "key": "command",
+          "value": "F",
+          "line": 453
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 454
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 456,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"back\"",
+          "line": 457
+        },
+        {
+          "key": "command",
+          "value": "B",
+          "line": 458
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 459
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 461,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"up\"",
+          "line": 462
+        },
+        {
+          "key": "command",
+          "value": "U",
+          "line": 463
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 464
+        }
+      ]
+    },
+    {
+      "path": "V1.3克隆Zero（2000版）/Zero2k0.cmd",
+      "section": "Command",
+      "line": 466,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"down\"",
+          "line": 467
+        },
+        {
+          "key": "command",
+          "value": "D",
+          "line": 468
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 469
+        }
+      ]
+    }
+  ]
+}

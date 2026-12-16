@@ -116,6 +116,8 @@ public enum BattleEventType
 
     /// <summary>Throw timeline release: the victim enters AirHitstun. MoveId identifies the throw.</summary>
     ThrowRelease = 21,
+    ProjectileReflected = 22,
+    ProjectileDestroyed = 23,
 }
 
 /// <summary>

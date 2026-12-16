@@ -7,10 +7,24 @@ namespace NewKOF.BattleCore.Simulation;
 /// <summary>Advances an opted-in launch reaction once on the unfrozen world clock.</summary>
 internal static class ScriptedLaunchLanding
 {
-    public static FighterState Advance(FighterState fighter, bool groundTechPressed)
+    public static FighterState Advance(FighterState fighter, bool groundTechPressed, bool airTechPressed = false,
+        int airTechHorizontalDirection = 0)
     {
         LaunchReactionState reaction = fighter.LaunchReaction!.Value;
         LaunchReactionProfile profile = reaction.Profile;
+        if (profile.AirTech is { } airTech && reaction.IsInInitialFlight)
+        {
+            reaction = reaction with { AirElapsedTicks = checked(reaction.AirElapsedTicks + 1) };
+            if (airTechPressed && fighter.Health > 0 && !reaction.GroundCrossed &&
+                reaction.AirElapsedTicks >= airTech.MinimumReactionFrames && fighter.PositionY >= airTech.MinimumHeight &&
+                (!airTech.DescendingOnly || fighter.VelocityY < FixedPoint.Zero))
+            {
+                reaction = reaction with { Phase = LaunchReactionPhase.AirTech, Ticks = 1, TechInputTicks = 0 };
+                return fighter with { VelocityX = airTech.HorizontalSpeed * airTechHorizontalDirection,
+                    VelocityY = airTech.UpwardSpeed, LaunchReaction = reaction, HitLaunchGravity = airTech.Gravity,
+                    LandingKnockdownFrames = 0, LandingWakeupFrames = 0, StunRemainingFrames = 0 };
+            }
+        }
         if (profile.GroundTech is { } tech && reaction.Phase is LaunchReactionPhase.Shake or LaunchReactionPhase.Fall)
         {
             reaction = reaction with { TechInputTicks = reaction.TechInputTicks > 0 ? reaction.TechInputTicks - 1
@@ -19,6 +33,19 @@ internal static class ScriptedLaunchLanding
 
         switch (reaction.Phase)
         {
+            case LaunchReactionPhase.AirTech:
+                AirTechProfile aerial = profile.AirTech!;
+                FixedPoint nextY = fighter.PositionY + fighter.VelocityY;
+                if (nextY <= FixedPoint.Zero || reaction.Ticks >= aerial.DurationFrames)
+                    return fighter with { LogicState = nextY <= FixedPoint.Zero ? FighterLogicState.Standing : FighterLogicState.Airborne,
+                        PositionX = fighter.PositionX + fighter.VelocityX, PositionY = nextY <= FixedPoint.Zero ? FixedPoint.Zero : nextY,
+                        VelocityX = nextY <= FixedPoint.Zero ? FixedPoint.Zero : fighter.VelocityX,
+                        VelocityY = nextY <= FixedPoint.Zero ? FixedPoint.Zero : fighter.VelocityY - aerial.Gravity,
+                        JumpKind = nextY <= FixedPoint.Zero ? JumpKind.None : JumpKind.HighJump,
+                        HitLaunchGravity = null, StunRemainingFrames = 0, LaunchReaction = null };
+                return fighter with { PositionX = fighter.PositionX + fighter.VelocityX,
+                    PositionY = nextY, VelocityY = fighter.VelocityY - aerial.Gravity,
+                    LaunchReaction = reaction with { Ticks = reaction.Ticks + 1 } };
             case LaunchReactionPhase.Shake when profile.StartInFall:
                 return AdvanceAir(fighter, reaction with { Phase = LaunchReactionPhase.Fall, Ticks = 1 },
                     fighter.VelocityY - fighter.HitLaunchGravity!.Value);

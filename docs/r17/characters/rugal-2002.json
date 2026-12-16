@@ -1,0 +1,2268 @@
+{
+  "fighterId": "Rugal2002",
+  "visualId": "rugal-2002",
+  "status": "hidden-integration-preview",
+  "completeCombatAccepted": false,
+  "originalDataMissing": false,
+  "normalActions": [
+    {
+      "moveId": "Rugal2002Normal200",
+      "state": 200,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 213,
+      "action": 200,
+      "duration": 20,
+      "hitdefs": [
+        {
+          "section": "State 200, hitdef",
+          "line": 235,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 236
+            },
+            {
+              "key": "trigger1",
+              "value": "!var(9)",
+              "line": 237
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 4, = 1",
+              "line": 238
+            },
+            {
+              "key": "attr",
+              "value": "S,NA",
+              "line": 239
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(78*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 240
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 241
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 242
+            },
+            {
+              "key": "guardflag",
+              "value": "M",
+              "line": 243
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 244
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 245
+            },
+            {
+              "key": "sparkno",
+              "value": "S8000",
+              "line": 246
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8050",
+              "line": 247
+            },
+            {
+              "key": "sparkxy",
+              "value": "-10,-75",
+              "line": 248
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,0,10)",
+              "line": 249
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,0",
+              "line": 250
+            },
+            {
+              "key": "pausetime",
+              "value": "11,11",
+              "line": 251
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,9",
+              "line": 252
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 253
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 254
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "9",
+              "line": 255
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 256
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5/0.85",
+              "line": 257
+            },
+            {
+              "key": "air.velocity",
+              "value": "-4,-7.5",
+              "line": 258
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 259
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "-5.5/0.7",
+              "line": 260
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 261
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,59),IfElse(var(52),0,59)",
+              "line": 262
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 263
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal210",
+      "state": 210,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 333,
+      "action": 210,
+      "duration": 52,
+      "hitdefs": [
+        {
+          "section": "State 210, hitdef",
+          "line": 354,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 355
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 356
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 7, = 1",
+              "line": 357
+            },
+            {
+              "key": "attr",
+              "value": "S,NA",
+              "line": 358
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(142*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 359
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 360
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 361
+            },
+            {
+              "key": "guardflag",
+              "value": "M",
+              "line": 362
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 363
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 364
+            },
+            {
+              "key": "sparkno",
+              "value": "S8001",
+              "line": 365
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8051",
+              "line": 366
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-60",
+              "line": 367
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,1,11)",
+              "line": 368
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,1",
+              "line": 369
+            },
+            {
+              "key": "pausetime",
+              "value": "11,12",
+              "line": 370
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,10",
+              "line": 371
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "17",
+              "line": 372
+            },
+            {
+              "key": "ground.hittime",
+              "value": "17",
+              "line": 373
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "17",
+              "line": 374
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 375
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-9.5/0.85",
+              "line": 376
+            },
+            {
+              "key": "air.velocity",
+              "value": "-5,-7",
+              "line": 377
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 378
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "-11/0.7",
+              "line": 379
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 380
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,100),IfElse(var(52),0,100)",
+              "line": 381
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 382
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal220",
+      "state": 220,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 488,
+      "action": 220,
+      "duration": 25,
+      "hitdefs": [
+        {
+          "section": "State 220, hitdef",
+          "line": 510,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 511
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 512
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 4, = 1",
+              "line": 513
+            },
+            {
+              "key": "attr",
+              "value": "S,NA",
+              "line": 514
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(58*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 515
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 516
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 517
+            },
+            {
+              "key": "guardflag",
+              "value": "L",
+              "line": 518
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 519
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 520
+            },
+            {
+              "key": "sparkno",
+              "value": "S8000",
+              "line": 521
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8050",
+              "line": 522
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-30",
+              "line": 523
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,2,12)",
+              "line": 524
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,0",
+              "line": 525
+            },
+            {
+              "key": "pausetime",
+              "value": "11,11",
+              "line": 526
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,9",
+              "line": 527
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 528
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 529
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "9",
+              "line": 530
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 531
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5/0.85",
+              "line": 532
+            },
+            {
+              "key": "air.velocity",
+              "value": "-4,-7.5",
+              "line": 533
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 534
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "-5.5/0.7",
+              "line": 535
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 536
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,59),IfElse(var(52),0,59)",
+              "line": 537
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 538
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal230",
+      "state": 230,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 608,
+      "action": 230,
+      "duration": 46,
+      "hitdefs": [
+        {
+          "section": "State 230, hitdef1",
+          "line": 629,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 630
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 631
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 5, = 1",
+              "line": 632
+            },
+            {
+              "key": "attr",
+              "value": "S,NA",
+              "line": 633
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(142*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 634
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 635
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 636
+            },
+            {
+              "key": "guardflag",
+              "value": "M",
+              "line": 637
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 638
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 639
+            },
+            {
+              "key": "sparkno",
+              "value": "S8001",
+              "line": 640
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8051",
+              "line": 641
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-60",
+              "line": 642
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,3,13)",
+              "line": 643
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,1",
+              "line": 644
+            },
+            {
+              "key": "pausetime",
+              "value": "11,12",
+              "line": 645
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,10",
+              "line": 646
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "0",
+              "line": 647
+            },
+            {
+              "key": "ground.hittime",
+              "value": "17",
+              "line": 648
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "17",
+              "line": 649
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 650
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-9.5/0.85",
+              "line": 651
+            },
+            {
+              "key": "air.velocity",
+              "value": "-5,-7",
+              "line": 652
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 653
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "0",
+              "line": 654
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 655
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,100),IfElse(var(52),0,100)",
+              "line": 656
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 657
+            }
+          ]
+        },
+        {
+          "section": "State 230, hitdef2",
+          "line": 659,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 660
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 661
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 7",
+              "line": 662
+            },
+            {
+              "key": "attr",
+              "value": "S,NA",
+              "line": 663
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(142*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 664
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 665
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 666
+            },
+            {
+              "key": "guardflag",
+              "value": "M",
+              "line": 667
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 668
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 669
+            },
+            {
+              "key": "sparkno",
+              "value": "S8001",
+              "line": 670
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8051",
+              "line": 671
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-60",
+              "line": 672
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,3,13)",
+              "line": 673
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,1",
+              "line": 674
+            },
+            {
+              "key": "pausetime",
+              "value": "11,12",
+              "line": 675
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,10",
+              "line": 676
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "17",
+              "line": 677
+            },
+            {
+              "key": "ground.hittime",
+              "value": "17",
+              "line": 678
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "17",
+              "line": 679
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 680
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-9.5/0.85",
+              "line": 681
+            },
+            {
+              "key": "air.velocity",
+              "value": "-5,-7",
+              "line": 682
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 683
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "-11/0.7",
+              "line": 684
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 685
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,100),IfElse(var(52),0,100)",
+              "line": 686
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 687
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal400",
+      "state": 400,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 971,
+      "action": 400,
+      "duration": 14,
+      "hitdefs": [
+        {
+          "section": "State 400, hitdef",
+          "line": 993,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 994
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 995
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 2, = 1",
+              "line": 996
+            },
+            {
+              "key": "attr",
+              "value": "C,NA",
+              "line": 997
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(49*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 998
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 999
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 1000
+            },
+            {
+              "key": "guardflag",
+              "value": "M",
+              "line": 1001
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1002
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 1003
+            },
+            {
+              "key": "sparkno",
+              "value": "S8000",
+              "line": 1004
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8050",
+              "line": 1005
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-30",
+              "line": 1006
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,0,10)",
+              "line": 1007
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,0",
+              "line": 1008
+            },
+            {
+              "key": "pausetime",
+              "value": "11,11",
+              "line": 1009
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,9",
+              "line": 1010
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 1011
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 1012
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "9",
+              "line": 1013
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 1014
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5/0.85",
+              "line": 1015
+            },
+            {
+              "key": "air.velocity",
+              "value": "-4,-7.5",
+              "line": 1016
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 1017
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "-5.5/0.7",
+              "line": 1018
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 1019
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,59),IfElse(var(52),0,59)",
+              "line": 1020
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 1021
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal410",
+      "state": 410,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 1031,
+      "action": 410,
+      "duration": 36,
+      "hitdefs": [
+        {
+          "section": "State 410, hitdef",
+          "line": 1052,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1053
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 1054
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 5, = 1",
+              "line": 1055
+            },
+            {
+              "key": "attr",
+              "value": "C,NA",
+              "line": 1056
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(88*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 1057
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 1058
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 1059
+            },
+            {
+              "key": "guardflag",
+              "value": "M",
+              "line": 1060
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1061
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 1062
+            },
+            {
+              "key": "sparkno",
+              "value": "S8001",
+              "line": 1063
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8051",
+              "line": 1064
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-30",
+              "line": 1065
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,1,11)",
+              "line": 1066
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,1",
+              "line": 1067
+            },
+            {
+              "key": "pausetime",
+              "value": "11,12",
+              "line": 1068
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,10",
+              "line": 1069
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "17",
+              "line": 1070
+            },
+            {
+              "key": "ground.hittime",
+              "value": "17",
+              "line": 1071
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "17",
+              "line": 1072
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 1073
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-9.5/0.85",
+              "line": 1074
+            },
+            {
+              "key": "air.velocity",
+              "value": "-5,-7",
+              "line": 1075
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 1076
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "-11/0.7",
+              "line": 1077
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 1078
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,100),IfElse(var(52),0,100)",
+              "line": 1079
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 1080
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal420",
+      "state": 420,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 1090,
+      "action": 420,
+      "duration": 13,
+      "hitdefs": [
+        {
+          "section": "State 420, hitdef",
+          "line": 1112,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1113
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 1114
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 2, = 1",
+              "line": 1115
+            },
+            {
+              "key": "attr",
+              "value": "C,NA",
+              "line": 1116
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(58*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 1117
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 1118
+            },
+            {
+              "key": "ground.type",
+              "value": "Low",
+              "line": 1119
+            },
+            {
+              "key": "guardflag",
+              "value": "L",
+              "line": 1120
+            },
+            {
+              "key": "hitflag",
+              "value": "M",
+              "line": 1121
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 1122
+            },
+            {
+              "key": "sparkno",
+              "value": "S8000",
+              "line": 1123
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8050",
+              "line": 1124
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-20",
+              "line": 1125
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,2,12)",
+              "line": 1126
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,0",
+              "line": 1127
+            },
+            {
+              "key": "pausetime",
+              "value": "11,11",
+              "line": 1128
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,9",
+              "line": 1129
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 1130
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 1131
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "9",
+              "line": 1132
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 1133
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5/0.85",
+              "line": 1134
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 1135
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "-5.5/0.7",
+              "line": 1136
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 1137
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,59),IfElse(var(52),0,59)",
+              "line": 1138
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 1139
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal430",
+      "state": 430,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 1149,
+      "action": 430,
+      "duration": 40,
+      "hitdefs": [
+        {
+          "section": "State 430, hitdef",
+          "line": 1170,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1171
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 1172
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 6, = 1",
+              "line": 1173
+            },
+            {
+              "key": "attr",
+              "value": "C,NA",
+              "line": 1174
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(137*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 1175
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 1176
+            },
+            {
+              "key": "ground.type",
+              "value": "Trip",
+              "line": 1177
+            },
+            {
+              "key": "guardflag",
+              "value": "L",
+              "line": 1178
+            },
+            {
+              "key": "hitflag",
+              "value": "M",
+              "line": 1179
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 1180
+            },
+            {
+              "key": "sparkno",
+              "value": "S8001",
+              "line": 1181
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8051",
+              "line": 1182
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-20",
+              "line": 1183
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,3,13)",
+              "line": 1184
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,1",
+              "line": 1185
+            },
+            {
+              "key": "pausetime",
+              "value": "11,12",
+              "line": 1186
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,10",
+              "line": 1187
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "20",
+              "line": 1188
+            },
+            {
+              "key": "ground.hittime",
+              "value": "20",
+              "line": 1189
+            },
+            {
+              "key": "guard.hittime",
+              "value": "17",
+              "line": 1190
+            },
+            {
+              "key": "guard.slidetime",
+              "value": "17",
+              "line": 1191
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "17",
+              "line": 1192
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 1193
+            },
+            {
+              "key": "fall",
+              "value": "1",
+              "line": 1194
+            },
+            {
+              "key": "fall.recover",
+              "value": "0",
+              "line": 1195
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-1,-7",
+              "line": 1196
+            },
+            {
+              "key": "guard.velocity",
+              "value": "-9.5/0.85",
+              "line": 1197
+            },
+            {
+              "key": "yaccel",
+              "value": ".55",
+              "line": 1198
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "0",
+              "line": 1199
+            },
+            {
+              "key": "guard.cornerpush.veloff",
+              "value": "-11/0.85",
+              "line": 1200
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 1201
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,100),IfElse(var(52),0,100)",
+              "line": 1202
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 1203
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal600",
+      "state": 600,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 1213,
+      "action": 600,
+      "duration": 27,
+      "hitdefs": [
+        {
+          "section": "State 600, hitdef",
+          "line": 1234,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1235
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 1236
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 3, = 1",
+              "line": 1237
+            },
+            {
+              "key": "attr",
+              "value": "A,NA",
+              "line": 1238
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(88*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 1239
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 1240
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 1241
+            },
+            {
+              "key": "guardflag",
+              "value": "H",
+              "line": 1242
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1243
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 1244
+            },
+            {
+              "key": "sparkno",
+              "value": "S8000",
+              "line": 1245
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8050",
+              "line": 1246
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-30",
+              "line": 1247
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,0,10)",
+              "line": 1248
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,0",
+              "line": 1249
+            },
+            {
+              "key": "pausetime",
+              "value": "11,11",
+              "line": 1250
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,9",
+              "line": 1251
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 1252
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 1253
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "9",
+              "line": 1254
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 1255
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5/0.85",
+              "line": 1256
+            },
+            {
+              "key": "air.velocity",
+              "value": "-4,-7.5",
+              "line": 1257
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 1258
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "0",
+              "line": 1259
+            },
+            {
+              "key": "guard,cornerpush.veloff",
+              "value": "0",
+              "line": 1260
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 1261
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,59),IfElse(var(52),0,59)",
+              "line": 1262
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 1263
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal610",
+      "state": 610,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 1321,
+      "action": 610,
+      "duration": 31,
+      "hitdefs": [
+        {
+          "section": "State 610, hitdef",
+          "line": 1341,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1342
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 1343
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 4, = 1",
+              "line": 1344
+            },
+            {
+              "key": "attr",
+              "value": "A,NA",
+              "line": 1345
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(127*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 1346
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 1347
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 1348
+            },
+            {
+              "key": "guardflag",
+              "value": "H",
+              "line": 1349
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1350
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 1351
+            },
+            {
+              "key": "sparkno",
+              "value": "S8001",
+              "line": 1352
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8051",
+              "line": 1353
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-30",
+              "line": 1354
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,1,11)",
+              "line": 1355
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,1",
+              "line": 1356
+            },
+            {
+              "key": "pausetime",
+              "value": "11,11",
+              "line": 1357
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,9",
+              "line": 1358
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 1359
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 1360
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "9",
+              "line": 1361
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 1362
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5/0.85",
+              "line": 1363
+            },
+            {
+              "key": "air.velocity",
+              "value": "-4,-7.5",
+              "line": 1364
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 1365
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "0",
+              "line": 1366
+            },
+            {
+              "key": "guard,cornerpush.veloff",
+              "value": "0",
+              "line": 1367
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 1368
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,100),IfElse(var(52),0,100)",
+              "line": 1369
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 1370
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal620",
+      "state": 620,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 1427,
+      "action": 620,
+      "duration": 33,
+      "hitdefs": [
+        {
+          "section": "State 620, hitdef",
+          "line": 1448,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1449
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 1450
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 3, = 1",
+              "line": 1451
+            },
+            {
+              "key": "attr",
+              "value": "A,NA",
+              "line": 1452
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(68*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 1453
+            },
+            {
+              "key": "animtype",
+              "value": "Light",
+              "line": 1454
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 1455
+            },
+            {
+              "key": "guardflag",
+              "value": "H",
+              "line": 1456
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1457
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 1458
+            },
+            {
+              "key": "sparkno",
+              "value": "S8000",
+              "line": 1459
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8050",
+              "line": 1460
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-20",
+              "line": 1461
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,2,12)",
+              "line": 1462
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,0",
+              "line": 1463
+            },
+            {
+              "key": "pausetime",
+              "value": "11,11",
+              "line": 1464
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,9",
+              "line": 1465
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 1466
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 1467
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "9",
+              "line": 1468
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 1469
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5/0.85",
+              "line": 1470
+            },
+            {
+              "key": "air.velocity",
+              "value": "-4,-7.5",
+              "line": 1471
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 1472
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "0",
+              "line": 1473
+            },
+            {
+              "key": "guard,cornerpush.veloff",
+              "value": "0",
+              "line": 1474
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 1475
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,59),IfElse(var(52),0,59)",
+              "line": 1476
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 1477
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    },
+    {
+      "moveId": "Rugal2002Normal630",
+      "state": 630,
+      "source": "U7卢卡尔（2002版）/Rugal.cns",
+      "line": 1535,
+      "action": 630,
+      "duration": 21,
+      "hitdefs": [
+        {
+          "section": "State 630, hitdef",
+          "line": 1555,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1556
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 1557
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 4, = 1",
+              "line": 1558
+            },
+            {
+              "key": "attr",
+              "value": "A,NA",
+              "line": 1559
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(93*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 1560
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 1561
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 1562
+            },
+            {
+              "key": "guardflag",
+              "value": "H",
+              "line": 1563
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1564
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 1565
+            },
+            {
+              "key": "sparkno",
+              "value": "S8001",
+              "line": 1566
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8051",
+              "line": 1567
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-20",
+              "line": 1568
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,3,13)",
+              "line": 1569
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,1",
+              "line": 1570
+            },
+            {
+              "key": "pausetime",
+              "value": "11,11",
+              "line": 1571
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,9",
+              "line": 1572
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 1573
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 1574
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "9",
+              "line": 1575
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 1576
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5/0.85",
+              "line": 1577
+            },
+            {
+              "key": "air.velocity",
+              "value": "-4,-7.5",
+              "line": 1578
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 1579
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "0",
+              "line": 1580
+            },
+            {
+              "key": "guard,cornerpush.veloff",
+              "value": "0",
+              "line": 1581
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 1582
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,100),IfElse(var(52),0,100)",
+              "line": 1583
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 1584
+            }
+          ]
+        },
+        {
+          "section": "State 630, hitdef",
+          "line": 1586,
+          "fields": [
+            {
+              "key": "type",
+              "value": "HitDef",
+              "line": 1587
+            },
+            {
+              "key": "triggerall",
+              "value": "!var(9)",
+              "line": 1588
+            },
+            {
+              "key": "trigger1",
+              "value": "AnimElem = 6",
+              "line": 1589
+            },
+            {
+              "key": "attr",
+              "value": "A,NA",
+              "line": 1590
+            },
+            {
+              "key": "damage",
+              "value": "Ceil(93*var(50)/100*fvar(10)*fvar(20)*fvar(35)/100)",
+              "line": 1591
+            },
+            {
+              "key": "animtype",
+              "value": "Hard",
+              "line": 1592
+            },
+            {
+              "key": "ground.type",
+              "value": "High",
+              "line": 1593
+            },
+            {
+              "key": "guardflag",
+              "value": "H",
+              "line": 1594
+            },
+            {
+              "key": "hitflag",
+              "value": "MAF",
+              "line": 1595
+            },
+            {
+              "key": "priority",
+              "value": "4,hit",
+              "line": 1596
+            },
+            {
+              "key": "sparkno",
+              "value": "S8001",
+              "line": 1597
+            },
+            {
+              "key": "guard.sparkno",
+              "value": "S8051",
+              "line": 1598
+            },
+            {
+              "key": "sparkxy",
+              "value": "-15,-20",
+              "line": 1599
+            },
+            {
+              "key": "hitsound",
+              "value": "S5,IfElse(random%2 = 1,3,13)",
+              "line": 1600
+            },
+            {
+              "key": "guardsound",
+              "value": "S6,1",
+              "line": 1601
+            },
+            {
+              "key": "pausetime",
+              "value": "11,11",
+              "line": 1602
+            },
+            {
+              "key": "guard.pausetime",
+              "value": "11,9",
+              "line": 1603
+            },
+            {
+              "key": "ground.slidetime",
+              "value": "9",
+              "line": 1604
+            },
+            {
+              "key": "ground.hittime",
+              "value": "9",
+              "line": 1605
+            },
+            {
+              "key": "guard.ctrltime",
+              "value": "9",
+              "line": 1606
+            },
+            {
+              "key": "air.hittime",
+              "value": "600",
+              "line": 1607
+            },
+            {
+              "key": "ground.velocity",
+              "value": "-5/0.85",
+              "line": 1608
+            },
+            {
+              "key": "air.velocity",
+              "value": "-4,-7.5",
+              "line": 1609
+            },
+            {
+              "key": "yaccel",
+              "value": ".65",
+              "line": 1610
+            },
+            {
+              "key": "ground.cornerpush.veloff",
+              "value": "0",
+              "line": 1611
+            },
+            {
+              "key": "guard,cornerpush.veloff",
+              "value": "0",
+              "line": 1612
+            },
+            {
+              "key": "air.cornerpush.veloff",
+              "value": "0",
+              "line": 1613
+            },
+            {
+              "key": "getpower",
+              "value": "IfElse(var(52),0,100),IfElse(var(52),0,100)",
+              "line": 1614
+            },
+            {
+              "key": "givepower",
+              "value": "15,15",
+              "line": 1615
+            }
+          ]
+        }
+      ],
+      "status": "visual-only-no-hitbox",
+      "pending": "翻译 HitDef 条件、动态伤害、受击速度/摩擦及取消关系，并以原版动态记录验收。"
+    }
+  ],
+  "missingResources": [],
+  "diagnostics": [
+    "action 122 frame 0: missing sprite 9999,0",
+    "action 132 frame 0: missing sprite 9999,0",
+    "action 142 frame 0: missing sprite 9999,0",
+    "action 152 frame 0: missing sprite 9999,0",
+    "action 9999 frame 0: missing sprite 9999,0",
+    "action 1505 frame 0: missing sprite 9999,11",
+    "action 1801 frame 0: missing sprite 9999,0",
+    "action 1880 frame 0: missing sprite 9999,0",
+    "action 8320 frame 0: missing sprite 9999,0",
+    "action 8320 frame 1: missing sprite 9999,0",
+    "action 8320 frame 2: missing sprite 9999,0",
+    "action 2545 frame 0: missing sprite 9999,0",
+    "action 30000 frame 0: missing sprite 9999,0"
+  ],
+  "provisionalChoices": [
+    "普通技仅动作/输入验证，无攻击判定、伤害、取消或投技。",
+    "小跳初速临时使用本角色高跳初速的一半，水平跳跃暂复用前跳速度。",
+    "尚未翻译无限动画的结束条件，预览用 1 tick 保持帧。",
+    "尚未接入跑动、急退、AB/CD、必杀、投技、MAX及超必杀配置。"
+  ],
+  "totalSourceStates": 212,
+  "totalActions": 301,
+  "atlasPages": 4,
+  "filesBytes": 9378381
+}

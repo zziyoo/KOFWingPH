@@ -172,7 +172,8 @@ public sealed record FighterAuthoringView(
         (move.HurtboxTimeline ?? Array.Empty<MoveHurtboxSpan>()).Select(span => new AuthoringHurtboxSpan(
             span.Frames, span.Boxes.Select(ToBox).ToArray())).ToArray(),
         move.Reversals.Select(reversal => new AuthoringReversal(reversal.FirstFrame, reversal.LastFrame,
-            reversal.Boxes.Select(ToBox).ToArray(), reversal.SourceHitstop, reversal.TargetHitstop)).ToArray(),
+            reversal.Boxes.Select(ToBox).ToArray(), reversal.SourceHitstop, reversal.TargetHitstop,
+            reversal.ProjectileResponse.ToString())).ToArray(),
         move.Attacks.Select((attack, index) => ToAttack(attack, index)).ToArray(),
         move.ContactResetTicks.ToArray(),
         move.Cancels.Select(cancel => new AuthoringCancel(cancel.TargetMoveId, cancel.WindowFirstFrame,
@@ -200,7 +201,20 @@ public sealed record FighterAuthoringView(
         attack.LaunchGravity?.ToDouble(), attack.KnockdownFrames, attack.WakeupFrames,
         attack.GroundReaction.ToString(), attack.LaunchOnAirborneOnly, attack.RejectsFallingTargets,
         attack.RejectsLyingTargets, attack.RetainsGroundGuardOnFollowup, attack.GroundGuardOnly,
-        attack.ContactGroup, attack.GetPowerHit, attack.GetPowerGuard, attack.GivePowerHit, attack.GivePowerGuard);
+        attack.ContactGroup, attack.GetPowerHit, attack.GetPowerGuard, attack.GivePowerHit, attack.GivePowerGuard,
+        ToLaunchReaction(attack.LaunchReaction));
+
+    private static AuthoringLaunchReaction? ToLaunchReaction(LaunchReactionProfile? profile) => profile is null ? null : new(
+        profile.ImpactFrames, profile.BounceHorizontalRetention.ToDouble(), profile.BounceVerticalVelocity.ToDouble(),
+        profile.BounceGravity.ToDouble(), profile.LieDownFrames, profile.WakeupFrames, profile.RiseFrames,
+        profile.LieImpactFrames, profile.TransitionGravitySteps, profile.StartInFall, profile.AnimationType.ToString(),
+        profile.LiftFrames, profile.GroundTech is { } ground ? new AuthoringGroundTech(ground.InputBufferFrames,
+            ground.DurationFrames, ground.SlideFrames, ground.InitialSpeed.ToDouble(), ground.VelocityRetention.ToDouble(),
+            ground.ProtectionFrames, ground.PostRecoveryProtectionFrames, ButtonNames(ground.Buttons),
+            ground.RequireAllButtonEdges) : null,
+        profile.AirTech is { } air ? new AuthoringAirTech(ButtonNames(air.Buttons), air.MinimumReactionFrames,
+            air.MinimumHeight.ToDouble(), air.DurationFrames, air.ProtectionFrames, air.HorizontalSpeed.ToDouble(),
+            air.UpwardSpeed.ToDouble(), air.Gravity.ToDouble(), air.DescendingOnly) : null);
 
     private static AuthoringThrow ToThrow(ThrowDefinition thr) => new(
         thr.ThrowId, thr.Range.ToDouble(), thr.FirstActiveFrame, thr.LastActiveFrame, thr.Damage,
@@ -216,7 +230,12 @@ public sealed record FighterAuthoringView(
         projectile.Hit.Damage, projectile.Hit.GuardDamage, projectile.Timeline is not null,
         projectile.Timeline?.MovementFrames, projectile.Timeline?.HitSpans.Count ?? 0,
         projectile.Timeline?.ContactOnSpawnFrame, projectile.Timeline?.RemoveAfterFirstContact,
-        projectile.Timeline?.ProjectileClash);
+        projectile.Timeline?.ProjectileClash,
+        projectile.Interaction, ToAttack(projectile.Hit, 0),
+        projectile.Timeline?.HitSpans.Select(span => new AuthoringProjectileSpan(span.FirstFrame, span.LastFrame,
+            ToBox(span.LocalHitbox), ToAttack(span.Hit, 0), span.GuardDamage, span.ContactOnEdge,
+            span.LaunchGravity?.ToDouble(), ToLaunchReaction(span.LaunchReaction), ToLaunchReaction(span.AirLaunchReaction),
+            span.ClashHitbox is { } box ? ToBox(box) : null, span.RequiresTargetAheadOfOwner)).ToArray() ?? []);
 
     private static AuthoringBox ToBox(FixedRect rect) => new(
         rect.MinX.ToDouble(), rect.MaxX.ToDouble(), rect.MinY.ToDouble(), rect.MaxY.ToDouble());
@@ -307,7 +326,20 @@ public sealed record AuthoringBox(double MinX, double MaxX, double MinY, double 
 public sealed record AuthoringHurtboxSpan(int Frames, AuthoringBox[] Boxes);
 
 public sealed record AuthoringReversal(
-    int FirstFrame, int LastFrame, AuthoringBox[] Boxes, int SourceHitstop, int TargetHitstop);
+    int FirstFrame, int LastFrame, AuthoringBox[] Boxes, int SourceHitstop, int TargetHitstop,
+    string ProjectileResponse = "LegacyReversal");
+
+public sealed record AuthoringAirTech(string[] Buttons, int MinimumReactionFrames, double MinimumHeight,
+    int DurationFrames, int ProtectionFrames, double HorizontalSpeed, double UpwardSpeed, double Gravity, bool DescendingOnly);
+
+public sealed record AuthoringGroundTech(int InputBufferFrames, int DurationFrames, int SlideFrames,
+    double InitialSpeed, double VelocityRetention, int? ProtectionFrames, int PostRecoveryProtectionFrames,
+    string[] Buttons, bool RequireAllButtonEdges);
+
+public sealed record AuthoringLaunchReaction(int ImpactFrames, double BounceHorizontalRetention,
+    double BounceVerticalVelocity, double BounceGravity, int LieDownFrames, int WakeupFrames,
+    int RiseFrames, int LieImpactFrames, int TransitionGravitySteps, bool StartInFall,
+    string AnimationType, int LiftFrames, AuthoringGroundTech? GroundTech, AuthoringAirTech? AirTech);
 
 public sealed record AuthoringAttack(
     int Index, int FirstActiveFrame, int LastActiveFrame, string Height,
@@ -318,7 +350,7 @@ public sealed record AuthoringAttack(
     int KnockdownFrames, int WakeupFrames, string GroundReaction, bool LaunchOnAirborneOnly,
     bool RejectsFallingTargets, bool RejectsLyingTargets, bool RetainsGroundGuardOnFollowup,
     bool GroundGuardOnly, int ContactGroup, int GetPowerHit, int GetPowerGuard,
-    int GivePowerHit, int GivePowerGuard);
+    int GivePowerHit, int GivePowerGuard, AuthoringLaunchReaction? LaunchReaction = null);
 
 public sealed record AuthoringCancel(
     string TargetMoveId, int WindowFirstFrame, int WindowLastFrame, string[] Phases,
@@ -344,7 +376,13 @@ public sealed record AuthoringProjectile(
     string ProjectileTypeId, int SpawnAtActiveFrame, int LifetimeFrames, int MaxAlive,
     double SpeedX, double SpeedY, double? EdgeBound, int HitFirstActiveFrame, int HitLastActiveFrame,
     int HitDamage, int HitGuardDamage, bool HasTimeline, int? MovementFrames, int HitSpanCount,
-    bool? ContactOnSpawnFrame, bool? RemoveAfterFirstContact, bool? ProjectileClash);
+    bool? ContactOnSpawnFrame, bool? RemoveAfterFirstContact, bool? ProjectileClash,
+    ProjectileInteractionProfile? Interaction = null, AuthoringAttack? Hit = null, AuthoringProjectileSpan[]? HitSpans = null);
+
+public sealed record AuthoringProjectileSpan(int FirstFrame, int LastFrame, AuthoringBox LocalHitbox,
+    AuthoringAttack Hit, int GuardDamage, bool ContactOnEdge, double? LaunchGravity,
+    AuthoringLaunchReaction? LaunchReaction, AuthoringLaunchReaction? AirLaunchReaction,
+    AuthoringBox? ClashHitbox, bool RequiresTargetAheadOfOwner);
 
 public sealed record AuthoringMove(
     string MoveId, string CommandId, string[] AllowedFrom,

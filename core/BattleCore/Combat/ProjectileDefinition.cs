@@ -40,7 +40,8 @@ public sealed class ProjectileDefinition
         int maxAlive = 1,
         int spawnAtActiveFrame = 0,
         ProjectileTimeline? timeline = null,
-        FixedPoint? edgeBound = null)
+        FixedPoint? edgeBound = null,
+        ProjectileInteractionProfile? interaction = null)
     {
         ArgumentNullException.ThrowIfNull(hit);
 
@@ -99,6 +100,7 @@ public sealed class ProjectileDefinition
         SpawnAtActiveFrame = spawnAtActiveFrame;
         Timeline = timeline;
         EdgeBound = edgeBound;
+        Interaction = interaction;
     }
 
     /// <summary>投掷物类型 ID（同一招式内唯一；事件 MoveId 用它）。</summary>
@@ -130,6 +132,8 @@ public sealed class ProjectileDefinition
     /// legacy lifetime-only behaviour used by the frozen State-1020 helper.
     /// </summary>
     public FixedPoint? EdgeBound { get; }
+
+    public ProjectileInteractionProfile? Interaction { get; }
 
     /// <summary>单帧速度上限（健全性边界）。</summary>
     public const int MaxSpeedUnits = 64;

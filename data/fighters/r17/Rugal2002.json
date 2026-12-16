@@ -1,0 +1,449 @@
+{
+  "schemaVersion": 2,
+  "fighterId": "Rugal2002",
+  "displayName": "卢卡尔",
+  "useCommandPriority": true,
+  "movement": {
+    "walkForwardSpeed": {
+      "numerator": 309,
+      "denominator": 128
+    },
+    "walkBackwardSpeed": {
+      "numerator": 309,
+      "denominator": 128
+    },
+    "preJumpFrames": {
+      "numerator": 5,
+      "denominator": 1
+    },
+    "shortHopInitialVelocity": {
+      "numerator": 11,
+      "denominator": 2
+    },
+    "highJumpInitialVelocity": {
+      "numerator": 11,
+      "denominator": 1
+    },
+    "jumpGravity": {
+      "numerator": 13,
+      "denominator": 20
+    },
+    "horizontalJumpSpeed": {
+      "numerator": 14,
+      "denominator": 5
+    },
+    "velocityBeforeGravity": true
+  },
+  "groundBodyWidths": {
+    "front": {
+      "numerator": 15,
+      "denominator": 1
+    },
+    "back": {
+      "numerator": 16,
+      "denominator": 1
+    }
+  },
+  "airBodyWidths": {
+    "front": {
+      "numerator": 11,
+      "denominator": 1
+    },
+    "back": {
+      "numerator": 12,
+      "denominator": 1
+    }
+  },
+  "commands": [
+    {
+      "commandId": "5A",
+      "directions": [],
+      "buttons": [
+        "LightPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "5C",
+      "directions": [],
+      "buttons": [
+        "HeavyPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "5B",
+      "directions": [],
+      "buttons": [
+        "LightKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "5D",
+      "directions": [],
+      "buttons": [
+        "HeavyKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "2A",
+      "directions": [
+        "Down"
+      ],
+      "buttons": [
+        "LightPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true
+    },
+    {
+      "commandId": "2C",
+      "directions": [
+        "Down"
+      ],
+      "buttons": [
+        "HeavyPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true
+    },
+    {
+      "commandId": "2B",
+      "directions": [
+        "Down"
+      ],
+      "buttons": [
+        "LightKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true
+    },
+    {
+      "commandId": "2D",
+      "directions": [
+        "Down"
+      ],
+      "buttons": [
+        "HeavyKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true
+    },
+    {
+      "commandId": "jA",
+      "directions": [],
+      "buttons": [
+        "LightPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "jC",
+      "directions": [],
+      "buttons": [
+        "HeavyPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "jB",
+      "directions": [],
+      "buttons": [
+        "LightKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    },
+    {
+      "commandId": "jD",
+      "directions": [],
+      "buttons": [
+        "HeavyKick"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    }
+  ],
+  "moves": [
+    {
+      "moveId": "Rugal2002Normal200",
+      "displayName": "5A（接入验证）",
+      "commandId": "5A",
+      "allowedFrom": "Standing",
+      "startupFrames": 5,
+      "activeFrames": 4,
+      "recoveryFrames": 11,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "Rugal2002Normal210",
+      "displayName": "5C（接入验证）",
+      "commandId": "5C",
+      "allowedFrom": "Standing",
+      "startupFrames": 16,
+      "activeFrames": 6,
+      "recoveryFrames": 30,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "Rugal2002Normal220",
+      "displayName": "5B（接入验证）",
+      "commandId": "5B",
+      "allowedFrom": "Standing",
+      "startupFrames": 6,
+      "activeFrames": 3,
+      "recoveryFrames": 16,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "Rugal2002Normal230",
+      "displayName": "5D（接入验证）",
+      "commandId": "5D",
+      "allowedFrom": "Standing",
+      "startupFrames": 11,
+      "activeFrames": 11,
+      "recoveryFrames": 24,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "Rugal2002Normal400",
+      "displayName": "2A（接入验证）",
+      "commandId": "2A",
+      "allowedFrom": "Crouching",
+      "startupFrames": 2,
+      "activeFrames": 3,
+      "recoveryFrames": 9,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "returnsToCrouch": true
+    },
+    {
+      "moveId": "Rugal2002Normal410",
+      "displayName": "2C（接入验证）",
+      "commandId": "2C",
+      "allowedFrom": "Crouching",
+      "startupFrames": 8,
+      "activeFrames": 6,
+      "recoveryFrames": 22,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "returnsToCrouch": true
+    },
+    {
+      "moveId": "Rugal2002Normal420",
+      "displayName": "2B（接入验证）",
+      "commandId": "2B",
+      "allowedFrom": "Crouching",
+      "startupFrames": 3,
+      "activeFrames": 4,
+      "recoveryFrames": 6,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "returnsToCrouch": true
+    },
+    {
+      "moveId": "Rugal2002Normal430",
+      "displayName": "2D（接入验证）",
+      "commandId": "2D",
+      "allowedFrom": "Crouching",
+      "startupFrames": 11,
+      "activeFrames": 4,
+      "recoveryFrames": 25,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "returnsToCrouch": true
+    },
+    {
+      "moveId": "Rugal2002Normal600",
+      "displayName": "jA（接入验证）",
+      "commandId": "jA",
+      "allowedFrom": "Airborne",
+      "startupFrames": 4,
+      "activeFrames": 14,
+      "recoveryFrames": 9,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "Rugal2002Normal610",
+      "displayName": "jC（接入验证）",
+      "commandId": "jC",
+      "allowedFrom": "Airborne",
+      "startupFrames": 7,
+      "activeFrames": 5,
+      "recoveryFrames": 19,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "Rugal2002Normal620",
+      "displayName": "jB（接入验证）",
+      "commandId": "jB",
+      "allowedFrom": "Airborne",
+      "startupFrames": 4,
+      "activeFrames": 7,
+      "recoveryFrames": 22,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "Rugal2002Normal630",
+      "displayName": "jD（接入验证）",
+      "commandId": "jD",
+      "allowedFrom": "Airborne",
+      "startupFrames": 8,
+      "activeFrames": 8,
+      "recoveryFrames": 5,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    }
+  ],
+  "groundHurtboxes": {
+    "standing": [
+      {
+        "minX": {
+          "numerator": -20,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 21,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 104,
+          "denominator": 1
+        }
+      },
+      {
+        "minX": {
+          "numerator": -8,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 15,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 101,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 124,
+          "denominator": 1
+        }
+      }
+    ],
+    "crouching": [
+      {
+        "minX": {
+          "numerator": -24,
+          "denominator": 1
+        },
+        "maxX": {
+          "numerator": 23,
+          "denominator": 1
+        },
+        "minY": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "maxY": {
+          "numerator": 72,
+          "denominator": 1
+        }
+      }
+    ]
+  }
+}

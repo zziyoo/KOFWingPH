@@ -240,7 +240,7 @@ public sealed class TrainingDirector
         foreach (ProjectileState projectile in state.Projectiles)
         {
             if (projectile.OwnerFighterId != 0) continue;
-            if (Roster.Fighter(0).FindMoveById(projectile.SourceMoveId) is not { } source) continue;
+            if (Roster.Fighter(projectile.DefinitionOwner).FindMoveById(projectile.SourceMoveId) is not { } source) continue;
             foreach (ProjectileDefinition definition in source.Projectiles)
                 if (definition.ProjectileTypeId == projectile.TypeId &&
                     definition.Hit.Height == AttackHeight.Low &&

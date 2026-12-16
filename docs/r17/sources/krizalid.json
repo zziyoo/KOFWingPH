@@ -1,0 +1,2959 @@
+{
+  "fighterId": "Krizalid",
+  "visualId": "krizalid",
+  "displayName": "古力查力度",
+  "archive": "Krizalid.zip",
+  "archiveSha256": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+  "sourceInfo": [
+    {
+      "section": "Info",
+      "line": 1,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"Krizalid\"",
+          "line": 2
+        },
+        {
+          "key": "displayname",
+          "value": "\"Krizalid 99\"",
+          "line": 3
+        },
+        {
+          "key": "versiondate",
+          "value": "11,06,2005",
+          "line": 4
+        },
+        {
+          "key": "mugenversion",
+          "value": "06,14,2003b",
+          "line": 5
+        },
+        {
+          "key": "author",
+          "value": "\"Nyankoro\"",
+          "line": 6
+        },
+        {
+          "key": "pal.defaults",
+          "value": "4",
+          "line": 7
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "archiveMember": "Krizalid/2624AC1.gif",
+      "path": "Krizalid/2624AC1.gif",
+      "bytes": 100585,
+      "sha256": "07e8b4b011c3569d83462eedddb19f24a7eb003cb6a05b6aac5ab39b8f4df2f8"
+    },
+    {
+      "archiveMember": "Krizalid/2624AC2.gif",
+      "path": "Krizalid/2624AC2.gif",
+      "bytes": 157534,
+      "sha256": "91b11b25266107f203846546537ebcec110147903bd4b9ba6452eb7a7ac52e89"
+    },
+    {
+      "archiveMember": "Krizalid/70599.txt",
+      "path": "Krizalid/70599.txt",
+      "bytes": 1938,
+      "sha256": "877f626fb58ea317a9fc18df7dcb829ab3bbab43ba25d941ceba33e0a4859e65"
+    },
+    {
+      "archiveMember": "Krizalid/70599_E.txt",
+      "path": "Krizalid/70599_E.txt",
+      "bytes": 1646,
+      "sha256": "a8431f16452b1913da894db66e2772f5388b291da7ebcc265b2b61fef90dd164"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-01.ACT",
+      "path": "Krizalid/act/kz00-01.ACT",
+      "bytes": 768,
+      "sha256": "b0aa79e584fd3a0cc34037b6173f7fcdaa7a2e826c4466572bdd342e601574be"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-02.ACT",
+      "path": "Krizalid/act/kz00-02.ACT",
+      "bytes": 768,
+      "sha256": "06b9c904c53dbfe91aeb00dd4236bd4315cf7f0ebcf118569aeefa8bd556816c"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-03.ACT",
+      "path": "Krizalid/act/kz00-03.ACT",
+      "bytes": 768,
+      "sha256": "f214ac899ec820c104d864790506a8cf4ac73129c96675a3559f2938c4bb951b"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-04.ACT",
+      "path": "Krizalid/act/kz00-04.ACT",
+      "bytes": 768,
+      "sha256": "5d1ef94965bfd17f00659d3a60c46c13f865edc49e037fd88351b56575bf683a"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-05.ACT",
+      "path": "Krizalid/act/kz00-05.ACT",
+      "bytes": 768,
+      "sha256": "6ef1e24eb387506cefed7670cbdaeac9f43a6cdc14b383da0cc833acf854fba4"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-06.ACT",
+      "path": "Krizalid/act/kz00-06.ACT",
+      "bytes": 768,
+      "sha256": "39068e06dbfa8c38ccca95bbab44f440377c2c34f9bde804a5c25d959731b78a"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-07.ACT",
+      "path": "Krizalid/act/kz00-07.ACT",
+      "bytes": 768,
+      "sha256": "c6bc01ea4fcc6fff9abb179a2894ff53294166a17c286008032401e2c3ec1716"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-08.ACT",
+      "path": "Krizalid/act/kz00-08.ACT",
+      "bytes": 768,
+      "sha256": "afbb196a79d8bd856150ff5023f9998988997235f673c17420c130404a83e6b4"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-09.ACT",
+      "path": "Krizalid/act/kz00-09.ACT",
+      "bytes": 768,
+      "sha256": "b5d46c11011d08da8b0ee6ab9887151dcd0c068ac2ec4991761f07df98f5215c"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-10.ACT",
+      "path": "Krizalid/act/kz00-10.ACT",
+      "bytes": 768,
+      "sha256": "76a0237e9a893fd5a1e2515aa49f0e644c4b476fe84598d60be4cab3a68d83e8"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-11.ACT",
+      "path": "Krizalid/act/kz00-11.ACT",
+      "bytes": 768,
+      "sha256": "ef4653a651b14e7ba5c9508ac781eeed84937ada1cbdd1fffd50f197f8c11d11"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-12.ACT",
+      "path": "Krizalid/act/kz00-12.ACT",
+      "bytes": 768,
+      "sha256": "07bd667641ceb32b8beb511606ea9d7bc0a6265bbbd6bc0af4425ce86dd9085f"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-13.ACT",
+      "path": "Krizalid/act/kz00-13.ACT",
+      "bytes": 768,
+      "sha256": "053864d41643d3791a334c3ba76b0e1e40e5d791a111bcff0f91fad84b423dee"
+    },
+    {
+      "archiveMember": "Krizalid/act/kz00-14.ACT",
+      "path": "Krizalid/act/kz00-14.ACT",
+      "bytes": 768,
+      "sha256": "ebb89881ef60441063abe01a41d41672274856657a6c2cafe29cafccc63135e2"
+    },
+    {
+      "archiveMember": "Krizalid/hurt2íñ1.gif",
+      "path": "Krizalid/hurt2·1.gif",
+      "bytes": 4059,
+      "sha256": "b3dce09d970258985e8ef707dc81ffc6848bf56de63f88c9d8aa9b0a3745bff9"
+    },
+    {
+      "archiveMember": "Krizalid/hurt2íñ2.gif",
+      "path": "Krizalid/hurt2·2.gif",
+      "bytes": 3786,
+      "sha256": "0cfb02583822a82ae25dd715f74cac3a29bab0bcde58249c898852558f40d4c1"
+    },
+    {
+      "archiveMember": "Krizalid/hurt2íñ3.gif",
+      "path": "Krizalid/hurt2·3.gif",
+      "bytes": 3628,
+      "sha256": "1831aeeb0991ec6a766e7c2256647eff9402eaba6883d12badb0986a296dd5bd"
+    },
+    {
+      "archiveMember": "Krizalid/hurt3.gif",
+      "path": "Krizalid/hurt3.gif",
+      "bytes": 5261,
+      "sha256": "8aa59b034ef099602d4274fdc4965d499a2df87abab3dc4ede6eb946d16d97bb"
+    },
+    {
+      "archiveMember": "Krizalid/hurt3íñ0.gif",
+      "path": "Krizalid/hurt3·0.gif",
+      "bytes": 2379,
+      "sha256": "df64c9074b600c43ef9ad4ae8357c6e256ac85c24bbe2f72a0ae9771f3b7fd4e"
+    },
+    {
+      "archiveMember": "Krizalid/Krizalid.def",
+      "path": "Krizalid/Krizalid.def",
+      "bytes": 792,
+      "sha256": "a2da0b4195f728ed6925145929bcb610d865153ba63f1530f7ac046c978490cd"
+    },
+    {
+      "archiveMember": "Krizalid/krizalid_N.air",
+      "path": "Krizalid/krizalid_N.air",
+      "bytes": 135254,
+      "sha256": "6446440044baf068a31b8320e61813ad64a42634dbaba48c14fcdaf94646208f"
+    },
+    {
+      "archiveMember": "Krizalid/krizalid_N.cmd",
+      "path": "Krizalid/krizalid_N.cmd",
+      "bytes": 46283,
+      "sha256": "1d49b8864f9e5f44a1eddf48bc452420016f1d2389192fa82401732649603abd"
+    },
+    {
+      "archiveMember": "Krizalid/krizalid_N.sff",
+      "path": "Krizalid/krizalid_N.sff",
+      "bytes": 2550576,
+      "sha256": "3e8f722b6ae7a1c186b3f7ec7c1309d648b0b6b916fcf04366f85bbaae11a46a"
+    },
+    {
+      "archiveMember": "Krizalid/krizalid_N.snd",
+      "path": "Krizalid/krizalid_N.snd",
+      "bytes": 1792106,
+      "sha256": "c066675f3b03d70ba3294f8410c17be804807f4555dda01638a00399c4d8c2e2"
+    },
+    {
+      "archiveMember": "Krizalid/krizalid_N0.cns",
+      "path": "Krizalid/krizalid_N0.cns",
+      "bytes": 61298,
+      "sha256": "b5e529e853e5b01e479a92e070e4fe3aec2fa11c39ea78c0a6db8f5040adc0c2"
+    },
+    {
+      "archiveMember": "Krizalid/krizalid_N1.cns",
+      "path": "Krizalid/krizalid_N1.cns",
+      "bytes": 54223,
+      "sha256": "c44ec58e2f4bee458ccb3a8640105d5b5f8a7e8575ebc6ab64b254944992c18f"
+    },
+    {
+      "archiveMember": "Krizalid/krizalid_N2.cns",
+      "path": "Krizalid/krizalid_N2.cns",
+      "bytes": 61313,
+      "sha256": "7e6a11dfbfbdf2a00cec0508377ef04e4da4d4bebd78ce9c5a5fc1f7633f67a9"
+    },
+    {
+      "archiveMember": "Krizalid/krizalid_N3.cns",
+      "path": "Krizalid/krizalid_N3.cns",
+      "bytes": 34359,
+      "sha256": "0a8b676d89a07f53809823fbfb0adb4af23a0531048d659a8e9f74f6b169a5bc"
+    },
+    {
+      "archiveMember": "Krizalid/╧┬╢╫.gif",
+      "path": "Krizalid/下蹲.gif",
+      "bytes": 5473,
+      "sha256": "fa4f5b00c74c7e1bd62519d084ba8c912a9909c9b1f1c1784d869d980aa60507"
+    },
+    {
+      "archiveMember": "Krizalid/╡╣╡╪.gif",
+      "path": "Krizalid/倒地.gif",
+      "bytes": 3189,
+      "sha256": "7ebaade2bca226a6315b881bdec746d7b4d8fdacbc42c0e683c35750e879e7bb"
+    },
+    {
+      "archiveMember": "Krizalid/▒╝┼▄.gif",
+      "path": "Krizalid/奔跑.gif",
+      "bytes": 10344,
+      "sha256": "fd6992666957a45408f1ce286ebfb45f86b154cba08149c71e5eb853f897d08a"
+    },
+    {
+      "archiveMember": "Krizalid/▒╝┼▄.png",
+      "path": "Krizalid/奔跑.png",
+      "bytes": 3181,
+      "sha256": "16e85ae6fbccb0cad46bebfabe127641177b695f2901c151985a8a43dcfdb9b4"
+    },
+    {
+      "archiveMember": "Krizalid/╗≡╗¿.gif",
+      "path": "Krizalid/火花.gif",
+      "bytes": 3546,
+      "sha256": "f4a5bebb581c315527a77db8ac60dc9ddefe1415aeda9cf6ce64c022d564e7a6"
+    },
+    {
+      "archiveMember": "Krizalid/╗≡╗¿3.gif",
+      "path": "Krizalid/火花3.gif",
+      "bytes": 7214,
+      "sha256": "80520bf9486fb00fd7164c72899c2ca050ca6976066456724ccb044fd8bf44fa"
+    },
+    {
+      "archiveMember": "Krizalid/▒¼╒¿.gif",
+      "path": "Krizalid/爆炸.gif",
+      "bytes": 61911,
+      "sha256": "b6b25f5a5b40b88ca33f11419b445e2fd4c5d6f293bd8517844094906c0753c4"
+    },
+    {
+      "archiveMember": "Krizalid/╒╛╫╦.gif",
+      "path": "Krizalid/站姿.gif",
+      "bytes": 27159,
+      "sha256": "93dfad0796eb42e678bd56545ca783da442e26cee88f7f68f2e1f7afd3d147d9"
+    },
+    {
+      "archiveMember": "Krizalid/╢╫╖└.gif",
+      "path": "Krizalid/蹲防.gif",
+      "bytes": 3706,
+      "sha256": "37ae8a665d63f5293bee8c0051f8db67860c1c76db57e04dc9468c13bfb1a6e7"
+    }
+  ],
+  "controllers": {
+    "afterimage": 15,
+    "afterimagetime": 6,
+    "assertspecial": 27,
+    "bgpalfx": 4,
+    "bindtoroot": 3,
+    "bindtotarget": 1,
+    "changeanim": 42,
+    "changeanim2": 28,
+    "changestate": 243,
+    "ctrlset": 1,
+    "destroyself": 11,
+    "envcolor": 33,
+    "envshake": 18,
+    "explod": 123,
+    "helper": 7,
+    "hitadd": 4,
+    "hitby": 5,
+    "hitdef": 90,
+    "makedust": 1,
+    "movehitreset": 3,
+    "nothitby": 49,
+    "null": 4,
+    "palfx": 9,
+    "parentvaradd": 1,
+    "parentvarset": 6,
+    "pause": 13,
+    "playerpush": 10,
+    "playsnd": 167,
+    "posadd": 7,
+    "posfreeze": 3,
+    "posset": 15,
+    "projectile": 5,
+    "removeexplod": 1,
+    "reversaldef": 3,
+    "screenbound": 28,
+    "selfstate": 26,
+    "sprpriority": 2,
+    "statetypeset": 3,
+    "stopsnd": 3,
+    "superpause": 10,
+    "targetbind": 47,
+    "targetlifeadd": 7,
+    "targetpoweradd": 8,
+    "targetstate": 5,
+    "turn": 19,
+    "varadd": 1,
+    "varrandom": 1,
+    "varset": 74,
+    "veladd": 29,
+    "velmul": 1,
+    "velset": 77,
+    "width": 26
+  },
+  "stateDefinitions": [
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Statedef -1",
+      "line": 411
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 170",
+      "line": 71
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 180",
+      "line": 85
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 181",
+      "line": 135
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 182",
+      "line": 153
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 183",
+      "line": 171
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 184",
+      "line": 205
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 190",
+      "line": 235
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 191",
+      "line": 310
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 10193",
+      "line": 374
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 192",
+      "line": 491
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 193",
+      "line": 515
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 194",
+      "line": 543
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 195",
+      "line": 576
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 196",
+      "line": 599
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 100",
+      "line": 707
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 101",
+      "line": 763
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 105",
+      "line": 777
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 106",
+      "line": 815
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 40",
+      "line": 842
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 48",
+      "line": 925
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 52",
+      "line": 1034
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 0",
+      "line": 1060
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 200",
+      "line": 1090
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 201",
+      "line": 1133
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 210",
+      "line": 1172
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 211",
+      "line": 1249
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 230",
+      "line": 1287
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 231",
+      "line": 1325
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 240",
+      "line": 1383
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 241",
+      "line": 1463
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 202",
+      "line": 1501
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 203",
+      "line": 1561
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 204",
+      "line": 1617
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 250",
+      "line": 1645
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 251",
+      "line": 1729
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 252",
+      "line": 1768
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 400",
+      "line": 1809
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 410",
+      "line": 1848
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 430",
+      "line": 1886
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 440",
+      "line": 1924
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 600",
+      "line": 1970
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 610",
+      "line": 2000
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 630",
+      "line": 2051
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 631",
+      "line": 2081
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 640",
+      "line": 2112
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 650",
+      "line": 2143
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 800",
+      "line": 2189
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 810",
+      "line": 2235
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 820",
+      "line": 2347
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 821",
+      "line": 2371
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 822",
+      "line": 2395
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 850",
+      "line": 2419
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 851",
+      "line": 2473
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 860",
+      "line": 2527
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 830",
+      "line": 2581
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 835",
+      "line": 2642
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 840",
+      "line": 2708
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 5210",
+      "line": 2782
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef 5201",
+      "line": 2854
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef -2",
+      "line": 2896
+    },
+    {
+      "path": "Krizalid/krizalid_N0.cns",
+      "section": "Statedef -3",
+      "line": 2948
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1000",
+      "line": 3
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1001",
+      "line": 195
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1002",
+      "line": 250
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1003",
+      "line": 302
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1005",
+      "line": 373
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1010",
+      "line": 546
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1017",
+      "line": 740
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1011",
+      "line": 934
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1012",
+      "line": 966
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1013",
+      "line": 1139
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1014",
+      "line": 1161
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1015",
+      "line": 1183
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1016",
+      "line": 1326
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1020",
+      "line": 1352
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1021",
+      "line": 1461
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1022",
+      "line": 1619
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1023",
+      "line": 1647
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1024",
+      "line": 1756
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1030",
+      "line": 1914
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1031",
+      "line": 1984
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1032",
+      "line": 2364
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1033",
+      "line": 2410
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1034",
+      "line": 2446
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1035",
+      "line": 2499
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1040",
+      "line": 2569
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1041",
+      "line": 2643
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1042",
+      "line": 2735
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1045",
+      "line": 2788
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1050",
+      "line": 2818
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1051",
+      "line": 2836
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1052",
+      "line": 2892
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1053",
+      "line": 2923
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1055",
+      "line": 2945
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1056",
+      "line": 2963
+    },
+    {
+      "path": "Krizalid/krizalid_N1.cns",
+      "section": "Statedef 1057",
+      "line": 3019
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 2100",
+      "line": 4
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 2101",
+      "line": 195
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 2102",
+      "line": 539
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 2103",
+      "line": 614
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 2104",
+      "line": 663
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 511",
+      "line": 758
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 512",
+      "line": 790
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 513",
+      "line": 845
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3000",
+      "line": 871
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3001",
+      "line": 1013
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3002",
+      "line": 1155
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3005",
+      "line": 1197
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3010",
+      "line": 1267
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3015",
+      "line": 1316
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3020",
+      "line": 1360
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3030",
+      "line": 1529
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3035",
+      "line": 1565
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3040",
+      "line": 1603
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3045",
+      "line": 1635
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3100",
+      "line": 1672
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3101",
+      "line": 1814
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3105",
+      "line": 1884
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3110",
+      "line": 1933
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3115",
+      "line": 1977
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3120",
+      "line": 2229
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3125",
+      "line": 2265
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3130",
+      "line": 2309
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3135",
+      "line": 2347
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3140",
+      "line": 2379
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3200",
+      "line": 2441
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3205",
+      "line": 2718
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3210",
+      "line": 2760
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3215",
+      "line": 2929
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3220",
+      "line": 2976
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3225",
+      "line": 3015
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3230",
+      "line": 3077
+    },
+    {
+      "path": "Krizalid/krizalid_N2.cns",
+      "section": "Statedef 3300",
+      "line": 3124
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 3400",
+      "line": 3
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 7320",
+      "line": 216
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 7321",
+      "line": 305
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 7322",
+      "line": 402
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 7323",
+      "line": 449
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 7324",
+      "line": 514
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 7325",
+      "line": 560
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 7329",
+      "line": 631
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 7330",
+      "line": 664
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 3405",
+      "line": 697
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 7326",
+      "line": 910
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 7327",
+      "line": 999
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 3410",
+      "line": 1096
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 3500",
+      "line": 1331
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 3505",
+      "line": 1450
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 3506",
+      "line": 1592
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 3507",
+      "line": 1622
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 3510",
+      "line": 1652
+    },
+    {
+      "path": "Krizalid/krizalid_N3.cns",
+      "section": "Statedef 3515",
+      "line": 1943
+    }
+  ],
+  "commands": [
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 3,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU1\"",
+          "line": 4
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 5
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 7,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU2\"",
+          "line": 8
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 9
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 11,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU3\"",
+          "line": 12
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 13
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 15,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU4\"",
+          "line": 16
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 17
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 19,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU5\"",
+          "line": 20
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 21
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 23,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU6\"",
+          "line": 24
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 25
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 26
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 27,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU7\"",
+          "line": 28
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 29
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 31,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU8\"",
+          "line": 32
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 33
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 35,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU9\"",
+          "line": 36
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 37
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 38
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 39,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU10\"",
+          "line": 40
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 41
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 42
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 43,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU11\"",
+          "line": 44
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 45
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 46
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 47,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU12\"",
+          "line": 48
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 49
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 50
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 51,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU13\"",
+          "line": 52
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 53
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 54
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 55,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU14\"",
+          "line": 56
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 57
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 58
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 59,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU15\"",
+          "line": 60
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 61
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 62
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 63,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU16\"",
+          "line": 64
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 65
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 66
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 67,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU17\"",
+          "line": 68
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 69
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 70
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 71,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU18\"",
+          "line": 72
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 73
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 74
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 75,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU19\"",
+          "line": 76
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 77
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 78
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 79,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"CPU20\"",
+          "line": 80
+        },
+        {
+          "key": "command",
+          "value": "D, D, D, D, D, D",
+          "line": 81
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 82
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 85,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hado_ab\"",
+          "line": 86
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, a+b",
+          "line": 87
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 88
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 90,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"deth_xy\"",
+          "line": 91
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, x+y",
+          "line": 92
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 93
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 95,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"deth_x\"",
+          "line": 96
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, x",
+          "line": 97
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 98
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 100,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"deth_y\"",
+          "line": 101
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, y",
+          "line": 102
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 103
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 105,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"end_xy\"",
+          "line": 106
+        },
+        {
+          "key": "command",
+          "value": "~D, B, D, B, x+y",
+          "line": 107
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 108
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 110,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"end_x\"",
+          "line": 111
+        },
+        {
+          "key": "command",
+          "value": "~D, B, D, B, x",
+          "line": 112
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 113
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 115,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"end_y\"",
+          "line": 116
+        },
+        {
+          "key": "command",
+          "value": "~D, B, D, B, y",
+          "line": 117
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 118
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 120,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hado2_xy\"",
+          "line": 121
+        },
+        {
+          "key": "command",
+          "value": "~D, B, D, B, a+b",
+          "line": 122
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 123
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 125,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hado2_x\"",
+          "line": 126
+        },
+        {
+          "key": "command",
+          "value": "~D, B, D, B, a",
+          "line": 127
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 128
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 130,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hado2_y\"",
+          "line": 131
+        },
+        {
+          "key": "command",
+          "value": "~D, B, D, B, b",
+          "line": 132
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 133
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 135,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"shaodayi\"",
+          "line": 136
+        },
+        {
+          "key": "command",
+          "value": "~D, F, c",
+          "line": 137
+        },
+        {
+          "key": "time",
+          "value": "35",
+          "line": 138
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 141,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hado_x\"",
+          "line": 142
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, x",
+          "line": 143
+        },
+        {
+          "key": "time",
+          "value": "20",
+          "line": 144
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 146,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hado_y\"",
+          "line": 147
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, y",
+          "line": 148
+        },
+        {
+          "key": "time",
+          "value": "20",
+          "line": 149
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 151,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hado_a\"",
+          "line": 152
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, a",
+          "line": 153
+        },
+        {
+          "key": "time",
+          "value": "20",
+          "line": 154
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 156,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hado_b\"",
+          "line": 157
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, b",
+          "line": 158
+        },
+        {
+          "key": "time",
+          "value": "20",
+          "line": 159
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 161,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"syoryu_x\"",
+          "line": 162
+        },
+        {
+          "key": "command",
+          "value": "~F,D,DF, x",
+          "line": 163
+        },
+        {
+          "key": "time",
+          "value": "15",
+          "line": 164
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 166,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"syoryu_y\"",
+          "line": 167
+        },
+        {
+          "key": "command",
+          "value": "~F,D,DF, y",
+          "line": 168
+        },
+        {
+          "key": "time",
+          "value": "15",
+          "line": 169
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 171,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"tatumaki_ab\"",
+          "line": 172
+        },
+        {
+          "key": "command",
+          "value": "~D, B, a+b",
+          "line": 173
+        },
+        {
+          "key": "time",
+          "value": "20",
+          "line": 174
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 176,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"tatumaki_a\"",
+          "line": 177
+        },
+        {
+          "key": "command",
+          "value": "~D, B, a",
+          "line": 178
+        },
+        {
+          "key": "time",
+          "value": "20",
+          "line": 179
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 181,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"tatumaki_b\"",
+          "line": 182
+        },
+        {
+          "key": "command",
+          "value": "~D, B, b",
+          "line": 183
+        },
+        {
+          "key": "time",
+          "value": "20",
+          "line": 184
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 186,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"gyakuyoga_x\"",
+          "line": 187
+        },
+        {
+          "key": "command",
+          "value": "~F, D, B, x",
+          "line": 188
+        },
+        {
+          "key": "time",
+          "value": "20",
+          "line": 189
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 191,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"gyakuyoga_x\"",
+          "line": 192
+        },
+        {
+          "key": "command",
+          "value": "~F, DF, D, DB, B, x",
+          "line": 193
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 194
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 196,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"gyakuyoga_y\"",
+          "line": 197
+        },
+        {
+          "key": "command",
+          "value": "~F, D, B, y",
+          "line": 198
+        },
+        {
+          "key": "time",
+          "value": "20",
+          "line": 199
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 201,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"gyakuyoga_y\"",
+          "line": 202
+        },
+        {
+          "key": "command",
+          "value": "~F, DF, D, DB, B, y",
+          "line": 203
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 204
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 207,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"FF\"",
+          "line": 208
+        },
+        {
+          "key": "command",
+          "value": "F, F",
+          "line": 209
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 210
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 212,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"BB\"",
+          "line": 213
+        },
+        {
+          "key": "command",
+          "value": "B, B",
+          "line": 214
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 215
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 218,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"recovery\"",
+          "line": 219
+        },
+        {
+          "key": "command",
+          "value": "x+y",
+          "line": 220
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 221
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 223,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"recovery\"",
+          "line": 224
+        },
+        {
+          "key": "command",
+          "value": "a+b",
+          "line": 225
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 226
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 228,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"recovery\"",
+          "line": 229
+        },
+        {
+          "key": "command",
+          "value": "x+a",
+          "line": 230
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 231
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 233,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"recovery\"",
+          "line": 234
+        },
+        {
+          "key": "command",
+          "value": "y+b",
+          "line": 235
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 236
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 238,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"b+y\"",
+          "line": 239
+        },
+        {
+          "key": "command",
+          "value": "b+y",
+          "line": 240
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 241
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 243,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"a+x\"",
+          "line": 244
+        },
+        {
+          "key": "command",
+          "value": "a+x",
+          "line": 245
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 246
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 248,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"a+y\"",
+          "line": 249
+        },
+        {
+          "key": "command",
+          "value": "a+y",
+          "line": 250
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 251
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 253,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"x+b\"",
+          "line": 254
+        },
+        {
+          "key": "command",
+          "value": "x+b",
+          "line": 255
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 256
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "command",
+      "line": 259,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"fwd_a\"",
+          "line": 260
+        },
+        {
+          "key": "command",
+          "value": "/F, a",
+          "line": 261
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 262
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "command",
+      "line": 264,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"fwd_b\"",
+          "line": 265
+        },
+        {
+          "key": "command",
+          "value": "/F, b",
+          "line": 266
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 267
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "command",
+      "line": 269,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"fwd_x\"",
+          "line": 270
+        },
+        {
+          "key": "command",
+          "value": "/F, x",
+          "line": 271
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 272
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "command",
+      "line": 274,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"back_a\"",
+          "line": 275
+        },
+        {
+          "key": "command",
+          "value": "/B, a",
+          "line": 276
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 277
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "command",
+      "line": 279,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"back_x\"",
+          "line": 280
+        },
+        {
+          "key": "command",
+          "value": "/B, x",
+          "line": 281
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 282
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 284,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"down_a\"",
+          "line": 285
+        },
+        {
+          "key": "command",
+          "value": "/$D,a",
+          "line": 286
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 287
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 289,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"down_b\"",
+          "line": 290
+        },
+        {
+          "key": "command",
+          "value": "/$D,b",
+          "line": 291
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 292
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "command",
+      "line": 294,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"downfwd_a\"",
+          "line": 295
+        },
+        {
+          "key": "command",
+          "value": "/DF, a",
+          "line": 296
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 297
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "command",
+      "line": 299,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"downfwd_y\"",
+          "line": 300
+        },
+        {
+          "key": "command",
+          "value": "/DF, y",
+          "line": 301
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 302
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 304,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"up_a\"",
+          "line": 305
+        },
+        {
+          "key": "command",
+          "value": "/$U,a",
+          "line": 306
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 307
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 309,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"up_b\"",
+          "line": 310
+        },
+        {
+          "key": "command",
+          "value": "/$U,b",
+          "line": 311
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 312
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 314,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"6s\"",
+          "line": 315
+        },
+        {
+          "key": "command",
+          "value": "/F,s",
+          "line": 316
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 317
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 320,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"a\"",
+          "line": 321
+        },
+        {
+          "key": "command",
+          "value": "a",
+          "line": 322
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 323
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 325,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"b\"",
+          "line": 326
+        },
+        {
+          "key": "command",
+          "value": "b",
+          "line": 327
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 328
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 330,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"c\"",
+          "line": 331
+        },
+        {
+          "key": "command",
+          "value": "c",
+          "line": 332
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 333
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 335,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"x\"",
+          "line": 336
+        },
+        {
+          "key": "command",
+          "value": "x",
+          "line": 337
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 338
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 340,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"y\"",
+          "line": 341
+        },
+        {
+          "key": "command",
+          "value": "y",
+          "line": 342
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 343
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 345,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"z\"",
+          "line": 346
+        },
+        {
+          "key": "command",
+          "value": "z",
+          "line": 347
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 348
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 350,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"start\"",
+          "line": 351
+        },
+        {
+          "key": "command",
+          "value": "s",
+          "line": 352
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 353
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 356,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdfwd\"",
+          "line": 357
+        },
+        {
+          "key": "command",
+          "value": "/$F",
+          "line": 358
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 359
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 361,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdback\"",
+          "line": 362
+        },
+        {
+          "key": "command",
+          "value": "/$B",
+          "line": 363
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 364
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 366,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdup\"",
+          "line": 367
+        },
+        {
+          "key": "command",
+          "value": "/$U",
+          "line": 368
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 369
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 371,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holddown\"",
+          "line": 372
+        },
+        {
+          "key": "command",
+          "value": "/$D",
+          "line": 373
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 374
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 376,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"longjump\"",
+          "line": 377
+        },
+        {
+          "key": "command",
+          "value": "D, $U",
+          "line": 378
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 380,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hold_a\"",
+          "line": 381
+        },
+        {
+          "key": "command",
+          "value": "/$a",
+          "line": 382
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 383
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 385,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hold_b\"",
+          "line": 386
+        },
+        {
+          "key": "command",
+          "value": "/$b",
+          "line": 387
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 388
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 390,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hold_c\"",
+          "line": 391
+        },
+        {
+          "key": "command",
+          "value": "/$c",
+          "line": 392
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 393
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 395,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hold_x\"",
+          "line": 396
+        },
+        {
+          "key": "command",
+          "value": "/$x",
+          "line": 397
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 398
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 400,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hold_y\"",
+          "line": 401
+        },
+        {
+          "key": "command",
+          "value": "/$y",
+          "line": 402
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 403
+        }
+      ]
+    },
+    {
+      "path": "Krizalid/krizalid_N.cmd",
+      "section": "Command",
+      "line": 405,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hold_z\"",
+          "line": 406
+        },
+        {
+          "key": "command",
+          "value": "/$z",
+          "line": 407
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 408
+        }
+      ]
+    }
+  ]
+}

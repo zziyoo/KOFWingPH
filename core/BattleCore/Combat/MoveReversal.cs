@@ -5,7 +5,8 @@ namespace NewKOF.BattleCore.Combat;
 /// <summary>An inclusive move-tick window for a facing-relative Clsn1 reversal.</summary>
 public sealed class MoveReversal
 {
-    public MoveReversal(int firstFrame, int lastFrame, IReadOnlyList<FixedRect> boxes, int sourceHitstop, int targetHitstop)
+    public MoveReversal(int firstFrame, int lastFrame, IReadOnlyList<FixedRect> boxes, int sourceHitstop, int targetHitstop,
+        ProjectileResponse projectileResponse = ProjectileResponse.LegacyReversal)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(firstFrame);
         if (lastFrame < firstFrame)
@@ -17,12 +18,15 @@ public sealed class MoveReversal
             throw new ArgumentOutOfRangeException(nameof(sourceHitstop));
         if (targetHitstop is < 0 or > AttackDefinition.MaxHitstopFrames)
             throw new ArgumentOutOfRangeException(nameof(targetHitstop));
+        if (!Enum.IsDefined(projectileResponse))
+            throw new ArgumentOutOfRangeException(nameof(projectileResponse));
 
         FirstFrame = firstFrame;
         LastFrame = lastFrame;
         Boxes = GroundHurtboxes.CopyLocalBoxes(boxes, nameof(boxes));
         SourceHitstop = sourceHitstop;
         TargetHitstop = targetHitstop;
+        ProjectileResponse = projectileResponse;
     }
 
     public int FirstFrame { get; }
@@ -30,6 +34,7 @@ public sealed class MoveReversal
     public IReadOnlyList<FixedRect> Boxes { get; }
     public int SourceHitstop { get; }
     public int TargetHitstop { get; }
+    public ProjectileResponse ProjectileResponse { get; }
 }
 
 /// <summary>A proposed reversal of one opposing strike in the common pre-settlement view.</summary>
@@ -40,7 +45,8 @@ public readonly record struct MoveReversalContact(int SourceId, int TargetId, in
 public readonly record struct ProjectileReversalCandidate(int ProjectileId, FixedRect Box);
 
 /// <summary>Identifies the reversed Helper and the two independent freeze clocks.</summary>
-public readonly record struct ProjectileReversalContact(int SourceId, int ProjectileId, int SourceHitstop, int TargetHitstop);
+public readonly record struct ProjectileReversalContact(int SourceId, int ProjectileId, int SourceHitstop, int TargetHitstop,
+    ProjectileResponse Response = ProjectileResponse.LegacyReversal);
 
 public static class MoveReversalResolver
 {
@@ -59,11 +65,12 @@ public static class MoveReversalResolver
         IReadOnlyList<MoveReversal> reversals, IReadOnlyList<ProjectileReversalCandidate> projectiles) =>
         FindContact(source, reversals, projectiles, static projectile => projectile.Box) is { } match
             ? new ProjectileReversalContact(source.Id, match.Target.ProjectileId, match.Reversal.SourceHitstop,
-                match.Reversal.TargetHitstop) : null;
+                match.Reversal.TargetHitstop, match.Reversal.ProjectileResponse) : null;
 
     private static MoveReversalContact? FindMeleeContact(FighterState source, FighterState target,
         IReadOnlyList<MoveReversal> reversals, IReadOnlyList<ActiveHitbox> targetStrikes) =>
-        FindContact(source, reversals, targetStrikes, static strike => strike.Box) is { } match
+        FindContact(source, reversals.Where(r => r.ProjectileResponse == ProjectileResponse.LegacyReversal).ToArray(),
+            targetStrikes, static strike => strike.Box) is { } match
             ? new MoveReversalContact(source.Id, target.Id, match.Target.AttackIndex, match.Reversal.SourceHitstop,
                 match.Reversal.TargetHitstop) : null;
 

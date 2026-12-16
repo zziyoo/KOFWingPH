@@ -1,5 +1,15 @@
 # NewKOF 角色编辑器接口
 
+R17 增量接口及未定正式规则见 [r17/MECHANISM_DESIGN.md](r17/MECHANISM_DESIGN.md)。完整可加载示例为 [examples/R17EditorExample.fighter.json](examples/R17EditorExample.fighter.json)，合成数值仅验证接口。仍使用角色 schema v2、binding v2、roster v1。
+
+R17 四角色接入过程见 [R17_ACCEPTANCE.md](R17_ACCEPTANCE.md)。显示名固定为卢卡尔、草薙京、古力查力度、克隆零；仅按 fighterId 或 visualId 关联战斗和美术数据，不从显示名或压缩包名反推 ID。每名角色有独立 fighterId、visualId、战斗文件、表现文件、binding、图集、SND 样本清单、头像/立绘及动态出招表来源。未经完整战斗验收的条目必须保持 `hidden=true`。当前四条均为动作/资源验证配置，不能把源 CNS 中存在的数据说成用户没有提供。
+
+新增角色的流程为检查原 ZIP 与 DEF 引用、独立解包并计算哈希、导入 AIR/SFF/SND、审核角色身份和缺帧、建立正式格式 JSON 与 binding、用正式加载器校验，再通过真实输入及独立导出包验收后开放名册。R17 可复现工具依次为 `tools/R17/import_characters.py`、`build_profiles.py`、`audit_contracts.py`。外部编辑器直接保存原有 JSON，保留尚未理解的已支持字段，调用正式加载器校验，不导入只读派生报告。
+
+动画映射须保留 AIR 元素时长、逻辑帧与生效段各自时钟。`frameSchedule` 只决定显示，不能替代攻击/受击框及位移。R17 的普通动作预览根据 AIR 建立显示时序，但没有把 AIR 碰撞框自动当作可执行完整 HitDef，尚未翻译的控制器、动态伤害、取消和派生均列入角色清单。无限 AIR 保持帧在当前预览中临时使用 1 tick，结束条件仍待源状态翻译。
+
+R17 导入器增加可选 `--palette-policy=character`，按角色 0,0 调色板及共享链应用 DEF 指定 ACT，同时保留独立特效调色板；缺省 legacy 保留旧研究导入行为。资源清单保存原 ZIP、SFF、AIR、ACT 哈希及生成文件哈希。缺失/角色错误的外部 GIF 不参与自动绑定。角色音效由 binding 引用原 SND 样本，菜单后台只预热已引用采样，不加载整套未引用音库。
+
 编辑器读写现有 JSON，用正式加载器校验，不需要维护第二套角色格式。战斗判定由 BattleCore 结算；贴图、声音、镜头和按键布局不写入角色判定。
 
 ## 1. 文件和校验入口

@@ -1,0 +1,3949 @@
+{
+  "fighterId": "Rugal2002",
+  "visualId": "rugal-2002",
+  "displayName": "卢卡尔",
+  "archive": "U7卢卡尔（2002版）.zip",
+  "archiveSha256": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+  "sourceInfo": [
+    {
+      "section": "Info",
+      "line": 1,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"RUGAL\"",
+          "line": 2
+        },
+        {
+          "key": "displayname",
+          "value": "\"   RUGAL'2002\"",
+          "line": 3
+        },
+        {
+          "key": "versiondate",
+          "value": "2008/1/28",
+          "line": 4
+        },
+        {
+          "key": "author",
+          "value": "\"fxm508\"",
+          "line": 6
+        },
+        {
+          "key": "pal.defaults",
+          "value": "1,2,3,4,5,6",
+          "line": 7
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/2626b.gif",
+      "path": "U7卢卡尔（2002版）/2626b.gif",
+      "bytes": 82201,
+      "sha256": "98de167d7c81cd899d905962a5eb5b5d2765cadd7fa05ed6b134dd841298b268"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/2626bd.gif",
+      "path": "U7卢卡尔（2002版）/2626bd.gif",
+      "bytes": 155197,
+      "sha256": "057ccfd147bfca417815277d87f44f26182b8b3ba8c5c89dae4070e5b573a26a"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/426c'.gif",
+      "path": "U7卢卡尔（2002版）/426c'.gif",
+      "bytes": 5893,
+      "sha256": "f8a2585ed400ca5be34904cb9107482627ae131eca19a2e26a17e14067248982"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/426c.gif",
+      "path": "U7卢卡尔（2002版）/426c.gif",
+      "bytes": 11849,
+      "sha256": "778944d05978ea23390d3a32cc2b4daa5ab51773fc5240ed9ae3d81df1a78426"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/5d'.gif",
+      "path": "U7卢卡尔（2002版）/5d'.gif",
+      "bytes": 24072,
+      "sha256": "97bcdd38f1da66868ba09cb07ea1cb6c46935bf43969dc95e5ccce50b5cbbe84"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/5d.gif",
+      "path": "U7卢卡尔（2002版）/5d.gif",
+      "bytes": 21142,
+      "sha256": "18dd3752ef33fc535711f2ae34903280ec07160f2387bc08e3d9c4e6fb7ec7ae"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/623b.gif",
+      "path": "U7卢卡尔（2002版）/623b.gif",
+      "bytes": 23002,
+      "sha256": "8d6a15337c465bcb00eaec7ff63003e9d62482e7f92d27c396ad247469bcff3e"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/623b1'.gif",
+      "path": "U7卢卡尔（2002版）/623b1'.gif",
+      "bytes": 1910,
+      "sha256": "9e54ff1012ba791d9b7d6751d0a6e7a958d2aa7f323dcc3c9d1dc48827188afb"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/623b1.gif",
+      "path": "U7卢卡尔（2002版）/623b1.gif",
+      "bytes": 15376,
+      "sha256": "33d69684e6173bc25a33bd958c0fe271a00049a111589b6db21921a82283a68a"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/623b2.gif",
+      "path": "U7卢卡尔（2002版）/623b2.gif",
+      "bytes": 18218,
+      "sha256": "a574bf32367ffdd19cde7ee4aca52167ae1ae26c74399dad3f7775539a78353b"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/623bí«.gif",
+      "path": "U7卢卡尔（2002版）/623b‘.gif",
+      "bytes": 7778,
+      "sha256": "5d724b3ac52219f3c157d0ce4dba4995cd9801d636fd000d0ff400feb1264ee5"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/623d3.gif",
+      "path": "U7卢卡尔（2002版）/623d3.gif",
+      "bytes": 6468,
+      "sha256": "76a711998387428f5965dc1cbf63e8bd5b08566a4958a58245688a4a34a769f6"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/624a'.gif",
+      "path": "U7卢卡尔（2002版）/624a'.gif",
+      "bytes": 27661,
+      "sha256": "c1572996dec336e0ac3a1d7649cd541c69b7bf9365aea9ab1d2ec5b2ad2d4b93"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/624a'.psd",
+      "path": "U7卢卡尔（2002版）/624a'.psd",
+      "bytes": 260535,
+      "sha256": "a8d7d152ae2f7862a898ecee653f460f02e5ee0ed61408ec9247eed545b5445e"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/624a.gif",
+      "path": "U7卢卡尔（2002版）/624a.gif",
+      "bytes": 11152,
+      "sha256": "4eb7bd4f9ff9f898b83aeedbfe7071b03a21ec3e679d11f48e8c4c64147b555d"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/624b.gif",
+      "path": "U7卢卡尔（2002版）/624b.gif",
+      "bytes": 35327,
+      "sha256": "761e4f70847ea3b615c8e76c07e8ea22ba5f5c42f16ff71246fe3fb3a7e7e555"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/6b.gif",
+      "path": "U7卢卡尔（2002版）/6b.gif",
+      "bytes": 28908,
+      "sha256": "656290a32f9c87f5a2a24e2e0ec84efe60c4d60a9158d4cc630f234eb734d85c"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/c═╢'.gif",
+      "path": "U7卢卡尔（2002版）/c投'.gif",
+      "bytes": 7039,
+      "sha256": "bc5c5794385892e926ecc8302143d4762aaa546b90d343b8993d3591fd4c292f"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/c═╢.gif",
+      "path": "U7卢卡尔（2002版）/c投.gif",
+      "bytes": 22124,
+      "sha256": "97c6864b2ab5a89facdd98602abba3df5ff374559d9ecc9966e4b8468c17271f"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/max0001.gif",
+      "path": "U7卢卡尔（2002版）/max0001.gif",
+      "bytes": 50185,
+      "sha256": "05a4bdb0db32796cdcdc9fe3d32bf192452a5793261da142b3636261582430ec"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/max0002.gif",
+      "path": "U7卢卡尔（2002版）/max0002.gif",
+      "bytes": 4926,
+      "sha256": "1c1b5546d0afaa15532a7df105b901c1c5bfbc324af3abeaff46930f4172f2ca"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/max│¼├≡╫σ╟╨╕ε─ú░σ.gif",
+      "path": "U7卢卡尔（2002版）/max超灭族切割模板.gif",
+      "bytes": 69051,
+      "sha256": "dc789def0d5c8818ff4706ec85d358ac9cf68adfe25c24602740e0407fd68284"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/normal0001.gif",
+      "path": "U7卢卡尔（2002版）/normal0001.gif",
+      "bytes": 48457,
+      "sha256": "3fbebbf9d6294ea6468dc0dd6bd74d0af9eb03d4ea9c13ae342ae76b2498d847"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/perfect.psd",
+      "path": "U7卢卡尔（2002版）/perfect.psd",
+      "bytes": 5359602,
+      "sha256": "d0b4815c3542714a135e6b575347989c1882263c0620917e9fbc0b7214cb8678"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/ReadMe_v1.11b.txt",
+      "path": "U7卢卡尔（2002版）/ReadMe_v1.11b.txt",
+      "bytes": 15241,
+      "sha256": "b0413ba70ad0bf60242512941f33de4ef603b59487fa7d1489bc0612370d132f"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/RUGAL.air",
+      "path": "U7卢卡尔（2002版）/RUGAL.air",
+      "bytes": 123480,
+      "sha256": "026c3f0a92df7393264610144f75c1908e1e6bebf8713ef0112b1e8d1fe1d9eb"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal.cmd",
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "bytes": 34133,
+      "sha256": "254ca04adff06315577b8b380c684d3ad8192f14ebcd982225b81be126ecadfe"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal.cns",
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "bytes": 213136,
+      "sha256": "4ee8b305837291b072ed37dd17bacd529da83f6310e8156931b90cf2a9d2c0a8"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal.sff",
+      "path": "U7卢卡尔（2002版）/Rugal.sff",
+      "bytes": 2809696,
+      "sha256": "df7228adad5655ed6406991a7d32e96725c1bf147cd3e9a71e2795056893b5d8"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal.snd",
+      "path": "U7卢卡尔（2002版）/Rugal.snd",
+      "bytes": 6679346,
+      "sha256": "b6500ba1265c9566a110aab9b9a9aeee58cbf8308505701817d08c1a3989689a"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal2k22.def",
+      "path": "U7卢卡尔（2002版）/Rugal2k22.def",
+      "bytes": 816,
+      "sha256": "622dee4e4c5165aaf749e6467b173453bde57636f2b3169e1a082a55f3aad8eb"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_-2.cns",
+      "path": "U7卢卡尔（2002版）/Rugal_-2.cns",
+      "bytes": 80511,
+      "sha256": "6a5a4f58907496ce26875aabf1dc6534f94e0983f754eb7d1f00fcf47d35f770"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_01.act",
+      "path": "U7卢卡尔（2002版）/Rugal_01.act",
+      "bytes": 768,
+      "sha256": "1ca67e3a567fe310b4c8e5a3d4c6b20b7537b0bbe3649c3ace629d1341af19c1"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_02.act",
+      "path": "U7卢卡尔（2002版）/Rugal_02.act",
+      "bytes": 768,
+      "sha256": "f1ce6da7ce3db2d113e74f9069ea4e2f4d7cadc2f7cca306dd86edff983be163"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_03.act",
+      "path": "U7卢卡尔（2002版）/Rugal_03.act",
+      "bytes": 768,
+      "sha256": "0ddeab2dd93514f84e1e4a096cc42571407269fc92eb98f990812f443c7288c7"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_04.act",
+      "path": "U7卢卡尔（2002版）/Rugal_04.act",
+      "bytes": 768,
+      "sha256": "be8b5a2ff9848ec777e1640a2ebf21bafcded09d4d3c50c0da7fe0081d798c95"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_05.act",
+      "path": "U7卢卡尔（2002版）/Rugal_05.act",
+      "bytes": 768,
+      "sha256": "00bba229cc1a9674ddb87c2da780d607bc361a64d9f789bcbb4f4537676a12a7"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_06.act",
+      "path": "U7卢卡尔（2002版）/Rugal_06.act",
+      "bytes": 768,
+      "sha256": "3903bf4085c932e4829585a88eb6305f7d39d0346e7998ff7658f6825bf37b8e"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_12.act",
+      "path": "U7卢卡尔（2002版）/Rugal_12.act",
+      "bytes": 768,
+      "sha256": "fe3e7f48da1c1c74433ecb420fc9c8c4e43aa03f52cd7f6ebdcbf09ab11418fc"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_AI.txt",
+      "path": "U7卢卡尔（2002版）/Rugal_AI.txt",
+      "bytes": 117250,
+      "sha256": "6615dad3578f47ab20875202b9f738410edb679c6055247b38f7084db9e6d225"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_Common1.cns",
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "bytes": 50826,
+      "sha256": "fed96d32f15814e25a997dffe5cb8e3394918c26f93307a92f573df75522370b"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/Rugal_Helper.cns",
+      "path": "U7卢卡尔（2002版）/Rugal_Helper.cns",
+      "bytes": 14519,
+      "sha256": "f4bedd763c27f6f77300dec0b0100455808980572ee247c5b9458baec4182629"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/sound.txt",
+      "path": "U7卢卡尔（2002版）/sound.txt",
+      "bytes": 1376,
+      "sha256": "2ffe91244a540317f5e1e3ec9c4efca6abaf6a2ad766471d14a6466d8ed77cac"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/stand0001 - ╕▒▒╛.gif",
+      "path": "U7卢卡尔（2002版）/stand0001 - 副本.gif",
+      "bytes": 19915,
+      "sha256": "bb32fd6b442cd9840d372364e2a7c667cc1cd9eaf6cc8a786f73e3b43fa3f945"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/stand0001'.psd",
+      "path": "U7卢卡尔（2002版）/stand0001'.psd",
+      "bytes": 3330454,
+      "sha256": "d4dd6522f14ad7d701f6793fea890d5b0282cba54f764f71a5c5c591673b35fc"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/stand0001.gif",
+      "path": "U7卢卡尔（2002版）/stand0001.gif",
+      "bytes": 19915,
+      "sha256": "bb32fd6b442cd9840d372364e2a7c667cc1cd9eaf6cc8a786f73e3b43fa3f945"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/stand0001.psd",
+      "path": "U7卢卡尔（2002版）/stand0001.psd",
+      "bytes": 213216,
+      "sha256": "1f7080687dd989c61d8d894b2c27ac9a2a641eb0756e5ef209da1d1ce98626bb"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/└╓╒²τ▒.psd",
+      "path": "U7卢卡尔（2002版）/乐正绫.psd",
+      "bytes": 2644007,
+      "sha256": "1e51c540ab627f729d7f19caa1ed0614efcbfeb822b2d8d652ecdffcc73646b5"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/╫Ñ╚í.gif",
+      "path": "U7卢卡尔（2002版）/抓取.gif",
+      "bytes": 3386,
+      "sha256": "f5ef9bb7ff73b9debef2a780f630805025480f93b3215858468c49c0021771d1"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/╞╒═¿│¼├≡╫σ╟╨╕ε.gif",
+      "path": "U7卢卡尔（2002版）/普通超灭族切割.gif",
+      "bytes": 69812,
+      "sha256": "5afbebcb6b3a465abcc51439a4dc3308ddf9fe8fed2847c583b6da9232959fa8"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/╞╒═¿│¼├≡╫σ╟╨╕ε─ú░σ.gif",
+      "path": "U7卢卡尔（2002版）/普通超灭族切割模板.gif",
+      "bytes": 314666,
+      "sha256": "39a525de4567053335041ec70b3b1debde411a34b4242954c538966923e657e5"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/╒╛┴ó.gif",
+      "path": "U7卢卡尔（2002版）/站立.gif",
+      "bytes": 11896,
+      "sha256": "9facdd22e04cef09b8e7b3adb663a0190b616caa9a56c0db23237043749a5830"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/┬Σ╡╪.gif",
+      "path": "U7卢卡尔（2002版）/落地.gif",
+      "bytes": 3969,
+      "sha256": "42b3e5e7a7dc3866acb52fb4207c607c2ccbeb968c637d9f8fe10df2668aae72"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/╤¬╓∙.gif",
+      "path": "U7卢卡尔（2002版）/血柱.gif",
+      "bytes": 46591,
+      "sha256": "2724b82762a2435680ad4fd63122dfaf0ac7eb5513ad9f9bc124fce446893f09"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/│¼├≡╫σ╟╨╕ε''.png",
+      "path": "U7卢卡尔（2002版）/超灭族切割''.png",
+      "bytes": 3504,
+      "sha256": "9791541d824258d868620ca0059c736c111e973f9df0581d53caf38f6adc06c6"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/│¼├≡╫σ╟╨╕ε'.gif",
+      "path": "U7卢卡尔（2002版）/超灭族切割'.gif",
+      "bytes": 43105,
+      "sha256": "d36d360955d22dc51f372fd1813b63e483e7afada7970423a35f03bfa5390c1f"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/│¼├≡╫σ╟╨╕ε.gif",
+      "path": "U7卢卡尔（2002版）/超灭族切割.gif",
+      "bytes": 61440,
+      "sha256": "f42a899ae5711bb3e3c42e2c9768c3752568cdf7b42128917cf6cd5a7dfea2fb"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/│¼├≡╫σ╟╨╕ε.psd",
+      "path": "U7卢卡尔（2002版）/超灭族切割.psd",
+      "bytes": 655551,
+      "sha256": "8f2a0017927f33dcc69dd6104bdd47bc4014ff420c9ffcb888a747ac4c3edd88"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/╢╫.gif",
+      "path": "U7卢卡尔（2002版）/蹲.gif",
+      "bytes": 5401,
+      "sha256": "a0a957b556450e01f2b1c69e2a9e1dc3c774404ee16193d4aa6270d2ad715cc2"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/╔┴╣Γ.gif",
+      "path": "U7卢卡尔（2002版）/闪光.gif",
+      "bytes": 8320,
+      "sha256": "64beadbd85829208eaba92cc2cf71c81bb5590abdbfe0175cba4f9a8ffca8706"
+    },
+    {
+      "archiveMember": "U7┬¼┐¿╢√ú¿2002░µú⌐/╥⌠│▓╔┘┼«.psd",
+      "path": "U7卢卡尔（2002版）/音巢少女.psd",
+      "bytes": 9242448,
+      "sha256": "1dd00c60fd02d12e22e37e11b117b7d38238df5fe1ca6dfd24d1ecd329831a8c"
+    }
+  ],
+  "controllers": {
+    "afterimage": 12,
+    "afterimagetime": 5,
+    "assertspecial": 15,
+    "attackdist": 6,
+    "attackmulset": 2,
+    "bindtoparent": 5,
+    "bindtoroot": 3,
+    "changeanim": 61,
+    "changeanim2": 41,
+    "changestate": 270,
+    "ctrlset": 9,
+    "defencemulset": 3,
+    "destroyself": 18,
+    "displaytoclipboard": 1,
+    "envcolor": 29,
+    "envshake": 2,
+    "explod": 119,
+    "fallenvshake": 2,
+    "forcefeedback": 15,
+    "gamemakeanim": 2,
+    "helper": 17,
+    "hitadd": 2,
+    "hitby": 10,
+    "hitdef": 78,
+    "hitfalldamage": 2,
+    "hitfallset": 1,
+    "hitfallvel": 1,
+    "hitoverride": 2,
+    "hitvelset": 7,
+    "lifeadd": 2,
+    "makedust": 1,
+    "modifyexplod": 5,
+    "nothitby": 77,
+    "null": 3,
+    "palfx": 16,
+    "parentvaradd": 2,
+    "parentvarset": 34,
+    "pause": 12,
+    "playerpush": 7,
+    "playsnd": 184,
+    "posadd": 37,
+    "posfreeze": 1,
+    "posset": 18,
+    "poweradd": 14,
+    "powerset": 3,
+    "projectile": 29,
+    "removeexplod": 70,
+    "screenbound": 17,
+    "selfstate": 25,
+    "sprpriority": 2,
+    "statetypeset": 37,
+    "stopsnd": 15,
+    "targetbind": 72,
+    "targetlifeadd": 24,
+    "targetpoweradd": 2,
+    "targetstate": 44,
+    "turn": 9,
+    "varadd": 25,
+    "varrandom": 10,
+    "varrangeset": 2,
+    "varset": 192,
+    "veladd": 40,
+    "velmul": 6,
+    "velset": 99,
+    "width": 24
+  },
+  "stateDefinitions": [
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Statedef -1",
+      "line": 520
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 180",
+      "line": 154
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 195",
+      "line": 185
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 200",
+      "line": 213
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 205",
+      "line": 273
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 210",
+      "line": 333
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 215",
+      "line": 399
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 220",
+      "line": 488
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 225",
+      "line": 548
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 230",
+      "line": 608
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 235",
+      "line": 697
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 240",
+      "line": 786
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 250",
+      "line": 872
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 400",
+      "line": 971
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 410",
+      "line": 1031
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 420",
+      "line": 1090
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 430",
+      "line": 1149
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 600",
+      "line": 1213
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 605",
+      "line": 1267
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 610",
+      "line": 1321
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 615",
+      "line": 1374
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 620",
+      "line": 1427
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 625",
+      "line": 1481
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 630",
+      "line": 1535
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 635",
+      "line": 1619
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 640",
+      "line": 1672
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 800",
+      "line": 1727
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 801",
+      "line": 1773
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 802",
+      "line": 1858
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 810",
+      "line": 1910
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 813",
+      "line": 1936
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 850",
+      "line": 1964
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 851",
+      "line": 2010
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 860",
+      "line": 2159
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 861",
+      "line": 2176
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 862",
+      "line": 2205
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 900",
+      "line": 2252
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 905",
+      "line": 2353
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 910",
+      "line": 2446
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 915",
+      "line": 2546
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 930",
+      "line": 2638
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 950",
+      "line": 2672
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 951",
+      "line": 2736
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 980",
+      "line": 2805
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 981",
+      "line": 2871
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1000",
+      "line": 2904
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1010",
+      "line": 3118
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1050",
+      "line": 3349
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1051",
+      "line": 3381
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1052",
+      "line": 3418
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1053",
+      "line": 3450
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1100",
+      "line": 3482
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1150",
+      "line": 3554
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1200",
+      "line": 3625
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1250",
+      "line": 3726
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1230",
+      "line": 3826
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1240",
+      "line": 3895
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1210",
+      "line": 3983
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1211",
+      "line": 4009
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1212",
+      "line": 4098
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1213",
+      "line": 4124
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1215",
+      "line": 4213
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1220",
+      "line": 4233
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1221",
+      "line": 4252
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1222",
+      "line": 4277
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1300",
+      "line": 4317
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1301",
+      "line": 4552
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1320",
+      "line": 4578
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1321",
+      "line": 4605
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1325",
+      "line": 4631
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1326",
+      "line": 4658
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1330",
+      "line": 4684
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1331",
+      "line": 4717
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1350",
+      "line": 4752
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1370",
+      "line": 5072
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1371",
+      "line": 5099
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1375",
+      "line": 5125
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1376",
+      "line": 5152
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1380",
+      "line": 5178
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1381",
+      "line": 5205
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1400",
+      "line": 5233
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1420",
+      "line": 5458
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1421",
+      "line": 5481
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1450",
+      "line": 5514
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1500",
+      "line": 5799
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1501",
+      "line": 5878
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1550",
+      "line": 5896
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1501",
+      "line": 5975
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1505",
+      "line": 5992
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1506",
+      "line": 6084
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1510",
+      "line": 6182
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2000",
+      "line": 6348
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2030",
+      "line": 6525
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2040",
+      "line": 6592
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2050",
+      "line": 6709
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2010",
+      "line": 6877
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2011",
+      "line": 6938
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2012",
+      "line": 7032
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2020",
+      "line": 7054
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2021",
+      "line": 7083
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2022",
+      "line": 7118
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2100",
+      "line": 7168
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2140",
+      "line": 7340
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2110",
+      "line": 7452
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2111",
+      "line": 7513
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2112",
+      "line": 7607
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2113",
+      "line": 7668
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2114",
+      "line": 7763
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2120",
+      "line": 7784
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2121",
+      "line": 7813
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2122",
+      "line": 7847
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2123",
+      "line": 7881
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2500",
+      "line": 7930
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2540",
+      "line": 8082
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2545",
+      "line": 8310
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2510",
+      "line": 8335
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2511",
+      "line": 8715
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2520",
+      "line": 8735
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2521",
+      "line": 8753
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2600",
+      "line": 8786
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2640",
+      "line": 8937
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2610",
+      "line": 9197
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2611",
+      "line": 9533
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2620",
+      "line": 9555
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2621",
+      "line": 9574
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2622",
+      "line": 9598
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3000",
+      "line": 9633
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3010",
+      "line": 9779
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3020",
+      "line": 9950
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3021",
+      "line": 10187
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3500",
+      "line": 10428
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3540",
+      "line": 10625
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3510",
+      "line": 10738
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3511",
+      "line": 10804
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3512",
+      "line": 10927
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3513",
+      "line": 10988
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3514",
+      "line": 11083
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3520",
+      "line": 11108
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3521",
+      "line": 11137
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3522",
+      "line": 11171
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 3523",
+      "line": 11205
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1800",
+      "line": 11257
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1801",
+      "line": 11301
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 1880",
+      "line": 11391
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2800",
+      "line": 11568
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2810",
+      "line": 11782
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2850",
+      "line": 11804
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cns",
+      "section": "Statedef 2851",
+      "line": 11967
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_-2.cns",
+      "section": "Statedef -2",
+      "line": 1
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 0",
+      "line": 4
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 1",
+      "line": 45
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 10",
+      "line": 68
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 11",
+      "line": 92
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 12",
+      "line": 105
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 20",
+      "line": 117
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 21",
+      "line": 155
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 22",
+      "line": 193
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 40",
+      "line": 234
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 41",
+      "line": 309
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 42",
+      "line": 367
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 43",
+      "line": 439
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 44",
+      "line": 511
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 50",
+      "line": 559
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 51",
+      "line": 619
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 52",
+      "line": 629
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 100",
+      "line": 666
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 101",
+      "line": 712
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 105",
+      "line": 728
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 106",
+      "line": 761
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 120",
+      "line": 785
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 130",
+      "line": 856
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 131",
+      "line": 907
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 140",
+      "line": 946
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 150",
+      "line": 982
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 151",
+      "line": 1041
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 152",
+      "line": 1106
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 153",
+      "line": 1159
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 154",
+      "line": 1217
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 170",
+      "line": 1229
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 175",
+      "line": 1243
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 190",
+      "line": 1267
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 191",
+      "line": 1291
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 192",
+      "line": 1341
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5000",
+      "line": 1413
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5001",
+      "line": 1489
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5010",
+      "line": 1527
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5011",
+      "line": 1599
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5020",
+      "line": 1638
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5030",
+      "line": 1702
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5035",
+      "line": 1742
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5040",
+      "line": 1784
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5050",
+      "line": 1825
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5070",
+      "line": 1892
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5071",
+      "line": 1917
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5080",
+      "line": 1941
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5081",
+      "line": 1985
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5100",
+      "line": 2012
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5101",
+      "line": 2103
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5110",
+      "line": 2144
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5120",
+      "line": 2265
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5150",
+      "line": 2320
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5200",
+      "line": 2376
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5201",
+      "line": 2400
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5210",
+      "line": 2443
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5500",
+      "line": 2470
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Common1.cns",
+      "section": "Statedef 5900",
+      "line": 2484
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Helper.cns",
+      "section": "Statedef 10000",
+      "line": 3
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Helper.cns",
+      "section": "Statedef 10100",
+      "line": 30
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Helper.cns",
+      "section": "Statedef 12000",
+      "line": 49
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Helper.cns",
+      "section": "Statedef 20000",
+      "line": 234
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Helper.cns",
+      "section": "Statedef 30000",
+      "line": 294
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Helper.cns",
+      "section": "Statedef 30001",
+      "line": 466
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Helper.cns",
+      "section": "Statedef 30002",
+      "line": 494
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Helper.cns",
+      "section": "Statedef 30003",
+      "line": 548
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal_Helper.cns",
+      "section": "Statedef 30004",
+      "line": 602
+    }
+  ],
+  "commands": [
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 10,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI0\"",
+          "line": 11
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 12
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 14,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI1\"",
+          "line": 15
+        },
+        {
+          "key": "command",
+          "value": "b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b",
+          "line": 16
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 18,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI2\"",
+          "line": 19
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 20
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 22,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI3\"",
+          "line": 23
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 24
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 26,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI4\"",
+          "line": 27
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 28
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 30,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI5\"",
+          "line": 31
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 32
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 33
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 34,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI6\"",
+          "line": 35
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 36
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 37
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 38,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI7\"",
+          "line": 39
+        },
+        {
+          "key": "command",
+          "value": "F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F",
+          "line": 40
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 41
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 42,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI8\"",
+          "line": 43
+        },
+        {
+          "key": "command",
+          "value": "D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D",
+          "line": 44
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 46,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI9\"",
+          "line": 47
+        },
+        {
+          "key": "command",
+          "value": "B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B",
+          "line": 48
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 49
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 50,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI10\"",
+          "line": 51
+        },
+        {
+          "key": "command",
+          "value": "U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U",
+          "line": 52
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 53
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 54,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI11\"",
+          "line": 55
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 56
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 57
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 58,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI12\"",
+          "line": 59
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 60
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 61
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 62,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI13\"",
+          "line": 63
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 64
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 65
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 66,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI14\"",
+          "line": 67
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 68
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 69
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 70,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI15\"",
+          "line": 71
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 72
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 73
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 74,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI16\"",
+          "line": 75
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 76
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 77
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 78,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI17\"",
+          "line": 79
+        },
+        {
+          "key": "command",
+          "value": "a,B,c,x,y,z,s,B,D,F,U,a,b,c,x,y,z,s,s",
+          "line": 80
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 81
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 82,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI18\"",
+          "line": 83
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 84
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 85
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 86,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI19\"",
+          "line": 87
+        },
+        {
+          "key": "command",
+          "value": "b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b,b",
+          "line": 88
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 89
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 90,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI20\"",
+          "line": 91
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 92
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 93
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 94,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI21\"",
+          "line": 95
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 96
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 97
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 98,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI22\"",
+          "line": 99
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 100
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 101
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 102,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI23\"",
+          "line": 103
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 104
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 105
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 106,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI24\"",
+          "line": 107
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 108
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 109
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 110,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI25\"",
+          "line": 111
+        },
+        {
+          "key": "command",
+          "value": "F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F",
+          "line": 112
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 113
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 114,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI26\"",
+          "line": 115
+        },
+        {
+          "key": "command",
+          "value": "D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D,D",
+          "line": 116
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 117
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 118,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI27\"",
+          "line": 119
+        },
+        {
+          "key": "command",
+          "value": "B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B",
+          "line": 120
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 121
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 122,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI28\"",
+          "line": 123
+        },
+        {
+          "key": "command",
+          "value": "U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U,U",
+          "line": 124
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 125
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 126,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI29\"",
+          "line": 127
+        },
+        {
+          "key": "command",
+          "value": "a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a",
+          "line": 128
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 129
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 130,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI30\"",
+          "line": 131
+        },
+        {
+          "key": "command",
+          "value": "c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c,c",
+          "line": 132
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 133
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 134,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI31\"",
+          "line": 135
+        },
+        {
+          "key": "command",
+          "value": "x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x",
+          "line": 136
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 137
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 138,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI32\"",
+          "line": 139
+        },
+        {
+          "key": "command",
+          "value": "y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y,y",
+          "line": 140
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 141
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 142,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI33\"",
+          "line": 143
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 144
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 145
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 146,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI34\"",
+          "line": 147
+        },
+        {
+          "key": "command",
+          "value": "s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s",
+          "line": 148
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 149
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 150,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI35\"",
+          "line": 151
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 152
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 153
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 154,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI36\"",
+          "line": 155
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,a,a,a,z,z,z,z,z,z,z,z,z,z",
+          "line": 156
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 157
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 158,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI37\"",
+          "line": 159
+        },
+        {
+          "key": "command",
+          "value": "z,a,a,a,a,a,a,a,a,a,a,a,a,a,a,a,z,z,z",
+          "line": 160
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 161
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 162,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI38\"",
+          "line": 163
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,a,a,a,z,z,z,z,z,a,a,a,z,z,z",
+          "line": 164
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 165
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 166,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI39\"",
+          "line": 167
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,a,a,a,z,z,z,z,z,z,a,a,z,z,z",
+          "line": 168
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 169
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 170,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI40\"",
+          "line": 171
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,a,a,a,z,z,z,z,a,z,z,a,a,z,z,z",
+          "line": 172
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 173
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 174,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI41\"",
+          "line": 175
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,a,z,z,z,z,z,z,z,z,z,a,a,z,z,z,z",
+          "line": 176
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 177
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 178,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI42\"",
+          "line": 179
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 180
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 181
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 182,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI43\"",
+          "line": 183
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,z,a,a,z",
+          "line": 184
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 185
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 186,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI44\"",
+          "line": 187
+        },
+        {
+          "key": "command",
+          "value": "z,z,a,a,a,a,z,z,z,z,z,z,z,z,z,a,a,a,z",
+          "line": 188
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 189
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 190,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI45\"",
+          "line": 191
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,a,a,z,z,z,z,z,a,a,a,a,z,z",
+          "line": 192
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 193
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 194,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI46\"",
+          "line": 195
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,z,z,z,a,a,a,a,a,a,z,z,z,z,z",
+          "line": 196
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 197
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 198,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI47\"",
+          "line": 199
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,a,a,a,a,z,z,z,z,z,z,z,z,z,z,z,z",
+          "line": 200
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 201
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 202,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI48\"",
+          "line": 203
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,z,a,a,a,z,z,z,a,a,a,z,z,a,z,a",
+          "line": 204
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 205
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 206,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI49\"",
+          "line": 207
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,z,a,a,a,z,z,z,z,z,a,a,a,z,z,z,z",
+          "line": 208
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 209
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 210,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"AI50\"",
+          "line": 211
+        },
+        {
+          "key": "command",
+          "value": "z,z,z,a,a,z,z,z,z,z,z,z,z,z,a,a,z,z,z",
+          "line": 212
+        },
+        {
+          "key": "time",
+          "value": "0",
+          "line": 213
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 217,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"phoenix\"",
+          "line": 218
+        },
+        {
+          "key": "command",
+          "value": "~B, D, F, B, D, F, x+y",
+          "line": 219
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 220
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 221
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 223,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"phoenix\"",
+          "line": 224
+        },
+        {
+          "key": "command",
+          "value": "~B, D, F, z",
+          "line": 225
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 226
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 227
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 229,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"omegamax\"",
+          "line": 230
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, a+b",
+          "line": 231
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 232
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 233
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 235,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"omegaa\"",
+          "line": 236
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, a",
+          "line": 237
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 238
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 239
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 241,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"omegab\"",
+          "line": 242
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, b",
+          "line": 243
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 244
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 245
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 247,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"hakura\"",
+          "line": 248
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, F, z",
+          "line": 249
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 250
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 251
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 253,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"gigamax\"",
+          "line": 254
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, B, x+y",
+          "line": 255
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 256
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 257
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 259,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"gigax\"",
+          "line": 260
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, B, x",
+          "line": 261
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 262
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 263
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 265,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"gigay\"",
+          "line": 266
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, B, y",
+          "line": 267
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 268
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 269
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 271,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"gigaz\"",
+          "line": 272
+        },
+        {
+          "key": "command",
+          "value": "~D, F, D, B, z",
+          "line": 273
+        },
+        {
+          "key": "time",
+          "value": "30",
+          "line": 274
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 275
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 279,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"pressx\"",
+          "line": 280
+        },
+        {
+          "key": "command",
+          "value": "~F, DF, D, DB, B, x",
+          "line": 281
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 282
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 283
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 285,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"pressy\"",
+          "line": 286
+        },
+        {
+          "key": "command",
+          "value": "~F, DF, D, DB, B, y",
+          "line": 287
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 288
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 289
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 291,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"vanish\"",
+          "line": 292
+        },
+        {
+          "key": "command",
+          "value": "~F, DF, D, DB, B, z",
+          "line": 293
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 294
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 295
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 297,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"kaizer\"",
+          "line": 298
+        },
+        {
+          "key": "command",
+          "value": "~F, B, DB, D, DF, F, x",
+          "line": 299
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 300
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 301
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 303,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"kaizer\"",
+          "line": 304
+        },
+        {
+          "key": "command",
+          "value": "~F, B, DB, D, DF, F, y",
+          "line": 305
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 306
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 307
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 309,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"beada\"",
+          "line": 310
+        },
+        {
+          "key": "command",
+          "value": "~F, DF, D, DB, B, a",
+          "line": 311
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 312
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 313
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 315,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"beadb\"",
+          "line": 316
+        },
+        {
+          "key": "command",
+          "value": "~F, DF, D, DB, B, b",
+          "line": 317
+        },
+        {
+          "key": "time",
+          "value": "25",
+          "line": 318
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 319
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 321,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"darka\"",
+          "line": 322
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, a",
+          "line": 323
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 324
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 326,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"darkb\"",
+          "line": 327
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, b",
+          "line": 328
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 329
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 331,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"reppux\"",
+          "line": 332
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, x",
+          "line": 333
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 334
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 336,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"reppuy\"",
+          "line": 337
+        },
+        {
+          "key": "command",
+          "value": "~D, DF, F, y",
+          "line": 338
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 339
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 341,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"cuttera\"",
+          "line": 342
+        },
+        {
+          "key": "command",
+          "value": "~F, D, DF, a",
+          "line": 343
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 344
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 346,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"cutterb\"",
+          "line": 347
+        },
+        {
+          "key": "command",
+          "value": "~F, D, DF, b",
+          "line": 348
+        },
+        {
+          "key": "buffer.time",
+          "value": "10",
+          "line": 349
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 353,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"FF\"",
+          "line": 354
+        },
+        {
+          "key": "command",
+          "value": "F, F",
+          "line": 355
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 356
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 358,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"QFF\"",
+          "line": 359
+        },
+        {
+          "key": "command",
+          "value": "F,c,F",
+          "line": 360
+        },
+        {
+          "key": "time",
+          "value": "60",
+          "line": 361
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 363,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"QFF\"",
+          "line": 364
+        },
+        {
+          "key": "command",
+          "value": "F,y+a,F",
+          "line": 365
+        },
+        {
+          "key": "time",
+          "value": "60",
+          "line": 366
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 368,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"BB\"",
+          "line": 369
+        },
+        {
+          "key": "command",
+          "value": "B, B",
+          "line": 370
+        },
+        {
+          "key": "time",
+          "value": "10",
+          "line": 371
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 373,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"longjump\"",
+          "line": 374
+        },
+        {
+          "key": "command",
+          "value": "D, $U",
+          "line": 375
+        },
+        {
+          "key": "time",
+          "value": "18",
+          "line": 376
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 380,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"xa\"",
+          "line": 381
+        },
+        {
+          "key": "command",
+          "value": "x+a",
+          "line": 382
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 383
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 385,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"recovery\"",
+          "line": 386
+        },
+        {
+          "key": "command",
+          "value": "x+a",
+          "line": 387
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 388
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 390,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"ya\"",
+          "line": 391
+        },
+        {
+          "key": "command",
+          "value": "a+y",
+          "line": 392
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 393
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 395,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"yb\"",
+          "line": 396
+        },
+        {
+          "key": "command",
+          "value": "b+y",
+          "line": 397
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 398
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 400,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"zc\"",
+          "line": 401
+        },
+        {
+          "key": "command",
+          "value": "z+c",
+          "line": 402
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 403
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 407,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"a\"",
+          "line": 408
+        },
+        {
+          "key": "command",
+          "value": "a",
+          "line": 409
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 410
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 412,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"b\"",
+          "line": 413
+        },
+        {
+          "key": "command",
+          "value": "b",
+          "line": 414
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 415
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 417,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"c\"",
+          "line": 418
+        },
+        {
+          "key": "command",
+          "value": "c",
+          "line": 419
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 420
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 422,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"x\"",
+          "line": 423
+        },
+        {
+          "key": "command",
+          "value": "x",
+          "line": 424
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 425
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 427,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"y\"",
+          "line": 428
+        },
+        {
+          "key": "command",
+          "value": "y",
+          "line": 429
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 430
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 432,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"z\"",
+          "line": 433
+        },
+        {
+          "key": "command",
+          "value": "z",
+          "line": 434
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 435
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 437,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"start\"",
+          "line": 438
+        },
+        {
+          "key": "command",
+          "value": "s",
+          "line": 439
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 440
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 445,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdfwd\"",
+          "line": 446
+        },
+        {
+          "key": "command",
+          "value": "/$F",
+          "line": 447
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 448
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 450,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdback\"",
+          "line": 451
+        },
+        {
+          "key": "command",
+          "value": "/$B",
+          "line": 452
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 453
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 455,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdup\"",
+          "line": 456
+        },
+        {
+          "key": "command",
+          "value": "/$U",
+          "line": 457
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 458
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 460,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holddown\"",
+          "line": 461
+        },
+        {
+          "key": "command",
+          "value": "/$D",
+          "line": 462
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 463
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 465,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdx\"",
+          "line": 466
+        },
+        {
+          "key": "command",
+          "value": "/$x",
+          "line": 467
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 468
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 470,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdy\"",
+          "line": 471
+        },
+        {
+          "key": "command",
+          "value": "/$y",
+          "line": 472
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 473
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 475,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdｚ\"",
+          "line": 476
+        },
+        {
+          "key": "command",
+          "value": "/$z",
+          "line": 477
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 478
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 480,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holda\"",
+          "line": 481
+        },
+        {
+          "key": "command",
+          "value": "/$a",
+          "line": 482
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 483
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 485,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdb\"",
+          "line": 486
+        },
+        {
+          "key": "command",
+          "value": "/$b",
+          "line": 487
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 488
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 490,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"holdc\"",
+          "line": 491
+        },
+        {
+          "key": "command",
+          "value": "/$c",
+          "line": 492
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 493
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 495,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"fwd\"",
+          "line": 496
+        },
+        {
+          "key": "command",
+          "value": "F",
+          "line": 497
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 498
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 500,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"back\"",
+          "line": 501
+        },
+        {
+          "key": "command",
+          "value": "B",
+          "line": 502
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 503
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 505,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"up\"",
+          "line": 506
+        },
+        {
+          "key": "command",
+          "value": "U",
+          "line": 507
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 508
+        }
+      ]
+    },
+    {
+      "path": "U7卢卡尔（2002版）/Rugal.cmd",
+      "section": "Command",
+      "line": 510,
+      "fields": [
+        {
+          "key": "name",
+          "value": "\"down\"",
+          "line": 511
+        },
+        {
+          "key": "command",
+          "value": "D",
+          "line": 512
+        },
+        {
+          "key": "time",
+          "value": "1",
+          "line": 513
+        }
+      ]
+    }
+  ]
+}

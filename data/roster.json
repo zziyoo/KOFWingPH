@@ -26,6 +26,58 @@
       "hidden": false,
       "displayNameZh": "特瑞",
       "subtitleZh": "拳皇 '98 · 模式 2"
+    },
+    {
+      "fighterId": "Rugal2002",
+      "displayName": "卢卡尔",
+      "displayNameZh": "卢卡尔",
+      "subtitle": "R17 INTEGRATION PREVIEW",
+      "subtitleZh": "R17 接入验证 · 招式未验收",
+      "mode": "R17 preview",
+      "fighterPath": "res://data/fighters/r17/Rugal2002.json",
+      "visualId": "rugal-2002",
+      "portrait": "res://data/characters/rugal-2002/portrait.png",
+      "fullBody": "res://data/characters/rugal-2002/full-body.png",
+      "hidden": true
+    },
+    {
+      "fighterId": "KyoOrochiType",
+      "displayName": "草薙京",
+      "displayNameZh": "草薙京",
+      "subtitle": "R17 INTEGRATION PREVIEW",
+      "subtitleZh": "R17 接入验证 · 招式未验收",
+      "mode": "R17 preview",
+      "fighterPath": "res://data/fighters/r17/KyoOrochiType.json",
+      "visualId": "kyo-orochi",
+      "portrait": "res://data/characters/kyo-orochi/portrait.png",
+      "fullBody": "res://data/characters/kyo-orochi/full-body.png",
+      "hidden": true
+    },
+    {
+      "fighterId": "Krizalid",
+      "displayName": "古力查力度",
+      "displayNameZh": "古力查力度",
+      "subtitle": "R17 INTEGRATION PREVIEW",
+      "subtitleZh": "R17 接入验证 · 招式未验收",
+      "mode": "R17 preview",
+      "fighterPath": "res://data/fighters/r17/Krizalid.json",
+      "visualId": "krizalid",
+      "portrait": "res://data/characters/krizalid/portrait.png",
+      "fullBody": "res://data/characters/krizalid/full-body.png",
+      "hidden": true
+    },
+    {
+      "fighterId": "CloneZero2000",
+      "displayName": "克隆零",
+      "displayNameZh": "克隆零",
+      "subtitle": "R17 INTEGRATION PREVIEW",
+      "subtitleZh": "R17 接入验证 · 招式未验收",
+      "mode": "R17 preview",
+      "fighterPath": "res://data/fighters/r17/CloneZero2000.json",
+      "visualId": "clone-zero-2000",
+      "portrait": "res://data/characters/clone-zero-2000/portrait.png",
+      "fullBody": "res://data/characters/clone-zero-2000/full-body.png",
+      "hidden": true
     }
   ]
 }

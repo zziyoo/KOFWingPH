@@ -1,4 +1,5 @@
 using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Input;
 
 namespace NewKOF.BattleCore.Combat;
 
@@ -7,7 +8,9 @@ public enum LaunchAnimationType { Standard, Up, DiagonalUp, Back }
 public sealed record GroundTechProfile
 {
     public GroundTechProfile(int inputBufferFrames, int durationFrames, int slideFrames,
-        FixedPoint initialSpeed, FixedPoint velocityRetention)
+        FixedPoint initialSpeed, FixedPoint velocityRetention, int? protectionFrames = null,
+        int postRecoveryProtectionFrames = 0,
+        InputBits buttons = InputBits.LightPunch | InputBits.LightKick, bool requireAllButtonEdges = true)
     {
         if (inputBufferFrames is < 1 or > 60 || slideFrames < 1 || slideFrames >= durationFrames || durationFrames > 600)
             throw new ArgumentException("Ground tech requires bounded input, slide and animation durations.");
@@ -15,11 +18,22 @@ public sealed record GroundTechProfile
             throw new ArgumentOutOfRangeException(nameof(initialSpeed));
         if (velocityRetention <= FixedPoint.Zero || velocityRetention >= FixedPoint.One)
             throw new ArgumentOutOfRangeException(nameof(velocityRetention));
+        if (protectionFrames is < 0 || protectionFrames > durationFrames)
+            throw new ArgumentOutOfRangeException(nameof(protectionFrames));
+        if (postRecoveryProtectionFrames is < 0 or > 600)
+            throw new ArgumentOutOfRangeException(nameof(postRecoveryProtectionFrames));
+        const InputBits attacks = InputBits.LightPunch | InputBits.LightKick | InputBits.HeavyPunch | InputBits.HeavyKick;
+        if (buttons == InputBits.None || (buttons & ~attacks) != 0)
+            throw new ArgumentOutOfRangeException(nameof(buttons));
         InputBufferFrames = inputBufferFrames;
         DurationFrames = durationFrames;
         SlideFrames = slideFrames;
         InitialSpeed = initialSpeed;
         VelocityRetention = velocityRetention;
+        ProtectionFrames = protectionFrames;
+        PostRecoveryProtectionFrames = postRecoveryProtectionFrames;
+        Buttons = buttons;
+        RequireAllButtonEdges = requireAllButtonEdges;
     }
 
     public int InputBufferFrames { get; }
@@ -27,6 +41,11 @@ public sealed record GroundTechProfile
     public int SlideFrames { get; }
     public FixedPoint InitialSpeed { get; }
     public FixedPoint VelocityRetention { get; }
+    /// <summary>Null retains legacy protection through the entire recovery and exit tick.</summary>
+    public int? ProtectionFrames { get; }
+    public int PostRecoveryProtectionFrames { get; }
+    public InputBits Buttons { get; }
+    public bool RequireAllButtonEdges { get; }
 }
 
 /// <summary>Optional source-authored launch, ground impact, rebound and recovery timing.</summary>
@@ -37,7 +56,7 @@ public sealed record LaunchReactionProfile
         int riseFrames, int lieImpactFrames, int transitionGravitySteps, bool startInFall = false,
         GroundTechProfile? groundTech = null, bool suppressOwnerProjectilesDuringFall = false,
         bool allowOwnerProjectilesOnCounter = false, LaunchAnimationType animationType = LaunchAnimationType.Standard,
-        int liftFrames = 1)
+        int liftFrames = 1, AirTechProfile? airTech = null)
     {
         if (impactFrames < 1 || riseFrames < 1 || lieDownFrames < 2 || wakeupFrames < 1 ||
             lieImpactFrames < 1 || lieImpactFrames >= lieDownFrames)
@@ -73,6 +92,7 @@ public sealed record LaunchReactionProfile
         AllowOwnerProjectilesOnCounter = allowOwnerProjectilesOnCounter;
         AnimationType = animationType;
         LiftFrames = liftFrames;
+        AirTech = airTech;
     }
 
     public int ImpactFrames { get; }
@@ -90,4 +110,5 @@ public sealed record LaunchReactionProfile
     public bool AllowOwnerProjectilesOnCounter { get; }
     public LaunchAnimationType AnimationType { get; }
     public int LiftFrames { get; }
+    public AirTechProfile? AirTech { get; }
 }
