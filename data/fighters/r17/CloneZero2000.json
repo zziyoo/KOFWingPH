@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "fighterId": "CloneZero2000",
-  "displayName": "克隆 ZERO（2000） · R17 验证配置",
+  "displayName": "克隆零",
   "useCommandPriority": true,
   "movement": {
     "walkForwardSpeed": {

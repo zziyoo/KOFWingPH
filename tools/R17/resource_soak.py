@@ -55,6 +55,12 @@ def main():
     warmed = re.findall(r'phase=warmup-request.*path=res://data/characters/([^/]+)/atlas-', text)
     first_prefix = text[:text.find('[MvpTraining] start')]
     initially_warmed = set(re.findall(r'phase=warmup-request.*path=res://data/characters/([^/]+)/atlas-', first_prefix))
+    # A binding can be parsed synchronously without an atlas warmup request.
+    # Include StartManagedTraining itself; require a completed, instrumented entry.
+    first_entry, marker, _ = text.partition('phase=battle-entry-total')
+    initially_bound = set(re.findall(r'phase=sprite-bind-parse.* dir=(\S+)', first_entry))
+    visuals = {e['fighterId']: e['visualId'] for e in entries}
+    first_pair = {visuals[f] for f in starts[0]} if starts else set()
     duration = time.monotonic()-started
     def window(low, high):
         selected = [s for s in samples if low <= s['seconds'] < high]
@@ -68,6 +74,8 @@ def main():
         'entries':starts,'allFourEntered':ids <= {v for pair in starts for v in pair},
         'initiallyWarmedVisuals':sorted(initially_warmed),'warmedVisuals':sorted(set(warmed)),
         'unselectedAtlasWarmupAtFirstEntry':not initially_warmed <= {entries[0]['visualId'],entries[1]['visualId']},
+        'initiallyBoundVisuals':sorted(initially_bound),
+        'unexpectedFirstEntryBindings':sorted(initially_bound - first_pair),
         'entryMilliseconds':[float(v) for v in re.findall(r'phase=battle-entry-total ms=([0-9.]+)',text)],
         'maxBacklog':max([int(v) for v in re.findall(r'\[MvpRealtime\] backlog=(\d+)',text)] or [0]),
         'hitchesMilliseconds':[float(v) for v in re.findall(r'\[PerfProbe\] hitch ms=([0-9.]+)',text)],
@@ -80,6 +88,7 @@ def main():
     assert process.returncode == 0 and summary['cyclesPassed'] and summary['doneMarker']
     assert summary['allFourEntered'] and summary['settingsUnchanged'] and not summary['errors']
     assert summary['maxBacklog'] == 0 and not summary['unselectedAtlasWarmupAtFirstEntry']
+    assert marker and first_pair and initially_bound == first_pair, (initially_bound, first_pair)
     print(json.dumps({k:v for k,v in summary.items() if k not in ('samples','fingerprint')},ensure_ascii=False),flush=True)
 
 

@@ -117,7 +117,7 @@ def build(visual_id, fighter_id, name):
     gravity = first('yaccel')
     # Small-hop and asymmetric air movement need source-controller translation. Keep the
     # explicit integration choice visible in the acceptance, never label it final tuning.
-    fighter = {'schemaVersion': 2, 'fighterId': fighter_id, 'displayName': name + ' · R17 验证配置',
+    fighter = {'schemaVersion': 2, 'fighterId': fighter_id, 'displayName': name,
         'useCommandPriority': True, 'movement': {
             'walkForwardSpeed': frac(first('walk.fwd')), 'walkBackwardSpeed': frac(abs(first('walk.back'))),
             'preJumpFrames': frac(max(1, sum(max(0, f['time']) for f in actions[40]['frames']))),
@@ -139,7 +139,7 @@ def build(visual_id, fighter_id, name):
     missing = []
     if visual_id == 'clone-zero-2000':
         binding['clips']['crouch'] = {'action': 0, 'silhouetteColor': '#ff00ff'}
-        missing.append('正确下蹲美术缺失。AIR 11 使用站立帧，外部下蹲 GIF 属于古利查力度。以本角色紫色剪影明确占位。')
+        missing.append('正确下蹲美术缺失。AIR 11 使用站立帧，外部下蹲 GIF 属于古力查力度。以本角色紫色剪影明确占位。')
     basic = [200, 210, 220, 230] if visual_id in ('rugal-2002', 'clone-zero-2000') else [200, 210, 230, 240]
     crouch = [400, 410, 420, 430] if visual_id in ('rugal-2002', 'clone-zero-2000') else [400, 410, 430, 440]
     air = [600, 610, 620, 630] if visual_id in ('rugal-2002', 'clone-zero-2000') else [600, 610, 630, 640]
@@ -249,7 +249,7 @@ def build(visual_id, fighter_id, name):
         'totalSourceStates': len(source_states), 'totalActions': len(actions),
         'atlasPages': len(list(directory.glob('atlas-*.png'))),
         'filesBytes': sum(p.stat().st_size for p in directory.rglob('*') if p.is_file() and p.suffix != '.import')})
-    return {'fighterId': fighter_id, 'displayName': fighter_id, 'displayNameZh': name,
+    return {'fighterId': fighter_id, 'displayName': name, 'displayNameZh': name,
         'subtitle': 'R17 INTEGRATION PREVIEW', 'subtitleZh': 'R17 接入验证 · 招式未验收',
         'mode': 'R17 preview', 'fighterPath': f'res://data/fighters/r17/{fighter_id}.json',
         'visualId': visual_id, 'portrait': f'res://data/characters/{visual_id}/portrait.png',

@@ -394,8 +394,8 @@
     },
     {
       "path": "fighter.json",
-      "bytes": 10013,
-      "sha256": "c7d33db6439f9afb5c0ff04ecf58108312240e584ab70d5cbc81cb995f5c3db9"
+      "bytes": 9983,
+      "sha256": "4ee4d27aa12e6eaf8bc23525bce2dd1e8c11201c4cecd72a5b4b67c32549b9d4"
     },
     {
       "path": "full-body.png",

@@ -18,10 +18,10 @@ sys.path.insert(0, str(ROOT / 'tools/MugenImporter'))
 from mugen_importer.__main__ import run as import_visuals
 
 CHARACTERS = [
-    ('rugal-2002', 'Rugal2002', '卢卡尔（2002）', 'U7卢卡尔（2002版）.zip', 'Rugal_01.act'),
-    ('kyo-orochi', 'KyoOrochiType', '草薙京（大蛇型）', 'Kyo-OrochiType.zip', 'Paletas/Kyo-98-Original.act'),
-    ('krizalid', 'Krizalid', '古利查力度', 'Krizalid.zip', 'act/kz00-01.ACT'),
-    ('clone-zero-2000', 'CloneZero2000', '克隆 ZERO（2000）', 'V1.3克隆Zero（2000版）.zip', 'Zero2k0_01.act'),
+    ('rugal-2002', 'Rugal2002', '卢卡尔', 'U7卢卡尔（2002版）.zip', 'Rugal_01.act'),
+    ('kyo-orochi', 'KyoOrochiType', '草薙京', 'Kyo-OrochiType.zip', 'Paletas/Kyo-98-Original.act'),
+    ('krizalid', 'Krizalid', '古力查力度', 'Krizalid.zip', 'act/kz00-01.ACT'),
+    ('clone-zero-2000', 'CloneZero2000', '克隆零', 'V1.3克隆Zero（2000版）.zip', 'Zero2k0_01.act'),
 ]
 
 

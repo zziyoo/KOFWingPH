@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "fighterId": "KyoOrochiType",
-  "displayName": "草薙京（大蛇型） · R17 验证配置",
+  "displayName": "草薙京",
   "useCommandPriority": true,
   "movement": {
     "walkForwardSpeed": {

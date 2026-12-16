@@ -204,7 +204,11 @@ public partial class BattleScene : Node2D
         PerfProbe.End("battle-ready-sessions", perfStep);
         _stage = Stage.ModeSelect;
         ConfigureAiFromArgs();
-        SyncViewFromState();
+        // GameRoot calls StartManaged* immediately after AddChild. Do not bind the
+        // legacy selection preview (including the last, possibly hidden, fighter)
+        // before the managed match has supplied its actual pair.
+        if (InjectedCatalog is null)
+            SyncViewFromState();
         PerfProbe.End("battle-ready-total", perfReady);
     }
 

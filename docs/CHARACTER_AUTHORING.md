@@ -2,7 +2,7 @@
 
 R17 增量接口及未定正式规则见 [r17/MECHANISM_DESIGN.md](r17/MECHANISM_DESIGN.md)。完整可加载示例为 [examples/R17EditorExample.fighter.json](examples/R17EditorExample.fighter.json)，合成数值仅验证接口。仍使用角色 schema v2、binding v2、roster v1。
 
-R17 四角色接入过程见 [R17_ACCEPTANCE.md](R17_ACCEPTANCE.md)。每名角色有独立 fighterId、visualId、战斗文件、表现文件、binding、图集、SND 样本清单、头像/立绘及动态出招表来源。未经完整战斗验收的条目必须保持 `hidden=true`。当前四条均为动作/资源验证配置，不能把源 CNS 中存在的数据说成用户没有提供。
+R17 四角色接入过程见 [R17_ACCEPTANCE.md](R17_ACCEPTANCE.md)。显示名固定为卢卡尔、草薙京、古力查力度、克隆零；仅按 fighterId 或 visualId 关联战斗和美术数据，不从显示名或压缩包名反推 ID。每名角色有独立 fighterId、visualId、战斗文件、表现文件、binding、图集、SND 样本清单、头像/立绘及动态出招表来源。未经完整战斗验收的条目必须保持 `hidden=true`。当前四条均为动作/资源验证配置，不能把源 CNS 中存在的数据说成用户没有提供。
 
 新增角色的流程为检查原 ZIP 与 DEF 引用、独立解包并计算哈希、导入 AIR/SFF/SND、审核角色身份和缺帧、建立正式格式 JSON 与 binding、用正式加载器校验，再通过真实输入及独立导出包验收后开放名册。R17 可复现工具依次为 `tools/R17/import_characters.py`、`build_profiles.py`、`audit_contracts.py`。外部编辑器直接保存原有 JSON，保留尚未理解的已支持字段，调用正式加载器校验，不导入只读派生报告。
 

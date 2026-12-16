@@ -1,11 +1,33 @@
+import json
 import struct
 import unittest
 from zipfile import ZipInfo
-from import_characters import archive_name, sections, sound_samples
+from import_characters import ROOT, CHARACTERS, archive_name, sections, sound_samples
 from build_profiles import boxes_by_frame, number
 
 
 class R17ImportTests(unittest.TestCase):
+    def test_preview_identity_uses_requested_display_names_without_changing_stable_ids(self):
+        names = {'Rugal2002': '卢卡尔', 'KyoOrochiType': '草薙京',
+                 'Krizalid': '古力查力度', 'CloneZero2000': '克隆零'}
+        roster = json.loads((ROOT / 'data/roster.json').read_text(encoding='utf-8'))['characters']
+        self.assertEqual(names, {f: n for _, f, n, _, _ in CHARACTERS})
+        for visual, fighter, name, _, _ in CHARACTERS:
+            with self.subTest(fighter=fighter):
+                matches = [e for e in roster if e['fighterId'] == fighter]
+                self.assertEqual(1, len(matches))
+                entry = matches[0]
+                self.assertEqual(visual, entry['visualId'])
+                self.assertTrue(entry['hidden'])
+                self.assertEqual(name, entry['displayNameZh'])
+                self.assertEqual(name, entry['displayName'])
+                source = ROOT / 'docs/r17/sources' / f'{visual}.json'
+                self.assertEqual(name, json.loads(source.read_text(encoding='utf-8'))['displayName'])
+                profile = ROOT / entry['fighterPath'].removeprefix('res://')
+                data = json.loads(profile.read_text(encoding='utf-8'))
+                self.assertEqual(fighter, data['fighterId'])
+                self.assertEqual(name, data['displayName'])
+
     def test_archive_paths_reject_parent_absolute_and_drive_paths(self):
         for name in ('../escape', 'safe/../../escape', '/escape', 'C:\\escape', 'safe/C:escape'):
             with self.subTest(name=name), self.assertRaises(ValueError):

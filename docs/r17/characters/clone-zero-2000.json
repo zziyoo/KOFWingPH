@@ -2083,7 +2083,7 @@
     }
   ],
   "missingResources": [
-    "正确下蹲美术缺失。AIR 11 使用站立帧，外部下蹲 GIF 属于古利查力度。以本角色紫色剪影明确占位。"
+    "正确下蹲美术缺失。AIR 11 使用站立帧，外部下蹲 GIF 属于古力查力度。以本角色紫色剪影明确占位。"
   ],
   "diagnostics": [
     "action 2430 frame 0: missing sprite 9999,0",
@@ -2113,5 +2113,5 @@
   "totalSourceStates": 128,
   "totalActions": 200,
   "atlasPages": 3,
-  "filesBytes": 4505350
+  "filesBytes": 4505318
 }

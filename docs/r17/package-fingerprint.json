@@ -1,0 +1,9 @@
+{
+  "hashes": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "160c51fdf436d8a83da50b49a31b50efeb2e2680d12e6d45a5776e980895822b",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "6e8f1a38b4a807187f1b0a1099badba4600e40dbf790d133f18a290f3588fa73",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "e31a6a3666a12141822f53faa76164e3779d83be5fe4a187ca0b201e22bf37c6"
+  },
+  "combinedSha256": "fafe03a3342e0649051090c6b489cf75c2f5e5fb0dc5963f203a26664ed9d679"
+}

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "fighterId": "Rugal2002",
-  "displayName": "卢卡尔（2002） · R17 验证配置",
+  "displayName": "卢卡尔",
   "useCommandPriority": true,
   "movement": {
     "walkForwardSpeed": {
