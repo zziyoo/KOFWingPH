@@ -50,7 +50,7 @@ internal static class ScriptedLaunchLanding
                     LaunchReaction = reaction with { Ticks = reaction.Ticks + 1 } };
             case LaunchReactionPhase.Shake when profile.StartInFall:
                 return AdvanceAir(fighter, reaction with { Phase = LaunchReactionPhase.Fall, Ticks = 1 },
-                    fighter.VelocityY - fighter.HitLaunchGravity!.Value);
+                    profile.DiveSlam is not null ? fighter.VelocityY : fighter.VelocityY - fighter.HitLaunchGravity!.Value);
             case LaunchReactionPhase.Shake:
                 return AdvanceAir(fighter, reaction with { Phase = LaunchReactionPhase.Lift, Ticks = 1 },
                     fighter.VelocityY);
@@ -64,6 +64,13 @@ internal static class ScriptedLaunchLanding
             case LaunchReactionPhase.Fall:
                 if (reaction.GroundCrossed)
                 {
+                    if (profile.Slide is { } landing)
+                    {
+                        var direction = fighter.VelocityX < FixedPoint.Zero ? -1 : 1;
+                        var vx = landing.Speed * direction * landing.Retention;
+                        return AtGround(fighter, reaction with { Phase = LaunchReactionPhase.Lying, Ticks = 1,
+                            GroundCrossed = false }, landing.Duration) with { VelocityX = vx, PositionX = fighter.PositionX + vx };
+                    }
                     if (reaction.TechInputTicks > 0 && fighter.Health > 0 && profile.GroundTech is not null)
                         return BeginGroundTech(fighter, reaction);
                     return AtGround(fighter, reaction with { Phase = LaunchReactionPhase.Impact, Ticks = 1,
@@ -72,7 +79,8 @@ internal static class ScriptedLaunchLanding
 
                 bool startFall = reaction.Phase == LaunchReactionPhase.Rise && reaction.Ticks >= profile.RiseFrames;
                 return AdvanceAir(fighter, startFall ? reaction with { Phase = LaunchReactionPhase.Fall, Ticks = 1 }
-                    : reaction with { Ticks = reaction.Ticks + 1 }, fighter.VelocityY - fighter.HitLaunchGravity!.Value);
+                    : reaction with { Ticks = reaction.Ticks + 1 }, profile.DiveSlam is not null
+                        ? fighter.VelocityY : fighter.VelocityY - fighter.HitLaunchGravity!.Value);
             case LaunchReactionPhase.Impact:
                 if (reaction.Ticks < profile.ImpactFrames)
                     return AtGround(fighter, reaction with { Ticks = reaction.Ticks + 1 }, profile.ImpactFrames - reaction.Ticks);
@@ -82,7 +90,9 @@ internal static class ScriptedLaunchLanding
                 {
                     LogicState = FighterLogicState.AirHitstun,
                     StunRemainingFrames = 0,
-                    VelocityX = reaction.ImpactHorizontalVelocity * profile.BounceHorizontalRetention,
+                    VelocityX = profile.DiveSlam is { } slam
+                        ? slam.BounceSpeedX * (reaction.ImpactHorizontalVelocity < FixedPoint.Zero ? -1 : 1)
+                        : reaction.ImpactHorizontalVelocity * profile.BounceHorizontalRetention,
                     VelocityY = profile.BounceVerticalVelocity - profile.BounceGravity,
                     LaunchReaction = reaction with { Phase = LaunchReactionPhase.Bounce, Ticks = 1,
                         ImpactHorizontalVelocity = FixedPoint.Zero },
@@ -98,6 +108,15 @@ internal static class ScriptedLaunchLanding
                     return AtGround(fighter, reaction with { Phase = LaunchReactionPhase.Lying, Ticks = 1 },
                         profile.LieDownFrames - profile.LieImpactFrames);
                 return AtGround(fighter, reaction with { Ticks = reaction.Ticks + 1 }, profile.LieDownFrames - reaction.Ticks);
+            case LaunchReactionPhase.Lying when profile.Slide is { } landing:
+                if (reaction.Ticks >= landing.Duration)
+                    return fighter.Health > 0
+                        ? AtGround(fighter, reaction with { Phase = LaunchReactionPhase.Wakeup, Ticks = 1 }, profile.WakeupFrames)
+                        : AtGround(fighter, reaction, 1) with { LaunchReaction = null };
+                var vxSlide = reaction.Ticks < landing.StopTick ? fighter.VelocityX * landing.Retention : FixedPoint.Zero;
+                return fighter with { PositionX = fighter.PositionX + vxSlide, VelocityX = vxSlide,
+                    StunRemainingFrames = landing.Duration - reaction.Ticks,
+                    LaunchReaction = reaction with { Ticks = reaction.Ticks + 1 } };
             case LaunchReactionPhase.Lying:
                 if (reaction.Ticks >= profile.LieDownFrames - profile.LieImpactFrames)
                     return AtGround(fighter, reaction with { Phase = LaunchReactionPhase.Wakeup, Ticks = 1 }, profile.WakeupFrames);

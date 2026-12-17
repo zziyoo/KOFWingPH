@@ -25,14 +25,14 @@ public sealed record SpriteClipBinding(int Action, bool MoveClock, int StartTick
 
 /// <summary>纯表现 Explod（E5）：在招式 tick 生成一次性视觉实体，不参与战斗判定。</summary>
 public sealed record SpriteEffectBinding(int Tick, string Clip, int OffsetX, int OffsetY, double Scale,
-    double Alpha, int Layer, int Duration, bool Additive, string? Sound, bool FollowOwner = false)
+    double Alpha, int Layer, int Duration, bool Additive, string? Sound, bool FollowOwner = false, int? BindTicks = null)
 {
     /// <summary>Bound effects use the committed owner instance's pose and clock, including freezes.</summary>
     public OwnerEffectSample? SampleOwner(FighterState owner, string moveId, int moveStartedFrame)
     {
         int age = owner.MoveElapsedFrames - Tick;
         if (!FollowOwner || !owner.IsInMove || owner.MoveId != moveId ||
-            owner.MoveStartedFrame != moveStartedFrame || age < 0 || age >= Duration)
+            owner.MoveStartedFrame != moveStartedFrame || age < 0 || age >= (BindTicks ?? Duration))
             return null;
         return new(age, owner.PositionX + FixedPoint.FromInt(owner.Facing == Facing.Right ? OffsetX : -OffsetX),
             owner.PositionY - FixedPoint.FromInt(OffsetY), owner.Facing);
@@ -229,8 +229,11 @@ public sealed class SpriteBinding
                         layer is < -100 or > 100 || duration is < 1 or > 600)
                         throw new ArgumentException($"Invalid effect appearance for {move.Name}.");
                     bool followOwner = item.TryGetProperty("followOwner", out var follow) && follow.GetBoolean();
+                    int? bindTicks = item.TryGetProperty("bindTicks", out var bind) ? bind.GetInt32() : null;
+                    if (bindTicks is int n && (!followOwner || n <= 0 || n > duration))
+                        throw new ArgumentException($"Invalid finite bind ticks for {move.Name}.");
                     list.Add(new SpriteEffectBinding(tick, clipName, offsetX, offsetY, effectScale, alpha, layer,
-                        duration, additive, sound, followOwner));
+                        duration, additive, sound, followOwner, bindTicks));
                 }
                 if (list.Count > 64) throw new ArgumentException($"Too many effects for {move.Name}.");
                 if (list.Count > 0) effectData.Add(move.Name, Array.AsReadOnly(list.ToArray()));

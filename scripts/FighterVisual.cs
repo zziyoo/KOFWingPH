@@ -92,6 +92,25 @@ public sealed class FighterVisual
             return (roll, airTech.Tick);
         if (_sprite is not null && fighter.LaunchReaction is { } reaction)
         {
+            if (reaction.Profile.DiveSlam is not null)
+            {
+                string? exact = reaction.IsInInitialFlight ? "launch_dive_flight" : reaction.Phase switch
+                {
+                    LaunchReactionPhase.Impact => "launch_dive_impact",
+                    LaunchReactionPhase.Bounce => "launch_dive_bounce",
+                    _ => null,
+                };
+                if (exact is not null && _sprite.HasClip(exact))
+                    return (exact, reaction.IsInInitialFlight ? _hitReaction.Elapsed : reaction.Ticks - 1);
+            }
+            if (reaction.Profile.Slide is { } slide)
+            {
+                string? slideClip = reaction.IsInInitialFlight ? "launch_slide_flight"
+                    : reaction.Phase == LaunchReactionPhase.Lying
+                        ? (reaction.Ticks <= slide.StopTick ? "launch_slide_contact" : "launch_slide_rest") : null;
+                if (slideClip is not null && _sprite.HasClip(slideClip))
+                    return (slideClip, reaction.IsInInitialFlight ? _hitReaction.Elapsed : reaction.Ticks - 1);
+            }
             // HitDef animtype is authored independently of launch velocity. Up/Diagup retain
             // their AIR variants through impact, rebound and wakeup; airborne Hard uses Back.
             var kind = reaction.Profile.AnimationType;

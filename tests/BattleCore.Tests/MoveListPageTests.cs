@@ -31,8 +31,10 @@ public sealed class MoveListPageTests
         Assert.Equal(normal.Select(id => "Terry" + id), rows.Where(r => r.Page == MoveListPage.Normal).Select(r => r.Move.MoveId));
         Assert.Equal(new[] { "→A", "↘C" }, rows.Where(r => r.Page == MoveListPage.CommandNormal).Select(r => r.Entry.Notation));
         var specials = rows.Where(r => r.Page == MoveListPage.Special).ToArray();
-        Assert.Equal(mode == "default" ? 8 : 6, specials.Length);
-        Assert.All(specials, r => Assert.Equal(MoveListCategory.Special, r.Entry.Category));
+        Assert.Equal(mode == "default" ? 12 : 14, specials.Length);
+        Assert.Equal(mode == "default" ? 2 : 0, specials.Count(r => r.Move.MoveId is "TerryPowerCharge1500" or "TerryPowerCharge1510"));
+        Assert.All(specials.Where(r=>!r.Move.IsFollowUp), r => Assert.Equal(MoveListCategory.Special, r.Entry.Category));
+        Assert.Equal(mode == "default" ? 0 : 4,specials.Count(r=>r.Entry.Category==MoveListCategory.FollowUp));
         var supers = rows.Where(r => r.Page == MoveListPage.Super).ToArray();
         Assert.Equal(12, supers.Length);
         Assert.Equal(2, supers.Count(r => r.Entry.IsFollowUp));

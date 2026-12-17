@@ -123,6 +123,11 @@ public readonly record struct FighterState(
 
     public HitRecoveryState RecoveryAfterHit { get; init; }
 
+    internal bool InputFollowUpLatched { get; init; }
+    internal FixedPoint FollowUpCarryX { get; init; }
+    internal int FollowUpCarryTicks { get; init; }
+    internal FixedPoint FollowUpCarryRetention { get; init; }
+
     public bool IsInAirTech => RecoveryAfterHit.AutomaticAirTechTicks > 0 ||
         LaunchReaction?.Phase == LaunchReactionPhase.AirTech;
 
@@ -198,6 +203,9 @@ public readonly record struct FighterState(
     /// <summary>校验基础不变式。用于尽早暴露非法初态，而不是让错误无声传播。</summary>
     public void Validate()
     {
+        if ((!IsInMove && (InputFollowUpLatched || FollowUpCarryTicks != 0)) ||
+            FollowUpCarryTicks < 0 || (FollowUpCarryTicks == 0 && FollowUpCarryX != FixedPoint.Zero))
+            throw new InvalidOperationException("Invalid move-local follow-up snapshot.");
         if (LogicStateTicks < 0)
             throw new InvalidOperationException($"角色 {Id} 的状态时间不能为负。");
         if (MovementTicks < 0)
@@ -401,7 +409,8 @@ public readonly record struct FighterState(
             }
             else
             {
-                if (VelocityX != FixedPoint.Zero && LaunchReaction?.Phase != LaunchReactionPhase.Tech)
+                if (VelocityX != FixedPoint.Zero && LaunchReaction?.Phase != LaunchReactionPhase.Tech &&
+                    LaunchReaction is not { Phase: LaunchReactionPhase.Lying, Profile.Slide: not null })
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于地面状态 {LogicState} 但携带水平速度 {VelocityX}（必须为 0）。");
                 if (KnockbackFriction != FixedPoint.Zero)

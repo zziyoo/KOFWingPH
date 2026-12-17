@@ -174,9 +174,7 @@ public static class FighterStateMachine
                     ?? throw new InvalidOperationException(
                         $"帧 {frame}：角色 {definition.FighterId} 的接触分支目标 " +
                         $"{transition.TargetMoveId} 未配置。");
-                return new FighterActionTick(FighterLogicState.Startup, followUp.MoveId,
-                    followUp.StartupFrames, recognition, ConsumedMatch: null,
-                    MoveStartedFrame: frame, MoveElapsedFrames: 0);
+                return StartFollowUp(followUp, recognition, frame);
             }
 
             int remaining = phaseRemainingFrames - 1;
@@ -645,6 +643,11 @@ public static class FighterStateMachine
                 return null;
         }
     }
+
+    internal static FighterActionTick StartFollowUp(MoveDefinition move, RecognitionState recognition, int frame) =>
+        new(move.RecoveryOnly ? FighterLogicState.Recovery : FighterLogicState.Startup, move.MoveId,
+            move.RecoveryOnly ? move.RecoveryFrames : move.StartupFrames,
+            recognition, ConsumedMatch: null, MoveStartedFrame: frame);
 
     private static FighterActionTick StartMove(MoveDefinition move, RecognitionState recognition,
         CommandMatch match, int frame) => new(FighterLogicState.Startup, move.MoveId, move.StartupFrames,

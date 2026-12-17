@@ -171,7 +171,9 @@ public static class MoveListBuilder
         {
             foreach (MoveDefinition candidate in definition.Moves)
             {
-                if (ReferenceEquals(candidate, move) || candidate.IsFollowUp) continue;
+                if (ReferenceEquals(candidate, move)) continue;
+                if (candidate.InputFollowUp?.TargetMoveId == move.MoveId) return candidate.MoveId;
+                if (candidate.IsFollowUp) continue;
                 if (candidate.ContactTransition?.TargetMoveId == move.MoveId ||
                     candidate.Cancels.Any(c => c.TargetMoveId == move.MoveId))
                     return candidate.MoveId;
@@ -227,7 +229,16 @@ public static class MoveListBuilder
                 CommandDefinition? parentCommand = parent is null ? null : Command(parent);
                 parentNotation = parent is null ? null
                     : parentCommand is null ? parent.CommandId : CommandNotation(definition, parentCommand);
-                conditions |= MoveListCondition.AutoDerived;
+                var manual = definition.Moves
+                    .Where(m => m.InputFollowUp?.TargetMoveId == primary.MoveId)
+                    .Select(m => m.InputFollowUp!.Notation).Distinct().ToArray();
+                if (manual.Length > 0)
+                {
+                    notation = string.Join(" / ", manual);
+                    if (parent?.IsFollowUp == true)
+                        parentNotation = string.Join(" / ", manual);
+                }
+                else conditions |= MoveListCondition.AutoDerived;
             }
             foreach (MoveDefinition move in group.Moves)
             {

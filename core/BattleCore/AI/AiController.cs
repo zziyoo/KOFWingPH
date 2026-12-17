@@ -8,7 +8,8 @@ namespace NewKOF.BattleCore.AI;
 
 /// <summary>
 /// Pure, input-only policy. Restore snapshots with the same immutable profile and tactic.
-/// Opponent perception always comes from committed history, even with zero configured delay.
+/// Opponent threat perception comes from committed history, even with zero configured delay.
+/// A source-authored follow-up may inspect the current committed hit result, not uncommitted inputs.
 /// Move selection is derived from the fighter's own data (AiMoveCatalog). No combat rule
 /// is duplicated here: every output is ordinary input consumed by the formal recognizer.
 /// </summary>
@@ -162,6 +163,8 @@ public sealed class AiController : IAiPolicy
         // action keeps running until the formal cancel rule or natural recovery ends it.
         if (self.IsInMove)
         {
+            if (TryAuthoredFollowUp(current, out InputBits followBits))
+                return Result(followBits);
             if (seen is not null && logic is FighterLogicState.Active or FighterLogicState.Recovery &&
                 self.HitstopRemainingFrames == 0 && current.Frame >= committed.NextCancelFrame &&
                 TryPlanCancel(current, seen, ref next, out InputBits cancelBits))
@@ -364,6 +367,56 @@ public sealed class AiController : IAiPolicy
 
         next = next with { Action = "Approach", RetreatStreak = 0, TargetMove = null };
         return Result(Direction(CommandDirection.Forward));
+    }
+
+    private static bool TryAuthoredFollowUp(AiObservation current, out InputBits input)
+    {
+        input = InputBits.None;
+        var self = current.Self;
+        if (current.Grab is not null ||
+            current.Definition.FindMoveByIdOrNull(self.MoveId)?.InputFollowUp is not { } route ||
+            route.Ai == AiFollowUpCondition.None)
+            return false;
+
+        bool frozen = self.HitstopRemainingFrames > 0;
+        int nextTick = self.MoveElapsedFrames + (frozen ? 0 : 1);
+        if (nextTick > route.Last) return false;
+        if (self.InputFollowUpLatched) return true;
+
+        bool hit = self.HitConfirmFrame >= self.MoveStartedFrame;
+        bool guard = self.BlockConfirmFrame >= self.MoveStartedFrame;
+        var target = current.Opponent;
+        bool targetInAirHit = target.IsAirborne && target.LogicState == FighterLogicState.AirHitstun;
+        bool trigger = route.Ai switch
+        {
+            AiFollowUpCondition.Always => true,
+            AiFollowUpCondition.GroundedHit => hit && !target.IsAirborne && target.LogicState == FighterLogicState.Hitstun,
+            AiFollowUpCondition.AirborneHit => hit && targetInAirHit,
+            AiFollowUpCondition.AirborneContact => (hit || guard) && (targetInAirHit ||
+                target.IsAirborne && target.LogicState == FighterLogicState.AirBlockstun),
+            _ => false,
+        };
+
+        if (route.MotionTicks == 1)
+        {
+            if (nextTick < route.CaptureFirst) return false;
+            if (trigger && (self.RecognitionState.HeldAttacks & route.Button) == 0) input = route.Button;
+            return true;
+        }
+
+        if (nextTick < route.ExecuteFirst - 2) return false;
+        // Prime F, release for one tick, and complete the normal 66+button only
+        // when the authoritative condition is satisfied. No CPU-only battle transition.
+        // Personal hitstop stalls the move clock, but motion history ages on input
+        // ticks. Refresh the first tap just before thaw, then release on the last
+        // frozen tick. The pending follow-up is still gated by the live hit result.
+        bool refresh = self.HitstopRemainingFrames == 2 &&
+            nextTick + 1 >= route.ExecuteFirst && nextTick < route.Last;
+        bool press = !frozen && nextTick >= route.ExecuteFirst && trigger &&
+            (self.RecognitionState.HeldAttacks & route.Button) == 0;
+        if (refresh || !frozen && nextTick == route.ExecuteFirst - 2 || press)
+            input = AiCommandPlanner.ToInput(new(CommandDirection.Forward, press ? route.Button : InputBits.None), self.Facing);
+        return true;
     }
 
     private static FighterDefinition selfDef(AiObservation current) => current.Definition;

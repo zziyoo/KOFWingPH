@@ -249,12 +249,20 @@ internal sealed partial class EffectVisualLayer : Node2D
             var sample = binding.SampleOwner(state.Fighter(instance.Owner), instance.MoveId!, instance.MoveStartedFrame);
             if (sample is not { } pose)
             {
+                // A finite Explod continues at its last bound position. Preserve existing
+                // lifetime policy for effects with no authored detachment.
+                if (binding.BindTicks.HasValue && instance.Age < instance.Duration)
+                {
+                    instance.OwnerBinding = null;
+                    continue;
+                }
                 instance.Root.Hide();
                 Remove(i);
                 continue;
             }
             instance.Root.Position = origin + new Vector2((float)pose.PositionX.ToDouble(), -(float)pose.PositionY.ToDouble());
             instance.Left = pose.Facing == Facing.Left;
+            instance.Age = pose.Tick + 1;
             instance.Sprite.Apply(instance.Clip, pose.Tick, 0, false, instance.Left);
             if (audit)
                 GD.Print($"[BoundEffectAudit] logic={state.Frame} fighter={instance.Owner} move={instance.MoveId} " +

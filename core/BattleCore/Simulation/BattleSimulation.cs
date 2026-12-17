@@ -183,6 +183,10 @@ public sealed class BattleSimulation
         public GroundHitReactionState GroundReaction;
         public int HitstopRemainingFrames;
         public int ProjectileSpawnMask;
+        public bool InputFollowUpLatched;
+        public FixedPoint FollowUpCarryX;
+        public int FollowUpCarryTicks;
+        public FixedPoint FollowUpCarryRetention;
         public FixedPoint? HitLaunchGravity;
         public LaunchReactionState? LaunchReaction;
         public bool ProtectWakeup;
@@ -331,6 +335,10 @@ public sealed class BattleSimulation
                     MoveId = fighter.MoveId,
                     PhaseRemainingFrames = fighter.PhaseRemainingFrames,
                     Recognition = pausedRecognition,
+                    InputFollowUpLatched = fighter.InputFollowUpLatched,
+                    FollowUpCarryX = fighter.FollowUpCarryX,
+                    FollowUpCarryTicks = fighter.FollowUpCarryTicks,
+                    FollowUpCarryRetention = fighter.FollowUpCarryRetention,
                     RecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
                         fighter, definition, actionFrames, pausedRecognition, pausedInput, state.Frame),
                     PositionX = fighter.PositionX,
@@ -391,6 +399,13 @@ public sealed class BattleSimulation
                     MoveId = fighter.MoveId,
                     PhaseRemainingFrames = fighter.PhaseRemainingFrames,
                     Recognition = frozenRecognition,
+                    InputFollowUpLatched = !roundOutroPending && (fighter.InputFollowUpLatched ||
+                        state.PendingThrow is null && definition.FindMoveByIdOrNull(fighter.MoveId)?.InputFollowUp is { } frozenRoute &&
+                        frozenRoute.Captures(fighter.RecognitionState, frozenRecognition, state.Frame,
+                            fighter.MoveElapsedFrames, fighter.MoveStartedFrame)),
+                    FollowUpCarryX = fighter.FollowUpCarryX,
+                    FollowUpCarryTicks = fighter.FollowUpCarryTicks,
+                    FollowUpCarryRetention = fighter.FollowUpCarryRetention,
                     RecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
                         fighter, definition, actionFrames, frozenRecognition, frozenInput, state.Frame),
                     PositionX = fighter.PositionX,
@@ -542,6 +557,35 @@ public sealed class BattleSimulation
                 recoveryInput,
                 fighter.PreJumpBufferedHorizontal, actionFrames);
 
+            bool latched = fighter.InputFollowUpLatched;
+            FixedPoint carry = fighter.FollowUpCarryX;
+            int carryTicks = fighter.FollowUpCarryTicks;
+            FixedPoint carryRetention = fighter.FollowUpCarryRetention;
+            bool scopedTransition = false;
+            if (!roundOutroPending && definition.FindMoveByIdOrNull(fighter.MoveId) is { InputFollowUp: { } route } prior)
+            {
+                latched = moveElapsed <= route.Last && (latched || route.Captures(fighter.RecognitionState,
+                    recognition, state.Frame, moveElapsed, fighter.MoveStartedFrame));
+                if (latched && moveElapsed >= route.ExecuteFirst)
+                {
+                    MoveDefinition next = definition.FindMoveById(route.TargetMoveId)!;
+                    tick = FighterStateMachine.StartFollowUp(next,
+                        recognition.DiscardActionAlternatives(state.Frame, includeCurrentFrame: true), state.Frame);
+                    scopedTransition = true;
+                    latched = false;
+                    carry = route.CarryTicks > 0 ? prior.PositionStepAt(moveElapsed) : FixedPoint.Zero;
+                    carryTicks = route.CarryTicks;
+                    carryRetention = route.CarryRetention;
+                }
+            }
+            if (!scopedTransition && tick.MoveStartedFrame != fighter.MoveStartedFrame)
+            {
+                latched = false;
+                carry = FixedPoint.Zero;
+                carryTicks = 0;
+                carryRetention = FixedPoint.Zero;
+            }
+
             // SuperPause（E2）：招式发动帧触发一次；双方同帧发动时按席位 0 优先，
             // 保证镜像/重放确定性。已有 SuperPause 时忽略新请求。
             if (!state.SuperPause.IsActive && tick.MoveStartedFrame == state.Frame &&
@@ -573,6 +617,16 @@ public sealed class BattleSimulation
                     facing = opponent.PositionX > x ? Facing.Right : Facing.Left;
                 // The committed instance owns the tick. Freeze and interruption leave no deferred movement.
                 FixedPoint step = authoredMove.PositionStepAt(tick.MoveElapsedFrames);
+                if (carryTicks > 0)
+                {
+                    carry *= carryRetention;
+                    step += carry;
+                    if (--carryTicks == 0)
+                    {
+                        carry = FixedPoint.Zero;
+                        carryRetention = FixedPoint.Zero;
+                    }
+                }
                 Int128 offset = (Int128)step.RawValue * (facing == Facing.Right ? 1 : -1);
                 x = FixedPoint.FromRaw((long)Int128.Clamp((Int128)x.RawValue + offset, long.MinValue, long.MaxValue));
                 if (authoredMove.AirMotion is { } flight)
@@ -851,6 +905,10 @@ public sealed class BattleSimulation
                 MoveId = logic == FighterLogicState.Landing ? null : tick.MoveId,
                 PhaseRemainingFrames = logic == FighterLogicState.Landing ? 0 : tick.PhaseRemainingFrames,
                 Recognition = tick.Recognition,
+                InputFollowUpLatched = latched,
+                FollowUpCarryX = carry,
+                FollowUpCarryTicks = carryTicks,
+                FollowUpCarryRetention = carryRetention,
                 PositionX = x,
                 PositionY = y,
                 VelocityX = vx,
@@ -868,7 +926,7 @@ public sealed class BattleSimulation
                 MaxModeActivatedThisFrame = maxModeActivated,
                 StunRemainingFrames = stunRemaining,
                 MoveStartedFrame = logic == FighterLogicState.Landing ? -1 : tick.MoveStartedFrame,
-                MoveStartedThisFrame = tick.ConsumedMatch is not null,
+                MoveStartedThisFrame = tick.ConsumedMatch is not null || scopedTransition,
                 StartedMatch = tick.ConsumedMatch,
                 KnockbackFriction = knockbackFriction,
                 LandingKnockdownFrames = landingKnockdown,
@@ -988,6 +1046,10 @@ public sealed class BattleSimulation
                 MoveId = candidates[i].MoveId,
                 PhaseRemainingFrames = candidates[i].PhaseRemainingFrames,
                 Recognition = candidates[i].Recognition,
+                InputFollowUpLatched = candidates[i].InputFollowUpLatched,
+                FollowUpCarryX = candidates[i].FollowUpCarryX,
+                FollowUpCarryTicks = candidates[i].FollowUpCarryTicks,
+                FollowUpCarryRetention = candidates[i].FollowUpCarryRetention,
                 PositionX = candidates[i].PositionX,
                 PositionY = candidates[i].PositionY,
                 VelocityX = candidates[i].VelocityX,
@@ -1169,6 +1231,9 @@ public sealed class BattleSimulation
         {
             FighterState fighter = NormalizeLandingPlan(NormalizeSpawnMask(
                 nextFighters[i], state.Fighters[i].MoveStartedFrame));
+            if (!fighter.IsInMove && (fighter.InputFollowUpLatched || fighter.FollowUpCarryTicks != 0))
+                fighter = fighter with { InputFollowUpLatched = false, FollowUpCarryX = default,
+                    FollowUpCarryTicks = 0, FollowUpCarryRetention = default };
             if (fighter.HitDefPayloads is { } payloads && (!fighter.IsInMove ||
                 fighter.MoveId != payloads.MoveId || fighter.MoveStartedFrame != payloads.AttackStartFrame))
                 fighter = fighter with { HitDefPayloads = null };
@@ -3494,7 +3559,9 @@ public sealed class BattleSimulation
             : defenderState.PositionX < attackerState.PositionX ? -1
             : (attackerState.Facing == Facing.Right ? 1 : -1);
 
-        FixedPoint knockback = guarding ? attack.BlockKnockback : attack.GroundKnockback;
+        FixedPoint Impact(FixedPoint speed) => speed != FixedPoint.Zero && attackerState.MaxModeActive
+            ? speed + attack.MaxModeImpactSpeedBonus : speed;
+        FixedPoint knockback = guarding ? Impact(attack.BlockKnockback) : Impact(attack.GroundKnockback);
         FixedPoint knockbackX = direction > 0 ? knockback : -knockback;
         FixedPoint friction = knockback == FixedPoint.Zero
             ? FixedPoint.Zero
@@ -3542,9 +3609,11 @@ public sealed class BattleSimulation
             AirHit: airborne, Launch: launches,
             KnockbackX: launches ? FixedPoint.Zero : knockbackX,
             KnockbackFriction: launches ? FixedPoint.Zero : friction,
-            LaunchVelocityX: launches ? (direction > 0 ? attack.LaunchVelocityX : -attack.LaunchVelocityX)
-                : FixedPoint.Zero,
-            LaunchVelocityY: launches ? attack.LaunchVelocityY : FixedPoint.Zero,
+            LaunchVelocityX: launches ? (attack.LaunchReaction is { Slide: not null } or { DiveSlam: not null }
+                ? attack.LaunchVelocityX : Impact(attack.LaunchVelocityX)) * direction : FixedPoint.Zero,
+            LaunchVelocityY: !launches ? FixedPoint.Zero : attack.LaunchReaction?.DiveSlam is not null ? -attack.LaunchVelocityY
+                : attack.LaunchReaction?.Slide is not null ? attack.LaunchVelocityY
+                : Impact(!airborne && attack.GroundLaunchSpeedY is { } lift ? lift : attack.LaunchVelocityY),
             KnockdownFrames: launches ? attack.KnockdownFrames : 0,
             WakeupFrames: launches ? attack.WakeupFrames : 0,
             Hitstop: attack.ResolveMeleeHitstop(blocked: false),
@@ -4362,6 +4431,12 @@ public sealed class BattleSimulation
     /// </summary>
     public static bool IsMoveInvulnerable(FighterDefinition definition, FighterState fighter, HitImmunity kind)
     {
+        if (kind != HitImmunity.None && fighter.LaunchReaction is { Profile.Slide: { } slide } landing &&
+            (landing.IsInInitialFlight && slide.ProtectsFlight || landing.Phase == LaunchReactionPhase.Lying && slide.ProtectsSlide))
+            return true;
+        if (kind != HitImmunity.None && fighter.LaunchReaction is { Profile.DiveSlam: not null } slam &&
+            (slam.IsInInitialFlight || slam.Phase == LaunchReactionPhase.Impact))
+            return true;
         if (!fighter.IsInMove || fighter.MoveId is not { } moveId ||
             definition.FindMoveById(moveId) is not { } move)
             return false;

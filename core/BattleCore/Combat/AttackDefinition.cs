@@ -122,7 +122,8 @@ public sealed class AttackDefinition
         int givePowerHit = 0,
         int givePowerGuard = 0,
         bool universalFollowUp = false,
-        bool forceKnockdown = false)
+        bool forceKnockdown = false,
+        FixedPoint maxModeImpactSpeedBonus = default, FixedPoint? groundLaunchSpeedY = null)
     {
         if (halfWidth <= FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(halfWidth), halfWidth, "攻击框半宽必须为正。");
@@ -213,6 +214,24 @@ public sealed class AttackDefinition
         GroundKnockback = knockback;
         GroundKnockbackFriction = friction;
         BlockKnockback = blockPush;
+        // Source HitDef may increase each nonzero impact velocity while the attacker is in MAX.
+        ValidateMagnitude(maxModeImpactSpeedBonus, nameof(maxModeImpactSpeedBonus), MaxLaunchUnits);
+        if (maxModeImpactSpeedBonus != FixedPoint.Zero)
+        {
+            if (blockPush != FixedPoint.Zero) ValidateMagnitude(blockPush + maxModeImpactSpeedBonus, nameof(blockPush), MaxKnockbackUnits);
+            if (launchVelocityX != FixedPoint.Zero) ValidateMagnitude(launchVelocityX + maxModeImpactSpeedBonus, nameof(launchVelocityX), MaxLaunchUnits);
+            if (launchVelocityY != FixedPoint.Zero) ValidateMagnitude(launchVelocityY + maxModeImpactSpeedBonus, nameof(launchVelocityY), MaxLaunchUnits);
+        }
+        MaxModeImpactSpeedBonus = maxModeImpactSpeedBonus;
+        if (groundLaunchSpeedY is { } groundLift)
+        {
+            if (launchOnAirborneOnly || launchVelocityY <= FixedPoint.Zero || groundLift <= FixedPoint.Zero)
+                throw new ArgumentException("Ground launch override requires a move that launches both postures.");
+            ValidateMagnitude(groundLift + maxModeImpactSpeedBonus, nameof(groundLaunchSpeedY), MaxLaunchUnits);
+        }
+        if (launchReaction?.DiveSlam is not null && !launchOnAirborneOnly)
+            throw new ArgumentException("The dive slam must not be applied to grounded targets.");
+        GroundLaunchSpeedY = groundLaunchSpeedY;
         LaunchVelocityX = launchVelocityX;
         LaunchVelocityY = launchVelocityY;
         LaunchGravity = launchGravity;
@@ -253,6 +272,8 @@ public sealed class AttackDefinition
     public bool RejectsFallingTargets { get; }
     public bool RetainsGroundGuardOnFollowup { get; }
     public bool GroundGuardOnly { get; }
+    public FixedPoint MaxModeImpactSpeedBonus { get; }
+    public FixedPoint? GroundLaunchSpeedY { get; }
     public bool RespectsAirFollowupRestriction { get; }
 
     /// <summary>攻击框中心相对脚底锚点的向上偏移（世界单位）。</summary>

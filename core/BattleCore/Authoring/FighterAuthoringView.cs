@@ -189,7 +189,10 @@ public sealed record FighterAuthoringView(
             transition.EarliestTick, transition.LatestTick, transition.WhiffTick) : null,
         move.Throws.Select(ToThrow).ToArray(),
         move.Projectiles.Select(ToProjectile).ToArray(),
-        move.MaxModeCommandIds.ToArray(), move.DisplayName, move.ActionBufferFrames);
+        move.MaxModeCommandIds.ToArray(), move.DisplayName, move.ActionBufferFrames,
+        move.InputFollowUp is { } route ? new AuthoringInputFollowUp(route.TargetMoveId,
+            route.Notation, route.Button.ToString(), route.MotionTicks, route.CaptureFirst, route.ExecuteFirst,
+            route.Last, route.CarryTicks, route.CarryRetention.ToDouble(), route.Ai.ToString()) : null);
 
     private static AuthoringAttack ToAttack(AttackDefinition attack, int index) => new(
         index, attack.FirstActiveFrame, attack.LastActiveFrame, attack.Height.ToString(),
@@ -202,7 +205,7 @@ public sealed record FighterAuthoringView(
         attack.GroundReaction.ToString(), attack.LaunchOnAirborneOnly, attack.RejectsFallingTargets,
         attack.RejectsLyingTargets, attack.RetainsGroundGuardOnFollowup, attack.GroundGuardOnly,
         attack.ContactGroup, attack.GetPowerHit, attack.GetPowerGuard, attack.GivePowerHit, attack.GivePowerGuard,
-        ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown);
+        ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown, attack.MaxModeImpactSpeedBonus.ToDouble(), attack.GroundLaunchSpeedY?.ToDouble());
 
     private static AuthoringLaunchReaction? ToLaunchReaction(LaunchReactionProfile? profile) => profile is null ? null : new(
         profile.ImpactFrames, profile.BounceHorizontalRetention.ToDouble(), profile.BounceVerticalVelocity.ToDouble(),
@@ -214,7 +217,9 @@ public sealed record FighterAuthoringView(
             ground.RequireAllButtonEdges) : null,
         profile.AirTech is { } air ? new AuthoringAirTech(ButtonNames(air.Buttons), air.MinimumReactionFrames,
             air.MinimumHeight.ToDouble(), air.DurationFrames, air.ProtectionFrames, air.HorizontalSpeed.ToDouble(),
-            air.UpwardSpeed.ToDouble(), air.Gravity.ToDouble(), air.DescendingOnly) : null);
+            air.UpwardSpeed.ToDouble(), air.Gravity.ToDouble(), air.DescendingOnly) : null,
+        profile.Slide is { } slide ? new AuthoringLaunchSlide(slide.Speed.ToDouble(), slide.Retention.ToDouble(),
+            slide.StopTick, slide.Duration, slide.ProtectsFlight, slide.ProtectsSlide) : null, profile.DiveSlam?.BounceSpeedX.ToDouble());
 
     private static AuthoringThrow ToThrow(ThrowDefinition thr) => new(
         thr.ThrowId, thr.Range.ToDouble(), thr.FirstActiveFrame, thr.LastActiveFrame, thr.Damage,
@@ -339,7 +344,8 @@ public sealed record AuthoringGroundTech(int InputBufferFrames, int DurationFram
 public sealed record AuthoringLaunchReaction(int ImpactFrames, double BounceHorizontalRetention,
     double BounceVerticalVelocity, double BounceGravity, int LieDownFrames, int WakeupFrames,
     int RiseFrames, int LieImpactFrames, int TransitionGravitySteps, bool StartInFall,
-    string AnimationType, int LiftFrames, AuthoringGroundTech? GroundTech, AuthoringAirTech? AirTech);
+    string AnimationType, int LiftFrames, AuthoringGroundTech? GroundTech, AuthoringAirTech? AirTech,
+    AuthoringLaunchSlide? Slide = null, double? DiveSlamBounceSpeedX = null);
 
 public sealed record AuthoringAttack(
     int Index, int FirstActiveFrame, int LastActiveFrame, string Height,
@@ -351,7 +357,8 @@ public sealed record AuthoringAttack(
     bool RejectsFallingTargets, bool RejectsLyingTargets, bool RetainsGroundGuardOnFollowup,
     bool GroundGuardOnly, int ContactGroup, int GetPowerHit, int GetPowerGuard,
     int GivePowerHit, int GivePowerGuard, AuthoringLaunchReaction? LaunchReaction = null,
-    bool UniversalFollowUp = false, bool ForceKnockdown = false);
+    bool UniversalFollowUp = false, bool ForceKnockdown = false, double MaxModeImpactSpeedBonus = 0,
+    double? GroundLaunchSpeedY = null);
 
 public sealed record AuthoringCancel(
     string TargetMoveId, int WindowFirstFrame, int WindowLastFrame, string[] Phases,
@@ -363,6 +370,12 @@ public sealed record AuthoringReservedCancel(
     string CommandId, int WindowFirstFrame, int WindowLastFrame, string[] Phases,
     bool RequiresHitConfirm, bool RequiresBlockConfirm, bool RequiresReversalConfirm,
     int? MaximumContactAge);
+
+public sealed record AuthoringLaunchSlide(double Speed, double Retention, int StopTick, int Duration,
+    bool ProtectsFlight, bool ProtectsSlide);
+
+public sealed record AuthoringInputFollowUp(string TargetMoveId, string Notation, string Button,
+    int MotionTicks, int CaptureFirst, int ExecuteFirst, int Last, int CarryTicks, double CarryRetention, string Ai = "None");
 
 public sealed record AuthoringContactTransition(
     string TargetMoveId, int EarliestTick, int LatestTick, int? WhiffTick);
@@ -399,7 +412,7 @@ public sealed record AuthoringMove(
     AuthoringCancel[] Cancels, AuthoringReservedCancel[] ReservedCancels,
     AuthoringContactTransition? ContactTransition, AuthoringThrow[] Throws,
     AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds, string? DisplayName = null,
-    int? ActionBufferFrames = null);
+    int? ActionBufferFrames = null, AuthoringInputFollowUp? InputFollowUp = null);
 
 public sealed record AuthoringAiMove(
     string MoveId, string CommandId, string[] AllowedFrom,

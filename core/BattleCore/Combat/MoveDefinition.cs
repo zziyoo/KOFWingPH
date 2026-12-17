@@ -99,16 +99,18 @@ public MoveDefinition(
     bool excludeFromActionBuffer = false,
     string? displayName = null,
     int? actionBufferFrames = null,
-    int powerGainOnStart = 0)
+    int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("招式必须关联一个指令 ID。", nameof(commandId));
-        if (startupFrames < 1)
+        bool recoveryOnly = isFollowUp && startupFrames == 0 && activeFrames == 0 &&
+            (attacks?.Count ?? 0) == 0 && (throws?.Count ?? 0) == 0 && (projectiles?.Count ?? 0) == 0;
+        if (startupFrames < 1 && !recoveryOnly)
             throw new ArgumentOutOfRangeException(nameof(startupFrames), startupFrames,
                 "启动阶段帧数必须 ≥ 1（本阶段不支持 0 帧阶段）。");
-        if (activeFrames < 1)
+        if (activeFrames < 1 && !recoveryOnly)
             throw new ArgumentOutOfRangeException(nameof(activeFrames), activeFrames,
                 "生效阶段帧数必须 ≥ 1。");
         if (recoveryFrames < 1)
@@ -230,6 +232,9 @@ public MoveDefinition(
              transition.WhiffTick is { } whiff && (whiff < startupFrames + activeFrames || whiff >= moveLength)))
             throw new ArgumentException("接触分支必须指向其他招式，且窗口落在本招式时间线内；挥空后续仅在收招阶段触发。",
                 nameof(contactTransition));
+        if (inputFollowUp is { } route && (contactTransition is not null || route.Last >= startupFrames + activeFrames + recoveryFrames))
+            throw new ArgumentException("Follow-up must belong to this move clock and not compete with contact transition.");
+        InputFollowUp = inputFollowUp;
         ContactTransition = contactTransition;
         IsFollowUp = isFollowUp;
         CompressProjectileFormation = compressProjectileFormation;
@@ -438,6 +443,9 @@ public MoveDefinition(
     public bool RequiresMaxMode { get; }
 
     /// <summary>原版 <c>movecontact</c> 之后的后续招式分支；null = 无分支。</summary>
+    /// <summary>An internal non-attacking transition with only movement/recovery.</summary>
+    public bool RecoveryOnly => StartupFrames == 0 && ActiveFrames == 0;
+    public MoveFollowUp? InputFollowUp { get; }
     public MoveContactTransition? ContactTransition { get; }
 
     /// <summary>仅作为接触分支的目标存在，不参与普通指令选招。</summary>

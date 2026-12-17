@@ -460,6 +460,13 @@ public static class FighterDataLoader
                 : null,
             powerCost: dto.PowerCost ?? 0,
             powerGainOnStart: dto.PowerGainOnStart,
+            inputFollowUp: dto.InputFollowUp is { } follow ? new MoveFollowUp(
+                RequiredString(follow.Target, source, path + ".inputFollowUp.target"),
+                BuildButtons(follow.Chord ?? new List<string>{RequiredString(follow.Button, source, path + ".inputFollowUp.button")},
+                    source, path + ".inputFollowUp.button"),
+                follow.MotionTicks, follow.CaptureFirst, follow.ExecuteFirst, follow.Last, follow.CarryTicks,
+                follow.CarryRetention is { } retention ? Fraction(retention, source, path + ".inputFollowUp.carryRetention") : default,
+                follow.Ai is { } ai ? ParseEnum<AiFollowUpCondition>(ai, source, path + ".inputFollowUp.ai") : AiFollowUpCondition.None) : null,
             powerCostFrame: dto.PowerCostFrame ?? 0,
             requiresNoMaxMode: dto.RequiresNoMaxMode,
             superPause: dto.SuperPause is { } superPause
@@ -589,7 +596,10 @@ public static class FighterDataLoader
             givePowerHit: dto.GivePowerHit ?? 0,
             givePowerGuard: dto.GivePowerGuard ?? 0,
             universalFollowUp: dto.UniversalFollowUp,
-            forceKnockdown: dto.ForceKnockdown),
+            forceKnockdown: dto.ForceKnockdown,
+            groundLaunchSpeedY: dto.GroundLaunchSpeedY is { } lift ? Fraction(lift, source, path + ".groundLaunchSpeedY") : null,
+            maxModeImpactSpeedBonus: dto.MaxModeImpactSpeedBonus is { } bonus
+                ? Fraction(bonus, source, path + ".maxModeImpactSpeedBonus") : FixedPoint.Zero),
         source, path);
 
     private static DynamicAttackDamage? BuildDynamicDamage(DynamicAttackDamageDto? damage, string source, string path) =>
@@ -766,7 +776,11 @@ public static class FighterDataLoader
             dto.SuppressOwnerProjectilesDuringFall, dto.AllowOwnerProjectilesOnCounter,
             dto.AnimationType is { } animation ? ParseEnum<LaunchAnimationType>(animation, source, path + ".animationType")
                 : LaunchAnimationType.Standard, dto.LiftFrames,
-            dto.AirTech is { } air ? BuildAirTech(air, source, path + ".airTech") : null),
+            dto.AirTech is { } air ? BuildAirTech(air, source, path + ".airTech") : null,
+            dto.Slide is { } slide ? new LaunchSlide(Fraction(slide.Speed, source, path + ".slide.speed"),
+                Fraction(slide.Retention, source, path + ".slide.retention"), slide.StopTick, slide.Duration,
+                slide.ProtectsFlight, slide.ProtectsSlide) : null,
+            dto.DiveSlamBounceSpeedX is { } rebound ? new LaunchDiveSlam(Fraction(rebound, source, path + ".diveSlamBounceSpeedX")) : null),
         source, path);
 
     private static GroundTechProfile BuildGroundTech(GroundTechDto dto, string source, string path) => Guard(

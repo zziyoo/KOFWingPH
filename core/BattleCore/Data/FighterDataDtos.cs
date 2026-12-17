@@ -643,6 +643,9 @@ public sealed class MoveDto
     public bool RequiresMaxMode { get; set; }
 
     /// <summary>接触分支（原版 movecontact → ChangeState）。</summary>
+    [JsonPropertyName("inputFollowUp")]
+    public InputFollowUpDto? InputFollowUp { get; set; }
+
     [JsonPropertyName("contactTransition")]
     public ContactTransitionDto? ContactTransition { get; set; }
 
@@ -656,6 +659,20 @@ public sealed class MoveDto
     /// <summary>仅当处于 MAX 模式时额外接受的指令 ID（R9）。</summary>
     [JsonPropertyName("maxModeCommandIds")]
     public List<string>? MaxModeCommandIds { get; set; }
+}
+
+public sealed class InputFollowUpDto
+{
+    [JsonPropertyName("target")] public string? Target { get; set; }
+    [JsonPropertyName("button")] public string? Button { get; set; }
+    [JsonPropertyName("chord")] public List<string>? Chord { get; set; }
+    [JsonPropertyName("motionTicks")] public int MotionTicks { get; set; }
+    [JsonPropertyName("captureFirst")] public int CaptureFirst { get; set; }
+    [JsonPropertyName("executeFirst")] public int ExecuteFirst { get; set; }
+    [JsonPropertyName("last")] public int Last { get; set; }
+    [JsonPropertyName("carryTicks")] public int CarryTicks { get; set; }
+    [JsonPropertyName("ai")] public string? Ai { get; set; }
+    [JsonPropertyName("carryRetention")] public FractionDto? CarryRetention { get; set; }
 }
 
 public sealed class SuperPauseDto
@@ -848,6 +865,12 @@ public sealed class AttackDto
 
     [JsonPropertyName("launchVelocityX")]
     public FractionDto? LaunchVelocityX { get; set; }
+
+    [JsonPropertyName("groundLaunchSpeedY")]
+    public FractionDto? GroundLaunchSpeedY { get; set; }
+
+    [JsonPropertyName("maxModeImpactSpeedBonus")]
+    public FractionDto? MaxModeImpactSpeedBonus { get; set; }
 
     [JsonPropertyName("launchVelocityY")]
     public FractionDto? LaunchVelocityY { get; set; }
@@ -1230,8 +1253,20 @@ public sealed class ProjectileHitSpanDto
     public LaunchReactionDto? LaunchReaction { get; set; }
 }
 
+public sealed class LaunchSlideDto
+{
+    [JsonPropertyName("speed")] public FractionDto? Speed { get; set; }
+    [JsonPropertyName("retention")] public FractionDto? Retention { get; set; }
+    [JsonPropertyName("stopTick")] public int StopTick { get; set; }
+    [JsonPropertyName("duration")] public int Duration { get; set; }
+    [JsonPropertyName("protectsFlight")] public bool ProtectsFlight { get; set; } = true;
+    [JsonPropertyName("protectsSlide")] public bool ProtectsSlide { get; set; } = true;
+}
+
 public sealed class LaunchReactionDto
 {
+    [JsonPropertyName("slide")] public LaunchSlideDto? Slide { get; set; }
+    [JsonPropertyName("diveSlamBounceSpeedX")] public FractionDto? DiveSlamBounceSpeedX { get; set; }
     [JsonPropertyName("airTech")]
     public AirTechDto? AirTech { get; set; }
     [JsonPropertyName("liftFrames")]

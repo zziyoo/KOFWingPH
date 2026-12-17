@@ -49,6 +49,15 @@ public sealed record GroundTechProfile
 }
 
 /// <summary>Optional source-authored launch, ground impact, rebound and recovery timing.</summary>
+public sealed record LaunchDiveSlam(FixedPoint BounceSpeedX)
+{
+    internal void Validate()
+    {
+        if (BounceSpeedX <= FixedPoint.Zero || BounceSpeedX > FixedPoint.FromInt(AttackDefinition.MaxLaunchUnits))
+            throw new ArgumentOutOfRangeException(nameof(BounceSpeedX));
+    }
+}
+
 public sealed record LaunchReactionProfile
 {
     public LaunchReactionProfile(int impactFrames, FixedPoint bounceHorizontalRetention,
@@ -56,7 +65,7 @@ public sealed record LaunchReactionProfile
         int riseFrames, int lieImpactFrames, int transitionGravitySteps, bool startInFall = false,
         GroundTechProfile? groundTech = null, bool suppressOwnerProjectilesDuringFall = false,
         bool allowOwnerProjectilesOnCounter = false, LaunchAnimationType animationType = LaunchAnimationType.Standard,
-        int liftFrames = 1, AirTechProfile? airTech = null)
+        int liftFrames = 1, AirTechProfile? airTech = null, LaunchSlide? slide = null, LaunchDiveSlam? diveSlam = null)
     {
         if (impactFrames < 1 || riseFrames < 1 || lieDownFrames < 2 || wakeupFrames < 1 ||
             lieImpactFrames < 1 || lieImpactFrames >= lieDownFrames)
@@ -93,6 +102,13 @@ public sealed record LaunchReactionProfile
         AnimationType = animationType;
         LiftFrames = liftFrames;
         AirTech = airTech;
+        if (slide is not null && (!startInFall || groundTech is not null || airTech is not null))
+            throw new ArgumentException("A protected sole landing slide cannot also use rebound or tech paths.");
+        Slide = slide;
+        if (diveSlam is not null && (!startInFall || slide is not null || groundTech is not null || airTech is not null))
+            throw new ArgumentException("Dive slam replaces free fall and must not carry another special launch or tech.");
+        diveSlam?.Validate();
+        DiveSlam = diveSlam;
     }
 
     public int ImpactFrames { get; }
@@ -115,4 +131,6 @@ public sealed record LaunchReactionProfile
     public LaunchAnimationType AnimationType { get; }
     public int LiftFrames { get; }
     public AirTechProfile? AirTech { get; }
+    public LaunchSlide? Slide { get; }
+    public LaunchDiveSlam? DiveSlam { get; }
 }

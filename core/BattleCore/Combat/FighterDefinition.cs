@@ -287,6 +287,10 @@ public sealed class FighterDefinition
         // 取消目标必须存在于本角色，重进必须显式允许。必须在 moveIds 完整后再校验。
         foreach (MoveDefinition move in moveCopy)
         {
+            if (move.InputFollowUp is { } route &&
+                !moveCopy.Any(m => m.MoveId == route.TargetMoveId && m.IsFollowUp &&
+                    m.MoveId != move.MoveId && m.PowerCost == 0 && m.MaxMode is null))
+                throw new ArgumentException($"Invalid input follow-up for {move.MoveId}.", nameof(moves));
             if (move.ContactTransition is { } transition)
             {
                 if (transition.TargetMoveId == move.MoveId || !moveIds.Contains(transition.TargetMoveId))
@@ -465,6 +469,8 @@ public sealed class FighterDefinition
         _maxModeMovesByCommandId.GetValueOrDefault(commandId) ?? Array.Empty<MoveDefinition>();
 
     /// <summary>按招式 ID 查招式；未配置时抛出异常由调用方处理（状态携带的 MoveId 必须已配置）。</summary>
+    internal MoveDefinition? FindMoveByIdOrNull(string? id) => id is null ? null : FindMoveById(id);
+
     public MoveDefinition? FindMoveById(string moveId) =>
         _moveById.TryGetValue(moveId, out MoveDefinition? move) ? move : null;
 }

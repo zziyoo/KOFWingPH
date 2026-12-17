@@ -1083,7 +1083,8 @@ public sealed class RecognitionState
         matchedEndFrame = -1;
         pressIndex = FindPressIndex(presses, definition.RequiredButtons, frame,
             tolerance: definition.KeyboardOverlapDirections ? definition.ButtonToleranceFrames : 0,
-            ignoreConsumed: definition.KeyboardOverlapDirections, rejectUsedByMove: definition.KeyboardOverlapDirections);
+            exact: definition.ExactButtons, ignoreConsumed: definition.KeyboardOverlapDirections,
+            rejectUsedByMove: definition.KeyboardOverlapDirections);
         IReadOnlyList<CommandDirection> sequence = definition.DirectionSequence;
         if (pressIndex < 0)
             return false;
