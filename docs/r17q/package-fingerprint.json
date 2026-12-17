@@ -1,0 +1,41 @@
+{
+  "package": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\windows-r17q-final-20261217",
+  "hashes": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "9144a5fe81eb4fe5957718b1d2995cdc9eafe1d5084bbb788f57521ddc2b5b77",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "1ffa730687976ebd62007b2e184e3e54e2d467163328b91a524e876feebf7dc7",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "efa00622dbddd293fc0d3c708afee4f4a47a5295aa2fb44ed6ffa7e187429c37"
+  },
+  "combinedSha256": "9a88a4ede409686d1242a405eba7d3f8689ae5a08620371fe1addb55aa1377cf",
+  "sourceData": {
+    "data/roster.json": {
+      "sha256": "807bceaa0e8ea7eb1570e2c7ac990ae5bdaf451cfd56887cd52ca1eb1c9bb30c",
+      "exactBytesPresentInPck": true
+    },
+    "data/localization/zh_CN.json": {
+      "sha256": "ed295ac8f5a1a00af6a665936fbabc71032765e41623783fe8a42854f882e11e",
+      "exactBytesPresentInPck": true
+    },
+    "data/localization/en.json": {
+      "sha256": "a0c33e269272567d501660b03439b787a8e7d96d56dd00b1e5c1c775a41e44d5",
+      "exactBytesPresentInPck": true
+    },
+    "data/characters/terry98-mvp-d-default/default.fighter.json": {
+      "sha256": "b439339d5982b26d5ee69ebb776ea9370145cbf8407b2293c6eebd585817aad4",
+      "exactBytesPresentInPck": true
+    },
+    "data/characters/terry98-mvp-d-default/binding.json": {
+      "sha256": "e5d30b0973b2238b83dda278f8d24b4ab0a26e7847e2010b29ee40e6a492608f",
+      "exactBytesPresentInPck": true
+    },
+    "data/characters/terry98-mvp-d-mode2/mode2.fighter.json": {
+      "sha256": "3d403f63b2e1f16e1053a417dd34b9528abf1f6b6e4ee200efaf7f4060eab8d3",
+      "exactBytesPresentInPck": true
+    },
+    "data/characters/terry98-mvp-d-mode2/binding.json": {
+      "sha256": "a8a2b3f9413ab2930857d6156076359101891b98f1ed8bb1be977f4172705db7",
+      "exactBytesPresentInPck": true
+    }
+  },
+  "exportAssemblyMatches": true
+}

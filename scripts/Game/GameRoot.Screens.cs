@@ -19,9 +19,9 @@ public sealed partial class GameRoot
 
     private string[] PauseItems() => _mode == MatchMode.Training
         ? new[] { L10n.T("pause.resume"), L10n.T("pause.training"), L10n.T("pause.reset"),
-            L10n.T("pause.charSelect"), L10n.T("pause.mainMenu"), L10n.T("move.title") }
+            L10n.T("pause.charSelect"), L10n.T("move.title"), L10n.T("pause.mainMenu") }
         : new[] { L10n.T("pause.resume"), L10n.T("pause.restart"), L10n.T("pause.charSelect"),
-            L10n.T("pause.mainMenu"), L10n.T("move.title") };
+            L10n.T("move.title"), L10n.T("pause.mainMenu") };
 
     private Panel AddPanel(Rect2 rect, Color? fill = null, Color? border = null, int radius = 10)
     {
@@ -1179,8 +1179,7 @@ public sealed partial class GameRoot
             return;
         _pauseOpen = true;
         _pauseIndex = 0;
-        _battle.SetInputLocked(true);
-        _battle.SetManagedPaused(true);
+        _battle.OpenManagedPauseMenu();
         _hud.ShowPause(true);
         _hud.SetPauseItems(PauseItems(), _pauseIndex);
         GD.Print("[MvpPause] open");
@@ -1194,23 +1193,15 @@ public sealed partial class GameRoot
         _pauseOpen = false;
         _hud.ShowPause(false);
         GD.Print("[MvpPause] close");
-        if (_introActive)
-        {
-            _battle?.SetManagedPaused(true);
-        }
-        else
-        {
-            _battle?.SetManagedPaused(false);
-            _battle?.SetInputLocked(false);
-        }
+        _battle?.CloseManagedPauseMenu(_introActive);
         _audio.Back();
     }
 
     private void ConfirmPause()
     {
         GD.Print($"[MvpPause] confirm index={_pauseIndex} mode={_mode}");
-        // Append to preserve the existing quick paths. One Up from Resume opens the list.
-        if (_pauseIndex == PauseItems().Length - 1)
+        // The move list sits immediately above Main Menu in every battle mode.
+        if (_pauseIndex == PauseItems().Length - 2)
         {
             OpenMoveList(fromTraining: false);
             return;
@@ -1248,7 +1239,7 @@ public sealed partial class GameRoot
                     BeginSelection(_mode);
                     _audio.Confirm();
                     break;
-                case 4:
+                case 5:
                     FreeBattle();
                     ShowMainMenu();
                     _audio.Confirm();
@@ -1275,7 +1266,7 @@ public sealed partial class GameRoot
                 BeginSelection(_mode);
                 _audio.Confirm();
                 break;
-            case 3:
+            case 4:
                 FreeBattle();
                 ShowMainMenu();
                 _audio.Confirm();
@@ -1348,6 +1339,7 @@ public sealed partial class GameRoot
                 _hud.ShowBanner(string.Format(L10n.T("hud.round"), state.RoundNumber), L10n.StageName(Stage.StageId, Stage.DisplayName), GameUi.Gold);
                 _audio.Round();
                 battle.SetManagedPaused(true);
+                battle.BeginOpeningInput();
                 _introActive = true;
             }
             _introTimer += delta;
@@ -1365,6 +1357,7 @@ public sealed partial class GameRoot
                     _hud.HideBanner();
                     _introDone = true;
                     _introActive = false;
+                    battle.CompleteOpeningInput();
                     battle.SetManagedPaused(false);
                     PerfProbe.EndIfSlow("intro-unpause", perfUnpause, 1.0);
                 }
@@ -1448,6 +1441,7 @@ public sealed partial class GameRoot
                 _hud.ShowBanner(string.Format(L10n.T("hud.bout"), state.BoutNumber), WinnerLine(state.LastBoutOutcome), GameUi.Gold);
                 _audio.Round();
                 battle.SetManagedPaused(true);
+                battle.BeginOpeningInput();
                 _introActive = true;
             }
             _introTimer += delta;
@@ -1465,6 +1459,7 @@ public sealed partial class GameRoot
                     _hud.HideBanner();
                     _introDone = true;
                     _introActive = false;
+                    battle.CompleteOpeningInput();
                     battle.SetManagedPaused(false);
                     PerfProbe.EndIfSlow("intro-unpause", perfUnpause, 1.0);
                 }
@@ -1601,6 +1596,7 @@ public sealed partial class GameRoot
             _hud.ShowBanner(L10n.T("hud.training"), L10n.StageName(Stage.StageId, Stage.DisplayName), GameUi.Gold);
             _audio.Round();
             battle.SetManagedPaused(true);
+            battle.BeginOpeningInput();
             _introActive = true;
         }
         _introTimer += delta;
@@ -1618,6 +1614,7 @@ public sealed partial class GameRoot
                 _hud.HideBanner();
                 _introDone = true;
                 _introActive = false;
+                battle.CompleteOpeningInput();
                 battle.SetManagedPaused(false);
                 PerfProbe.EndIfSlow("intro-unpause", perfUnpause, 1.0);
             }
@@ -1919,7 +1916,13 @@ public sealed partial class GameRoot
         _ui.Visible = false;
         _hud.Visible = true;
         GD.Print("[MvpTraining] menu close");
-        ClosePause();
+        if (_battle?.ManagedPaused == false)
+            ClosePause();
+        else
+        {
+            _hud.SetPauseItems(PauseItems(), _pauseIndex);
+            _hud.ShowPause(true);
+        }
     }
 
     private void ClearUi()
@@ -1964,10 +1967,8 @@ public sealed partial class GameRoot
             $"{L10n.T("train.resetPower")}      {L10n.T("train.enter")}",
             $"{L10n.T("train.scenario")}      {ScenarioName(_trainingScenario)}",
             $"{L10n.T("train.resetPos")}    {SpotName(_trainingSpot)}",
-            $"{L10n.T("train.resetState")}    {L10n.T("train.enter")}",
             $"{L10n.T("train.data")}      {(_trainingInfoVisible ? L10n.T("on") : L10n.T("off"))}",
             $"{L10n.T("train.hitbox")}      {(_trainingHitboxes ? L10n.T("on") : L10n.T("off"))}",
-            $"{L10n.T("train.moveList")}      {L10n.T("train.enter")}",
             $"{L10n.T("train.aiDifficulty")}      {aiLevel}",
             $"{L10n.T("train.aiTactic")}      {aiTactic}",
             $"{L10n.T("train.powerRegen")}      {string.Format(L10n.T("train.powerRegenValue"), _trainingPowerRegen)}",
@@ -1976,7 +1977,7 @@ public sealed partial class GameRoot
             $"{L10n.T("train.playLoop")}      {loopStatus}",
             $"{L10n.T("train.recordDir")}      {directionText}",
             $"{L10n.T("train.clearRecord")}      {L10n.T("train.enter")}",
-            L10n.T("train.resume"),
+            L10n.T("train.backPause"),
         };
     }
 
@@ -2105,17 +2106,17 @@ public sealed partial class GameRoot
             case 9:
                 _trainingSpot = (_trainingSpot + delta + 5) % 5;
                 break;
-            case 14:
+            case 12:
                 director.AiDifficulty = (AiDifficulty)(((int)director.AiDifficulty + delta + 4) % 4);
                 break;
-            case 15:
+            case 13:
                 director.AiTactic = (AiTactic)(((int)director.AiTactic + delta + 3) % 3);
                 break;
-            case 16:
+            case 14:
                 _trainingPowerRegen = CycleFrom(TrainingRegenSteps, _trainingPowerRegen, delta);
                 _battle.SetTrainingPowerRecovery(_trainingPowerRegen);
                 break;
-            case 20:
+            case 18:
                 if (director.Recorder is { } modeRecorder)
                 {
                     modeRecorder.DirectionMode = modeRecorder.DirectionMode == DummyRecordDirectionMode.Relative
@@ -2180,52 +2181,42 @@ public sealed partial class GameRoot
                 _audio.Confirm();
                 break;
             case 10:
-                GD.Print("[MvpTraining] reset-state");
-                _battle?.ResetTrainingState();
-                ResumeTrainingAfterReset();
-                CloseTrainingMenu();
-                _audio.Confirm();
-                break;
-            case 11:
                 _trainingInfoVisible = !_trainingInfoVisible;
                 _hud.SetTrainingVisible(_trainingInfoVisible);
                 _audio.Confirm();
                 RefreshTrainingMenu();
                 break;
-            case 12:
+            case 11:
                 _trainingHitboxes = !_trainingHitboxes;
                 _battle?.SetDebugBoxes(_trainingHitboxes);
                 _audio.Confirm();
                 RefreshTrainingMenu();
                 break;
+            case 12:
             case 13:
-                OpenMoveList(fromTraining: true);
-                break;
             case 14:
-            case 15:
-            case 16:
                 AdjustTrainingRow(1);
                 break;
-            case 17:
+            case 15:
                 ToggleTrainingRecording();
                 RefreshTrainingMenu();
                 break;
-            case 18:
+            case 16:
                 StartTrainingPlayback(false);
                 RefreshTrainingMenu();
                 break;
-            case 19:
+            case 17:
                 ToggleTrainingLoopPlayback();
                 RefreshTrainingMenu();
                 break;
-            case 20:
+            case 18:
                 AdjustTrainingRow(1);
                 break;
-            case 21:
+            case 19:
                 ClearTrainingRecording();
                 RefreshTrainingMenu();
                 break;
-            case 22:
+            case 20:
                 CloseTrainingMenu();
                 _audio.Confirm();
                 break;
@@ -2262,8 +2253,8 @@ public sealed partial class GameRoot
     // ── dynamic move list ─────────────────────────────────────────
 
     private static readonly MoveListCategory[] MoveListCategories = Enum.GetValues<MoveListCategory>();
-    private const int MoveListVisibleRows = 6;
-    private const int MoveListRowHeight = 77;
+    private const int MoveListVisibleRows = 3;
+    private const int MoveListRowHeight = 152;
 
     private void OpenMoveList(bool fromTraining)
     {
@@ -2350,23 +2341,27 @@ public sealed partial class GameRoot
 
         void Cell(string text, int x, int width, int y, int size, Color color, bool centered = false)
         {
+            // Keep the main timing values at 25 px. Only exceptionally long localized
+            // names and variant labels need to fit within their own column.
+            while (size > 19 && _bold.GetStringSize(text, HorizontalAlignment.Left, -1, size).X > width) size--;
             AddLabel(panel, text, new Vector2(x, y), new Vector2(width, 36), size, _bold, color,
-                centered ? HorizontalAlignment.Center : HorizontalAlignment.Left)
-                .TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                centered ? HorizontalAlignment.Center : HorizontalAlignment.Left);
         }
-        void Timing(string startup, string active, string recovery, string buffer, int y, bool header)
+        void Timing(string startup, string active, string recovery, string buffer, string block, string hit, int y, bool header)
         {
             int size = header ? 19 : 25;
             Color color = header ? GameUi.Muted : GameUi.Text;
-            Cell(startup, 622, 128, y, size, color, true);
-            Cell(active, 750, 128, y, size, color, true);
-            Cell(recovery, 878, 149, y, size, color, true);
-            Cell(buffer, 1027, 171, y, size, header || buffer == "0" ? GameUi.Muted : GameUi.Cyan, true);
+            Cell(startup, 600, 80, y, size, color, true);
+            Cell(active, 680, 85, y, size, color, true);
+            Cell(recovery, 765, 97, y, size, color, true);
+            Cell(buffer, 862, 93, y, size, header || buffer == "0" ? GameUi.Muted : GameUi.Cyan, true);
+            Cell(block, 955, 108, y, size, header || block == "—" ? GameUi.Muted : GameUi.Text, true);
+            Cell(hit, 1063, 135, y, size, header || hit == "—" ? GameUi.Muted : GameUi.Text, true);
         }
-        Cell(L10n.T("move.col.input"), 20, 208, 48, 19, GameUi.Muted);
-        Cell(L10n.T("move.col.name"), 237, 378, 48, 19, GameUi.Muted);
+        Cell(L10n.T("move.col.input"), 20, 196, 48, 19, GameUi.Muted);
+        Cell(L10n.T("move.col.name"), 219, 380, 48, 19, GameUi.Muted);
         Timing(L10n.T("move.col.startup"), L10n.T("move.col.active"), L10n.T("move.col.recovery"),
-            L10n.T("move.col.buffer"), 48, true);
+            L10n.T("move.col.buffer"), L10n.T("move.col.blockstun"), L10n.T("move.col.hitstun"), 48, true);
         if (filtered.Length == 0)
             AddLabel(panel, L10n.T("move.empty"), new Vector2(18, 268), new Vector2(1180, 46),
                 24, _regular, GameUi.Muted, HorizontalAlignment.Center);
@@ -2383,18 +2378,89 @@ public sealed partial class GameRoot
                 name = $"{L10n.T("move.close")}  {name}";
             else if (data.IsFarVariant)
                 name = $"{L10n.T("move.far")}  {name}";
-            int baseline = y + (detail.Length == 0 ? 19 : 5);
-            Cell(item.Notation.Length > 0 ? item.Notation : L10n.T("move.autoDerived"), 20, 208, baseline,
+            int baseline = y + 5;
+            Cell(item.Notation.Length > 0 ? item.Notation : L10n.T("move.autoDerived"), 20, 196, baseline,
                 23, GameUi.Gold);
-            Cell(name, 237, 378, baseline, 23, GameUi.Text);
+            Cell(name, 219, 380, baseline, 23, GameUi.Text);
+            var stun = StunTiming(data);
             Timing(data.StartupFrames.ToString(), data.ActiveFrames.ToString(),
-                data.RecoveryFrames.ToString(), data.ActionBufferFrames.ToString(), baseline, false);
-            if (detail.Length > 0)
-                AddLabel(panel, detail, new Vector2(20, y + 41), new Vector2(1178, 30), 17, _regular,
-                    new Color(0.76f, 0.81f, 0.90f)).TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                data.FrameData.RecoveryUntilLanding ? L10n.T("move.untilLand") : data.RecoveryFrames.ToString(),
+                data.ActionBufferFrames.ToString(), stun.Block, stun.Hit, baseline, false);
+            AddLabel(panel, detail, new Vector2(20, y + 41), new Vector2(1178, 30), 18, _regular,
+                new Color(0.76f, 0.81f, 0.90f));
+            AddLabel(panel, FrameWindowDetail(data.FrameData) + stun.Detail, new Vector2(20, y + 75),
+                new Vector2(1178, 30), 19, _regular, GameUi.Cyan);
+            AddLabel(panel, FrameChainDetail(data), new Vector2(20, y + 109),
+                new Vector2(1178, 30), 18, _regular, GameUi.Muted);
         }
         AddCentered(L10n.T("move.subtitle"), 650, 17, _regular, GameUi.Muted);
         AddCentered(L10n.T("move.help"), 680, 19, _bold, GameUi.Text);
+    }
+
+    // Consecutive identical outcomes share one label. Never sum stun across contacts:
+    // each contact resets the defender's timer and projectile windows may be alternatives.
+    private static (string Block, string Hit, string Detail) StunTiming(MoveListRow row)
+    {
+        var spans = row.FrameData.StunWindows;
+        if (spans.Count == 0) return ("—", "—", "");
+        var block = new List<string>();
+        var hit = new List<string>();
+        var detail = new List<string>();
+        foreach (var span in spans)
+        {
+            string guard = span.BlockstunFrames?.ToString() ?? L10n.T("move.unblockable");
+            string landed = span.UntilLanding ? L10n.T("move.untilLand")
+                : span.HitstunFrames?.ToString() ?? L10n.T("move.knockdown");
+            bool newGuard = block.Count == 0 || block[^1] != guard;
+            bool newHit = hit.Count == 0 || hit[^1] != landed;
+            if (block.Count > 0 && (newGuard || newHit))
+            {
+                string change = span.ProjectileAge is { } age
+                    ? string.Format(L10n.T("move.projectileAge"), span.OwnerFrames.First, age.First)
+                    : string.Format(L10n.T("move.stunFrom"), span.OwnerFrames.First);
+                if (newGuard) change += $"  {L10n.T("move.col.blockstun")} {guard}";
+                if (newHit) change += $"  {L10n.T("move.col.hitstun")} {landed}";
+                detail.Add(change);
+            }
+            if (newGuard) block.Add(guard);
+            if (newHit) hit.Add(landed);
+        }
+        if (row.AutoAirTechOnAirHit) detail.Add(L10n.T("move.autoAirTech"));
+        else if (spans.All(s => s.Source == MoveStunSource.Throw))
+        {
+            if (spans.Any(s => s.UntilLanding)) detail.Add(L10n.T("move.throwRelease"));
+        }
+        else if (spans.Any(s => s.AllowsAirTech)) detail.Add(L10n.T("move.canAirTech"));
+        else if (spans.Any(s => s.LaunchOnAirborneOnly)) detail.Add(L10n.T("move.airLaunch"));
+        else if (spans.Any(s => s.HitstunFrames.HasValue)) detail.Add(L10n.T("move.airHit"));
+        return (string.Join("/", block), string.Join("/", hit),
+            detail.Count == 0 ? "" : "   ·   " + string.Join("   ·   ", detail));
+    }
+
+    private static string FrameWindowDetail(MoveFrameData data)
+    {
+        string Windows(string key, IReadOnlyList<MoveFrameWindow> windows) =>
+            windows.Count == 0 ? "" : $"{L10n.T(key)} F{string.Join(", ", windows)}";
+        var parts = new[] { Windows("move.strike", data.StrikeWindows), Windows("move.grab", data.ThrowWindows),
+            Windows("move.emit", data.EmissionWindows) }.Where(p => p.Length > 0);
+        return data.HasOffense ? string.Join("   ·   ", parts) : L10n.T("move.noAttack");
+    }
+
+    private static string FrameChainDetail(MoveListRow row)
+    {
+        if (row.FrameData.RecoveryUntilLanding) return L10n.T("move.airRecovery");
+        string Range(IEnumerable<int> values)
+        {
+            int min = values.Min(), max = values.Max();
+            return min == max ? $"{min}" : $"{min}–{max}";
+        }
+        string state = string.Format(L10n.T("move.stateTotal"), row.FrameData.TotalFrames);
+        if (row.Chains.Count == 0) return state;
+        var whiff = row.Chains.Single(c => c.Outcome == "whiff");
+        var contact = row.Chains.Where(c => c.Outcome == "contact").ToArray();
+        string hit = contact.Length == 0 ? "" : string.Format(L10n.T("move.chainContact"),
+            Range(contact.Select(c => c.TotalFrames)), Range(contact.Select(c => c.RecoveryFrames)));
+        return state + "   ·   " + string.Format(L10n.T("move.chainWhiff"), whiff.TotalFrames, whiff.RecoveryFrames) + hit;
     }
 
     private static string CategoryName(MoveListCategory category) =>

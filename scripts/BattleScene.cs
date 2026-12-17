@@ -101,6 +101,59 @@ public partial class BattleScene : Node2D
     // original 1280x720 screen-space origin.
     private bool _managed;
     private bool _inputLocked;
+    private InputBuffer? _openingInput;
+    private double _openingInputTime;
+    private int _openingInputTick;
+    private bool _openingInputSuspended;
+    public string? PresentedClip(int seat) => seat == 0 ? _visual1?.CurrentClip : _visual2?.CurrentClip;
+
+    public void SuspendOpeningInput(bool suspended)
+    {
+        if (_openingInput is null) return;
+        _openingInputSuspended = suspended;
+        if (!_inputMap.TrackingMenuInput)
+            _inputMap.ReleaseAll();
+        _openingInput = new InputBuffer(11);
+        _openingInputTime = 0;
+        _openingInputTick = 0;
+        _inputMap.RebindBuffer(_openingInput);
+    }
+
+    public void BeginOpeningInput()
+    {
+        _openingInput = new InputBuffer(11);
+        _openingInputTime = 0;
+        _openingInputTick = 0;
+        _openingInputSuspended = false;
+        _inputMap.RebindBuffer(_openingInput);
+        _inputMap.CaptureHeldDevices();
+    }
+
+    public void CompleteOpeningInput()
+    {
+        if (_openingInput is null) return;
+        var session = TeamActive ? _team.CurrentBout : _match.CurrentRound;
+        var buffer = TeamActive ? _team.BoutInputBuffer : _match.RoundInputBuffer;
+        if (session is not null)
+        {
+            bool automaticP2 = _managedP2Ai ||
+                _trainingMode && _trainingDirector?.Stance != DummyStance.Manual;
+            var samples = _openingInput.History.Select(s => new FrameInput(s.Frame, s.Player1,
+                automaticP2 ? InputBits.None : s.Player2)).ToArray();
+            session.PrimeOpeningInputs(samples, buffer);
+            // AI has not made any combat decision during the intro. Construct its initial
+            // transaction at the committed opening frame, with the original seed and scope.
+            if (_aiSource is not null && _activeRoster is { } roster)
+            {
+                int scope = TeamActive ? _team.State.BoutNumber : _match.State.RoundNumber;
+                int slot = TeamActive ? _team.State.P1!.ActiveSlot * 3 + _team.State.P2!.ActiveSlot : 0;
+                BindAiInput(buffer, () => CurrentBattleState!, roster, scope, slot, TeamActive ? "3v3" : "1v1");
+            }
+            GD.Print($"[OpeningInput] ticks={samples.Length} nextFrame={session.CurrentState.Frame} p1={_inputMap.HeldMask(0)} p2={_inputMap.HeldMask(1)} timer={session.CurrentState.RoundTimerRemainingFrames}");
+        }
+        _openingInput = null;
+        _inputMap.RebindBuffer(buffer);
+    }
     private float _originX = 640f;
     private float _groundY = 560f;
     private Camera2D? _camera;
@@ -308,8 +361,27 @@ public partial class BattleScene : Node2D
     private bool UsePlayerRecoveryRules => _managed && (!UsesResearchReplayArgs() || HasArg("--player-recovery-rules"));
 
     private FightRoster BuildRoster(string p1FighterId, string p2FighterId) =>
-        new(_catalog.Get(p1FighterId).Definition, _catalog.Get(p2FighterId).Definition,
-            PlayerActionBufferOverride, usePlayerRecoveryRules: UsePlayerRecoveryRules);
+        BuildBattleRoster(_catalog.Get(p1FighterId).Definition, _catalog.Get(p2FighterId).Definition);
+
+    private readonly Dictionary<string, int?> _airTechFramesByVisualId = new(StringComparer.Ordinal);
+
+    private FightRoster BuildBattleRoster(FighterDefinition p1, FighterDefinition p2)
+    {
+        bool recoveryRules = UsePlayerRecoveryRules;
+        return new FightRoster(p1, p2, PlayerActionBufferOverride, usePlayerRecoveryRules: recoveryRules,
+            p1AirTechAnimationFrames: recoveryRules ? AirTechFrames(p1.FighterId) : null,
+            p2AirTechAnimationFrames: recoveryRules ? AirTechFrames(p2.FighterId) : null);
+    }
+
+    private int? AirTechFrames(string fighterId)
+    {
+        // Only active fighters: count their canonical AIR pose ticks, without binding
+        // sprite nodes or textures. A debug visual override must not change gameplay.
+        string visualId = SetFor(fighterId).VisualId;
+        if (!_airTechFramesByVisualId.TryGetValue(visualId, out int? frames))
+            _airTechFramesByVisualId[visualId] = frames = MugenSpriteVisual.ReadAutomaticAirTechFrames(visualId);
+        return frames;
+    }
 
     private (FighterCatalogEntry? P1, FighterCatalogEntry? P2) LoadDuelOverrides()
     {
@@ -351,8 +423,7 @@ public partial class BattleScene : Node2D
     }
 
     private FightRoster BuildDuelRoster(string p1FighterId, string p2FighterId) =>
-        new(DuelEntry(0, p1FighterId).Definition, DuelEntry(1, p2FighterId).Definition,
-            PlayerActionBufferOverride, usePlayerRecoveryRules: UsePlayerRecoveryRules);
+        BuildBattleRoster(DuelEntry(0, p1FighterId).Definition, DuelEntry(1, p2FighterId).Definition);
 
     private FighterCatalogEntry DuelSelection(int seat) => seat == 0
         ? _duelP1Override ?? _catalog.Entries[_p1Index]
@@ -365,6 +436,8 @@ public partial class BattleScene : Node2D
     private void RebindInput(InputBuffer buffer)
     {
         _inputMap = new KeyboardInputMap(buffer);
+        _openingInput = null;
+        _openingInputSuspended = false;
         _tracedSource = _diagnostics ? new TracingInputSource(buffer, _trace) : buffer;
         _paused = false;
         _aiSource = null;
@@ -579,8 +652,26 @@ public partial class BattleScene : Node2D
         if (_inputLocked == locked)
             return;
         _inputLocked = locked;
-        if (locked)
-            _inputMap?.ReleaseAll();
+        if (locked && _inputMap is { TrackingMenuInput: false })
+            _inputMap.ReleaseAll();
+    }
+
+    public void OpenManagedPauseMenu()
+    {
+        _inputMap.BeginMenuPause();
+        SuspendOpeningInput(true);
+        SetInputLocked(true);
+        SetManagedPaused(true);
+    }
+
+    public void CloseManagedPauseMenu(bool resumeOpening)
+    {
+        if (resumeOpening)
+            SuspendOpeningInput(false);
+        _inputMap.EndMenuPause();
+        SetManagedPaused(resumeOpening);
+        if (!resumeOpening)
+            SetInputLocked(false);
     }
 
     public void SetSeatTint(int seat, Color color)
@@ -932,53 +1023,33 @@ public partial class BattleScene : Node2D
             DisplayServer.ScreenGetRefreshRate((int)DisplayServer.ScreenOfMainWindow) > 60.5;
     }
 
-    private static bool ContinuousGroundTravel(FighterState before, FighterState after)
-    {
-        static bool Neutral(FighterState f) =>
-            f.LogicState is FighterLogicState.Standing or FighterLogicState.Running &&
-            f.HitstopRemainingFrames == 0 && f.PositionY.RawValue == 0;
-
-        return Neutral(before) && Neutral(after) && before.Facing == after.Facing &&
-            Math.Abs((before.PositionX - after.PositionX).ToDouble()) <= 12;
-    }
-
     private (double P1, double P2)? SampleManagedGroundTravel()
     {
         if (CurrentBattleState is not { } state || _stageRuntime is not { } stage)
             return null;
-        var p1 = state.Fighter(0);
-        var p2 = state.Fighter(1);
-        double x1 = p1.PositionX.ToDouble(), x2 = p2.PositionX.ToDouble();
-        double left = stage.Definition.MinX.ToDouble(), right = stage.Definition.MaxX.ToDouble();
         var scheduler = TeamActive ? _team.CurrentBout?.Scheduler : _match.CurrentRound?.Scheduler;
-        // Do not smooth hitboxes, attacks, turns, action/round resets or a fighter
-        // reaching the wall. Positions and any pose changes on those frames are exact.
-        var before = _groundTravelBefore;
-        bool interpolate = _highRefreshTravel && !_paused && !_showDebugBoxes &&
-            before is not null && ReferenceEquals(_groundTravelAfter, state) &&
-            before.Frame + 1 == state.Frame && !state.Round.IsFinished &&
-            Math.Min(x1, x2) > left && Math.Max(x1, x2) < right &&
-            !state.SuperPause.IsActive && !state.ScriptedPause.IsActive &&
-            scheduler is { IsPaused: false } &&
-            ContinuousGroundTravel(before.Fighter(0), p1) &&
-            ContinuousGroundTravel(before.Fighter(1), p2) &&
-            (before.Fighter(0).PositionX != p1.PositionX || before.Fighter(1).PositionX != p2.PositionX);
-        if (interpolate && scheduler is not null && before is not null)
+        // Use one presentation sample for both fighters and the follow camera.
+        // Paused, diagnostic, and nonconsecutive states use their exact coordinates.
+        (double P1, double P2)? travel = null;
+        if (_highRefreshTravel && !_paused && !_showDebugBoxes &&
+            _groundTravelBefore is { } before && ReferenceEquals(_groundTravelAfter, state) &&
+            scheduler is { IsPaused: false })
         {
             double elapsed = scheduler.AccumulatedSeconds / FixedStepScheduler.FixedStepSeconds;
-            x1 = PlayerCameraMotion.SampleGroundX(before.Fighter(0).PositionX.ToDouble(), x1, elapsed);
-            x2 = PlayerCameraMotion.SampleGroundX(before.Fighter(1).PositionX.ToDouble(), x2, elapsed);
+            travel = PlayerCameraMotion.SampleHorizontalTravel(before, state, stage.Definition, elapsed, _highRefreshTravel);
         }
 
-        if (interpolate || _previewGroundTravel)
+        if (travel.HasValue || _previewGroundTravel)
         {
+            double x1 = travel?.P1 ?? state.Fighter(0).PositionX.ToDouble();
+            double x2 = travel?.P2 ?? state.Fighter(1).PositionX.ToDouble();
             if (_fighter1Node is { } first)
                 first.Position = new Vector2(_originX + (float)x1 + _shakeOffset.X, first.Position.Y);
             if (_fighter2Node is { } second)
                 second.Position = new Vector2(_originX + (float)x2 + _shakeOffset.X, second.Position.Y);
         }
-        _previewGroundTravel = interpolate;
-        return interpolate ? (x1, x2) : null;
+        _previewGroundTravel = travel.HasValue;
+        return travel;
     }
 
     private void UpdateManagedCamera(double delta = 0, bool snap = true, (double P1, double P2)? travel = null)
@@ -998,15 +1069,16 @@ public partial class BattleScene : Node2D
         // arenas scroll horizontally at their normal lens and retain uniform scale.
         var frame = _cameraMotion.ResolveFrame(minX, maxX,
             stage.CameraMinX - StageRuntime.WorldCenterX, stage.CameraMaxX - StageRuntime.WorldCenterX,
-            p1X, p2X, aspect, scroll: stage.StageId != "interactive-training", delta: _paused ? 0 : delta,
-            snap: snap, presentedMidpoint: travel is { } pair ? (pair.P1 + pair.P2) / 2 : null);
+            travel?.P1 ?? p1X, travel?.P2 ?? p2X, aspect, scroll: stage.StageId != "interactive-training",
+            delta: _paused || state.SuperPause.IsActive || state.ScriptedPause.IsActive ? 0 : delta, snap: snap);
         double viewWidth = frame.Width;
         float zoom = (float)(Math.Max(1, viewport.Y) / frame.Height);
         float centerX = StageRuntime.WorldCenterX + (float)frame.CenterX;
         float centerY = StageRuntime.WorldGroundY - (float)PlayerCameraMotion.ArenaAboveGround(frame.Height);
         bool nearBoard = PlayerCameraMotion.IsNearStageEdge(minX, maxX, p1X, p2X);
-        if (nearBoard) _cameraMotion.ClearImpact();
-        float push = (float)_cameraMotion.ImpactPixels;
+        // R17-Q: player camera only tracks horizontally, including on impact.
+        _cameraMotion.ClearImpact();
+        float push = 0;
         var next = new Vector2(centerX, centerY);
         _camera.Zoom = new Vector2(zoom, zoom);
         // Hint background sampling in final framebuffer pixels: canvas-items
@@ -1014,7 +1086,6 @@ public partial class BattleScene : Node2D
         double outputScale = GetViewport().GetFinalTransform().X.Length();
         // Parallax follows the unshaken stage camera; impacts are presentation-only.
         _stageVisual?.SetCamera(next, zoom * outputScale);
-        next.Y -= push / zoom;
         _camera.Position = next;
         float halfView = viewport.X / zoom * .5f;
         float bodiesLeft = StageRuntime.WorldCenterX + (float)Math.Min(p1X, p2X) - 16;
@@ -1073,7 +1144,11 @@ public partial class BattleScene : Node2D
     private void HandleInput(InputEvent @event)
     {
         if (_inputLocked)
+        {
+            if (_inputMap.TrackingMenuInput || _openingInput is not null && !_openingInputSuspended)
+                _inputMap.Handle(@event);
             return;
+        }
         if (@event is InputEventKey key && _diagnostics)
         {
             Trace("key",
@@ -1482,11 +1557,24 @@ public partial class BattleScene : Node2D
     public override void _Notification(int what)
     {
         if (what == NotificationApplicationFocusOut && !CaptureInputOnly)
+        {
             _inputMap?.ReleaseAll();
+            if (_openingInput is not null) SuspendOpeningInput(_openingInputSuspended);
+        }
     }
 
     public override void _Process(double delta)
     {
+        if (_openingInput is not null && !_openingInputSuspended)
+        {
+            _openingInputTime += delta;
+            while (_openingInputTime >= 1d / 60)
+            {
+                _openingInputTime -= 1d / 60;
+                var sample = _openingInput.Prepare(_openingInputTick++);
+                _openingInput.Commit(sample);
+            }
+        }
         if (_managed)
         {
             _deviceRefreshSeconds += (float)delta;
@@ -2348,10 +2436,12 @@ public partial class BattleScene
         return AnimationResolver.ResolveGuardStance(
             frame.StateBefore.Fighter(seat),
             frame.StateAfter.Fighter(seat),
-            frame.StateAfter.Fighter(1 - seat),
+            frame.StateBefore.Fighter(1 - seat),
             roster.Fighter(1 - seat),
-            roster.Fighter(seat).ForwardGuardDistance,
-            frame.StateAfter.Projectiles);
+            roster.Fighter(1 - seat).ForwardGuardDistance,
+            frame.StateBefore.Projectiles,
+            entity => roster.Fighter(entity.DefinitionOwner).FindMoveById(entity.SourceMoveId)?.Projectiles
+                .FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId));
     }
 
     private static void PrintReversalAudit(in PresentationFrame frame, FightRoster roster)
@@ -2408,7 +2498,7 @@ public partial class BattleScene
                 $"attacks={boxes} hurt={string.Join(";", FighterBoxes.GetHurtboxes(state, definition).Select(Box))}");
             if (roster.UsePlayerRecoveryRules)
                 GD.Print($"[RecoveryAudit] logic={frame.LogicFrame} fighter={i} " +
-                    $"airRoll={state.RecoveryAfterHit.AutomaticAirTechTicks} " +
+                    $"airRoll={state.RecoveryAfterHit.AutomaticAirTechTicks} rollActionFrames={roster.AirTechAnimationFramesFor(i)} " +
                     $"phase={state.LaunchReaction?.Phase.ToString() ?? "-"} " +
                     $"groundBuffer={state.LaunchReaction?.TechInputTicks ?? state.RecoveryAfterHit.GroundTechInputTicks} " +
                     $"groundSource={state.LaunchReaction?.Profile.GroundTech is not null} " +

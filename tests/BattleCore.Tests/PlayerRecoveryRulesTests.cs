@@ -153,6 +153,49 @@ public sealed class PlayerRecoveryRulesTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AirTechUsesActualSurvivalInPracticeAcrossLandingAndASecondJump(bool preventKnockout)
+    {
+        var (baseSim, initial) = Game(defenderHealth: 10);
+        var sim = new BattleSimulation(baseSim.Roster, training: new TrainingRules {
+            PreventKnockout = preventKnockout, HealthRecoveryPerFrame = 0,
+        });
+        var state = WithAirborneDefender(initial);
+        state = Step(sim, state, A).State;
+        var contact = Step(sim, state);
+        state = contact.State;
+
+        Assert.Equal(10, Assert.Single(contact.Events, e => e.Type == BattleEventType.Hit).Amount);
+        Assert.Equal(preventKnockout ? 1 : 0, state.Fighter(1).Health);
+        Assert.Equal(!preventKnockout, state.Round.IsFinished);
+        if (!preventKnockout)
+        {
+            Assert.False(state.Fighter(1).IsInAirTech);
+            return;
+        }
+
+        Assert.Equal(1, state.Fighter(1).RecoveryAfterHit.AutomaticAirTechTicks);
+        Assert.Equal(0, AirTechPose.Resolve(state.Fighter(1), true, false)?.Tick);
+        for (int i = 0; i < 90 && (state.Fighter(0).IsInMove || state.Fighter(1).IsAirborne); i++)
+            state = Step(sim, state).State;
+        Assert.Equal(FighterLogicState.Standing, state.Fighter(1).LogicState);
+        Assert.False(state.Fighter(1).IsInAirTech);
+        Assert.Equal(1, state.Fighter(1).Health);
+
+        // True neutral jump again; no forced snapshot reset between the two rolls.
+        for (int i = 0; i < 10 && !state.Fighter(1).IsAirborne; i++)
+            state = Step(sim, state, target: InputBits.Up).State;
+        Assert.True(state.Fighter(1).PositionY > 0);
+        state = Step(sim, state, A).State;
+        contact = Step(sim, state);
+        Assert.Equal(1, Assert.Single(contact.Events, e => e.Type == BattleEventType.Hit).Amount);
+        Assert.Equal(1, contact.State.Fighter(1).Health);
+        Assert.False(contact.State.Round.IsFinished);
+        Assert.Equal(1, contact.State.Fighter(1).RecoveryAfterHit.AutomaticAirTechTicks);
+    }
+
+    [Theory]
     [InlineData(false, false, false)]
     [InlineData(true, true, false)]
     [InlineData(true, false, false)]
@@ -173,6 +216,181 @@ public sealed class PlayerRecoveryRulesTests
             Assert.True(contact.State.Round.IsFinished);
         if (press == (C | D))
             Assert.Equal(7, contact.State.Fighter(1).LandingKnockdownFrames);
+    }
+
+    // R17-Q live traces: 626A/C -> close 5C and jumping into 5A. Reuse their
+    // precise contact heights and velocities; the 13 hitstop ticks are not flight.
+    [Theory]
+    [InlineData(1605632, -753664, true, 3, 7)]  // 24.5 high, falling at 11.5
+    [InlineData(393216, -851968, true, 1, 2)]   // 6 high, falling at 13
+    [InlineData(2401240, 508560, false, 31, 33)] // still rising; no authored binding, default one-turn fallback
+    public void OnlyAutomaticRollLimitsDescentAfterHitstop(
+        long height, long velocity, bool launched, int ordinaryTicks, int rollTicks)
+    {
+        var motion = new MovementDefinition(2, 2, 3, 4, 7, FixedPoint.FromFraction(56, 100), 3);
+        var fighter = new FighterDefinition("FallProbe", [], [], movement: motion);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter, usePlayerRecoveryRules: true));
+        var victim = FighterState.Create(1, 1000, 100, Facing.Left) with {
+            LogicState = FighterLogicState.AirHitstun, PositionY = FixedPoint.FromRaw(height),
+            VelocityX = 2, VelocityY = FixedPoint.FromRaw(velocity), HitstopRemainingFrames = 13,
+            HitLaunchGravity = launched ? FixedPoint.FromFraction(1, 2) : null
+        };
+
+        int FlightTicks(bool roll)
+        {
+            var state = new BattleState(100, [FighterState.Create(0, 1000, -100, Facing.Right),
+                victim with { RecoveryAfterHit = roll ? new HitRecoveryState(AutomaticAirTechTicks: 1) : default }
+            ], BattleState.CurrentStateVersion);
+            for (int i = 0; i < 13; i++)
+            {
+                state = Step(sim, state).State;
+                var frozen = state.Fighter(1);
+                Assert.Equal(victim.PositionY, frozen.PositionY);
+                Assert.Equal(victim.VelocityY, frozen.VelocityY);
+                Assert.Equal(roll ? 1 : 0, frozen.RecoveryAfterHit.AutomaticAirTechTicks);
+            }
+
+            for (int tick = 1; tick <= 90; tick++)
+            {
+                FighterState before = state.Fighter(1);
+                state = Step(sim, state).State;
+                FighterState after = state.Fighter(1);
+                Assert.Equal(before.PositionX + victim.VelocityX, after.PositionX);
+                if (roll && tick < sim.Roster.AirTechAnimationFramesFor(1))
+                    Assert.True(after.PositionY >= before.PositionY - 4);
+                if (before.VelocityY > motion.JumpGravity)
+                    Assert.Equal(before.PositionY + before.VelocityY - motion.JumpGravity, after.PositionY);
+                if (after.PositionY == FixedPoint.Zero)
+                {
+                    Assert.Equal(FighterLogicState.Standing, after.LogicState);
+                    Assert.False(after.IsInAirTech);
+                    Assert.Equal(FixedPoint.Zero, after.VelocityY);
+                    return tick;
+                }
+                Assert.Equal(roll, after.IsInAirTech);
+                Assert.Equal(victim.VelocityX, after.VelocityX);
+                Assert.Equal(before.VelocityY - (victim.HitLaunchGravity ?? motion.JumpGravity), after.VelocityY);
+            }
+            throw new InvalidOperationException("Air recovery never landed.");
+        }
+
+        Assert.Equal(ordinaryTicks, FlightTicks(false));
+        Assert.Equal(rollTicks, FlightTicks(true));
+    }
+
+    [Fact]
+    public void ScriptedLauncherStillFallsAtItsAuthoredSpeedBeforeAnyRoll()
+    {
+        var (sim, state) = Game(scripted: true);
+        state = Rising(sim, state);
+        bool sawFastDescent = false;
+        for (int i = 0; i < 30; i++)
+        {
+            var before = state.Fighter(1);
+            state = Step(sim, state).State;
+            var after = state.Fighter(1);
+            Assert.False(after.IsInAirTech);
+            if (after.PositionY == FixedPoint.Zero) break;
+            if (after.VelocityY < -4)
+            {
+                sawFastDescent = true;
+                Assert.Equal(before.PositionY + after.VelocityY, after.PositionY);
+            }
+        }
+        Assert.True(sawFastDescent);
+    }
+
+    [Fact]
+    public void DifferentAuthoredRollLengthsResumeNaturalFlightAtTheirOwnPoseBoundaries()
+    {
+        var (baseSim, initial) = Game();
+        var shortClip = new SpriteClipBinding(43, false, 0, 1, null, false);
+        var longClip = shortClip with { StartTick = 1 };
+        int p1Frames = shortClip.FirstPassFrames(new SpriteTimeline([9, 2, 3, -1], 0, false, firstFrame: 1));
+        int p2Frames = longClip.FirstPassFrames(new SpriteTimeline([9, 3, 5, -1], 0, false, firstFrame: 1));
+        var sim = new BattleSimulation(new FightRoster(baseSim.Roster.Player1, baseSim.Roster.Player2,
+            usePlayerRecoveryRules: true, p1AirTechAnimationFrames: p1Frames, p2AirTechAnimationFrames: p2Frames));
+        var state = new BattleState(initial.Frame,
+            [ ..initial.Fighters.Select(f => f with {
+                LogicState = FighterLogicState.AirHitstun, PositionY = 220, VelocityY = -8,
+                RecoveryAfterHit = new HitRecoveryState(AutomaticAirTechTicks: 1)
+            }) ], initial.StateVersion);
+
+        for (int tick = 1; tick <= 8; tick++)
+        {
+            var next = Step(sim, state).State;
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var before = state.Fighter(seat);
+                var after = next.Fighter(seat);
+                var natural = before.VelocityY - FixedPoint.FromFraction(1, 2);
+                int rollEnd = seat == 0 ? 5 : 7;
+                Assert.Equal(before.PositionY + (tick < rollEnd ? -4 : natural), after.PositionY);
+                Assert.Equal(natural, after.VelocityY);
+                Assert.Equal(tick + 1, after.RecoveryAfterHit.AutomaticAirTechTicks);
+                Assert.True(after.IsInAirTech);
+            }
+            state = next;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FallbackAirRollUsesNaturalFallOnTheFirstTickAfterItsLastPose(bool scriptedGravity)
+    {
+        int rollFrames = PlayerHitRecovery.DefaultGroundTech.DurationFrames;
+        var (sim, initial) = Game();
+        var victim = initial.Fighter(1) with {
+            PositionX = 80,
+            PositionY = 220,
+            VelocityX = 1,
+            VelocityY = -8,
+            HitLaunchGravity = scriptedGravity ? FixedPoint.FromFraction(1, 2) : null,
+            LogicState = FighterLogicState.AirHitstun,
+            RecoveryAfterHit = new HitRecoveryState(AutomaticAirTechTicks: rollFrames - 1),
+            HitstopRemainingFrames = 2
+        };
+        var state = new BattleState(initial.Frame, [initial.Fighter(0), victim],
+            BattleState.CurrentStateVersion, superPause: new SuperPauseState(0, 3, 0));
+
+        // Neither super freeze nor the remaining hitstop advances the authored pose clock.
+        for (int i = 0; i < 5; i++)
+        {
+            state = Step(sim, state).State;
+            var after = state.Fighter(1);
+            Assert.Equal(victim.PositionY, after.PositionY);
+            Assert.Equal(victim.VelocityY, after.VelocityY);
+            Assert.Equal(victim.RecoveryAfterHit, after.RecoveryAfterHit);
+        }
+
+        state = Step(sim, state).State;
+        var lastPose = state.Fighter(1);
+        Assert.Equal(rollFrames, lastPose.RecoveryAfterHit.AutomaticAirTechTicks);
+        Assert.Equal(victim.PositionY - 4, lastPose.PositionY);
+
+        var restored = new BattleState(state.Frame, state.Fighters, state.StateVersion);
+        var complete = Step(sim, state).State.Fighter(1);
+        var replay = Step(new BattleSimulation(sim.Roster), restored).State.Fighter(1);
+        var frameGravity = FixedPoint.FromFraction(1, 2);
+        Assert.Equal(lastPose.PositionY + victim.VelocityY - frameGravity * (scriptedGravity ? 1 : 2),
+            complete.PositionY);
+        Assert.Equal(victim.VelocityY - frameGravity * 2, complete.VelocityY);
+        Assert.Equal(victim.PositionX + 2, complete.PositionX);
+        Assert.Equal(rollFrames + 1, complete.RecoveryAfterHit.AutomaticAirTechTicks);
+        Assert.True(complete.IsInAirTech); // End of the motion clip is not a change in hit eligibility.
+        Assert.Equal(complete, replay);
+    }
+
+    [Fact]
+    public void FallbackDoesNotKeepTumblingAfterOneTurn()
+    {
+        var (_, initial) = Game();
+        int duration = PlayerHitRecovery.DefaultGroundTech.DurationFrames;
+        var finished = initial.Fighter(1) with {
+            RecoveryAfterHit = new HitRecoveryState(AutomaticAirTechTicks: duration + 6),
+        };
+        Assert.Equal(0, AirTechPose.Resolve(finished, false, false)!.Value.FallbackRotationDegrees);
     }
 
     [Fact]
@@ -212,6 +430,63 @@ public sealed class PlayerRecoveryRulesTests
         }
         Assert.Equal(1, laterHits);
         Assert.Equal(950, saved.Fighter(1).Health);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASeparateNormalRestartsAirTechAfterUniversalContactInTheSameFlight(bool projectile)
+    {
+        var (sim, initial) = Game(secondUniversal: !projectile, waveUniversal: projectile);
+        var state = WithAirborneDefender(initial);
+        state = Step(sim, state, A).State;
+        var first = Step(sim, state);
+        state = first.State;
+        Assert.Equal("StandLight", Assert.Single(first.Events, e => e.Type == BattleEventType.Hit).MoveId);
+        var pose = AirTechPose.Resolve(state.Fighter(1), true, false);
+        Assert.Equal(AirTechPose.AuthoredSpriteClip, pose?.SpriteClip);
+        Assert.Equal(0, pose?.Tick);
+
+        if (projectile)
+        {
+            // Let the first fighter's second contact group pass during the
+            // protected roll. Otherwise it can legitimately catch the new launch.
+            for (int i = 0; i < 20 && state.Fighter(0).IsInMove; i++)
+            {
+                var beforeWave = Step(sim, state);
+                Assert.DoesNotContain(beforeWave.Events, e => e.Type == BattleEventType.Hit);
+                state = beforeWave.State;
+                Assert.True(state.Fighter(1).IsInAirTech);
+            }
+            Assert.False(state.Fighter(0).IsInMove);
+            state = new BattleState(state.Frame, state.Fighters, state.StateVersion, projectiles: [
+                new ProjectileState(1, 0, "WaveEntity", "Wave", state.Fighter(1).PositionX, state.Fighter(1).PositionY + 30,
+                    0, 0, 60)
+            ], nextProjectileId: 2);
+        }
+
+        var interrupted = false;
+        for (int i = 0; i < 20 && (!interrupted || state.Fighter(0).IsInMove || state.Fighter(1).HitstopRemainingFrames > 0); i++)
+        {
+            var next = Step(sim, state);
+            state = next.State;
+            Assert.True(state.Fighter(1).PositionY > 0); // No artificial reset or landing between hits.
+            if (next.Events.Any(e => e.Type == (projectile ? BattleEventType.ProjectileHit : BattleEventType.Hit)))
+            {
+                interrupted = true;
+                Assert.False(state.Fighter(1).IsInAirTech);
+                Assert.Null(AirTechPose.Resolve(state.Fighter(1), true, false));
+            }
+        }
+        Assert.True(interrupted);
+        state = Step(sim, state, A).State;
+        var second = Step(sim, state);
+        var target = second.State.Fighter(1);
+        Assert.True(target.PositionY > 0);
+        Assert.Equal("StandLight", Assert.Single(second.Events, e => e.Type == BattleEventType.Hit).MoveId);
+        Assert.True(target.LastHitAttackStartFrame > first.State.Fighter(1).LastHitAttackStartFrame);
+        Assert.Equal(1, target.RecoveryAfterHit.AutomaticAirTechTicks);
+        Assert.Equal(0, AirTechPose.Resolve(target, true, false)?.Tick);
     }
 
     [Theory]
@@ -339,7 +614,8 @@ public sealed class PlayerRecoveryRulesTests
             RecoveryAfterHit = new HitRecoveryState(AutomaticAirTechTicks: 6)
         };
         Assert.Equal("launch_AirTech", AirTechPose.Resolve(falling, true, true)?.SpriteClip);
-        Assert.Equal("launch_Tech", AirTechPose.Resolve(falling, false, true)?.SpriteClip);
+        // Ground recovery ends in crouch/stand frames and must never be used in the air.
+        Assert.Null(AirTechPose.Resolve(falling, false, true)?.SpriteClip);
         Assert.Null(AirTechPose.Resolve(falling, false, false)?.SpriteClip);
         var left = AirTechPose.Resolve(falling, false, false)!.Value;
         var right = AirTechPose.Resolve(falling with { Facing = Facing.Right }, false, false)!.Value;

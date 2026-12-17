@@ -77,9 +77,13 @@ public sealed class FighterVisual
     private bool OverrideApplies(AnimationSet set) => _visualOverride is not null &&
         (_overrideFighter is null || _overrideFighter == set.FighterId);
 
-    private AirTechPose? AutoAirTechPose(FighterState state) => state.RecoveryAfterHit.AutomaticAirTechTicks > 0
-        ? AirTechPose.Resolve(state, _sprite?.HasClip("launch_AirTech") == true, _sprite?.HasClip("launch_Tech") == true)
-        : null;
+    private AirTechPose? AutoAirTechPose(FighterState state)
+    {
+        if (state.RecoveryAfterHit.AutomaticAirTechTicks <= 0)
+            return null;
+        var timing = _sprite?.AutomaticAirTechTiming;
+        return AirTechPose.Resolve(state, timing.HasValue, false, timing?.Frames, timing?.Repeats == true);
+    }
     private (string Clip, int? Tick) SpriteClip(FighterState fighter, string clip)
     {
         if (_throwVisual?.Clip(fighter) is string throwClip && _sprite?.HasClip(throwClip) == true)
@@ -272,7 +276,7 @@ public sealed class FighterVisual
         (string spriteClip, int? tick) = SpriteClip(fighter, pose.ClipName);
         visualFrame = tick ?? visualFrame;
         AirTechPose? airTech = AutoAirTechPose(fighter);
-        CurrentClip = airTech is { } recovering ? $"launch_AirTech#{recovering.Tick}" : $"{pose.ClipName}#{pose.FrameIndex}";
+        CurrentClip = $"{spriteClip}#{visualFrame}";
 
         bool facingLeft = fighter.Facing == Facing.Left;
         string? moveId = _throwVisual?.Clip(fighter) == spriteClip ? null : fighter.MoveId;

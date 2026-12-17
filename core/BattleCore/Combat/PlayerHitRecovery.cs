@@ -7,6 +7,10 @@ namespace NewKOF.BattleCore.Combat;
 
 internal static class PlayerHitRecovery
 {
+    // World units per 60 Hz tick. Automatic rolls inherit the previous trajectory,
+    // but not a launcher's full terminal plunge. Manual AirTechProfile stays authored.
+    internal static readonly FixedPoint AutomaticAirTechMaxFallSpeed = FixedPoint.FromInt(4);
+
     // Existing State 5201 / AIR 5200 evidence and five-tick latch (Stage 24).
     // Only GroundTech is read for an unscripted fall that successfully rolls.
     internal static readonly LaunchReactionProfile GroundRoll = new(
@@ -14,6 +18,9 @@ internal static class PlayerHitRecovery
         groundTech: new GroundTechProfile(5, 28, 16, 8, FixedPoint.FromFraction(85, 100)));
 
     internal static GroundTechProfile DefaultGroundTech => GroundRoll.GroundTech!;
+
+    // The existing no-art geometric fall makes one turn over the imported roll length.
+    internal static int AutomaticAirTechFallbackFrames => DefaultGroundTech.DurationFrames;
 
     internal static bool Pressed(GroundTechProfile tech, InputBits now, InputBits held)
     {

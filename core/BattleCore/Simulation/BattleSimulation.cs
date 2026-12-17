@@ -57,6 +57,27 @@ namespace NewKOF.BattleCore.Simulation;
 /// </summary>
 public sealed class BattleSimulation
 {
+    /// <summary>One pre-fight input tick: sample recognition only. No movement, attacks, damage,
+    /// resource clocks or round time advance. The committed frame number still advances.</summary>
+    internal BattleStepResult SampleOpeningInput(BattleState state, FrameInput input)
+    {
+        if (input.Frame != state.Frame) throw new ArgumentException("Opening input frame mismatch.");
+        var fighters = new FighterState[2];
+        for (int seat = 0; seat < 2; seat++)
+        {
+            var fighter = state.Fighter(seat);
+            var definition = _roster.Fighter(seat);
+            int? cap = _roster.ActionBufferFramesFor(seat);
+            fighters[seat] = fighter with { Recognition = fighter.RecognitionState.Advance(input.ForPlayer(seat),
+                fighter.Facing, state.Frame, seat, definition.Commands,
+                useCommandPriority: definition.UseCommandPriority, globalPaused: true,
+                actionBufferFrames: cap, actionInputLocked: true, airActionInputLocked: true) };
+        }
+        var next = new BattleState(checked(state.Frame + 1), fighters, state.StateVersion, state.Round,
+            state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
+            state.ScriptedPause, state.ThrowLock, state.SuperPause, state.RoundOutro);
+        return new(state.Frame, next.Frame, input, next);
+    }
     private readonly FightRoster _roster;
     private readonly StageDefinition _stage;
     private readonly bool _useFighterSeparation;
@@ -633,7 +654,12 @@ public sealed class BattleSimulation
                     fighter.VelocityX,
                     fighter.VelocityY,
                     scriptedGravity ?? definition.Movement.JumpGravity,
-                    velocityBeforeGravity: scriptedGravity.HasValue);
+                    velocityBeforeGravity: scriptedGravity.HasValue,
+                    // AutomaticAirTechTicks is the pose index being entered by this step.
+                    // Once that index reaches the terminal hold, resume natural descent on this tick.
+                    maxDescentPerTick: _roster.UsePlayerRecoveryRules && hitRecovery.AutomaticAirTechTicks > 0 &&
+                        hitRecovery.AutomaticAirTechTicks < _roster.AirTechAnimationFramesFor(i)
+                        ? PlayerHitRecovery.AutomaticAirTechMaxFallSpeed : null);
 
                 x = air.PositionX;
                 y = air.PositionY;
@@ -938,6 +964,11 @@ public sealed class BattleSimulation
             ApplySeparation(candidates, bothGroundAtFrameStart,
                 state.Fighters[0].PositionX, state.Fighters[1].PositionX, frozenThisFrame);
 
+        // 屏幕边界不是物理墙，不重复触发板边反推。先解完双方运动，再统一截断向外增量。
+        if (_stage.MaximumFighterSeparation.HasValue)
+            (candidates[0].PositionX, candidates[1].PositionX) = _stage.LimitScreenTravel(
+                state.Fighter(0).PositionX, state.Fighter(1).PositionX, candidates[0].PositionX, candidates[1].PositionX);
+
         // ── 第 5 阶段：候选 → FighterState（结算前视图；原状态不受影响）。
         var nextFighters = new FighterState[candidates.Length];
         for (int i = 0; i < candidates.Length; i++)
@@ -1015,6 +1046,7 @@ public sealed class BattleSimulation
             throwLock = lockStep.Next;
             timelineEvents.AddRange(lockStep.Events);
             timelineTech = lockStep.Tech;
+            LimitThrowTravel(candidates, nextFighters);
         }
 
         AttackActiveSnapshot[] attackActive = CollectAttackActive(nextFighters, _roster, frozenThisFrame);
@@ -1108,6 +1140,8 @@ public sealed class BattleSimulation
 
         if (throwResolution.Lock is { } committedLock)
             throwLock = committedLock;
+        if (!lockActiveThisFrame && (throwResolution.Hit || throwResolution.Clash || tech))
+            LimitThrowTravel(candidates, nextFighters);
 
         // ── 第 6c 阶段：飞行道具（D99）——已有实体移动/对撞/命中，随后本帧新生成的实体入列。
         //    放在近战与投技之后：近战优先占用目标本帧的受击资格（相杀/投技同理），
@@ -1495,8 +1529,7 @@ public sealed class BattleSimulation
 
         FighterState attacker = state.Fighter(attackingSeat);
         FighterState defender = state.Fighter(defendingSeat);
-        if (attacker.MoveId is { } move && attackerDefinition.FindMoveById(move)?.GuardThreatFrames is { } moveEnd &&
-            attacker.MoveElapsedFrames < moveEnd && IsAhead(attacker.PositionX, attacker.Facing))
+        if (GuardThreat.FromMove(defender.PositionX, attacker, attackerDefinition))
             return true;
 
         foreach (ProjectileState entity in state.Projectiles)
@@ -1504,19 +1537,11 @@ public sealed class BattleSimulation
             if (entity.OwnerFighterId != attackingSeat || entity.SpawnFacing is not { } facing)
                 continue;
             ProjectileDefinition definition = ResolveProjectile(entity);
-            if (definition.Timeline?.GuardThreatFrames is { } entityEnd &&
-                definition.LifetimeFrames - entity.RemainingLifetime < entityEnd && IsAhead(entity.PositionX, facing))
+            if (GuardThreat.FromProjectile(defender.PositionX, entity, definition, range))
                 return true;
         }
         return false;
 
-        bool IsAhead(FixedPoint source, Facing facing)
-        {
-            Int128 distance = (Int128)defender.PositionX.RawValue - source.RawValue;
-            if (facing == Facing.Left)
-                distance = -distance;
-            return distance > 0 && distance < range.RawValue;
-        }
     }
 
     /// <summary>The committed cut-in uses the same action window as the activation effect and immunity.</summary>
@@ -1962,7 +1987,9 @@ public sealed class BattleSimulation
                     ComboRecord = comboAfter,
                 };
             }
-            if (_roster.UsePlayerRecoveryRules && healthAfter > 0 && settled.CanAutoAirTech)
+            // Practice restores nominally lethal hits to 1 HP at commit. The victim
+            // still receives air recovery; damage accounting keeps using the raw result.
+            if (_roster.UsePlayerRecoveryRules && settled.CanAutoAirTech && SurvivesHit(healthAfter))
             {
                 // Take the successful hit and its hitstop, then use the existing fixed-point flight.
                 // The old knockdown plan cannot resume after the automatic roll.
@@ -2145,15 +2172,18 @@ public sealed class BattleSimulation
         }
     }
 
-    /// <summary>
-    /// 投技仲裁与结算（阶段 08B，D97）。<b>唯一冲突规则表</b>：
-    /// <list type="number">
-    /// <item>投技者本帧被<b>有效打击命中</b>（非防御）→ 投技被打断，不成立；</item>
-    /// <item>目标本帧被有效打击命中 → 抓不住（避免同帧双重结算）；</item>
-    /// <item>双方本帧都有有效投技 → <b>互相冲突，两边都不成立</b>（不固定 P1 先手），发一条 ThrowClash；</item>
-    /// <item>否则该投技成立：扣血 → 目标倒地 → 沿「远离投技者」方向平移（D70 边界 + D73 间距）。</item>
-    /// </list>
-    /// </summary>
+    // Throw timelines and tech can write a new bind/release position after the
+    // movement phase. Also cap those offsets before contact/projectile queries.
+    private void LimitThrowTravel(FighterCandidate[] before, FighterState[] after)
+    {
+        if (!_stage.MaximumFighterSeparation.HasValue)
+            return;
+        var (first, second) = _stage.LimitScreenTravel(
+            before[0].PositionX, before[1].PositionX, after[0].PositionX, after[1].PositionX);
+        if (first != after[0].PositionX) after[0] = after[0] with { PositionX = first };
+        if (second != after[1].PositionX) after[1] = after[1] with { PositionX = second };
+    }
+
     private void SeparateTech(FighterState[] fighters)
     {
         int left = fighters[0].PositionX <= fighters[1].PositionX ? 0 : 1;
@@ -2177,6 +2207,15 @@ public sealed class BattleSimulation
         LandingKnockdownFrames = 0, LandingWakeupFrames = 0, ComboRecord = ComboState.None
     };
 
+    /// <summary>
+    /// 投技仲裁与结算（阶段 08B，D97）。<b>唯一冲突规则表</b>：
+    /// <list type="number">
+    /// <item>投技者本帧被<b>有效打击命中</b>（非防御）→ 投技被打断，不成立；</item>
+    /// <item>目标本帧被有效打击命中 → 抓不住（避免同帧双重结算）；</item>
+    /// <item>双方本帧都有有效投技 → <b>互相冲突，两边都不成立</b>（不固定 P1 先手），发一条 ThrowClash；</item>
+    /// <item>否则该投技成立：扣血 → 目标倒地 → 沿「远离投技者」方向平移（D70 边界 + D73 间距）。</item>
+    /// </list>
+    /// </summary>
     private ThrowResolution ApplyThrows(
         int frame,
         FighterState[] fighters,
@@ -3325,14 +3364,17 @@ public sealed class BattleSimulation
     /// 完整的落地计划；<see cref="FighterLogicState.Knockdown"/> 只保留待用的起身帧数；
     /// 其余状态必须为 0（落地/起身完成后立即清空，防止旧计划污染下一次击飞）。
     /// </summary>
-    private static FighterState NormalizeLandingPlan(FighterState fighter)
+    private bool SurvivesHit(int health) => health > 0 || _training?.PreventKnockout == true;
+
+    private FighterState NormalizeLandingPlan(FighterState fighter)
     {
         if (fighter.LaunchReaction is { } reaction && reaction.LogicState != fighter.LogicState)
             fighter = fighter with { LaunchReaction = null };
 
         if (fighter.LogicState == FighterLogicState.AirHitstun)
         {
-            if (fighter.Health == 0 && fighter.RecoveryAfterHit != default)
+            if (fighter.Health == 0 && fighter.RecoveryAfterHit != default &&
+                !(fighter.RecoveryAfterHit.AutomaticAirTechTicks > 0 && SurvivesHit(fighter.Health)))
                 fighter = fighter with { RecoveryAfterHit = default };
             return fighter;
         }

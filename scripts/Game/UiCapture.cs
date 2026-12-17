@@ -1550,7 +1550,7 @@ public sealed partial class UiCapture : Node
                 break;
             case 1: // 暂停菜单：直接主菜单 / 重新选人
                 {
-                    int downs = _cycleExit == "charselect" ? 3 : 4;
+                    int downs = _cycleExit == "charselect" ? 3 : 5;
                     for (int i = 0; i < downs; i++)
                         if (_cycleTimer == 6 + i * 6)
                             SendP1Tap(FightAction.Down);

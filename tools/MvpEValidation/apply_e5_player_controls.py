@@ -1369,6 +1369,33 @@ def migrate_move_buffers(write: bool) -> list[str]:
     return changes
 
 
+def patch_air_recovery_clip(binding: dict) -> list[str]:
+    # Wing hurt6 enters the back-jump tuck/inversion. Use our own AIR 43 from the
+    # first group-43 frame, skipping its upright jump startup and AIR 5210's hit reaction.
+    desired = {"action": 43, "clock": "phase", "firstFrame": 3, "loop": False}
+    if binding["clips"].get("launch_AirTech") == desired:
+        return []
+    binding["clips"]["launch_AirTech"] = desired
+    return ["air recovery: own AIR 43 flip from element 3, no upright startup/ground recovery"]
+
+
+def migrate_air_recovery(write: bool) -> list[str]:
+    changes = []
+    for folder, name in PROFILES:
+        path = CHARACTERS / folder / "binding.json"
+        binding = json.loads(path.read_text(encoding="utf-8-sig"))
+        manifest = json.loads(path.with_name("manifest.json").read_text(encoding="utf-8-sig"))
+        action = next((action for action in manifest["actions"] if action["action"] == 43), None)
+        require(action is not None and len(action["frames"]) > 3 and
+                (action["frames"][3]["group"], action["frames"][3]["image"]) == (43, 0),
+                "Missing own AIR 43 aerial tuck")
+        changed = patch_air_recovery_clip(binding)
+        changes += [folder + ": " + item for item in changed]
+        if changed and write:
+            path.write_text(json.dumps(binding, ensure_ascii=False, indent=2)+"\n", encoding="utf-8-sig")
+    return changes
+
+
 def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     fighter_path = CHARACTERS / folder / name
     binding_path = CHARACTERS / folder / "binding.json"
@@ -1378,6 +1405,7 @@ def patch_profile(folder: str, name: str, write: bool) -> list[str]:
     before_binding = json.dumps(binding, sort_keys=True)
 
     changes = fix_air_moves(fighter, binding)
+    changes += patch_air_recovery_clip(binding)
     changes += fix_ground_commands(fighter)
     changes += patch_commands(fighter)
     if upgrade_player_schema(fighter):
@@ -1631,7 +1659,12 @@ def main() -> None:
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--buffers-only", action="store_true",
                         help="Seed only per-move buffers in the two existing player profiles")
+    parser.add_argument("--air-recovery-only", action="store_true")
     args = parser.parse_args()
+    if args.air_recovery_only:
+        for change in migrate_air_recovery(args.write):
+            print(change)
+        return
     if args.buffers_only:
         changes = migrate_move_buffers(args.write)
         for change in changes:

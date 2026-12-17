@@ -53,6 +53,11 @@ internal sealed class MugenSpriteVisual
             """
     };
     public bool HasClip(string clip) => _clips.ContainsKey(clip);
+
+    internal (int Frames, bool Repeats)? AutomaticAirTechTiming =>
+        _clips.TryGetValue(AirTechPose.AuthoredSpriteClip, out var roll)
+            ? (roll.Clip.FirstPassFrames(roll.Timeline), roll.Timeline.Repeats)
+            : null;
     public IReadOnlyList<SpriteEffectBinding> EffectsFor(string moveId) => _binding.EffectsFor(moveId);
     public IReadOnlyList<SpriteSoundBinding> SoundsFor(string moveId) => _binding.SoundsFor(moveId);
     public (string Clip, int Tick)? HitReactionClip(string? moveId, int elapsed, bool crouching = false) =>
@@ -90,13 +95,17 @@ internal sealed class MugenSpriteVisual
         foreach (var (name, clip) in binding.Clips)
         {
             if (!actions.TryGetValue(clip.Action, out var action)) continue;
-            if (clip.FrameSchedule is not null && clip.FrameSchedule.Any(index => index >= action.Frames.Length))
-                throw new ArgumentException($"Scheduled frame outside action {clip.Action}.");
-            var timeline = new SpriteTimeline(action.Frames.Select(f => f.GetProperty("time").GetInt32()),
-                action.LoopStart, clip.Loop, clip.FirstFrame, clip.LastFrame);
-            _clips.Add(name, (clip, action, timeline));
+            _clips.Add(name, (clip, action, CreateClipTimeline(clip, action)));
         }
         (_sprite, _flashMaterial) = CreateSprite(root, additive: false);
+    }
+
+    private static SpriteTimeline CreateClipTimeline(SpriteClipBinding clip, ActionData action)
+    {
+        if (clip.FrameSchedule is not null && clip.FrameSchedule.Any(index => index >= action.Frames.Length))
+            throw new ArgumentException($"Scheduled frame outside action {clip.Action}.");
+        return new SpriteTimeline(action.Frames.Select(f => f.GetProperty("time").GetInt32()),
+            action.LoopStart, clip.Loop, clip.FirstFrame, clip.LastFrame);
     }
 
     private MugenSpriteVisual(Node2D root, MugenSpriteVisual source, bool additive)
@@ -157,6 +166,27 @@ internal sealed class MugenSpriteVisual
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or OverflowException or FormatException or System.IO.IOException or UnauthorizedAccessException)
         {
             GD.PushWarning($"Invalid optional MUGEN presentation for {fighterId}: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Read timing from the canonical selected fighter template, without creating
+    /// graphics nodes, loading textures or consulting the current renderer.</summary>
+    internal static int? ReadAutomaticAirTechFrames(string visualId)
+    {
+        if (!SpriteBinding.ValidId(visualId) || ResolveDirectory(visualId) is not { } directory)
+            return null;
+        try
+        {
+            var template = LoadTemplate(directory, directory + "binding.json", directory + "manifest.json", visualId);
+            return template.Binding.Clips.TryGetValue(AirTechPose.AuthoredSpriteClip, out var clip) &&
+                template.Actions.TryGetValue(clip.Action, out var action)
+                ? clip.FirstPassFrames(CreateClipTimeline(clip, action)) : null;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException or OverflowException or FormatException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            // Rendering reports invalid optional art itself. Use the normal geometry
+            // timing instead of preventing the hosted round from starting.
             return null;
         }
     }

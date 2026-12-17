@@ -33,13 +33,16 @@ public enum MoveListCondition
     Charge = 1 << 11,
 }
 
-/// <summary>One independently configured variant for the pause view. Segment lengths are not
-/// inferred from projectile hit spans, hitstop, contact time, or from a sibling sharing the input.</summary>
+/// <summary>One loaded variant with calculated strike/emission windows and automatic chains.
+/// Independent projectile lifetime and freeze time never become owner recovery.</summary>
 public sealed record MoveListRow(MoveListEntry Entry, MoveDefinition Move, int ActionBufferFrames, bool IsFarVariant)
 {
-    public int StartupFrames => Move.StartupFrames;
-    public int ActiveFrames => Move.ActiveFrames;
-    public int RecoveryFrames => Move.RecoveryFrames;
+    public MoveFrameData FrameData { get; init; } = MoveFrameData.From(Move);
+    public IReadOnlyList<MoveChainFrameData> Chains { get; init; } = Array.Empty<MoveChainFrameData>();
+    public bool AutoAirTechOnAirHit { get; init; }
+    public int StartupFrames => FrameData.StartupFrames;
+    public int ActiveFrames => FrameData.ActiveFrames;
+    public int RecoveryFrames => FrameData.RecoveryFrames;
 }
 
 /// <summary>One move-list row derived from the formal FighterDefinition (no second data format).</summary>
@@ -86,7 +89,12 @@ public static class MoveListBuilder
                 definition.FindMoves(move.CommandId).Any(other => other.MaximumStartBodyDistance is not null &&
                     (move.AllowedFrom & other.AllowedFrom) != 0 && move.RequiresMaxMode == other.RequiresMaxMode &&
                     move.RequiresNoMaxMode == other.RequiresNoMaxMode));
-            return new MoveListRow(entry, move, frames, far);
+            return new MoveListRow(entry, move, frames, far) {
+                AutoAirTechOnAirHit = roster.UsePlayerRecoveryRules && PlayerHitRecovery.IsOrdinaryNormal(definition, move) &&
+                    move.Attacks.Any(hit => !(hit.LaunchesAgainst(airborne: true) && hit.ForceKnockdown)),
+                Chains = move.ContactTransition is null ? Array.Empty<MoveChainFrameData>()
+                    : MoveChainFrames.Build(definition, move)
+            };
         }).ToArray();
     }
 

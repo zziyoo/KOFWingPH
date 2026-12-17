@@ -23,13 +23,20 @@ public sealed class SpriteTimeline
         _infinite = _durations.Contains(-1);
         _prefix = _durations.Take(loopStart).Where(d => d > 0).Sum(d => (long)d);
         _loop = _durations.Skip(loopStart).Where(d => d > 0).Sum(d => (long)d);
+        FirstPassFrames = _infinite ? _durations.TakeWhile(d => d >= 0).Sum(d => (long)d) : _prefix + _loop;
     }
+
+    /// <summary>Elapsed time to the terminal hold or end of the authored first pass.
+    /// Zero-time elements and the indefinite hold itself add no ticks.</summary>
+    public long FirstPassFrames { get; }
+
+    public bool Repeats => _repeat && !_infinite && _loop > 0;
 
     public int FrameAt(int elapsed)
     {
         if (elapsed < 0) throw new ArgumentOutOfRangeException(nameof(elapsed));
         long t = elapsed;
-        if (_repeat && !_infinite && _loop > 0 && t >= _prefix) t = _prefix + (t - _prefix) % _loop;
+        if (Repeats && t >= _prefix) t = _prefix + (t - _prefix) % _loop;
         for (int i = 0; i < _durations.Length; i++)
         {
             int duration = _durations[i];

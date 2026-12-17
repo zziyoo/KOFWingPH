@@ -1,3 +1,7 @@
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.State;
+using NewKOF.BattleCore.Simulation;
+
 namespace NewKOF;
 
 /// <summary>Player camera only. Geometry is in world units; impact uses 720p logical pixels.</summary>
@@ -7,14 +11,13 @@ internal sealed class PlayerCameraMotion
     // distance, action, or proximity to a wall. The current stance outline
     // extends 34-36 world units past the collision origin; reserve 38 so the
     // resting fighter is near the edge without chopping off the rear foot.
-    private const double StandingInset = 38;
+    private const double StandingInset = StageDefinition.StandingInset;
     private const double MinimumArenaHeight = 250;
     private const double BoardLockDistance = 56;
-    private const double NormalScrollingView = 430;
-    private const double MinimumWideMapFraction = .81;
-    private const double FitTransition = 54;
+    private const double NormalScrollingView = StageDefinition.NormalScrollingView;
+    private const double MinimumWideMapFraction = StageDefinition.WideMapPercent / 100d;
+    private const double WingReferenceHz = 35;
     private double _frameCenterX;
-    private double _frameWidth;
     private bool _frameInitialized;
 
     public (double CenterX, double Height, double Width) ResolveFrame(double stageLeft, double stageRight,
@@ -27,55 +30,47 @@ internal sealed class PlayerCameraMotion
         if (!scroll)
             return (stageCenter, fullHeight, fullWidth);
 
-        // Choose one normal lens per stage. Being at a wall or in the air does not
-        // affect it. Only when the two players genuinely spread almost across the
-        // stage can that lens no longer show both; start fitting them gradually.
-        double normal = Math.Min(fullWidth, Math.Max(NormalScrollingView, fullWidth * MinimumWideMapFraction));
-        var leftFighter = Math.Min(p1X, p2X);
-        var rightFighter = Math.Max(p1X, p2X);
-        double minimumFit = Math.Min(fullWidth, rightFighter - leftFighter + 2 * StandingInset);
-        double progress = Math.Clamp((minimumFit - normal + FitTransition) / (2 * FitTransition), 0, 1);
-        double desiredWidth = Math.Clamp(Math.Max(minimumFit, normal + FitTransition * progress * progress),
-            normal, fullWidth);
+        // The stage owns allowed separation at the fixed logical aspect. Do not
+        // change the lens based on fighter distance, wall contact or movement.
+        double width = Math.Min(fullWidth, Math.Max(NormalScrollingView, fullWidth * MinimumWideMapFraction));
         double dt = Math.Clamp(delta, 0, .1);
         bool start = snap || !_frameInitialized;
-        double width = start ? desiredWidth
-            : Approach(_frameWidth, desiredWidth, 12, dt);
-        // An immediate visibility clamp is a safety net for training teleports,
-        // not a wall zoom. The early soft fit normally reaches it before needed.
-        width = Math.Clamp(width, Math.Max(normal, minimumFit), fullWidth);
 
         // Keep the window within the old static arena footprint. A smaller moving
         // crop never exposes artwork outside that image. Stage layer deltas still
         // determine their own parallax under this movement.
         double arenaTravel = Math.Max(0, (fullWidth - width) / 2);
-        double half = width / 2;
-        double visibleLeft = Math.Max(stageCenter - arenaTravel, rightFighter + StandingInset - half);
-        double visibleRight = Math.Min(stageCenter + arenaTravel, leftFighter - StandingInset + half);
-        double midpoint = (leftFighter + rightFighter) / 2;
-        if (visibleLeft > visibleRight)
-            visibleLeft = visibleRight = Math.Clamp(midpoint, stageCenter - arenaTravel, stageCenter + arenaTravel);
-        double low = Math.Max(visibleLeft, cameraLeft);
-        double high = Math.Min(visibleRight, cameraRight);
-        // A custom stage can author camera bounds that don't cover its fighters.
-        // Prefer keeping both fighters visible over enforcing those bounds.
+        double visibleLeft = stageCenter - arenaTravel;
+        double visibleRight = stageCenter + arenaTravel;
+        double midpoint = (p1X + p2X) / 2;
+        double low = Math.Max(visibleLeft, cameraLeft), high = Math.Min(visibleRight, cameraRight);
         if (low > high)
             (low, high) = (visibleLeft, visibleRight);
+        // Wing's normal camera halves the remaining error per 35 Hz tick.
+        // Integrate that same decay over render time without Flash's integer jitter.
         double targetX = Math.Clamp(presentedMidpoint ?? midpoint, low, high);
-        double center = start ? targetX
-            : Math.Clamp(Approach(_frameCenterX, targetX, 16, dt), visibleLeft, visibleRight);
+        double center = start ? targetX : Approach(_frameCenterX, targetX, dt);
+
+        // Even a perfectly legal pair can outrun a lagging camera. Constrain only
+        // the residual lag; at maximum separation both edges travel with the pair.
+        // The stage crop always takes priority over narrower custom tracking limits.
+        double safeHalfWidth = width / 2 - StandingInset;
+        double safeLeft = Math.Max(visibleLeft, Math.Max(p1X, p2X) - safeHalfWidth);
+        double safeRight = Math.Min(visibleRight, Math.Min(p1X, p2X) + safeHalfWidth);
+        center = safeLeft <= safeRight
+            ? Math.Clamp(center, safeLeft, safeRight)
+            : targetX; // uncommitted diagnostic/legacy spread outside the stage contract
 
         _frameInitialized = true;
         _frameCenterX = center;
-        _frameWidth = width;
         return (center, width / aspect, width);
     }
 
-    private static double Approach(double current, double target, double speed, double dt)
+    private static double Approach(double current, double target, double dt)
     {
         if (dt <= 0)
             return current;
-        double next = target + (current - target) * Math.Exp(-speed * dt);
+        double next = target + (current - target) * Math.Pow(.5, WingReferenceHz * dt);
         return Math.Abs(next - target) < .002 ? target : next;
     }
 
@@ -83,6 +78,48 @@ internal sealed class PlayerCameraMotion
     // horizontal placement only; never predict uncommitted movement or blend sprite poses.
     public static double SampleGroundX(double before, double after, double elapsedOverTick) =>
         before + (after - before) * Math.Clamp(elapsedOverTick, 0, 1);
+
+
+    public static (double P1, double P2)? SampleHorizontalTravel(BattleState before, BattleState after,
+        StageDefinition stage, double elapsedOverTick, bool highRefresh)
+    {
+        if (!highRefresh || before.Frame + 1 != after.Frame || after.Round.IsFinished ||
+            after.SuperPause.IsActive || after.ScriptedPause.IsActive)
+            return null;
+
+        var a = before.Fighter(0);
+        var b = before.Fighter(1);
+        var nextA = after.Fighter(0);
+        var nextB = after.Fighter(1);
+        // Interpolating between two committed in-bounds pairs is safe, including
+        // the tick a fighter reaches a wall. Dropping the sample there would
+        // advance both actors by a whole tick on one render frame.
+        static bool InBounds(FighterState f, StageDefinition arena) =>
+            f.PositionX >= arena.MinX && f.PositionX <= arena.MaxX;
+
+        if (!InBounds(a, stage) || !InBounds(b, stage) ||
+            !InBounds(nextA, stage) || !InBounds(nextB, stage) ||
+            !ContinuousHorizontalTravel(a, nextA) || !ContinuousHorizontalTravel(b, nextB) ||
+            (a.PositionX == nextA.PositionX && b.PositionX == nextB.PositionX))
+            return null;
+
+        return (SampleGroundX(a.PositionX.ToDouble(), nextA.PositionX.ToDouble(), elapsedOverTick),
+            SampleGroundX(b.PositionX.ToDouble(), nextB.PositionX.ToDouble(), elapsedOverTick));
+    }
+
+    private static bool ContinuousHorizontalTravel(FighterState before, FighterState after)
+    {
+        // The low hop in a backdash is part of locomotion. Only its X is
+        // sampled here; the current tick still supplies Y and the sprite pose.
+        static bool Locomotion(FighterState f) => f.HitstopRemainingFrames == 0 &&
+            (f.LogicState == FighterLogicState.BackDash ||
+             (f.LogicState is FighterLogicState.Standing or FighterLogicState.Running or
+                FighterLogicState.RunStop or FighterLogicState.BackDashLanding) && f.PositionY.RawValue == 0);
+
+        return Locomotion(before) && Locomotion(after) && before.Facing == after.Facing &&
+            Math.Abs((before.PositionX - after.PositionX).ToDouble()) <= 12;
+    }
+
 
     public static double ArenaHeight(double minX, double maxX, double aspect) =>
         Math.Max(MinimumArenaHeight, (maxX - minX + 2 * StandingInset) / aspect);

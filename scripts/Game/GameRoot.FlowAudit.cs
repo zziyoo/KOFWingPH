@@ -34,6 +34,8 @@ public sealed partial class GameRoot
             battle = _battle is not null, paused = _battle?.ManagedPaused,
             pauseMenu = _pauseOpen, intro = _introActive,
             pauseVisible = _hud.PauseVisible, trainingMenu = _trainingMenu, moveList = _trainingMoveList,
+            pauseItems = _pauseOpen ? PauseItems() : null, pauseIndex = _pauseIndex,
+            trainingRows = _trainingMenu ? TrainingRows() : null, trainingIndex = _trainingIndex,
             moveSeat = _moveListSeat, moveCategory = _moveListCategory[_moveListSeat],
             moveScroll = _moveListScroll[_moveListSeat],
             logic = _battle?.CurrentLogicFrame,
@@ -46,6 +48,9 @@ public sealed partial class GameRoot
             timer = state?.RoundTimerRemainingFrames,
             health = state?.Fighters.Select(f => f.Health).ToArray(),
             power = state?.Fighters.Select(f => f.Power).ToArray(),
+            x = state?.Fighters.Select(f => f.PositionX.ToDouble()).ToArray(),
+            y = state?.Fighters.Select(f => f.PositionY.ToDouble()).ToArray(),
+            clips = state is null ? null : new[] { _battle?.PresentedClip(0), _battle?.PresentedClip(1) },
             nodes = GetTree().GetNodeCount(),
             memory = OS.GetStaticMemoryUsage(),
         }));

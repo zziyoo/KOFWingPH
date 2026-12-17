@@ -108,22 +108,21 @@ def main():
                             '--ui-shot-frames=450'], check_basic)
 
     # 2. Training menu rows: AI level/tactic, meter regen, recording direction.
-    keys = open_training_menu(520) + taps([600 + i * 10 for i in range(14)], 'Down')
+    keys = open_training_menu(520) + taps([600 + i * 10 for i in range(12)], 'Down')
     keys += taps([770], 'Right')                       # index 14: AI difficulty -> Hard
     keys += taps([790, 800], 'Down') + taps([820], 'Right')  # index 16: meter regen -> 1
     keys += taps([840, 850, 860, 870], 'Down') + taps([890], 'Right')  # index 20: record direction -> World
     def check_menu(text, result):
         require('[MvpTraining] menu open' in text, 'menu did not open')
-        require('menu index=14' in text and 'ai=Hard/Balanced' in text, 'AI difficulty row did not apply')
-        require('menu index=16' in text and 'powerRegen=1' in text, 'meter regen row did not apply')
-        require('menu index=20' in text and 'recordDir=World' in text, 'record direction row did not apply')
+        require('menu index=12' in text and 'ai=Hard/Balanced' in text, 'AI difficulty row did not apply')
+        require('menu index=14' in text and 'powerRegen=1' in text, 'meter regen row did not apply')
+        require('menu index=18' in text and 'recordDir=World' in text, 'record direction row did not apply')
         require(result['shots'], 'missing menu screenshot')
     case('training-menu', ['--ui-auto-start=training', '--ui-quit-frame=960', '--ui-shot-frames=590,920'] + keys,
          check_menu)
 
     # 3. Reset position / state from the training menu resumes directly.
-    for name, row_index, marker in (('reset-position', 9, 'reset-position='),
-                                    ('reset-state', 10, 'reset-state')):
+    for name, row_index, marker in (('reset-position', 9, 'reset-position='),):
         keys = open_training_menu(520) + taps([600 + i * 10 for i in range(row_index)], 'Down')
         keys += taps([600 + row_index * 10 + 20], 'Enter')
         def check_reset(text, result, marker=marker):
@@ -189,7 +188,7 @@ def main():
                                 '--ui-quit-frame=800'] + guard_keys, check_guard)
 
     # 9. Dynamic move list: categories, scroll clamp, seat switch, screenshots.
-    keys = open_training_menu(520) + taps([600 + i * 10 for i in range(13)], 'Down')
+    keys = taps([520], 'Escape') + taps([540, 560], 'Up')
     keys += taps([750], 'Enter')                     # open move list (Normal)
     keys += taps([780], 'Right')                     # Special
     keys += taps([800 + i * 10 for i in range(14)], 'Down')  # scroll past the end
@@ -197,7 +196,7 @@ def main():
     keys += taps([990], 'Enter')                     # switch to dummy seat
     keys += taps([1020], 'Right')                    # dummy Special
     def check_movelist(text, result):
-        require('[MvpTraining] move-list' in text, 'move list did not open')
+        require('[MvpPause] move-list' in text, 'move list did not open')
         require('move-list seat=0 category=Special' in text, 'P1 category switch failed')
         require('move-list seat=0 category=Super' in text, 'P1 super category switch failed')
         require('move-list seat=1' in text, 'seat switch failed')

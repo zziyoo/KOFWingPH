@@ -509,8 +509,8 @@ public sealed class R15TrainingTests
             Assert.All(rows, row =>
             {
                 Assert.Equal(row.Move.ActionBufferFrames ?? 0, row.ActionBufferFrames);
-                Assert.Equal((row.Move.StartupFrames, row.Move.ActiveFrames, row.Move.RecoveryFrames),
-                    (row.StartupFrames, row.ActiveFrames, row.RecoveryFrames));
+                Assert.Equal(row.Move.StartupFrames + row.Move.ActiveFrames + row.Move.RecoveryFrames,
+                    row.FrameData.TotalFrames);
             });
         }
 

@@ -198,13 +198,13 @@ public static class AnimationResolver
     }
 
     /// <summary>
-    /// 地面防御姿态（E5-r7）：拉后且走位被<b>非拳脚招式或飞行道具</b>的防御威胁冻结时，
-    /// 显示防御动作而不是后退步态。普通拳脚不触发该姿态（仍播放前进/后退步态），
-    /// 未被冻结（仍能实际后退）时也保持步态。纯表现判定，不写回任何权威状态。
+    /// 拉后且走位被真实配置的防御威胁停止时显示防御动作。
+    /// 与移动使用同一威胁窗口；未被冻结的后退仍播放步态。只读，不赋予防御判定。
     /// </summary>
     public static bool ResolveGuardStance(FighterState before, FighterState after, FighterState attacker,
         FighterDefinition attackerDefinition, FixedPoint? guardDistance,
-        IReadOnlyList<ProjectileState> projectiles)
+        IReadOnlyList<ProjectileState> projectiles,
+        Func<ProjectileState, ProjectileDefinition?>? resolveProjectile = null)
     {
         ArgumentNullException.ThrowIfNull(attackerDefinition);
         ArgumentNullException.ThrowIfNull(projectiles);
@@ -215,20 +215,19 @@ public static class AnimationResolver
             !after.Movement.BackHeld || before.PositionX != after.PositionX)
             return false;
 
-        if (attacker.MoveId is string moveId && attackerDefinition.FindMoveById(moveId) is { } move &&
-            !IsNormalAttackCommand(move.CommandId))
+        if (GuardThreat.FromMove(after.PositionX, attacker, attackerDefinition))
             return true;
 
         if (guardDistance is not { } range)
             return false;
         foreach (ProjectileState entity in projectiles)
         {
-            if (entity.OwnerFighterId != attacker.Id || entity.SpawnFacing is not { } facing)
+            if (entity.OwnerFighterId != attacker.Id)
                 continue;
-            Int128 distance = (Int128)after.PositionX.RawValue - entity.PositionX.RawValue;
-            if (facing == Facing.Left)
-                distance = -distance;
-            if (distance > 0 && distance < range.RawValue)
+            var projectile = resolveProjectile is not null ? resolveProjectile(entity)
+                : attackerDefinition.FindMoveById(entity.SourceMoveId)?.Projectiles
+                    .FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId);
+            if (projectile is not null && GuardThreat.FromProjectile(after.PositionX, entity, projectile, range))
                 return true;
         }
         return false;

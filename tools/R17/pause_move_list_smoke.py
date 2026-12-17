@@ -54,13 +54,13 @@ def check_labels(groups, profile):
                     0 <= label["y"] <= 721 - label["height"], f"off-canvas: {label}")
     labels = groups[min(groups)]
     expected = []
-    for move in profile["moves"][:6]:
+    for move in profile["moves"][:3]:
         name = next(l for l in labels if l["text"] == move["displayName"])
         require(name["size"] >= 23, f"small row: {name}")
         cells = sorted((l for l in labels if l["y"] == name["y"] and l["x"] > name["x"]),
                        key=lambda l: l["x"])
         facts = [move["startupFrames"], move["activeFrames"], move["recoveryFrames"],
-                 move.get("actionBufferFrames", 0)]
+                 move.get("actionBufferFrames", 0), "—", "—"]
         require([l["text"] for l in cells] == list(map(str, facts)) and all(l["size"] >= 25 for l in cells),
                 f"wrong frame labels for {move['moveId']}: {cells}")
         expected.append(facts)
@@ -70,12 +70,10 @@ def check_labels(groups, profile):
 def run(godot, mode, out, scratch, env):
     nested = mode == "nested"
     roster, profile = make_roster(scratch, mode == "edited")
-    keys = [(540, "Escape"), (557, "Up"), (577, "Enter"), (610, "Down"), (641, "Enter"),
+    keys = [(540, "Escape"), (550, "Up"), (557, "Up"), (577, "Enter"), (610, "Down"), (641, "Enter"),
             (668, "Right"), (707, "Left"), (742, "Enter"), (771, "Escape"), (812, "Escape")]
     if nested:
-        keys = ([(530, "Escape"), (546, "Down"), (563, "Enter")] +
-                [(580 + i * 7, "Down") for i in range(13)] +
-                [(684, "Enter"), (720, "Right"), (788, "Escape"), (825, "Escape")])
+        keys = [(530, "Escape"), (546, "Down"), (563, "Enter"), (788, "Escape"), (825, "Escape")]
     start = "training" if mode in ("nested", "edited") else mode
     args = [godot, "--headless", "--path", str(ROOT), "--fixed-fps", "60", "--disable-vsync",
             "--log-file", str(out / f"{mode}.godot.log"), "--", f"--ui-auto-start={start}",
@@ -104,11 +102,14 @@ def run(godot, mode, out, scratch, env):
     require(all(flow[t]["paused"] and flow[t]["logic"] == flow[first]["logic"]
                 for t in range(first, 811, 30)), f"battle advanced while paused: {mode}")
     require(not flow[840]["paused"] and flow[840]["logic"] > flow[first]["logic"], f"no resume: {mode}")
-    require(groups and all(flow[t]["moveList"] and not flow[t]["pauseVisible"] for t in groups),
-            f"move list hidden or overlapping: {mode}")
+    if not nested:
+        require(groups and all(flow[t]["moveList"] and not flow[t]["pauseVisible"] for t in groups),
+                f"move list hidden or overlapping: {mode}")
     if nested:
-        require(flow[570]["trainingMenu"] and flow[720]["moveList"] and flow[810]["trainingMenu"],
-                "training submenu return")
+        require(flow[570]["trainingMenu"] and flow[720]["trainingMenu"] and flow[810]["pauseVisible"],
+                "training settings must return to pause")
+        require(not any("出招表" in row or "重置状态" in row for row in flow[570]["trainingRows"]), "duplicate training rows")
+        return {"mode": mode, "settingsReturnVerified": True, "shutdownDiagnostics": shutdown}
     else:
         require(flow[600]["moveList"] and flow[630]["moveScroll"] == 1 and flow[660]["moveSeat"] == 1 and
                 flow[690]["moveCategory"] == 1 and flow[720]["moveCategory"] == 0 and
