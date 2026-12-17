@@ -118,12 +118,13 @@ IReadOnlyList<MoveListEntry> entries = MoveListBuilder.Build(definition,
     key => localizationLookup(key)); // key 形如 "move.<moveId>"；可传 null
 ```
 
-- **分类**：不列基础移动/通用操作（行走、跳跃、防御、拆投、奔跑、急退由游戏操作直接承担）；出招表只列角色招式：`Normal`（单键普通技，含蹲姿专属下方向）、`Special`（方向/组合指令特殊技与回避）、`Super`（耗气/超杀停顿/超杀等级招式）、`Throw`（只有投技判定的招式）、`FollowUp`（`isFollowUp` 自动派生，不参与独立指令选招）、`Max`（`maxMode` 爆气发动及仅爆气可用的独立招式；界面显示为“爆气状态相关招式”）。
+- **编辑器分组 `MoveListCategory`**：不列基础移动/通用操作（行走、跳跃、防御、拆投、奔跑、急退由游戏操作直接承担）；出招表只列角色招式：`Normal`（单键普通技，含蹲姿专属下方向）、`Special`（方向/组合指令特殊技与回避）、`Super`（耗气/超杀停顿/超杀等级招式）、`Throw`（只有投技判定的招式）、`FollowUp`（`isFollowUp` 自动派生，不参与独立指令选招）、`Max`（`maxMode` 爆气发动）。
+- **暂停页签 `MoveListRow.Page`**：`BuildRows` 依次返回普通招式（每个 A/B/C/D 按近站、远站、蹲、跳排列，再列 CD、AB、ABC、投技）、特殊技（如 →A、↘C）、必杀技、超必杀（含 MAX 超杀）。派生招式随起始技归页，防御取消版保留独立行。按键、方向和姿态来自配置，不依赖翻译文本或角色 ID；分类和排序不会更改战斗指令优先级。
 - **仅分组接口 `Build` 的去重与变体**：同一 `commandId` + `allowedFrom` + 分类的近距离/远距离版本（如 Terry 的 200/205）合并为一条，`MoveIds[]` 保留全部来源；普通版与 `requiresMaxMode` 强化版同指令合并，`Conditions` 带 `HasMaxStateVariant`，`VariantNames[]` 给出强化版名称，`PowerCostInMaxMode`/`ClearsMaxMode` 给出 MAX 资源条件。站立与下蹲、空中版本因 `allowedFrom` 不同而分开显示；`FollowUp` 只出现在派生分类，带 `ParentMoveId`/`ParentNotation`。
 - **名称回退顺序**：招式 JSON 的可选 `displayName`（仅 `schemaVersion: 2`，长度 1..80）→ 本地化 `move.<moveId>` → `MoveListBuilder.FallbackName(moveId, fighterId)`（去掉角色 ID 前缀和末尾数字，按驼峰拆词）。未配置名称的新角色也能显示可读条目。
 - **字段**：`Category`、`Notation`（指令箭头 + A/B/C/D，支持 `aliasOf` 合并为 `A/C` 等）、`Name`、`Frames`（`起手/生效/收招`，分组接口用 ` | ` 分隔不同配置）、`PowerCost`、`PowerCostInMaxMode`、`IsFollowUp`、`ParentMoveId`、`ParentNotation`、`MoveIds[]`、`VariantNames[]`、`Conditions`（位标志：`RequiresMaxMode`、`HasMaxStateVariant`、`RequiresNoMaxMode`、`ClearsMaxMode`、`MaxTier`、`HasGuardCancel`、`RequiresNoActiveProjectiles`、`DistanceRestricted`、`AirOnly`、`CrouchOnly`、`Charge`、`AutoDerived`）。
 - **战斗暂停与编辑器预览**使用 `MoveListBuilder.BuildRows(当前 FightRoster, seat, localizationLookup)`，每个实际招式一行，近远、站蹲空、普通与 MAX 变体分别列出。起手、生效、收招是所加载的 `MoveDefinition.StartupFrames/ActiveFrames/RecoveryFrames` 分段时长，不是命中时刻、`HitSpans` 覆盖帧数、飞行道具寿命或硬直。预输入列是该席位的实际有效上限；界面不另设可编辑帧数。修改 JSON 后重新载入，不支持对局内热重载。
-- 练习、PvP、CPU、3v3 暂停菜单最后一项均为出招表。↑/↓ 滚动、←/→ 分类、确认切换席位；Esc 返回来源菜单后再按一次才继续。训练设置原入口保留。完成构建并导入 R17 素材后，用 `python tools/R17/pause_move_list_smoke.py --godot <Godot-Mono路径> --out <日志目录>` 检查真实导航、停表、文字边界与改配置后的显示。该工具仅在临时名册中启用预览，headless 结果不能代替画面验收。
+- 练习、PvP、CPU、3v3 暂停菜单的出招表均位于主菜单上方。↑/↓ 滚动、←/→ 分类、确认切换席位；Esc 返回来源菜单后再按一次才继续。训练设置不重复列出出招表。完成构建并导入 R17 素材后，用 `python tools/R17/pause_move_list_smoke.py --godot <Godot-Mono路径> --out <日志目录>` 检查真实导航、停表、文字边界与改配置后的显示。该工具仅在临时名册中启用预览；可加 `--vulkan` 在最小化窗口验证，headless 结果不能代替画面验收。
 
 ## 3. 最小角色示例
 
@@ -172,3 +173,21 @@ IReadOnlyList<MoveListEntry> entries = MoveListBuilder.Build(definition,
 3. 用 `LoadDocument` 验 JSON、`LoadCatalog` 验整个目录的身份冲突，再用 `SpriteBinding.Parse` 和 `RosterDatabase.Load` 验接线。最后实际进练习：双方向出招、检查攻击框/受击框/投技、测试命中/格挡/空挥、动作取消、资源扣减、特效是否只播一次。现有回归从 `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj` 进入。
 
 本工程只维护数据读取、校验、战斗内核和 AI 接口，不包含独立角色编辑器 UI、任意脚本回调、自动把动画转成判定或对局内热重载接口；外部编辑器按上述接口读写 `schemaVersion: 2` JSON 即可。新机制超出现有字段时先扩展 BattleCore 和测试，再暴露给编辑器。
+
+### R18-A：发动回气与道具结束动画
+
+`moves[].powerGainOnStart` 是可选整数，范围 0..3000，缺省 0。仅在真正进入该动作实例时增加能量，并限制到既有 3000 上限；待机输入、失败入口、HitStop、SuperPause、MAX 冻结及快照续跑不会重复授予。它与命中/防御回气、`powerCost` 分别结算。正式加载器校验同一字段，编辑器从 `FighterAuthoringView.Moves[].Resource.PowerGainOnStart` 读取；派生视图不回写为第二套配置。R18-A 强波的 78 来自固定原版 `floor(5*15.625)`，没有替旧招式补值。
+
+binding v2 的现有 `clips` 可选提供 `projectileEnd_<projectileTypeId>`。运行时在已提交的接触移除或相杀后播放该 Action 一遍，时长来自 AIR，不参与伤害、寿命或碰撞。相杀的 `EventAnchor` 附带两个实体 ID，保留战斗事件原文本和快照格式；逐逻辑帧观察避免低渲染帧率漏播，MAX 定格不推进结束动画，清场会销毁伴随节点。自然出界、自然过期和重置不触发该片段。缺少该 clip 继续使用既有直接移除表现。
+
+新增强波继续使用 `MoveFrameData` 和现有 `actionBufferFrames`：缺省关闭，需要的招式显式写 11。源状态起手/发射/收招、独立道具判定区间、命中/防御硬直和预输入都由正式 JSON 自动导出。候选证据见 [R18-A 验收](R18A_ACCEPTANCE.md)。
+
+### R18-B 空中运动与绑定效果
+
+`moves[].airMotion.clampAtGround` 可显式设为 `true`，使脚本轨迹低于地面时保持高度 0。空中资格和运动时钟仍持续至已配置的 `landingFrame`，该帧才归零速度并进入落地收招。缺省 `false` 保留原验证合同，提前穿地的轨迹仍被拒绝。编辑器从 `AuthoringMotion.AirMotion.ClampAtGround` 读取。弱突进拳源动作末 tick 会下穿约 1 单位，候选使用此适配，保留源落地状态转换时刻。
+
+公共低空穿身高度限制用于普通跳跃。显式 `airMotion` 攻击继续由已有真实身体框和受击框推挤求解，框已分离时可以越过蹲姿目标。没有新增角色名或 State 分支，普通小跳的高度限制维持原合同。
+
+binding v2 的 `effects[moveId][]` 可显式填写 `followOwner: true`。此效果跟随同一动作实例的权威坐标、朝向和动作 tick，HitStop、SuperPause、MAX 冻结同步停留，动作中断、实例变化或配置时长结束时移除。缺省 `false` 保留原独立效果行为。它只控制表现，不修改攻击、位置或权威快照。突进拳的原 Action 1101 火焰通过此字段接线。
+
+R18-B 的四个独立招式在两种模式均显式填写 `actionBufferFrames: 11`，继续使用 `MoveFrameData`、真实攻击区间和硬直合同生成出招表。预输入不会扩大取消窗口。源码取证和候选结果见 [R18-B 验收](R18B_ACCEPTANCE.md)。

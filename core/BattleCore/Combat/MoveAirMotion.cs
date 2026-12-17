@@ -6,7 +6,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed class MoveAirMotion
 {
     public MoveAirMotion(int takeoffFrame, int landingFrame, FixedPoint forwardVelocity,
-        FixedPoint upwardVelocity, FixedPoint gravity, FixedPoint horizontalRetention)
+        FixedPoint upwardVelocity, FixedPoint gravity, FixedPoint horizontalRetention, bool clampAtGround = false)
     {
         if (takeoffFrame < 0 || landingFrame <= takeoffFrame)
             throw new ArgumentOutOfRangeException(nameof(landingFrame));
@@ -23,7 +23,7 @@ public sealed class MoveAirMotion
         // 原版 1210 正是这种末帧（F57 高度 0、StateType=A、下落速度 10.5 保留），
         // 落地动作由脚本在下一个 tick 显式转换，而不是由积分提前触发。
         var freeMotionTicks = (long)landingFrame - takeoffFrame - 1;
-        if (2 * (Int128)upwardVelocity.RawValue < (Int128)gravity.RawValue * freeMotionTicks)
+        if (!clampAtGround && 2 * (Int128)upwardVelocity.RawValue < (Int128)gravity.RawValue * freeMotionTicks)
             throw new ArgumentException("The configured flight crosses the floor before its landing frame.");
 
         TakeoffFrame = takeoffFrame;
@@ -32,6 +32,7 @@ public sealed class MoveAirMotion
         UpwardVelocity = upwardVelocity;
         Gravity = gravity;
         HorizontalRetention = horizontalRetention;
+        ClampAtGround = clampAtGround;
     }
 
     public int TakeoffFrame { get; }
@@ -40,5 +41,7 @@ public sealed class MoveAirMotion
     public FixedPoint UpwardVelocity { get; }
     public FixedPoint Gravity { get; }
     public FixedPoint HorizontalRetention { get; }
+    /// <summary>Keep the scripted air state until LandingFrame, with nonnegative height.</summary>
+    public bool ClampAtGround { get; }
     public bool InFlight(int frame) => frame >= TakeoffFrame && frame < LandingFrame;
 }

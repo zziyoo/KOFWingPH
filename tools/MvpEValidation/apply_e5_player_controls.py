@@ -1339,14 +1339,22 @@ BUFFERED_PLAYER_MOVES = {
 }
 
 
+# These legacy player specials are generated before R18A/B add their moves.
+BUFFERED_LEGACY_PLAYER_SPECIALS = {
+    "TerryPowerWave1000", "TerryPowerWave1050",
+    "TerryRisingTackle1200", "TerryRisingTackle1210",
+}
+
 def seed_move_buffers(fighter: dict) -> list[str]:
     """Only seed missing fields; retain explicit editor values including zero and blacklists."""
     require(fighter.get("schemaVersion") == 2, "Expected the schema v2 player profile")
     changes = []
     for move in fighter["moves"]:
-        if move["moveId"] in BUFFERED_PLAYER_MOVES and "actionBufferFrames" not in move:
-            move["actionBufferFrames"] = 11
-            changes.append(f'{move["moveId"]}: actionBufferFrames=11')
+        move_id = move["moveId"]
+        frames = 11 if move_id in BUFFERED_PLAYER_MOVES else 5 if move_id in BUFFERED_LEGACY_PLAYER_SPECIALS else None
+        if frames is not None and "actionBufferFrames" not in move:
+            move["actionBufferFrames"] = frames
+            changes.append(f"{move_id}: actionBufferFrames={frames}")
     return changes
 
 
@@ -1363,6 +1371,40 @@ def migrate_move_buffers(write: bool) -> list[str]:
         if added:
             pending.append((path, fighter))
             changes += [f"{folder}: {change}" for change in added]
+    if write:
+        for path, fighter in pending:
+            path.write_text(json.dumps(fighter, ensure_ascii=False, indent=2) + "\n", encoding="utf-8-sig")
+    return changes
+
+
+PLAYER_SPECIAL_IDS = {
+    "default": BUFFERED_LEGACY_PLAYER_SPECIALS - {"TerryPowerWave1050"} | {"TerryPowerWave1010"},
+    "mode2": {"TerryPowerWave1050", "TerryPowerWave1060"},
+}
+for _mode_ids in PLAYER_SPECIAL_IDS.values():
+    _mode_ids.update(("TerryBurnKnuckle1100", "TerryBurnKnuckle1110", "TerryCrackShoot1300", "TerryCrackShoot1310"))
+
+
+def migrate_special_buffers(write: bool) -> list[str]:
+    """Explicit five-frame migration for both current R18-B player profiles."""
+    pending = []
+    changes = []
+    for folder, filename in PROFILES:
+        path = CHARACTERS / folder / filename
+        fighter = json.loads(path.read_text(encoding="utf-8-sig"))
+        require(fighter.get("schemaVersion") == 2, f"{folder}: expected player schema v2")
+        wanted = PLAYER_SPECIAL_IDS[filename.split(".")[0]]
+        by_id = {move["moveId"]: move for move in fighter["moves"]}
+        require(wanted <= by_id.keys(), f"{folder}: incomplete R18-B special slots: {sorted(wanted - by_id.keys())}")
+        updates = []
+        for move_id in sorted(wanted):
+            move = by_id[move_id]
+            if move.get("actionBufferFrames") != 5:
+                move["actionBufferFrames"] = 5
+                updates.append(f"{folder}: {move_id}: actionBufferFrames=5")
+        if updates:
+            pending.append((path, fighter))
+            changes.extend(updates)
     if write:
         for path, fighter in pending:
             path.write_text(json.dumps(fighter, ensure_ascii=False, indent=2) + "\n", encoding="utf-8-sig")
@@ -1659,14 +1701,25 @@ def main() -> None:
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--buffers-only", action="store_true",
                         help="Seed only per-move buffers in the two existing player profiles")
+    parser.add_argument("--special-buffers-only", action="store_true",
+                        help="Set five-frame buffers for existing R18-B Terry specials in both profiles")
     parser.add_argument("--air-recovery-only", action="store_true")
+    parser.add_argument("--r18-a-only", action="store_true",
+                        help="Import only source-checked strong waves into the verified player profiles")
     args = parser.parse_args()
+    if args.r18_a_only:
+        import sys
+        sys.path.insert(0, str(ROOT / "tools/R18A"))
+        from build_strong_waves import migrate
+        report = migrate(ROOT, args.write)
+        print(json.dumps(report['profiles'], indent=2))
+        return
     if args.air_recovery_only:
         for change in migrate_air_recovery(args.write):
             print(change)
         return
-    if args.buffers_only:
-        changes = migrate_move_buffers(args.write)
+    if args.buffers_only or args.special_buffers_only:
+        changes = (migrate_special_buffers if args.special_buffers_only else migrate_move_buffers)(args.write)
         for change in changes:
             print(change)
         print(f"{len(changes)} changes" + ("" if args.write else " (dry run)"))

@@ -30,6 +30,7 @@ public sealed partial class UiCapture : Node
     private bool _logLogic;
     private string? _autoStart;
     private bool _autoMode2;
+    private bool _autoP2Default;
     private bool _autoModeSelected;
     private string? _autoStage;
     private int _autoTrainingDowns;
@@ -70,6 +71,8 @@ public sealed partial class UiCapture : Node
         {
             if (arg == "--ui-mode2")
                 _autoMode2 = true;
+            else if (arg == "--ui-p2-default")
+                _autoP2Default = true;
             else if (arg.StartsWith("--ui-shot-dir="))
                 _directory = arg["--ui-shot-dir=".Length..];
             else if (arg.StartsWith("--ui-shot-frames="))
@@ -262,9 +265,15 @@ public sealed partial class UiCapture : Node
                         break;
                     }
                 case "CharacterSelect":
-                    if (_autoMode2 && !_autoModeSelected)
+                    if ((_autoMode2 || _autoP2Default) && !_autoModeSelected)
                     {
-                        SendP1Tap(FightAction.Right);
+                        if (_autoMode2) SendP1Tap(FightAction.Right);
+                        if (_autoP2Default)
+                        {
+                            Key key = InputBindings.Current.Keys(1, FightAction.Right)[0];
+                            SendKey(key, true);
+                            _autoUps.Add(key);
+                        }
                         _autoModeSelected = true;
                         break;
                     }

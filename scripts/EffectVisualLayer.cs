@@ -22,6 +22,9 @@ internal sealed partial class EffectVisualLayer : Node2D
         public int Owner;
         public bool Additive;
         public bool Left;
+        public SpriteEffectBinding? OwnerBinding;
+        public string? MoveId;
+        public int MoveStartedFrame;
     }
 
     private readonly List<Instance> _instances = new();
@@ -35,6 +38,8 @@ internal sealed partial class EffectVisualLayer : Node2D
     private int _lastFrame = -1;
     private readonly KofXiSuperSparks _superSparks = new();
     private bool _sparksPrepared;
+    private readonly bool _boundAudit = OS.GetCmdlineUserArgs().Contains("--bound-effect-audit");
+    private int _boundAuditFrame = -1;
 
     public Action<string, float>? PlaySound { get; set; }
 
@@ -116,6 +121,7 @@ internal sealed partial class EffectVisualLayer : Node2D
             _previousStart[seat] = fighter.MoveStartedFrame;
             _previousMove[seat] = moveId;
         }
+        UpdateBoundEffects(state, origin);
     }
 
     private void ApplyActivationBurst(int seat, int frame, FighterState fighter, MugenSpriteVisual source,
@@ -191,6 +197,9 @@ internal sealed partial class EffectVisualLayer : Node2D
             Owner = seat,
             Additive = effect.Additive,
             Left = fighter.Facing == BattleCore.State.Facing.Left,
+            OwnerBinding = effect.FollowOwner ? effect : null,
+            MoveId = fighter.MoveId,
+            MoveStartedFrame = fighter.MoveStartedFrame,
         };
         if (!string.IsNullOrEmpty(effect.Sound))
             PlaySound?.Invoke(effect.Sound!, 0);
@@ -215,6 +224,8 @@ internal sealed partial class EffectVisualLayer : Node2D
         for (int i = _instances.Count - 1; i >= 0; i--)
         {
             Instance instance = _instances[i];
+            if (instance.OwnerBinding is not null)
+                continue;
             if (instance.Sprite.Apply(instance.Clip, instance.Age, 0, false, instance.Left) != true)
             {
                 Remove(i);
@@ -223,6 +234,31 @@ internal sealed partial class EffectVisualLayer : Node2D
             instance.Age++;
             if (instance.Age >= instance.Duration)
                 Remove(i);
+        }
+    }
+
+    private void UpdateBoundEffects(BattleState state, Vector2 origin)
+    {
+        bool audit = _boundAudit && _boundAuditFrame != state.Frame;
+        _boundAuditFrame = state.Frame;
+        for (int i = _instances.Count - 1; i >= 0; i--)
+        {
+            Instance instance = _instances[i];
+            if (instance.OwnerBinding is not { } binding)
+                continue;
+            var sample = binding.SampleOwner(state.Fighter(instance.Owner), instance.MoveId!, instance.MoveStartedFrame);
+            if (sample is not { } pose)
+            {
+                instance.Root.Hide();
+                Remove(i);
+                continue;
+            }
+            instance.Root.Position = origin + new Vector2((float)pose.PositionX.ToDouble(), -(float)pose.PositionY.ToDouble());
+            instance.Left = pose.Facing == Facing.Left;
+            instance.Sprite.Apply(instance.Clip, pose.Tick, 0, false, instance.Left);
+            if (audit)
+                GD.Print($"[BoundEffectAudit] logic={state.Frame} fighter={instance.Owner} move={instance.MoveId} " +
+                    $"tick={pose.Tick} x={pose.PositionX.RawValue} y={pose.PositionY.RawValue}");
         }
     }
 

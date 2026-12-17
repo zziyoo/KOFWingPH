@@ -586,6 +586,8 @@ public sealed class BattleSimulation
                         vy = takingOff ? flight.UpwardVelocity : fighter.VelocityY - flight.Gravity;
                         x += vx;
                         y += vy;
+                        if (flight.ClampAtGround && y < FixedPoint.Zero)
+                            y = FixedPoint.Zero;
                     }
                     else if (tick.MoveElapsedFrames == flight.LandingFrame)
                     {
@@ -813,6 +815,11 @@ public sealed class BattleSimulation
             // cut-in charges on its first punishable tick so interruption cannot give a free pause.
             // Historical definitions still use the authored cost frame.
             int powerAfterCost = Math.Max(0, fighter.Power - tick.PowerCost);
+            // Entry includes neutral commands and cancels, and is never repeated by freeze/restore.
+            if (tick.MoveId is { } gainMoveId && tick.MoveStartedFrame == state.Frame &&
+                (fighter.MoveStartedFrame != tick.MoveStartedFrame || fighter.MoveId != tick.MoveId))
+                powerAfterCost = Math.Min(FighterState.MaxPower,
+                    powerAfterCost + definition.FindMoveById(gainMoveId)!.PowerGainOnStart);
             int maxModeRemaining = fighter.MaxModeRemainingFrames;
             bool maxModeActivated = false;
             if (tick.MoveId is { } maxMoveId && tick.MoveStartedFrame >= 0 &&
@@ -1432,7 +1439,8 @@ public sealed class BattleSimulation
         var anchors = new EventAnchor[clashEvents.Length];
         for (int i = 0; i < anchors.Length; i++)
             anchors[i] = new EventAnchor(clashEvents[i].EventId,
-                clashPositions[i].AnchorX!.Value, clashPositions[i].AnchorY!.Value);
+                clashPositions[i].AnchorX!.Value, clashPositions[i].AnchorY!.Value,
+                clashPositions[i].ProjectileId, clashPositions[i].OtherProjectileId);
         List<AttackContactBox>? contactBoxes = null;
         foreach (CombatSettlement? outcome in outcomes)
             if (outcome?.ContactBox is { } hit)
@@ -2723,7 +2731,8 @@ public sealed class BattleSimulation
                     MoveId: null,
                     Amount: 0,
                     AnchorX: (alive[i].PositionX + alive[j].PositionX) / FixedPoint.FromInt(2),
-                    AnchorY: (alive[i].PositionY + alive[j].PositionY) / FixedPoint.FromInt(2)));
+                    AnchorY: (alive[i].PositionY + alive[j].PositionY) / FixedPoint.FromInt(2),
+                    ProjectileId: alive[i].ProjectileId, OtherProjectileId: alive[j].ProjectileId));
             }
         }
 
@@ -3617,7 +3626,8 @@ public sealed class BattleSimulation
         FixedPoint? AnchorY = null,
         bool RequestPauseOnHit = false,
         int? ProjectileId = null,
-        AttackContactBox? ContactBox = null);
+        AttackContactBox? ContactBox = null,
+        int? OtherProjectileId = null);
 
     /// <summary>本帧飞行道具阶段的输出（D99）：存活实体、事件、下一个可分配 ID。</summary>
     private readonly record struct ProjectileStep(
@@ -3823,7 +3833,7 @@ public sealed class BattleSimulation
         {
             ProjectileEvent e = projectileEvents[i];
             Add(e.Type, e.Source, e.Target, e.MoveId, e.Amount);
-            if (e.ProjectileId is { } projectileId)
+            if (e.ProjectileId is { } projectileId && e.Type != BattleEventType.ProjectileClash)
                 events![^1] = events[^1] with { ProjectileId = projectileId };
         }
 
@@ -4083,6 +4093,10 @@ public sealed class BattleSimulation
 
         int air = firstAir ? 0 : 1;
         int ground = 1 - air;
+        // Authored attack flight uses the Clsn3/Clsn2 solver below. The locomotion
+        // jump clearance must not keep pushing after those real boxes separate.
+        if (candidates[air].AuthoredAirMotion)
+            return;
         FighterDefinition airDefinition = air == 0 ? firstDefinition : secondDefinition;
         FighterDefinition groundDefinition = ground == 0 ? firstDefinition : secondDefinition;
         if (airDefinition.OriginalPush?.AirCrossoverClearance is not { } clearance ||

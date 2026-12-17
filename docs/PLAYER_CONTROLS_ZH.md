@@ -129,7 +129,8 @@
 | C | 站立重拳 / 蹲重拳 |
 | D | 站立重脚 / 蹲重脚 |
 | → + A | 后旋拳（6A 特殊技） |
-| ↓↘→ + A | 能量波（默认/模式2） |
+| ↓↘→ + A | 弱能量波（默认 1000 / 模式 2 的 1050） |
+| ↓↘→ + C | 强能量波（R18-A 候选：默认 1010 / 模式 2 的 1060） |
 | ↘ + C | 升龙拳（3C 特殊技） |
 | →↓↘ + A 或 C | 默认模式倒跃踢（弱/强 Rising Tackle；模式2当前未配置） |
 | ↓←→ + A | 弱 Power Geyser（普通版，1000 气；MAX 中自动变为 3050Weak） |
@@ -305,3 +306,12 @@ NewKOF 不自动套用 Wing 方案；玩家可在设置中逐项重绑。正式�
   MAX 模式、Power Geyser、High Angle Geyser、Buster Wolf 及其简化输入、
   纯表现 Explod（SDM 闪光/爆炸）、音效与低空身位限制已在 E5 接入。
   3300/3350 抓取型 MAX 超必杀受隐藏风格选择器（var(10)=1）限制，不在本轮范围。
+
+
+### R18-B 出招表与必杀预输入
+
+暂停出招表按普通招式、特殊技、必杀技、超必杀四页排列。必杀技以招式配置中显式填写的 5 个逻辑帧为准；不调整拳脚、6A/3C、超必杀或玩家全局上限。既有 R18-B 两套特瑞配置可用以下命令迁移（不加 `--write` 只预览）：
+
+`python tools/MvpEValidation/apply_e5_player_controls.py --special-buffers-only --write`
+
+24B/D 对地不浮空沿用原始特瑞压缩包：`Terry-S.cns` 的 State 1300/1310 中，攻击的 `ground.velocity` 只有横向值，`air.velocity` 和 `air.fall = 1` 则用于已在空中的受击方。

@@ -1,0 +1,108 @@
+{
+  "fingerprint": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "30f073d655936a0e971a08911d6813544f22dd4c462f4f5291f4d0c3b8692589",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "4c54a71339d8afb9bf85c5017eeb01ed719db68e2222f2f7082c91a5a6635463",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "8541beb94e12f0f434d6a8bdaa8d55a53640ce112e933d811bdf2f3100ee2e2b"
+  },
+  "scope": "Windows Vulkan functional tests, fixed ticks; not performance acceptance",
+  "userProfileUnchanged": true,
+  "cases": [
+    {
+      "name": "corner-p1-strong-hit",
+      "status": "verified",
+      "evidence": {
+        "seat": 0,
+        "strong": true,
+        "guard": false,
+        "targetWallX": 235.0,
+        "casterX": 205.0,
+        "minimumHealth": 901
+      }
+    },
+    {
+      "name": "corner-p1-strong-guard",
+      "status": "verified",
+      "evidence": {
+        "seat": 0,
+        "strong": true,
+        "guard": true,
+        "targetWallX": 235.0,
+        "casterX": 205.0,
+        "minimumHealth": 991
+      }
+    },
+    {
+      "name": "corner-p1-weak-hit",
+      "status": "verified",
+      "evidence": {
+        "seat": 0,
+        "strong": false,
+        "guard": false,
+        "targetWallX": 235.0,
+        "casterX": 205.0,
+        "minimumHealth": 916
+      }
+    },
+    {
+      "name": "corner-p1-weak-guard",
+      "status": "verified",
+      "evidence": {
+        "seat": 0,
+        "strong": false,
+        "guard": true,
+        "targetWallX": 235.0,
+        "casterX": 205.0,
+        "minimumHealth": 991
+      }
+    },
+    {
+      "name": "corner-p2-strong-hit",
+      "status": "verified",
+      "evidence": {
+        "seat": 1,
+        "strong": true,
+        "guard": false,
+        "targetWallX": -235.0,
+        "casterX": -205.0,
+        "minimumHealth": 901
+      }
+    },
+    {
+      "name": "corner-p2-strong-guard",
+      "status": "verified",
+      "evidence": {
+        "seat": 1,
+        "strong": true,
+        "guard": true,
+        "targetWallX": -235.0,
+        "casterX": -205.0,
+        "minimumHealth": 991
+      }
+    },
+    {
+      "name": "corner-p2-weak-hit",
+      "status": "verified",
+      "evidence": {
+        "seat": 1,
+        "strong": false,
+        "guard": false,
+        "targetWallX": -235.0,
+        "casterX": -205.0,
+        "minimumHealth": 916
+      }
+    },
+    {
+      "name": "corner-p2-weak-guard",
+      "status": "verified",
+      "evidence": {
+        "seat": 1,
+        "strong": false,
+        "guard": true,
+        "targetWallX": -235.0,
+        "casterX": -205.0,
+        "minimumHealth": 991
+      }
+    }
+  ]
+}

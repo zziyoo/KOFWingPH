@@ -104,15 +104,18 @@ def check_move_stun(labels):
 
 
 def menu_case(suite, mode):
-    args = [f'--ui-auto-start={mode}', '--ui-move-list-audit', '--ui-shot-frames=540,630,750,810,930,1230,1310',
+    args = [f'--ui-auto-start={mode}', '--ui-move-list-audit', '--ui-shot-frames=540,630,750,900,930,960,1020,1230,1310',
             *key(540, 'Escape'), *key(560, 'Up'), *key(580, 'Up'), *key(600, 'Enter')]
     # Every category for both seats; retain per-seat category and scroll on switching back.
-    for t in (680, 740, 800, 860, 920):
+    # Throws are at the bottom of the first page; exercise the actual scroll limit.
+    for t in range(641, 885, 9):
+        args += key(t, 'Down')
+    for t in (911, 950, 990):
         args += key(t, 'Right')
-    args += key(980, 'Enter')
-    for t in (1040, 1100, 1160, 1220, 1280):
+    args += key(1040, 'Enter')
+    for t in (1080, 1140, 1200, 1260, 1320):
         args += key(t, 'Right')
-    args += key(1340, 'Enter') + key(1400, 'Escape') + key(1460, 'Escape')
+    args += key(1360, 'Enter') + key(1400, 'Escape') + key(1460, 'Escape')
     args += ['--ui-quit-frame=1540']
 
     def verify(text, folder):
@@ -120,19 +123,26 @@ def menu_case(suite, mode):
         start = flow[570]
         require(start['pauseItems'][-2:] == ['出招表', '主菜单'], 'Pause order')
         lists = [r for r in flow.values() if r['moveList']]
-        require({(r['moveSeat'], r['moveCategory']) for r in lists} == {(s, c) for s in range(2) for c in range(6)}, 'Missing seat/category')
+        require({(r['moveSeat'], r['moveCategory']) for r in lists} == {(s, c) for s in range(2) for c in range(4)}, 'Missing seat/category')
         require(all(r['paused'] and not r['pauseVisible'] and r['logic'] == start['logic'] for r in lists), 'Pause ownership')
         require(flow[1410]['pauseVisible'] and flow[1410]['paused'], 'List Back did not return to pause')
         require(not flow[1470]['paused'], 'Second Back did not resume')
         groups = rows(text, 'MoveListAudit')
         check_move_stun(groups[0]['labels'])
+        titles = ('普通招式', '特殊技', '必杀技', '超必杀')
+        for group in groups:
+            page = flow[group['render']]['moveCategory']
+            texts = [l['text'] for l in group['labels']]
+            require(any(titles[page] in t and f'{page + 1}/4' in t for t in texts), f'Wrong heading: {page}')
+            if page == 1:
+                require('→A' in texts and '↘C' in texts, 'Command normals missing')
         labels = [label for group in groups for label in group['labels']]
         require(any(l['text'] == '至落地' for l in labels if l['x'] > 1060), 'No launch in hitstun column')
         require(any(l['text'] == '不可防' for l in labels), 'Throw lacks unblockable label')
         clipped = [l for l in labels if l['neededWidth'] > l['width'] + 1 or l['neededHeight'] > l['height'] + 1]
         require(not clipped, f'Clipped labels: {clipped[:4]}')
         require(list((folder / 'shots').glob('*.png')), 'No screenshots')
-        return {'labelsMeasured': len(labels), 'seatCategories': 12, 'pauseLogicFrame': start['logic']}
+        return {'labelsMeasured': len(labels), 'seatCategories': 8, 'pauseLogicFrame': start['logic']}
     suite.run(f'menu-{mode}', args, verify)
 
 

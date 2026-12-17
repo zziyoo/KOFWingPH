@@ -1,0 +1,185 @@
+{
+  "scope": "R18-A independent candidate; source, original runtime, core and Windows Vulkan evidence are separate",
+  "remoteBaseline": "dbc5b45237cbb14646c1c246d5bb8111638feb61",
+  "branch": "codex/r18-a-terry-projectiles",
+  "environment": {
+    "os": "Windows 10.0.26300 x64",
+    "sdk": "10.0.403",
+    "testTarget": "net8.0",
+    "runtime": "Microsoft.NETCore.App 8.0.18",
+    "godot": "4.7.2 Mono",
+    "renderer": "Vulkan Forward+",
+    "playerRules": true,
+    "referenceMeter": "ADV: default palette 4, mode2 Grant/MOW palette 10"
+  },
+  "baseline": {
+    "total": 3742,
+    "passed": 3742,
+    "failed": 0,
+    "error": 0,
+    "aborted": 0,
+    "notExecuted": 0
+  },
+  "delivery": {
+    "total": 3778,
+    "passed": 3778,
+    "failed": 0,
+    "error": 0,
+    "aborted": 0,
+    "notExecuted": 0
+  },
+  "python": {
+    "importer": {
+      "passed": 143,
+      "failed": 0,
+      "skipped": 0
+    },
+    "r18a": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "stage31": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "stage32": {
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    "r17Tools": {
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0
+    },
+    "moveBuffers": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "runtime": {
+    "original": {
+      "passed": 8,
+      "failed": 0,
+      "notTested": 0
+    },
+    "vulkanCombat": {
+      "passed": 12,
+      "failed": 0
+    },
+    "vulkanMoveList": {
+      "passed": 2,
+      "failed": 0
+    }
+  },
+  "frames": {
+    "moves": 88,
+    "effectiveSamples": 8842,
+    "simulationTicks": 16126
+  },
+  "userProfileUnchanged": true,
+  "hiddenFightersUnchanged": true,
+  "formalPackageUnchanged": true,
+  "referenceEngine": {
+    "parentSha256": "e90a5f60e8e5e05722d94e4551b1572f0b0ed862665f0bdc8c20d545e9e2b4b3",
+    "auditSha256": "16b6d55f3e5cfc70e0923c92d04dd8ff6db0ee63a6351793086d0abaa01218e9",
+    "patchSha256": "4629ab55d437eb39575da306b27802c0387343f4afb26da3be1257b6b8c675b4",
+    "changes": "read-only power logging and include strong Helper ID 1010"
+  },
+  "preservedFailedAttempts": [
+    {
+      "run": "strong/strong.trx",
+      "total": 22,
+      "passed": 14,
+      "failed": 8,
+      "error": 0,
+      "aborted": 0,
+      "notExecuted": 0,
+      "reason": "Guard event Amount was misread as damage; corrected to authored chip 9"
+    },
+    {
+      "run": "matrix/matrix.trx",
+      "total": 30,
+      "passed": 28,
+      "failed": 2,
+      "error": 0,
+      "aborted": 0,
+      "notExecuted": 0,
+      "reason": "Edge fixture entered a face-opponent move on the setup frame; fixed outward-facing setup"
+    },
+    {
+      "run": "full/full.trx",
+      "total": 3776,
+      "passed": 3775,
+      "failed": 1,
+      "error": 0,
+      "aborted": 0,
+      "notExecuted": 0,
+      "reason": "Existing move-list count expected 18 instead of the new 19 explicitly buffered moves"
+    },
+    {
+      "run": "importer-full.log",
+      "passed": 102,
+      "failed": 0,
+      "skipped": 41,
+      "reason": "NEWKOF_TERRY_AUDIT missing; rerun uses the real archive and all 143 pass"
+    },
+    {
+      "run": "importer.log",
+      "passed": 5,
+      "errors": 1,
+      "reason": "Fixture treated optional null reservedCancels as an array"
+    },
+    {
+      "run": "reference-matrix/summary.json",
+      "verified": 0,
+      "failed": 8,
+      "reason": "Old trace filtered strong Helper 1010; hit pause was counted as action time"
+    },
+    {
+      "run": "reference-final/summary.json",
+      "verified": 4,
+      "failed": 4,
+      "reason": "Palette 7 is EX and clears power; final ADV mode2 uses palette 10"
+    },
+    {
+      "run": "full-generator-dry-run.log",
+      "proposedUnrelatedChanges": 50,
+      "writeExecuted": false,
+      "reason": "Historical full E5 regeneration proposes unrelated rewrites; dedicated --r18-a-only preserves the verified baseline"
+    }
+  ],
+  "notTested": [
+    "Human match feel and listening on a real audio device (WAV identity and playback calls are verified with Dummy audio)",
+    "Performance gates/cold-start FPS, which retain the R17 status",
+    "Pixel-for-pixel original-engine render comparison; original AIR/SFF/ACT provenance and live bound sprites were checked"
+  ],
+  "notConfigured": [
+    "Formal reflection multipliers",
+    "Formal clash durability/priority extensions",
+    "Universal-follow-up or force-knockdown flags on the new waves",
+    "Hidden character enablement",
+    "R18-B/R18-C moves"
+  ],
+  "localLogSha256": {
+    "build/r18a/baseline/baseline.trx": "d88d6cd18906593341cbb8116e1ece8d1e48ffb500e11b8aacd2292111dd76f7",
+    "build/r18a/delivery/delivery.trx": "3057d49c33b30d6551acf1b11ecb151f39b44bf238e1431a4f7c722a5460761b",
+    "build/r18a/importer-full-configured.log": "ac06008defb3663c3e98c209b4bc5f457a145818221c374a4045af783e208cc9",
+    "build/r18a/importer-verified.log": "329d9d5ee403e28b079be3d147227070fafd980fe0b8c7148f4fb1dcf29f5ba9",
+    "build/r18a/stage31.log": "8d254cd59f51fbc965daccc1cdd7fda2022e34815e2c414bc77ddb269064b139",
+    "build/r18a/stage32.log": "51740bef72dddf72c6079e415e6bec79d465fe6b4213d49f5a88b43343a953cc",
+    "build/r18a/r17-tools.log": "868913987baaef6a351943da6cec1953d7c4485763528905ab0393bcbb70000a",
+    "build/r18a/move-buffers.log": "f025926e275ccf3e42871e1f4ea73276983aa24f4319c7eaf07d6604dfdeb147",
+    "build/r18a/frame-audit.log": "897f730b340f0d236fab0922d0c36371135a80761524e771e63b5cd61199c11b",
+    "build/r18a/game-build-verified.log": "6abd5952465a204bb94c66073278a878465799adca4b7c11a9e57cd4b21368c0",
+    "build/r18a/export-verified.log": "8ac632d60e4f0c07d2b3b3428454433613de0c56b80daf8fc9b9425398fa9b08",
+    "build/r18a/export-verified-error.log": "9b50e2571fb713bc5388cefbdc3c77c7d78596a4dd6276e8f3f002efc58befdd",
+    "build/r18a/native-final-driver.log": "f8e14157e1d3a388c4b1bef077ae3f5f3097d39e41a59241442e7c5b06c79e2a",
+    "build/r18a/reference-adv-final-driver.log": "1bbb06c0770886b68347b9b221cc5001c4e2650fa595ccee57370940ea5176aa",
+    "build/r18a/reference-engine-final-build.log": "d7d144d9ecf828adb3820644f6e7d1a259d9f297dbbb22cbb78216c758caeed2",
+    "build/r18a/integrated-generator.log": "9cff3d0f8ddcfabc6c294880bd38a4d664d67d941f33b2681b5c3173f9aa2074"
+  }
+}

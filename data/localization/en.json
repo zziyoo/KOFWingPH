@@ -375,6 +375,7 @@
   "hud.clash": "CLASH",
   "move.category.movement": "MOVEMENT & UNIVERSAL",
   "move.category.normal": "NORMAL MOVES",
+  "move.category.commandnormal": "COMMAND NORMALS",
   "move.category.special": "SPECIAL MOVES",
   "move.category.super": "SUPER MOVES",
   "move.category.throw": "THROWS",

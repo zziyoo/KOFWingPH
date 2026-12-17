@@ -2252,7 +2252,7 @@ public sealed partial class GameRoot
 
     // ── dynamic move list ─────────────────────────────────────────
 
-    private static readonly MoveListCategory[] MoveListCategories = Enum.GetValues<MoveListCategory>();
+    private static readonly MoveListPage[] MoveListCategories = Enum.GetValues<MoveListPage>();
     private const int MoveListVisibleRows = 3;
     private const int MoveListRowHeight = 152;
 
@@ -2328,8 +2328,8 @@ public sealed partial class GameRoot
 
         Panel panel = AddPanel(new Rect2(32, 82, 1216, 568), GameUi.Panel, radius: 12);
         int index = _moveListCategory[_moveListSeat];
-        MoveListCategory category = MoveListCategories[index];
-        var filtered = MoveListFor(_moveListSeat).Where(item => item.Entry.Category == category).ToArray();
+        MoveListPage category = MoveListCategories[index];
+        var filtered = MoveListFor(_moveListSeat).Where(item => item.Page == category).ToArray();
         int start = _moveListScroll[_moveListSeat] = Math.Clamp(_moveListScroll[_moveListSeat], 0,
             Math.Max(0, filtered.Length - MoveListVisibleRows));
         AddLabel(panel, $"◀   {CategoryName(category)}   {index + 1}/{MoveListCategories.Length}   ▶",
@@ -2463,7 +2463,7 @@ public sealed partial class GameRoot
         return state + "   ·   " + string.Format(L10n.T("move.chainWhiff"), whiff.TotalFrames, whiff.RecoveryFrames) + hit;
     }
 
-    private static string CategoryName(MoveListCategory category) =>
+    private static string CategoryName(MoveListPage category) =>
         L10n.T("move.category." + category.ToString().ToLowerInvariant());
 
     private static string MoveEntryDetail(MoveListEntry entry)
@@ -2532,9 +2532,9 @@ public sealed partial class GameRoot
     /// <summary>出招表翻页：按当前席位/分类把滚动限制在真实条目范围内，列表末尾不产生空白页。</summary>
     private void ScrollMoveList(int delta)
     {
-        MoveListCategory category = MoveListCategories[
+        MoveListPage category = MoveListCategories[
             Math.Clamp(_moveListCategory[_moveListSeat], 0, MoveListCategories.Length - 1)];
-        int total = MoveListFor(_moveListSeat).Count(item => item.Entry.Category == category);
+        int total = MoveListFor(_moveListSeat).Count(item => item.Page == category);
         int maxScroll = Math.Max(0, total - MoveListVisibleRows);
         int next = Math.Clamp(_moveListScroll[_moveListSeat] + delta, 0, maxScroll);
         if (next == _moveListScroll[_moveListSeat])

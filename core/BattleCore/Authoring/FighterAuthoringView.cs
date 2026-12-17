@@ -156,7 +156,7 @@ public sealed record FighterAuthoringView(
         move.FaceOpponentOnStart, move.DeferCrouchOnNaturalExit, move.RequiresNoActiveProjectiles,
         move.CompressProjectileFormation, move.GuardCancel is not null, move.ContactTransition is not null,
         new AuthoringResource(move.PowerCost, move.PowerCostFrame, move.PowerCostInMaxMode,
-            move.RequiresMaxMode, move.RequiresNoMaxMode, move.ClearsMaxMode),
+            move.RequiresMaxMode, move.RequiresNoMaxMode, move.ClearsMaxMode, move.PowerGainOnStart),
         move.SuperPause is { } pause ? new AuthoringSuperPause(pause.TimeFrames, pause.MoveTimeFrames) : null,
         move.MaxMode is { } max ? new AuthoringMaxMode(max.PowerCost, max.PowerCostFrame,
             max.DurationFrames, max.ActivationEffectFrames) : null,
@@ -165,7 +165,7 @@ public sealed record FighterAuthoringView(
             window.FirstFrame, window.LastFrame, window.Immunity.ToString())).ToArray(),
         new AuthoringMotion(move.AirMotion is { } air ? new AuthoringAirMotion(air.TakeoffFrame,
                 air.LandingFrame, air.ForwardVelocity.ToDouble(), air.UpwardVelocity.ToDouble(),
-                air.Gravity.ToDouble(), air.HorizontalRetention.ToDouble()) : null,
+                air.Gravity.ToDouble(), air.HorizontalRetention.ToDouble(), air.ClampAtGround) : null,
             move.PositionSteps.Select(step => new AuthoringPositionStep(step.Frame, step.X.ToDouble())).ToArray(),
             move.MinimumStartDistance.ToDouble(),
             move.MaximumStartBodyDistance?.ToDouble(), move.GuardThreatFrames, move.PlayerPushOffFromFrame),
@@ -302,7 +302,7 @@ public sealed record AuthoringCommand(
 
 public sealed record AuthoringResource(
     int PowerCost, int PowerCostFrame, int? PowerCostInMaxMode, bool RequiresMaxMode,
-    bool RequiresNoMaxMode, bool ClearsMaxMode);
+    bool RequiresNoMaxMode, bool ClearsMaxMode, int PowerGainOnStart);
 
 public sealed record AuthoringSuperPause(int TimeFrames, int MoveTimeTicks);
 
@@ -313,7 +313,7 @@ public sealed record AuthoringInvulnerabilityWindow(int FirstFrame, int LastFram
 
 public sealed record AuthoringAirMotion(
     int TakeoffFrame, int LandingFrame, double ForwardVelocity, double UpwardVelocity,
-    double Gravity, double HorizontalRetention);
+    double Gravity, double HorizontalRetention, bool ClampAtGround = false);
 
 public sealed record AuthoringPositionStep(int Frame, double X);
 

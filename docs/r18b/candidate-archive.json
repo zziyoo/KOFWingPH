@@ -1,0 +1,13 @@
+{
+  "path": "build/NewKOF-R18-B-candidate-20261217.zip",
+  "bytes": 226363067,
+  "sha256": "f3a4296142186b1de77e339568a339f1a4ef6b8c7b2e7c8113a91b142c6eeb70",
+  "fileCount": 191,
+  "crcValid": true,
+  "primaryFiles": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "77e1900043112d4ab9355970c54153a14d11036dedafe6ae62b817872e45daf7",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "5425bfeda583f6e9c9953c14f383d1028419755c1adb6d5ad84ffac3d234333d",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "697bdaa862613abab7f6c79cea7a64dfe36c65ca43490c6f2ed2b622ab973f4e"
+  }
+}

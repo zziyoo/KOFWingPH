@@ -15,6 +15,14 @@ public enum MoveListCategory
     Max,
 }
 
+public enum MoveListPage
+{
+    Normal,
+    CommandNormal,
+    Special,
+    Super,
+}
+
 [Flags]
 public enum MoveListCondition
 {
@@ -37,6 +45,7 @@ public enum MoveListCondition
 /// Independent projectile lifetime and freeze time never become owner recovery.</summary>
 public sealed record MoveListRow(MoveListEntry Entry, MoveDefinition Move, int ActionBufferFrames, bool IsFarVariant)
 {
+    public MoveListPage Page { get; init; }
     public MoveFrameData FrameData { get; init; } = MoveFrameData.From(Move);
     public IReadOnlyList<MoveChainFrameData> Chains { get; init; } = Array.Empty<MoveChainFrameData>();
     public bool AutoAirTechOnAirHit { get; init; }
@@ -89,13 +98,64 @@ public static class MoveListBuilder
                 definition.FindMoves(move.CommandId).Any(other => other.MaximumStartBodyDistance is not null &&
                     (move.AllowedFrom & other.AllowedFrom) != 0 && move.RequiresMaxMode == other.RequiresMaxMode &&
                     move.RequiresNoMaxMode == other.RequiresNoMaxMode));
-            return new MoveListRow(entry, move, frames, far) {
+            // A derived hit belongs to the same page as its initiating command, not a fifth tab.
+            var origin = entry.ParentMoveId is { Length: > 0 } id ? definition.FindMoveById(id) ?? move : move;
+            var placement = Placement(origin, definition.Commands.FirstOrDefault(c => c.CommandId == origin.CommandId));
+            var row = new MoveListRow(entry, move, frames, far) {
+                Page = placement.Page,
                 AutoAirTechOnAirHit = roster.UsePlayerRecoveryRules && PlayerHitRecovery.IsOrdinaryNormal(definition, move) &&
                     move.Attacks.Any(hit => !(hit.LaunchesAgainst(airborne: true) && hit.ForceKnockdown)),
                 Chains = move.ContactTransition is null ? Array.Empty<MoveChainFrameData>()
                     : MoveChainFrames.Build(definition, move)
             };
-        }).ToArray();
+            return (placement, row);
+        }).OrderBy(item => item.placement).Select(item => item.row).ToArray();
+    }
+
+    // The pause UI has four pages. Keep the authoring categories (including Throw,
+    // Max activation and FollowUp) independent of how players browse the list.
+    private static (MoveListPage Page, int Group, int Variant) Placement(
+        MoveDefinition move, CommandDefinition? command)
+    {
+        const InputBits ab = InputBits.LightPunch | InputBits.LightKick;
+        const InputBits cd = InputBits.HeavyPunch | InputBits.HeavyKick;
+        if (move.MaxMode is not null) return (MoveListPage.Normal, 6, 0);
+        if (IsThrowOnly(move)) return (MoveListPage.Normal, 7, 0);
+        if (IsSuper(move)) return (MoveListPage.Super, 0, 0);
+        if (command is null || command.ChargeHoldFrames > 0) return (MoveListPage.Special, 0, 0);
+
+        int button = command.RequiredButtons switch
+        {
+            InputBits.LightPunch => 0, InputBits.LightKick => 1,
+            InputBits.HeavyPunch => 2, InputBits.HeavyKick => 3,
+            _ => -1
+        };
+        if (button >= 0 && IsNormal(move, command))
+        {
+            int pose = move.AllowedFrom switch
+            {
+                MoveAllowedStates.Airborne => 3,
+                MoveAllowedStates.Crouching => 2,
+                _ => move.MaximumStartBodyDistance is not null ? 0 : 1
+            };
+            return (MoveListPage.Normal, button, pose);
+        }
+
+        // The guard-cancel versions use the same buttons, but have their own timing.
+        var dirs = command.DirectionSequence;
+        if (dirs is [] or [CommandDirection.Neutral] or [CommandDirection.Forward] or [CommandDirection.Back]
+            or [CommandDirection.Neutral, CommandDirection.Back, CommandDirection.Forward])
+        {
+            if (command.RequiredButtons == cd)
+                return (MoveListPage.Normal, 4, move.GuardCancel is not null ? 2
+                    : move.AllowedFrom == MoveAllowedStates.Airborne ? 1 : 0);
+            if (command.RequiredButtons == ab)
+                return (MoveListPage.Normal, 5, (move.GuardCancel is null ? 0 : 3)
+                    + (dirs is [CommandDirection.Back] ? 2 : dirs is [CommandDirection.Forward] ? 1 : 0));
+        }
+        return button >= 0 && dirs is [not CommandDirection.Neutral] && move.Projectiles.Count == 0
+            ? (MoveListPage.CommandNormal, button, 0)
+            : (MoveListPage.Special, 0, 0);
     }
 
     private static IReadOnlyList<MoveListEntry> BuildCore(FighterDefinition definition,

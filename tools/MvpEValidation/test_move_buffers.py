@@ -26,19 +26,19 @@ class MoveBufferMigration(unittest.TestCase):
             path.write_text(json.dumps(data), encoding="utf-8")
             self.paths.append(path)
 
-    def test_only_recorded_normals_and_two_command_normals_are_migrated(self):
+    def test_recorded_normals_and_specials_get_distinct_defaults(self):
         before = [p.read_bytes() for p in self.paths]
-        self.assertEqual(len(controls.migrate_move_buffers(False)), 36)
+        self.assertEqual(len(controls.migrate_move_buffers(False)), 40)
         self.assertEqual(before, [p.read_bytes() for p in self.paths])
-        self.assertEqual(len(controls.migrate_move_buffers(True)), 36)
+        self.assertEqual(len(controls.migrate_move_buffers(True)), 40)
         for path in self.paths:
             moves = json.loads(path.read_text(encoding="utf-8-sig"))["moves"]
             configured = [m for m in moves if "actionBufferFrames" in m]
-            self.assertEqual(len(configured), 18)
+            self.assertEqual(len(configured), 21 if path.name.startswith("default.") else 19)
             for move in moves:
                 normal = move["moveId"].startswith(("TerryStand", "TerryCrouch", "TerryAirLight", "TerryAirHeavy"))
                 command_normal = move["moveId"] in ("TerryRisingUpper310", "TerryBackKnuckle300")
-                self.assertEqual(move.get("actionBufferFrames"), 11 if normal or command_normal else None, move)
+                self.assertEqual(move.get("actionBufferFrames"), 11 if normal or command_normal else 5 if move["moveId"] in {"TerryPowerWave1000", "TerryPowerWave1050", "TerryRisingTackle1200", "TerryRisingTackle1210"} else None, move)
         self.assertEqual(controls.migrate_move_buffers(True), [])
 
     def test_editor_overrides_and_nonstandard_moves_survive(self):
@@ -48,6 +48,24 @@ class MoveBufferMigration(unittest.TestCase):
         before = json.dumps(moves)
         self.assertEqual(controls.seed_move_buffers({"schemaVersion": 2, "moves": moves}), [])
         self.assertEqual(json.dumps(moves), before)
+
+    def test_explicit_r18b_migration_updates_only_specials(self):
+        for path in self.paths:
+            wanted = controls.PLAYER_SPECIAL_IDS[path.name.split(".")[0]]
+            moves = [{"moveId": move_id, "actionBufferFrames": 11} for move_id in wanted]
+            moves.extend([{"moveId": "TerryRisingUpper310", "actionBufferFrames": 11},
+                          {"moveId": "TerryPowerGeyserWeak3000"}])
+            path.write_text(json.dumps({"schemaVersion": 2, "moves": moves}), encoding="utf-8")
+        before = [p.read_bytes() for p in self.paths]
+        self.assertEqual(len(controls.migrate_special_buffers(False)), 14)
+        self.assertEqual(before, [p.read_bytes() for p in self.paths])
+        self.assertEqual(len(controls.migrate_special_buffers(True)), 14)
+        self.assertEqual(controls.migrate_special_buffers(True), [])
+        for path in self.paths:
+            moves = json.loads(path.read_text(encoding="utf-8-sig"))["moves"]
+            self.assertTrue(all(move["actionBufferFrames"] == 5 for move in moves[:-2]))
+            self.assertEqual(moves[-2]["actionBufferFrames"], 11)
+            self.assertNotIn("actionBufferFrames", moves[-1])
 
     def test_incomplete_second_profile_does_not_write_first(self):
         first, second = self.paths

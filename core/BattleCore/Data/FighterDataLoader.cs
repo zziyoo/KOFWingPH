@@ -459,6 +459,7 @@ public static class FighterDataLoader
                         (schema == LegacySchemaVersion ? 0 : MaxModeDefinition.DefaultActivationEffectFrames))
                 : null,
             powerCost: dto.PowerCost ?? 0,
+            powerGainOnStart: dto.PowerGainOnStart,
             powerCostFrame: dto.PowerCostFrame ?? 0,
             requiresNoMaxMode: dto.RequiresNoMaxMode,
             superPause: dto.SuperPause is { } superPause
@@ -514,7 +515,8 @@ public static class FighterDataLoader
             Fraction(dto.ForwardVelocity, source, path + ".forwardVelocity"),
             Fraction(dto.UpwardVelocity, source, path + ".upwardVelocity"),
             Fraction(dto.Gravity, source, path + ".gravity"),
-            Fraction(dto.HorizontalRetention, source, path + ".horizontalRetention"));
+            Fraction(dto.HorizontalRetention, source, path + ".horizontalRetention"),
+            dto.ClampAtGround ?? false);
 
     private static MoveReversal BuildMoveReversal(MoveReversalDto dto, string source, string path) =>
         new(RequiredInt(dto.FirstFrame, source, path + ".firstFrame"),

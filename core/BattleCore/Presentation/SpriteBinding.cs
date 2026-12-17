@@ -1,5 +1,7 @@
 using System.Text.Json;
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Presentation;
 
@@ -23,7 +25,21 @@ public sealed record SpriteClipBinding(int Action, bool MoveClock, int StartTick
 
 /// <summary>纯表现 Explod（E5）：在招式 tick 生成一次性视觉实体，不参与战斗判定。</summary>
 public sealed record SpriteEffectBinding(int Tick, string Clip, int OffsetX, int OffsetY, double Scale,
-    double Alpha, int Layer, int Duration, bool Additive, string? Sound);
+    double Alpha, int Layer, int Duration, bool Additive, string? Sound, bool FollowOwner = false)
+{
+    /// <summary>Bound effects use the committed owner instance's pose and clock, including freezes.</summary>
+    public OwnerEffectSample? SampleOwner(FighterState owner, string moveId, int moveStartedFrame)
+    {
+        int age = owner.MoveElapsedFrames - Tick;
+        if (!FollowOwner || !owner.IsInMove || owner.MoveId != moveId ||
+            owner.MoveStartedFrame != moveStartedFrame || age < 0 || age >= Duration)
+            return null;
+        return new(age, owner.PositionX + FixedPoint.FromInt(owner.Facing == Facing.Right ? OffsetX : -OffsetX),
+            owner.PositionY - FixedPoint.FromInt(OffsetY), owner.Facing);
+    }
+}
+
+public readonly record struct OwnerEffectSample(int Tick, FixedPoint PositionX, FixedPoint PositionY, Facing Facing);
 
 /// <summary>纯表现音效（R9）：在招式 tick 播放一次原版采样，不参与战斗判定。
 /// <paramref name="Original"/> 记录 MUGEN SND 的 group,index 身份，供 AudioAudit 审计。</summary>
@@ -212,8 +228,9 @@ public sealed class SpriteBinding
                         !double.IsFinite(alpha) || alpha < 0 || alpha > 1 ||
                         layer is < -100 or > 100 || duration is < 1 or > 600)
                         throw new ArgumentException($"Invalid effect appearance for {move.Name}.");
+                    bool followOwner = item.TryGetProperty("followOwner", out var follow) && follow.GetBoolean();
                     list.Add(new SpriteEffectBinding(tick, clipName, offsetX, offsetY, effectScale, alpha, layer,
-                        duration, additive, sound));
+                        duration, additive, sound, followOwner));
                 }
                 if (list.Count > 64) throw new ArgumentException($"Too many effects for {move.Name}.");
                 if (list.Count > 0) effectData.Add(move.Name, Array.AsReadOnly(list.ToArray()));

@@ -519,6 +519,9 @@ public sealed class CommandBufferPolicyDto
 
 public sealed class MoveDto
 {
+    [JsonPropertyName("powerGainOnStart")]
+    public int PowerGainOnStart { get; set; }
+
     [JsonPropertyName("moveId")]
     public string? MoveId { get; set; }
 
@@ -705,6 +708,9 @@ public sealed class GuardCancelDto
 
 public sealed class MoveAirMotionDto
 {
+    [JsonPropertyName("clampAtGround")]
+    public bool? ClampAtGround { get; set; }
+
     [JsonPropertyName("takeoffFrame")]
     public int? TakeoffFrame { get; set; }
 

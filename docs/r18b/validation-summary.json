@@ -1,0 +1,462 @@
+{
+  "scope": "R18-B functional evidence only; no FPS, live audio or manual play acceptance",
+  "base": "fce73a2d6aa429993c49ddc05ca1352d9a3169f4",
+  "fingerprint": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "77e1900043112d4ab9355970c54153a14d11036dedafe6ae62b817872e45daf7",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "5425bfeda583f6e9c9953c14f383d1028419755c1adb6d5ad84ffac3d234333d",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "697bdaa862613abab7f6c79cea7a64dfe36c65ca43490c6f2ed2b622ab973f4e"
+  },
+  "coreInitial": {
+    "total": 4041,
+    "passed": 4041,
+    "failed": 0,
+    "skipped": 0,
+    "r18b": 247,
+    "counterVariants": 0
+  },
+  "coreFinal": {
+    "total": 4049,
+    "passed": 4049,
+    "failed": 0,
+    "skipped": 0,
+    "r18b": 255,
+    "counterVariants": 8
+  },
+  "pythonBeforeDiagnosticPatch": {
+    "importer-verified": 143,
+    "r17-python": 15,
+    "r18a-python-verified": 7,
+    "r18b-python-verified": 4,
+    "buffers-python": 3,
+    "stage31-python": 8,
+    "stage32-python": 13
+  },
+  "frameAudit": {
+    "moves": 96,
+    "chainSamples": 9208,
+    "simulationTicks": 17472
+  },
+  "reference": {
+    "engineSha256": "16b6d55f3e5cfc70e0923c92d04dd8ff6db0ee63a6351793086d0abaa01218e9",
+    "initialPassed": 28,
+    "initialTotal": 32,
+    "initialFailures": {
+      "default-1100-p2-guard": "",
+      "default-1300-p2-guard": "",
+      "mode2-1100-p2-guard": "",
+      "mode2-1300-p2-guard": ""
+    },
+    "retryPassed": [
+      "default-1100-p2-guard",
+      "default-1300-p2-guard",
+      "mode2-1100-p2-guard",
+      "mode2-1300-p2-guard"
+    ],
+    "crossoverPassed": 4,
+    "uniquePassed": 36
+  },
+  "windowsVulkan": {
+    "userProfileUnchanged": true,
+    "initialCenterPassed": 31,
+    "initialCenterTotal": 32,
+    "initialFailures": {
+      "mode2-1310-p1-guard": "Expected contact absent"
+    },
+    "actualFailedContact": {
+      "events": [
+        "F77:Hit(84)",
+        "F91:Hit(37)"
+      ],
+      "minimumTargetHealth": 879
+    },
+    "targetedReplays": {
+      "dot-resume-181640-default-1310-p1-guard-3": {
+        "name": "default-1310-p1-guard",
+        "events": [
+          "F77:Blocked(7)",
+          "F91:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      },
+      "dot-resume-181640-mode2-1310-p1-guard-0": {
+        "name": "mode2-1310-p1-guard",
+        "events": [
+          "F77:Blocked(7)",
+          "F91:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      },
+      "dot-resume-181640-mode2-1310-p1-guard-1": {
+        "name": "mode2-1310-p1-guard",
+        "events": [
+          "F77:Blocked(7)",
+          "F91:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      },
+      "dot-resume-181640-mode2-1310-p2-guard-2": {
+        "name": "mode2-1310-p2-guard",
+        "events": [
+          "F77:Blocked(7)",
+          "F91:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      }
+    },
+    "centerRerun": "dot-resume-center-181738",
+    "centerPassed": 32,
+    "centerContacts": {
+      "default-1100-p1-hit": {
+        "events": [
+          "F70:Hit(138)"
+        ],
+        "minimumTargetHealth": 862
+      },
+      "default-1100-p1-guard": {
+        "events": [
+          "F70:Blocked(7)"
+        ],
+        "minimumTargetHealth": 993
+      },
+      "default-1100-p2-hit": {
+        "events": [
+          "F70:Hit(138)"
+        ],
+        "minimumTargetHealth": 862
+      },
+      "default-1100-p2-guard": {
+        "events": [
+          "F70:Blocked(7)"
+        ],
+        "minimumTargetHealth": 993
+      },
+      "default-1110-p1-hit": {
+        "events": [
+          "F74:Hit(169)"
+        ],
+        "minimumTargetHealth": 831
+      },
+      "default-1110-p1-guard": {
+        "events": [
+          "F74:Blocked(7)"
+        ],
+        "minimumTargetHealth": 993
+      },
+      "default-1110-p2-hit": {
+        "events": [
+          "F74:Hit(169)"
+        ],
+        "minimumTargetHealth": 831
+      },
+      "default-1110-p2-guard": {
+        "events": [
+          "F74:Blocked(7)"
+        ],
+        "minimumTargetHealth": 993
+      },
+      "default-1300-p1-hit": {
+        "events": [
+          "F70:Hit(77)",
+          "F79:Hit(37)"
+        ],
+        "minimumTargetHealth": 886
+      },
+      "default-1300-p1-guard": {
+        "events": [
+          "F70:Blocked(7)",
+          "F79:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      },
+      "default-1300-p2-hit": {
+        "events": [
+          "F70:Hit(77)",
+          "F79:Hit(37)"
+        ],
+        "minimumTargetHealth": 886
+      },
+      "default-1300-p2-guard": {
+        "events": [
+          "F70:Blocked(7)",
+          "F79:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      },
+      "default-1310-p1-hit": {
+        "events": [
+          "F77:Hit(84)",
+          "F91:Hit(37)"
+        ],
+        "minimumTargetHealth": 879
+      },
+      "default-1310-p1-guard": {
+        "events": [
+          "F77:Blocked(7)",
+          "F91:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      },
+      "default-1310-p2-hit": {
+        "events": [
+          "F77:Hit(84)",
+          "F91:Hit(37)"
+        ],
+        "minimumTargetHealth": 879
+      },
+      "default-1310-p2-guard": {
+        "events": [
+          "F77:Blocked(7)",
+          "F91:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      },
+      "mode2-1100-p1-hit": {
+        "events": [
+          "F70:Hit(138)"
+        ],
+        "minimumTargetHealth": 862
+      },
+      "mode2-1100-p1-guard": {
+        "events": [
+          "F70:Blocked(7)"
+        ],
+        "minimumTargetHealth": 993
+      },
+      "mode2-1100-p2-hit": {
+        "events": [
+          "F70:Hit(138)"
+        ],
+        "minimumTargetHealth": 862
+      },
+      "mode2-1100-p2-guard": {
+        "events": [
+          "F70:Blocked(7)"
+        ],
+        "minimumTargetHealth": 993
+      },
+      "mode2-1110-p1-hit": {
+        "events": [
+          "F74:Hit(169)"
+        ],
+        "minimumTargetHealth": 831
+      },
+      "mode2-1110-p1-guard": {
+        "events": [
+          "F74:Blocked(7)"
+        ],
+        "minimumTargetHealth": 993
+      },
+      "mode2-1110-p2-hit": {
+        "events": [
+          "F74:Hit(169)"
+        ],
+        "minimumTargetHealth": 831
+      },
+      "mode2-1110-p2-guard": {
+        "events": [
+          "F74:Blocked(7)"
+        ],
+        "minimumTargetHealth": 993
+      },
+      "mode2-1300-p1-hit": {
+        "events": [
+          "F70:Hit(77)",
+          "F79:Hit(37)"
+        ],
+        "minimumTargetHealth": 886
+      },
+      "mode2-1300-p1-guard": {
+        "events": [
+          "F70:Blocked(7)",
+          "F79:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      },
+      "mode2-1300-p2-hit": {
+        "events": [
+          "F70:Hit(77)",
+          "F79:Hit(37)"
+        ],
+        "minimumTargetHealth": 886
+      },
+      "mode2-1300-p2-guard": {
+        "events": [
+          "F70:Blocked(7)",
+          "F79:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      },
+      "mode2-1310-p1-hit": {
+        "events": [
+          "F77:Hit(84)",
+          "F91:Hit(37)"
+        ],
+        "minimumTargetHealth": 879
+      },
+      "mode2-1310-p1-guard": {
+        "events": [
+          "F77:Blocked(7)",
+          "F91:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      },
+      "mode2-1310-p2-hit": {
+        "events": [
+          "F77:Hit(84)",
+          "F91:Hit(37)"
+        ],
+        "minimumTargetHealth": 879
+      },
+      "mode2-1310-p2-guard": {
+        "events": [
+          "F77:Blocked(7)",
+          "F91:Blocked(7)"
+        ],
+        "minimumTargetHealth": 986
+      }
+    },
+    "otherPassed": {
+      "corners-verified": 32,
+      "whiffs-verified": 16,
+      "native-crossfix": 4,
+      "menu-verified": 2,
+      "r18a-verified": 12,
+      "r18a-corners-verified": 8,
+      "baseline-native": 3,
+      "r17q-native": 3
+    },
+    "uniquePassed": 112,
+    "finding": "The first guard attempt hit instead of blocking. Dispatch was logged, not held input at impact. No proof of focus loss; no gameplay changes."
+  },
+  "localLogSha256": {
+    "build/r18b/baseline-native.log": "6cfd91ddb68cebab0b95f7bd419326c9e40f7e76c1b0c2a899988e4ad7a0415a",
+    "build/r18b/baseline-native/summary.json": "42b14069e4fe566d504bb8062c1c75070a3ae9f5ae1d5dfdec477b4cbe0e7fd1",
+    "build/r18b/buffers-python.log": "711235a7340f3b5030faefa76a2289ad36ad9e0aa3b3a463a250fb87c13e01a0",
+    "build/r18b/candidate-archive.json": "922dcb45797e382ea0674a41057e42fed92fa27dccc085a5d14f23705bd05232",
+    "build/r18b/corners-verified.log": "78abcbafe9867fe8ba836cf5f6260149b14a22a382f606227ea17efbbf664f75",
+    "build/r18b/corners-verified/summary.json": "f62db51cb55d1e959646a268e2f930512424ef20ec84b50029eece3e08d6d077",
+    "build/r18b/dot-resume-181640-default-1310-p1-guard-3/default-1310-p1-guard/arguments.json": "6d54f0f580ae5a31d0baa6760ab6cffde02fb6ccd0e9405e6f0c41f7cc620989",
+    "build/r18b/dot-resume-181640-default-1310-p1-guard-3/default-1310-p1-guard/game.log": "83ec0de351312ac065149369cebddaca87c91b828887069ac5ea0fd33c98bdb1",
+    "build/r18b/dot-resume-181640-default-1310-p1-guard-3/summary.json": "1564c051b59a6e270ff7aaa0aad9f1d204c0bde7290d9e0b6110209d1f8adbd4",
+    "build/r18b/dot-resume-181640-mode2-1310-p1-guard-0/mode2-1310-p1-guard/arguments.json": "7649f1778f00c4860e7819427a178f4d346c162951f042908658bab63751a220",
+    "build/r18b/dot-resume-181640-mode2-1310-p1-guard-0/mode2-1310-p1-guard/game.log": "8f3b3f48702bbb018c8f6dd774c18f200d8e7d1f87a99687f73aad6240a90e34",
+    "build/r18b/dot-resume-181640-mode2-1310-p1-guard-0/summary.json": "c0277ac200315e61e0529130667805716a7de88436847f37df7c3314e725dd21",
+    "build/r18b/dot-resume-181640-mode2-1310-p1-guard-1/mode2-1310-p1-guard/arguments.json": "08857737accf51e6152598c19421bd799480f89a82b218ea7e459037fb63d2fd",
+    "build/r18b/dot-resume-181640-mode2-1310-p1-guard-1/mode2-1310-p1-guard/game.log": "6cae9e702b2cdbe333884363985a3a85baa3ceff24c6607d55b0a906fb55475a",
+    "build/r18b/dot-resume-181640-mode2-1310-p1-guard-1/summary.json": "c0277ac200315e61e0529130667805716a7de88436847f37df7c3314e725dd21",
+    "build/r18b/dot-resume-181640-mode2-1310-p2-guard-2/mode2-1310-p2-guard/arguments.json": "2051e560d3747165ad9f94dbde5980d6261df63f75fb0101f23a8709cfbc57d3",
+    "build/r18b/dot-resume-181640-mode2-1310-p2-guard-2/mode2-1310-p2-guard/game.log": "875a646b89423bf3cb5e8b98ce1177d068f90c895bed8d0270e524bab50811d6",
+    "build/r18b/dot-resume-181640-mode2-1310-p2-guard-2/summary.json": "9724a20478064ed899bf2652f9025d9f0ba0d2190dc793a9fa07b00c05decb6a",
+    "build/r18b/dot-resume-center-181738/default-1100-p1-guard/arguments.json": "d457263b76dddf9f5f6502accd1114e5a9c6c9837092d3c132b218d24ab8fe1f",
+    "build/r18b/dot-resume-center-181738/default-1100-p1-guard/game.log": "914473be0c51e9167dbca945d1da5e82871ac6b68e340def9636c4db82dc13b0",
+    "build/r18b/dot-resume-center-181738/default-1100-p1-hit/arguments.json": "2ecd68aad90742c9da02b5af29de700b6a8fc2baed5ad7531e9e2729bfb27331",
+    "build/r18b/dot-resume-center-181738/default-1100-p1-hit/game.log": "ae95934c57168485ac6aa62706077e3377ff5685e6df68c3960d52c8d0ca2372",
+    "build/r18b/dot-resume-center-181738/default-1100-p2-guard/arguments.json": "792b2ebbd72d70e46f930f036ea430a74151b4ac58a9e91ab52152652580f05b",
+    "build/r18b/dot-resume-center-181738/default-1100-p2-guard/game.log": "2bad213b9362c1fb6992922a9dec1427e7c19d95a6b2afdcdf2e2a003bdc82db",
+    "build/r18b/dot-resume-center-181738/default-1100-p2-hit/arguments.json": "60ce2c0a635d83b7b5c1e8328fc866104331a93bdd04442dbc1d8d00b3122e1a",
+    "build/r18b/dot-resume-center-181738/default-1100-p2-hit/game.log": "f8914a7b82238b394158176d2ea35eb8a8ea492899afa93488359396d200b7ef",
+    "build/r18b/dot-resume-center-181738/default-1110-p1-guard/arguments.json": "bd92b1998a3f4bfe632f9a69a576d17aae71b6e74afdbfb0a53b7a7a7e7017f1",
+    "build/r18b/dot-resume-center-181738/default-1110-p1-guard/game.log": "3481ab3f3ccb49af048b7134c444dcca43d35a4d950f4ea61e7e6ea7e4e824e9",
+    "build/r18b/dot-resume-center-181738/default-1110-p1-hit/arguments.json": "176268c3c5cd2e266d51cb7ad040c3f9481d94cc667784e353472f68aa856582",
+    "build/r18b/dot-resume-center-181738/default-1110-p1-hit/game.log": "2c9691d3ae9b88f3e8a273a7fb6366e661a1943b7b0032aa4fe05b16be66a867",
+    "build/r18b/dot-resume-center-181738/default-1110-p2-guard/arguments.json": "d786be099b298746da132c7a9017e84813338ee8baa2f0a3892825051311ce16",
+    "build/r18b/dot-resume-center-181738/default-1110-p2-guard/game.log": "c432303edf6b21a650f1aa20fae40b60dcde91bdd0612bae20f72fa2a91d1754",
+    "build/r18b/dot-resume-center-181738/default-1110-p2-hit/arguments.json": "46f058b2d41b4f3306dd776a313b1ccc8d0245fc782966c4db5ce0a041289bd7",
+    "build/r18b/dot-resume-center-181738/default-1110-p2-hit/game.log": "d8dab2bf68adb36c354f69b11246330525d1e5ce57444b247ab938c4c41ac020",
+    "build/r18b/dot-resume-center-181738/default-1300-p1-guard/arguments.json": "1b9cace3f037a42ee59022e2f5c082238912c41279f32b9fcdde294f498312b8",
+    "build/r18b/dot-resume-center-181738/default-1300-p1-guard/game.log": "73419deb9dc54b03ddc1c0b22b71d4d430d2a42d6fe72e01b6e472a87745f5e2",
+    "build/r18b/dot-resume-center-181738/default-1300-p1-hit/arguments.json": "458c0068eab2c1895d4d44f44523710191a16d3a2524079f69c11a1890c37d65",
+    "build/r18b/dot-resume-center-181738/default-1300-p1-hit/game.log": "78dbd414272266d89c0011b7d5a0b3e9f0a9c48dfd0b196d0e71a566770004ad",
+    "build/r18b/dot-resume-center-181738/default-1300-p2-guard/arguments.json": "d899f13e1ef5dcdf0fcd009059548cc155d6d44b3995a48ba3b34b7876adc12d",
+    "build/r18b/dot-resume-center-181738/default-1300-p2-guard/game.log": "f9f698a78fecd0a9bf556a2a0a7d04c28c7e0872f29ce17c8735dfe675a1274f",
+    "build/r18b/dot-resume-center-181738/default-1300-p2-hit/arguments.json": "3929121e8f7c80e4b68fca28b5f0b21c1806969c6ff3f59db9e4a6335e0b65c4",
+    "build/r18b/dot-resume-center-181738/default-1300-p2-hit/game.log": "a3dd57148b96151e829122b111b5ec5ef649d94e30e6d21e265414ce4e209682",
+    "build/r18b/dot-resume-center-181738/default-1310-p1-guard/arguments.json": "e7945d5ec75d36be45f1c3e9cbf90b705882142385411d7691a6a94f4cdd3847",
+    "build/r18b/dot-resume-center-181738/default-1310-p1-guard/game.log": "ae5c3ec3ea2f57e0be9bff1340bcd003e8b225dabe0329241045bcd4c1966129",
+    "build/r18b/dot-resume-center-181738/default-1310-p1-hit/arguments.json": "1d8c46ab41b7c97b2767a995f5757bf0eee7dbd5ccc276564d2b7191ea3cf52c",
+    "build/r18b/dot-resume-center-181738/default-1310-p1-hit/game.log": "2d78af7970351e4897815a2f57631108fd1cb846ce745e5e91e7bfaaca7248cf",
+    "build/r18b/dot-resume-center-181738/default-1310-p2-guard/arguments.json": "cbeeab3da8ee8bfb8cd0a640648fd9d2e24354fa4a6dc91dfb62841ff3d0bf17",
+    "build/r18b/dot-resume-center-181738/default-1310-p2-guard/game.log": "17d252ea81941ed78e9e6e745dbb45f772eef4bd49d7b5bd0d102afb3b1f0eac",
+    "build/r18b/dot-resume-center-181738/default-1310-p2-hit/arguments.json": "903f8474a96db69a5332db428bce751afc3c30ebc4eea0f40382477bbfee384e",
+    "build/r18b/dot-resume-center-181738/default-1310-p2-hit/game.log": "e2db5d0433fecf4b61951d6d49a557d79de87a10acddac469e73b9ce1f52745c",
+    "build/r18b/dot-resume-center-181738/mode2-1100-p1-guard/arguments.json": "f1c45a0e91ca97ef93c904ae7b6cf92a1e6b735121179a0f8c7362ea83bef742",
+    "build/r18b/dot-resume-center-181738/mode2-1100-p1-guard/game.log": "5c3bb4c004d44b5957f39460f078339fa86ea405e3b962d044328edd76b62723",
+    "build/r18b/dot-resume-center-181738/mode2-1100-p1-hit/arguments.json": "c79d6029afbcbb7386d483171936adc2c3b02347cc5801e568ae03da01aee29a",
+    "build/r18b/dot-resume-center-181738/mode2-1100-p1-hit/game.log": "8bfa9f49d13c73ab24bf18dd309fcaab6c5d1aa64aaaffc3e60aae27f7a7f849",
+    "build/r18b/dot-resume-center-181738/mode2-1100-p2-guard/arguments.json": "92c0c70adbcb2e4233437fc5143ccfbfa6b68465d5d23002e8ac933999e18984",
+    "build/r18b/dot-resume-center-181738/mode2-1100-p2-guard/game.log": "f20d421ef18a5cc1a32dc3d15d2929aad29e6d5688fd68f7a61dcae82ceb1832",
+    "build/r18b/dot-resume-center-181738/mode2-1100-p2-hit/arguments.json": "c47efaef3ed45eba1cb826b6ab866bb7f1691305338c08eac285837fc1b706a3",
+    "build/r18b/dot-resume-center-181738/mode2-1100-p2-hit/game.log": "2fc3d2d92a81cf9e212b25e071eafb5b74c06be723c18b51ce2435a427a5230f",
+    "build/r18b/dot-resume-center-181738/mode2-1110-p1-guard/arguments.json": "362ea325cb2e3f4196879376ac5e7d2b032cd989506d6eecbd562da398950838",
+    "build/r18b/dot-resume-center-181738/mode2-1110-p1-guard/game.log": "f54af924b1e312013f9ae2c73fc9592d71fdac604ffdbca9066f8f0ea43bc9d2",
+    "build/r18b/dot-resume-center-181738/mode2-1110-p1-hit/arguments.json": "45775b7dd07a9c92beae802dea77e96fbbdb4ad68bb19e8c17a104f2ac14c094",
+    "build/r18b/dot-resume-center-181738/mode2-1110-p1-hit/game.log": "79e8b40f0cca8a1f0994e659428f60b204f5adefcc0d298422902c898520753b",
+    "build/r18b/dot-resume-center-181738/mode2-1110-p2-guard/arguments.json": "969a76c4d32f20b4273cbbb0476486c7ca3a6cbf6010bc9481c4f18dc4c1fb85",
+    "build/r18b/dot-resume-center-181738/mode2-1110-p2-guard/game.log": "d7c7f11bcd8fe849b866bb252f415b0cb35168ff32f0aabcd6dd76549a132956",
+    "build/r18b/dot-resume-center-181738/mode2-1110-p2-hit/arguments.json": "1bd8aa7a103df1285f4a7c17712e1829abb5b0996bc6f5efb8ec8fd1436e55f3",
+    "build/r18b/dot-resume-center-181738/mode2-1110-p2-hit/game.log": "0cc713c118f811777551780de6f7d04dd5c99a8d95916efeee9cd4fb378f9d1e",
+    "build/r18b/dot-resume-center-181738/mode2-1300-p1-guard/arguments.json": "1e1707e50d563d5d0c58976d43c8402f375671940eb378f058a5455c4092fddb",
+    "build/r18b/dot-resume-center-181738/mode2-1300-p1-guard/game.log": "2fb389360c0af89bd9fa02820de331f2197ef436dfb8b2268dfa7b4c028c7362",
+    "build/r18b/dot-resume-center-181738/mode2-1300-p1-hit/arguments.json": "93f625a67e57d10af35ad8bc399f090fa85234ba6d5e61e54932af6dd9a24f95",
+    "build/r18b/dot-resume-center-181738/mode2-1300-p1-hit/game.log": "917a82083b79b62be6b5187a29406e51fa7d19b4a525e1169f8046bb314ce81c",
+    "build/r18b/dot-resume-center-181738/mode2-1300-p2-guard/arguments.json": "02626917b778a1d151eeebe1800dec7a32f609271caa97a1b9908995bb0f7a49",
+    "build/r18b/dot-resume-center-181738/mode2-1300-p2-guard/game.log": "881c0c41a589aac60ac1e3abb2ae40d3c42b8f0bbbf3d6f5ca9af93bf0bbbc75",
+    "build/r18b/dot-resume-center-181738/mode2-1300-p2-hit/arguments.json": "86820af5066c8dc2ba1ab7dce61dc4daac74d44a6dfc22010e144e311e42a6b5",
+    "build/r18b/dot-resume-center-181738/mode2-1300-p2-hit/game.log": "3b1adacd5f4f050966f0e36b7c3a071adb2ef125dec3de27d7c86c3a186cc021",
+    "build/r18b/dot-resume-center-181738/mode2-1310-p1-guard/arguments.json": "84a1966517bfecd120709fb77ba98e642eda34f63bc8751a2ee2a7eb6312e02c",
+    "build/r18b/dot-resume-center-181738/mode2-1310-p1-guard/game.log": "812dc5d6bf1e675b320727fa984e048633a35263ca0f0f39d9c67c033b1ac568",
+    "build/r18b/dot-resume-center-181738/mode2-1310-p1-hit/arguments.json": "732f421a90503603d5d0b1b37a6819678ef3461fbcbcef13e3c03e5590997541",
+    "build/r18b/dot-resume-center-181738/mode2-1310-p1-hit/game.log": "cb1ce2fb5f1376d366bf3e3f618dd9688518e6e50c66c31ae8f64c93b27d99b6",
+    "build/r18b/dot-resume-center-181738/mode2-1310-p2-guard/arguments.json": "3b1a2fb59c98cfbbb574202a0a41c6aca750f9c309378b4895120aca0b419003",
+    "build/r18b/dot-resume-center-181738/mode2-1310-p2-guard/game.log": "a9f50254bda28bc44f3929b8c87ddd32e046bb7c1027d5435fd5ca27ce257c6f",
+    "build/r18b/dot-resume-center-181738/mode2-1310-p2-hit/arguments.json": "ff0e4bb144115f322913b771e68952b5006da7fca379af1337f2b2616b06e690",
+    "build/r18b/dot-resume-center-181738/mode2-1310-p2-hit/game.log": "d55d9770af9a5bc1ebd5deff46f258c3be55ad9443d0072c8a0c63c987bf5ed2",
+    "build/r18b/dot-resume-center-181738/summary.json": "9ca93528450cd0b60446b72ce2a6035a392f48f083c7514eb3d47a39d94cfaf7",
+    "build/r18b/dot-resume-full.trx": "e328cdfbe303c2453908bacee96fea8c3803effe28715ec8a6f5ec8856bd38d2",
+    "build/r18b/frames-verified.log": "655ed77e630db1dfb0905f40c630e4956bb9523423a2f636ccdf593683a45c5e",
+    "build/r18b/importer-verified.log": "9a82adc0dcfb5e360065c64391fa58af32456b041f50abf97c1aadcfa3c316ae",
+    "build/r18b/menu-verified.log": "2376778e0682c9c10f7ad3018d68365575e5cfc3bb585fb8c7347d0caf3cef80",
+    "build/r18b/menu-verified/summary.json": "31e58f17b26a1f03bae4bc8cc428c6b2e8ad4415c2801beaf84404f5cd294b9d",
+    "build/r18b/native-crossfix.log": "60885ea316e8fdee04de7c77f25e6399b8c1cfca2f246eb3f0317f90b75fad07",
+    "build/r18b/native-crossfix/summary.json": "122aaa51697569e51f7f69d51d0382740f015462475379719c0b3f596082559a",
+    "build/r18b/native-verified.log": "bd6d3d7a673e3d7e2120916e7791f41a1a8d405d9c04b63ec31d5654f3973ff5",
+    "build/r18b/native-verified/mode2-1310-p1-guard/arguments.json": "57875507ae036a97affcbdd0ea4b6ed3ac96307cf661eba1438fc7464b0cda6a",
+    "build/r18b/native-verified/mode2-1310-p1-guard/game.log": "39d4bd1212a0751d6007c6299184a20b70df74e75fc6b4388ddf2fcfca35047a",
+    "build/r18b/native-verified/mode2-1310-p1-hit/arguments.json": "f30b9c1cc03c5f98c1df10acd886044aaf1194eb6fb3544dd4a64925226b0539",
+    "build/r18b/native-verified/mode2-1310-p1-hit/game.log": "341f11170cc4480cb46c588bdf7f6eb143623e9dcbb36175cabd477519c2afec",
+    "build/r18b/native-verified/summary.json": "66c9a7bc9026223d8b005ca308ca1e2cc8314ef10f7df6a5fd15101d8e63b751",
+    "build/r18b/package-fingerprint.json": "815372a2bd07e3f338904f66e46f4e92964b2f31567c0d490b723923e7fbe897",
+    "build/r18b/r17-python.log": "c00be4830f86c9c6fc4be97e122688a13744d6a213e6eac9b04cffdc3085dc59",
+    "build/r18b/r17q-native.log": "fcde9c6b569454ac439228f9ea4f8237e7580138965701d4a0e5ce5242091373",
+    "build/r18b/r17q-native/summary.json": "dcb6318201075815f827d2b12424c62a5dd916277f1a027232853e0f5c26009f",
+    "build/r18b/r18a-corners-verified.log": "04d7af40cf8295f8cdb7d80d926d6ca2366cea689c79060e41d9687957736079",
+    "build/r18b/r18a-corners-verified/summary.json": "28a0a1587f3393b7066de9eed3e07612a5b62997bfdda677dc98d82c714e4ab1",
+    "build/r18b/r18a-python-verified.log": "4d92bd7e4ea1d7f9aa6dce48e5e2091cf9486af1338523a94328c387afaa3fd1",
+    "build/r18b/r18a-verified.log": "f8e14157e1d3a388c4b1bef077ae3f5f3097d39e41a59241442e7c5b06c79e2a",
+    "build/r18b/r18a-verified/summary.json": "a947ab21db1196bd6d649efec0348de45d2c86940be2c0490ce50b185fa685e8",
+    "build/r18b/r18b-python-verified.log": "a09593b6962b5d8873e1196e1ef6d7cec6e5f76cde7eb3805b22afbb7bf589ca",
+    "build/r18b/reference-cross-mirrors.log": "f36450871c6354ebc0c36e385c47dbcf16b8bcefe92246df22ee6ecef4a1f4f9",
+    "build/r18b/reference-cross-mirrors/summary.json": "496f088c5223210efa679f1c833f0def580d6cbf4c4a2af1c899ef701a4f0081",
+    "build/r18b/reference-guard-retry.log": "2277f2fecf5fca94382e08efda239ef02fe66140fb1aafc34c7587d7953861a9",
+    "build/r18b/reference-guard-retry/summary.json": "bab9fae279908f233709f6a53c112557fcacdbd584c8f668459392ecf5557c4a",
+    "build/r18b/reference.log": "917fe6de7b822830f56eb0b9bb76f4b4445bbc251dba16a5146a59b2963aeaf1",
+    "build/r18b/reference/summary.json": "4e76e9e94b0749d3cc3a458aeb18afb95b9c6654b9b6b411f84fd27c3e1bc7c1",
+    "build/r18b/source-audit.json": "a1d3a00fc57f610c2dc149316751f4df79c0dd454718473e54e7fc63dfc0797e",
+    "build/r18b/stage31-python.log": "cb319310f42dfd4e71a3ced9dd42bd02fa4615a0997a911d5012d432b5eaceaa",
+    "build/r18b/stage32-python.log": "f487b9b5de36d9ee8730b2cc47771ad73cd620416bd2a1df0ca253fa387fee25",
+    "build/r18b/verified/full.trx": "75092d0b24757cbdd40da284e2ca0a43356c5e697abbde791a1a9a9a68d17d85",
+    "build/r18b/whiffs-verified.log": "1e206b9fa142d67190cac1726604087d896d7a25b9fbec15f25abfb80bd5f926",
+    "build/r18b/whiffs-verified/summary.json": "e94857519299ed93fbac57ed863ab4ba642e8fd93eb796bb87f108e9aa3822cb",
+    "build/windows-r18b-candidate/NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "build/windows-r18b-candidate/NewKOF.pck": "77e1900043112d4ab9355970c54153a14d11036dedafe6ae62b817872e45daf7",
+    "build/windows-r18b-candidate/data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "697bdaa862613abab7f6c79cea7a64dfe36c65ca43490c6f2ed2b622ab973f4e",
+    "build/windows-r18b-candidate/data_NewKOF_windows_x86_64/NewKOF.dll": "5425bfeda583f6e9c9953c14f383d1028419755c1adb6d5ad84ffac3d234333d",
+    "data/characters/terry98-mvp-d-default/binding.json": "647f9c3ee6e5fda779c97ab244ea936535d60096dd2fbd9d1e29553e698462e5",
+    "data/characters/terry98-mvp-d-default/default.fighter.json": "844420d0c45b3e13f09888d00019366c76b5cf75b438007c2c39365ea41311f7",
+    "data/characters/terry98-mvp-d-default/manifest.json": "637d7a088ca0596c00542f9a957fbcfebe33a660f98ceeeffeeba85776390cb8",
+    "data/characters/terry98-mvp-d-mode2/binding.json": "da3b537ead34f13a87833a1aa55d90f8112a9cc3343c75c536f0943e5396bc62",
+    "data/characters/terry98-mvp-d-mode2/manifest.json": "637d7a088ca0596c00542f9a957fbcfebe33a660f98ceeeffeeba85776390cb8",
+    "data/characters/terry98-mvp-d-mode2/mode2.fighter.json": "1ed5445a829ad62c862a39d92b44f299182b88b1475caddbe52f6ed72b1821b7"
+  }
+}

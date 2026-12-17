@@ -33,7 +33,7 @@ def make_roster(scratch: Path, edit: bool):
     if edit:
         # One data-only edit, unchanged total duration. Prove that the view is not a stale text table.
         profile["moves"][0].update(startupFrames=7, activeFrames=3, recoveryFrames=10, actionBufferFrames=3)
-        profile["moves"][1].pop("actionBufferFrames")
+        next(m for m in profile["moves"] if m["commandId"] == "2A").pop("actionBufferFrames")
         path = scratch / "variant.json"
         path.write_text(json.dumps(profile, ensure_ascii=False), encoding="utf-8")
         first["fighterPath"] = path.as_posix()
@@ -54,12 +54,14 @@ def check_labels(groups, profile):
                     0 <= label["y"] <= 721 - label["height"], f"off-canvas: {label}")
     labels = groups[min(groups)]
     expected = []
-    for move in profile["moves"][:3]:
+    by_command = {move["commandId"]: move for move in profile["moves"]}
+    for move in (by_command["5A"], by_command["2A"], by_command["jA"]):
         name = next(l for l in labels if l["text"] == move["displayName"])
         require(name["size"] >= 23, f"small row: {name}")
         cells = sorted((l for l in labels if l["y"] == name["y"] and l["x"] > name["x"]),
                        key=lambda l: l["x"])
-        facts = [move["startupFrames"], move["activeFrames"], move["recoveryFrames"],
+        recovery = "至落地" if move["allowedFrom"] == "Airborne" else move["recoveryFrames"]
+        facts = [move["startupFrames"], move["activeFrames"], recovery,
                  move.get("actionBufferFrames", 0), "—", "—"]
         require([l["text"] for l in cells] == list(map(str, facts)) and all(l["size"] >= 25 for l in cells),
                 f"wrong frame labels for {move['moveId']}: {cells}")
@@ -67,7 +69,7 @@ def check_labels(groups, profile):
     return {"labelsMeasured": count, "firstPage": expected}
 
 
-def run(godot, mode, out, scratch, env):
+def run(godot, mode, out, scratch, env, vulkan=False):
     nested = mode == "nested"
     roster, profile = make_roster(scratch, mode == "edited")
     keys = [(540, "Escape"), (550, "Up"), (557, "Up"), (577, "Enter"), (610, "Down"), (641, "Enter"),
@@ -75,18 +77,23 @@ def run(godot, mode, out, scratch, env):
     if nested:
         keys = [(530, "Escape"), (546, "Down"), (563, "Enter"), (788, "Escape"), (825, "Escape")]
     start = "training" if mode in ("nested", "edited") else mode
-    args = [godot, "--headless", "--path", str(ROOT), "--fixed-fps", "60", "--disable-vsync",
+    renderer = (["--minimized", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
+                 "--audio-driver", "Dummy"] if vulkan else ["--headless"])
+    args = [godot, *renderer, "--path", str(ROOT), "--fixed-fps", "60", "--disable-vsync",
             "--log-file", str(out / f"{mode}.godot.log"), "--", f"--ui-auto-start={start}",
             "--ui-quit-frame=940", "--ui-maxfps=60", "--ui-flow-audit", "--ui-move-list-audit",
-            f"--ui-roster={roster.as_posix()}", "--frozen-default-bindings", f"--ui-shot-dir={scratch.as_posix()}"]
+            f"--ui-roster={roster.as_posix()}", "--frozen-default-bindings"]
     for frame, key in keys:
         args.extend([f"--ui-key={frame}:down:{key}", f"--ui-key={frame + 1}:up:{key}"])
-    proc = subprocess.run(args, cwd=ROOT, capture_output=True, env=env, text=True, encoding="utf-8", timeout=120)
+    proc = subprocess.run(args, cwd=ROOT, capture_output=True, env=env, text=True, encoding="utf-8",
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=120)
     text = proc.stdout + "\n" + proc.stderr
     (out / f"{mode}.log").write_text(text, encoding="utf-8")
     errors = [line for line in text.splitlines() if "ERROR:" in line or "Exception:" in line]
     # Record the known headless shutdown diagnostic separately. Never ignore gameplay exceptions.
-    shutdown = [line for line in errors if re.match(r"^ERROR: \d+ resources still in use at exit ", line)]
+    if vulkan:
+        require("Vulkan " in text and "Forward+" in text, "Expected Vulkan Forward+")
+    shutdown = [] if vulkan else [line for line in errors if re.match(r"^ERROR: \d+ resources still in use at exit ", line)]
     require(proc.returncode == 0 and errors == shutdown, f"{mode} failed ({proc.returncode}): {errors[:6]}")
 
     def events(key):
@@ -122,6 +129,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", required=True, help="Godot 4.7.2 Mono binary")
     parser.add_argument("--out", type=Path, required=True, help="Directory for isolated test logs")
+    parser.add_argument("--vulkan", action="store_true", help="Use minimized Vulkan instead of the headless dummy renderer")
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -132,7 +140,7 @@ def main():
             env[key] = str(scratch / key)
         results = []
         for mode in ("training", "pvp", "cpu", "team", "nested", "edited"):
-            result = run(args.godot, mode, out, scratch, env)
+            result = run(args.godot, mode, out, scratch, env, args.vulkan)
             results.append(result)
             print(json.dumps(result, ensure_ascii=False), flush=True)
         (out / "summary.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
