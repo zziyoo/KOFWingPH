@@ -1,0 +1,64 @@
+{
+  "baseCommit": "aa4a297ddb0ade3891e7fc6344b5c23550800798",
+  "rootCause": "Strong builder removed the existing spawn close-contact bridge; wave spawns past a touching opponent, then exits at the wall",
+  "coreRed": {
+    "total": 16,
+    "passed": 8,
+    "failed": 8,
+    "error": 0,
+    "notExecuted": 0
+  },
+  "coreFocusedGreen": {
+    "total": 87,
+    "passed": 87,
+    "failed": 0,
+    "error": 0,
+    "notExecuted": 0
+  },
+  "coreFull": {
+    "total": 3794,
+    "passed": 3794,
+    "failed": 0,
+    "error": 0,
+    "notExecuted": 0
+  },
+  "importer": {
+    "passed": 7,
+    "failed": 0,
+    "skipped": 0
+  },
+  "nativeRed": {
+    "passed": 4,
+    "failed": 4
+  },
+  "nativeCornerGreen": {
+    "passed": 8,
+    "failed": 0
+  },
+  "nativeMidrangeGreen": {
+    "passed": 6,
+    "failed": 0
+  },
+  "onlyChangedRuntimeField": "TerryPowerWave1060.projectiles[0].timeline.hitSpans",
+  "unchangedSourceFiles": [
+    "data/characters/terry98-mvp-d-default/default.fighter.json",
+    "data/characters/terry98-mvp-d-default/binding.json",
+    "data/characters/terry98-mvp-d-mode2/binding.json"
+  ],
+  "userProfileUnchanged": true,
+  "formalPackageUnchanged": true,
+  "hiddenFightersUnchanged": true,
+  "localLogSha256": {
+    "build/r18a-corner/red/red.trx": "addd11ad041fb6e01960e06f219db9f57ac46f9fc5870151c52089b05b7b3096",
+    "build/r18a-corner/green/focused.trx": "f00c186b04da7dfbbff9f433f8ae3e3504eda10b34b03b158d621346df69e66d",
+    "build/r18a-corner/full/full.trx": "bfaf487e11c77a3e663bcb1f33f819628a008c7f6b64528c74b0463ec9166372",
+    "build/r18a-corner/importer-red.log": "dedeb062c1b078e32627c90e188040f2706f2d38adc1d003854aba5e3f62f4e6",
+    "build/r18a-corner/importer-red-assert.log": "80fff09f6cfbdff899c47f90510be867100924c592636dccc165302899d9e1c4",
+    "build/r18a-corner/importer-green.log": "ac3b9e2e9cd629bdde1f27adae483a3860e8fd2259599e3c16617a6d87b3dc83",
+    "build/r18a-corner/export.log": "bf63920f7d92cbe76a11ab4c43d34098ef3b67f32460b459f32c135ef41533e5",
+    "build/r18a-corner/export-error.log": "9b50e2571fb713bc5388cefbdc3c77c7d78596a4dd6276e8f3f002efc58befdd",
+    "build/r18a-corner/native-red-driver.log": "23c30e6bb2cb2dc4ede4f940f0144f1d2c85e0601e050473c23ae944291a1647",
+    "build/r18a-corner/native-green-driver.log": "04d7af40cf8295f8cdb7d80d926d6ca2366cea689c79060e41d9687957736079",
+    "build/r18a-corner/native-midrange-driver.log": "81ff04166c3997e64d124b6b7f240d87ecff9caa05e58ca62e200ef355d57675"
+  }
+}

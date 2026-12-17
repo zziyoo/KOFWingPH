@@ -253,4 +253,42 @@ public sealed class R18AStrongWaveTests
         Assert.Equal(0, s.Fighter(seat).Power);
         Assert.Single(s.Projectiles);
     }
+
+    public static IEnumerable<object[]> CloseContactMatrix() =>
+        from seat in new[] {0, 1}
+        from strong in new[] {false, true}
+        from guard in new[] {false, true}
+        from corner in new[] {false, true}
+        select new object[] {seat, strong, guard, corner};
+
+    [Theory]
+    [MemberData(nameof(CloseContactMatrix))]
+    public void Mode2CloseWaveConnectsBeforeFlyingPastTheTarget(int seat, bool strong, bool guard, bool corner)
+    {
+        var f = Load("mode2");
+        var sim = new BattleSimulation(new FightRoster(f, f, usePlayerRecoveryRules: true),
+            new StageDefinition(-235, 235, 0, 32));
+        int actorX = corner ? 200 : -18;
+        int targetX = corner ? 235 : 18;
+        var actors = new[] {
+            FighterState.Create(0, 1000, seat == 0 ? actorX : -targetX, Facing.Right),
+            FighterState.Create(1, 1000, seat == 1 ? -actorX : targetX, Facing.Left)};
+        var s = new BattleState(0, actors, BattleState.CurrentStateVersion);
+        var forward = seat == 0 ? InputBits.Right : InputBits.Left;
+        foreach (var input in new[] {InputBits.Down, InputBits.Down | forward,
+                     forward | (strong ? InputBits.HeavyPunch : InputBits.LightPunch)})
+            s = Step(sim, s, seat, input);
+        Assert.Equal(Id("mode2", strong), s.Fighter(seat).MoveId);
+        var events = new List<BattleEvent>();
+        for (int t = 0; t < 100; t++)
+        {
+            var step = sim.Step(s, new FrameInput(s.Frame,
+                seat == 1 && guard ? forward : InputBits.None,
+                seat == 0 && guard ? forward : InputBits.None));
+            s = step.State;
+            events.AddRange(step.Events);
+        }
+        Assert.Single(events, e => e.Type == (guard ? BattleEventType.ProjectileBlocked : BattleEventType.ProjectileHit));
+        Assert.Equal(1000 - (guard ? 9 : strong ? 99 : 84), s.Fighter(1-seat).Health);
+    }
 }

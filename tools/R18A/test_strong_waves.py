@@ -61,6 +61,22 @@ class StrongWaveImportTests(unittest.TestCase):
         self.assertEqual(4, len(report['profiles']))
         self.assertEqual(4, len(report['assets']))
 
+    def test_mode2_strong_keeps_spawn_only_close_contact_and_native_clash_box(self):
+        d = ROOT / 'data/characters/terry98-mvp-d-mode2'
+        fighter, _ = build(read_json(d / 'mode2.fighter.json'), read_json(d / 'binding.json'),
+                           'mode2', self.actions, self.roots)
+        strong = next(m for m in fighter['moves'] if m['moveId'] == 'TerryPowerWave1060')
+        spans = strong['projectiles'][0]['timeline']['hitSpans']
+        self.assertEqual(2, len(spans))
+        first, rest = spans
+        self.assertEqual((1, 1), (first['firstFrame'], first['lastFrame']))
+        self.assertTrue(first['requiresTargetAheadOfOwner'])
+        self.assertEqual(-76, first['localHitbox']['minX']['numerator'])
+        self.assertEqual(-12, first['clashHitbox']['minX']['numerator'])
+        self.assertEqual((2, 300), (rest['firstFrame'], rest['lastFrame']))
+        self.assertEqual(-12, rest['localHitbox']['minX']['numerator'])
+        self.assertNotIn('requiresTargetAheadOfOwner', rest)
+
 
 if __name__ == '__main__':
     unittest.main()

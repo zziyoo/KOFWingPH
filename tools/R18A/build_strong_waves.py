@@ -140,13 +140,8 @@ def build(fighter, binding, mode, actions, roots):
         for tick in range(first, last):
             velocity *= Fraction(85, 100)
             move["positionSteps"].append({"frame": tick, "x": fraction(velocity)})
-    else:
-        # Strong 1060 uses the real 1071 box; do not copy the weak player's near-reach patch.
-        span = deepcopy(projectile["timeline"]["hitSpans"][-1])
-        span.update(firstFrame=1, lastFrame=300)
-        for field in ["clashHitbox", "requiresTargetAheadOfOwner"]:
-            span.pop(field, None)
-        projectile["timeline"]["hitSpans"] = [span]
+    # Mode 2 keeps the player's spawn-only close-contact compensation from 1050.
+    # Its native clash box and all subsequent contact frames remain unchanged.
     for span in projectile["timeline"]["hitSpans"]:
         span["dynamicDamage"].update(normalBase=root['normalBase'], counterBase=root['counterBase'])
     # The strong CMD has the same var(1) cancel permissions, with its own command/latch.
