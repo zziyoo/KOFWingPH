@@ -1,0 +1,42 @@
+{
+  "fingerprint": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "34fc7f5b5c4281e63f8548d9e01c92e8e115d8b2a927ad60ea096241c629cc29",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "3ee4262f54a3bd0c8e621b83b562b03b70f07260a94511ad5328ea91a71ace21",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "ce71ed90fdfff693ee1c1dc706ab808c1433346355c3454f7dad415f817eeda7"
+  },
+  "scope": "Windows Vulkan functional tests, fixed ticks; not performance acceptance",
+  "userProfileUnchanged": true,
+  "cases": [
+    {
+      "name": "move-list-default",
+      "status": "verified",
+      "evidence": {
+        "matchingStrongRows": 12,
+        "expectedCells": [
+          "19",
+          "1",
+          "38",
+          "11",
+          "18",
+          "至落地/19"
+        ]
+      }
+    },
+    {
+      "name": "move-list-mode2",
+      "status": "verified",
+      "evidence": {
+        "matchingStrongRows": 14,
+        "expectedCells": [
+          "17",
+          "1",
+          "39",
+          "11",
+          "18",
+          "19"
+        ]
+      }
+    }
+  ]
+}

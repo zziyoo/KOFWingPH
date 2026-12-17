@@ -98,7 +98,8 @@ public MoveDefinition(
     SuperTier superTier = SuperTier.None,
     bool excludeFromActionBuffer = false,
     string? displayName = null,
-    int? actionBufferFrames = null)
+    int? actionBufferFrames = null,
+    int powerGainOnStart = 0)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -182,6 +183,9 @@ public MoveDefinition(
                 "能量扣除帧必须落在招式时间线内。");
         PowerCost = powerCost;
         PowerCostFrame = powerCostFrame;
+        if (powerGainOnStart is < 0 or > 3000)
+            throw new ArgumentOutOfRangeException(nameof(powerGainOnStart));
+        PowerGainOnStart = powerGainOnStart;
         RequiresNoMaxMode = requiresNoMaxMode;
         // MAX 超必杀（E4）：原版 3050 系列 `poweradd=-1000` + 非 MAX 时额外 -2000，
         // 并在进入帧清除 var(40)。MAX 期间使用 1000 的折扣价（变量来自原版
@@ -411,6 +415,9 @@ public MoveDefinition(
 
     /// <summary>普通/超必杀能量消费（0 = 无）；在 <see cref="PowerCostFrame"/> 原子扣除。</summary>
     public int PowerCost { get; }
+
+    /// <summary>Optional meter grant on actual move entry, before contact; defaults to zero.</summary>
+    public int PowerGainOnStart { get; }
 
     /// <summary>能量扣除的有效招式 tick。</summary>
     public int PowerCostFrame { get; }

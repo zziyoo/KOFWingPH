@@ -54,6 +54,9 @@ internal sealed class MugenSpriteVisual
     };
     public bool HasClip(string clip) => _clips.ContainsKey(clip);
 
+    public int ClipDuration(string clip) => _clips.TryGetValue(clip, out var value)
+        ? value.Clip.FirstPassFrames(value.Timeline) : 0;
+
     internal (int Frames, bool Repeats)? AutomaticAirTechTiming =>
         _clips.TryGetValue(AirTechPose.AuthoredSpriteClip, out var roll)
             ? (roll.Clip.FirstPassFrames(roll.Timeline), roll.Timeline.Repeats)

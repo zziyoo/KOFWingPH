@@ -459,6 +459,7 @@ public static class FighterDataLoader
                         (schema == LegacySchemaVersion ? 0 : MaxModeDefinition.DefaultActivationEffectFrames))
                 : null,
             powerCost: dto.PowerCost ?? 0,
+            powerGainOnStart: dto.PowerGainOnStart,
             powerCostFrame: dto.PowerCostFrame ?? 0,
             requiresNoMaxMode: dto.RequiresNoMaxMode,
             superPause: dto.SuperPause is { } superPause

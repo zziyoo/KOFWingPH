@@ -156,7 +156,7 @@ public sealed record FighterAuthoringView(
         move.FaceOpponentOnStart, move.DeferCrouchOnNaturalExit, move.RequiresNoActiveProjectiles,
         move.CompressProjectileFormation, move.GuardCancel is not null, move.ContactTransition is not null,
         new AuthoringResource(move.PowerCost, move.PowerCostFrame, move.PowerCostInMaxMode,
-            move.RequiresMaxMode, move.RequiresNoMaxMode, move.ClearsMaxMode),
+            move.RequiresMaxMode, move.RequiresNoMaxMode, move.ClearsMaxMode, move.PowerGainOnStart),
         move.SuperPause is { } pause ? new AuthoringSuperPause(pause.TimeFrames, pause.MoveTimeFrames) : null,
         move.MaxMode is { } max ? new AuthoringMaxMode(max.PowerCost, max.PowerCostFrame,
             max.DurationFrames, max.ActivationEffectFrames) : null,
@@ -302,7 +302,7 @@ public sealed record AuthoringCommand(
 
 public sealed record AuthoringResource(
     int PowerCost, int PowerCostFrame, int? PowerCostInMaxMode, bool RequiresMaxMode,
-    bool RequiresNoMaxMode, bool ClearsMaxMode);
+    bool RequiresNoMaxMode, bool ClearsMaxMode, int PowerGainOnStart);
 
 public sealed record AuthoringSuperPause(int TimeFrames, int MoveTimeTicks);
 

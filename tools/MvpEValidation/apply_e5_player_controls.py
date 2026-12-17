@@ -1660,7 +1660,16 @@ def main() -> None:
     parser.add_argument("--buffers-only", action="store_true",
                         help="Seed only per-move buffers in the two existing player profiles")
     parser.add_argument("--air-recovery-only", action="store_true")
+    parser.add_argument("--r18-a-only", action="store_true",
+                        help="Import only source-checked strong waves into the verified player profiles")
     args = parser.parse_args()
+    if args.r18_a_only:
+        import sys
+        sys.path.insert(0, str(ROOT / "tools/R18A"))
+        from build_strong_waves import migrate
+        report = migrate(ROOT, args.write)
+        print(json.dumps(report['profiles'], indent=2))
+        return
     if args.air_recovery_only:
         for change in migrate_air_recovery(args.write):
             print(change)

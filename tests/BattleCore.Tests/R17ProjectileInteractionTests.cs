@@ -139,6 +139,47 @@ public class R17ProjectileInteractionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void R18AClashWinsOverSameFrameFighterContactAndReplays(bool mirror)
+    {
+        var (sim, initial) = Setup(new(), new(), mirror: mirror);
+        var first = initial.Projectiles[0];
+        var other = new ProjectileState(2, 1-first.OwnerFighterId,
+            mirror ? "OneWave" : "TwoWave", mirror ? "OneCast" : "TwoCast",
+            first.PositionX, first.PositionY, -first.VelocityX, 0, 120);
+        var state = new BattleState(initial.Frame, initial.Fighters, initial.StateVersion,
+            projectiles: [first, other], nextProjectileId: 3);
+        var next = Step(sim, state);
+        Assert.Empty(next.State.Projectiles);
+        Assert.Single(next.Events, e => e.Type == BattleEventType.ProjectileClash);
+        Assert.DoesNotContain(next.Events, e => e.Type == BattleEventType.ProjectileHit);
+        Assert.All(next.State.Fighters, f => Assert.Equal(1000, f.Health));
+        var restored = new BattleState(state.Frame, state.Fighters, state.StateVersion,
+            projectiles: state.Projectiles, nextProjectileId: state.NextProjectileId);
+        Assert.Equal(next.Events, Step(new BattleSimulation(sim.Roster), restored).Events);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void R18AReflectionKeepsSpentDurabilityAndIdentityAcrossSideSwitch(bool mirror)
+    {
+        var (sim, state) = Setup(new(reflectable: true, clashHits: 3),
+            response: ProjectileResponse.Reflect, mirror: mirror);
+        var entity = state.Projectiles[0] with {RemainingClashHits = 2};
+        state = new BattleState(state.Frame, state.Fighters, state.StateVersion,
+            projectiles: [entity], nextProjectileId: 2);
+        var result = Step(sim, state);
+        var reflected = Assert.Single(result.State.Projectiles);
+        Assert.Equal((entity.ProjectileId, entity.TypeId, entity.SourceMoveId, 2),
+            (reflected.ProjectileId, reflected.TypeId, reflected.SourceMoveId, reflected.RemainingClashHits));
+        Assert.Equal(entity.RemainingLifetime - 1, reflected.RemainingLifetime);
+        Assert.Equal(entity.OwnerFighterId, reflected.DefinitionOwner);
+        Assert.Equal(1-entity.OwnerFighterId, reflected.OwnerFighterId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void NonClashableEntitiesDoNotConsumeEitherProjectile(bool first)
     {
         var (sim, state) = Setup(new(clashesWithProjectiles: !first), new(clashesWithProjectiles: first));

@@ -1,0 +1,8 @@
+--- src/combat_research.go
++++ src/combat_research.go
+@@ -1033 +1033 @@
+-			"raw": researchBits(pn), "commands": commands, "life": c.life,
++			"raw": researchBits(pn), "commands": commands, "life": c.life, "power": c.getPower(),
+@@ -1245 +1245 @@
+-		if helper.helperId != 1000 && helper.helperId != 1050 {
++		if helper.helperId != 1000 && helper.helperId != 1010 && helper.helperId != 1050 {

@@ -505,7 +505,7 @@ public sealed class R15TrainingTests
         {
             var rows = MoveListBuilder.BuildRows(seats, seat);
             Assert.Equal(seats.Fighter(seat).Moves.Count, rows.Count);
-            Assert.Equal(18, rows.Count(row => row.ActionBufferFrames == 11));
+            Assert.Equal(19, rows.Count(row => row.ActionBufferFrames == 11));
             Assert.All(rows, row =>
             {
                 Assert.Equal(row.Move.ActionBufferFrames ?? 0, row.ActionBufferFrames);

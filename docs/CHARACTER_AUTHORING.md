@@ -172,3 +172,11 @@ IReadOnlyList<MoveListEntry> entries = MoveListBuilder.Build(definition,
 3. 用 `LoadDocument` 验 JSON、`LoadCatalog` 验整个目录的身份冲突，再用 `SpriteBinding.Parse` 和 `RosterDatabase.Load` 验接线。最后实际进练习：双方向出招、检查攻击框/受击框/投技、测试命中/格挡/空挥、动作取消、资源扣减、特效是否只播一次。现有回归从 `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj` 进入。
 
 本工程只维护数据读取、校验、战斗内核和 AI 接口，不包含独立角色编辑器 UI、任意脚本回调、自动把动画转成判定或对局内热重载接口；外部编辑器按上述接口读写 `schemaVersion: 2` JSON 即可。新机制超出现有字段时先扩展 BattleCore 和测试，再暴露给编辑器。
+
+### R18-A：发动回气与道具结束动画
+
+`moves[].powerGainOnStart` 是可选整数，范围 0..3000，缺省 0。仅在真正进入该动作实例时增加能量，并限制到既有 3000 上限；待机输入、失败入口、HitStop、SuperPause、MAX 冻结及快照续跑不会重复授予。它与命中/防御回气、`powerCost` 分别结算。正式加载器校验同一字段，编辑器从 `FighterAuthoringView.Moves[].Resource.PowerGainOnStart` 读取；派生视图不回写为第二套配置。R18-A 强波的 78 来自固定原版 `floor(5*15.625)`，没有替旧招式补值。
+
+binding v2 的现有 `clips` 可选提供 `projectileEnd_<projectileTypeId>`。运行时在已提交的接触移除或相杀后播放该 Action 一遍，时长来自 AIR，不参与伤害、寿命或碰撞。相杀的 `EventAnchor` 附带两个实体 ID，保留战斗事件原文本和快照格式；逐逻辑帧观察避免低渲染帧率漏播，MAX 定格不推进结束动画，清场会销毁伴随节点。自然出界、自然过期和重置不触发该片段。缺少该 clip 继续使用既有直接移除表现。
+
+新增强波继续使用 `MoveFrameData` 和现有 `actionBufferFrames`：缺省关闭，需要的招式显式写 11。源状态起手/发射/收招、独立道具判定区间、命中/防御硬直和预输入都由正式 JSON 自动导出。候选证据见 [R18-A 验收](R18A_ACCEPTANCE.md)。

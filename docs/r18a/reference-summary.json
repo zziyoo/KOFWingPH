@@ -1,0 +1,189 @@
+{
+  "engineSha256": "16b6d55f3e5cfc70e0923c92d04dd8ff6db0ee63a6351793086d0abaa01218e9",
+  "cases": [
+    {
+      "name": "default-p1-strong-hit",
+      "status": "verified",
+      "evidence": {
+        "mode": "default",
+        "seat": 0,
+        "guard": false,
+        "sourceState": 1010,
+        "entryFrame": 14,
+        "exitFrame": 84,
+        "wallTicks": 70,
+        "effectiveTicks": 58,
+        "helperReleaseTick": 19,
+        "helperState": 1020,
+        "helperSpeed": 5,
+        "rootDisplacement": 21.669044,
+        "entryPower": 78,
+        "totalActorPowerGain": 187,
+        "targetPowerGain": 15,
+        "minimumTargetLife": 893,
+        "traceSha256": "cffb2eeb176ea346f8b8aebdf0cf84e8872c6c99b9ff4e754572a368a5806f57"
+      }
+    },
+    {
+      "name": "default-p1-strong-guard",
+      "status": "verified",
+      "evidence": {
+        "mode": "default",
+        "seat": 0,
+        "guard": true,
+        "sourceState": 1010,
+        "entryFrame": 14,
+        "exitFrame": 72,
+        "wallTicks": 58,
+        "effectiveTicks": 58,
+        "helperReleaseTick": 19,
+        "helperState": 1020,
+        "helperSpeed": 5,
+        "rootDisplacement": 21.669044,
+        "entryPower": 78,
+        "totalActorPowerGain": 187,
+        "targetPowerGain": 15,
+        "minimumTargetLife": 991,
+        "traceSha256": "9a9c56d8e3fd6a1cc8ea38864533d7d9cc9e4c957ac9a3a91cd1b6dc60b124d0"
+      }
+    },
+    {
+      "name": "default-p2-strong-hit",
+      "status": "verified",
+      "evidence": {
+        "mode": "default",
+        "seat": 1,
+        "guard": false,
+        "sourceState": 1010,
+        "entryFrame": 14,
+        "exitFrame": 84,
+        "wallTicks": 70,
+        "effectiveTicks": 58,
+        "helperReleaseTick": 19,
+        "helperState": 1020,
+        "helperSpeed": 5,
+        "rootDisplacement": -21.669044,
+        "entryPower": 78,
+        "totalActorPowerGain": 187,
+        "targetPowerGain": 15,
+        "minimumTargetLife": 893,
+        "traceSha256": "71bac26aed06cec1eeea0c8c26591703c2bc315216cc85934d17270463eb1d2b"
+      }
+    },
+    {
+      "name": "default-p2-strong-guard",
+      "status": "verified",
+      "evidence": {
+        "mode": "default",
+        "seat": 1,
+        "guard": true,
+        "sourceState": 1010,
+        "entryFrame": 14,
+        "exitFrame": 72,
+        "wallTicks": 58,
+        "effectiveTicks": 58,
+        "helperReleaseTick": 19,
+        "helperState": 1020,
+        "helperSpeed": 5,
+        "rootDisplacement": -21.669044,
+        "entryPower": 78,
+        "totalActorPowerGain": 187,
+        "targetPowerGain": 15,
+        "minimumTargetLife": 991,
+        "traceSha256": "1ca40136d7f88bc81f6565caced75aa4bc50e98ae3c9bcd5a6090c619a0e6f7e"
+      }
+    },
+    {
+      "name": "mode2-p1-strong-hit",
+      "status": "verified",
+      "evidence": {
+        "mode": "mode2",
+        "seat": 0,
+        "guard": false,
+        "sourceState": 1060,
+        "entryFrame": 14,
+        "exitFrame": 83,
+        "wallTicks": 69,
+        "effectiveTicks": 57,
+        "helperReleaseTick": 17,
+        "helperState": 1070,
+        "helperSpeed": 7,
+        "rootDisplacement": 0,
+        "entryPower": 78,
+        "totalActorPowerGain": 187,
+        "targetPowerGain": 15,
+        "minimumTargetLife": 901,
+        "traceSha256": "e92db2b53c91970ee321cfc87a79e90ec39369a945b9ab5239982c27e488359e"
+      }
+    },
+    {
+      "name": "mode2-p1-strong-guard",
+      "status": "verified",
+      "evidence": {
+        "mode": "mode2",
+        "seat": 0,
+        "guard": true,
+        "sourceState": 1060,
+        "entryFrame": 14,
+        "exitFrame": 71,
+        "wallTicks": 57,
+        "effectiveTicks": 57,
+        "helperReleaseTick": 17,
+        "helperState": 1070,
+        "helperSpeed": 7,
+        "rootDisplacement": 0,
+        "entryPower": 78,
+        "totalActorPowerGain": 187,
+        "targetPowerGain": 15,
+        "minimumTargetLife": 991,
+        "traceSha256": "f26d22f1552e0d2da8772d71c292f06a5197307cf5c4a51fd21b0e6080500c73"
+      }
+    },
+    {
+      "name": "mode2-p2-strong-hit",
+      "status": "verified",
+      "evidence": {
+        "mode": "mode2",
+        "seat": 1,
+        "guard": false,
+        "sourceState": 1060,
+        "entryFrame": 14,
+        "exitFrame": 83,
+        "wallTicks": 69,
+        "effectiveTicks": 57,
+        "helperReleaseTick": 17,
+        "helperState": 1070,
+        "helperSpeed": 7,
+        "rootDisplacement": 0,
+        "entryPower": 78,
+        "totalActorPowerGain": 187,
+        "targetPowerGain": 15,
+        "minimumTargetLife": 901,
+        "traceSha256": "e6b514e2c40fdf07dcdce4bdeb34f7412d7dec6aa5b2aba41156bc30da40147d"
+      }
+    },
+    {
+      "name": "mode2-p2-strong-guard",
+      "status": "verified",
+      "evidence": {
+        "mode": "mode2",
+        "seat": 1,
+        "guard": true,
+        "sourceState": 1060,
+        "entryFrame": 14,
+        "exitFrame": 71,
+        "wallTicks": 57,
+        "effectiveTicks": 57,
+        "helperReleaseTick": 17,
+        "helperState": 1070,
+        "helperSpeed": 7,
+        "rootDisplacement": 0,
+        "entryPower": 78,
+        "totalActorPowerGain": 187,
+        "targetPowerGain": 15,
+        "minimumTargetLife": 991,
+        "traceSha256": "0552929332380918e034fac08878f0003f14804f64068000b9346df451e3b532"
+      }
+    }
+  ]
+}

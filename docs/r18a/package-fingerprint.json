@@ -1,0 +1,113 @@
+{
+  "package": "build/windows-r18a-candidate",
+  "files": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "34fc7f5b5c4281e63f8548d9e01c92e8e115d8b2a927ad60ea096241c629cc29",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "3ee4262f54a3bd0c8e621b83b562b03b70f07260a94511ad5328ea91a71ace21",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "ce71ed90fdfff693ee1c1dc706ab808c1433346355c3454f7dad415f817eeda7"
+  },
+  "sourceData": {
+    "data/roster.json": {
+      "sha256": "807bceaa0e8ea7eb1570e2c7ac990ae5bdaf451cfd56887cd52ca1eb1c9bb30c",
+      "exactBytesPresentInPck": true
+    },
+    "data/characters/terry98-mvp-d-default/default.fighter.json": {
+      "sha256": "12d034109bfe61d56027554c57a9450c08a163a30241704c9bed7952e3c729ce",
+      "exactBytesPresentInPck": true
+    },
+    "data/characters/terry98-mvp-d-default/binding.json": {
+      "sha256": "0d3e9b8333cc2ea8b4bea605e3c3ce3eac8995a85511eb491ba18de9f19c003d",
+      "exactBytesPresentInPck": true
+    },
+    "data/characters/terry98-mvp-d-default/manifest.json": {
+      "sha256": "637d7a088ca0596c00542f9a957fbcfebe33a660f98ceeeffeeba85776390cb8",
+      "exactBytesPresentInPck": true
+    },
+    "data/characters/terry98-mvp-d-mode2/mode2.fighter.json": {
+      "sha256": "552b316569a11a1eac0214eda6099e55f6a5b1a2a117b18d7c8ca2b67af7ad11",
+      "exactBytesPresentInPck": true
+    },
+    "data/characters/terry98-mvp-d-mode2/binding.json": {
+      "sha256": "e04fa3a4d293ae897323ef85abd25d537a0c0c9682e3fff7a5e330e0293246a8",
+      "exactBytesPresentInPck": true
+    },
+    "data/characters/terry98-mvp-d-mode2/manifest.json": {
+      "sha256": "637d7a088ca0596c00542f9a957fbcfebe33a660f98ceeeffeeba85776390cb8",
+      "exactBytesPresentInPck": true
+    }
+  },
+  "profiles": {
+    "default": {
+      "sourceSha256": {
+        "zip_sha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+        "sff_sha256": "a2a66b821b626ad38ef6fb9c7dc872aecc8568d376d0e370a8cbc2a91a4ee9e7",
+        "air_sha256": "252646cc2940f776e94df0b7b7fd3772e098d75fda6e9b781135eaa36e0fd851",
+        "act_sha256": "b32ec9c9803c0ec7236b027540bf53e2214d7af6ec74be24fa6219244cce4c3d",
+        "def_sha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+      },
+      "atlasSha256": {
+        "atlas-000.png": "3d3e672ff04b51bb15ccce59194e45f3e2f98c64fc3f69a4a509b4b71369e6c0",
+        "atlas-001.png": "2e1bae3131de9359ebe7ca8f682a91f00ba50eaac9509d3d332e2016ff50690a",
+        "atlas-002.png": "a955cb6a92f53afd6dc964cf9d392c8e6ea72b36ec5f1406a81379a9aa052513",
+        "atlas-003.png": "88bfb957de6441fbdbf29c369ffd97aaeaad251bb2af7bc2591401488608371f",
+        "atlas-004.png": "7ce052b0e2a3b39cbaaaeeaad872288983e7152cfb8e9331a66bf077e900a50d",
+        "atlas-005.png": "3684946611d3235f3610e8b75cd2185c598aa1e2dce9f70fa2f4846871a8a70b",
+        "atlas-006.png": "35a870925d23cd701157786f265d4fe3b11e1a44648523866181419e2ec8d4ef",
+        "atlas-007.png": "eb5fa9e236033cf7aa2f1b9d64f92ab98770d0901d1fbfbd2443d20c562d6120"
+      },
+      "moves": 45,
+      "baselineMovesPreserved": 44,
+      "baselineFighterSha256": "b439339d5982b26d5ee69ebb776ea9370145cbf8407b2293c6eebd585817aad4",
+      "baselineBindingSha256": "e5d30b0973b2238b83dda278f8d24b4ab0a26e7847e2010b29ee40e6a492608f"
+    },
+    "mode2": {
+      "sourceSha256": {
+        "zip_sha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+        "sff_sha256": "a2a66b821b626ad38ef6fb9c7dc872aecc8568d376d0e370a8cbc2a91a4ee9e7",
+        "air_sha256": "252646cc2940f776e94df0b7b7fd3772e098d75fda6e9b781135eaa36e0fd851",
+        "act_sha256": "b32ec9c9803c0ec7236b027540bf53e2214d7af6ec74be24fa6219244cce4c3d",
+        "def_sha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+      },
+      "atlasSha256": {
+        "atlas-000.png": "3d3e672ff04b51bb15ccce59194e45f3e2f98c64fc3f69a4a509b4b71369e6c0",
+        "atlas-001.png": "2e1bae3131de9359ebe7ca8f682a91f00ba50eaac9509d3d332e2016ff50690a",
+        "atlas-002.png": "a955cb6a92f53afd6dc964cf9d392c8e6ea72b36ec5f1406a81379a9aa052513",
+        "atlas-003.png": "88bfb957de6441fbdbf29c369ffd97aaeaad251bb2af7bc2591401488608371f",
+        "atlas-004.png": "7ce052b0e2a3b39cbaaaeeaad872288983e7152cfb8e9331a66bf077e900a50d",
+        "atlas-005.png": "3684946611d3235f3610e8b75cd2185c598aa1e2dce9f70fa2f4846871a8a70b",
+        "atlas-006.png": "35a870925d23cd701157786f265d4fe3b11e1a44648523866181419e2ec8d4ef",
+        "atlas-007.png": "eb5fa9e236033cf7aa2f1b9d64f92ab98770d0901d1fbfbd2443d20c562d6120"
+      },
+      "moves": 43,
+      "baselineMovesPreserved": 42,
+      "baselineFighterSha256": "3d403f63b2e1f16e1053a417dd34b9528abf1f6b6e4ee200efaf7f4060eab8d3",
+      "baselineBindingSha256": "a8a2b3f9413ab2930857d6156076359101891b98f1ed8bb1be977f4172705db7"
+    }
+  },
+  "regressionProfiles": {
+    "data/characters/terry98-mvp-d-default/default.fighter.json": "12d034109bfe61d56027554c57a9450c08a163a30241704c9bed7952e3c729ce",
+    "data/characters/terry98-mvp-d-mode2/mode2.fighter.json": "552b316569a11a1eac0214eda6099e55f6a5b1a2a117b18d7c8ca2b67af7ad11",
+    "data/characters/terry98-stage32-default/default.fighter.json": "14eb908101e758fe1d62a2ab1e219b6768e59c473252aeaf1920e71d6fc3d041",
+    "data/characters/terry98-stage33-mode2/mode2.fighter.json": "f860329b77dc73d62a52b927bf8fff8ba99ee9ad5b1056c35a130614be6224b5",
+    "data/imported-characters/terry98-stage28-final/default.fighter.json": "bf1d3e48225123493341bd4a84afa6cb2a876cea2e49036dc3a277a70d273b9c",
+    "data/imported-characters/terry98-stage28-final/mode2.fighter.json": "503e614d93a7541d1eafc8036aa99f4f0ab4a75a1107e024aeb04e17efa6332d",
+    "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json": "05ac9ae280dcd376fa647ecce6b2f02e4517f054caf5af4feb1f5499fd07120e",
+    "data/imported-characters/terry98-stage32-tackle-r1/mode2.fighter.json": "eca6f3ac1b87e4d59dff77d735546471118d5860fb659cb54d659e48185498c7",
+    "data/imported-characters/terry98-stage33-wave-r1/default.fighter.json": "35227dd0c11a521ba2904a926e75bc663a01db4ab95582f781b4ee87c5b9fa2b",
+    "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json": "309753fb5b4c782bf8e6abaa541db3d1bac9fb22c7818b514f6a1aa8dfafdba2",
+    "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json": "2799c505d512ad5f63886f5619307cc064c7ed5f29c5a28e0bbb4aadcd992920",
+    "data/imported-characters/terry98-mvp-d-throws-r1/mode2.fighter.json": "0783b51925e53ce3046c25c04f116684f68bb8497127ed4c8ee01b56f7af1b76"
+  },
+  "baselinePreserved": {
+    "build/windows/NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "build/windows/NewKOF.pck": "cd5ab1f08bfd28902f0e0799c7cdd760f6110513158eb839fa31c703bccf307f",
+    "build/windows/data_NewKOF_windows_x86_64/NewKOF.dll": "be3b9e4c7a774993a05fc5388aab1bb17994d6c6babe38d5fe1f4e5f879d67b5",
+    "build/windows/data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "0e9e5fd40bcfe684a2ac900ead634e9d20c0b696aec4e9ce239678746b991150"
+  },
+  "hiddenFighters": [
+    "Rugal2002",
+    "KyoOrochiType",
+    "Krizalid",
+    "CloneZero2000"
+  ]
+}

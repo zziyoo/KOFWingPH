@@ -2268,8 +2268,8 @@ public partial class BattleScene
             if (_trainingMode && _trainingStats is not null)
                 _trainingStats.Observe(frame);
             _throwVisual.Observe(frame.StateAfter, frame.Events);
-            _projectileVisuals.Observe(frame.StateAfter);
             bool maxPaused = MaxActivationScreenFrozen(frame.StateAfter);
+            _projectileVisuals.Observe(frame, maxPaused);
             if (maxPaused)
                 _fx.HoldOneFrame();
             _visual1?.ObserveFrame(frame, 0, !maxPaused && ResolveGuardStance(frame, 0),

@@ -1,0 +1,156 @@
+{
+  "fingerprint": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "34fc7f5b5c4281e63f8548d9e01c92e8e115d8b2a927ad60ea096241c629cc29",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "3ee4262f54a3bd0c8e621b83b562b03b70f07260a94511ad5328ea91a71ace21",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "ce71ed90fdfff693ee1c1dc706ab808c1433346355c3454f7dad415f817eeda7"
+  },
+  "scope": "Windows Vulkan functional tests, fixed ticks; not performance acceptance",
+  "userProfileUnchanged": true,
+  "cases": [
+    {
+      "name": "default-p1-strong-hit",
+      "status": "verified",
+      "evidence": {
+        "state": 1010,
+        "seat": 0,
+        "sampledMoveTicks": 69,
+        "minimumTargetHealth": 893,
+        "spriteSamples": 29,
+        "soundCues": 2
+      }
+    },
+    {
+      "name": "default-p1-strong-guard",
+      "status": "verified",
+      "evidence": {
+        "state": 1010,
+        "seat": 0,
+        "sampledMoveTicks": 58,
+        "minimumTargetHealth": 991,
+        "spriteSamples": 25,
+        "soundCues": 2
+      }
+    },
+    {
+      "name": "default-p1-weak-hit",
+      "status": "verified",
+      "evidence": {
+        "state": 1000,
+        "seat": 0,
+        "sampledMoveTicks": 59,
+        "minimumTargetHealth": 908,
+        "spriteSamples": 26,
+        "soundCues": 0
+      }
+    },
+    {
+      "name": "default-p2-strong-hit",
+      "status": "verified",
+      "evidence": {
+        "state": 1010,
+        "seat": 1,
+        "sampledMoveTicks": 69,
+        "minimumTargetHealth": 893,
+        "spriteSamples": 29,
+        "soundCues": 2
+      }
+    },
+    {
+      "name": "default-p2-strong-guard",
+      "status": "verified",
+      "evidence": {
+        "state": 1010,
+        "seat": 1,
+        "sampledMoveTicks": 58,
+        "minimumTargetHealth": 991,
+        "spriteSamples": 25,
+        "soundCues": 2
+      }
+    },
+    {
+      "name": "default-p2-weak-hit",
+      "status": "verified",
+      "evidence": {
+        "state": 1000,
+        "seat": 1,
+        "sampledMoveTicks": 59,
+        "minimumTargetHealth": 908,
+        "spriteSamples": 26,
+        "soundCues": 0
+      }
+    },
+    {
+      "name": "mode2-p1-strong-hit",
+      "status": "verified",
+      "evidence": {
+        "state": 1060,
+        "seat": 0,
+        "sampledMoveTicks": 67,
+        "minimumTargetHealth": 901,
+        "spriteSamples": 7,
+        "soundCues": 2
+      }
+    },
+    {
+      "name": "mode2-p1-strong-guard",
+      "status": "verified",
+      "evidence": {
+        "state": 1060,
+        "seat": 0,
+        "sampledMoveTicks": 57,
+        "minimumTargetHealth": 991,
+        "spriteSamples": 16,
+        "soundCues": 2
+      }
+    },
+    {
+      "name": "mode2-p1-weak-hit",
+      "status": "verified",
+      "evidence": {
+        "state": 1050,
+        "seat": 0,
+        "sampledMoveTicks": 58,
+        "minimumTargetHealth": 916,
+        "spriteSamples": 12,
+        "soundCues": 0
+      }
+    },
+    {
+      "name": "mode2-p2-strong-hit",
+      "status": "verified",
+      "evidence": {
+        "state": 1060,
+        "seat": 1,
+        "sampledMoveTicks": 67,
+        "minimumTargetHealth": 901,
+        "spriteSamples": 7,
+        "soundCues": 2
+      }
+    },
+    {
+      "name": "mode2-p2-strong-guard",
+      "status": "verified",
+      "evidence": {
+        "state": 1060,
+        "seat": 1,
+        "sampledMoveTicks": 57,
+        "minimumTargetHealth": 991,
+        "spriteSamples": 16,
+        "soundCues": 2
+      }
+    },
+    {
+      "name": "mode2-p2-weak-hit",
+      "status": "verified",
+      "evidence": {
+        "state": 1050,
+        "seat": 1,
+        "sampledMoveTicks": 58,
+        "minimumTargetHealth": 916,
+        "spriteSamples": 12,
+        "soundCues": 0
+      }
+    }
+  ]
+}

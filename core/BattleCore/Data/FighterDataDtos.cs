@@ -519,6 +519,9 @@ public sealed class CommandBufferPolicyDto
 
 public sealed class MoveDto
 {
+    [JsonPropertyName("powerGainOnStart")]
+    public int PowerGainOnStart { get; set; }
+
     [JsonPropertyName("moveId")]
     public string? MoveId { get; set; }
 
