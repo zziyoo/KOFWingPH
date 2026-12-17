@@ -75,8 +75,9 @@ public sealed partial class UiCapture
                 case 17: FlowTap(Key.Down); break;
                 case 18: FlowTap(Key.Down); break;
                 case 19: FlowTap(Key.Down); break;
-                case 20: if (training) FlowTap(Key.Down); break;
-                case 21: FlowTap(Key.Enter); break;
+                case 20: FlowTap(Key.Down); break;
+                case 21: if (training) FlowTap(Key.Down); break;
+                case 22: FlowTap(Key.Enter); break;
                 default: FlowMark(game, "main"); FinishFlow(); return;
             }
         }

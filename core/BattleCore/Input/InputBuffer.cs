@@ -133,6 +133,15 @@ public sealed class InputBuffer : IInputSource
         _held2 = (ushort)player2;
     }
 
+    /// <summary>Replace held levels without creating presses; clear pending bits only from the supplied mask.</summary>
+    public void ResynchronizeHeld(InputBits player1, InputBits player2, InputBits discardPending)
+    {
+        _held1 = (ushort)player1;
+        _held2 = (ushort)player2;
+        _pending1 &= (ushort)~discardPending;
+        _pending2 &= (ushort)~discardPending;
+    }
+
     /// <summary>
     /// 计算某个逻辑帧的输入，<b>不</b>写历史、<b>不</b>清边沿。
     /// 由 <see cref="Simulation.BattleSession.Advance"/> 在模拟前调用。

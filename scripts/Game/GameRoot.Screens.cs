@@ -19,9 +19,9 @@ public sealed partial class GameRoot
 
     private string[] PauseItems() => _mode == MatchMode.Training
         ? new[] { L10n.T("pause.resume"), L10n.T("pause.training"), L10n.T("pause.reset"),
-            L10n.T("pause.charSelect"), L10n.T("pause.mainMenu") }
+            L10n.T("pause.charSelect"), L10n.T("move.title"), L10n.T("pause.mainMenu") }
         : new[] { L10n.T("pause.resume"), L10n.T("pause.restart"), L10n.T("pause.charSelect"),
-            L10n.T("pause.mainMenu") };
+            L10n.T("move.title"), L10n.T("pause.mainMenu") };
 
     private Panel AddPanel(Rect2 rect, Color? fill = null, Color? border = null, int radius = 10)
     {
@@ -1179,8 +1179,7 @@ public sealed partial class GameRoot
             return;
         _pauseOpen = true;
         _pauseIndex = 0;
-        _battle.SetInputLocked(true);
-        _battle.SetManagedPaused(true);
+        _battle.OpenManagedPauseMenu();
         _hud.ShowPause(true);
         _hud.SetPauseItems(PauseItems(), _pauseIndex);
         GD.Print("[MvpPause] open");
@@ -1194,21 +1193,19 @@ public sealed partial class GameRoot
         _pauseOpen = false;
         _hud.ShowPause(false);
         GD.Print("[MvpPause] close");
-        if (_introActive)
-        {
-            _battle?.SetManagedPaused(true);
-        }
-        else
-        {
-            _battle?.SetManagedPaused(false);
-            _battle?.SetInputLocked(false);
-        }
+        _battle?.CloseManagedPauseMenu(_introActive);
         _audio.Back();
     }
 
     private void ConfirmPause()
     {
         GD.Print($"[MvpPause] confirm index={_pauseIndex} mode={_mode}");
+        // The move list sits immediately above Main Menu in every battle mode.
+        if (_pauseIndex == PauseItems().Length - 2)
+        {
+            OpenMoveList(fromTraining: false);
+            return;
+        }
         if (_mode == MatchMode.Training)
         {
             switch (_pauseIndex)
@@ -1242,7 +1239,7 @@ public sealed partial class GameRoot
                     BeginSelection(_mode);
                     _audio.Confirm();
                     break;
-                case 4:
+                case 5:
                     FreeBattle();
                     ShowMainMenu();
                     _audio.Confirm();
@@ -1269,7 +1266,7 @@ public sealed partial class GameRoot
                 BeginSelection(_mode);
                 _audio.Confirm();
                 break;
-            case 3:
+            case 4:
                 FreeBattle();
                 ShowMainMenu();
                 _audio.Confirm();
@@ -1342,6 +1339,7 @@ public sealed partial class GameRoot
                 _hud.ShowBanner(string.Format(L10n.T("hud.round"), state.RoundNumber), L10n.StageName(Stage.StageId, Stage.DisplayName), GameUi.Gold);
                 _audio.Round();
                 battle.SetManagedPaused(true);
+                battle.BeginOpeningInput();
                 _introActive = true;
             }
             _introTimer += delta;
@@ -1359,6 +1357,7 @@ public sealed partial class GameRoot
                     _hud.HideBanner();
                     _introDone = true;
                     _introActive = false;
+                    battle.CompleteOpeningInput();
                     battle.SetManagedPaused(false);
                     PerfProbe.EndIfSlow("intro-unpause", perfUnpause, 1.0);
                 }
@@ -1442,6 +1441,7 @@ public sealed partial class GameRoot
                 _hud.ShowBanner(string.Format(L10n.T("hud.bout"), state.BoutNumber), WinnerLine(state.LastBoutOutcome), GameUi.Gold);
                 _audio.Round();
                 battle.SetManagedPaused(true);
+                battle.BeginOpeningInput();
                 _introActive = true;
             }
             _introTimer += delta;
@@ -1459,6 +1459,7 @@ public sealed partial class GameRoot
                     _hud.HideBanner();
                     _introDone = true;
                     _introActive = false;
+                    battle.CompleteOpeningInput();
                     battle.SetManagedPaused(false);
                     PerfProbe.EndIfSlow("intro-unpause", perfUnpause, 1.0);
                 }
@@ -1595,6 +1596,7 @@ public sealed partial class GameRoot
             _hud.ShowBanner(L10n.T("hud.training"), L10n.StageName(Stage.StageId, Stage.DisplayName), GameUi.Gold);
             _audio.Round();
             battle.SetManagedPaused(true);
+            battle.BeginOpeningInput();
             _introActive = true;
         }
         _introTimer += delta;
@@ -1612,6 +1614,7 @@ public sealed partial class GameRoot
                 _hud.HideBanner();
                 _introDone = true;
                 _introActive = false;
+                battle.CompleteOpeningInput();
                 battle.SetManagedPaused(false);
                 PerfProbe.EndIfSlow("intro-unpause", perfUnpause, 1.0);
             }
@@ -1913,7 +1916,13 @@ public sealed partial class GameRoot
         _ui.Visible = false;
         _hud.Visible = true;
         GD.Print("[MvpTraining] menu close");
-        ClosePause();
+        if (_battle?.ManagedPaused == false)
+            ClosePause();
+        else
+        {
+            _hud.SetPauseItems(PauseItems(), _pauseIndex);
+            _hud.ShowPause(true);
+        }
     }
 
     private void ClearUi()
@@ -1958,10 +1967,8 @@ public sealed partial class GameRoot
             $"{L10n.T("train.resetPower")}      {L10n.T("train.enter")}",
             $"{L10n.T("train.scenario")}      {ScenarioName(_trainingScenario)}",
             $"{L10n.T("train.resetPos")}    {SpotName(_trainingSpot)}",
-            $"{L10n.T("train.resetState")}    {L10n.T("train.enter")}",
             $"{L10n.T("train.data")}      {(_trainingInfoVisible ? L10n.T("on") : L10n.T("off"))}",
             $"{L10n.T("train.hitbox")}      {(_trainingHitboxes ? L10n.T("on") : L10n.T("off"))}",
-            $"{L10n.T("train.moveList")}      {L10n.T("train.enter")}",
             $"{L10n.T("train.aiDifficulty")}      {aiLevel}",
             $"{L10n.T("train.aiTactic")}      {aiTactic}",
             $"{L10n.T("train.powerRegen")}      {string.Format(L10n.T("train.powerRegenValue"), _trainingPowerRegen)}",
@@ -1970,7 +1977,7 @@ public sealed partial class GameRoot
             $"{L10n.T("train.playLoop")}      {loopStatus}",
             $"{L10n.T("train.recordDir")}      {directionText}",
             $"{L10n.T("train.clearRecord")}      {L10n.T("train.enter")}",
-            L10n.T("train.resume"),
+            L10n.T("train.backPause"),
         };
     }
 
@@ -2099,17 +2106,17 @@ public sealed partial class GameRoot
             case 9:
                 _trainingSpot = (_trainingSpot + delta + 5) % 5;
                 break;
-            case 14:
+            case 12:
                 director.AiDifficulty = (AiDifficulty)(((int)director.AiDifficulty + delta + 4) % 4);
                 break;
-            case 15:
+            case 13:
                 director.AiTactic = (AiTactic)(((int)director.AiTactic + delta + 3) % 3);
                 break;
-            case 16:
+            case 14:
                 _trainingPowerRegen = CycleFrom(TrainingRegenSteps, _trainingPowerRegen, delta);
                 _battle.SetTrainingPowerRecovery(_trainingPowerRegen);
                 break;
-            case 20:
+            case 18:
                 if (director.Recorder is { } modeRecorder)
                 {
                     modeRecorder.DirectionMode = modeRecorder.DirectionMode == DummyRecordDirectionMode.Relative
@@ -2174,60 +2181,42 @@ public sealed partial class GameRoot
                 _audio.Confirm();
                 break;
             case 10:
-                GD.Print("[MvpTraining] reset-state");
-                _battle?.ResetTrainingState();
-                ResumeTrainingAfterReset();
-                CloseTrainingMenu();
-                _audio.Confirm();
-                break;
-            case 11:
                 _trainingInfoVisible = !_trainingInfoVisible;
                 _hud.SetTrainingVisible(_trainingInfoVisible);
                 _audio.Confirm();
                 RefreshTrainingMenu();
                 break;
-            case 12:
+            case 11:
                 _trainingHitboxes = !_trainingHitboxes;
                 _battle?.SetDebugBoxes(_trainingHitboxes);
                 _audio.Confirm();
                 RefreshTrainingMenu();
                 break;
+            case 12:
             case 13:
-                GD.Print("[MvpTraining] move-list");
-                _trainingMoveList = true;
-                _trainingMenu = false;
-                _moveListSeat = 0;
-                _moveListCategory[0] = _moveListCategory[1] = 0;
-                _moveListScroll[0] = _moveListScroll[1] = 0;
-                ClearUi();
-                BuildMoveList();
-                _audio.Confirm();
-                break;
             case 14:
-            case 15:
-            case 16:
                 AdjustTrainingRow(1);
                 break;
-            case 17:
+            case 15:
                 ToggleTrainingRecording();
                 RefreshTrainingMenu();
                 break;
-            case 18:
+            case 16:
                 StartTrainingPlayback(false);
                 RefreshTrainingMenu();
                 break;
-            case 19:
+            case 17:
                 ToggleTrainingLoopPlayback();
                 RefreshTrainingMenu();
                 break;
-            case 20:
+            case 18:
                 AdjustTrainingRow(1);
                 break;
-            case 21:
+            case 19:
                 ClearTrainingRecording();
                 RefreshTrainingMenu();
                 break;
-            case 22:
+            case 20:
                 CloseTrainingMenu();
                 _audio.Confirm();
                 break;
@@ -2264,142 +2253,222 @@ public sealed partial class GameRoot
     // ── dynamic move list ─────────────────────────────────────────
 
     private static readonly MoveListCategory[] MoveListCategories = Enum.GetValues<MoveListCategory>();
-    private const int MoveListVisibleRows = 8;
-    private const int MoveListRowHeight = 56;
+    private const int MoveListVisibleRows = 3;
+    private const int MoveListRowHeight = 152;
 
-    private List<MoveListEntry> MoveListFor(int seat)
+    private void OpenMoveList(bool fromTraining)
     {
-        FightRoster? roster = _battle?.CurrentDuelRoster;
-        if (roster is null)
-            return new List<MoveListEntry>();
-        return MoveListBuilder.Build(roster.Fighter(seat), key => L10n.Lookup(key)).ToList();
+        if (_battle?.CurrentActiveRoster is null) return;
+        _moveListFromTraining = fromTraining;
+        _trainingMoveList = true;
+        _trainingMenu = false;
+        _moveListSeat = 0;
+        _moveListCategory[0] = _moveListCategory[1] = 0;
+        _moveListScroll[0] = _moveListScroll[1] = 0;
+        _hud.ShowPause(false);
+        _hud.Visible = false;
+        _ui.Visible = true;
+        ClearUi();
+        BuildMoveList();
+        GD.Print(fromTraining ? "[MvpTraining] move-list" : "[MvpPause] move-list");
+        _audio.Confirm();
     }
+
+    private void CloseMoveList()
+    {
+        _trainingMoveList = false;
+        ClearUi();
+        if (_moveListFromTraining)
+        {
+            _trainingMenu = true;
+            BuildTrainingMenu();
+        }
+        else
+        {
+            _ui.Visible = false;
+            _hud.Visible = true;
+            _hud.SetPauseItems(PauseItems(), _pauseIndex);
+            _hud.ShowPause(true);
+        }
+        // The pause owns both locks. Only ClosePause may resume gameplay.
+        _audio.Back();
+    }
+
+    private IReadOnlyList<MoveListRow> MoveListFor(int seat) =>
+        _battle?.CurrentActiveRoster is { } roster
+            ? MoveListBuilder.BuildRows(roster, seat, L10n.Lookup)
+            : Array.Empty<MoveListRow>();
 
     private void BuildMoveList()
     {
+        if (_battle?.CurrentActiveRoster is not { } roster) return;
         _backdrop.Dimmed = true;
-        AddCentered(L10n.T("move.title"), 8, 40, _extra, Colors.White);
-        AddCentered(L10n.T("move.subtitle"), 62, 14, _bold, GameUi.Muted);
-        FightRoster? roster = _battle?.CurrentDuelRoster;
+        _ui.AddChild(new ColorRect { Color = new Color(0.02f, 0.025f, 0.05f, 0.92f),
+            Size = new Vector2(1280, 720), MouseFilter = MouseFilterEnum.Ignore });
+        AddLabel(_ui, L10n.T("move.title"), new Vector2(34, 10), new Vector2(236, 58),
+            36, _extra, GameUi.Gold);
+
+        // One full-width table instead of two cramped columns. Each seat keeps its own page.
         for (int seat = 0; seat < 2; seat++)
         {
             bool active = seat == _moveListSeat;
-            Rect2 rect = seat == 0 ? new Rect2(26, 104, 604, 570) : new Rect2(650, 104, 604, 570);
-            Panel panel = AddPanel(rect, GameUi.Panel,
-                active ? GameUi.Gold : new Color(1, 1, 1, 0.14f), 12);
-            RosterEntry entry = seat == 0 ? P1Entry : P2Entry;
-            AddLabel(panel, $"{(seat == 0 ? "P1" : L10n.T("versus.dummy"))}  {entry.LocalName}  ·  " +
-                L10n.ModeName(entry.Mode), new Vector2(18, 10), new Vector2(560, 26), 18, _bold,
-                active ? GameUi.Gold : GameUi.Muted);
-            int categoryIndex = Math.Clamp(_moveListCategory[seat], 0, MoveListCategories.Length - 1);
-            MoveListCategory category = MoveListCategories[categoryIndex];
-            AddLabel(panel, $"◀  {CategoryName(category)}  ({categoryIndex + 1}/{MoveListCategories.Length})  ▶",
-                new Vector2(18, 38), new Vector2(560, 24), 15, _bold,
-                active ? Colors.White : GameUi.Text, HorizontalAlignment.Center);
-            List<MoveListEntry> all = seat == 0 || roster is not null ? MoveListFor(seat) : new();
-            var filtered = all.Where(item => item.Category == category).ToList();
-            int maxScroll = Math.Max(0, filtered.Count - MoveListVisibleRows);
-            _moveListScroll[seat] = Math.Clamp(_moveListScroll[seat], 0, maxScroll);
-            int start = _moveListScroll[seat];
-            if (filtered.Count == 0)
+            RosterEntry entry = _roster.Get(roster.Fighter(seat).FighterId);
+            string side = seat == 0 ? "P1" : _mode switch
             {
-                AddLabel(panel, L10n.T("move.empty"), new Vector2(18, 250), new Vector2(560, 30),
-                    16, _regular, GameUi.Muted, HorizontalAlignment.Center);
-            }
-            for (int row = 0; row < MoveListVisibleRows && start + row < filtered.Count; row++)
-            {
-                MoveListEntry item = filtered[start + row];
-                float y = 68 + row * MoveListRowHeight;
-                string notation = item.Notation.Length > 0 ? item.Notation : L10n.T("move.autoDerived");
-                AddLabel(panel, notation, new Vector2(12, y), new Vector2(120, 22), 14,
-                    _bold, GameUi.Gold);
-                AddLabel(panel, item.Name, new Vector2(132, y), new Vector2(462, 22), 14,
-                    _bold, active ? GameUi.Text : new Color(0.82f, 0.84f, 0.9f));
-                string[] detailLines = MoveEntryDetailLines(item, category);
-                for (int line = 0; line < detailLines.Length; line++)
-                    AddLabel(panel, detailLines[line], new Vector2(132, y + 18 + line * 15),
-                        new Vector2(462, 16), 10, _regular, GameUi.Muted);
-            }
-            string page = filtered.Count == 0 ? "0 / 0"
-                : $"{start + 1}-{Math.Min(start + MoveListVisibleRows, filtered.Count)} / {filtered.Count}";
-            AddLabel(panel, page, new Vector2(18, 534), new Vector2(560, 22), 12, _bold, GameUi.Muted,
-                HorizontalAlignment.Center);
+                MatchMode.Training => L10n.T("versus.dummy"),
+                MatchMode.Cpu => L10n.T("versus.cpu"),
+                _ => "P2",
+            };
+            Panel tab = AddPanel(new Rect2(280 + seat * 490, 12, 478, 56),
+                active ? GameUi.PanelSoft : GameUi.Panel, active ? GameUi.Gold : null);
+            AddLabel(tab, $"{side}  {entry.LocalName}  ·  {L10n.ModeName(entry.Mode)}",
+                new Vector2(10, 4), new Vector2(458, 48), 22, _bold, active ? GameUi.Gold : GameUi.Text,
+                HorizontalAlignment.Center).TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         }
-        AddCentered(L10n.T("move.help"), 682, 14, _regular, GameUi.Muted);
+
+        Panel panel = AddPanel(new Rect2(32, 82, 1216, 568), GameUi.Panel, radius: 12);
+        int index = _moveListCategory[_moveListSeat];
+        MoveListCategory category = MoveListCategories[index];
+        var filtered = MoveListFor(_moveListSeat).Where(item => item.Entry.Category == category).ToArray();
+        int start = _moveListScroll[_moveListSeat] = Math.Clamp(_moveListScroll[_moveListSeat], 0,
+            Math.Max(0, filtered.Length - MoveListVisibleRows));
+        AddLabel(panel, $"◀   {CategoryName(category)}   {index + 1}/{MoveListCategories.Length}   ▶",
+            new Vector2(180, 6), new Vector2(856, 42), 25, _bold, Colors.White, HorizontalAlignment.Center);
+        string page = filtered.Length == 0 ? "0 / 0"
+            : $"{start + 1}–{Math.Min(start + MoveListVisibleRows, filtered.Length)} / {filtered.Length}";
+        AddLabel(panel, page, new Vector2(1012, 9), new Vector2(184, 36), 19, _bold,
+            GameUi.Text, HorizontalAlignment.Right);
+
+        void Cell(string text, int x, int width, int y, int size, Color color, bool centered = false)
+        {
+            // Keep the main timing values at 25 px. Only exceptionally long localized
+            // names and variant labels need to fit within their own column.
+            while (size > 19 && _bold.GetStringSize(text, HorizontalAlignment.Left, -1, size).X > width) size--;
+            AddLabel(panel, text, new Vector2(x, y), new Vector2(width, 36), size, _bold, color,
+                centered ? HorizontalAlignment.Center : HorizontalAlignment.Left);
+        }
+        void Timing(string startup, string active, string recovery, string buffer, string block, string hit, int y, bool header)
+        {
+            int size = header ? 19 : 25;
+            Color color = header ? GameUi.Muted : GameUi.Text;
+            Cell(startup, 600, 80, y, size, color, true);
+            Cell(active, 680, 85, y, size, color, true);
+            Cell(recovery, 765, 97, y, size, color, true);
+            Cell(buffer, 862, 93, y, size, header || buffer == "0" ? GameUi.Muted : GameUi.Cyan, true);
+            Cell(block, 955, 108, y, size, header || block == "—" ? GameUi.Muted : GameUi.Text, true);
+            Cell(hit, 1063, 135, y, size, header || hit == "—" ? GameUi.Muted : GameUi.Text, true);
+        }
+        Cell(L10n.T("move.col.input"), 20, 196, 48, 19, GameUi.Muted);
+        Cell(L10n.T("move.col.name"), 219, 380, 48, 19, GameUi.Muted);
+        Timing(L10n.T("move.col.startup"), L10n.T("move.col.active"), L10n.T("move.col.recovery"),
+            L10n.T("move.col.buffer"), L10n.T("move.col.blockstun"), L10n.T("move.col.hitstun"), 48, true);
+        if (filtered.Length == 0)
+            AddLabel(panel, L10n.T("move.empty"), new Vector2(18, 268), new Vector2(1180, 46),
+                24, _regular, GameUi.Muted, HorizontalAlignment.Center);
+        for (int row = 0; row < MoveListVisibleRows && start + row < filtered.Length; row++)
+        {
+            MoveListRow data = filtered[start + row];
+            MoveListEntry item = data.Entry;
+            int y = 89 + row * MoveListRowHeight;
+            panel.AddChild(new ColorRect { Position = new Vector2(14, y), Size = new Vector2(1188, 1),
+                Color = new Color(1, 1, 1, 0.14f), MouseFilter = MouseFilterEnum.Ignore });
+            string detail = MoveEntryDetail(item);
+            string name = item.Name;
+            if (data.Move.MaximumStartBodyDistance is not null)
+                name = $"{L10n.T("move.close")}  {name}";
+            else if (data.IsFarVariant)
+                name = $"{L10n.T("move.far")}  {name}";
+            int baseline = y + 5;
+            Cell(item.Notation.Length > 0 ? item.Notation : L10n.T("move.autoDerived"), 20, 196, baseline,
+                23, GameUi.Gold);
+            Cell(name, 219, 380, baseline, 23, GameUi.Text);
+            var stun = StunTiming(data);
+            Timing(data.StartupFrames.ToString(), data.ActiveFrames.ToString(),
+                data.FrameData.RecoveryUntilLanding ? L10n.T("move.untilLand") : data.RecoveryFrames.ToString(),
+                data.ActionBufferFrames.ToString(), stun.Block, stun.Hit, baseline, false);
+            AddLabel(panel, detail, new Vector2(20, y + 41), new Vector2(1178, 30), 18, _regular,
+                new Color(0.76f, 0.81f, 0.90f));
+            AddLabel(panel, FrameWindowDetail(data.FrameData) + stun.Detail, new Vector2(20, y + 75),
+                new Vector2(1178, 30), 19, _regular, GameUi.Cyan);
+            AddLabel(panel, FrameChainDetail(data), new Vector2(20, y + 109),
+                new Vector2(1178, 30), 18, _regular, GameUi.Muted);
+        }
+        AddCentered(L10n.T("move.subtitle"), 650, 17, _regular, GameUi.Muted);
+        AddCentered(L10n.T("move.help"), 680, 19, _bold, GameUi.Text);
+    }
+
+    // Consecutive identical outcomes share one label. Never sum stun across contacts:
+    // each contact resets the defender's timer and projectile windows may be alternatives.
+    private static (string Block, string Hit, string Detail) StunTiming(MoveListRow row)
+    {
+        var spans = row.FrameData.StunWindows;
+        if (spans.Count == 0) return ("—", "—", "");
+        var block = new List<string>();
+        var hit = new List<string>();
+        var detail = new List<string>();
+        foreach (var span in spans)
+        {
+            string guard = span.BlockstunFrames?.ToString() ?? L10n.T("move.unblockable");
+            string landed = span.UntilLanding ? L10n.T("move.untilLand")
+                : span.HitstunFrames?.ToString() ?? L10n.T("move.knockdown");
+            bool newGuard = block.Count == 0 || block[^1] != guard;
+            bool newHit = hit.Count == 0 || hit[^1] != landed;
+            if (block.Count > 0 && (newGuard || newHit))
+            {
+                string change = span.ProjectileAge is { } age
+                    ? string.Format(L10n.T("move.projectileAge"), span.OwnerFrames.First, age.First)
+                    : string.Format(L10n.T("move.stunFrom"), span.OwnerFrames.First);
+                if (newGuard) change += $"  {L10n.T("move.col.blockstun")} {guard}";
+                if (newHit) change += $"  {L10n.T("move.col.hitstun")} {landed}";
+                detail.Add(change);
+            }
+            if (newGuard) block.Add(guard);
+            if (newHit) hit.Add(landed);
+        }
+        if (row.AutoAirTechOnAirHit) detail.Add(L10n.T("move.autoAirTech"));
+        else if (spans.All(s => s.Source == MoveStunSource.Throw))
+        {
+            if (spans.Any(s => s.UntilLanding)) detail.Add(L10n.T("move.throwRelease"));
+        }
+        else if (spans.Any(s => s.AllowsAirTech)) detail.Add(L10n.T("move.canAirTech"));
+        else if (spans.Any(s => s.LaunchOnAirborneOnly)) detail.Add(L10n.T("move.airLaunch"));
+        else if (spans.Any(s => s.HitstunFrames.HasValue)) detail.Add(L10n.T("move.airHit"));
+        return (string.Join("/", block), string.Join("/", hit),
+            detail.Count == 0 ? "" : "   ·   " + string.Join("   ·   ", detail));
+    }
+
+    private static string FrameWindowDetail(MoveFrameData data)
+    {
+        string Windows(string key, IReadOnlyList<MoveFrameWindow> windows) =>
+            windows.Count == 0 ? "" : $"{L10n.T(key)} F{string.Join(", ", windows)}";
+        var parts = new[] { Windows("move.strike", data.StrikeWindows), Windows("move.grab", data.ThrowWindows),
+            Windows("move.emit", data.EmissionWindows) }.Where(p => p.Length > 0);
+        return data.HasOffense ? string.Join("   ·   ", parts) : L10n.T("move.noAttack");
+    }
+
+    private static string FrameChainDetail(MoveListRow row)
+    {
+        if (row.FrameData.RecoveryUntilLanding) return L10n.T("move.airRecovery");
+        string Range(IEnumerable<int> values)
+        {
+            int min = values.Min(), max = values.Max();
+            return min == max ? $"{min}" : $"{min}–{max}";
+        }
+        string state = string.Format(L10n.T("move.stateTotal"), row.FrameData.TotalFrames);
+        if (row.Chains.Count == 0) return state;
+        var whiff = row.Chains.Single(c => c.Outcome == "whiff");
+        var contact = row.Chains.Where(c => c.Outcome == "contact").ToArray();
+        string hit = contact.Length == 0 ? "" : string.Format(L10n.T("move.chainContact"),
+            Range(contact.Select(c => c.TotalFrames)), Range(contact.Select(c => c.RecoveryFrames)));
+        return state + "   ·   " + string.Format(L10n.T("move.chainWhiff"), whiff.TotalFrames, whiff.RecoveryFrames) + hit;
     }
 
     private static string CategoryName(MoveListCategory category) =>
         L10n.T("move.category." + category.ToString().ToLowerInvariant());
 
-    /// <summary>Splits a detail string into at most two bounded lines (CJK counts double width).</summary>
-    private static int TextWidth(string text)
-    {
-        int width = 0;
-        foreach (char ch in text)
-            width += ch > 255 ? 2 : 1;
-        return width;
-    }
-
-    private static string[] MoveEntryDetailLines(MoveListEntry entry, MoveListCategory category)
-    {
-        string detail = MoveEntryDetail(entry, category);
-        const int limit = 82;
-        if (detail.Length == 0)
-            return new[] { "" };
-        var lines = new List<string>();
-        var current = new System.Text.StringBuilder();
-        int width = 0;
-        foreach (string part in detail.Split(" · ", StringSplitOptions.RemoveEmptyEntries))
-        {
-            int partWidth = TextWidth(part);
-            if (width > 0 && width + 3 + partWidth > limit)
-            {
-                lines.Add(current.ToString());
-                current.Clear();
-                width = 0;
-                if (lines.Count >= 2)
-                    break;
-            }
-            if (width > 0)
-            {
-                current.Append(" · ");
-                width += 3;
-            }
-            if (partWidth > limit)
-            {
-                foreach (char ch in part)
-                {
-                    int cw = ch > 255 ? 2 : 1;
-                    if (width > 0 && width + cw > limit - 1)
-                    {
-                        current.Append('…');
-                        break;
-                    }
-                    current.Append(ch);
-                    width += cw;
-                }
-                break;
-            }
-            current.Append(part);
-            width += partWidth;
-        }
-        if (lines.Count < 2 && current.Length > 0)
-            lines.Add(current.ToString());
-        if (lines.Count == 0)
-            lines.Add(detail);
-        return lines.Take(2).ToArray();
-    }
-
-    private static string MoveEntryDetail(MoveListEntry entry, MoveListCategory category)
+    private static string MoveEntryDetail(MoveListEntry entry)
     {
         var parts = new List<string>();
-        if (!string.IsNullOrEmpty(entry.Frames))
-        {
-            string[] frameParts = entry.Frames.Split('/');
-            parts.Add(frameParts.Length == 3
-                ? string.Format(L10n.T("move.cond.frames"), frameParts[0], frameParts[1], frameParts[2])
-                : entry.Frames);
-        }
         if (entry.PowerCost > 0)
             parts.Add(string.Format(L10n.T("move.cond.cost"), entry.PowerCost));
         if (entry.PowerCostInMaxMode is int maxCost)
@@ -2465,7 +2534,7 @@ public sealed partial class GameRoot
     {
         MoveListCategory category = MoveListCategories[
             Math.Clamp(_moveListCategory[_moveListSeat], 0, MoveListCategories.Length - 1)];
-        int total = MoveListFor(_moveListSeat).Count(item => item.Category == category);
+        int total = MoveListFor(_moveListSeat).Count(item => item.Entry.Category == category);
         int maxScroll = Math.Max(0, total - MoveListVisibleRows);
         int next = Math.Clamp(_moveListScroll[_moveListSeat] + delta, 0, maxScroll);
         if (next == _moveListScroll[_moveListSeat])

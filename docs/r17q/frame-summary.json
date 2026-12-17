@@ -1,0 +1,2801 @@
+{
+  "moves": 86,
+  "samples": 8727,
+  "runtimeSamples": 15757,
+  "summaries": [
+    {
+      "mode": "default",
+      "MoveId": "TerryStandLightPunch205",
+      "StartupFrames": 3,
+      "ActiveFrames": 4,
+      "RecoveryFrames": 5,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 4,
+        "RecoveryFrames": 5,
+        "TotalFrames": 12,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 7
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 12,
+      "whiffChainRecovery": 5,
+      "contactChains": [],
+      "runtimeWallTicks": 12,
+      "effectiveTicks": 12,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryStandHeavyPunch215",
+      "StartupFrames": 3,
+      "ActiveFrames": 10,
+      "RecoveryFrames": 15,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 10,
+        "RecoveryFrames": 15,
+        "TotalFrames": 28,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 13
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 28,
+      "whiffChainRecovery": 15,
+      "contactChains": [],
+      "runtimeWallTicks": 28,
+      "effectiveTicks": 28,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryStandLightPunch200",
+      "StartupFrames": 3,
+      "ActiveFrames": 4,
+      "RecoveryFrames": 5,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 4,
+        "RecoveryFrames": 5,
+        "TotalFrames": 12,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 7
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 12,
+      "whiffChainRecovery": 5,
+      "contactChains": [],
+      "runtimeWallTicks": 12,
+      "effectiveTicks": 12,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryStandHeavyPunch210",
+      "StartupFrames": 5,
+      "ActiveFrames": 8,
+      "RecoveryFrames": 17,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 5,
+        "ActiveFrames": 8,
+        "RecoveryFrames": 17,
+        "TotalFrames": 30,
+        "StrikeWindows": [
+          {
+            "First": 6,
+            "Last": 13
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 30,
+      "whiffChainRecovery": 17,
+      "contactChains": [],
+      "runtimeWallTicks": 30,
+      "effectiveTicks": 30,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryCrouchLightPunch400",
+      "StartupFrames": 3,
+      "ActiveFrames": 2,
+      "RecoveryFrames": 8,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 2,
+        "RecoveryFrames": 8,
+        "TotalFrames": 13,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 5
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 13,
+      "whiffChainRecovery": 8,
+      "contactChains": [],
+      "runtimeWallTicks": 13,
+      "effectiveTicks": 13,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryCrouchHeavyPunch410",
+      "StartupFrames": 5,
+      "ActiveFrames": 8,
+      "RecoveryFrames": 14,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 5,
+        "ActiveFrames": 8,
+        "RecoveryFrames": 14,
+        "TotalFrames": 27,
+        "StrikeWindows": [
+          {
+            "First": 6,
+            "Last": 13
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 27,
+      "whiffChainRecovery": 14,
+      "contactChains": [],
+      "runtimeWallTicks": 27,
+      "effectiveTicks": 27,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryCrouchHeavyKick440",
+      "StartupFrames": 10,
+      "ActiveFrames": 8,
+      "RecoveryFrames": 22,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 10,
+        "ActiveFrames": 8,
+        "RecoveryFrames": 22,
+        "TotalFrames": 40,
+        "StrikeWindows": [
+          {
+            "First": 11,
+            "Last": 18
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 40,
+      "whiffChainRecovery": 22,
+      "contactChains": [],
+      "runtimeWallTicks": 40,
+      "effectiveTicks": 40,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryCrouchLightKick430",
+      "StartupFrames": 3,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 8,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 8,
+        "TotalFrames": 14,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 6
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 14,
+      "whiffChainRecovery": 8,
+      "contactChains": [],
+      "runtimeWallTicks": 14,
+      "effectiveTicks": 14,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryStandLightKick235",
+      "StartupFrames": 4,
+      "ActiveFrames": 5,
+      "RecoveryFrames": 7,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 4,
+        "ActiveFrames": 5,
+        "RecoveryFrames": 7,
+        "TotalFrames": 16,
+        "StrikeWindows": [
+          {
+            "First": 5,
+            "Last": 9
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 16,
+      "whiffChainRecovery": 7,
+      "contactChains": [],
+      "runtimeWallTicks": 16,
+      "effectiveTicks": 16,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryStandLightKick230",
+      "StartupFrames": 5,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 11,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 5,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 11,
+        "TotalFrames": 19,
+        "StrikeWindows": [
+          {
+            "First": 6,
+            "Last": 8
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 19,
+      "whiffChainRecovery": 11,
+      "contactChains": [],
+      "runtimeWallTicks": 19,
+      "effectiveTicks": 19,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryStandHeavyKick245",
+      "StartupFrames": 3,
+      "ActiveFrames": 6,
+      "RecoveryFrames": 20,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 6,
+        "RecoveryFrames": 20,
+        "TotalFrames": 29,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 9
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 29,
+      "whiffChainRecovery": 20,
+      "contactChains": [],
+      "runtimeWallTicks": 29,
+      "effectiveTicks": 29,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryStandHeavyKick240",
+      "StartupFrames": 13,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 22,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 13,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 22,
+        "TotalFrames": 38,
+        "StrikeWindows": [
+          {
+            "First": 14,
+            "Last": 16
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 38,
+      "whiffChainRecovery": 22,
+      "contactChains": [],
+      "runtimeWallTicks": 38,
+      "effectiveTicks": 38,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryAirLightPunch600",
+      "StartupFrames": 4,
+      "ActiveFrames": 7,
+      "recovery": "until landing recovery ends",
+      "ActionBufferFrames": 11,
+      "scenarios": 3,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryAirLightKick630",
+      "StartupFrames": 3,
+      "ActiveFrames": 14,
+      "recovery": "until landing recovery ends",
+      "ActionBufferFrames": 11,
+      "scenarios": 3,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryAirHeavyPunch610",
+      "StartupFrames": 4,
+      "ActiveFrames": 9,
+      "recovery": "until landing recovery ends",
+      "ActionBufferFrames": 11,
+      "scenarios": 3,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryAirHeavyKick640",
+      "StartupFrames": 4,
+      "ActiveFrames": 7,
+      "recovery": "until landing recovery ends",
+      "ActionBufferFrames": 11,
+      "scenarios": 3,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryPowerWave1000",
+      "StartupFrames": 15,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 36,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 15,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 36,
+        "TotalFrames": 52,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 16,
+            "Last": 16
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 52,
+      "whiffChainRecovery": 36,
+      "contactChains": [],
+      "runtimeWallTicks": 52,
+      "effectiveTicks": 52,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryBackKnuckle300",
+      "StartupFrames": 11,
+      "ActiveFrames": 6,
+      "RecoveryFrames": 27,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 11,
+        "ActiveFrames": 6,
+        "RecoveryFrames": 27,
+        "TotalFrames": 47,
+        "StrikeWindows": [
+          {
+            "First": 12,
+            "Last": 14
+          },
+          {
+            "First": 18,
+            "Last": 20
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 47,
+      "whiffChainRecovery": 27,
+      "contactChains": [],
+      "runtimeWallTicks": 47,
+      "effectiveTicks": 47,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryGuardCancelBlowback255",
+      "StartupFrames": 16,
+      "ActiveFrames": 12,
+      "RecoveryFrames": 11,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 16,
+        "ActiveFrames": 12,
+        "RecoveryFrames": 11,
+        "TotalFrames": 39,
+        "StrikeWindows": [
+          {
+            "First": 17,
+            "Last": 28
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 39,
+      "whiffChainRecovery": 11,
+      "contactChains": [],
+      "runtimeWallTicks": 39,
+      "effectiveTicks": 39,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryGroundBlowback250",
+      "StartupFrames": 23,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 23,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 23,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 23,
+        "TotalFrames": 49,
+        "StrikeWindows": [
+          {
+            "First": 24,
+            "Last": 26
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 49,
+      "whiffChainRecovery": 23,
+      "contactChains": [],
+      "runtimeWallTicks": 49,
+      "effectiveTicks": 49,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryRisingUpper310",
+      "StartupFrames": 3,
+      "ActiveFrames": 6,
+      "RecoveryFrames": 24,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 6,
+        "RecoveryFrames": 24,
+        "TotalFrames": 33,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 9
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 33,
+      "whiffChainRecovery": 24,
+      "contactChains": [],
+      "runtimeWallTicks": 33,
+      "effectiveTicks": 33,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryRisingTackle1200",
+      "StartupFrames": 5,
+      "ActiveFrames": 10,
+      "RecoveryFrames": 34,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 5,
+        "ActiveFrames": 10,
+        "RecoveryFrames": 34,
+        "TotalFrames": 55,
+        "StrikeWindows": [
+          {
+            "First": 6,
+            "Last": 10
+          },
+          {
+            "First": 13,
+            "Last": 14
+          },
+          {
+            "First": 17,
+            "Last": 18
+          },
+          {
+            "First": 21,
+            "Last": 21
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 55,
+      "whiffChainRecovery": 34,
+      "contactChains": [],
+      "runtimeWallTicks": 55,
+      "effectiveTicks": 55,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryRisingTackle1210",
+      "StartupFrames": 5,
+      "ActiveFrames": 15,
+      "RecoveryFrames": 38,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 5,
+        "ActiveFrames": 15,
+        "RecoveryFrames": 38,
+        "TotalFrames": 68,
+        "StrikeWindows": [
+          {
+            "First": 6,
+            "Last": 10
+          },
+          {
+            "First": 13,
+            "Last": 14
+          },
+          {
+            "First": 17,
+            "Last": 18
+          },
+          {
+            "First": 21,
+            "Last": 22
+          },
+          {
+            "First": 25,
+            "Last": 26
+          },
+          {
+            "First": 29,
+            "Last": 30
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 68,
+      "whiffChainRecovery": 38,
+      "contactChains": [],
+      "runtimeWallTicks": 68,
+      "effectiveTicks": 68,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryAirBlowback650",
+      "StartupFrames": 16,
+      "ActiveFrames": 4,
+      "recovery": "until landing recovery ends",
+      "ActionBufferFrames": 0,
+      "scenarios": 3,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryGuardCancelForward700",
+      "StartupFrames": 8,
+      "ActiveFrames": 17,
+      "RecoveryFrames": 10,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 8,
+        "ActiveFrames": 17,
+        "RecoveryFrames": 10,
+        "TotalFrames": 35,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 35,
+      "whiffChainRecovery": 35,
+      "contactChains": [],
+      "runtimeWallTicks": 35,
+      "effectiveTicks": 35,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryDodgeForward700",
+      "StartupFrames": 8,
+      "ActiveFrames": 17,
+      "RecoveryFrames": 8,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 8,
+        "ActiveFrames": 17,
+        "RecoveryFrames": 8,
+        "TotalFrames": 33,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 33,
+      "whiffChainRecovery": 33,
+      "contactChains": [],
+      "runtimeWallTicks": 33,
+      "effectiveTicks": 33,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryDodgeForward700N",
+      "StartupFrames": 8,
+      "ActiveFrames": 17,
+      "RecoveryFrames": 8,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 8,
+        "ActiveFrames": 17,
+        "RecoveryFrames": 8,
+        "TotalFrames": 33,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 33,
+      "whiffChainRecovery": 33,
+      "contactChains": [],
+      "runtimeWallTicks": 33,
+      "effectiveTicks": 33,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryGuardCancelBack710",
+      "StartupFrames": 8,
+      "ActiveFrames": 17,
+      "RecoveryFrames": 10,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 8,
+        "ActiveFrames": 17,
+        "RecoveryFrames": 10,
+        "TotalFrames": 35,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 35,
+      "whiffChainRecovery": 35,
+      "contactChains": [],
+      "runtimeWallTicks": 35,
+      "effectiveTicks": 35,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryDodgeBack710",
+      "StartupFrames": 8,
+      "ActiveFrames": 17,
+      "RecoveryFrames": 8,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 8,
+        "ActiveFrames": 17,
+        "RecoveryFrames": 8,
+        "TotalFrames": 33,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 33,
+      "whiffChainRecovery": 33,
+      "contactChains": [],
+      "runtimeWallTicks": 33,
+      "effectiveTicks": 33,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryPowerGeyserWeak3000",
+      "StartupFrames": 39,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 58,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 39,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 58,
+        "TotalFrames": 98,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 40,
+            "Last": 40
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 98,
+      "whiffChainRecovery": 58,
+      "contactChains": [],
+      "runtimeWallTicks": 98,
+      "effectiveTicks": 98,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryPowerGeyserStrong3010",
+      "StartupFrames": 40,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 62,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 40,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 62,
+        "TotalFrames": 103,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 41,
+            "Last": 41
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 103,
+      "whiffChainRecovery": 62,
+      "contactChains": [],
+      "runtimeWallTicks": 103,
+      "effectiveTicks": 103,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryMaxPowerGeyser3050",
+      "StartupFrames": 43,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 55,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 43,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 55,
+        "TotalFrames": 145,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 44,
+            "Last": 44
+          },
+          {
+            "First": 65,
+            "Last": 65
+          },
+          {
+            "First": 90,
+            "Last": 90
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 145,
+      "whiffChainRecovery": 55,
+      "contactChains": [],
+      "runtimeWallTicks": 145,
+      "effectiveTicks": 145,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryMaxPowerGeyser3050Weak",
+      "StartupFrames": 43,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 55,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 43,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 55,
+        "TotalFrames": 145,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 44,
+            "Last": 44
+          },
+          {
+            "First": 65,
+            "Last": 65
+          },
+          {
+            "First": 90,
+            "Last": 90
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 145,
+      "whiffChainRecovery": 55,
+      "contactChains": [],
+      "runtimeWallTicks": 145,
+      "effectiveTicks": 145,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryMaxPowerGeyser3050Strong",
+      "StartupFrames": 43,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 55,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 43,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 55,
+        "TotalFrames": 145,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 44,
+            "Last": 44
+          },
+          {
+            "First": 65,
+            "Last": 65
+          },
+          {
+            "First": 90,
+            "Last": 90
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 145,
+      "whiffChainRecovery": 55,
+      "contactChains": [],
+      "runtimeWallTicks": 145,
+      "effectiveTicks": 145,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryMaxHighAngleGeyser3150",
+      "StartupFrames": 35,
+      "ActiveFrames": 10,
+      "RecoveryFrames": 46,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 35,
+        "ActiveFrames": 10,
+        "RecoveryFrames": 46,
+        "TotalFrames": 148,
+        "StrikeWindows": [
+          {
+            "First": 36,
+            "Last": 36
+          },
+          {
+            "First": 49,
+            "Last": 49
+          },
+          {
+            "First": 52,
+            "Last": 52
+          },
+          {
+            "First": 56,
+            "Last": 56
+          },
+          {
+            "First": 60,
+            "Last": 60
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 82,
+            "Last": 82
+          },
+          {
+            "First": 87,
+            "Last": 87
+          },
+          {
+            "First": 92,
+            "Last": 92
+          },
+          {
+            "First": 97,
+            "Last": 97
+          },
+          {
+            "First": 102,
+            "Last": 102
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 148,
+      "whiffChainRecovery": 46,
+      "contactChains": [],
+      "runtimeWallTicks": 148,
+      "effectiveTicks": 148,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryMaxBusterWolf3250",
+      "StartupFrames": 35,
+      "ActiveFrames": 12,
+      "RecoveryFrames": 31,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 35,
+        "ActiveFrames": 12,
+        "RecoveryFrames": 31,
+        "TotalFrames": 78,
+        "StrikeWindows": [
+          {
+            "First": 36,
+            "Last": 47
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 79,
+      "whiffChainRecovery": 26,
+      "contactChains": [
+        {
+          "ContactTick": 35,
+          "TotalFrames": 68,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 36,
+          "TotalFrames": 69,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 37,
+          "TotalFrames": 70,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 38,
+          "TotalFrames": 71,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 39,
+          "TotalFrames": 72,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 40,
+          "TotalFrames": 73,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 41,
+          "TotalFrames": 74,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 42,
+          "TotalFrames": 75,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 43,
+          "TotalFrames": 76,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 44,
+          "TotalFrames": 77,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 45,
+          "TotalFrames": 78,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 46,
+          "TotalFrames": 79,
+          "RecoveryFrames": 26
+        }
+      ],
+      "runtimeWallTicks": 79,
+      "effectiveTicks": 79,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryPowerHighAngleGeyser3100",
+      "StartupFrames": 33,
+      "ActiveFrames": 5,
+      "RecoveryFrames": 43,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 33,
+        "ActiveFrames": 5,
+        "RecoveryFrames": 43,
+        "TotalFrames": 117,
+        "StrikeWindows": [
+          {
+            "First": 34,
+            "Last": 34
+          },
+          {
+            "First": 44,
+            "Last": 44
+          },
+          {
+            "First": 47,
+            "Last": 47
+          },
+          {
+            "First": 51,
+            "Last": 51
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 74,
+            "Last": 74
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 117,
+      "whiffChainRecovery": 43,
+      "contactChains": [],
+      "runtimeWallTicks": 117,
+      "effectiveTicks": 117,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryPowerHighAngleGeyser3110",
+      "StartupFrames": 38,
+      "ActiveFrames": 5,
+      "RecoveryFrames": 43,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 38,
+        "ActiveFrames": 5,
+        "RecoveryFrames": 43,
+        "TotalFrames": 125,
+        "StrikeWindows": [
+          {
+            "First": 39,
+            "Last": 39
+          },
+          {
+            "First": 52,
+            "Last": 52
+          },
+          {
+            "First": 55,
+            "Last": 55
+          },
+          {
+            "First": 59,
+            "Last": 59
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 82,
+            "Last": 82
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 125,
+      "whiffChainRecovery": 43,
+      "contactChains": [],
+      "runtimeWallTicks": 125,
+      "effectiveTicks": 125,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryPowerBusterWolf3200",
+      "StartupFrames": 35,
+      "ActiveFrames": 12,
+      "RecoveryFrames": 31,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 35,
+        "ActiveFrames": 12,
+        "RecoveryFrames": 31,
+        "TotalFrames": 78,
+        "StrikeWindows": [
+          {
+            "First": 36,
+            "Last": 47
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 112,
+      "whiffChainRecovery": 58,
+      "contactChains": [
+        {
+          "ContactTick": 35,
+          "TotalFrames": 101,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 36,
+          "TotalFrames": 102,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 37,
+          "TotalFrames": 103,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 38,
+          "TotalFrames": 104,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 39,
+          "TotalFrames": 105,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 40,
+          "TotalFrames": 106,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 41,
+          "TotalFrames": 107,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 42,
+          "TotalFrames": 108,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 43,
+          "TotalFrames": 109,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 44,
+          "TotalFrames": 110,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 45,
+          "TotalFrames": 111,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 46,
+          "TotalFrames": 112,
+          "RecoveryFrames": 58
+        }
+      ],
+      "runtimeWallTicks": 112,
+      "effectiveTicks": 112,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryHeavyPunchThrow800",
+      "StartupFrames": 1,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 56,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 1,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 56,
+        "TotalFrames": 58,
+        "StrikeWindows": [],
+        "ThrowWindows": [
+          {
+            "First": 2,
+            "Last": 2
+          }
+        ],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 58,
+      "whiffChainRecovery": 56,
+      "contactChains": [],
+      "runtimeWallTicks": 58,
+      "effectiveTicks": 58,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryHeavyKickThrow805",
+      "StartupFrames": 1,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 64,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 1,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 64,
+        "TotalFrames": 66,
+        "StrikeWindows": [],
+        "ThrowWindows": [
+          {
+            "First": 2,
+            "Last": 2
+          }
+        ],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 66,
+      "whiffChainRecovery": 64,
+      "contactChains": [],
+      "runtimeWallTicks": 66,
+      "effectiveTicks": 66,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryMaxBusterWolf3255",
+      "StartupFrames": 5,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 26,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 5,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 26,
+        "TotalFrames": 32,
+        "StrikeWindows": [
+          {
+            "First": 6,
+            "Last": 6
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 32,
+      "whiffChainRecovery": 26,
+      "contactChains": [],
+      "runtimeWallTicks": 32,
+      "effectiveTicks": 32,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryPowerBusterWolf3205",
+      "StartupFrames": 6,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 58,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 6,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 58,
+        "TotalFrames": 65,
+        "StrikeWindows": [
+          {
+            "First": 7,
+            "Last": 7
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 65,
+      "whiffChainRecovery": 58,
+      "contactChains": [],
+      "runtimeWallTicks": 65,
+      "effectiveTicks": 65,
+      "verified": true
+    },
+    {
+      "mode": "default",
+      "MoveId": "TerryMaxActivate750",
+      "StartupFrames": 6,
+      "ActiveFrames": 14,
+      "RecoveryFrames": 7,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 6,
+        "ActiveFrames": 14,
+        "RecoveryFrames": 7,
+        "TotalFrames": 27,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 27,
+      "whiffChainRecovery": 27,
+      "contactChains": [],
+      "runtimeWallTicks": 27,
+      "effectiveTicks": 27,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryStandLightPunch205",
+      "StartupFrames": 3,
+      "ActiveFrames": 4,
+      "RecoveryFrames": 5,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 4,
+        "RecoveryFrames": 5,
+        "TotalFrames": 12,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 7
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 12,
+      "whiffChainRecovery": 5,
+      "contactChains": [],
+      "runtimeWallTicks": 12,
+      "effectiveTicks": 12,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryStandHeavyPunch215",
+      "StartupFrames": 3,
+      "ActiveFrames": 10,
+      "RecoveryFrames": 15,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 10,
+        "RecoveryFrames": 15,
+        "TotalFrames": 28,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 13
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 28,
+      "whiffChainRecovery": 15,
+      "contactChains": [],
+      "runtimeWallTicks": 28,
+      "effectiveTicks": 28,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryStandLightPunch200",
+      "StartupFrames": 3,
+      "ActiveFrames": 4,
+      "RecoveryFrames": 5,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 4,
+        "RecoveryFrames": 5,
+        "TotalFrames": 12,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 7
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 12,
+      "whiffChainRecovery": 5,
+      "contactChains": [],
+      "runtimeWallTicks": 12,
+      "effectiveTicks": 12,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryStandHeavyPunch210",
+      "StartupFrames": 5,
+      "ActiveFrames": 7,
+      "RecoveryFrames": 18,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 5,
+        "ActiveFrames": 7,
+        "RecoveryFrames": 18,
+        "TotalFrames": 30,
+        "StrikeWindows": [
+          {
+            "First": 6,
+            "Last": 12
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 30,
+      "whiffChainRecovery": 18,
+      "contactChains": [],
+      "runtimeWallTicks": 30,
+      "effectiveTicks": 30,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryCrouchLightPunch400",
+      "StartupFrames": 3,
+      "ActiveFrames": 2,
+      "RecoveryFrames": 8,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 2,
+        "RecoveryFrames": 8,
+        "TotalFrames": 13,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 5
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 13,
+      "whiffChainRecovery": 8,
+      "contactChains": [],
+      "runtimeWallTicks": 13,
+      "effectiveTicks": 13,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryCrouchHeavyPunch410",
+      "StartupFrames": 5,
+      "ActiveFrames": 8,
+      "RecoveryFrames": 14,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 5,
+        "ActiveFrames": 8,
+        "RecoveryFrames": 14,
+        "TotalFrames": 27,
+        "StrikeWindows": [
+          {
+            "First": 6,
+            "Last": 13
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 27,
+      "whiffChainRecovery": 14,
+      "contactChains": [],
+      "runtimeWallTicks": 27,
+      "effectiveTicks": 27,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryCrouchHeavyKick440",
+      "StartupFrames": 10,
+      "ActiveFrames": 8,
+      "RecoveryFrames": 22,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 10,
+        "ActiveFrames": 8,
+        "RecoveryFrames": 22,
+        "TotalFrames": 40,
+        "StrikeWindows": [
+          {
+            "First": 11,
+            "Last": 18
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 40,
+      "whiffChainRecovery": 22,
+      "contactChains": [],
+      "runtimeWallTicks": 40,
+      "effectiveTicks": 40,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryCrouchLightKick430",
+      "StartupFrames": 3,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 8,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 8,
+        "TotalFrames": 14,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 6
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 14,
+      "whiffChainRecovery": 8,
+      "contactChains": [],
+      "runtimeWallTicks": 14,
+      "effectiveTicks": 14,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryStandLightKick235",
+      "StartupFrames": 4,
+      "ActiveFrames": 5,
+      "RecoveryFrames": 7,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 4,
+        "ActiveFrames": 5,
+        "RecoveryFrames": 7,
+        "TotalFrames": 16,
+        "StrikeWindows": [
+          {
+            "First": 5,
+            "Last": 9
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 16,
+      "whiffChainRecovery": 7,
+      "contactChains": [],
+      "runtimeWallTicks": 16,
+      "effectiveTicks": 16,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryStandLightKick230",
+      "StartupFrames": 5,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 11,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 5,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 11,
+        "TotalFrames": 19,
+        "StrikeWindows": [
+          {
+            "First": 6,
+            "Last": 8
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 19,
+      "whiffChainRecovery": 11,
+      "contactChains": [],
+      "runtimeWallTicks": 19,
+      "effectiveTicks": 19,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryStandHeavyKick245",
+      "StartupFrames": 3,
+      "ActiveFrames": 6,
+      "RecoveryFrames": 20,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 6,
+        "RecoveryFrames": 20,
+        "TotalFrames": 29,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 9
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 29,
+      "whiffChainRecovery": 20,
+      "contactChains": [],
+      "runtimeWallTicks": 29,
+      "effectiveTicks": 29,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryStandHeavyKick240",
+      "StartupFrames": 19,
+      "ActiveFrames": 4,
+      "RecoveryFrames": 20,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 19,
+        "ActiveFrames": 4,
+        "RecoveryFrames": 20,
+        "TotalFrames": 43,
+        "StrikeWindows": [
+          {
+            "First": 20,
+            "Last": 23
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 43,
+      "whiffChainRecovery": 20,
+      "contactChains": [],
+      "runtimeWallTicks": 43,
+      "effectiveTicks": 43,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryAirLightPunch600",
+      "StartupFrames": 4,
+      "ActiveFrames": 7,
+      "recovery": "until landing recovery ends",
+      "ActionBufferFrames": 11,
+      "scenarios": 3,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryAirLightKick630",
+      "StartupFrames": 3,
+      "ActiveFrames": 14,
+      "recovery": "until landing recovery ends",
+      "ActionBufferFrames": 11,
+      "scenarios": 3,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryAirHeavyPunch610",
+      "StartupFrames": 4,
+      "ActiveFrames": 9,
+      "recovery": "until landing recovery ends",
+      "ActionBufferFrames": 11,
+      "scenarios": 3,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryAirHeavyKick640",
+      "StartupFrames": 4,
+      "ActiveFrames": 7,
+      "recovery": "until landing recovery ends",
+      "ActionBufferFrames": 11,
+      "scenarios": 3,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryBackKnuckle300",
+      "StartupFrames": 11,
+      "ActiveFrames": 6,
+      "RecoveryFrames": 27,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 11,
+        "ActiveFrames": 6,
+        "RecoveryFrames": 27,
+        "TotalFrames": 47,
+        "StrikeWindows": [
+          {
+            "First": 12,
+            "Last": 14
+          },
+          {
+            "First": 18,
+            "Last": 20
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 47,
+      "whiffChainRecovery": 27,
+      "contactChains": [],
+      "runtimeWallTicks": 47,
+      "effectiveTicks": 47,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryGuardCancelBlowback255",
+      "StartupFrames": 16,
+      "ActiveFrames": 12,
+      "RecoveryFrames": 11,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 16,
+        "ActiveFrames": 12,
+        "RecoveryFrames": 11,
+        "TotalFrames": 39,
+        "StrikeWindows": [
+          {
+            "First": 17,
+            "Last": 28
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 39,
+      "whiffChainRecovery": 11,
+      "contactChains": [],
+      "runtimeWallTicks": 39,
+      "effectiveTicks": 39,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryGroundBlowback250",
+      "StartupFrames": 23,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 23,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 23,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 23,
+        "TotalFrames": 49,
+        "StrikeWindows": [
+          {
+            "First": 24,
+            "Last": 26
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 49,
+      "whiffChainRecovery": 23,
+      "contactChains": [],
+      "runtimeWallTicks": 49,
+      "effectiveTicks": 49,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryRisingUpper310",
+      "StartupFrames": 3,
+      "ActiveFrames": 6,
+      "RecoveryFrames": 24,
+      "ActionBufferFrames": 11,
+      "FrameData": {
+        "StartupFrames": 3,
+        "ActiveFrames": 6,
+        "RecoveryFrames": 24,
+        "TotalFrames": 33,
+        "StrikeWindows": [
+          {
+            "First": 4,
+            "Last": 9
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 33,
+      "whiffChainRecovery": 24,
+      "contactChains": [],
+      "runtimeWallTicks": 33,
+      "effectiveTicks": 33,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryPowerWave1050",
+      "StartupFrames": 14,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 37,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 14,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 37,
+        "TotalFrames": 52,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 15,
+            "Last": 15
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 52,
+      "whiffChainRecovery": 37,
+      "contactChains": [],
+      "runtimeWallTicks": 52,
+      "effectiveTicks": 52,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryAirBlowback650",
+      "StartupFrames": 16,
+      "ActiveFrames": 4,
+      "recovery": "until landing recovery ends",
+      "ActionBufferFrames": 0,
+      "scenarios": 3,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryGuardCancelForward700",
+      "StartupFrames": 8,
+      "ActiveFrames": 17,
+      "RecoveryFrames": 10,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 8,
+        "ActiveFrames": 17,
+        "RecoveryFrames": 10,
+        "TotalFrames": 35,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 35,
+      "whiffChainRecovery": 35,
+      "contactChains": [],
+      "runtimeWallTicks": 35,
+      "effectiveTicks": 35,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryDodgeForward700",
+      "StartupFrames": 8,
+      "ActiveFrames": 17,
+      "RecoveryFrames": 8,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 8,
+        "ActiveFrames": 17,
+        "RecoveryFrames": 8,
+        "TotalFrames": 33,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 33,
+      "whiffChainRecovery": 33,
+      "contactChains": [],
+      "runtimeWallTicks": 33,
+      "effectiveTicks": 33,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryDodgeForward700N",
+      "StartupFrames": 8,
+      "ActiveFrames": 17,
+      "RecoveryFrames": 8,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 8,
+        "ActiveFrames": 17,
+        "RecoveryFrames": 8,
+        "TotalFrames": 33,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 33,
+      "whiffChainRecovery": 33,
+      "contactChains": [],
+      "runtimeWallTicks": 33,
+      "effectiveTicks": 33,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryGuardCancelBack710",
+      "StartupFrames": 8,
+      "ActiveFrames": 17,
+      "RecoveryFrames": 10,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 8,
+        "ActiveFrames": 17,
+        "RecoveryFrames": 10,
+        "TotalFrames": 35,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 35,
+      "whiffChainRecovery": 35,
+      "contactChains": [],
+      "runtimeWallTicks": 35,
+      "effectiveTicks": 35,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryDodgeBack710",
+      "StartupFrames": 8,
+      "ActiveFrames": 17,
+      "RecoveryFrames": 8,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 8,
+        "ActiveFrames": 17,
+        "RecoveryFrames": 8,
+        "TotalFrames": 33,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 33,
+      "whiffChainRecovery": 33,
+      "contactChains": [],
+      "runtimeWallTicks": 33,
+      "effectiveTicks": 33,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryPowerGeyserWeak3000",
+      "StartupFrames": 39,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 58,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 39,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 58,
+        "TotalFrames": 98,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 40,
+            "Last": 40
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 98,
+      "whiffChainRecovery": 58,
+      "contactChains": [],
+      "runtimeWallTicks": 98,
+      "effectiveTicks": 98,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryPowerGeyserStrong3010",
+      "StartupFrames": 40,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 62,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 40,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 62,
+        "TotalFrames": 103,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 41,
+            "Last": 41
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 103,
+      "whiffChainRecovery": 62,
+      "contactChains": [],
+      "runtimeWallTicks": 103,
+      "effectiveTicks": 103,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryMaxPowerGeyser3050",
+      "StartupFrames": 39,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 55,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 39,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 55,
+        "TotalFrames": 150,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 40,
+            "Last": 40
+          },
+          {
+            "First": 52,
+            "Last": 52
+          },
+          {
+            "First": 95,
+            "Last": 95
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 150,
+      "whiffChainRecovery": 55,
+      "contactChains": [],
+      "runtimeWallTicks": 150,
+      "effectiveTicks": 150,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryMaxPowerGeyser3050Weak",
+      "StartupFrames": 39,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 55,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 39,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 55,
+        "TotalFrames": 150,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 40,
+            "Last": 40
+          },
+          {
+            "First": 52,
+            "Last": 52
+          },
+          {
+            "First": 95,
+            "Last": 95
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 150,
+      "whiffChainRecovery": 55,
+      "contactChains": [],
+      "runtimeWallTicks": 150,
+      "effectiveTicks": 150,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryMaxPowerGeyser3050Strong",
+      "StartupFrames": 39,
+      "ActiveFrames": 3,
+      "RecoveryFrames": 55,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 39,
+        "ActiveFrames": 3,
+        "RecoveryFrames": 55,
+        "TotalFrames": 150,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 40,
+            "Last": 40
+          },
+          {
+            "First": 52,
+            "Last": 52
+          },
+          {
+            "First": 95,
+            "Last": 95
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 150,
+      "whiffChainRecovery": 55,
+      "contactChains": [],
+      "runtimeWallTicks": 150,
+      "effectiveTicks": 150,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryMaxHighAngleGeyser3150",
+      "StartupFrames": 35,
+      "ActiveFrames": 10,
+      "RecoveryFrames": 46,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 35,
+        "ActiveFrames": 10,
+        "RecoveryFrames": 46,
+        "TotalFrames": 148,
+        "StrikeWindows": [
+          {
+            "First": 36,
+            "Last": 36
+          },
+          {
+            "First": 49,
+            "Last": 49
+          },
+          {
+            "First": 52,
+            "Last": 52
+          },
+          {
+            "First": 56,
+            "Last": 56
+          },
+          {
+            "First": 60,
+            "Last": 60
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 82,
+            "Last": 82
+          },
+          {
+            "First": 87,
+            "Last": 87
+          },
+          {
+            "First": 92,
+            "Last": 92
+          },
+          {
+            "First": 97,
+            "Last": 97
+          },
+          {
+            "First": 102,
+            "Last": 102
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 148,
+      "whiffChainRecovery": 46,
+      "contactChains": [],
+      "runtimeWallTicks": 148,
+      "effectiveTicks": 148,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryMaxBusterWolf3250",
+      "StartupFrames": 35,
+      "ActiveFrames": 12,
+      "RecoveryFrames": 31,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 35,
+        "ActiveFrames": 12,
+        "RecoveryFrames": 31,
+        "TotalFrames": 78,
+        "StrikeWindows": [
+          {
+            "First": 36,
+            "Last": 47
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 79,
+      "whiffChainRecovery": 26,
+      "contactChains": [
+        {
+          "ContactTick": 35,
+          "TotalFrames": 68,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 36,
+          "TotalFrames": 69,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 37,
+          "TotalFrames": 70,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 38,
+          "TotalFrames": 71,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 39,
+          "TotalFrames": 72,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 40,
+          "TotalFrames": 73,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 41,
+          "TotalFrames": 74,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 42,
+          "TotalFrames": 75,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 43,
+          "TotalFrames": 76,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 44,
+          "TotalFrames": 77,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 45,
+          "TotalFrames": 78,
+          "RecoveryFrames": 26
+        },
+        {
+          "ContactTick": 46,
+          "TotalFrames": 79,
+          "RecoveryFrames": 26
+        }
+      ],
+      "runtimeWallTicks": 79,
+      "effectiveTicks": 79,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryPowerHighAngleGeyser3100",
+      "StartupFrames": 33,
+      "ActiveFrames": 5,
+      "RecoveryFrames": 43,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 33,
+        "ActiveFrames": 5,
+        "RecoveryFrames": 43,
+        "TotalFrames": 117,
+        "StrikeWindows": [
+          {
+            "First": 34,
+            "Last": 34
+          },
+          {
+            "First": 44,
+            "Last": 44
+          },
+          {
+            "First": 47,
+            "Last": 47
+          },
+          {
+            "First": 51,
+            "Last": 51
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 74,
+            "Last": 74
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 117,
+      "whiffChainRecovery": 43,
+      "contactChains": [],
+      "runtimeWallTicks": 117,
+      "effectiveTicks": 117,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryPowerHighAngleGeyser3110",
+      "StartupFrames": 38,
+      "ActiveFrames": 5,
+      "RecoveryFrames": 43,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 38,
+        "ActiveFrames": 5,
+        "RecoveryFrames": 43,
+        "TotalFrames": 125,
+        "StrikeWindows": [
+          {
+            "First": 39,
+            "Last": 39
+          },
+          {
+            "First": 52,
+            "Last": 52
+          },
+          {
+            "First": 55,
+            "Last": 55
+          },
+          {
+            "First": 59,
+            "Last": 59
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [
+          {
+            "First": 82,
+            "Last": 82
+          }
+        ],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 125,
+      "whiffChainRecovery": 43,
+      "contactChains": [],
+      "runtimeWallTicks": 125,
+      "effectiveTicks": 125,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryPowerBusterWolf3200",
+      "StartupFrames": 35,
+      "ActiveFrames": 12,
+      "RecoveryFrames": 31,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 35,
+        "ActiveFrames": 12,
+        "RecoveryFrames": 31,
+        "TotalFrames": 78,
+        "StrikeWindows": [
+          {
+            "First": 36,
+            "Last": 47
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 112,
+      "whiffChainRecovery": 58,
+      "contactChains": [
+        {
+          "ContactTick": 35,
+          "TotalFrames": 101,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 36,
+          "TotalFrames": 102,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 37,
+          "TotalFrames": 103,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 38,
+          "TotalFrames": 104,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 39,
+          "TotalFrames": 105,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 40,
+          "TotalFrames": 106,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 41,
+          "TotalFrames": 107,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 42,
+          "TotalFrames": 108,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 43,
+          "TotalFrames": 109,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 44,
+          "TotalFrames": 110,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 45,
+          "TotalFrames": 111,
+          "RecoveryFrames": 58
+        },
+        {
+          "ContactTick": 46,
+          "TotalFrames": 112,
+          "RecoveryFrames": 58
+        }
+      ],
+      "runtimeWallTicks": 112,
+      "effectiveTicks": 112,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryHeavyPunchThrow800",
+      "StartupFrames": 1,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 56,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 1,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 56,
+        "TotalFrames": 58,
+        "StrikeWindows": [],
+        "ThrowWindows": [
+          {
+            "First": 2,
+            "Last": 2
+          }
+        ],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 58,
+      "whiffChainRecovery": 56,
+      "contactChains": [],
+      "runtimeWallTicks": 58,
+      "effectiveTicks": 58,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryHeavyKickThrow805",
+      "StartupFrames": 1,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 64,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 1,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 64,
+        "TotalFrames": 66,
+        "StrikeWindows": [],
+        "ThrowWindows": [
+          {
+            "First": 2,
+            "Last": 2
+          }
+        ],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 66,
+      "whiffChainRecovery": 64,
+      "contactChains": [],
+      "runtimeWallTicks": 66,
+      "effectiveTicks": 66,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryMaxBusterWolf3255",
+      "StartupFrames": 5,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 26,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 5,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 26,
+        "TotalFrames": 32,
+        "StrikeWindows": [
+          {
+            "First": 6,
+            "Last": 6
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 32,
+      "whiffChainRecovery": 26,
+      "contactChains": [],
+      "runtimeWallTicks": 32,
+      "effectiveTicks": 32,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryPowerBusterWolf3205",
+      "StartupFrames": 6,
+      "ActiveFrames": 1,
+      "RecoveryFrames": 58,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 6,
+        "ActiveFrames": 1,
+        "RecoveryFrames": 58,
+        "TotalFrames": 65,
+        "StrikeWindows": [
+          {
+            "First": 7,
+            "Last": 7
+          }
+        ],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": true
+      },
+      "whiffChainTotal": 65,
+      "whiffChainRecovery": 58,
+      "contactChains": [],
+      "runtimeWallTicks": 65,
+      "effectiveTicks": 65,
+      "verified": true
+    },
+    {
+      "mode": "mode2",
+      "MoveId": "TerryMaxActivate750",
+      "StartupFrames": 6,
+      "ActiveFrames": 14,
+      "RecoveryFrames": 7,
+      "ActionBufferFrames": 0,
+      "FrameData": {
+        "StartupFrames": 6,
+        "ActiveFrames": 14,
+        "RecoveryFrames": 7,
+        "TotalFrames": 27,
+        "StrikeWindows": [],
+        "ThrowWindows": [],
+        "EmissionWindows": [],
+        "RecoveryUntilLanding": false,
+        "HasOffense": false
+      },
+      "whiffChainTotal": 27,
+      "whiffChainRecovery": 27,
+      "contactChains": [],
+      "runtimeWallTicks": 27,
+      "effectiveTicks": 27,
+      "verified": true
+    }
+  ]
+}

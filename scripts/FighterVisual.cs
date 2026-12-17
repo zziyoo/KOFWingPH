@@ -76,10 +76,20 @@ public sealed class FighterVisual
         _visualOverride is not null && OverrideApplies(set) ? _visualOverride : set.VisualId;
     private bool OverrideApplies(AnimationSet set) => _visualOverride is not null &&
         (_overrideFighter is null || _overrideFighter == set.FighterId);
+
+    private AirTechPose? AutoAirTechPose(FighterState state)
+    {
+        if (state.RecoveryAfterHit.AutomaticAirTechTicks <= 0)
+            return null;
+        var timing = _sprite?.AutomaticAirTechTiming;
+        return AirTechPose.Resolve(state, timing.HasValue, false, timing?.Frames, timing?.Repeats == true);
+    }
     private (string Clip, int? Tick) SpriteClip(FighterState fighter, string clip)
     {
         if (_throwVisual?.Clip(fighter) is string throwClip && _sprite?.HasClip(throwClip) == true)
             return (throwClip, null);
+        if (AutoAirTechPose(fighter) is { SpriteClip: string roll } airTech)
+            return (roll, airTech.Tick);
         if (_sprite is not null && fighter.LaunchReaction is { } reaction)
         {
             // HitDef animtype is authored independently of launch velocity. Up/Diagup retain
@@ -265,12 +275,14 @@ public sealed class FighterVisual
         PoseFrame frame = pose.Frame;
         (string spriteClip, int? tick) = SpriteClip(fighter, pose.ClipName);
         visualFrame = tick ?? visualFrame;
-        CurrentClip = $"{pose.ClipName}#{pose.FrameIndex}";
+        AirTechPose? airTech = AutoAirTechPose(fighter);
+        CurrentClip = $"{spriteClip}#{visualFrame}";
 
         bool facingLeft = fighter.Facing == Facing.Left;
         string? moveId = _throwVisual?.Clip(fighter) == spriteClip ? null : fighter.MoveId;
         bool usedSprite = _sprite?.Apply(spriteClip, visualFrame, fighter.MoveElapsedFrames, fighter.IsInMove, facingLeft,
-            moveId, fighter.LogicState.ToString()) == true;
+            moveId, fighter.LogicState.ToString(),
+            rotationDegrees: airTech is { SpriteClip: null } fallbackRoll ? fallbackRoll.FallbackRotationDegrees : 0) == true;
         if (_sprite is not null && SpriteAuditCost.Enabled())
             SpriteAuditCost.Print($"[SpriteRenderAudit] fighter={fighter.Id} logic={logicFrame} state={fighter.LogicState} sprite_selected={usedSprite} " +
                 _sprite.Describe(spriteClip, visualFrame, fighter.MoveElapsedFrames, fighter.IsInMove, moveId, fighter.LogicState.ToString()));
@@ -292,6 +304,8 @@ public sealed class FighterVisual
         int offsetX = facingLeft ? -frame.OffsetX : frame.OffsetX;
 
         _body.Size = new Vector2(frame.Width, frame.Height);
+        _body.PivotOffset = _body.Size * 0.5f;
+        _body.RotationDegrees = airTech?.FallbackRotationDegrees ?? 0;
         _body.Position = new Vector2(
             offsetX - frame.Width / 2f,
             -(frame.OffsetY + frame.Height));

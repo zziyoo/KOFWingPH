@@ -179,10 +179,10 @@ public class R17RecoveryTests
                 rollingChordFrames: 4),
             new CommandDefinition("C", [], C, priority: 1, exactButtons: true, chordWindowFrames: 2)
         ], [
-            new MoveDefinition("Roll", "AB", 1, 1, 1),
-            new MoveDefinition("Blow", "CD", 1, 1, 1),
-            new MoveDefinition("BurstChord", "ABC", 1, 1, 1),
-            new MoveDefinition("TapC", "C", 1, 1, 1)
+            new MoveDefinition("Roll", "AB", 1, 1, 1, actionBufferFrames: ActionBufferOptions.DefaultFrames),
+            new MoveDefinition("Blow", "CD", 1, 1, 1, actionBufferFrames: ActionBufferOptions.DefaultFrames),
+            new MoveDefinition("BurstChord", "ABC", 1, 1, 1, actionBufferFrames: ActionBufferOptions.DefaultFrames),
+            new MoveDefinition("TapC", "C", 1, 1, 1, actionBufferFrames: ActionBufferOptions.DefaultFrames)
         ], useCommandPriority: true, useStandardActionBuffer: true);
         var sim = new BattleSimulation(new FightRoster(fighter, fighter, frames));
         var launch = new LaunchReactionProfile(2, 0, 4, 1, 10, 5, 3, 2, 1,

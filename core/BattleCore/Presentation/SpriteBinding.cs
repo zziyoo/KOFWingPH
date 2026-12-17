@@ -6,6 +6,12 @@ namespace NewKOF.BattleCore.Presentation;
 public sealed record SpriteClipBinding(int Action, bool MoveClock, int StartTick, int FirstFrame, int? LastFrame, bool Loop,
     IReadOnlyList<int>? FrameSchedule = null, int OffsetX = 0, int OffsetY = 0, string? SilhouetteColor = null)
 {
+    public int FirstPassFrames(SpriteTimeline timeline)
+    {
+        long frames = FrameSchedule is { } schedule ? schedule.Count : timeline.FirstPassFrames;
+        return (int)Math.Clamp(frames - StartTick, 0, int.MaxValue);
+    }
+
     public int FrameAt(SpriteTimeline timeline, int elapsed, int frameCount)
     {
         if (FrameSchedule is null) return timeline.FrameAt(elapsed);

@@ -81,6 +81,7 @@ public sealed partial class GameRoot : Control
 
     private bool _trainingMenu;
     private bool _trainingMoveList;
+    private bool _moveListFromTraining;
     private int _trainingIndex;
     private int _trainingSpot = 1;
     private int _trainingRegen;
@@ -507,10 +508,10 @@ public sealed partial class GameRoot : Control
         {
             foreach (MenuInput input in inputs)
             {
-                bool wasOpen = BattleMenuOpen;
+                var before = (_pauseOpen, _trainingMenu, _trainingMoveList);
                 DispatchBattleMenu(input);
-                if (wasOpen != BattleMenuOpen)
-                    break; // 菜单刚打开/关闭：同帧剩余输入作废，避免一次按键被消费两次
+                if (before != (_pauseOpen, _trainingMenu, _trainingMoveList))
+                    break; // Escape can deliver both Back and Pause. Never cross two menu levels on one edge.
             }
             return;
         }
@@ -621,7 +622,7 @@ public sealed partial class GameRoot : Control
         if (_trainingMoveList)
         {
             if (input.Command is MenuCommand.Back or MenuCommand.Pause)
-                CloseTrainingMenu();
+                CloseMoveList();
             else if (input.Command == MenuCommand.Confirm)
                 SwitchMoveListSeat();
             else if (input.Command is MenuCommand.Left or MenuCommand.Right)

@@ -42,11 +42,13 @@ R17 导入器增加可选 `--palette-policy=character`，按角色 0,0 调色板
 
 招式的 `superTier` 只选共用闪光：`Normal` 蓝紫、`Max` 红、`Potential` 金，省略／`None` 不启用。它不改耗气、取消规则或停顿；爆气招和不应再次闪光的后续段不要标。正式角色目前没有潜在超必杀，金色可供后续数据使用。共用素材 `data/effects/kofxi-super-sparks/` 存在时替代原 `sdm_flash_a`／`sdm_flash_b`，其余效果和音轨保留；素材缺失时继续原绑定。手动调整超杀/闪光特效大小：显示尺寸由 [`SuperSparkCatalog.FlashScale`](../scripts/SuperSparkCatalog.cs) 统一控制（当前 `1f`，曾为 `0.85f` / `1.2f`），同时作用于 `KofXiSuperSparks.Start` 的三档闪光图集与经 `EffectVisualLayer` 生成的 `sdm_flash_a`/`sdm_flash_b` 闪光（含 MAX 爆气 burst 与无图集回退）；锚点在 [`EffectVisualLayer.Apply`](../scripts/EffectVisualLayer.cs) 的 `origin + (PositionX, -PositionY - 85)`。三张图集均为 `1728×432`，每帧 `288×144`（6 列×3 行，18 帧），若只改 PNG 渲染尺寸请保持该格子并在 `SuperSparkCatalog.cs` 同步 `CellWidth/CellHeight/Columns`，改完执行一次 `--headless --path . --import` 重新导入；若只改单档大小可把 `Scale` 改为按 `SuperTier` 取值。
 
-玩家设置 `actionBufferFrames` 以 `GameSettings.Current.ActionBufferFrames` 读写：省略／`null` = **11**，`0` = 不留已识别的动作到以后帧（当帧合法仍能出招），`1`–`12` 是普通动作可保留的后续逻辑帧数。`0` 也关闭角色的动作预留队列；正值不拉长角色特有的 `bufferPolicy`／`reserveGroundInput`。不改方向、组合、蓄力或同时按键的识别，新回合／新局读入设置。v1 仍沿用各指令的原缓冲期限；设置不要写进角色文件。
+**v2 预输入按招式显式开启。** 在招式对象上填写 `"actionBufferFrames": 11`，允许在识别完成后的 11 个逻辑帧内延迟发动。省略、`null` 或 `0` 都表示关闭，合法范围为整数 0–12。不会由招式分类、名称、`commandId` 或按钮自动推断；不填的普通技也不预输入。只读编辑接口 `FighterAuthoringView.Moves[].ActionBufferFrames` 保留原值（含未填写），越界会报告具体字段路径。
 
-V2 另有独立的**自然收招预输入**：在自己动作还未结束时，最后一个完成的按键、方向招式或移动指令保留到自然恢复控制，早先的不会排队补发；动作打断、切招或回合结束即作废。它不延长或跳过作者写好的取消条件。66 第二次的前方向须持续按到执行，同一朝向中途松开后单按前不能复活；44、268、248、AB、CD 可松开。命令挑选、气量、距离和场上道具等门槛仍按游戏规则；同一输入不会拆成一串动作。
-
-招式可加 `"excludeFromActionBuffer": true`（`MoveDefinition.ExcludeFromActionBuffer`，缺省 `false`）。这条黑名单只禁止排入收招预输入和从普通动作缓冲中延迟发动该招，不影响当帧合法的直接输入与已配置取消。更晚按到列黑的招不会覆盖此前可排入的招。方向识别本身仍进行，设 `actionBufferFrames: 0` 可关掉两种跨帧动作缓冲。此字段对冻结的 v1 研究配置无效。
+- `GameSettings.Current.ActionBufferFrames` 是玩家上限，省略／`null` 为 **11**，`0` 关闭跨帧动作队列。新局读入后，`ActionBufferOptions.EffectiveMoveFrames` 取招式值和玩家上限的较小值；`excludeFromActionBuffer: true` 优先禁止。自动派生和专用防御取消没有独立普通预输入，显示 0。v1 研究配置仍使用指令自身生命周期，不接受新字段。
+- 普通队列和自然收招槽都要过此门槛。只取最后一个允许预输入且已识别的动作，过期不回退，未配置或列黑的动作不会挤掉上一个有效动作。冻结沿用既有识别时钟，不重新产生按键。窗口是上限，不改变资源、距离、姿态、`bufferPolicy`、`reserveGroundInput` 或已经配置的取消条件。关闭预输入不等于关闭当帧手动出招、方向/组合/蓄力识别或合法取消。
+- 纯移动不是招式。66 第二次前方向须按住到执行；44、268、248、保持上方向等规则不变。AB/CD 等若对应招式则也须显式配置。
+- 本批特瑞每个模式仅为 12 个站蹲拳脚（含近远）、4 个空中拳脚、6A 和 3C 写 11；必杀、超杀、投、AB、CD、爆气等不填。四名隐藏预览角色只给各自 12 个基础动作写 11。增加新招式请自行决定，不要按分类补默认值。
+- 已生成的两个特瑞玩家文件未纳入 Git。首次应用时在工程根目录运行 `python tools/MvpEValidation/apply_e5_player_controls.py --buffers-only`，确认目标后追加 `--write`；两份完整配置均会先校验，不修改已有显式值、按键或玩家设置。若作者要在重复生成时明确禁用已列入初始迁移的招式，请写 0。验证迁移可运行 `python tools/MvpEValidation/test_move_buffers.py`，该测试只使用 R17 记录的招式 ID 和临时文件。
 
 预览用 [`BattleSimulation.Step(state, input)`](../core/BattleCore/Simulation/BattleSimulation.cs) 读取返回的 `State`、`Contacts` 和 `Events`；碰撞可视化读取 [`FighterBoxes.GetHurtboxes`／`GetActiveHitboxes`](../core/BattleCore/Combat/HitDetection.cs)。不要根据贴图或本地按钮状态另算一套判定。
 
@@ -116,11 +118,12 @@ IReadOnlyList<MoveListEntry> entries = MoveListBuilder.Build(definition,
     key => localizationLookup(key)); // key 形如 "move.<moveId>"；可传 null
 ```
 
-- **分类**：不列基础移动/通用操作（行走、跳跃、防御、拆投、奔跑、急退由游戏操作直接承担）；出招表只列角色招式：`Normal`（无方向单键普通技）、`Special`（方向/组合指令特殊技与回避）、`Super`（耗气/超杀停顿/超杀等级招式）、`Throw`（只有投技判定的招式）、`FollowUp`（`isFollowUp` 自动派生，不参与独立指令选招）、`Max`（`maxMode` 爆气发动及仅爆气可用的独立招式；界面显示为“爆气状态相关招式”）。
-- **去重与变体**：同一 `commandId` + `allowedFrom` + 分类的近距离/远距离版本（如 Terry 的 200/205）合并为一条，`MoveIds[]` 保留全部来源；普通版与 `requiresMaxMode` 强化版同指令合并，`Conditions` 带 `HasMaxStateVariant`，`VariantNames[]` 给出强化版名称，`PowerCostInMaxMode`/`ClearsMaxMode` 给出 MAX 资源条件。站立与下蹲、空中版本因 `allowedFrom` 不同而分开显示；`FollowUp` 只出现在派生分类，带 `ParentMoveId`/`ParentNotation`。
+- **分类**：不列基础移动/通用操作（行走、跳跃、防御、拆投、奔跑、急退由游戏操作直接承担）；出招表只列角色招式：`Normal`（单键普通技，含蹲姿专属下方向）、`Special`（方向/组合指令特殊技与回避）、`Super`（耗气/超杀停顿/超杀等级招式）、`Throw`（只有投技判定的招式）、`FollowUp`（`isFollowUp` 自动派生，不参与独立指令选招）、`Max`（`maxMode` 爆气发动及仅爆气可用的独立招式；界面显示为“爆气状态相关招式”）。
+- **仅分组接口 `Build` 的去重与变体**：同一 `commandId` + `allowedFrom` + 分类的近距离/远距离版本（如 Terry 的 200/205）合并为一条，`MoveIds[]` 保留全部来源；普通版与 `requiresMaxMode` 强化版同指令合并，`Conditions` 带 `HasMaxStateVariant`，`VariantNames[]` 给出强化版名称，`PowerCostInMaxMode`/`ClearsMaxMode` 给出 MAX 资源条件。站立与下蹲、空中版本因 `allowedFrom` 不同而分开显示；`FollowUp` 只出现在派生分类，带 `ParentMoveId`/`ParentNotation`。
 - **名称回退顺序**：招式 JSON 的可选 `displayName`（仅 `schemaVersion: 2`，长度 1..80）→ 本地化 `move.<moveId>` → `MoveListBuilder.FallbackName(moveId, fighterId)`（去掉角色 ID 前缀和末尾数字，按驼峰拆词）。未配置名称的新角色也能显示可读条目。
-- **字段**：`Category`、`Notation`（指令箭头 + A/B/C/D，支持 `aliasOf` 合并为 `A/C` 等）、`Name`、`Frames`（`起手/有效/收招`，界面逐项显示为“起手 X / 有效 Y / 收招 Z 帧”）、`PowerCost`、`PowerCostInMaxMode`、`IsFollowUp`、`ParentMoveId`、`ParentNotation`、`MoveIds[]`、`VariantNames[]`、`Conditions`（位标志：`RequiresMaxMode`、`HasMaxStateVariant`、`RequiresNoMaxMode`、`ClearsMaxMode`、`MaxTier`、`HasGuardCancel`、`RequiresNoActiveProjectiles`、`DistanceRestricted`、`AirOnly`、`CrouchOnly`、`Charge`、`AutoDerived`）。
-- 出招表界面按 P1/P2 独立维护分类与滚动位置，滚动限制在真实条目范围内；外部编辑器也可直接调用 `MoveListBuilder.Build` 获得与游戏一致的指令/名称/条件表。
+- **字段**：`Category`、`Notation`（指令箭头 + A/B/C/D，支持 `aliasOf` 合并为 `A/C` 等）、`Name`、`Frames`（`起手/生效/收招`，分组接口用 ` | ` 分隔不同配置）、`PowerCost`、`PowerCostInMaxMode`、`IsFollowUp`、`ParentMoveId`、`ParentNotation`、`MoveIds[]`、`VariantNames[]`、`Conditions`（位标志：`RequiresMaxMode`、`HasMaxStateVariant`、`RequiresNoMaxMode`、`ClearsMaxMode`、`MaxTier`、`HasGuardCancel`、`RequiresNoActiveProjectiles`、`DistanceRestricted`、`AirOnly`、`CrouchOnly`、`Charge`、`AutoDerived`）。
+- **战斗暂停与编辑器预览**使用 `MoveListBuilder.BuildRows(当前 FightRoster, seat, localizationLookup)`，每个实际招式一行，近远、站蹲空、普通与 MAX 变体分别列出。起手、生效、收招是所加载的 `MoveDefinition.StartupFrames/ActiveFrames/RecoveryFrames` 分段时长，不是命中时刻、`HitSpans` 覆盖帧数、飞行道具寿命或硬直。预输入列是该席位的实际有效上限；界面不另设可编辑帧数。修改 JSON 后重新载入，不支持对局内热重载。
+- 练习、PvP、CPU、3v3 暂停菜单最后一项均为出招表。↑/↓ 滚动、←/→ 分类、确认切换席位；Esc 返回来源菜单后再按一次才继续。训练设置原入口保留。完成构建并导入 R17 素材后，用 `python tools/R17/pause_move_list_smoke.py --godot <Godot-Mono路径> --out <日志目录>` 检查真实导航、停表、文字边界与改配置后的显示。该工具仅在临时名册中启用预览，headless 结果不能代替画面验收。
 
 ## 3. 最小角色示例
 

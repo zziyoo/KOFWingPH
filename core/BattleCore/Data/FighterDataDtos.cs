@@ -609,6 +609,9 @@ public sealed class MoveDto
     [JsonPropertyName("superTier")]
     public string? SuperTier { get; set; }
 
+    [JsonPropertyName("actionBufferFrames")]
+    public int? ActionBufferFrames { get; set; }
+
     [JsonPropertyName("excludeFromActionBuffer")]
     public bool ExcludeFromActionBuffer { get; set; }
 
@@ -761,6 +764,12 @@ public sealed class MovePositionStepDto
 
 public sealed class AttackDto
 {
+    [JsonPropertyName("universalFollowUp")]
+    public bool UniversalFollowUp { get; set; }
+
+    [JsonPropertyName("forceKnockdown")]
+    public bool ForceKnockdown { get; set; }
+
     [JsonPropertyName("launchOnAirborneOnly")]
     public bool LaunchOnAirborneOnly { get; set; }
 

@@ -261,11 +261,17 @@ public static class HitDetection
     /// <summary>共享空列表（避免每帧分配；调用方不得修改）。</summary>
     private static readonly AttackContact[] EmptyContacts = Array.Empty<AttackContact>();
 
-    internal static bool CanHitTarget(AttackDefinition attack, FighterState target) =>
-        (!attack.RejectsLyingTargets || (target.LaunchReaction is { } reaction
-            ? !reaction.IsLying : target.LogicState is not (FighterLogicState.Knockdown or FighterLogicState.Wakeup))) &&
-        (!attack.RejectsFallingTargets || target.LogicState != FighterLogicState.AirHitstun ||
-            (target.LaunchReaction is null && target.LandingKnockdownFrames == 0));
+    internal static bool CanHitTarget(AttackDefinition attack, FighterState target, bool usePlayerRecoveryRules = false)
+    {
+        bool airTech = usePlayerRecoveryRules && target.IsInAirTech;
+        if (airTech && !attack.UniversalFollowUp ||
+            usePlayerRecoveryRules && attack.UniversalFollowUp && target.LaunchReaction?.Phase == LaunchReactionPhase.Tech)
+            return false;
+        return (!attack.RejectsLyingTargets || (target.LaunchReaction is { } reaction
+                ? !reaction.IsLying : target.LogicState is not (FighterLogicState.Knockdown or FighterLogicState.Wakeup))) &&
+            (airTech || !attack.RejectsFallingTargets || target.LogicState != FighterLogicState.AirHitstun ||
+                (target.LaunchReaction is null && target.LandingKnockdownFrames == 0));
+    }
 
     /// <summary>
     /// 检测本帧全部「攻击框 ∩ 受击框」接触候选（几何层；不结算）。
@@ -282,16 +288,17 @@ public static class HitDetection
         bool protectTarget0 = false,
         bool protectTarget1 = false,
         LaunchReactionState? previousLaunch0 = null,
-        LaunchReactionState? previousLaunch1 = null)
+        LaunchReactionState? previousLaunch1 = null,
+        bool usePlayerRecoveryRules = false)
     {
         ArgumentNullException.ThrowIfNull(definition0);
         ArgumentNullException.ThrowIfNull(definition1);
 
         List<AttackContact>? contacts = null;
         if (!protectTarget1)
-            Collect(fighter0, fighter1, definition0, definition1, previous1, previousLaunch1, 0, ref contacts);
+            Collect(fighter0, fighter1, definition0, definition1, previous1, previousLaunch1, 0, usePlayerRecoveryRules, ref contacts);
         if (!protectTarget0)
-            Collect(fighter1, fighter0, definition1, definition0, previous0, previousLaunch0, 1, ref contacts);
+            Collect(fighter1, fighter0, definition1, definition0, previous0, previousLaunch0, 1, usePlayerRecoveryRules, ref contacts);
 
         // 只读包装（D34/D61 同一先例）：快照附属数据不得暴露可变 List。
         return contacts is null
@@ -307,6 +314,7 @@ public static class HitDetection
         FighterLogicState? previousTargetState,
         LaunchReactionState? previousTargetLaunch,
         int attackerId,
+        bool usePlayerRecoveryRules,
         ref List<AttackContact>? contacts)
     {
         IReadOnlyList<ActiveHitbox> hitboxes = FighterBoxes.GetActiveHitboxesWithIndex(attacker, attackerDefinition);
@@ -322,7 +330,7 @@ public static class HitDetection
         {
             ActiveHitbox hitbox = hitboxes[i];
             AttackDefinition attack = move.Attacks[hitbox.AttackIndex];
-            if (!(restrictFollowup && attack.RespectsAirFollowupRestriction) && CanHitTarget(attack, target) &&
+            if (!(restrictFollowup && attack.RespectsAirFollowupRestriction) && CanHitTarget(attack, target, usePlayerRecoveryRules) &&
                 hurtboxes.Any(hurt => attack.ContactOnEdge
                     ? hitbox.Box.IntersectsOrTouches(hurt) : hitbox.Box.Overlaps(hurt)))
             {

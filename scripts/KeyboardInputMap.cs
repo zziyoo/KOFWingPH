@@ -13,10 +13,16 @@ namespace NewKOF;
 /// </summary>
 public sealed class KeyboardInputMap
 {
-    private readonly InputBuffer _buffer;
+    private const InputBits DirectionBits = InputBits.Up | InputBits.Down | InputBits.Left | InputBits.Right;
+
+    private InputBuffer _buffer;
     private readonly HashSet<Key> _down = new();
     private readonly Dictionary<int, HashSet<JoyButton>> _padButtons = new();
     private readonly Dictionary<(int Device, JoyAxis Axis), float> _padAxes = new();
+    private readonly HashSet<Key> _menuHeldKeys = new();
+    private readonly HashSet<(int Device, JoyButton Button)> _menuHeldButtons = new();
+
+    public bool TrackingMenuInput { get; private set; }
 
     private int _p1Pad = -1;
     private int _p2Pad = -1;
@@ -35,7 +41,11 @@ public sealed class KeyboardInputMap
             if (!_padButtons.TryGetValue(pad.Device, out HashSet<JoyButton>? buttons))
                 _padButtons[pad.Device] = buttons = new HashSet<JoyButton>();
             if (pad.Pressed) buttons.Add(pad.ButtonIndex);
-            else buttons.Remove(pad.ButtonIndex);
+            else
+            {
+                buttons.Remove(pad.ButtonIndex);
+                _menuHeldButtons.Remove((pad.Device, pad.ButtonIndex));
+            }
             Publish();
             return true;
         }
@@ -56,7 +66,10 @@ public sealed class KeyboardInputMap
         if (key.Pressed)
             _down.Add(code);
         else
+        {
             _down.Remove(code);
+            _menuHeldKeys.Remove(code);
+        }
 
         Publish();
         return true;
@@ -81,6 +94,7 @@ public sealed class KeyboardInputMap
             foreach ((int device, JoyAxis axis) in _padAxes.Keys.ToArray())
                 if (device != _p1Pad && device != _p2Pad)
                     _padAxes.Remove((device, axis));
+            _menuHeldButtons.RemoveWhere(held => held.Device != _p1Pad && held.Device != _p2Pad);
             Publish();
         }
         return changed;
@@ -89,6 +103,7 @@ public sealed class KeyboardInputMap
     public void ReleaseDevice(int device)
     {
         bool changed = _padButtons.Remove(device);
+        _menuHeldButtons.RemoveWhere(held => held.Device == device);
         foreach ((int dev, JoyAxis axis) in _padAxes.Keys.ToArray())
             if (dev == device)
                 changed |= _padAxes.Remove((dev, axis));
@@ -99,6 +114,8 @@ public sealed class KeyboardInputMap
     /// <summary>Release every held keyboard/pad bit (focus loss, pause, disconnect).</summary>
     public void ReleaseAll()
     {
+        _menuHeldKeys.Clear();
+        _menuHeldButtons.Clear();
         if (_down.Count == 0 && _padButtons.Count == 0 && _padAxes.Count == 0)
             return;
         _down.Clear();
@@ -107,7 +124,52 @@ public sealed class KeyboardInputMap
         Publish();
     }
 
-    private void Publish() => _buffer.Sample(Read(0), Read(1));
+    public void BeginMenuPause() => TrackingMenuInput = true;
+
+    public void EndMenuPause()
+    {
+        if (!TrackingMenuInput)
+            return;
+        TrackingMenuInput = false;
+        // A menu press contributes held directions only, even when another seat
+        // maps the same physical key to an attack. Buttons need a fresh down.
+        _menuHeldKeys.UnionWith(_down);
+        foreach (var (device, buttons) in _padButtons)
+            foreach (JoyButton button in buttons)
+                _menuHeldButtons.Add((device, button));
+
+        _buffer.ResynchronizeHeld(Read(0), Read(1), DirectionBits);
+    }
+
+    private void Publish()
+    {
+        if (!TrackingMenuInput)
+            _buffer.Sample(Read(0), Read(1));
+    }
+
+    public void RebindBuffer(InputBuffer buffer)
+    {
+        _buffer = buffer;
+        Publish();
+    }
+
+    /// <summary>Capture keys already held before the battle scene was created.</summary>
+    public void CaptureHeldDevices()
+    {
+        var bindings = InputBindings.Current;
+        foreach (Key key in bindings.P1.Values.Concat(bindings.P2.Values).SelectMany(keys => keys).Distinct())
+            if (Godot.Input.IsKeyPressed(key) || Godot.Input.IsPhysicalKeyPressed(key)) _down.Add(key);
+        foreach (int device in new[] { _p1Pad, _p2Pad }.Where(i => i >= 0).Distinct())
+        {
+            var buttons = new HashSet<JoyButton>();
+            foreach (JoyButton button in Enum.GetValues<JoyButton>())
+                if ((int)button >= 0 && button < JoyButton.Max && Godot.Input.IsJoyButtonPressed(device, button)) buttons.Add(button);
+            _padButtons[device] = buttons;
+            foreach (var axis in new[] { JoyAxis.LeftX, JoyAxis.LeftY })
+                _padAxes[(device, axis)] = Godot.Input.GetJoyAxis(device, axis);
+        }
+        Publish();
+    }
 
     public InputBits HeldMask(int player) => Read(player);
 
@@ -131,7 +193,7 @@ public sealed class KeyboardInputMap
         {
             foreach (Key key in _down)
                 if (KeyboardAction(player, bindings, key, out FightAction action))
-                    bits |= InputBindings.ToBits(action);
+                    bits |= ActionBits(action, _menuHeldKeys.Contains(key));
             return bits;
         }
 
@@ -142,7 +204,7 @@ public sealed class KeyboardInputMap
         if (_padButtons.TryGetValue(pad, out HashSet<JoyButton>? buttons))
             foreach (JoyButton button in buttons)
                 if (bindings.TryPadAction(player, button, out FightAction action))
-                    bits |= InputBindings.ToBits(action);
+                    bits |= ActionBits(action, _menuHeldButtons.Contains((pad, button)));
 
         float deadzone = bindings.PadDeadzone;
         if (_padAxes.TryGetValue((pad, JoyAxis.LeftX), out float x))
@@ -156,6 +218,12 @@ public sealed class KeyboardInputMap
             else if (y >= deadzone) bits |= InputBits.Down;
         }
         return bits;
+    }
+
+    private static InputBits ActionBits(FightAction action, bool heldFromMenu)
+    {
+        InputBits bits = InputBindings.ToBits(action);
+        return heldFromMenu ? bits & DirectionBits : bits;
     }
 
     private static bool KeyboardAction(int player, InputBindings bindings, Key key, out FightAction action)

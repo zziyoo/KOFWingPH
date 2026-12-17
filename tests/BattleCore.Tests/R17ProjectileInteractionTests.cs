@@ -24,6 +24,7 @@ public class R17ProjectileInteractionTests
                 projectiles: [new ProjectileDefinition(id + "Wave", new AttackDefinition(0, 50, 12, 12,
                     damage: 31, hitstunFrames: 10, blockstunFrames: 5), 2, maxAlive: 4, interaction: policy)]),
              new MoveDefinition(id + "Response", "B", 1, 8, 1,
+                actionBufferFrames: standardInputs ? ActionBufferOptions.DefaultFrames : null,
                 attacks: strike && responding ? [new AttackDefinition(0, 50, 50, 50)] : [],
                 reversals: responding && !strike ? [new MoveReversal(0, 9, [ReflectBox], 0, 0, response)] : [])],
             MovementDefinition.CreateDefault(), useStandardActionBuffer: standardInputs);

@@ -97,7 +97,8 @@ public MoveDefinition(
     bool compressProjectileFormation = false,
     SuperTier superTier = SuperTier.None,
     bool excludeFromActionBuffer = false,
-    string? displayName = null)
+    string? displayName = null,
+    int? actionBufferFrames = null)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -233,6 +234,9 @@ public MoveDefinition(
         if (maxMode is not null && superTier != SuperTier.None)
             throw new ArgumentException("MAX mode activation is not a super start.", nameof(superTier));
         SuperTier = superTier;
+        if (actionBufferFrames is < 0 or > ActionBufferOptions.MaximumFrames)
+            throw new ArgumentOutOfRangeException(nameof(actionBufferFrames));
+        ActionBufferFrames = actionBufferFrames;
         ExcludeFromActionBuffer = excludeFromActionBuffer;
         SuperPause = superPause;
         if (invulnerabilityWindows is not null)
@@ -401,6 +405,9 @@ public MoveDefinition(
 
     /// <summary>V2: this move requires fresh legal input (or its authored cancel), never a queued start.</summary>
     public bool ExcludeFromActionBuffer { get; }
+
+    /// <summary>V2 opt-in for this move only, in subsequent logic ticks. Missing/zero means direct only.</summary>
+    public int? ActionBufferFrames { get; }
 
     /// <summary>普通/超必杀能量消费（0 = 无）；在 <see cref="PowerCostFrame"/> 原子扣除。</summary>
     public int PowerCost { get; }

@@ -106,8 +106,8 @@ public sealed class StageRuntime
         }
         if (left >= right)
             throw new InvalidOperationException($"{path}: invalid playBounds");
-        var definition = new StageDefinition(
-            FixedPoint.FromInt(left), FixedPoint.FromInt(right), FixedPoint.Zero, FixedPoint.FromInt(60));
+        string stageId = root.GetProperty("stageId").GetString() ?? Path.GetFileNameWithoutExtension(path);
+        var definition = StageDefinition.CreatePlayerArena(left, right, 60, scroll: stageId != "interactive-training");
         JsonElement player = root.GetProperty("player");
         float p1 = (float)player.GetProperty("p1StartX").GetDouble();
         float p2 = (float)player.GetProperty("p2StartX").GetDouble();
@@ -160,7 +160,6 @@ public sealed class StageRuntime
             foreach (JsonElement item in unsupportedJson.EnumerateArray())
                 unsupported.Add(item.GetString() ?? string.Empty);
 
-        string stageId = root.GetProperty("stageId").GetString() ?? Path.GetFileNameWithoutExtension(path);
         string bgm = root.TryGetProperty("bgm", out var bgmJson) ? bgmJson.GetString() ?? string.Empty : string.Empty;
         string guessed = $"res://data/audio/bgm/{stageId}.wav";
         if (string.IsNullOrEmpty(bgm) && ResourceLoader.Exists(guessed))

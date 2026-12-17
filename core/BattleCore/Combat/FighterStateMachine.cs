@@ -122,7 +122,8 @@ public static class FighterStateMachine
         bool jumpHyper = false,
         int maxModeRemainingFrames = 0,
         RecoveryBufferedInput? pendingRecoveryInput = null,
-        int? bufferedJumpHorizontal = null)
+        int? bufferedJumpHorizontal = null,
+        int? actionBufferFrames = null)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -351,8 +352,8 @@ public static class FighterStateMachine
                     foreach (MoveDefinition move in definition.FindMoves(result.Match.CommandId))
                     {
                         if ((move.AllowedFrom & MoveAllowedStates.Airborne) == 0 ||
-                            (definition.UseStandardActionBuffer && move.ExcludeFromActionBuffer &&
-                             recognition.IsDelayedAction(result.Match, frame, air: true)))
+                            (definition.UseStandardActionBuffer && recognition.IsDelayedAction(result.Match, frame, air: true) &&
+                             !ActionBufferOptions.AllowsLockedInput(move, actionBufferFrames, result, frame)))
                             continue;
                         return new FighterActionTick(
                             FighterLogicState.AirAttack,
@@ -443,13 +444,13 @@ public static class FighterStateMachine
                         !AllowsReservation(recognition, reservation, result, opponentBodyDistance, opponentGroundedNonHitstun))
                         continue;
                     var manualMove = EligibleGroundMove(definition, result.Match.CommandId, freshPosture, duringRun: false,
-                        delayed: false, activeProjectiles, power, maxModeRemainingFrames, opponentDistance, opponentBodyDistance, out _);
-                    if (manualMove?.ExcludeFromActionBuffer == true)
+                        activeProjectiles, power, maxModeRemainingFrames, opponentDistance, opponentBodyDistance, out _);
+                    if (manualMove is not null && !ActionBufferOptions.CanQueue(manualMove, actionBufferFrames))
                         return StartMove(manualMove, recognition.WithStartedMoveInputConsumed(result.Match.RecognizedFrame), result.Match, frame);
                 }
             FighterActionTick? start = TryRecoveryStart(pending, definition, ref recognition, resolvedInput, frame,
                 opponentDistance, opponentBodyDistance, opponentGroundedNonHitstun, activeProjectiles, power,
-                maxModeRemainingFrames);
+                maxModeRemainingFrames, actionBufferFrames);
             if (start is { } accepted)
                 return accepted;
         }
@@ -488,9 +489,10 @@ public static class FighterStateMachine
 
         // Default D60 uses FIFO. An opted-in fighter evaluates eligible commands in its CMD order.
         HashSet<int>? failedDistanceInputs = definition.UseCommandPriority ? new() : null;
+        HashSet<int>? closedInputs = null;
         foreach (BufferedResult result in CommandCandidates(recognition, definition))
         {
-            if (result.Consumed)
+            if (result.Consumed || closedInputs?.Contains(result.Match.RecognizedFrame) == true)
                 continue;
 
             CommandMatch match = result.Match;
@@ -515,10 +517,20 @@ public static class FighterStateMachine
                 : MoveAllowedStates.Standing;
             bool delayed = definition.UseStandardActionBuffer && recognition.IsDelayedAction(match, frame);
             MoveDefinition? move = EligibleGroundMove(definition, match.CommandId, required, running || runStopping,
-                delayed, activeProjectiles, power, maxModeRemainingFrames, opponentDistance, opponentBodyDistance,
+                activeProjectiles, power, maxModeRemainingFrames, opponentDistance, opponentBodyDistance,
                 out bool eligiblePosture);
             if (move is not null)
             {
+                if (delayed && !ActionBufferOptions.AllowsLockedInput(move, actionBufferFrames, result, frame) &&
+                    !(running && movementTicks == 0 && !move.ExcludeFromActionBuffer &&
+                      IsNativeMotionRunHandoff(definition, recognition, result, frame)))
+                {
+                    // A completed 236A, for example, must not reappear as its A button on recovery.
+                    // Consume only its recognition group. A newer, independently pressed A is still legal.
+                    (closedInputs ??= new()).Add(match.RecognizedFrame);
+                    recognition = recognition.WithClosedActionInputConsumed(match);
+                    continue;
+                }
                 if (failedDistanceInputs is not null)
                     ConsumeRejected(ref recognition, failedDistanceInputs, match.RecognizedFrame);
                 return StartMove(move, recognition.WithStartedMoveInputConsumed(match.RecognizedFrame), match, frame);
@@ -567,9 +579,25 @@ public static class FighterStateMachine
             CrouchReturnTicks: rise, DeferredCrouch: deferCrouch);
     }
 
+    private static bool IsNativeMotionRunHandoff(FighterDefinition definition, RecognitionState recognition,
+        BufferedResult result, int frame)
+    {
+        // A released DownForward can supply the first forward edge in 66. The next free tick
+        // may enter Running before a motion completed by that very same F+A edge gets its turn.
+        // On the first run tick only, the source-authored held-motion Helper may finish that
+        // direct gesture. This is neither the player queue nor permission to read an input
+        // gathered during hitstop, freeze or an earlier locked state.
+        return result.Match.RecognizedFrame == frame - 1 &&
+            result.Match.ButtonFrame == result.Match.RecognizedFrame &&
+            result.HasHelperClock &&
+            definition.Commands.Any(command => command.CommandId == result.Match.CommandId && command.MatchHeldMotion) &&
+            recognition.Presses.Any(press => press.Frame == result.Match.ButtonFrame && !press.PressedWhileActionLocked);
+    }
+
     private static FighterActionTick? TryRecoveryStart(RecoveryBufferedInput pending, FighterDefinition definition,
         ref RecognitionState recognition, RelativeInput input, int frame, FixedPoint centerDistance,
-        FixedPoint bodyDistance, bool opponentGroundedNonHitstun, int activeProjectiles, int power, int max)
+        FixedPoint bodyDistance, bool opponentGroundedNonHitstun, int activeProjectiles, int power, int max,
+        int? actionBufferFrames)
     {
         switch (pending.Kind)
         {
@@ -591,14 +619,23 @@ public static class FighterStateMachine
                 bool legalReservation = definition.ReservedGroundCommand(match.CommandId) is not { } reservation ||
                     AllowsReservation(recognition, reservation, result, bodyDistance, opponentGroundedNonHitstun);
                 MoveDefinition? move = legalReservation ? EligibleGroundMove(definition, match.CommandId, posture,
-                    duringRun: false, delayed: true, activeProjectiles, power, max, centerDistance, bodyDistance, out _) : null;
+                    duringRun: false, activeProjectiles, power, max, centerDistance, bodyDistance, out _) : null;
                 if (move is null && pending.SameThrowButton is { } sameButton)
                 {
                     match = sameButton.Match;
-                    move = EligibleGroundMove(definition, match.CommandId, posture, duringRun: false, delayed: true,
+                    move = EligibleGroundMove(definition, match.CommandId, posture, duringRun: false,
                         activeProjectiles, power, max, centerDistance, bodyDistance, out _);
                 }
-                if (move is null)
+                // The saved slot must not outlive the displayed per-move window. Look up the current
+                // frozen clock when available; expired helper results cannot keep a stale age of zero.
+                int age = Math.Max(0, frame - match.RecognizedFrame);
+                foreach (var current in recognition.Buffer)
+                    if (current.Match.RecognizedFrame == match.RecognizedFrame && current.Match.CommandId == match.CommandId)
+                    {
+                        age = current.ActionAge(frame);
+                        break;
+                    }
+                if (move is null || !ActionBufferOptions.CanQueue(move, actionBufferFrames, age))
                     return null;
                 if (recognition.Buffer.Any(candidate => !candidate.Consumed &&
                     candidate.Match.RecognizedFrame == match.RecognizedFrame))
@@ -614,13 +651,13 @@ public static class FighterStateMachine
         recognition, match, MoveStartedFrame: frame, MoveElapsedFrames: 0);
 
     private static MoveDefinition? EligibleGroundMove(FighterDefinition definition, string commandId,
-        MoveAllowedStates required, bool duringRun, bool delayed, int activeProjectiles, int power,
+        MoveAllowedStates required, bool duringRun, int activeProjectiles, int power,
         int maxModeRemainingFrames, FixedPoint opponentDistance, FixedPoint opponentBodyDistance, out bool eligiblePosture)
     {
         eligiblePosture = false;
         foreach (MoveDefinition move in MoveCandidates(definition, commandId, maxModeRemainingFrames))
         {
-            if (move.GuardCancel is not null || (delayed && move.ExcludeFromActionBuffer))
+            if (move.GuardCancel is not null)
                 continue;
             // Native State -1 does not allow ordinary throws from the run cancel list.
             if (duringRun && move.Throws.Count > 0 || (move.AllowedFrom & required) == 0)

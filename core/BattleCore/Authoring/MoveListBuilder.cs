@@ -33,6 +33,18 @@ public enum MoveListCondition
     Charge = 1 << 11,
 }
 
+/// <summary>One loaded variant with calculated strike/emission windows and automatic chains.
+/// Independent projectile lifetime and freeze time never become owner recovery.</summary>
+public sealed record MoveListRow(MoveListEntry Entry, MoveDefinition Move, int ActionBufferFrames, bool IsFarVariant)
+{
+    public MoveFrameData FrameData { get; init; } = MoveFrameData.From(Move);
+    public IReadOnlyList<MoveChainFrameData> Chains { get; init; } = Array.Empty<MoveChainFrameData>();
+    public bool AutoAirTechOnAirHit { get; init; }
+    public int StartupFrames => FrameData.StartupFrames;
+    public int ActiveFrames => FrameData.ActiveFrames;
+    public int RecoveryFrames => FrameData.RecoveryFrames;
+}
+
 /// <summary>One move-list row derived from the formal FighterDefinition (no second data format).</summary>
 public sealed record MoveListEntry(
     MoveListCategory Category,
@@ -56,7 +68,38 @@ public sealed record MoveListEntry(
 public static class MoveListBuilder
 {
     public static IReadOnlyList<MoveListEntry> Build(FighterDefinition definition,
+        Func<string, string?>? localizedText = null) => BuildCore(definition, localizedText, separateVariants: false);
+
+    /// <summary>One row per actual move (including close/far, MAX and automatic variants).
+    /// Keep the grouped authoring API intact; do not let its primary cost or name mask a variant.</summary>
+    public static IReadOnlyList<MoveListRow> BuildRows(FightRoster roster, int seat,
         Func<string, string?>? localizedText = null)
+    {
+        ArgumentNullException.ThrowIfNull(roster);
+        FighterDefinition definition = roster.Fighter(seat);
+        int? playerFrames = roster.ActionBufferFramesFor(seat);
+        return BuildCore(definition, localizedText, separateVariants: true).Select(entry =>
+        {
+            MoveDefinition move = definition.FindMoveById(entry.MoveIds.Single())!;
+            // Frozen V1 research profiles use the command's original lifetime, not the V2 player queue.
+            int frames = definition.UseStandardActionBuffer
+                ? ActionBufferOptions.EffectiveMoveFrames(move, playerFrames)
+                : definition.Commands.FirstOrDefault(c => c.CommandId == move.CommandId)?.BufferLifetimeFrames ?? 0;
+            bool far = move.MaximumStartBodyDistance is null && (move.MinimumStartDistance > Numerics.FixedPoint.Zero ||
+                definition.FindMoves(move.CommandId).Any(other => other.MaximumStartBodyDistance is not null &&
+                    (move.AllowedFrom & other.AllowedFrom) != 0 && move.RequiresMaxMode == other.RequiresMaxMode &&
+                    move.RequiresNoMaxMode == other.RequiresNoMaxMode));
+            return new MoveListRow(entry, move, frames, far) {
+                AutoAirTechOnAirHit = roster.UsePlayerRecoveryRules && PlayerHitRecovery.IsOrdinaryNormal(definition, move) &&
+                    move.Attacks.Any(hit => !(hit.LaunchesAgainst(airborne: true) && hit.ForceKnockdown)),
+                Chains = move.ContactTransition is null ? Array.Empty<MoveChainFrameData>()
+                    : MoveChainFrames.Build(definition, move)
+            };
+        }).ToArray();
+    }
+
+    private static IReadOnlyList<MoveListEntry> BuildCore(FighterDefinition definition,
+        Func<string, string?>? localizedText, bool separateVariants)
     {
         ArgumentNullException.ThrowIfNull(definition);
         localizedText ??= _ => null;
@@ -88,7 +131,7 @@ public static class MoveListBuilder
             else if (IsNormal(move, Command(move))) category = MoveListCategory.Normal;
             else category = MoveListCategory.Special;
 
-            string key = category == MoveListCategory.FollowUp
+            string key = separateVariants || category == MoveListCategory.FollowUp
                 ? $"F:{move.MoveId}"
                 : $"{category}:{move.CommandId}:{(int)move.AllowedFrom}";
             if (!groupIndex.TryGetValue(key, out Group? group))
@@ -161,7 +204,7 @@ public static class MoveListBuilder
             }
             if (anyRequiresNoMax) conditions |= MoveListCondition.RequiresNoMaxMode;
             entries.Add(new MoveListEntry(group.Category, notation, name,
-                $"{primary.StartupFrames}/{primary.ActiveFrames}/{primary.RecoveryFrames}",
+                string.Join(" | ", group.Moves.Select(m => $"{m.StartupFrames}/{m.ActiveFrames}/{m.RecoveryFrames}").Distinct()),
                 powerCost, powerCostInMax, group.Category == MoveListCategory.FollowUp,
                 parentMoveId, parentNotation, moveIds, variantNames, conditions));
         }
@@ -251,9 +294,12 @@ public static class MoveListBuilder
 
     private static bool IsNormal(MoveDefinition move, CommandDefinition? command)
     {
-        if (move.Attacks.Count == 0 || move.Throws.Count > 0 || move.Projectiles.Count > 0) return false;
+        if (move.Throws.Count > 0 || move.Projectiles.Count > 0) return false;
         if (command is null) return false;
-        if (command.DirectionSequence.Any(d => d != CommandDirection.Neutral)) return false;
+        // R17 visual-only normal actions have no HitDef yet. Display grouping does not grant input rights.
+        if (command.DirectionSequence.Any(d => d != CommandDirection.Neutral) &&
+            !(move.AllowedFrom == MoveAllowedStates.Crouching && command.DirectionSequence is [CommandDirection.Down]))
+            return false;
         if (command.ChargeHoldFrames > 0) return false;
         int buttons = System.Numerics.BitOperations.PopCount((uint)command.RequiredButtons);
         return buttons == 1 && (command.RequiredButtons & DirectionResolver.AttackButtons) != 0;

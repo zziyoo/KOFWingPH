@@ -8,7 +8,7 @@ namespace NewKOF.BattleCore.Simulation;
 internal static class ScriptedLaunchLanding
 {
     public static FighterState Advance(FighterState fighter, bool groundTechPressed, bool airTechPressed = false,
-        int airTechHorizontalDirection = 0)
+        int airTechHorizontalDirection = 0, bool includeDescendingTransitions = false)
     {
         LaunchReactionState reaction = fighter.LaunchReaction!.Value;
         LaunchReactionProfile profile = reaction.Profile;
@@ -25,10 +25,12 @@ internal static class ScriptedLaunchLanding
                     LandingKnockdownFrames = 0, LandingWakeupFrames = 0, StunRemainingFrames = 0 };
             }
         }
-        if (profile.GroundTech is { } tech && reaction.Phase is LaunchReactionPhase.Shake or LaunchReactionPhase.Fall)
+        if (profile.GroundTech is { } tech &&
+            (reaction.Phase is LaunchReactionPhase.Shake or LaunchReactionPhase.Fall ||
+             includeDescendingTransitions && reaction.IsInInitialFlight && fighter.VelocityY < FixedPoint.Zero))
         {
-            reaction = reaction with { TechInputTicks = reaction.TechInputTicks > 0 ? reaction.TechInputTicks - 1
-                : groundTechPressed ? tech.InputBufferFrames : 0 };
+            reaction = reaction with { TechInputTicks =
+                PlayerHitRecovery.AdvanceTechInput(reaction.TechInputTicks, groundTechPressed, tech) };
         }
 
         switch (reaction.Phase)
@@ -62,13 +64,8 @@ internal static class ScriptedLaunchLanding
             case LaunchReactionPhase.Fall:
                 if (reaction.GroundCrossed)
                 {
-                    if (reaction.TechInputTicks > 0 && fighter.Health > 0 && profile.GroundTech is { } groundTech)
-                    {
-                        FighterState start = AtGround(fighter, reaction with { Phase = LaunchReactionPhase.Tech, Ticks = 1,
-                            GroundCrossed = false, TechInputTicks = 0 }, groundTech.DurationFrames);
-                        FixedPoint velocity = fighter.Facing == Facing.Right ? -groundTech.InitialSpeed : groundTech.InitialSpeed;
-                        return start with { PositionX = start.PositionX + velocity, VelocityX = velocity };
-                    }
+                    if (reaction.TechInputTicks > 0 && fighter.Health > 0 && profile.GroundTech is not null)
+                        return BeginGroundTech(fighter, reaction);
                     return AtGround(fighter, reaction with { Phase = LaunchReactionPhase.Impact, Ticks = 1,
                         GroundCrossed = false, ImpactHorizontalVelocity = fighter.VelocityX, TechInputTicks = 0 }, profile.ImpactFrames);
                 }
@@ -122,6 +119,15 @@ internal static class ScriptedLaunchLanding
             default:
                 throw new InvalidOperationException($"Unsupported launch reaction phase {reaction.Phase}.");
         }
+    }
+
+    internal static FighterState BeginGroundTech(FighterState fighter, LaunchReactionState reaction)
+    {
+        GroundTechProfile tech = reaction.Profile.GroundTech!;
+        FighterState start = AtGround(fighter, reaction with { Phase = LaunchReactionPhase.Tech, Ticks = 1,
+            GroundCrossed = false, TechInputTicks = 0 }, tech.DurationFrames);
+        FixedPoint velocity = fighter.Facing == Facing.Right ? -tech.InitialSpeed : tech.InitialSpeed;
+        return start with { PositionX = start.PositionX + velocity, VelocityX = velocity, RecoveryAfterHit = default };
     }
 
     private static FighterState AdvanceAir(FighterState fighter, LaunchReactionState reaction, FixedPoint velocityY)

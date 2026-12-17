@@ -65,6 +65,11 @@ public readonly struct BufferedResult
 
     internal bool HasScopedClock => Policy is not null;
 
+    // Compare move-specific eligibility on the same thaw-adjusted clock as the ordinary result.
+    // Command helper ticks govern parsing/cancels; they never grant pre-input to an unconfigured move.
+    internal int ActionAge(int frame) => HasScopedClock ? InputAge :
+        Math.Max(0, frame - Match.RecognizedFrame - SuperPauseCredit);
+
     internal int EffectiveInputAge(int frame) => HasScopedClock
         ? InputAge : Math.Max(0, frame - Match.ButtonFrame - SuperPauseCredit);
 
@@ -619,13 +624,19 @@ public sealed class RecognitionState
     /// </summary>
     public RecognitionState WithResultConsumed(int recognizedFrame) => ConsumeResults(recognizedFrame, null);
 
+    // An explicitly rejected queued gesture cannot reappear after the keyboard's aggregation
+    // window as a fresh command on the same button. Other physical edges stay distinguishable.
+    internal RecognitionState WithClosedActionInputConsumed(CommandMatch rejected) =>
+        ConsumeResults(rejected.RecognizedFrame, null, closedButtonFrame: rejected.ButtonFrame);
+
     internal RecognitionState WithStartedMoveInputConsumed(int recognizedFrame) =>
         ConsumeResults(recognizedFrame, null, startedMove: true);
 
     internal RecognitionState WithMotionHelperRetained(CommandMatch chosen) =>
         ConsumeResults(chosen.RecognizedFrame, chosen, startedMove: true);
 
-    private RecognitionState ConsumeResults(int recognizedFrame, CommandMatch? retainSiblingHelpers, bool startedMove = false)
+    private RecognitionState ConsumeResults(int recognizedFrame, CommandMatch? retainSiblingHelpers, bool startedMove = false,
+        int closedButtonFrame = -1)
     {
         int index = -1;
         for (int i = 0; i < Buffer.Count; i++)
@@ -655,14 +666,20 @@ public sealed class RecognitionState
         // Keyboard candidates may share a pending edge during the attack aggregation window.
         // Actual move consumption is final, including across snapshot restore.
         IReadOnlyList<PressRecord> presses = Presses;
-        if (KeyboardDirections.Count > 0 || startedMove && Presses.Any(press => press.SampledWithActionBuffer))
+        if (closedButtonFrame >= 0 || KeyboardDirections.Count > 0 ||
+            startedMove && Presses.Any(press => press.SampledWithActionBuffer))
         {
             int lastButton = buffer.Where(result => result.Match.RecognizedFrame == recognizedFrame)
                 .Max(result => result.Match.ButtonFrame);
-            presses = new ReadOnlyCollection<PressRecord>(Presses.Select(press => press.Frame <= lastButton
-                ? press with { Consumed = true, UsedByMove = true,
-                    PreventNewChord = press.PreventNewChord || (startedMove && press.SampledWithActionBuffer) }
-                : press).ToArray());
+            presses = new ReadOnlyCollection<PressRecord>(Presses.Select(press =>
+            {
+                if (press.Frame == closedButtonFrame)
+                    return press with { Consumed = true, UsedByMove = true, PreventNewChord = true };
+                return press.Frame <= lastButton && closedButtonFrame < 0
+                    ? press with { Consumed = true, UsedByMove = true,
+                        PreventNewChord = press.PreventNewChord || (startedMove && press.SampledWithActionBuffer) }
+                    : press;
+            }).ToArray());
         }
         return new RecognitionState(LastObservedFrame, HeldAttacks, Directions, presses,
             new ReadOnlyCollection<BufferedResult>(buffer), ConsumedEndFrames, ChargePendings, Last, ReservationDirections, PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections, KeyboardEdges);

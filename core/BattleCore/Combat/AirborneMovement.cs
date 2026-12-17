@@ -47,21 +47,31 @@ public static class AirborneMovement
     /// <param name="velocityY">帧开始垂直速度（起跳帧为锁定后的初速）。</param>
     /// <param name="gravity">重力大小（世界单位/帧²，&gt; 0；本函数向 -Y 施加）。</param>
     /// <param name="velocityBeforeGravity">受击轨迹可使用本帧施加重力前的速度更新坐标。</param>
+    /// <param name="maxDescentPerTick">Optional positive limit on downward displacement.
+    /// The ballistic velocity still advances so the next unrestricted tick resumes at its natural speed.</param>
     public static AirborneTick Integrate(
         FixedPoint positionX,
         FixedPoint positionY,
         FixedPoint velocityX,
         FixedPoint velocityY,
         FixedPoint gravity,
-        bool velocityBeforeGravity = false)
+        bool velocityBeforeGravity = false,
+        FixedPoint? maxDescentPerTick = null)
     {
         if (gravity <= FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(gravity), gravity, "重力大小必须为正。");
 
         // ① 加速度（重力向下）→ ② 垂直速度 → ③ 坐标 → ④ 触地判断。
         FixedPoint nextVy = velocityY - gravity;
+        FixedPoint deltaY = velocityBeforeGravity ? velocityY : nextVy;
+        if (maxDescentPerTick is { } limit)
+        {
+            if (limit <= FixedPoint.Zero)
+                throw new ArgumentOutOfRangeException(nameof(maxDescentPerTick));
+            if (deltaY < -limit) deltaY = -limit;
+        }
         FixedPoint nextX = positionX + velocityX;
-        FixedPoint nextY = positionY + (velocityBeforeGravity ? velocityY : nextVy);
+        FixedPoint nextY = positionY + deltaY;
 
         if (nextY <= FixedPoint.Zero)
         {

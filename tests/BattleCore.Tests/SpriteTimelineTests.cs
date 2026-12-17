@@ -52,6 +52,20 @@ public class SpriteTimelineTests
     }
 
     [Fact]
+    public void FirstPassUsesTheActualSlicedAndOffsetClipIncludingSchedule()
+    {
+        var timeline = new SpriteTimeline([7, 5, 0, 2, 4, 5, 3, 3, -1, 40], 0, false, firstFrame: 1);
+        var clip = new SpriteClipBinding(43, false, 0, 1, null, false);
+        Assert.Equal(22, clip.FirstPassFrames(timeline)); // Terminal hold is not prolonged by an unreachable frame.
+        Assert.Equal(18, (clip with { StartTick = 4 }).FirstPassFrames(timeline));
+        Assert.Equal(0, (clip with { StartTick = 22 }).FirstPassFrames(timeline));
+        var sliced = new SpriteTimeline([7, 5, 0, 2, 4, 5], 0, false, firstFrame: 1, lastFrame: 3);
+        Assert.Equal(7, clip.FirstPassFrames(sliced));
+        Assert.Equal(4, (clip with { FrameSchedule = [0, 0, 2, 1] }).FirstPassFrames(timeline));
+        Assert.Equal(0, clip.FirstPassFrames(new SpriteTimeline([-1], 0, false)));
+    }
+
+    [Fact]
     public void InfiniteFrameHoldsAndZeroDurationIsSkipped()
     {
         var clip = new SpriteTimeline(new[] { 0, 2, -1, 2 }, 0);

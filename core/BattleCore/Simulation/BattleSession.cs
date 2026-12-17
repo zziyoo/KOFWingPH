@@ -60,6 +60,27 @@ public sealed class BattleSession
 
     public BattleStepResult? LastCommittedStep { get; private set; }
 
+    /// <summary>Commit at most eleven opening input samples before combat starts. Input-only
+    /// ticks have their own frame numbers, keeping the recognizer, scheduler and replay aligned.</summary>
+    public void PrimeOpeningInputs(IReadOnlyList<FrameInput> samples, InputBuffer buffer)
+    {
+        ThrowIfFaulted();
+        ArgumentNullException.ThrowIfNull(samples);
+        ArgumentNullException.ThrowIfNull(buffer);
+        if (!Scheduler.IsPaused || CurrentState.Frame != _initialFrame || Scheduler.TotalSteps != 0 ||
+            buffer.History.Count != 0 || samples.Count > 11)
+            throw new InvalidOperationException("Opening samples require a new paused battle and at most eleven ticks.");
+        foreach (var sample in samples)
+        {
+            buffer.Sample(sample.Player1, sample.Player2);
+            var input = buffer.Prepare(CurrentState.Frame);
+            var next = _simulation.SampleOpeningInput(CurrentState, input);
+            buffer.Commit(input);
+            CurrentState = next.State;
+            Scheduler.CommitStep();
+        }
+    }
+
     /// <summary>
     /// 会话是否处于<b>故障封闭</b>状态。当提交后观察者（<see cref="_frameCommitted"/>）
     /// 抛异常时置为 <see langword="true"/>：该帧的战斗状态、输入历史、记账均已落定，
