@@ -72,7 +72,7 @@ def test(case,god,out):
         code=proc.returncode
     except subprocess.TimeoutExpired:
         code=-1
-    text=path.read_text() if path.is_file() else ''
+    text=path.read_text(encoding='utf-8-sig') if path.is_file() else ''
     actor=[x for x in tokens(text,'MoveAudit') if x.get('id')=='TerryStrongRisingTackleMode1' and x.get('fighter')==str(seat)]
     frames=[x for x in actor if x.get('move')==move]
     sounds=[x for x in tokens(text,'AudioAudit') if x.get('move')==move]

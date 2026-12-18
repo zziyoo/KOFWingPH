@@ -45,10 +45,12 @@ public sealed record MoveFrameData(int StartupFrames, int ActiveFrames, int Reco
         var grabs = Merge(move.Throws.Select(a => Window(a.FirstActiveFrame, a.LastActiveFrame)));
         var emissions = Merge(move.Projectiles.Select(p => Window(p.SpawnAtActiveFrame, p.SpawnAtActiveFrame)));
         var all = Merge(strikes.Concat(grabs).Concat(emissions));
+        int controlEnd = Math.Min(total, move.ControlReturnsAt ?? total);
         // Non-attacking system actions and hidden animation previews retain their authored phases.
         MoveFrameData data = all.Count == 0
-            ? new(move.StartupFrames, move.ActiveFrames, move.RecoveryFrames, total, strikes, grabs, emissions)
-            : new(all[0].First - 1, all.Sum(w => w.Last - w.First + 1), total - all[^1].Last,
+            ? new(move.StartupFrames, move.ActiveFrames,
+                Math.Max(0, controlEnd - move.StartupFrames - move.ActiveFrames), total, strikes, grabs, emissions)
+            : new(all[0].First - 1, all.Sum(w => w.Last - w.First + 1), Math.Max(0, controlEnd - all[^1].Last),
                 total, strikes, grabs, emissions);
         // Mirrors ResolveAttack/ApplyProjectileHit: an entity timeline replaces the base Hit.
         // Keep individual contact windows even if the display later coalesces repeated values.

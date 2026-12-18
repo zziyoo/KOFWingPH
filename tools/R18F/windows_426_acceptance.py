@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import argparse,json,os,re,subprocess
 p=argparse.ArgumentParser()
 p.add_argument('binary',type=Path);p.add_argument('output',type=Path);p.add_argument('--export',action='store_true')
+p.add_argument('--vulkan',action='store_true',help='Use Vulkan for a current-source Godot run.')
 a=p.parse_args()
 a.output.mkdir(parents=True,exist_ok=False)
 tests=[]
@@ -41,7 +42,7 @@ def test(case):
  settings.mkdir(parents=True)
  (settings/'settings.json').write_text('{"schemaVersion":1,"language":"zh_CN"}')
  env=dict(os.environ,APPDATA=str(profile/'roaming'),LOCALAPPDATA=str(profile/'local'))
- cmd=[str(a.binary.resolve()),*(['--rendering-method','forward_plus','--rendering-driver','vulkan','--audio-driver','Dummy','--disable-vsync'] if a.export else ['--headless','--path','.']), '--fixed-fps','60','--log-file',str(log),'--','--frozen-default-bindings','--ui-auto-start=pvp','--ui-auto-stage=wing-twin-dragon-tower','--ui-quit-frame=420','--power=3000','--move-audit',
+ cmd=[str(a.binary.resolve()),*(['--rendering-method','forward_plus','--rendering-driver','vulkan','--audio-driver','Dummy','--disable-vsync'] if a.export or a.vulkan else ['--headless']),*([] if a.export else ['--path','.']), '--fixed-fps','60','--log-file',str(log),'--','--frozen-default-bindings','--ui-auto-start=pvp','--ui-auto-stage=wing-twin-dragon-tower','--ui-quit-frame=420','--power=3000','--move-audit',
   *(['--ui-mode2'] if mode=='mode2' else [f'--ui-rb2-p{seat+1}'] if mode=='rb2' else ['--ui-p2-default'] if seat==1 else []),*args]
  si=subprocess.STARTUPINFO(); si.dwFlags |= subprocess.STARTF_USESHOWWINDOW; si.wShowWindow=subprocess.SW_HIDE
  proc=subprocess.run(cmd,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=45,startupinfo=si)
@@ -51,7 +52,7 @@ def test(case):
  anyhalf=any(x.startswith(('TerryPowerCharge','TerryFireKick','TerryMowCharge')) for x in moves)
  positive=seq in ('41236','426','4126','4236')
  errors=re.findall(r'^(?:ERROR|SCRIPT ERROR):.*$',raw,re.M)
- return dict(name=name,ok=proc.returncode==0 and bool(payload) and (expected in moves if positive else not anyhalf) and not errors and (not a.export or 'Vulkan ' in raw),moves=moves,exitCode=proc.returncode,errors=errors[:2])
+ return dict(name=name,ok=proc.returncode==0 and bool(payload) and (expected in moves if positive else not anyhalf) and not errors and (not (a.export or a.vulkan) or 'Vulkan ' in raw),moves=moves,exitCode=proc.returncode,errors=errors[:2])
 with ThreadPoolExecutor(max_workers=1) as pool:r=list(pool.map(test,tests))
 (a.output/'summary.json').write_text(json.dumps(r,indent=2))
 print(sum(t['ok'] for t in r),len(r),'passed',flush=True)
