@@ -1,0 +1,70 @@
+{
+  "pckEntries": 1284,
+  "resourceReferences": 389,
+  "profiles": {
+    "TerryStrongRisingTackle": {
+      "moves": 54,
+      "hidden": false,
+      "visualId": "terry98-mvp-d-default"
+    },
+    "TerryStrongRisingTackleMode2": {
+      "moves": 56,
+      "hidden": false,
+      "visualId": "terry98-mvp-d-mode2"
+    },
+    "TerryStrongRisingTackleMode1": {
+      "moves": 53,
+      "hidden": false,
+      "visualId": "terry98-mvp-d-mode2"
+    },
+    "Rugal2002": {
+      "moves": 12,
+      "hidden": true,
+      "visualId": "rugal-2002"
+    },
+    "KyoOrochiType": {
+      "moves": 12,
+      "hidden": true,
+      "visualId": "kyo-orochi"
+    },
+    "Krizalid": {
+      "moves": 12,
+      "hidden": true,
+      "visualId": "krizalid"
+    },
+    "CloneZero2000": {
+      "moves": 12,
+      "hidden": true,
+      "visualId": "clone-zero-2000"
+    }
+  },
+  "superSparks": "passed",
+  "allEntryChecksums": "passed",
+  "nativeOptionalAbsences": [
+    {
+      "visual": "data/characters/terry98-mvp-d-default",
+      "clip": "launch_authored_descend_0",
+      "action": 5060,
+      "behavior": "retain AIR5050 (native SelfAnimExist contract)"
+    },
+    {
+      "visual": "data/characters/terry98-mvp-d-mode2",
+      "clip": "launch_authored_descend_0",
+      "action": 5060,
+      "behavior": "retain AIR5050 (native SelfAnimExist contract)"
+    },
+    {
+      "visual": "data/characters/terry98-mvp-d-mode2",
+      "clip": "launch_authored_descend_0",
+      "action": 5060,
+      "behavior": "retain AIR5050 (native SelfAnimExist contract)"
+    }
+  ],
+  "files": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "d53c044042f9e3fce04ccf4e84e764a09d6fd23650bc272d090d31492f66417c",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "dd40dc3d33666cd5364f483f44a66cdd24483413467beb82d83e7706996bc0df",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "aef1fb1d2d3558b137f88c48f6e38c1007504340d072b5e5f36daa1e53054d81"
+  },
+  "sourceAssemblies": "passed (ExportRelease Windows x64)"
+}

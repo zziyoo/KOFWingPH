@@ -1,0 +1,16 @@
+{
+  "sharedAssetPayloads": 509,
+  "changedAssetPayloads": [],
+  "removedEntries": [
+    "core/BattleCore/bin/Debug/net8.0/NewKOF.BattleCore.deps.json",
+    "core/BattleCore/obj/Debug/net8.0/.NETCoreApp,Version=v8.0.AssemblyAttributes.cs",
+    "core/BattleCore/obj/Debug/net8.0/BattleCore.AssemblyInfo.cs",
+    "core/BattleCore/obj/Debug/net8.0/BattleCore.GlobalUsings.g.cs",
+    "core/BattleCore/obj/Debug/net8.0/BattleCore.csproj.FileListAbsolute.txt"
+  ],
+  "addedEntries": [
+    "core/BattleCore/obj/ExportRelease/net8.0/BattleCore.sourcelink.json",
+    "core/BattleCore/obj/Release/net8.0/BattleCore.sourcelink.json"
+  ],
+  "source": "PCK directory content digests; complete package checksums separately verified"
+}

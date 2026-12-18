@@ -14,6 +14,27 @@ from build_specials import (ZIP_SHA, collision_boxes, fraction, hurtboxes, launc
                             normalized, parse_air, read_json, read_terry_archive, require, sample, script_sections,
                             sha, source_action, unique)
 
+def wing426_aliases(command):
+    # Wing records ordered cardinal key-down edges, not mandatory diagonals.
+    # Preserve the source motion and window; opt these moves in without making
+    # ordinary 26, another direction, or an additional kick equivalent.
+    from copy import deepcopy
+    for suffix, directions in (
+        ('426', ('Back', 'Down', 'Forward')),
+        ('4126', ('Back', 'DownBack', 'Down', 'Forward')),
+        ('4236', ('Back', 'Down', 'DownForward', 'Forward')),
+    ):
+        result = deepcopy(command)
+        for key in ('reserveGroundInput', 'groundReservationTarget', 'reserveOnEdgeDirection',
+                    'transitionGapFrames', 'transitionGapEntries', 'matchHeldMotion',
+                    'matchInitialCardinalRelease', 'matchCompletedMotion'):
+            result.pop(key, None)
+        result.update(commandId=command['commandId'] + 'Wing' + suffix,
+                      aliasOf=command['commandId'], directions=list(directions),
+                      keyboardOverlapDirections=True, keyboardNeutralGapFrames=2, exactButtons=True)
+        yield result
+
+
 def keep_runtime_order(updated, original):
     """Re-running a generator must not reorder current commands or unrelated cancellations."""
     for field,key in [('moves','moveId'),('commands','commandId')]:
@@ -85,7 +106,7 @@ def inspect(path):
 
 def build(fighter,binding,report,selected):
     f,b=deepcopy((fighter,binding)); ids={mid(s) for s in report}
-    f['commands']=[c for c in f['commands'] if c['commandId'] not in ids];f['moves']=[m for m in f['moves'] if m['moveId'] not in ids]
+    f['commands']=[c for c in f['commands'] if c['commandId'] not in ids and c.get('aliasOf') not in ids];f['moves']=[m for m in f['moves'] if m['moveId'] not in ids]
     wave=unique((m for m in f['moves'] if m['moveId']=='TerryPowerWave1000'),'existing default wave')
     ref=unique((c for c in f['commands'] if c['commandId']==wave['commandId']),'existing authored special input')
     for m in f['moves']:
@@ -101,6 +122,7 @@ def build(fighter,binding,report,selected):
         cmd={**deepcopy(ref),'commandId':id,'directions':['Back','DownBack','Down','DownForward','Forward'],
              'buttons':['LightKick' if s==1500 else 'HeavyKick'],'maxSequenceFrames':r['inputTime']}
         f['commands'].append(cmd)
+        f['commands'].extend(wing426_aliases(cmd))
         hits=[]
         for x0,y0,x1,y1 in r['boxes']:
             a=deepcopy(launch)
