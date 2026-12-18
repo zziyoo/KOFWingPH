@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Text.Json;
 
 namespace NewKOF.BattleCore.Data;
 
@@ -555,6 +556,8 @@ public sealed class CommandBufferPolicyDto
 
 public sealed class MoveDto
 {
+    [JsonPropertyName("sourceProgram")]
+    public JsonElement? SourceProgram { get; set; }
     [JsonPropertyName("powerGainOnStart")]
     public int PowerGainOnStart { get; set; }
 

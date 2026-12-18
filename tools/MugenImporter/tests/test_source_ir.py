@@ -3,6 +3,23 @@ from mugen_importer.source_ir import build_ir, summarize_gaps
 
 
 class SourceIRTests(unittest.TestCase):
+    def test_ir_sections_roundtrip_preserves_file_order_duplicates_and_state_selection(self):
+        import json
+        from mugen_importer import source_ir
+        self.assertTrue(callable(getattr(source_ir,'source_sections',None)), 'IR must supply the shared lowering input')
+        source_sections,selected_state=source_ir.source_sections,source_ir.selected_state
+        ir=build_ir({'z.cmd':'[Command]\nname="x"\ncommand=x\n',
+                     'a.cns':'[Statedef 73]\nanim=2\n[State 73, body]\ntype=Null\ntrigger1=1\ntrigger1=2\n'},'')
+        ir=json.loads(json.dumps(ir,sort_keys=True))
+        rows=list(source_sections(ir))
+        self.assertEqual(['z.cmd','a.cns','a.cns'],[name for name,_ in rows])
+        self.assertEqual([('type','Null'),('trigger1','1'),('trigger1','2')],rows[-1][1].entries)
+        body=selected_state(ir,73)
+        self.assertEqual(3,body['controllers'][0]['line'])
+        with self.assertRaisesRegex(ValueError,'exactly one'):selected_state(ir,999)
+        ir['states'].append(body)
+        with self.assertRaisesRegex(ValueError,'exactly one'):selected_state(ir,73)
+
     def test_keeps_repeated_keys_globals_source_locations_and_dependencies(self):
         text='''[Statedef -2]
 [State -2, global]

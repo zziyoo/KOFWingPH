@@ -2500,6 +2500,10 @@ public partial class BattleScene
                 $"facing={state.Facing} x={state.PositionX.RawValue} y={state.PositionY.RawValue} " +
                 $"vx={state.VelocityX.RawValue} vy={state.VelocityY.RawValue} health={state.Health} " +
                 $"attacks={boxes} hurt={string.Join(";", FighterBoxes.GetHurtboxes(state, definition).Select(Box))}");
+            if(state.SourceAction is {} source)
+                GD.Print($"[SourceProgramAudit] logic={frame.LogicFrame} fighter={i} move={source.MoveId ?? "-"} " +
+                    $"tick={state.MoveElapsedFrames} movetype={source.MoveType} active={source.ActiveHitDef} " +
+                    $"vars={System.Text.Json.JsonSerializer.Serialize(source.Variables)} fired={string.Join(",",source.FiredTicks)}");
             if (roster.UsePlayerRecoveryRules)
                 GD.Print($"[RecoveryAudit] logic={frame.LogicFrame} fighter={i} " +
                     $"airRoll={state.RecoveryAfterHit.AutomaticAirTechTicks} rollActionFrames={roster.AirTechAnimationFramesFor(i)} " +

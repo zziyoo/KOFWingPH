@@ -10,6 +10,7 @@ from .combat import fields, command, rectangle
 from .state200 import read_sections, collision_boxes
 from .air import parse_air
 from .expressions import evaluate, parse_expression, trigger_expression, ExpressionError
+from .source_ir import build_ir, source_sections
 
 
 def integer(text, context=None):
@@ -36,8 +37,16 @@ def validate_air_subset(text, action_id):
 
 
 def compile_action_profile(sources, air, policy, profile, entry_state, fighter_id, visual_id):
+    return compile_ir_profile(build_ir(sources,air),air,policy,profile,entry_state,fighter_id,visual_id)
+
+
+def compile_ir_profile(ir, air, policy, profile, entry_state, fighter_id, visual_id):
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,45}',fighter_id):raise ValueError('invalid fighter ID')
     if not re.fullmatch(r'[a-z0-9_-]+',visual_id):raise ValueError('invalid visual ID')
+    candidates=[s for s in ir['states'] if s['number']==entry_state]
+    if len(candidates)==1 and dict(candidates[0]['entries']).get('movetype','I').upper()=='A':
+        from .combat_profile import compile_battle_profile
+        return compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_id)
     fighter=deepcopy(policy['fighter'])
     fighter.update(schemaVersion=2,fighterId=fighter_id,displayName=fighter_id,
                    useCommandPriority=True,commands=[],moves=[])
@@ -50,15 +59,15 @@ def compile_action_profile(sources, air, policy, profile, entry_state, fighter_i
     file='profile';line=0
     try:
         sections=[];owners=[];selected=[];commands=[]
-        for name,text in sources.items():
-            owner=None
-            for section in read_sections(text):
-                sections.append((name,section))
-                if section.title.startswith('statedef '):owner=integer(section.title.split()[1])
-                owners.append((name,owner,section))
-                if section.title=='command' and fields(section).get('name','').strip('"')==profile['entryCommand']:
-                    commands.append(section)
-                if section.title==f'statedef {entry_state}':selected.append((name,section))
+        owner=None;previous_file=None
+        for name,section in source_sections(ir):
+            if name!=previous_file:owner=None;previous_file=name
+            sections.append((name,section))
+            if section.title.startswith('statedef '):owner=integer(section.title.split()[1])
+            owners.append((name,owner,section))
+            if section.title=='command' and fields(section).get('name','').strip('"')==profile['entryCommand']:
+                commands.append(section)
+            if section.title==f'statedef {entry_state}':selected.append((name,section))
         defaults={'command.time':'15','command.buffer.time':'1'}
         for name,section in sections:
             if section.title=='remap':
@@ -228,6 +237,16 @@ def load_adapter_inputs(fighter_path,binding_path,profile_path):
             if identity:sound_resources.setdefault(identity,set()).add(sound['sound'])
     policy['soundResources']={key:next(iter(paths)) if len(paths)==1 else sorted(paths)
                               for key,paths in sound_resources.items()}
+    for identity,resource in profile.get('additionalSoundResources',{}).items():
+        if not re.fullmatch(r'\d+,\d+',identity) or not isinstance(resource,str) or not resource.startswith('res://') or not resource.endswith('.wav'):
+            raise ValueError('invalid explicit source sound resource')
+        if identity in policy['soundResources'] and policy['soundResources'][identity]!=resource:
+            raise ValueError('explicit source sound conflicts with baseline binding')
+        policy['soundResources'][identity]=resource
+    for key,value in profile.get('nativeCombatPolicy',{}).items():
+        if key not in ('attack','publicFeedbackAdapter','publicAirHitAdapter'):
+            raise ValueError('unmapped native combat policy: '+key)
+        policy[key]=deepcopy(value)
     return policy,profile
 
 
@@ -259,7 +278,7 @@ def main():
     a.output.mkdir(parents=True)
     for name,value in [('fighter.json',f),('binding.json',b),('import-report.json',r)]:
         (a.output/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    print(f'{len(f["moves"])} non-attacking action; {r["status"]}; whole character: partial.')
+    print(f'{len(f["moves"])} {r["actionType"]} action; {r["status"]}; whole character: partial.')
     return 0 if not r['gaps'] else 1
 
 

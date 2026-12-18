@@ -44,7 +44,14 @@ public readonly record struct OwnerEffectSample(int Tick, FixedPoint PositionX, 
 
 /// <summary>纯表现音效（R9）：在招式 tick 播放一次原版采样，不参与战斗判定。
 /// <paramref name="Original"/> 记录 MUGEN SND 的 group,index 身份，供 AudioAudit 审计。</summary>
-public sealed record SpriteSoundBinding(int Tick, string Sound, string? Original, float VolumeDb = 0, int? Channel = null);
+public sealed record SpriteSoundBinding(int Tick, string Sound, string? Original, float VolumeDb = 0, int? Channel = null,
+    int? SourceController = null)
+{
+    public int? ExecutedTick(FighterState fighter) => SourceController is int index
+        ? fighter.SourceAction is {} source && source.MoveId==fighter.MoveId && source.StartedFrame==fighter.MoveStartedFrame &&
+            index<source.FiredTicks.Count && source.FiredTicks[index]>=0 ? source.FiredTicks[index] : null
+        : Tick;
+}
 
 /// <summary>Validated visual-only mapping. Version 1 integer clips remain supported.</summary>
 public sealed class SpriteBinding
@@ -270,7 +277,9 @@ public sealed class SpriteBinding
                         throw new ArgumentException($"Invalid sound gain for {move.Name}.");
                     int? channel = item.TryGetProperty("channel", out var channelValue) ? channelValue.GetInt32() : null;
                     if (channel is < 0 or > 255) throw new ArgumentException($"Invalid sound channel for {move.Name}.");
-                    list.Add(new SpriteSoundBinding(tick, sound, original, volumeDb, channel));
+                    int? controller=item.TryGetProperty("sourceController",out var sourceController)?sourceController.GetInt32():null;
+                    if(controller is <0 or >127)throw new ArgumentException("Invalid sound source controller.");
+                    list.Add(new SpriteSoundBinding(tick, sound, original, volumeDb, channel,controller));
                 }
                 if (list.Count is < 1 or > 16) throw new ArgumentException($"Too many sounds for {move.Name}.");
                 list.Sort(static (a, b) => a.Tick.CompareTo(b.Tick));

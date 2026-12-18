@@ -93,6 +93,7 @@ public readonly record struct FighterState(
     FixedPoint? ProjectileFormationOriginX = null,
     int RecoveryProtectionRemainingFrames = 0)
 {
+    public SourceActionState? SourceAction { get; init; }
     /// <summary>Original Terry constants: power gauge maximum 3000 (three 1000-point bars).</summary>
     public const int MaxPower = 3000;
 

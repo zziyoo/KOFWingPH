@@ -413,6 +413,8 @@ public static class FighterDataLoader
     private static MoveDefinition BuildMove(MoveDto dto, string source, string path, int schema) => Guard(
         () => new MoveDefinition(
             moveId: RequiredString(dto.MoveId, source, path + ".moveId"),
+            sourceProgram: dto.SourceProgram is {} program ? SourceControllerProgram.Parse(program,dto.Attacks?.Count??0,
+                (dto.StartupFrames??0)+(dto.ActiveFrames??0)+(dto.RecoveryFrames??0)) : null,
             commandId: RequiredString(dto.CommandId, source, path + ".commandId"),
             startupFrames: RequiredInt(dto.StartupFrames, source, path + ".startupFrames"),
             activeFrames: RequiredInt(dto.ActiveFrames, source, path + ".activeFrames"),

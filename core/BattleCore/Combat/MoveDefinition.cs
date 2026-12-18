@@ -99,8 +99,10 @@ public MoveDefinition(
     bool excludeFromActionBuffer = false,
     string? displayName = null,
     int? actionBufferFrames = null,
-    int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null, StrikeCaptureProfile? strikeCapture = null, int? controlReturnsAt = null)
+    int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null, StrikeCaptureProfile? strikeCapture = null, int? controlReturnsAt = null,
+    SourceControllerProgram? sourceProgram = null)
     {
+        SourceProgram=sourceProgram;
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
         if (string.IsNullOrWhiteSpace(commandId))
@@ -537,5 +539,6 @@ public MoveDefinition(
     public IReadOnlyList<ProjectileDefinition> Projectiles { get; }
 
     /// <summary>招式总帧数（诊断用）。</summary>
+    public SourceControllerProgram? SourceProgram { get; }
     public int TotalFrames => StartupFrames + ActiveFrames + RecoveryFrames;
 }

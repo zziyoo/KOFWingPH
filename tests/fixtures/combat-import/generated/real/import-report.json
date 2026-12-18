@@ -1,0 +1,184 @@
+{
+  "format": 1,
+  "fighterId": "RealAttack",
+  "status": "complete-in-profile-pending-runtime-validation",
+  "releaseAccepted": false,
+  "actionType": "attacking",
+  "wholeCharacterStatus": "partial",
+  "profile": {
+    "name": "human-fresh-normal-combat",
+    "entryCommand": "x",
+    "buttonMapping": {
+      "x": "LightPunch",
+      "y": "HeavyPunch"
+    },
+    "entryContext": {
+      "command": "x",
+      "ctrl": 1,
+      "statetype": "S",
+      "stateno": 0,
+      "animelemtime(1)": 0,
+      "animelemtime(2)": -6,
+      "animelemtime(3)": -12,
+      "animelemtime(4)": -18,
+      "animelemtime(5)": -24,
+      "animelemtime(6)": -30,
+      "animelemtime(7)": -36,
+      "animelemtime(8)": -42
+    },
+    "stableContext": {
+      "var(59)": 0,
+      "ishelper": 0,
+      "roundstate": 2,
+      "var(2)": 0,
+      "var(12)": 0,
+      "var(6)": 0,
+      "var(21)": 0,
+      "fvar(7)": 1,
+      "fvar(8)": 1,
+      "var(40)": 0,
+      "fvar(15)": 0,
+      "fvar(12)": 1,
+      "fvar(16)": 1
+    },
+    "initialVariables": {
+      "var(28)": 0,
+      "fvar(10)": 0,
+      "fvar(13)": 0
+    },
+    "externalConstants": {
+      "helper(40000),var(0)": 0,
+      "helper(99999),var(0)": 0
+    },
+    "terminalStates": {
+      "0": "Standing"
+    },
+    "domain": "Isolated human root, active round, fresh neutral standing command entry. Source AI/globals, MAX/counter/variance modes and helper objects are not compiled. Declared external values are domain assumptions, not helper runtime support. Native NewKOF feedback/air recovery adapters are explicit.",
+    "nativeCombatPolicy": {
+      "attack": {
+        "groundKnockbackFriction": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "launchVelocityX": {
+          "numerator": 0,
+          "denominator": 1
+        },
+        "launchVelocityY": {
+          "numerator": 0,
+          "denominator": 1
+        },
+        "knockdownFrames": 0,
+        "wakeupFrames": 0,
+        "hitstopFrames": 0
+      },
+      "publicFeedbackAdapter": "NewKOF",
+      "publicAirHitAdapter": {
+        "knockdownFrames": 1,
+        "wakeupFrames": 0
+      }
+    },
+    "additionalSoundResources": {
+      "10,10": "res://data/imported-characters/r19d-source-audio-299203338248/10-10.wav",
+      "0,0": "res://data/imported-characters/r19d-source-audio-299203338248/0-0.wav"
+    }
+  },
+  "gaps": [],
+  "mappedBodyControllers": 8,
+  "entryRoutesMatched": 1,
+  "excludedEntryRoutes": 2,
+  "adaptations": [
+    {
+      "fields": [
+        "guard.sparkno",
+        "guardsound",
+        "hitsound",
+        "sparkno",
+        "sparkxy"
+      ],
+      "target": "NewKOF public combat feedback",
+      "sourceController": 2
+    },
+    {
+      "field": "priority",
+      "target": "native shared melee clash/settlement",
+      "sourceController": 2
+    },
+    {
+      "fields": [
+        "air.animtype",
+        "air.hittime",
+        "air.type",
+        "airguard.velocity",
+        "fall.yvelocity"
+      ],
+      "target": "native public air hit/recovery rules",
+      "sourceController": 2
+    }
+  ],
+  "scope": "Explicit isolated source environment; no global, AI or whole-character equivalence.",
+  "excludedRoutes": [
+    {
+      "file": "B1.5泰利（98版）/Terry.cmd",
+      "line": 3715,
+      "reason": "proved false in declared entry environment"
+    },
+    {
+      "file": "B1.5泰利（98版）/Terry.cmd",
+      "line": 3913,
+      "reason": "proved false in declared entry environment"
+    }
+  ],
+  "sourceAnimation": 200,
+  "animationFrames": 12,
+  "controlReturnsAt": 12,
+  "stateFile": "B1.5泰利（98版）/Terry-N.cns",
+  "stateLine": 15,
+  "dependencyCoverage": {
+    "required": [
+      200,
+      0
+    ],
+    "sourceBodies": [
+      200
+    ],
+    "declaredTerminalAdapters": [
+      0
+    ],
+    "resolved": 2,
+    "total": 2
+  },
+  "controllerExecution": "bounded-runtime-native-combat",
+  "zipSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+  "definition": "B1.5泰利（98版）/Terry-KOF98.def",
+  "definitionSha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7",
+  "memberSha256": {
+    "B1.5泰利（98版）/Terry.cmd": "ee57ffe1d6d4a2770b47590ab69177de79b24ccfc0153702dd3602f633507b59",
+    "B1.5泰利（98版）/Constants.cns": "f2dec82cca8857f78a702ee03149642c632a2efa2a70f01ac2129ca82fa98c55",
+    "B1.5泰利（98版）/Terry.cns": "d1c25e17949ce0322742dd41cc4aa5a5490bf123a85803dfb5c2576460eb7fc1",
+    "B1.5泰利（98版）/Terry-N.cns": "dcbee6b2378faf00c7b7912a393e3c640ff3b9179b113b14b7c2ce9a5ecbab75",
+    "B1.5泰利（98版）/Terry-S.cns": "60171bf640c7e8316d34e2b0ab001f663472bfd14dc66d174dcf5a8eebd8dc21",
+    "B1.5泰利（98版）/Terry-H.cns": "ddba420dfe66339b83370f69e9b2e0c7a8558dba6618a94353774b32c6afed7e",
+    "B1.5泰利（98版）/Terry-2-3.cns": "90b83cdacd33a3800a825ee42bdbd6502b7989f4dec358126587edeb4495fdc4",
+    "B1.5泰利（98版）/Helper.cns": "b2d683f70a3c6dd76587edee1a54f0638f9c6e006d5c70af598ff9b0163dd62a",
+    "B1.5泰利（98版）/Config.cns": "331cfd1ee377f4649dc49b94d0fc0759f448206086ffc7bfe12e2c3073c5645c",
+    "B1.5泰利（98版）/Member.cns": "ede81972bdebd227faf4ca2d78e0bd15980f1b250f949a4d00d5dd4844e717b3",
+    "B1.5泰利（98版）/common_kof.cns": "3b934b5390e0b805df549db35601b4882d6c28b9165b56e3dcff72d3bd86c65b",
+    "B1.5泰利（98版）/Terry.air": "252646cc2940f776e94df0b7b7fd3772e098d75fda6e9b781135eaa36e0fd851"
+  },
+  "entryState": 200,
+  "adapterInputs": {
+    "baselineFighter": "data\\characters\\terry98-mvp-d-mode1\\mode1.fighter.json",
+    "baselineBinding": "data\\characters\\terry98-mvp-d-mode2\\binding.json",
+    "profile": "tests\\fixtures\\combat-import\\generated\\real\\profile.json"
+  },
+  "inputFingerprints": {
+    "data\\characters\\terry98-mvp-d-mode1\\mode1.fighter.json": "829870a916925e058380c8fa1d31bb48cde043f5c96667f7346849f449cb2cff",
+    "data\\characters\\terry98-mvp-d-mode2\\binding.json": "f1666ac2649417827e101b7db96b4085c9a7a329527017f1fc24b66017ef71cd",
+    "tests\\fixtures\\combat-import\\generated\\real\\profile.json": "b2751c3333525488352322aefcc7cb62264c36fb28a4891e20a8fd2d3bc469ed"
+  },
+  "generatorInputs": {
+    "tools/R19D/native-combat-policy.json": "58520da980362728f0b207a54b4b71065035e07f39b18fb3e3c2e5fff5c6362b",
+    "tools/R19D/human-normal-attack.json": "5dad785a9a25fd5e05a1edbfa613882154ab8fe8c77f072bf9382c5797aa76b0"
+  }
+}

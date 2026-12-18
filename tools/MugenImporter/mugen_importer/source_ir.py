@@ -4,13 +4,13 @@ import hashlib
 import re
 
 from .air import parse_air
-from .state200 import read_sections
+from .state200 import read_sections, Section
 from .expressions import parse_expression, trigger_expression, ExpressionError
 
 
 def build_ir(sources, air):
     ir={'format':1,'status':'source-parsed','runtimeComplete':False,'sourceFiles':{},
-        'states':[],'commands':[],'otherSections':[],'parseIssues':[]}
+        'states':[],'commands':[],'otherSections':[],'parseIssues':[],'sourceFileOrder':list(sources)}
     for file,text in sources.items():
         ir['sourceFiles'][file]=hashlib.sha256(text.encode('utf-8')).hexdigest()
         current=None
@@ -49,6 +49,23 @@ def build_ir(sources, air):
     ir['globalStates']=[{'file':s['file'],'line':s['line'],'number':s['number']}
                         for s in ir['states'] if s['number']<0]
     return ir
+
+
+def source_sections(ir):
+    """Shared lowering input; reconstruct sections from serialized IR, never reparse source."""
+    rows=[*ir['commands'],*ir['otherSections']]
+    for state in ir['states']:
+        rows.append(state)
+        rows.extend(state['controllers'])
+    order={name:i for i,name in enumerate(ir.get('sourceFileOrder',ir['sourceFiles']))}
+    for row in sorted(rows,key=lambda r:(order[r['file']],r['line'])):
+        yield row['file'],Section(row['title'],row['line'],[tuple(entry) for entry in row['entries']])
+
+
+def selected_state(ir, number):
+    matches=[s for s in ir['states'] if s['number']==number]
+    if len(matches)!=1:raise ValueError('selected state must have exactly one source definition')
+    return matches[0]
 
 
 def summarize_gaps(gaps):

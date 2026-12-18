@@ -82,6 +82,7 @@ public sealed class BattleSimulation
     private readonly StageDefinition _stage;
     private readonly bool _useFighterSeparation;
     private readonly bool _hasScriptedPause;
+    private readonly bool _hasSourcePrograms;
     // 原版推挤是双方交互规则：只有两名角色都显式配置时才整场启用，
     // 混用配置保持既有 D73/D94，且与 P1/P2 座位无关（对称谓词）。
     private readonly bool _useOriginalPush;
@@ -110,6 +111,7 @@ public sealed class BattleSimulation
             _roster.Player2.OriginalPush!.WallKnockbackTransfer;
         _hasScriptedPause = new[] { _roster.Player1, _roster.Player2 }.Any(fighter => fighter.Moves.Any(move =>
             move.Projectiles.Any(projectile => projectile.Timeline?.RequestPauseOnHit == true)));
+        _hasSourcePrograms=_roster.Player1.Moves.Any(m=>m.SourceProgram is not null) || _roster.Player2.Moves.Any(m=>m.SourceProgram is not null);
         _stage = stage ?? StageDefinition.CreateDefault(_roster.FacingGroundSeparation);
         training?.Validate();
         _training = training;
@@ -1101,6 +1103,17 @@ public sealed class BattleSimulation
         }
 
         AdvanceDamageScripts(state, nextFighters);
+        if(_hasSourcePrograms) {
+          var sourceTargets=nextFighters.ToArray();
+          for(int seat=0;seat<nextFighters.Length;seat++) {
+            var fighter=nextFighters[seat];
+            if(state.SuperPause.Frozen(seat) || state.PendingThrow is not null)continue;
+            if(fighter.IsInMove && _roster.Fighter(seat).FindMoveById(fighter.MoveId!)?.SourceProgram is {} program)
+                nextFighters[seat]=program.Advance(fighter,sourceTargets[1-seat],frozenThisFrame[seat]);
+            else if(fighter.SourceAction is {} sourceState && sourceState.MoveId is not null)
+                nextFighters[seat]=fighter with { SourceAction=sourceState with { MoveId=null,ActiveHitDef=-1,MoveType="I" } };
+          }
+        }
         AdvanceHitDefPayloads(nextFighters, frozenThisFrame);
         AdvanceStrikeCapture(state, nextFighters, frozenThisFrame);
 
@@ -1466,6 +1479,9 @@ public sealed class BattleSimulation
             if (fighter.LogicState != FighterLogicState.PreJump &&
                 (fighter.JumpHyper || fighter.PreJumpBufferedHorizontal.HasValue))
                 fighter = fighter with { JumpHyper = false, PreJumpBufferedHorizontal = null };
+            if(fighter.SourceAction is {} sourceState && sourceState.MoveId is not null &&
+                (!fighter.IsInMove || sourceState.MoveId!=fighter.MoveId || sourceState.StartedFrame!=fighter.MoveStartedFrame))
+                fighter=fighter with { SourceAction=sourceState with { MoveId=null,ActiveHitDef=-1,MoveType="I" } };
             if (fighter.RecoveryInput.HasValue && (roundOutroPending || koDetected || nextRound.IsFinished ||
                 !RecoveryInputCapture.IsSameOwner(state.Fighters[i], fighter)))
                 fighter = fighter with
@@ -1483,6 +1499,7 @@ public sealed class BattleSimulation
             : superPauseRequest ?? default;
 
         int snapshotVersion = reversed.HasValue ? Math.Max(state.StateVersion, BattleState.CurrentStateVersion) : state.StateVersion;
+        if(nextFighters.Any(f=>f.SourceAction is not null))snapshotVersion=Math.Max(snapshotVersion,30);
         if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0 ||
                 f.LaunchReaction is { AirElapsedTicks: > 0 } || f.RecoveryProtectionRemainingFrames > 0 ||
                 f.RecoveryAfterHit != default) ||
@@ -1917,7 +1934,9 @@ public sealed class BattleSimulation
     }
 
     private static bool IsAttacking(FighterState fighter, FighterDefinition definition) =>
-        fighter.LogicState is FighterLogicState.Startup or FighterLogicState.Active ||
+        fighter.SourceAction is {} source && source.MoveId==fighter.MoveId && source.StartedFrame==fighter.MoveStartedFrame
+        ? source.MoveType=="A" && fighter.IsInMove
+        : fighter.LogicState is FighterLogicState.Startup or FighterLogicState.Active ||
         definition.DamageRules?.CounterAirAttacks == true &&
         fighter.LogicState == FighterLogicState.AirAttack && fighter.MoveId is { } moveId &&
         definition.FindMoveById(moveId) is { } move &&
@@ -1965,7 +1984,8 @@ public sealed class BattleSimulation
                 fighters[attacker] = settled.Blocked
                     ? attackerState with { BlockConfirmFrame = frame }
                     : attackerState with { HitConfirmFrame = frame };
-                if (_roster.Fighter(attacker).FindMoveById(settled.MoveId) is { TracksContactAge: true })
+                if (_roster.Fighter(attacker).FindMoveById(settled.MoveId) is {} contactMove &&
+                    (contactMove.TracksContactAge || contactMove.SourceProgram is not null))
                     fighters[attacker] = fighters[attacker] with { LastContactMoveTick = attackerState.MoveElapsedFrames };
                 if (attackerState.DamageScript.RandomState != 0)
                     fighters[attacker] = fighters[attacker] with

@@ -113,8 +113,8 @@ internal sealed partial class EffectVisualLayer : Node2D
                     }
                     foreach (SpriteSoundBinding sound in source.SoundsFor(moveId))
                     {
-                        if (sound.Tick > from && sound.Tick <= tick)
-                            PlayMoveSound(seat, moveId, sound);
+                        if (sound.ExecutedTick(fighter) is int soundTick && soundTick > from && soundTick <= tick)
+                            PlayMoveSound(seat, moveId, sound with { Tick=soundTick });
                     }
                 }
             }

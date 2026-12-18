@@ -12,7 +12,7 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 29;
+    public const int CurrentStateVersion = 30;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
@@ -104,6 +104,8 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
+        if(stateVersion<30 && Fighters.Any(f=>f.SourceAction is not null))
+            throw new ArgumentException("Source controller state requires snapshot version 30.",nameof(stateVersion));
         StateVersion = stateVersion;
         Round = round ?? RoundState.InProgress;
         Round.Validate();

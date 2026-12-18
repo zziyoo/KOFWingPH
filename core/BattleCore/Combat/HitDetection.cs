@@ -214,6 +214,8 @@ public static class FighterBoxes
         List<ActiveHitbox>? boxes = null;
         for (int i = 0; i < move.Attacks.Count; i++)
         {
+            if (move.SourceProgram is {} source && (fighter.SourceAction?.MoveType!="A" ||
+                fighter.SourceAction.ActiveHitDef!=source.AttackOwners[i])) continue;
             AttackDefinition attack = move.Attacks[i];
             if (elapsed < attack.FirstActiveFrame || elapsed > attack.LastActiveFrame ||
                 attack.RetainedHitDef is null && fighter.ReversedStrike?.Group == attack.ContactGroup ||
