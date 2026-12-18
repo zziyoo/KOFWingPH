@@ -60,9 +60,9 @@ class OwnedLeaves:
             self.checked_dir(self.preview)
             if self.identity(self.preview.lstat())!=self.preview_id: raise ValueError('preview directory replaced')
             if not any(self.preview.iterdir()): self.preview.rmdir()
-def make_visual(out,generated,visual_id):
+def make_visual(out,generated,visual_id,air_file=None):
     # AIR group/image identity is authoritative. Only listed positive source images are legal.
-    actions,errors=parse_air((FIX/'combat.air').read_text()); assert not errors,errors
+    actions,errors=parse_air((air_file or FIX/'combat.air').read_text()); assert not errors,errors
     rectangles=[(0,88,20,83),(88,88,20,83),(176,54,15,38),(230,54,15,38),(284,88,20,83),(372,88,20,83),(460,88,20,83)]
     sprites=[dict(group=1800,image=i,origin_x=ox,origin_y=oy,region=dict(page=0,x=x,y=0,w=w,h=88)) for i,(x,w,ox,oy) in enumerate(rectangles)]
     for act in actions:
@@ -96,11 +96,11 @@ def script(name,seat):
     if name in ('root-direct','root-latch'):
         n=9 if name=='root-direct' else 8;add('F',seat,n);add('A',seat,n)
     return dist,menu
-def assess(text,seat,case,headless,code):
+def assess(text,seat,case,headless,code,global_chain=False):
     contacts=rows(text,'SourceObjectContact'); poses=rows(text,'SourceObjectRender'); objects=rows(text,'SourceObjectAudit')
     hp=rows(text,'MoveAudit');actor=[r for r in hp if r['fighter']==str(seat)];other=[r for r in hp if r['fighter']==str(1-seat)]
     changes=lambda seq:[int(x['health'])-int(y['health']) for x,y in zip(seq,seq[1:]) if x['health']!=y['health']]
-    expected={'body-hit':[18],'body-guard':[2],'body-whiff':[],'body-break':[],'root-direct':[15],'root-latch':[18,14]}[case]
+    expected={'body-hit':[18],'body-guard':[2],'body-whiff':[],'body-break':[],'root-direct':[15],'root-latch':[18,16 if global_chain else 14]}[case]
     vals=[(r['incoming'],r['blocked'],int(r['damage']),r['destroyed']) for r in contacts]
     receipt={'body-hit':[('False','False',18,'False')],'body-guard':[('False','True',2,'False')],'body-whiff':[],
         'body-break':[('True','False',15,'False'),('True','False',9,'True')],'root-direct':[],'root-latch':[('False','False',18,'False')]}[case]
@@ -123,20 +123,21 @@ def assess(text,seat,case,headless,code):
     return dict(ok=all(checks.values()),checks=checks,targetHealthChanges=changes(other),receipts=vals,errors=errors[:8],renderedFrames=len(poses))
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--godot',required=True,type=Path);p.add_argument('--out',required=True,type=Path)
-    p.add_argument('--cloud-headless',action='store_true');p.add_argument('--case',choices=CASES,action='append');a=p.parse_args()
+    p.add_argument('--global-chain',action='store_true',help='run F9 live root/object chain instead of F6');p.add_argument('--cloud-headless',action='store_true');p.add_argument('--case',choices=CASES,action='append');a=p.parse_args()
     if os.name!='nt' and not a.cloud_headless:p.error('Windows Vulkan is required except explicitly labeled --cloud-headless diagnostic.')
     out=a.out.resolve();out.mkdir(parents=True,exist_ok=False);godot=str(a.godot.resolve())
     env={**os.environ,'PYTHONPATH':str(ROOT/'tools/MugenImporter'),'APPDATA':str(out/'roaming'),'LOCALAPPDATA':str(out/'local'),
          'XDG_DATA_HOME':str(out/'xdg-data'),'XDG_CONFIG_HOME':str(out/'xdg-config'),'XDG_CACHE_HOME':str(out/'xdg-cache')}
     if env.get('DOTNET_ROOT'): env['PATH']=env['DOTNET_ROOT']+os.pathsep+env.get('PATH','')
-    generated=out/'generated'
-    subprocess.run([sys.executable,'-m','mugen_importer.combat','--source',str(FIX/'combat.cns'),'--air',str(FIX/'combat.air'),
+    generated=out/'generated';fixture=ROOT/'tests/fixtures/r19-f9' if a.global_chain else FIX
+    cns=fixture/('chain.cns' if a.global_chain else 'combat.cns');air=fixture/('global.air' if a.global_chain else 'combat.air')
+    subprocess.run([sys.executable,'-m','mugen_importer.combat','--source',str(cns),'--air',str(air),
         '--policy',str(ROOT/'tests/fixtures/generic-import/policy.json'),'--fighter-id','F6Owned','--visual-id','f6-owned',
-        '--source-domain',str(FIX/'domain.json'),'--output',str(generated)],cwd=ROOT,env=env,check=True)
+        '--source-domain',str(fixture/'domain.json'),'--output',str(generated)],cwd=ROOT,env=env,check=True)
     # Import just this 548x88 original page in a miniature throwaway project, not the real asset tree.
     vid='r19f6-'+uuid.uuid4().hex[:12]; rel=Path('data/imported-characters')/vid
     mini=out/'isolated-art-import';mini.mkdir();(mini/'project.godot').write_text('config_version=5\n[application]\nconfig/name="F6OwnedArt"\n')
-    make_visual(mini/rel,generated,vid)
+    make_visual(mini/rel,generated,vid,air)
     subprocess.run([godot,'--headless','--editor','--path',str(mini),'--import','--log-file',str(out/'art-import.log')],
                    cwd=mini,env=env,check=True,stdout=subprocess.DEVNULL,timeout=60)
     texpath=(mini/rel/'atlas-000.png.import').read_text(encoding='utf-8-sig')
@@ -151,7 +152,7 @@ def main():
         scoped.mkdir(scoped.cache_dir)
         for f in import_paths: scoped.copy(mini/f,ROOT/f,scoped.cache_dir)
         write(out/'fingerprints.json',{str(p.name):sha(p) for p in [generated/'fighter.json',generated/'source-object-plan.json',generated/'binding.json',
-            FIX/'combat.cns',FIX/'combat.air',ART,ROOT/'.godot/mono/temp/bin/Debug/NewKOF.dll',ROOT/'core/BattleCore/bin/Debug/net8.0/NewKOF.BattleCore.dll']})
+            cns,air,ART,ROOT/'.godot/mono/temp/bin/Debug/NewKOF.dll',ROOT/'core/BattleCore/bin/Debug/net8.0/NewKOF.BattleCore.dll']})
         for case in a.case or CASES:
             for seat in (0,1):
                 folder=out/f'{case}-p{seat+1}';folder.mkdir();log=folder/'game.log';d,keys=script(case,seat)
@@ -167,7 +168,7 @@ def main():
                 with (folder/'console.log').open('w',encoding='utf-8') as console:
                     proc=subprocess.run(args,cwd=ROOT,env=env,stdout=console,stderr=subprocess.STDOUT,timeout=90)
                 text=log.read_text(encoding='utf-8-sig') if log.is_file() else ''
-                item=assess(text,seat,case,a.cloud_headless,proc.returncode)
+                item=assess(text,seat,case,a.cloud_headless,proc.returncode,a.global_chain)
                 if not a.cloud_headless and case=='body-hit':
                     frames=list((folder/'frames').glob('*.png'))
                     item['checks']['capturedLiveFrames']=len(frames)==8 and all(p.stat().st_size>100 for p in frames)

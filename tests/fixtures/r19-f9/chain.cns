@@ -40,6 +40,17 @@ type=VarAdd
 trigger1=var(8)<7
 v=8
 value=1
+[State -2, reset provider observation each eligible tick]
+type=VarSet
+trigger1=1
+v=7
+value=0
+[State -2, record the provider only when its authored late write has committed]
+type=VarSet
+triggerall=numhelper(62)=1
+trigger1=(helper(62),var(0))=6
+v=7
+value=2
 [State -2, ensure independent input on every eligible tick]
 type=Helper
 triggerall=alive && !ishelper
@@ -85,10 +96,10 @@ anim=1802
 type=HitDef
 trigger1=time=1
 attr=S, NA
-damage=7+var(8)+(helper(61),var(2)),2
+damage=7+var(8)+var(7)+(helper(61),var(2)),2
 guardflag=MA
 hitflag=MAF
-pausetime=(helper(61),var(2)),var(8)-2
+pausetime=(helper(61),var(2)),var(8)+var(7)-2
 guard.pausetime=1,2
 ground.hittime=12
 guard.hittime=6

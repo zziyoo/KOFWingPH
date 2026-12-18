@@ -97,7 +97,8 @@ def route_guard(c,target,link):
                 if node not in link.nodes:link.node(node,'command-route',c)
                 terms.append(global_objects.guard_ast(expr,link,c,node));continue
         entries.append((k,v))
-    gate=(terms[0] if len(terms)==1 else Expr('group','&&',tuple(terms))) if terms else None
+    gate=None
+    for term in terms:gate=term if gate is None else Expr('group','&&',(gate,term))
     identity=gate.document() if gate else None
     expect(target not in link.move_guards or link.move_guards[target]==identity,c,'triggerall','ambiguous per-command root guard')
     link.move_guards[target]=identity

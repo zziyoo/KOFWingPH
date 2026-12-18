@@ -392,7 +392,6 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             link.definitions[sid]=definition
             for slot,bounds in slots.items():link.slots[sid,slot]=bounds
             if physical:link.physical[sid]=physical
-    if link.schema_version==2:bank.lower_writers(link,normalized)
     with link.checking("object-alias"):
         seen_targets=set()
         for target,_,creator,_ in link.creations.values():
@@ -415,8 +414,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 program=by_definition[current]["program"]
                 terminals=[int(ins["condition"]["args"][1]["value"])+1 for ins in program["controllers"]
                            if ins["kind"]=="terminal"]
-                boundary=min([by_definition[current]["totalFrames"],*terminals])
-                expect(0<parent["completedParentTicks"]<boundary,row,"parent",
+                # A terminal held pose does not expire a persistent parent's clock.
+                limits=terminals if by_definition[current].get("lifetime")=="Persistent" else [by_definition[current]["totalFrames"],*terminals]
+                tick=parent["completedParentTicks"]
+                expect(tick>0 and (not limits or tick<min(limits)),row,"parent",
                        "parent creation is outside its nonterminal lifetime")
             for instr in defn["program"]["controllers"]:
                 if instr["kind"] not in ("parentvarset","parentvaradd"):continue
@@ -431,6 +432,13 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 link.slots.pop((parent["sourceId"],slot),None)
                 link.edge("writes-exact-parent-variable",f"object:{defn['program']['state']}",
                           f"slot:{parent['sourceId']}:{slot}",row,"stateno","parent-late-commit")
+    if link.schema_version==2:
+        # An independently checked nested ParentVar may have revoked an object
+        # variable range; never certify a global read using an earlier proof.
+        bank.lower_writers(link,normalized)
+        with link.checking("global-state"):
+            expect(any(rule["phase"]=="GlobalTick" for rule in link.rules),link.ir["states"][0],
+                   "sourceObjects","v2 requires an actual source GlobalTick creator")
     for s in link.ir["states"]:
         n=s["number"]
         if n in authored_states or n==start:continue

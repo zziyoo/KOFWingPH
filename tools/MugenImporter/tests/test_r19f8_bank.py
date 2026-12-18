@@ -7,8 +7,8 @@ class GlobalBankSourceTests(unittest.TestCase):
     def test_ordered_writes_guard_and_activation_from_real_source(self):
         f,_,r=compile_owned(SOURCE)
         self.assertEqual([],r['gaps'])
-        p=r['sourceObjectPlan']; self.assertEqual(['var(8)'],p['rootVariableSlots'])
-        a,b=p['globalControllers']; self.assertEqual(['VarSet','VarAdd'],[a['kind'],b['kind']])
+        p=r['sourceObjectPlan']; self.assertEqual(['var(7)','var(8)'],p['rootVariableSlots'])
+        a,b=p['globalControllers'][:2]; self.assertEqual(['VarSet','VarAdd'],[a['kind'],b['kind']])
         self.assertEqual('**',a['value']['value']); self.assertEqual('rootvar',b['condition']['args'][0]['kind'])
         gate,=p['commandGuards']; self.assertEqual('rootvar',gate['condition']['args'][0]['kind'])
         spawn,=[x for x in p['spawnRules'] if x['phase']=='GlobalTick']

@@ -6,7 +6,8 @@ using NewKOF.BattleCore.Match;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-if(args.Length!=1)throw new ArgumentException("Usage: CombatObjectReplay <generated R19-F6 combat fixture dir>");
+bool f9=args.Length==2 && args[1]=="--f9";
+if(args.Length!=1 && !f9)throw new ArgumentException("Usage: CombatObjectReplay <generated R19-F6 combat fixture dir>");
 string fighter=Read("fighter.json"),side=Read("source-object-plan.json");
 var p1=FighterDataLoader.LoadDocument(fighter,"P1").Definition;
 var p2=FighterDataLoader.LoadDocument(fighter,"P2").Definition;
@@ -14,6 +15,7 @@ var roster=new FightRoster(p1,p2);
 var scoped=SourceObjectPlanLoader.Load(new(p1,side,"P1"),new(p2,side,"P2"))!;
 var plan=scoped.ForRoster(roster);
 foreach(int seat in new[]{0,1})foreach(string mode in new[]{"hit","guard","whiff","break","direct","latch"})Run(seat,mode);
+if(f9)GlobalChainCases.Run(Path.GetDirectoryName(Path.GetFullPath(args[0]))!,fighter,side);
 Console.WriteLine("12/12 combined-fixture runs: actual MatchSession commits; same-configuration mid-round replay; no graphics claims.");
 
 void Run(int seat,string mode)
@@ -25,7 +27,7 @@ void Run(int seat,string mode)
     m.StartMatch();
     var contacts=new List<(bool incoming,bool blocked,int amount,bool destroyed)>();
     var hits=new List<(string? id,int amount,int attackerStop,int targetStop)>();
-    bool guarding=mode=="guard";bool firstPose=false, extended=false, restarted=false;int replays=0;
+    bool liveBank=false;bool guarding=mode=="guard";bool firstPose=false, extended=false, restarted=false;int replays=0;
     var frozen=new List<int>();BattleState? restored=null;
     var replay=new BattleSimulation(roster,sourceObjects:plan);
     for(int frame=0;frame<45;frame++){
@@ -38,6 +40,11 @@ void Run(int seat,string mode)
         var input=new FrameInput(frame,seat==0?a:b,seat==1?a:b);
         m.StepExact(1,_=>input);
         var s=m.CurrentBattleState!;
+        if(f9 && s.SourceObjects!.RootVariables is {} bank) {
+            Check(bank[0]["var(8)"]==5 && bank[1]["var(8)"]==5,"source write order before CMD");
+            Check(bank[1-seat]["var(7)"]==0,"other seat cannot see provider");
+            liveBank|=bank[seat]["var(7)"]==2;
+        }
         if(restored is not null) {
             restored=replay.Step(restored,input).State;
             Check(BattleCheckpoint.Write(s).AsSpan().SequenceEqual(BattleCheckpoint.Write(restored)),"mid-round checkpoint replay");
@@ -60,10 +67,10 @@ void Run(int seat,string mode)
         "hit" or "latch"=>new[]{(false,false,18,false)},"guard"=>[(false,true,2,false)],
         "break"=>[(true,false,15,false),(true,false,9,true)],_=>[]};
     Check(contacts.SequenceEqual(expected),$"{mode} actual contacts {string.Join(';',contacts)}");
-    int lost=mode switch{"hit"=>18,"guard"=>2,"latch"=>32,"direct"=>15,_=>0};
+    int lost=mode switch{"hit"=>18,"guard"=>2,"latch"=>f9?34:32,"direct"=>15,_=>0};
     Check(m.CurrentBattleState!.Fighter(1-seat).Health==1000-lost && m.CurrentBattleState!.Fighter(seat).Health==1000,"actual HP");
     var rootHits=hits.Where(x=>x.id=="F6OwnedState188").ToArray();
-    Check(mode switch{"latch"=>rootHits.SequenceEqual([("F6OwnedState188",14,2,3)]),
+    Check(mode switch{"latch"=>rootHits.SequenceEqual([("F6OwnedState188",f9?16:14,2,f9?5:3)]),
         "direct"=>rootHits.SequenceEqual([("F6OwnedState188",15,3,3)]),_=>rootHits.Length==0},"activation-time root damage and pause");
     if(mode is "hit" or "guard") {
         int stop=guarding?1:3;
@@ -71,6 +78,7 @@ void Run(int seat,string mode)
             "object, attacker and defender clocks are independent");
     }
     Check(firstPose==(mode!="direct") && extended==(mode!="direct"),"native pose timeline");
+    if(f9 && mode!="direct")Check(liveBank,"committed provider made the root observation live");
     Check(replays==35 && m.CurrentBattleState.SourceObjects!.Instances.All(x=>x.SourceId==61),"round retires body");
     m.RestartMatch();m.StepExact(1);
     restarted=m.CurrentBattleState!.SourceObjects!.Instances.Select(x=>x.InstanceId).SequenceEqual([1,2]);
