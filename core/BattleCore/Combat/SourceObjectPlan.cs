@@ -1,0 +1,165 @@
+using System.Collections.ObjectModel;
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>Named scoped definition for a non-attacking logic object, not a root action.</summary>
+public sealed class SourceObjectDefinition
+{
+    public string Id { get; }
+    public int SourceId { get; }
+    public SourceControllerProgram Program { get; }
+
+    internal static bool ValidId(string id) => id is { Length: >0 and <=64 } &&
+        id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
+    public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program)
+    {
+        if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
+        ArgumentNullException.ThrowIfNull(program);
+        program.ValidateObjectLogic();
+        Id=id;SourceId=sourceId;Program=program;
+    }
+}
+
+/// <summary>Typed, literal-target scheduling. A root move is observed once on committed entry;
+/// a parent age refers to completed object ticks in the late phase. Dynamic targets are unsupported.</summary>
+public sealed class SourceObjectSpawnRule
+{
+    public enum Timing { RoundStart, RootMoveEntry, ParentTick }
+    public Timing Phase { get; }
+    public string TargetDefinitionId { get; }
+    public int? OwnerSeat { get; }
+    public string? RootMoveId { get; }
+    public string? ParentDefinitionId { get; }
+    public int? CompletedParentTicks { get; }
+
+    private SourceObjectSpawnRule(Timing phase,string target,int? owner=null,string? move=null,string? parent=null,int? tick=null)
+    {
+        if(!SourceObjectDefinition.ValidId(target) || owner is not (null or 0 or 1))
+            throw new ArgumentException("Invalid literal target or owner seat.");
+        Phase=phase;TargetDefinitionId=target;OwnerSeat=owner;RootMoveId=move;
+        ParentDefinitionId=parent;CompletedParentTicks=tick;
+    }
+    public static SourceObjectSpawnRule OnRoundStart(int ownerSeat,string target) => new(Timing.RoundStart,target,ownerSeat);
+    public static SourceObjectSpawnRule OnRootMoveEntry(int ownerSeat,string moveId,string target) =>
+        new(Timing.RootMoveEntry,target,ownerSeat,move:!string.IsNullOrWhiteSpace(moveId) && moveId.Length<=128 ? moveId :
+            throw new ArgumentException("A literal root move is required."));
+    public static SourceObjectSpawnRule OnParentTick(string parent,int completedTicks,string target) =>
+        new(Timing.ParentTick,target,parent:SourceObjectDefinition.ValidId(parent) ? parent :
+            throw new ArgumentException("A literal parent definition is required."),tick:completedTicks>0 ? completedTicks :
+            throw new ArgumentException("Parent create requires a positive completed age."));
+}
+
+/// <summary>Per-simulation opt-in configuration. This is not a character-to-runtime linker and never grants import closure.</summary>
+public sealed class SourceObjectPlan
+{
+    private readonly IReadOnlyDictionary<string,SourceObjectDefinition> _defs;
+    private readonly IReadOnlyList<SourceObjectSpawnRule> _rules;
+    private readonly int _maxObjects,_controllerBudget,_spawnBudget;
+    private readonly string _fingerprint;
+
+    public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
+        int maxObjects=64,int controllerBudget=1024,int spawnBudget=64)
+    {
+        if(maxObjects is <1 or >SourceObjectsState.MaxSupportedInstances || controllerBudget is <1 or >16384 ||
+            spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
+            throw new ArgumentException("Source object capacity or execution budget is outside the supported bounds.");
+        var list=definitions.Take(129).ToArray();var ordered=rules.Take(129).ToArray();
+        if(list.Length is <1 or >128 || ordered.Length>128 || list.Any(d=>d is null) || ordered.Any(r=>r is null))
+            throw new ArgumentException("Invalid source object schedule size.");
+        _defs=new ReadOnlyDictionary<string,SourceObjectDefinition>(list.ToDictionary(d=>d.Id,StringComparer.Ordinal));
+        foreach(var rule in ordered) {
+            if(!_defs.ContainsKey(rule.TargetDefinitionId))
+                throw new ArgumentException("Unresolved literal source object target: "+rule.TargetDefinitionId);
+            if(rule.ParentDefinitionId is { } parent &&
+                (!_defs.TryGetValue(parent,out var def) || rule.CompletedParentTicks>=def.Program.TotalFrames))
+                throw new ArgumentException("Unresolved or terminal parent creation phase: "+parent);
+        }
+        _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
+        _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
+            definitions=list.OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new {
+                d.Id,d.SourceId,d.Program.TotalFrames, program=d.Program.ToJson() }),
+            rules=ordered,maxObjects,controllerBudget,spawnBudget
+        })));
+    }
+
+    internal void ValidateRoster(FightRoster roster)
+    {
+        foreach (var rule in _rules)
+            if (rule.RootMoveId is { } move && !roster.Fighter(rule.OwnerSeat!.Value).Moves.Any(m=>m.MoveId==move))
+                throw new ArgumentException("Unresolved root move in source object schedule: "+move);
+    }
+
+    internal void ValidateStart(SourceObjectsState? state)
+    {
+        if(state is null)return;
+        if(state.PlanFingerprint!=_fingerprint)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
+        foreach(var item in state.Instances) {
+            if(!_defs.TryGetValue(item.DefinitionId,out var def) || def.SourceId!=item.SourceId ||
+                def.Program.State!=item.StateNumber || item.StateTicks>=def.Program.TotalFrames ||
+                item.Execution.StateType!=def.Program.InitialStateType ||
+                item.Execution.FiredTicks.Count!=def.Program.Controllers.Count ||
+                !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
+                throw new ArgumentException("Object checkpoint does not match authored definition: "+item.DefinitionId);
+        }
+    }
+
+    // The authoritative root phase has finished. Existing objects advance by instance ID.
+    // Created objects go to the next committed state; they never run in their spawning phase.
+    internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next)
+    {
+        var prior=state.SourceObjects;
+        int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget, spawns=0;
+        var survivors=new List<SourceObjectInstance>();
+        var alive=new HashSet<int>();var advanced=new List<SourceObjectInstance>();
+        foreach(var objectState in prior?.Instances ?? Array.Empty<SourceObjectInstance>()) {
+            if(objectState.ParentInstanceId is int parent && !alive.Contains(parent))continue;
+            var root=state.Fighter(objectState.OwnerSeat);
+            if(next[objectState.OwnerSeat].Health<=0)continue;
+            var item=objectState;
+            if(root.HitstopRemainingFrames==0) {
+                var p=_defs[item.DefinitionId].Program;
+                budget-=p.Controllers.Count;
+                if(budget<0)throw new InvalidOperationException("Source object controller budget exceeded.");
+                var execution=p.AdvanceObjectLogic(item);
+                int age=checked(item.StateTicks+1);
+                if(execution.TerminalRequested || age>=p.TotalFrames)continue;
+                item=item with {StateTicks=age,Execution=execution};advanced.Add(item);
+            }
+            survivors.Add(item);alive.Add(item.InstanceId);
+        }
+        foreach(var rule in _rules) {
+            if(rule.OwnerSeat is int seat) {
+                var root=next[seat];
+                if(root.Health<=0)continue;
+                if(rule.Phase==SourceObjectSpawnRule.Timing.RoundStart ? prior is null :
+                    root.MoveId==rule.RootMoveId && root.MoveStartedFrame==state.Frame)
+                    Create(rule,seat,root,null);
+            } else {
+                foreach(var parent in advanced)
+                    if(parent.DefinitionId==rule.ParentDefinitionId && parent.StateTicks==rule.CompletedParentTicks)
+                        Create(rule,parent.OwnerSeat,next[parent.OwnerSeat],parent);
+            }
+        }
+        return new(_fingerprint,nextId,survivors);
+
+        void Create(SourceObjectSpawnRule rule,int seat,FighterState root,SourceObjectInstance? parent)
+        {
+            if(survivors.Count>=_maxObjects)throw new InvalidOperationException("Source object capacity exceeded.");
+            if(++spawns>_spawnBudget)throw new InvalidOperationException("Source object spawn budget exceeded.");
+            if(nextId==int.MaxValue)throw new InvalidOperationException("Source object allocator exhausted.");
+            var def=_defs[rule.TargetDefinitionId];var prog=def.Program;
+            var initial=new SourceActionState(null,state.Frame,prog.InitialVariables,
+                Enumerable.Repeat(-1,prog.Controllers.Count).ToArray(),-1,"I",prog.InitialStateType);
+            survivors.Add(new(nextId++,def.SourceId,def.Id,seat,root.Id,parent?.InstanceId,prog.State,
+                state.Frame,0,parent?.Facing??root.Facing,initial));
+        }
+    }
+
+    internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>());
+}

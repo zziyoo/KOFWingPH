@@ -11,7 +11,7 @@ namespace NewKOF.BattleCore.State;
 /// states were never written in this format. Reject unknown versions and incomplete checkpoints.</summary>
 public static class BattleCheckpoint
 {
-    private const int Format = 1, SupportedStateVersion = 30;
+    private const int Format = 1, ObjectFormat = 2, SupportedStateVersion = 30;
     private sealed record FighterWire(FighterState State, bool InputFollowUpLatched, FixedPoint FollowUpCarryX,
         int FollowUpCarryTicks, FixedPoint FollowUpCarryRetention)
     {
@@ -23,7 +23,8 @@ public static class BattleCheckpoint
 
     private sealed record Wire(int Format, int StateVersion, int Frame, FighterWire[] Fighters, RoundState Round,
         ProjectileState[] Projectiles, int NextProjectileId, int? RoundTimerRemainingFrames, PendingThrow? PendingThrow,
-        ScriptedPauseState ScriptedPause, ThrowLock? ThrowLock, SuperPauseState SuperPause, RoundOutroState RoundOutro);
+        ScriptedPauseState ScriptedPause, ThrowLock? ThrowLock, SuperPauseState SuperPause, RoundOutroState RoundOutro,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectsState? SourceObjects);
 
     private sealed record MatchWire(string CommandId, int PlayerIndex, int RecognizedFrame, int SequenceStartFrame,
         int SequenceEndFrame, int ButtonFrame, int Priority, int SequenceLength, int ExpiresAtFrame, int[] DirectionFrames);
@@ -57,14 +58,14 @@ public static class BattleCheckpoint
         return options;
     }
 
-    private static Wire Capture(BattleState s) => new(Format, s.StateVersion, s.Frame,
+    private static Wire Capture(BattleState s) => new(s.SourceObjects is null ? Format : ObjectFormat, s.StateVersion, s.Frame,
         s.Fighters.Select(FighterWire.From).ToArray(), s.Round, s.Projectiles.ToArray(), s.NextProjectileId,
-        s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro);
+        s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects);
 
     public static byte[] Write(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        CheckVersion(Format, state.StateVersion);
+        CheckVersion(state.SourceObjects is null ? Format : ObjectFormat, state.StateVersion);
         return JsonSerializer.SerializeToUtf8Bytes(Capture(state), Options);
     }
 
@@ -75,7 +76,7 @@ public static class BattleCheckpoint
         var c = tree.Deserialize<Wire>(Options) ?? throw new JsonException("Empty battle checkpoint.");
         var state = new BattleState(c.Frame, c.Fighters.Select(f => f.Restore()).ToArray(), c.StateVersion,
             c.Round, c.Projectiles, c.NextProjectileId, c.RoundTimerRemainingFrames, c.PendingThrow,
-            c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro);
+            c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro, c.SourceObjects);
         // Do not quietly accept missing snapshot fields (and their implicit defaults). Only used
         // on explicit restores, never in Step; comparison ignores property ordering.
         if (!JsonNode.DeepEquals(tree, JsonSerializer.SerializeToNode(Capture(state), Options)))
@@ -85,7 +86,8 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(int? format, int? stateVersion)
     {
-        if (format != Format || stateVersion != SupportedStateVersion)
+        if (!((format == Format && stateVersion == SupportedStateVersion) ||
+              (format == ObjectFormat && stateVersion == BattleState.SourceObjectsStateVersion)))
             throw new NotSupportedException($"Unsupported battle checkpoint: format {format}, state {stateVersion}.");
     }
 }

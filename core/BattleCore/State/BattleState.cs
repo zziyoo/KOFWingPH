@@ -13,6 +13,7 @@ namespace NewKOF.BattleCore.State;
 public sealed record BattleState
 {
     public const int CurrentStateVersion = 30;
+    public const int SourceObjectsStateVersion = 31;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
@@ -59,6 +60,9 @@ public sealed record BattleState
     /// </summary>
     public int NextProjectileId { get; }
 
+    /// <summary>Optional authoritative neutral object domain. Null means not yet enabled this round.</summary>
+    public SourceObjectsState? SourceObjects { get; }
+
     /// <summary>
     /// 当前回合剩余逻辑帧（阶段 09B，D107）：<b>权威计时器</b>，只由
     /// <c>BattleSimulation.Step</c> 在成功推进一个逻辑帧后递减；
@@ -82,7 +86,8 @@ public sealed record BattleState
         ScriptedPauseState scriptedPause = default,
         ThrowLock? throwLock = null,
         SuperPauseState superPause = default,
-        RoundOutroState? roundOutro = null)
+        RoundOutroState? roundOutro = null,
+        SourceObjectsState? sourceObjects = null)
     {
         if (frame < 0)
             throw new ArgumentOutOfRangeException(nameof(frame), frame, "逻辑帧号不能为负。");
@@ -104,6 +109,12 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
+        if ((stateVersion == SourceObjectsStateVersion) != (sourceObjects is not null))
+            throw new ArgumentException("Source object domain requires its own snapshot version.");
+        if ((round?.IsFinished == true || roundOutro?.IsActive == true) && sourceObjects?.Instances.Count>0)
+            throw new ArgumentException("Finished round or outro cannot retain source objects.");
+        sourceObjects?.ValidateFrame(frame,Fighters);
+        SourceObjects=sourceObjects;
         if(stateVersion<30 && Fighters.Any(f=>f.SourceAction is not null))
             throw new ArgumentException("Source controller state requires snapshot version 30.",nameof(stateVersion));
         StateVersion = stateVersion;

@@ -1,0 +1,78 @@
+using NewKOF.BattleCore.Combat;
+
+namespace NewKOF.BattleCore.State;
+
+public enum SourceObjectReadKind { Missing, Foreign, Ambiguous, Uninitialized, Found }
+
+/// <summary>Only Found carries a value; a real zero is not a failure sentinel.</summary>
+public readonly record struct SourceObjectRead(SourceObjectReadKind Kind, int? Value = null);
+
+/// <summary>Authoritative neutral instance. SourceId is a script selector, not the runtime identity.
+/// RootFighterId identifies the owning root; null ParentInstanceId means the root is the immediate parent.</summary>
+public sealed record SourceObjectInstance(int InstanceId, int SourceId, string DefinitionId,
+    int OwnerSeat, int RootFighterId, int? ParentInstanceId, int StateNumber,
+    int CreatedFrame, int StateTicks, Facing Facing, SourceActionState Execution);
+
+/// <summary>Immutable state of one round's logic objects. Instance IDs are not reused during a round.</summary>
+public sealed class SourceObjectsState
+{
+    public const int MaxSupportedInstances = 128;
+    public string PlanFingerprint { get; }
+    public int NextInstanceId { get; }
+    public IReadOnlyList<SourceObjectInstance> Instances { get; }
+
+    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances)
+    {
+        ArgumentNullException.ThrowIfNull(instances);
+        if(planFingerprint is not { Length:64 } || !planFingerprint.All(c=>c is >='0' and <='9' or >='A' and <='F'))
+            throw new ArgumentException("Invalid source object plan fingerprint.");
+        if(nextInstanceId<1 || instances.Count>MaxSupportedInstances)
+            throw new ArgumentException("Invalid source object allocator or instance count.");
+        var copy=instances.ToArray();
+        var seen=new Dictionary<int,SourceObjectInstance>();
+        int last=0;
+        foreach(var item in copy) {
+            if(item is null || item.InstanceId<=last || item.InstanceId>=nextInstanceId || item.SourceId<0 ||
+                !SourceObjectDefinition.ValidId(item.DefinitionId) || item.OwnerSeat is not (0 or 1) || item.RootFighterId<0 ||
+                item.StateNumber<0 || item.CreatedFrame<0 || item.StateTicks<0 ||
+                item.Facing is not (Facing.Left or Facing.Right))
+                throw new ArgumentException("Invalid source object instance or allocation order.");
+            if(item.ParentInstanceId is int pid &&
+                (!seen.TryGetValue(pid,out var parent) || parent.OwnerSeat!=item.OwnerSeat ||
+                    parent.RootFighterId!=item.RootFighterId || parent.CreatedFrame>=item.CreatedFrame))
+                throw new ArgumentException("Invalid source object parent.");
+            if(item.Execution is null || item.Execution.MoveId is not null || item.Execution.StartedFrame!=item.CreatedFrame ||
+                item.Execution.MoveType!="I" || item.Execution.ActiveHitDef!=-1 || item.Execution.ContactEpoch!=0 ||
+                item.Execution.TerminalRequested || item.Execution.MotionFiredTicks.Count!=0 ||
+                item.Execution.FiredTicks.Any(t=>t>=item.StateTicks))
+                throw new ArgumentException("Invalid source object execution state.");
+            item.Execution.Validate();
+            seen.Add(item.InstanceId,item);last=item.InstanceId;
+        }
+        PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;Instances=Array.AsReadOnly(copy);
+    }
+
+    internal void ValidateFrame(int frame,IReadOnlyList<FighterState> fighters)
+    {
+        foreach(var item in Instances)
+            if(item.CreatedFrame>=frame || item.StateTicks>frame-item.CreatedFrame-1 ||
+                fighters[item.OwnerSeat].Id!=item.RootFighterId)
+                throw new ArgumentException("Source object snapshot is outside the root or battle frame.");
+    }
+
+    public SourceObjectRead ReadUnique(int ownerSeat,int sourceId,string variable)
+    {
+        if(ownerSeat is not (0 or 1) || sourceId<0 || !SourceControllerProgram.IsSourceVariable(variable))
+            throw new ArgumentException("Invalid source object lookup.");
+        SourceObjectInstance? own=null;bool foreign=false;
+        foreach(var item in Instances) {
+            if(item.SourceId!=sourceId)continue;
+            if(item.OwnerSeat!=ownerSeat){foreign=true;continue;}
+            if(own is not null)return new(SourceObjectReadKind.Ambiguous);
+            own=item;
+        }
+        if(own is null)return new(foreign?SourceObjectReadKind.Foreign:SourceObjectReadKind.Missing);
+        return own.Execution.Variables.TryGetValue(variable,out int value)?new(SourceObjectReadKind.Found,value)
+            :new(SourceObjectReadKind.Uninitialized);
+    }
+}

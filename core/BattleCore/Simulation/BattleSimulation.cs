@@ -75,7 +75,7 @@ public sealed class BattleSimulation
         }
         var next = new BattleState(checked(state.Frame + 1), fighters, state.StateVersion, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
-            state.ScriptedPause, state.ThrowLock, state.SuperPause, state.RoundOutro);
+            state.ScriptedPause, state.ThrowLock, state.SuperPause, state.RoundOutro, state.SourceObjects);
         return new(state.Frame, next.Frame, input, next);
     }
     private readonly FightRoster _roster;
@@ -83,6 +83,7 @@ public sealed class BattleSimulation
     private readonly bool _useFighterSeparation;
     private readonly bool _hasScriptedPause;
     private readonly bool _hasSourcePrograms;
+    private readonly SourceObjectPlan? _sourceObjects;
     // 原版推挤是双方交互规则：只有两名角色都显式配置时才整场启用，
     // 混用配置保持既有 D73/D94，且与 P1/P2 座位无关（对称谓词）。
     private readonly bool _useOriginalPush;
@@ -101,7 +102,7 @@ public sealed class BattleSimulation
     /// （X ∈ [-640, 640]、地面 0、最小间距 60）。</param>
     /// <param name="training">可选训练规则；null 保持所有历史战斗路径逐位不变。</param>
     public BattleSimulation(FightRoster? roster = null, StageDefinition? stage = null,
-        TrainingRules? training = null, bool playRoundEndOutro = false)
+        TrainingRules? training = null, bool playRoundEndOutro = false, SourceObjectPlan? sourceObjects = null)
     {
         _roster = roster ?? FightRoster.CreateEmpty();
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
@@ -116,6 +117,8 @@ public sealed class BattleSimulation
         training?.Validate();
         _training = training;
         _playRoundEndOutro = playRoundEndOutro;
+        _sourceObjects = sourceObjects;
+        _sourceObjects?.ValidateRoster(_roster);
     }
 
     /// <summary>对局双方的角色配置。</summary>
@@ -225,6 +228,9 @@ public sealed class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (state.SourceObjects is not null && _sourceObjects is null)
+            throw new ArgumentException("Source object checkpoint needs its authored plan.");
+        _sourceObjects?.ValidateStart(state.SourceObjects);
         for (int seat = 0; seat < state.Fighters.Count; seat++)
         {
             FighterState fighter = state.Fighters[seat];
@@ -267,7 +273,7 @@ public sealed class BattleSimulation
         {
             var frozen = new BattleState(frameAfter, state.Fighters, state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames,
-                roundOutro: state.RoundOutro);
+                roundOutro: state.RoundOutro, sourceObjects: state.SourceObjects);
             return new BattleStepResult(state.Frame, frameAfter, input, frozen);
         }
 
@@ -300,7 +306,7 @@ public sealed class BattleSimulation
             var frozen = new BattleState(frameAfter, fighters, state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
                 state.ScriptedPause with { IsActive = false }, state.ThrowLock,
-                AdvanceSuperPause(state.SuperPause), state.RoundOutro);
+                AdvanceSuperPause(state.SuperPause), state.RoundOutro, state.SourceObjects);
             return new BattleStepResult(state.Frame, frameAfter, input, frozen);
         }
 
@@ -1511,6 +1517,13 @@ public sealed class BattleSimulation
             nextSuperPause.IsActive || nextOutro.IsActive || projectileStep.Projectiles.Any(p =>
                 p.DefinitionOwnerFighterId is not null || p.RemainingClashHits is not null || p.ReflectionCount != 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
+        var nextObjects = state.SourceObjects;
+        if (nextRound.IsFinished || koDetected || roundOutroPending || nextOutro.IsActive)
+            nextObjects = SourceObjectPlan.Finish(nextObjects);
+        else if (_sourceObjects is not null && !state.SuperPause.IsActive && !nextSuperPause.IsActive)
+            nextObjects = _sourceObjects.Advance(state,nextFighters);
+        if (nextObjects is not null)
+            snapshotVersion = Math.Max(snapshotVersion,BattleState.SourceObjectsStateVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
                 : projectileStep.Projectiles,
@@ -1520,7 +1533,7 @@ public sealed class BattleSimulation
                 : AdvanceScriptedPause(state, candidates, projectileStep.Events),
             nextRound.IsFinished ? null : throwLock,
             nextSuperPause,
-            nextOutro.IsActive ? nextOutro : null);
+            nextOutro.IsActive ? nextOutro : null, nextObjects);
 
         var clashEvents = events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
         var clashPositions = projectileStep.Events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
@@ -1830,7 +1843,7 @@ public sealed class BattleSimulation
         }
         var committed = new BattleState(state.Frame + 1, next, state.StateVersion, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
-            state.ScriptedPause, state.ThrowLock, AdvanceSuperPause(state.SuperPause), state.RoundOutro);
+            state.ScriptedPause, state.ThrowLock, AdvanceSuperPause(state.SuperPause), state.RoundOutro, state.SourceObjects);
         return new BattleStepResult(state.Frame, committed.Frame, input, committed, events: events.AsReadOnly());
     }
 

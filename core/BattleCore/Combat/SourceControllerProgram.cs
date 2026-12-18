@@ -44,6 +44,7 @@ public sealed class SourceControllerProgram
     private readonly int[] _schedule;
     public string ToJson() => _document.GetRawText();
     private static readonly Regex Variable = new(@"^(?:var\((?:[0-5]?\d)\)|fvar\((?:[0-3]?\d)\))$",RegexOptions.CultureInvariant);
+    internal static bool IsSourceVariable(string key) => key is not null && Variable.IsMatch(key);
     private static readonly HashSet<string> Symbols = new(StringComparer.Ordinal) {
         "time","animtime","anim","stateno","ctrl","movetype","statetype","movehit","moveguarded",
         "movecontact","movereversed","p2movetype","hitpausetime","random" };
@@ -264,6 +265,12 @@ public sealed class SourceControllerProgram
             _program=program;_fighter=fighter;_target=target;_tick=tick;
             Vars=vars;MoveType=moveType;StateType=stateType;
         }
+        // Neutral object programs share the exact expression evaluator. Their constructor
+        // validates a narrower symbol domain (there is no ambient fighter or inherited input).
+        public ProgramContext(SourceControllerProgram program,int tick,Dictionary<string,int> vars,string stateType)
+        {
+            _program=program;_tick=tick;Vars=vars;MoveType="I";StateType=stateType;
+        }
         public bool ContactCleared { get; set; }
         private int Contact(bool hit) => !ContactCleared && MoveType=="A" && (hit?_fighter.HitConfirmFrame:_fighter.BlockConfirmFrame)>=_fighter.MoveStartedFrame
             && _fighter.LastContactMoveTick is int at ? Math.Max(1,_tick-at+1) : 0;
@@ -397,15 +404,14 @@ public sealed class SourceControllerProgram
                 continue;
             }
             int i=slot;var c=Controllers[i];
-            if(frozen && !c.IgnoreHitPause || c.Persistent==0 && fired[i]>=0 || !ctx.Eval(c.Condition).Truth)continue;
+            if(!ShouldRun(c,ctx,fired[i],frozen))continue;
             fired[i]=tick;
             if(c.Kind=="hitdef")active=c.Values.TryGetValue("disable",out var off) && ctx.Eval(off).Truth?-1:i;
             else if(c.Kind=="movehitreset") { epoch++;ctx.ContactCleared=true; }
             else if(c.Kind=="assertspecial")noAutoTurn=true;
             else if(c.Kind=="terminal") { terminal=true;break; }
             else if(c.Kind is "varset" or "varadd") {
-                var p=c.Values.Single();int value=ExactVariable(p.Key,ctx.Eval(p.Value).Integer);
-                vars[p.Key]=ExactVariable(p.Key,c.Kind=="varset"?value:checked(vars[p.Key]+value));
+                WriteVariable(c,ctx);
             } else if(c.Kind=="statetypeset") {
                 foreach(var p in c.Values) {
                     string value=ctx.Eval(p.Value).Text ?? throw new InvalidOperationException("State type must be a literal.");
@@ -433,6 +439,58 @@ public sealed class SourceControllerProgram
             ? advanced with { HitConfirmFrame=-1, BlockConfirmFrame=-1, LastContactMoveTick=null }
             : advanced;
     }
+    private static bool ShouldRun(Controller c,ProgramContext ctx,int fired,bool frozen) =>
+        (!frozen || c.IgnoreHitPause) && (c.Persistent!=0 || fired<0) && ctx.Eval(c.Condition).Truth;
+
+    private static void WriteVariable(Controller c,ProgramContext ctx)
+    {
+        var p=c.Values.Single();int value=ExactVariable(p.Key,ctx.Eval(p.Value).Integer);
+        ctx.Vars[p.Key]=ExactVariable(p.Key,c.Kind=="varset"?value:checked(ctx.Vars[p.Key]+value));
+    }
+
+    internal int TotalFrames => _totalFrames;
+
+    internal void ValidateObjectLogic()
+    {
+        if(State<0 || InitialMoveType!="I" || InitialStateType is not ("S" or "C") ||
+            InitialPhysics!="N" || HasMotion || AttackOwners.Count!=0 || _totalFrames is <1 or >3600)
+            throw new ArgumentException("Unsupported neutral object header, physics, or lifetime.");
+        foreach(var c in Controllers) {
+            if(c.Kind is not ("null" or "varset" or "varadd" or "terminal") || c.IgnoreHitPause)
+                throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
+            Check(c.Condition);
+            foreach(var e in c.Values.Values)Check(e);
+        }
+        void Check(JsonElement e)
+        {
+            string kind=e.GetProperty("kind").GetString()!, value=e.GetProperty("value").GetString()!;
+            if(kind=="command" || kind=="symbol" &&
+                value is not ("time" or "animtime" or "anim" or "stateno" or "statetype" or "movetype" or "ctrl") &&
+                !InitialVariables.ContainsKey(value) && !value.StartsWith("animelemtime(",StringComparison.Ordinal))
+                throw new ArgumentException("Unresolved neutral object expression: "+value);
+            foreach(var a in e.GetProperty("args").EnumerateArray())Check(a);
+        }
+    }
+
+    internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance)
+    {
+        var previous=instance.Execution;
+        var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
+        var fired=previous.FiredTicks.ToArray();
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType);
+        bool terminal=false;
+        // Motion is excluded for F2 objects; Controllers is already in source order.
+        for(int i=0;i<Controllers.Count;i++) {
+            var c=Controllers[i];
+            if(!ShouldRun(c,ctx,fired[i],false))continue;
+            fired[i]=instance.StateTicks;
+            if(c.Kind=="terminal"){terminal=true;break;}
+            if(c.Kind is "varset" or "varadd")WriteVariable(c,ctx);
+        }
+        return new SourceActionState(null,instance.CreatedFrame,vars,fired,-1,"I",previous.StateType)
+            {TerminalRequested=terminal};
+    }
+
     private readonly int _totalFrames;
     public static SourceControllerProgram Parse(JsonElement document,int attacks,int total) {
         return new SourceControllerProgram(document,attacks,total);
