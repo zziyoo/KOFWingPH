@@ -1,0 +1,37 @@
+[Command]
+name = "wave"
+command = D, DF, F, x
+time = 16
+[Statedef -1]
+[State -1, entry]
+type = ChangeState
+triggerall = command = "wave"
+trigger1 = ctrl
+trigger1 = statetype = S
+value = 200
+[Statedef 200]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+poweradd = 20
+velset = 1.5, 0
+[State 200, hit]
+type = HitDef
+trigger1 = animelem = 2
+attr = S, SA
+damage = 42+8*2, 3
+guardflag = MA
+pausetime = 2, 3
+guard.pausetime = 1, 2
+ground.hittime = 12
+guard.hittime = 8
+ground.velocity = -3
+guard.velocity = -2
+getpower = 30, 10
+givepower = 12, 8
+[State 200, finish]
+type = ChangeState
+trigger1 = animtime = 0
+value = 0
