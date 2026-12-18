@@ -47,7 +47,7 @@ public sealed class SourceObjectsState
                 throw new ArgumentException("Invalid source object parent.");
             if(item.Execution is null || item.Execution.MoveId is not null || item.Execution.StartedFrame!=item.CreatedFrame ||
                 item.Execution.MoveType!="I" || item.Execution.ActiveHitDef!=-1 || item.Execution.ContactEpoch!=0 ||
-                item.Execution.TerminalRequested || item.Execution.MotionFiredTicks.Count!=0 ||
+                item.Execution.TerminalRequested || item.Execution.EvaluatedHitDef is not null || item.Execution.MotionFiredTicks.Count!=0 ||
                 item.Execution.FiredTicks.Any(t=>t>=item.StateTicks) ||
                 item.Input is { } input && (!inputModel ||
                     (input.HeldButtons & ~DirectionResolver.AttackButtons)!=0 || input.LastLatchFrame<=item.CreatedFrame))
@@ -70,15 +70,23 @@ public sealed class SourceObjectsState
     {
         if(ownerSeat is not (0 or 1) || sourceId<0 || !SourceControllerProgram.IsSourceVariable(variable))
             throw new ArgumentException("Invalid source object lookup.");
-        SourceObjectInstance? own=null;bool foreign=false;
-        foreach(var item in Instances) {
-            if(item.SourceId!=sourceId)continue;
-            if(item.OwnerSeat!=ownerSeat){foreign=true;continue;}
-            if(own is not null)return new(SourceObjectReadKind.Ambiguous);
-            own=item;
-        }
-        if(own is null)return new(foreign?SourceObjectReadKind.Foreign:SourceObjectReadKind.Missing);
+        var kind=FindUnique(ownerSeat,sourceId,out var own);
+        if(own is null)return new(kind);
         return own.Execution.Variables.TryGetValue(variable,out int value)?new(SourceObjectReadKind.Found,value)
             :new(SourceObjectReadKind.Uninitialized);
     }
+    internal SourceObjectReadKind FindUnique(int ownerSeat,int sourceId,out SourceObjectInstance? own)
+    {
+        own=null;bool foreign=false;
+        foreach(var item in Instances) {
+            if(item.SourceId!=sourceId)continue;
+            if(item.OwnerSeat!=ownerSeat){foreign=true;continue;}
+            if(own is not null){own=null;return SourceObjectReadKind.Ambiguous;}
+            own=item;
+        }
+        return own is not null?SourceObjectReadKind.Found:foreign?SourceObjectReadKind.Foreign:SourceObjectReadKind.Missing;
+    }
+
+    internal int CountOwned(int ownerSeat,int sourceId) =>
+        Instances.Count(item=>item.OwnerSeat==ownerSeat && item.SourceId==sourceId);
 }

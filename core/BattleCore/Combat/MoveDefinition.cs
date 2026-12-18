@@ -333,6 +333,15 @@ public MoveDefinition(
         if (resets.Any(t => t < 0 || t >= moveLength) || resets.Distinct().Count() != resets.Length)
             throw new ArgumentException("Contact reset ticks must be unique and inside the move.", nameof(contactResetTicks));
         ContactResetTicks = Array.AsReadOnly(resets.Order().ToArray());
+        if (SourceProgram is { } authored) {
+            if(authored.AttackOwners.Count!=attackCopy.Length)
+                throw new ArgumentException("Every attack in a source program needs its authored controller.");
+            for(int i=0;i<attackCopy.Length;i++)
+                if(authored.CapturesHitDef(authored.AttackOwners[i]) &&
+                    (attackCopy[i].RetainedHitDef is not null || attackCopy[i].DynamicDamage is not null ||
+                     attackCopy[i].DynamicGuardDamage is not null))
+                    throw new ArgumentException("Cannot combine authored HitDef capture with legacy retained/dynamic damage.");
+        }
         Attacks = Array.AsReadOnly(attackCopy);
         MoveReversal[] reversalCopy = (reversals ?? Array.Empty<MoveReversal>()).OrderBy(reversal => reversal.FirstFrame).ToArray();
         for (int i = 0; i < reversalCopy.Length; i++)

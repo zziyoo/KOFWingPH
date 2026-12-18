@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.Input;
@@ -53,6 +54,10 @@ public sealed class SourceControllerProgram
     private static readonly HashSet<string> MotionKinds = new(StringComparer.Ordinal) {
         "velset","veladd","velmul","posadd","posset" };
 
+    internal const int MaxEvaluatedDamage=100_000;
+    private readonly bool[] _activationCapture;
+    private static readonly HashSet<string> CaptureFields=new(StringComparer.Ordinal) {
+        "damage","guarddamage","hitpauseattacker","hitpausedefender","guardpauseattacker","guardpausedefender" };
     private readonly bool _objectProgram;
     private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false)
     {
@@ -108,7 +113,8 @@ public sealed class SourceControllerProgram
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
             if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal"))
-                throw new ArgumentException("Unsupported source controller: "+kind);
+                if(!(_objectProgram && kind is "parentvarset" or "parentvaradd"))
+                    throw new ArgumentException("Unsupported source controller: "+kind);
             int persistent=c.GetProperty("persistent").GetInt32();
             if (persistent is not (0 or 1)) throw new ArgumentException("Unsupported source persistence.");
             JsonElement condition=c.GetProperty("condition");
@@ -126,7 +132,8 @@ public sealed class SourceControllerProgram
                     continue;
                 }
                 bool allowed=kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
-                    : kind=="hitdef" ? p.Name=="disable" : kind=="assertspecial" ? p.Name=="noautoturn"
+                    : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
+                    : kind=="hitdef" ? p.Name=="disable" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
                 string category=ValidateExpression(p.Value);
@@ -141,7 +148,7 @@ public sealed class SourceControllerProgram
                 throw new ArgumentException("Invalid supported AssertSpecial flag.");
             if(UsesAirPhysics && (kind=="terminal" || (MotionKinds.Contains(kind) && c.GetProperty("ignoreHitPause").GetBoolean())))
                 throw new ArgumentException("Air source physics exits at native landing and does not move during hitstop.");
-            if (kind is "varset" or "varadd" && values.Count!=1) throw new ArgumentException("One variable write is required.");
+            if (kind is "varset" or "varadd" or "parentvarset" or "parentvaradd" && values.Count!=1) throw new ArgumentException("One variable write is required.");
             if(MotionKinds.Contains(kind)) {
                 if(values.Count==0) throw new ArgumentException("A motion instruction needs at least one component.");
                 schedule.Add(~motion.Count);
@@ -160,7 +167,52 @@ public sealed class SourceControllerProgram
         if (owners.Length!=attackCount || owners.Any(i=>i<0 || i>=controllers.Count || controllers[i].Kind!="hitdef"))
             throw new ArgumentException("Source attack/controller association is invalid.");
         AttackOwners=Array.AsReadOnly(owners);
+        _activationCapture=Controllers.Select(c=>c.Kind=="hitdef" && c.Values.Keys.Any(CaptureFields.Contains)).ToArray();
     }
+
+    internal bool CapturesHitDef(int controller) => _activationCapture[controller];
+    internal IReadOnlyList<string> ParentVariableSlots => Controllers.Where(c=>c.Kind is "parentvarset" or "parentvaradd")
+        .SelectMany(c=>c.Values.Keys).Distinct(StringComparer.Ordinal).ToArray();
+    internal bool IsSourceAttackLive(SourceActionState? active,int index)
+    {
+        int owner=AttackOwners[index];
+        return active?.MoveType=="A" && active.ActiveHitDef==owner &&
+            active.EvaluatedHitDef is not {Fault:not SourceHitDefFault.None} &&
+            (!CapturesHitDef(owner) || active.EvaluatedHitDef is {Fault:SourceHitDefFault.None});
+    }
+
+    internal void ValidateCapture(SourceActionState source,int elapsed)
+    {
+        if(source.ActiveHitDef<0)return;
+        if(source.ActiveHitDef>=Controllers.Count)throw new ArgumentException("Unknown source HitDef in checkpoint.");
+        var controller=Controllers[source.ActiveHitDef];
+        if(source.EvaluatedHitDef is not { } capture) {
+            if(CapturesHitDef(source.ActiveHitDef))
+                throw new ArgumentException("Source HitDef checkpoint is missing its activation capture.");
+            return;
+        }
+        if(controller.Kind!="hitdef" || capture.Tick>elapsed)
+            throw new ArgumentException("Source HitDef capture cannot belong to this state or tick.");
+        if(capture.Fault!=SourceHitDefFault.None)return;
+        if(controller.Values.ContainsKey("damage")!=capture.Damage.HasValue ||
+            controller.Values.ContainsKey("guarddamage")!=capture.GuardDamage.HasValue ||
+            controller.Values.ContainsKey("hitpauseattacker")!=capture.HitPauseAttacker.HasValue ||
+            controller.Values.ContainsKey("hitpausedefender")!=capture.HitPauseDefender.HasValue ||
+            controller.Values.ContainsKey("guardpauseattacker")!=capture.GuardPauseAttacker.HasValue ||
+            controller.Values.ContainsKey("guardpausedefender")!=capture.GuardPauseDefender.HasValue)
+            throw new ArgumentException("Source HitDef checkpoint does not contain exactly the authored dynamic fields.");
+    }
+
+    private static bool Literal(JsonElement x,out int value)
+    {
+        value=0;
+        return x.GetProperty("kind").GetString()=="number" &&
+            int.TryParse(x.GetProperty("value").GetString(),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out value);
+    }
+    private static int Number(JsonElement x) => int.Parse(x.GetProperty("value").GetString()!,CultureInfo.InvariantCulture);
+    private static bool Nonnegative(JsonElement x)=>Literal(x,out int n)&&n>=0;
+    private static bool Limits(JsonElement min,JsonElement max)=>Literal(min,out int lo)&&Literal(max,out int hi)&&lo<=hi;
+
 
     private static void Only(JsonElement row,params string[] names) {
         var seen=new HashSet<string>(StringComparer.Ordinal);
@@ -185,6 +237,11 @@ public sealed class SourceControllerProgram
                 "group" => args.Length==2 && value is "&&" or "||",
                 "call" => args.Length==3 && value is "ifelse" or "cond" || args.Length==1 && value=="abs",
                 "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value=="press"),
+                "objectvar" => args.Length==4 && (value is "var" or "fvar") && Nonnegative(args[0]) &&
+                    Literal(args[1],out int slot) && slot>=0 && slot<(value=="var"?60:40) && Limits(args[2],args[3]),
+                "objectstate" => args.Length==3 && value=="" && Nonnegative(args[0]) && Limits(args[1],args[2]),
+                "numhelper" => args.Length==1 && value=="" && Nonnegative(args[0]),
+                "bounded" => args.Length==3 && value=="" && Limits(args[1],args[2]),
                 "assign" => args.Length==2 && args[0].GetProperty("kind").GetString()=="symbol" && InitialVariables.ContainsKey(args[0].GetProperty("value").GetString()!),
                 _ => false };
             if (!valid) throw new ArgumentException("Unsupported lowered source expression: "+kind+"/"+value);
@@ -195,6 +252,7 @@ public sealed class SourceControllerProgram
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             if(kind=="string")return "string";
             if(kind=="number")return "int";
+            if(kind is "objectvar" or "objectstate" or "numhelper")return "int";
             if(kind=="symbol")return op is "movetype" or "statetype" or "p2movetype"?"string":"int";
             var args=n.GetProperty("args").EnumerateArray().ToArray();var types=args.Select(Category).ToArray();
             if(kind=="call" && op is "ifelse" or "cond") {
@@ -217,6 +275,10 @@ public sealed class SourceControllerProgram
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             if(kind=="number"){long value=int.Parse(op,CultureInfo.InvariantCulture);return(value,value);}
             if(kind=="string")return(0,0);
+            var operands=n.GetProperty("args");
+            if(kind=="objectvar")return(Number(operands[2]),Number(operands[3]));
+            if(kind is "objectstate" or "bounded")return(Number(operands[1]),Number(operands[2]));
+            if(kind=="numhelper")return(0,SourceObjectsState.MaxSupportedInstances);
             if(kind=="symbol")return op switch {
                 "time"=>(0,_totalFrames),"animtime"=>(-_totalFrames,0),"anim"=>(Animation,Animation),"stateno"=>(State,State),
                 "ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
@@ -248,7 +310,7 @@ public sealed class SourceControllerProgram
         public int Integer => Text is null ? Number : throw new InvalidOperationException("Source numeric value required.");
         public bool Truth => Integer!=0;
     }
-    private static int ExactVariable(string key,int value) => key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)value)>16_777_216
+    internal static int ExactVariable(string key,int value) => key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)value)>16_777_216
         ? throw new InvalidOperationException("Dynamic non-exact source float requires another lowering.") : value;
 
     /// <summary>Runtime evaluation context for one source tick; shared by the motion and combat phases.</summary>
@@ -259,21 +321,24 @@ public sealed class SourceControllerProgram
         private readonly FighterState _target;
         private readonly int _tick;
         private readonly RelativeInput? _objectInput;
+        private readonly SourceObjectsState? _objects;
+        private readonly int _seat;
         private readonly bool _objectLogic,_physicalPressed;
         public readonly Dictionary<string,int> Vars;
         public string MoveType { get; set; }
         public string StateType { get; set; }
         public ProgramContext(SourceControllerProgram program,FighterState fighter,FighterState target,int tick,
-            Dictionary<string,int> vars,string moveType,string stateType)
+            Dictionary<string,int> vars,string moveType,string stateType,SourceObjectsState? objects,int seat)
         {
-            _program=program;_fighter=fighter;_target=target;_tick=tick;
+            _program=program;_fighter=fighter;_target=target;_tick=tick;_objects=objects;_seat=seat;
             Vars=vars;MoveType=moveType;StateType=stateType;
         }
         // Neutral object programs share the exact expression evaluator. Their constructor
         // validates a narrower symbol domain (there is no ambient fighter or inherited input).
-        public ProgramContext(SourceControllerProgram program,int tick,Dictionary<string,int> vars,string stateType,RelativeInput? objectInput,bool physicalPressed)
+        public ProgramContext(SourceControllerProgram program,int tick,Dictionary<string,int> vars,string stateType,RelativeInput? objectInput,bool physicalPressed,
+            SourceObjectsState? objects,int seat)
         {
-            _program=program;_tick=tick;Vars=vars;MoveType="I";StateType=stateType;
+            _program=program;_tick=tick;_objects=objects;_seat=seat;Vars=vars;MoveType="I";StateType=stateType;
             _objectLogic=true;_objectInput=objectInput;_physicalPressed=physicalPressed;
         }
         public bool ContactCleared { get; set; }
@@ -321,6 +386,21 @@ public sealed class SourceControllerProgram
             if(k=="string")return new(0,op);
             if(k=="symbol")return Symbol(op);
             if(k=="command")return new(CommandSatisfied(op)?1:0);
+            if(k=="numhelper")return new(_objects?.CountOwned(_seat,Number(a[0]))??0);
+            if(k is "objectvar" or "objectstate") {
+                SourceObjectInstance? instance=null;
+                var lookup=_objects?.FindUnique(_seat,Number(a[0]),out instance)??SourceObjectReadKind.Missing;
+                if(instance is null)throw new SourceObjectReadException(lookup switch {
+                    SourceObjectReadKind.Foreign=>SourceHitDefFault.ForeignObject,
+                    SourceObjectReadKind.Ambiguous=>SourceHitDefFault.AmbiguousObject,
+                    _=>SourceHitDefFault.MissingObject });
+                if(k=="objectstate")return new(CheckBounds(instance.StateNumber,Number(a[1]),Number(a[2])));
+                string variable=$"{op}({Number(a[1]).ToString(CultureInfo.InvariantCulture)})";
+                if(!instance.Execution.Variables.TryGetValue(variable,out int v))
+                    throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
+                return new(CheckBounds(v,Number(a[2]),Number(a[3])));
+            }
+            if(k=="bounded")return new(CheckBounds(Eval(a[0]).Integer,Number(a[1]),Number(a[2])));
             var x=Eval(a[0]);
             if(k=="assign") {int value=ExactVariable(a[0].GetProperty("value").GetString()!,Eval(a[1]).Integer);Vars[a[0].GetProperty("value").GetString()!]=value;return new(value);}
             if(k=="unary")return new(op switch {"!"=>x.Truth?0:1,"+"=>x.Integer,"-"=>checked(-x.Integer),"~"=>~x.Integer,_=>throw new InvalidOperationException()});
@@ -340,6 +420,9 @@ public sealed class SourceControllerProgram
                 "&"=>l&r,"|"=>l|r,"^"=>l^r,_=>throw new InvalidOperationException("Invalid lowered operator.") });
         }
     }
+    private static int CheckBounds(int value,int min,int max) => value>=min && value<=max
+        ? value : throw new SourceObjectReadException(SourceHitDefFault.OutOfBounds);
+
     private static FixedPoint MotionValue(JsonElement element) =>
         FixedPoint.FromRaw(long.Parse(element.GetProperty("value").GetString()!,CultureInfo.InvariantCulture));
 
@@ -351,7 +434,7 @@ public sealed class SourceControllerProgram
         Advance(fighter,target,frozen,out dx,out dy,out _);
 
     public FighterState Advance(FighterState fighter,FighterState target,bool frozen,out FixedPoint dx,out FixedPoint dy,
-        out bool noAutoTurn)
+        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0)
     {
         var previous=fighter.SourceAction;
         bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
@@ -377,8 +460,10 @@ public sealed class SourceControllerProgram
         noAutoTurn=false;
         int active=entered?-1:previous!.ActiveHitDef,epoch=entered?0:previous!.ContactEpoch;
         bool terminal=false;
+        EvaluatedSourceHitDef? capture=entered?null:previous!.EvaluatedHitDef;
         int tick=fighter.MoveElapsedFrames;
-        var ctx=new ProgramContext(this,fighter,target,tick,vars,entered?InitialMoveType:previous!.MoveType,entered?InitialStateType:previous!.StateType);
+        var ctx=new ProgramContext(this,fighter,target,tick,vars,entered?InitialMoveType:previous!.MoveType,
+            entered?InitialStateType:previous!.StateType,objects,ownerSeat);
         foreach(int slot in _schedule) {
             if(slot<0) {
                 int m=~slot;var instr=MotionControllers[m];
@@ -413,10 +498,22 @@ public sealed class SourceControllerProgram
                 continue;
             }
             int i=slot;var c=Controllers[i];
+            if(c.Kind=="hitdef") {
+                try {
+                    if(!ShouldRun(c,ctx,fired[i],frozen))continue;
+                    fired[i]=tick;
+                    active=c.Values.TryGetValue("disable",out var off) && ctx.Eval(off).Truth?-1:i;
+                    capture=active==i && CapturesHitDef(i)?Capture(c,ctx,i,tick,epoch):null;
+                } catch(SourceObjectReadException error) {
+                    // An attempted activation with unresolved source operands is not an attack.
+                    // Retain the exact diagnostic and never reuse a previously valid payload.
+                    fired[i]=tick;active=i;capture=new(i,tick,epoch,error.Fault);
+                }
+                continue;
+            }
             if(!ShouldRun(c,ctx,fired[i],frozen))continue;
             fired[i]=tick;
-            if(c.Kind=="hitdef")active=c.Values.TryGetValue("disable",out var off) && ctx.Eval(off).Truth?-1:i;
-            else if(c.Kind=="movehitreset") { epoch++;ctx.ContactCleared=true; }
+            if(c.Kind=="movehitreset") { epoch++;ctx.ContactCleared=true; }
             else if(c.Kind=="assertspecial")noAutoTurn=true;
             else if(c.Kind=="terminal") { terminal=true;break; }
             else if(c.Kind is "varset" or "varadd") {
@@ -443,11 +540,26 @@ public sealed class SourceControllerProgram
         var advanced=fighter with {
             SourceVelocityX=vx,SourceVelocityY=vy,SourceVelocitySet=vset,
             SourceAction=new SourceActionState(fighter.MoveId,fighter.MoveStartedFrame,vars,fired,
-                active,ctx.MoveType,ctx.StateType,epoch,motionFired) { TerminalRequested=terminal } };
+                active,ctx.MoveType,ctx.StateType,epoch,motionFired) { TerminalRequested=terminal,EvaluatedHitDef=capture } };
         return ctx.ContactCleared
             ? advanced with { HitConfirmFrame=-1, BlockConfirmFrame=-1, LastContactMoveTick=null }
             : advanced;
     }
+    private static EvaluatedSourceHitDef Capture(Controller c,ProgramContext ctx,int controller,int tick,int epoch)
+    {
+        int? damage=null, guardDamage=null, attacker=null, defender=null, guardAttacker=null, guardDefender=null;
+        // Fields are evaluated in source declaration order, alongside other controllers.
+        foreach(var field in c.Values) switch(field.Key) {
+            case "damage":damage=CheckBounds(ctx.Eval(field.Value).Integer,0,MaxEvaluatedDamage);break;
+            case "guarddamage":guardDamage=CheckBounds(ctx.Eval(field.Value).Integer,0,MaxEvaluatedDamage);break;
+            case "hitpauseattacker":attacker=CheckBounds(ctx.Eval(field.Value).Integer,0,AttackDefinition.MaxHitstopFrames);break;
+            case "hitpausedefender":defender=CheckBounds(ctx.Eval(field.Value).Integer,0,AttackDefinition.MaxHitstopFrames);break;
+            case "guardpauseattacker":guardAttacker=CheckBounds(ctx.Eval(field.Value).Integer,0,AttackDefinition.MaxHitstopFrames);break;
+            case "guardpausedefender":guardDefender=CheckBounds(ctx.Eval(field.Value).Integer,0,AttackDefinition.MaxHitstopFrames);break;
+        }
+        return new(controller,tick,epoch,SourceHitDefFault.None,damage,guardDamage,attacker,defender,guardAttacker,guardDefender);
+    }
+
     private static bool ShouldRun(Controller c,ProgramContext ctx,int fired,bool frozen) =>
         (!frozen || c.IgnoreHitPause) && (c.Persistent!=0 || fired<0) && ctx.Eval(c.Condition).Truth;
 
@@ -471,7 +583,7 @@ public sealed class SourceControllerProgram
                 throw new ArgumentException("Object latch needs a zero-initialized slot and one edge-conditioned setter.");
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "terminal") || c.IgnoreHitPause)
+            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal") || c.IgnoreHitPause)
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
             foreach(var e in c.Values.Values)Check(e);
@@ -497,12 +609,13 @@ public sealed class SourceControllerProgram
     }
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
-        bool physicalPressed,string? trackedSlot,out bool latched)
+        bool physicalPressed,string? trackedSlot,SourceObjectsState? objects,
+        Action<string,int,bool> writeParent,out bool latched)
     {
         var previous=instance.Execution;
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed);
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat);
         latched=false;
         bool terminal=false;
         // Motion is excluded for F2 objects; Controllers is already in source order.
@@ -511,6 +624,10 @@ public sealed class SourceControllerProgram
             if(!ShouldRun(c,ctx,fired[i],false))continue;
             fired[i]=instance.StateTicks;
             if(c.Kind=="terminal"){terminal=true;break;}
+            if(c.Kind is "parentvarset" or "parentvaradd") {
+                var p=c.Values.Single();
+                writeParent(p.Key,ctx.Eval(p.Value).Integer,c.Kind=="parentvaradd");
+            }
             if(c.Kind is "varset" or "varadd") {
                 WriteVariable(c,ctx);
                 if(c.Kind=="varset" && trackedSlot is not null &&
@@ -548,6 +665,8 @@ public sealed record SourceActionState
     public IReadOnlyList<int> MotionFiredTicks { get; }
     /// <summary>The source asked to leave the state (terminal transition); the runtime returns control.</summary>
     public bool TerminalRequested { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public EvaluatedSourceHitDef? EvaluatedHitDef { get; init; }
     public SourceActionState(string? moveId,int startedFrame,IReadOnlyDictionary<string,int> variables,
         IReadOnlyList<int> firedTicks,int activeHitDef,string moveType,string stateType,int contactEpoch=0,
         IReadOnlyList<int>? motionFiredTicks=null)
@@ -560,11 +679,11 @@ public sealed record SourceActionState
     }
     public bool Equals(SourceActionState? other) => other is not null && MoveId==other.MoveId &&
         StartedFrame==other.StartedFrame && ActiveHitDef==other.ActiveHitDef && MoveType==other.MoveType && StateType==other.StateType &&
-        ContactEpoch==other.ContactEpoch && TerminalRequested==other.TerminalRequested && MotionFiredTicks.SequenceEqual(other.MotionFiredTicks) &&
+        ContactEpoch==other.ContactEpoch && TerminalRequested==other.TerminalRequested && EvaluatedHitDef==other.EvaluatedHitDef && MotionFiredTicks.SequenceEqual(other.MotionFiredTicks) &&
         Variables.OrderBy(p=>p.Key,StringComparer.Ordinal).SequenceEqual(other.Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)) && FiredTicks.SequenceEqual(other.FiredTicks);
     public override int GetHashCode() {
         var hash=new HashCode();hash.Add(MoveId);hash.Add(StartedFrame);hash.Add(ActiveHitDef);hash.Add(MoveType);hash.Add(StateType);
-        hash.Add(ContactEpoch);hash.Add(TerminalRequested);
+        hash.Add(ContactEpoch);hash.Add(TerminalRequested);hash.Add(EvaluatedHitDef);
         foreach(var p in Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)){hash.Add(p.Key);hash.Add(p.Value);}
         foreach(int tick in FiredTicks)hash.Add(tick);
         foreach(int tick in MotionFiredTicks)hash.Add(tick);
@@ -579,5 +698,6 @@ public sealed record SourceActionState
             Variables.Count>100 || Variables.Any(p=>!Regex.IsMatch(p.Key,@"^(var\(([0-5]?\d)\)|fvar\(([0-3]?\d)\))$",RegexOptions.CultureInvariant) ||
                 p.Key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)p.Value)>16_777_216))
             throw new ArgumentException("Invalid source controller snapshot.");
+        EvaluatedHitDef?.Validate(this);
     }
 }

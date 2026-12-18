@@ -234,6 +234,9 @@ public sealed class BattleSimulation
         for (int seat = 0; seat < state.Fighters.Count; seat++)
         {
             FighterState fighter = state.Fighters[seat];
+            if (_hasSourcePrograms && fighter.SourceAction is {MoveId:not null} source && source.MoveId==fighter.MoveId &&
+                source.StartedFrame==fighter.MoveStartedFrame)
+                _roster.Fighter(seat).FindMoveById(fighter.MoveId)?.SourceProgram?.ValidateCapture(source,fighter.MoveElapsedFrames);
             if (fighter.HitDefPayloads is not { } retained)
                 continue;
             MoveDefinition? move = _roster.Fighter(seat).FindMoveById(fighter.MoveId!);
@@ -1576,7 +1579,8 @@ public sealed class BattleSimulation
     }
 
     private static FighterState RetireSource(FighterState fighter) => fighter with {
-        SourceAction=fighter.SourceAction! with { MoveId=null,ActiveHitDef=-1,MoveType="I",TerminalRequested=false },
+        SourceAction=fighter.SourceAction! with { MoveId=null,ActiveHitDef=-1,MoveType="I",
+            TerminalRequested=false,EvaluatedHitDef=null },
         SourceVelocityX=FixedPoint.Zero,SourceVelocityY=FixedPoint.Zero,SourceVelocitySet=false
     };
 
@@ -1599,12 +1603,13 @@ public sealed class BattleSimulation
                 (fighter.MoveId!=before.MoveId || fighter.MoveStartedFrame!=before.MoveStartedFrame)) {
                 // The outgoing animation boundary may write shared variables; it is not a second
                 // movement tick and its terminal request does not belong to the incoming move.
-                var boundary=boundaryProgram.Advance(before with { MoveElapsedFrames=old.TotalFrames },target,false,out _,out _);
+                var boundary=boundaryProgram.Advance(before with { MoveElapsedFrames=old.TotalFrames },target,false,out _,out _,out _,
+                    state.SourceObjects,i);
                 fighter=fighter with { SourceAction=boundary.SourceAction,SourceVelocityX=boundary.SourceVelocityX,
                     SourceVelocityY=boundary.SourceVelocityY,SourceVelocitySet=boundary.SourceVelocitySet };
             }
             if(fighter.IsInMove && definition.FindMoveById(fighter.MoveId!)?.SourceProgram is {} program) {
-                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn);
+                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn,state.SourceObjects,i);
                 ref var c=ref candidates[i];
                 c.SourceNoAutoTurn=noAutoTurn;
                 Int128 motionX=(Int128)dx.RawValue*(c.Facing==Facing.Right ? 1 : -1);
@@ -3711,7 +3716,9 @@ public sealed class BattleSimulation
             if (contact.TargetId != defender || contact.MoveId != moveId || contact.AttackIndex >= move.Attacks.Count)
                 continue;
             AttackDefinition attack = move.Attacks[contact.AttackIndex];
-            if (attack.RetainedHitDef is { } execution && attackerState.HitDefPayloads?.Find(execution.Identity) is null)
+            if(move.SourceProgram is { } source && !source.IsSourceAttackLive(attackerState.SourceAction,contact.AttackIndex))
+                continue;
+            if (attack.RetainedHitDef is { } execution && attackerState.HitDefPayloads?.Find(execution.Identity) is not {Disabled:false})
                 continue;
             uint group=ContactHistory.Mask(attack.ContactGroup);
             if (!history.Allows(group))
@@ -3720,7 +3727,8 @@ public sealed class BattleSimulation
             CombatSettlement settlement = ResolveAttack(attack, moveId, attackerState, defenderState,
                 backHeld, downHeld, history.Groups, group, attackerDefinition.DamageRules,
                 _roster.Fighter(defender),
-                IsAttacking(defenderState, _roster.Fighter(defender)));
+                IsAttacking(defenderState, _roster.Fighter(defender)),
+                move.SourceProgram is not null?attackerState.SourceAction?.EvaluatedHitDef:null);
             settlement = settlement with
             {
                 ForceKnockdown = attack.ForceKnockdown,
@@ -3742,7 +3750,8 @@ public sealed class BattleSimulation
 
     private static CombatSettlement ResolveAttack(AttackDefinition attack, string moveId,
         FighterState attackerState, FighterState defenderState, bool backHeld, bool downHeld, uint lifetimeGroups, uint group,
-        DynamicDamageRules? attackerRules, FighterDefinition defenderDefinition, bool defenderAttacking)
+        DynamicDamageRules? attackerRules, FighterDefinition defenderDefinition, bool defenderAttacking,
+        EvaluatedSourceHitDef? evaluatedSource)
     {
         DynamicDamageRules? defenderRules = defenderDefinition.DamageRules;
         // D79 与 D131 的传统状态资格保持不变。正式档允许在地面防御硬直中继续持后防独立接触。
@@ -3771,12 +3780,13 @@ public sealed class BattleSimulation
             ? attackerState.HitDefPayloads?.Find(execution.Identity) : null;
         if (guarding)
         {
-            int chipDamage = attack.DynamicGuardDamage is { } dynamicGuard
+            int chipDamage = evaluatedSource?.GuardDamage ?? (attack.DynamicGuardDamage is { } dynamicGuard
                 ? payload?.GuardDamage is { } rawGuard
                     ? attackerRules!.ApplyPayload(rawGuard, defenderRules, HasHitMoveType(defenderState.LogicState))
                     : attackerRules!.Compute(dynamicGuard, attackerState.DamageScript, defenderRules,
                     HasHitMoveType(defenderState.LogicState))
-                : attack.GuardDamage;
+                : attack.GuardDamage);
+            var guardStop=attack.ResolveMeleeHitstop(blocked:true);
             return new CombatSettlement(
                 Blocked: true, Damage: chipDamage, StunFrames: attack.BlockstunFrames,
                 MoveId: moveId, AttackStartFrame: attackerState.MoveStartedFrame,
@@ -3786,7 +3796,7 @@ public sealed class BattleSimulation
                 KnockbackX: knockbackX, KnockbackFriction: friction,
                 LaunchVelocityX: FixedPoint.Zero, LaunchVelocityY: FixedPoint.Zero,
                 KnockdownFrames: 0, WakeupFrames: 0,
-                Hitstop: attack.ResolveMeleeHitstop(blocked: true), FollowupGuardCrouching: followupGuardCrouching,
+                Hitstop: evaluatedSource?.ApplyStop(guardStop,true)??guardStop, FollowupGuardCrouching: followupGuardCrouching,
                 AttackerPower: attack.GetPowerGuard, DefenderPower: attack.GivePowerGuard);
         }
 
@@ -3794,13 +3804,14 @@ public sealed class BattleSimulation
         bool launches = attack.LaunchesAgainst(airborne);
         bool counterHit = attack.DynamicDamage is not null ? payload?.Counter ?? (attackerState.DamageScript.CounterAge > 0)
             : payload?.Counter ?? defenderAttacking;
-        int damage = attack.DynamicDamage is { } dynamic
+        int damage = evaluatedSource?.Damage ?? (attack.DynamicDamage is { } dynamic
             ? payload?.Damage is { } rawDamage
                 ? attackerRules!.ApplyPayload(rawDamage, defenderRules, HasHitMoveType(defenderState.LogicState))
                 : attackerRules!.Compute(dynamic, attackerState.DamageScript, defenderRules, HasHitMoveType(defenderState.LogicState))
             : payload?.Damage is { } fixedPayload ? checked((int)fixedPayload)
             : lifetimeGroups != 0 && attack.DamageAfterPriorContact is { } afterContact ? afterContact
-            : counterHit ? attack.CounterDamage ?? attack.Damage : attack.Damage;
+            : counterHit ? attack.CounterDamage ?? attack.Damage : attack.Damage);
+        var hitStop=attack.ResolveMeleeHitstop(blocked:false);
         return new CombatSettlement(
             Blocked: false, Damage: damage, StunFrames: attack.HitstunFrames,
             MoveId: moveId, AttackStartFrame: attackerState.MoveStartedFrame,
@@ -3816,7 +3827,7 @@ public sealed class BattleSimulation
                 : Impact(!airborne && attack.GroundLaunchSpeedY is { } lift ? lift : attack.LaunchVelocityY),
             KnockdownFrames: launches ? attack.KnockdownFrames : 0,
             WakeupFrames: launches ? attack.WakeupFrames : 0,
-            Hitstop: attack.ResolveMeleeHitstop(blocked: false),
+            Hitstop: evaluatedSource?.ApplyStop(hitStop,false)??hitStop,
             GroundReaction: attack.GroundReaction,
             LaunchGravity: launches ? attack.LaunchGravity : null,
             LaunchReaction: launches ? attack.LaunchReaction : null,

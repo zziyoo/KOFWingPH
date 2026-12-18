@@ -80,9 +80,16 @@ public sealed class SourceObjectPlan
         foreach(var rule in ordered) {
             if(!_defs.ContainsKey(rule.TargetDefinitionId))
                 throw new ArgumentException("Unresolved literal source object target: "+rule.TargetDefinitionId);
-            if(rule.ParentDefinitionId is { } parent &&
-                (!_defs.TryGetValue(parent,out var def) || rule.CompletedParentTicks>=def.Program.TotalFrames))
-                throw new ArgumentException("Unresolved or terminal parent creation phase: "+parent);
+            var writes=_defs[rule.TargetDefinitionId].Program.ParentVariableSlots;
+            if(rule.ParentDefinitionId is { } parent) {
+                if(!_defs.TryGetValue(parent,out var def) || rule.CompletedParentTicks>=def.Program.TotalFrames)
+                    throw new ArgumentException("Unresolved or terminal parent creation phase: "+parent);
+                if(writes.Any(slot=>!def.Program.InitialVariables.ContainsKey(slot)))
+                    throw new ArgumentException("Parent variable write requires a declared parent's slot.");
+                if(def.Input is { } input && writes.Contains(input.Slot))
+                    throw new ArgumentException("ParentVar cannot modify the parent's tracked physical input latch.");
+            } else if(writes.Count>0)
+                throw new ArgumentException("Root-lifetime ParentVar bank is not supported; an exact object parent is required.");
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
         var routes=(commandRoutes??Array.Empty<SourceObjectCommandRoute>()).Take(129).ToArray();
@@ -166,9 +173,9 @@ public sealed class SourceObjectPlan
         var prior=state.SourceObjects;
         int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget, spawns=0;
         var survivors=new List<SourceObjectInstance>();
-        var alive=new HashSet<int>();var advanced=new List<SourceObjectInstance>();
+        var alive=new Dictionary<int,int>();var advanced=new List<SourceObjectInstance>();
         foreach(var objectState in prior?.Instances ?? Array.Empty<SourceObjectInstance>()) {
-            if(objectState.ParentInstanceId is int parent && !alive.Contains(parent))continue;
+            if(objectState.ParentInstanceId is int parent && !alive.ContainsKey(parent))continue;
             var root=state.Fighter(objectState.OwnerSeat);
             if(next[objectState.OwnerSeat].Health<=0)continue;
             var item=objectState;
@@ -193,7 +200,21 @@ public sealed class SourceObjectPlan
                 var p=def.Program;
                 budget-=p.Controllers.Count;
                 if(budget<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-                var execution=p.AdvanceObjectLogic(item,sampled,pressed,inputProfile?.Slot,out bool latched);
+                var execution=p.AdvanceObjectLogic(item,sampled,pressed,inputProfile?.Slot,prior,WriteParent,out bool latched);
+                void WriteParent(string slot,int value,bool add)
+                {
+                    if(item.ParentInstanceId is not int pid || !alive.TryGetValue(pid,out int position))
+                        throw new InvalidOperationException("Source ParentVar requires a live exact parent.");
+                    var parentItem=survivors[position];
+                    if(!parentItem.Execution.Variables.TryGetValue(slot,out int old))
+                        throw new InvalidOperationException("Source ParentVar requires an initialized exact slot.");
+                    var bank=new Dictionary<string,int>(parentItem.Execution.Variables,StringComparer.Ordinal) {
+                        [slot]=SourceControllerProgram.ExactVariable(slot,add?checked(old+value):value)
+                    };
+                    var oldAction=parentItem.Execution;
+                    var current=new SourceActionState(null,oldAction.StartedFrame,bank,oldAction.FiredTicks,-1,"I",oldAction.StateType);
+                    survivors[position]=parentItem with {Execution=current};
+                }
                 int age=checked(item.StateTicks+1);
                 if(execution.TerminalRequested || age>=p.TotalFrames)continue;
                 if(inputProfile is not null) {
@@ -207,7 +228,7 @@ public sealed class SourceObjectPlan
                 }
                 item=item with {StateTicks=age,Execution=execution,Input=clock,Facing=facing};advanced.Add(item);
             }
-            survivors.Add(item);alive.Add(item.InstanceId);
+            alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);
         }
         if(allowSpawns)foreach(var rule in _rules) {
             if(rule.OwnerSeat is int seat) {
