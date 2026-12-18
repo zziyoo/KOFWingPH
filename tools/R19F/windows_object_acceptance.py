@@ -1,5 +1,5 @@
 """Run the generated owned fixture in the actual duel entry; cloud headless is explicitly NOT Vulkan acceptance."""
-import argparse, hashlib, json, os, re, shutil, subprocess, sys, uuid
+import argparse, hashlib, json, os, re, shutil, stat, subprocess, sys, uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools/MugenImporter'))
@@ -11,6 +11,55 @@ def read(p): return json.loads(p.read_text(encoding='utf-8-sig'))
 def write(p,x): p.write_text(json.dumps(x,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def rows(log,kind): return [dict(x.split('=',1) for x in line.split()[1:] if '=' in x) for line in log.splitlines() if line.startswith('['+kind+']')]
+class OwnedLeaves:
+    """Reserve private leaves exclusively; never recursively remove directories or follow reparse points."""
+    def __init__(self,root,vid):
+        if not re.fullmatch(r'r19f6-[a-z0-9]+',vid): raise ValueError('unexpected preview identity')
+        self.root=root.resolve(strict=True); self.preview=self.root/'data'/'imported-characters'/vid
+        self.cache_dir=self.root/'.godot'/'imported'; self.leaves=[]; self.preview_id=None
+    @staticmethod
+    def regular(entry):
+        return not (stat.S_ISLNK(entry.st_mode) or getattr(entry,'st_file_attributes',0) & getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',1024))
+    @staticmethod
+    def identity(entry): return (entry.st_dev,entry.st_ino)
+    def checked_dir(self,path,allow_missing=False):
+        parts=path.relative_to(self.root).parts; current=self.root
+        if '..' in parts: raise ValueError('path traversal')
+        for part in parts:
+            current=current/part
+            try: info=current.lstat()
+            except FileNotFoundError:
+                if allow_missing: continue
+                raise
+            if not self.regular(info) or not stat.S_ISDIR(info.st_mode): raise ValueError(f'not an ordinary directory: {current}')
+        if path.resolve(strict=not allow_missing)!=path: raise ValueError(f'unexpected resolved directory: {path}')
+    def mkdir(self,path):
+        if path not in (self.cache_dir,self.preview.parent): raise ValueError('out-of-scope directory')
+        self.checked_dir(path,allow_missing=True); path.mkdir(parents=True,exist_ok=True); self.checked_dir(path)
+    def create_preview(self):
+        self.mkdir(self.preview.parent); self.preview.mkdir(exist_ok=False); self.checked_dir(self.preview)
+        self.preview_id=self.identity(self.preview.lstat())
+    def validate(self,path,parent):
+        if parent not in (self.preview,self.cache_dir) or path.parent!=parent: raise ValueError(f'out-of-scope leaf: {path}')
+        self.checked_dir(parent)
+        if path.resolve(strict=False).parent!=parent.resolve(strict=True): raise ValueError('leaf outside its permitted parent')
+        if parent==self.preview and self.preview_id!=self.identity(parent.lstat()): raise ValueError('preview directory replaced')
+    def copy(self,source,dest,parent):
+        self.validate(dest,parent)
+        with dest.open('xb') as target:
+            self.leaves.append((dest,parent,self.identity(os.fstat(target.fileno()))))
+            with source.open('rb') as stream: shutil.copyfileobj(stream,target)
+    def cleanup(self):
+        # If another process replaced a path, fail closed. Unknown files are never removed.
+        for dest,parent,expected in reversed(self.leaves):
+            self.validate(dest,parent); info=dest.lstat()
+            if not self.regular(info) or not stat.S_ISREG(info.st_mode) or expected!=self.identity(info):
+                raise ValueError(f'will not remove a replaced leaf: {dest}')
+            dest.unlink()
+        if self.preview_id is not None:
+            self.checked_dir(self.preview)
+            if self.identity(self.preview.lstat())!=self.preview_id: raise ValueError('preview directory replaced')
+            if not any(self.preview.iterdir()): self.preview.rmdir()
 def make_visual(out,generated,visual_id):
     # AIR group/image identity is authoritative. Only listed positive source images are legal.
     actions,errors=parse_air((FIX/'combat.air').read_text()); assert not errors,errors
@@ -92,17 +141,15 @@ def main():
                    cwd=mini,env=env,check=True,stdout=subprocess.DEVNULL,timeout=60)
     texpath=(mini/rel/'atlas-000.png.import').read_text(encoding='utf-8-sig')
     import_paths=re.findall(r'^path(?:\.[a-z0-9_]+)?="res://([^"]+)"',texpath,re.M)
-    if not import_paths or any(not p.startswith('.godot/imported/atlas-000.png-') or '..' in p.split('/') for p in import_paths):
+    if not import_paths or any(not re.fullmatch(r'\.godot/imported/atlas-000\.png-[0-9a-f]{32}\.ctex',f) for f in import_paths):
         raise ValueError('unexpected isolated atlas import path')
-    preview=ROOT/rel; added=[];results=[];own_preview=False
+    scoped=OwnedLeaves(ROOT,vid); results=[]
     try:
-        preview.mkdir(parents=True,exist_ok=False);own_preview=True
-        shutil.copytree(mini/rel,preview,dirs_exist_ok=True)
-        for f in import_paths:
-            dest=ROOT/f;dest.parent.mkdir(parents=True,exist_ok=True)
-            with dest.open("xb") as target:
-                added.append(dest)
-                with (mini/f).open("rb") as source:shutil.copyfileobj(source,target)
+        scoped.create_preview()
+        for name in ('atlas-000.png','manifest.json','binding.json','atlas-000.png.import'):
+            scoped.copy(mini/rel/name,scoped.preview/name,scoped.preview)
+        scoped.mkdir(scoped.cache_dir)
+        for f in import_paths: scoped.copy(mini/f,ROOT/f,scoped.cache_dir)
         write(out/'fingerprints.json',{str(p.name):sha(p) for p in [generated/'fighter.json',generated/'source-object-plan.json',generated/'binding.json',
             FIX/'combat.cns',FIX/'combat.air',ART,ROOT/'.godot/mono/temp/bin/Debug/NewKOF.dll',ROOT/'core/BattleCore/bin/Debug/net8.0/NewKOF.BattleCore.dll']})
         for case in a.case or CASES:
@@ -128,7 +175,6 @@ def main():
                 results.append(dict(case=case,seat=seat,**item));write(out/'summary.json',dict(platform='cloud-headless' if a.cloud_headless else 'Windows-Vulkan',cases=results))
                 print(case,seat,'PASS' if item['ok'] else 'FAIL',item['targetHealthChanges'],item['receipts'],flush=True)
     finally:
-        for f in added:f.unlink()
-        if own_preview and preview.exists() and preview.parent==ROOT/'data/imported-characters' and preview.name==vid:shutil.rmtree(preview)
+        scoped.cleanup()
     return 0 if all(r['ok'] for r in results) else 1
 if __name__=='__main__':raise SystemExit(main())
