@@ -16,9 +16,10 @@ class CombatActionTests(unittest.TestCase):
         self.policy=json.loads((ROOT/'tests/fixtures/generic-import/policy.json').read_text())
 
     def compile(self,name='a',source=None):
+        entry={'a':'jab','b':'strike','c':'double'}[name]
         return compile_action_profile({'owned.cns':source or (FIXTURE/f'owned-{name}.cns').read_text()},
-            (FIXTURE/f'owned-{name}.air').read_text(),self.policy,profile('jab' if name=='a' else 'strike'),
-            73 if name=='a' else 819,'OwnedAttack','owned-attack')
+            (FIXTURE/f'owned-{name}.air').read_text(),self.policy,profile(entry),
+            {'a':73,'b':819,'c':88}[name],'OwnedAttack','owned-attack')
 
     def test_two_original_source_structures_generate_native_attacks_and_runtime_conditions(self):
         for name,want in [('a',(2,3,4,29,12)),('b',(2,3,3,37,15))]:
@@ -82,11 +83,50 @@ class CombatActionTests(unittest.TestCase):
         self.assertEqual({'numerator':29,'denominator':1},a['halfWidth'])
         self.assertEqual({'numerator':9,'denominator':1},a['halfHeight'])
 
-    def test_rearmed_hitdef_is_not_reported_complete_with_a_single_native_contact_group(self):
+    def test_rearmed_hitdef_keeps_one_contact_group_instead_of_being_rejected(self):
+        # R19-E4: 可重新发动的 HitDef 不再被整体拒绝——同一接触组在同一攻击实例内
+        # 只结算一次，重新发动由接触纪元区分，不再靠「拒绝转换」来避免重复伤害。
         original=(FIXTURE/'owned-a.cns').read_text()
         source=original.replace('trigger1=AnimElem=2','trigger1=time>=2').replace('var(0)=1\npersistent=0\nignorehitpause=1','var(1)=1\npersistent=0\nignorehitpause=1')
         f,_,r=self.compile(source=source)
-        self.assertTrue(r['gaps']);self.assertEqual([],f['moves'])
+        self.assertEqual([],r['gaps'])
+        m,=f['moves']
+        self.assertEqual({1},{a['contactGroup'] for a in m['attacks']})
+
+    def test_multiple_hitdef_payloads_use_distinct_contact_groups_and_windows(self):
+        # R19-E4: 两个 HitDef 载荷 → 两个独立接触组，各自按自己的触发窗口生效。
+        f,_,r=self.compile(name='c')
+        self.assertEqual([],r['gaps'])
+        m,=f['moves']
+        groups=sorted({a['contactGroup'] for a in m['attacks']})
+        self.assertEqual([1,2],groups)
+        # 第一段只在 elem2 生效，第二段只在 elem4 生效：接触组不得共用同一段。
+        first=[a['firstActiveFrame'] for a in m['attacks'] if a['contactGroup']==1]
+        second_frames=[a['firstActiveFrame'] for a in m['attacks'] if a['contactGroup']==2]
+        self.assertTrue(first);self.assertTrue(second_frames)
+        self.assertEqual(set(),set(first)&set(second_frames))
+        self.assertEqual([11,11,11],[a['damage'] for a in m['attacks'] if a['contactGroup']==1])
+        self.assertEqual([13,13,13],[a['damage'] for a in m['attacks'] if a['contactGroup']==2])
+
+    def test_a_payload_without_a_reachable_contact_window_is_reported_not_hidden(self):
+        original=(FIXTURE/'owned-a.cns').read_text()
+        second=('[State 73, second payload]\ntype=HitDef\ntriggerall=var(0)=1\ntrigger1=AnimElem=3\n'
+            'attr=S, NA\ndamage=20+9,3\nguardflag=MA\nhitflag=MAF\npausetime=2,3\nguard.pausetime=1,2\n'
+            'ground.hittime=12\nguard.hittime=8\nground.velocity=-3\nguard.velocity=-2\ngetpower=30,10\ngivepower=12,8\n')
+        source=original.replace('[State 73, confirmed]',second+'[State 73, confirmed]')
+        f,_,r=self.compile(source=source)
+        self.assertTrue(r['gaps'])
+        self.assertEqual([],f['moves'])
+
+    def test_move_hit_reset_becomes_a_contact_epoch_controller(self):
+        original=(FIXTURE/'owned-a.cns').read_text()
+        source=original.replace('[State 73, confirmed]',
+            '[State 73, reset]\ntype=MoveHitReset\ntrigger1=AnimElem=3\n[State 73, confirmed]')
+        f,_,r=self.compile(source=source)
+        self.assertEqual([],r['gaps'])
+        program=f['moves'][0]['sourceProgram']
+        kinds=[c['kind'] for c in program['controllers']]
+        self.assertIn('movehitreset',kinds)
 
     @unittest.skipUnless(os.environ.get('NEWKOF_TERRY_AUDIT'),'authorized archive required')
     def test_real_ordinary_attack_is_generated_from_source_not_existing_move(self):

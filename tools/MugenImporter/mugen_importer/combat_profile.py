@@ -301,25 +301,46 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 except ExpressionError:raise ValueError('dynamic terminal requires runtime transition lowering')
                 if fires!=[total]:raise ValueError('source exit is not exactly the native animation terminal')
                 terminal=integer(row['value']);kind='null';condition=constant(0)
+            elif kind=='movehitreset':
+                # 接触纪元重置：源语义「重置本招式的命中标志」，允许下一次接触重新结算。
+                allowed=set()
+                if pause:raise ValueError('paused contact reset needs an explicit contact policy')
             elif kind!='null':raise ValueError('unmapped body controller: '+kind)
             if set(row)-common-allowed:raise ValueError('unmapped controller fields: '+','.join(sorted(set(row)-common-allowed)))
             controllers.append({'kind':kind,'condition':runtime_document(condition,variables,predicate=True),'persistent':persistent,'ignoreHitPause':bool(pause),'values':values})
         if terminal is None:raise ValueError('source action lacks a proved native terminal')
-        if len(hitdefs)!=1:raise ValueError('multiple HitDef payloads require contact-epoch lowering')
         clock_contexts=[{'time':t,'animtime':t-total,'anim':action_id,'stateno':entry_state,
             **{f'animelemtime({i+1})':t-start for i,start in enumerate(starts)}} for t in range(total+1)]
-        for index in hitdefs:
+        # 接触实例身份：每个非空 HitDef 载荷占用一个独立接触组（1..32）。
+        # 同一接触组在同一攻击实例内只结算一次；MoveHitReset 推进接触纪元，
+        # 表示一次明确的重新发动（等价原引擎「重置命中标志」）。
+        payload_order=sorted(hitdefs)
+        if len(payload_order)>32:raise ValueError('too many HitDef payloads for the 32 contact-group identity')
+        contact_groups={index:position+1 for position,index in enumerate(payload_order)}
+        # 每个载荷的可触发 tick 上界（保守：条件无法判定时保留全部 tick）。
+        payload_windows={}
+        for index in payload_order:
             controller=controllers[index];condition=ast_document(controller['condition'])
-            if controller['ignoreHitPause']:raise ValueError('paused HitDef reexecution needs contact-epoch lowering')
-            if controller['persistent']!=0 and not contact_guard(condition) and len(possible_ticks(condition,clock_contexts))>1:
-                raise ValueError('rearmed HitDef requires contact-epoch lowering; cannot silently suppress later contacts')
+            payload_windows[index]=possible_ticks(condition,clock_contexts)
+        # 多载荷时必须按各自的触发窗口区分生效段，否则同一攻击框会被两段同时认领。
+        # 单载荷沿用 R19-D 已验收的 AIR 判定框时间线（不改变既有产物）。
+        multi_payload=len(payload_order)>1
         boxes={k:collision_boxes(action,k,normalize_edges=True) for k in (1,2)}
         ticks=[t for t,i in enumerate(flat) if boxes[1][i]]
         if not ticks or not hitdefs:raise ValueError('ordinary attack needs original HitDef and AIR attack boxes')
-        first,last=min(ticks),max(ticks)
+        # 每个载荷的生效 tick：AIR 判定框 ∩（多载荷时的）自身触发窗口。
+        payload_ticks={}
+        for index in payload_order:
+            window=payload_windows[index]
+            selected=[t for t in ticks if (not multi_payload) or t in window]
+            if not selected:raise ValueError('HitDef payload has no reachable contact window')
+            payload_ticks[index]=selected
+        active_ticks=sorted({t for selected in payload_ticks.values() for t in selected})
+        first,last=min(active_ticks),max(active_ticks)
         if first<1 or last>=total-1:raise ValueError('native attack phases require startup and recovery')
         attacks=[];owners=[];attack_kind=None
-        for index,row in hitdefs.items():
+        for index in payload_order:
+            row=hitdefs[index]
             attr=split_values(row['attr'])
             if len(attr)!=2 or attr[0].upper()!=header['type'] or attr[1].upper() not in ('NA','SA','HA'):raise ValueError('unsupported HitDef attribute')
             if attack_kind is not None and attack_kind!=attr[1].upper():raise ValueError('mixed attack kinds need explicit input-buffer policy')
@@ -360,13 +381,13 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             air_fields={k for k in row if k.startswith(('air.','airguard.')) or k in ('yaccel','fall.yvelocity')}
             if air_fields and 'air.velocity' not in row:raise ValueError('air response fields require a complete air velocity adapter')
             if 'yaccel' in row and number(row['yaccel'])<=0:raise ValueError('air gravity must be positive')
-            for t in ticks:
+            for t in payload_ticks[index]:
                 for box in boxes[1][flat[t]]:
                     left,top,right,bottom=box;a=deepcopy(policy['attack'])
                     a.update(offsetForward=frac(Fraction(left+right,2)),offsetUp=frac(Fraction(-top-bottom,2)),halfWidth=frac(Fraction(abs(right-left),2)),halfHeight=frac(Fraction(abs(bottom-top),2)),
                         firstActiveFrame=t-first,lastActiveFrame=t-first,damage=damage[0],guardDamage=damage[1] if len(damage)>1 else 0,height=height,
                         hitstunFrames=hit,blockstunFrames=block,groundKnockback=frac(-velocities[0]),blockKnockback=frac(-back),
-                        groundHitReaction=('Light' if row.get('animtype','Light').lower()=='light' else 'Heavy')+('Low' if row.get('ground.type','High').lower()=='low' else ''),groundGuardOnly='A' not in guard,rejectsLyingTargets=True,contactGroup=1,
+                        groundHitReaction=('Light' if row.get('animtype','Light').lower()=='light' else 'Heavy')+('Low' if row.get('ground.type','High').lower()=='low' else ''),groundGuardOnly='A' not in guard,rejectsLyingTargets=True,contactGroup=contact_groups[index],
                         hitstopByOutcome={'hit':dict(zip(('attackerFrames','defenderFrames'),pause)),'block':dict(zip(('attackerFrames','defenderFrames'),blockpause))})
                     for source,prefix in [('getpower','getPower'),('givepower','givePower')]:
                         if source not in row:raise ValueError('missing explicit source power rule: '+source)

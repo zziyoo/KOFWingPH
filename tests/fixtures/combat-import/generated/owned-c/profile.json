@@ -1,0 +1,48 @@
+{
+  "name": "owned-c",
+  "entryCommand": "double",
+  "buttonMapping": {
+    "x": "LightPunch",
+    "y": "HeavyPunch"
+  },
+  "entryContext": {
+    "command": "double",
+    "ctrl": 1,
+    "statetype": "S",
+    "stateno": 0
+  },
+  "stableContext": {},
+  "initialVariables": {
+    "var(0)": 0,
+    "var(1)": 0
+  },
+  "externalConstants": {},
+  "terminalStates": {
+    "0": "Standing"
+  },
+  "domain": "Owned source, isolated human/neutral entry; no globals or AI.",
+  "nativeCombatPolicy": {
+    "attack": {
+      "groundKnockbackFriction": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "launchVelocityX": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "launchVelocityY": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "knockdownFrames": 0,
+      "wakeupFrames": 0,
+      "hitstopFrames": 0
+    },
+    "publicFeedbackAdapter": "NewKOF",
+    "publicAirHitAdapter": {
+      "knockdownFrames": 1,
+      "wakeupFrames": 0
+    }
+  }
+}

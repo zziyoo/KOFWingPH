@@ -17,7 +17,8 @@ def main():
     common=json.loads((ROOT/'tools/R19D/native-combat-policy.json').read_text())
     common.pop('note')
     profile=json.loads((ROOT/'tools/R19D/human-normal-attack.json').read_text())
-    cases=[('real',200,'RealAttack','x'),('owned-a',73,'OwnedAttackA','jab'),('owned-b',819,'OwnedAttackB','strike')]
+    cases=[('real',200,'RealAttack','x'),('owned-a',73,'OwnedAttackA','jab'),('owned-b',819,'OwnedAttackB','strike'),
+        ('owned-c',88,'OwnedAttackC','double')]
     inputs={'baselineFighter':Path('data/characters/terry98-mvp-d-mode1/mode1.fighter.json'),
             'baselineBinding':Path('data/characters/terry98-mvp-d-mode2/binding.json')}
     def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()

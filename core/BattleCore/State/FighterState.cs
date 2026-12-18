@@ -91,7 +91,8 @@ public readonly record struct FighterState(
     bool JumpHyper = false,
     int MaxModeRemainingFrames = 0,
     FixedPoint? ProjectileFormationOriginX = null,
-    int RecoveryProtectionRemainingFrames = 0)
+    int RecoveryProtectionRemainingFrames = 0,
+    int LastHitContactEpoch = 0)
 {
     public SourceActionState? SourceAction { get; init; }
     /// <summary>Original Terry constants: power gauge maximum 3000 (three 1000-point bars).</summary>
@@ -539,6 +540,9 @@ public readonly record struct FighterState(
             (!IsInMove || contactTick < 0 || contactTick > MoveElapsedFrames ||
              HitConfirmFrame < 0 && BlockConfirmFrame < 0))
             throw new InvalidOperationException($"角色 {Id} 的接触动作 tick {contactTick} 与当前攻击实例不符。");
+        // 接触纪元：只允许非负；负值一律视为非法快照。
+        if (LastHitContactEpoch < 0)
+            throw new InvalidOperationException($"角色 {Id} 的接触纪元非法：{LastHitContactEpoch}（必须 ≥ 0）。");
         if (ReversedStrike is { } reversal && (!IsInMove || reversal.Frame < MoveStartedFrame ||
             reversal.MoveTick < 0 || reversal.MoveTick > MoveElapsedFrames || reversal.Group is < 0 or > 31))
             throw new InvalidOperationException($"角色 {Id} 的被反制记录与当前攻击实例不符。");

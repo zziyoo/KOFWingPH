@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "fighterId": "OwnedAttackC",
+  "status": "complete-in-profile-pending-runtime-validation",
+  "releaseAccepted": false,
+  "actionType": "attacking",
+  "wholeCharacterStatus": "partial",
+  "profile": {
+    "name": "owned-c",
+    "entryCommand": "double",
+    "buttonMapping": {
+      "x": "LightPunch",
+      "y": "HeavyPunch"
+    },
+    "entryContext": {
+      "command": "double",
+      "ctrl": 1,
+      "statetype": "S",
+      "stateno": 0
+    },
+    "stableContext": {},
+    "initialVariables": {
+      "var(0)": 0,
+      "var(1)": 0
+    },
+    "externalConstants": {},
+    "terminalStates": {
+      "0": "Standing"
+    },
+    "domain": "Owned source, isolated human/neutral entry; no globals or AI.",
+    "nativeCombatPolicy": {
+      "attack": {
+        "groundKnockbackFriction": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "launchVelocityX": {
+          "numerator": 0,
+          "denominator": 1
+        },
+        "launchVelocityY": {
+          "numerator": 0,
+          "denominator": 1
+        },
+        "knockdownFrames": 0,
+        "wakeupFrames": 0,
+        "hitstopFrames": 0
+      },
+      "publicFeedbackAdapter": "NewKOF",
+      "publicAirHitAdapter": {
+        "knockdownFrames": 1,
+        "wakeupFrames": 0
+      }
+    }
+  },
+  "gaps": [],
+  "mappedBodyControllers": 6,
+  "entryRoutesMatched": 1,
+  "excludedEntryRoutes": 0,
+  "adaptations": [],
+  "scope": "Explicit isolated source environment; no global, AI or whole-character equivalence.",
+  "excludedRoutes": [],
+  "sourceAnimation": 903,
+  "animationFrames": 12,
+  "controlReturnsAt": 12,
+  "stateFile": "tests/fixtures/combat-import/owned-c.cns",
+  "stateLine": 13,
+  "dependencyCoverage": {
+    "required": [
+      88,
+      0
+    ],
+    "sourceBodies": [
+      88
+    ],
+    "declaredTerminalAdapters": [
+      0
+    ],
+    "resolved": 2,
+    "total": 2
+  },
+  "controllerExecution": "bounded-runtime-native-combat",
+  "ownedSourceFiles": {
+    "tests/fixtures/combat-import/owned-c.cns": "449f9eb5419ae186e7bc2f6ab854cc6b3787779ec6e4bf6607a9ed7745e51677",
+    "tests/fixtures/combat-import/owned-c.air": "b300d770f799df90a5b9817bd3692526f57e1ef84de17e81f64ba80067f3180c"
+  },
+  "entryState": 88,
+  "adapterInputs": {
+    "baselineFighter": "data\\characters\\terry98-mvp-d-mode1\\mode1.fighter.json",
+    "baselineBinding": "data\\characters\\terry98-mvp-d-mode2\\binding.json",
+    "profile": "tests\\fixtures\\combat-import\\generated\\owned-c\\profile.json"
+  },
+  "inputFingerprints": {
+    "data\\characters\\terry98-mvp-d-mode1\\mode1.fighter.json": "829870a916925e058380c8fa1d31bb48cde043f5c96667f7346849f449cb2cff",
+    "data\\characters\\terry98-mvp-d-mode2\\binding.json": "f1666ac2649417827e101b7db96b4085c9a7a329527017f1fc24b66017ef71cd",
+    "tests\\fixtures\\combat-import\\generated\\owned-c\\profile.json": "ad5471fd43c3809beaad4277afff87fb7fc93abd9a40ccbef282e50b416a51a5"
+  },
+  "generatorInputs": {
+    "tools/R19D/native-combat-policy.json": "58520da980362728f0b207a54b4b71065035e07f39b18fb3e3c2e5fff5c6362b",
+    "tools/R19D/human-normal-attack.json": "5dad785a9a25fd5e05a1edbfa613882154ab8fe8c77f072bf9382c5797aa76b0"
+  }
+}

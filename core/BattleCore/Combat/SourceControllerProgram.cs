@@ -52,7 +52,7 @@ public sealed class SourceControllerProgram
         foreach(var c in _document.GetProperty("controllers").EnumerateArray()) {
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
-            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd"))
+            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset"))
                 throw new ArgumentException("Unsupported source controller: "+kind);
             int persistent=c.GetProperty("persistent").GetInt32();
             if (persistent is not (0 or 1)) throw new ArgumentException("Unsupported source persistence.");
@@ -68,8 +68,7 @@ public sealed class SourceControllerProgram
                     if(category!="string" || p.Value.GetProperty("kind").GetString()!="string" ||
                         !(p.Name=="movetype" ? new[]{"A","I"} : new[]{"S","C"}).Contains(p.Value.GetProperty("value").GetString()))
                         throw new ArgumentException("Unsupported state type value.");
-                } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");
-            }
+                } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");            }
             if (kind is "varset" or "varadd" && values.Count!=1) throw new ArgumentException("One variable write is required.");
             controllers.Add(new(kind,condition,persistent,c.GetProperty("ignoreHitPause").GetBoolean(),new ReadOnlyDictionary<string,JsonElement>(values)));
             if (controllers.Count>128) throw new ArgumentException("Source controller budget exceeded.");
@@ -178,6 +177,7 @@ public sealed class SourceControllerProgram
         foreach(var p in InitialVariables)vars.TryAdd(p.Key,p.Value);
         var fired=entered?Enumerable.Repeat(-1,Controllers.Count).ToArray():previous!.FiredTicks.ToArray();
         int active=entered?-1:previous!.ActiveHitDef;
+        int epoch=entered?0:previous!.ContactEpoch;
         string moveType=entered?InitialMoveType:previous!.MoveType,stateType=entered?InitialStateType:previous!.StateType;
         int tick=fighter.MoveElapsedFrames;
         int Contact(bool hit) => moveType=="A" && (hit?fighter.HitConfirmFrame:fighter.BlockConfirmFrame)>=fighter.MoveStartedFrame
@@ -226,6 +226,7 @@ public sealed class SourceControllerProgram
             if(frozen && !c.IgnoreHitPause || c.Persistent==0 && fired[i]>=0 || !Eval(c.Condition).Truth)continue;
             fired[i]=tick;
             if(c.Kind=="hitdef")active=c.Values.TryGetValue("disable",out var off) && Eval(off).Truth?-1:i;
+            else if(c.Kind=="movehitreset")epoch++;
             else if(c.Kind is "varset" or "varadd") {
                 var p=c.Values.Single();int value=ExactVariable(p.Key,Eval(p.Value).Integer);
                 vars[p.Key]=ExactVariable(p.Key,c.Kind=="varset"?value:checked(vars[p.Key]+value));
@@ -238,8 +239,13 @@ public sealed class SourceControllerProgram
                 }
             }
         }
-        return fighter with { SourceAction=new SourceActionState(fighter.MoveId,fighter.MoveStartedFrame,
-            new ReadOnlyDictionary<string,int>(vars),Array.AsReadOnly(fired),active,moveType,stateType) };
+        var advanced=fighter with { SourceAction=new SourceActionState(fighter.MoveId,fighter.MoveStartedFrame,
+            new ReadOnlyDictionary<string,int>(vars),Array.AsReadOnly(fired),active,moveType,stateType,epoch) };
+        // MoveHitReset：源语义同时清空「本实例已命中/已防御」的确认记录，
+        // 使 movehit / moveguarded 归零并允许下一次接触重新结算。
+        return epoch!=previous?.ContactEpoch
+            ? advanced with { HitConfirmFrame=-1, BlockConfirmFrame=-1, LastContactMoveTick=null }
+            : advanced;
     }
     private readonly int _totalFrames;
     public static SourceControllerProgram Parse(JsonElement document,int attacks,int total) {
@@ -256,18 +262,27 @@ public sealed record SourceActionState
     public int ActiveHitDef { get; init; }
     public string MoveType { get; init; }
     public string StateType { get; }
+    /// <summary>
+    /// 接触纪元（epoch）：同一攻击实例内，源 <c>MoveHitReset</c> 每生效一次即 +1。
+    /// 被击者记录的「已结算接触组」只在<b>同一纪元</b>内有效；纪元变化即代表一次
+    /// 明确的重新发动，接触记录随之失效（等价于原引擎的「重置命中标志」）。
+    /// </summary>
+    public int ContactEpoch { get; init; }
     public SourceActionState(string? moveId,int startedFrame,IReadOnlyDictionary<string,int> variables,
-        IReadOnlyList<int> firedTicks,int activeHitDef,string moveType,string stateType)
+        IReadOnlyList<int> firedTicks,int activeHitDef,string moveType,string stateType,int contactEpoch=0)
     {
         MoveId=moveId;StartedFrame=startedFrame;ActiveHitDef=activeHitDef;MoveType=moveType;StateType=stateType;
+        ContactEpoch=contactEpoch;
         Variables=new ReadOnlyDictionary<string,int>(new Dictionary<string,int>(variables,StringComparer.Ordinal));
         FiredTicks=Array.AsReadOnly(firedTicks.ToArray());
     }
     public bool Equals(SourceActionState? other) => other is not null && MoveId==other.MoveId &&
         StartedFrame==other.StartedFrame && ActiveHitDef==other.ActiveHitDef && MoveType==other.MoveType && StateType==other.StateType &&
+        ContactEpoch==other.ContactEpoch &&
         Variables.OrderBy(p=>p.Key,StringComparer.Ordinal).SequenceEqual(other.Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)) && FiredTicks.SequenceEqual(other.FiredTicks);
     public override int GetHashCode() {
         var hash=new HashCode();hash.Add(MoveId);hash.Add(StartedFrame);hash.Add(ActiveHitDef);hash.Add(MoveType);hash.Add(StateType);
+        hash.Add(ContactEpoch);
         foreach(var p in Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)){hash.Add(p.Key);hash.Add(p.Value);}
         foreach(int tick in FiredTicks)hash.Add(tick);return hash.ToHashCode();
     }
@@ -275,6 +290,7 @@ public sealed record SourceActionState
         if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t is < -1 or >3600) ||
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") ||
             StateType is not ("S" or "C") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I") ||
+            ContactEpoch<0 || ContactEpoch>3600 ||
             Variables.Count>100 || Variables.Any(p=>!Regex.IsMatch(p.Key,@"^(var\(([0-5]?\d)\)|fvar\(([0-3]?\d)\))$",RegexOptions.CultureInvariant) ||
                 p.Key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)p.Value)>16_777_216))
             throw new ArgumentException("Invalid source controller snapshot.");
