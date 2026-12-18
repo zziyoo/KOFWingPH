@@ -2120,7 +2120,8 @@ public partial class BattleScene
         if ((bits & InputBits.LightKick) != 0) text.Append("B ");
         if ((bits & InputBits.HeavyPunch) != 0) text.Append("C ");
         if ((bits & InputBits.HeavyKick) != 0) text.Append("D ");
-        return text.ToString(0, text.Length - 1);
+        if ((bits & InputBits.Taunt) != 0) text.Append("START ");
+        return text.Length == 0 ? bits.ToString() : text.ToString(0, text.Length - 1);
     }
 }
 

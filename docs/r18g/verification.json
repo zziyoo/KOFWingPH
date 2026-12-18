@@ -24,9 +24,11 @@
     "stage32-current.log": "9a7c8931541b8b4d63efceafebabd4c479d521278033e7e5081d82ee8912ed99",
     "r18g-old-candidate-resources.json": "083d0238af3978026dc138c0f1a9daf7cf559d1089206e1a78cdef714731de27",
     "r18g-vulkan-source-r2/windows-rb2-results.json": "dfbbf85aec74fa327dcbeb499f3c1ca5ab2e0e4e6931b72ade82c1fff8dfb496",
-    "r18g-vulkan-426/summary.json": "ebf3a5e043b86ab907c08afaa8d1231f5c33bc7ca70643d482a473dc86807ec9"
+    "r18g-vulkan-426/summary.json": "ebf3a5e043b86ab907c08afaa8d1231f5c33bc7ca70643d482a473dc86807ec9",
+    "r18g-hud-build.log": "ce69b87e5c71b969cc473049caafbb99b9b6544a65e8448d6ecd8929ab9b6321",
+    "r18g-research-hud/summary.json": "554c53d553b6d2076ecde0486c9ebc7fc5f8689c51cf64a36128adad0c23f36c"
   },
-  "windowsVulkanScenarios": 68,
+  "windowsVulkanScenarios": 70,
   "stage32OriginalTraceAudit": {
     "passed": 13,
     "skipped": 0,
