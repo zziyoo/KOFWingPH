@@ -204,7 +204,8 @@ public sealed class R18FTerryRb2Tests
         var fire=Assert.Single(rows,r=>r.Move.MoveId=="TerryFireKick1600");
         Assert.Equal((8,8,19),(fire.StartupFrames,fire.ActiveFrames,fire.RecoveryFrames));
         var start=Assert.Single(rows,r=>r.Move.MoveId=="TerryTaunt160");
-        Assert.Equal((0,0,53),(start.StartupFrames,start.ActiveFrames,start.RecoveryFrames));
+        Assert.Equal((0,0,33),(start.StartupFrames,start.ActiveFrames,start.RecoveryFrames));
+        Assert.Equal(53,start.FrameData.TotalFrames);
     }
 
     private sealed class Duel

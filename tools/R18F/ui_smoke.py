@@ -24,7 +24,7 @@ arg=[str(a.godot),'--headless','--path','.', '--fixed-fps','60','--log-file',str
      '--frozen-default-bindings','--ui-auto-start=training','--ui-rb2-p1','--ui-flow-audit','--ui-move-list-audit',
      '--ui-quit-frame=1030',*keys]
 proc=subprocess.run(arg,env=env,timeout=90,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT)
-text=log.read_text()
+text=log.read_text(encoding='utf-8-sig')
 flow=rows(text,'FlowAudit'); lists=[q for q in flow if q['moveList']]
 samples=rows(text,'MoveListAudit')
 fire_rows=[]
