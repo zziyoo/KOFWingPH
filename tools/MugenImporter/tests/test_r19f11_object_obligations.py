@@ -9,7 +9,7 @@ def authored(pos,body):
 
 class ObjectObligations(unittest.TestCase):
     def test_placement_and_controller_fail_independently_at_source(self):
-        f,_,r=compile_owned(authored('rootdist x,999','[State 801, relocate]\ntype=PosSet\ntrigger1=1\ny=240\n'))
+        f,_,r=compile_owned(authored('rootdist x,999','[State 801, relocate]\ntype=PosSet\ntrigger1=1\nx=240\n'))
         errs={g['stage']:g for g in r['gaps'] if g.get('objectState')==801}
         self.assertEqual({'object-placement','object-body'},set(errs))
         self.assertEqual('pos',errs['object-placement']['field'])

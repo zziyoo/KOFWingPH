@@ -44,6 +44,7 @@ def program(repo):
         + "func(c *Char)stateChange1(no int32,pn int)bool{\n"
         + c(6824,6826) + "c.lastOwner=pn; c.ss.sb=lookup(pn,no);\n" + c(6925,6927)
         + c(6958,6980) + c(6981,7010) + c(6746,6760)
+        + c(9220,9255) + c(9338,9364)
         + b(6330,6407) + b(10340,10360) + c(10269,10313)
         + "func pos(c,oc *Char,op int)float32{switch op{\n"
         + b(2655,2658) + "}; return sys.bcStack.value}\n"
@@ -64,16 +65,19 @@ func newStateBlock()*StateBlock{return &StateBlock{}}
 type StateBytecode struct{stateType,physics StateType; moveType MoveType;playerNo int;cb func(*Char)bool;stateDef stateDef;block StateBlock}
 type StateState struct{prevStateType,stateType,physics StateType;prevMoveType,moveType MoveType;storeMoveType bool;no,prevno,time int32;sb *StateBytecode}
 type Char struct{pos,oldPos,interPos,vel,bindPos,bindPosAdd [3]float32;facing,bindFacing,localscl,groundLevel,platformPosY float32;
- ss StateState;juggle,bindToId int32;playerNo,lastOwner,helperIndex,animNo,minus,hitstop,id int;stchtmp bool;other *Char; pushed bool;ghv struct{xoff,yoff,zoff float32}}
+ ss StateState;juggle,bindToId int32;playerNo,lastOwner,helperIndex,animNo,minus,hitstop,id int;stchtmp bool;ver versions;other *Char; pushed bool;ghv struct{xoff,yoff,zoff float32}}
 type explod struct{ownerId int;removeonchangestate bool}
 func (*explod)flagForRemoval(){}
 type soundChannel struct{stopOnChangeState bool}
 func (*soundChannel)Reset(){}
-type versions struct{ikemenver [2]int}
+type versions struct{ikemenver,mugenver [2]int}
+type BytecodeValue struct{f float32;valid bool}
+func BytecodeUndefined()BytecodeValue{return BytecodeValue{}}
+func BytecodeFloat(x float32)BytecodeValue{return BytecodeValue{x,true}}
 const(SCF_ctrl=iota;ASF_nofacep2;ASF_noautoturn;MaxLoop=2500)
 func(*Char)scf(f int)bool{return false}
 func(*Char)asf(f int)bool{return false}
-func(*Char)stWgi()*versions{return &versions{}}
+func(c *Char)stWgi()*versions{return &c.ver}
 func(*World)roundState()int{return 2}
 func(c *Char)hitPause()bool{return c.hitstop>0}
 func(*Char)setCtrl(b bool){}
@@ -165,6 +169,15 @@ func main(){
  h.other=actor(h.pos[0]-4,0,1,1);h.helperIndex=1;sys.stage.autoturn=true;h.autoTurn()
  ok("ordinary autoTurn excludes helper even when target behind",h.facing==1)
  h.helperIndex=0;h.autoTurn();ok("same circumstances allow root to turn",h.facing== -1)
+ d:=actor(0,0,1,1);enemy:=actor(0,0,1,1);d.ver.mugenver[0]=1
+ for _,q:=range []int{-7,-6,6,7}{enemy.pos[0]=float32(q)/65536; want:=enemy.pos[0];if q==6||q==-6{want=0}
+  ok(fmt.Sprintf("modern horizontal distance raw %+d/65536",q),d.rdDistX(enemy,d)==BytecodeFloat(want))}
+ enemy.pos[0]=0.875;enemy.pos[1]=-0.75;d.facing=-1;ok("modern facing-adjusted fractional X",d.rdDistX(enemy,d)==BytecodeFloat(-0.875))
+ enemy.pos[1]=float32(6)/65536;ok("modern vertical fractional distance has no horizontal deadband",d.rdDistY(enemy,d)==BytecodeFloat(enemy.pos[1]))
+ d.ver.mugenver[0]=0;enemy.pos[1]=-0.75;ok("legacy redirected distances truncate toward zero",d.rdDistX(enemy,d)==BytecodeFloat(0)&&d.rdDistY(enemy,d)==BytecodeFloat(0))
+ enemy.pos[0]=1.25;enemy.pos[1]=-1.75;ok("legacy negative truncation is not floor",d.rdDistX(enemy,d)==BytecodeFloat(-1)&&d.rdDistY(enemy,d)==BytecodeFloat(-1))
+ ok("missing distance is undefined",!d.rdDistX(nil,d).valid&&!d.rdDistY(nil,d).valid)
+ enemy.pos[1]=-0.75;ok("plain legacy Pos Y does not truncate",pos(enemy,d,OC_pos_y)== -0.75)
  bt:=actor(12,-10,-1,2);h=newH(1);h.bindPos=[3]float32{3,4,0};h.bindFacing=1;h.bindToPlayer(bt)
  ok("bind applies scaled binder plus its facing-relative X",eq(h,21,-16,-1))
  h.bindPosAdd[0]=1;bt.pos[0]=20;bt.facing=1;h.bindFacing=-1;h.bindToPlayer(bt)

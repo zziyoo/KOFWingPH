@@ -149,6 +149,10 @@ public sealed partial class SourceObjectPlan
                 if(target.Combat is not null || target.Input is {} binding && (binding.SampleDuring!=0 || binding.AdvanceDuring!=0))
                     throw new ArgumentException("Source clock with combat/contact or legacy input pause overrides is not proven.");
             }
+            if(!rule.PauseClock.HasValue && target.Programs.Any(p=>p.RequiresObjectSpace && p.Controllers.Any(c=>c.IgnoreHitPause)))
+                throw new ArgumentException("Helper spatial hitpause overrides need a proved native independent clock.");
+            if(target.Programs.Any(p=>p.RequiresObjectSpace) && (!rule.Space.HasValue || target.Combat is not null))
+                throw new ArgumentException("Helper spatial controllers require a neutral, located instance on every creation path.");
             if(rule.Space.HasValue && target.Combat is {} cp && (cp.SpawnX!=FixedPoint.Zero || cp.SpawnY!=FixedPoint.Zero))
                 throw new ArgumentException("Ambiguous combat and source birth offsets.");
             if(rule.Space.HasValue && rule.ParentDefinitionId is {} origin && _defs.TryGetValue(origin,out var parentDef) &&
@@ -366,7 +370,8 @@ public sealed partial class SourceObjectPlan
                 item=item with {Input=clock};
             }
             if(executeAllowed) {
-                var updated=Tick(def,item,sampled,pressed,out bool latched);
+                var space=Context(item);
+                var updated=Tick(def,item,sampled,pressed,out bool latched,space);
                 if(updated is null)continue;
                 item=updated;
                 var execution=item.Execution;
@@ -374,12 +379,13 @@ public sealed partial class SourceObjectPlan
                     if(execution.Variables[inputProfile.Slot]<=0)clock=clock!.Value with {LastLatchFrame=null};
                     else if(latched)clock=clock!.Value with {LastLatchFrame=state.Frame};
                 }
-                var facing=item.Facing;
-                if(inputProfile?.FaceOpponent==true) {
-                    var own=next[item.OwnerSeat].PositionX;var other=next[1-item.OwnerSeat].PositionX;
+                space?.AdvanceMotion();
+                var facing=space?.Facing??item.Facing;
+                if(inputProfile?.FaceOpponent==true && space?.Turned!=true) {
+                    var own=space?.Pose.X??next[item.OwnerSeat].PositionX;var other=next[1-item.OwnerSeat].PositionX;
                     if(own!=other)facing=other>own ? Facing.Right : Facing.Left;
                 }
-                item=item with {Input=clock,Facing=facing};advanced.Add(item);
+                item=item with {Input=clock,Facing=facing,Space=space?.Pose??item.Space};advanced.Add(item);
             }
             alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);
         }
@@ -426,9 +432,11 @@ public sealed partial class SourceObjectPlan
             var def=_defs[born.DefinitionId];
             var grant=HelperGrant(born.PauseClock!.Value,sourcePause,birth:true);
             if(!grant.MayRun)continue;
-            var advancedBirth=Tick(def,born,null,false,out _);
+            var space=Context(born);
+            var advancedBirth=Tick(def,born,null,false,out _,space);
             if(advancedBirth is null){(retired??=new()).Add(born.InstanceId);continue;}
-            var init=advancedBirth with {PauseClock=grant.Next};
+            space?.AdvanceMotion();
+            var init=advancedBirth with {PauseClock=grant.Next,Space=space?.Pose??advancedBirth.Space,Facing=space?.Facing??advancedBirth.Facing};
             survivors[alive[born.InstanceId]]=init;
             foreach(var site in _rules)if(site.ParentDefinitionId==born.DefinitionId && site.CompletedParentTicks==1)
                 Create(site,born.OwnerSeat,next[born.OwnerSeat],init);
@@ -436,15 +444,19 @@ public sealed partial class SourceObjectPlan
         if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
         return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel);
 
-        SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,bool edge,out bool latched)
+        SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,bool edge,out bool latched,ObjectSpaceContext? space)
         {
-            if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,out latched);
+            if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,out latched,space);
             var p=def.Program;
             if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input?.Slot,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),out latched);
+            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input?.Slot,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),out latched,space:space);
             int age=checked(receiver.StateTicks+1);
             return execution.TerminalRequested || !def.PersistentLifetime && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
         }
+
+        ObjectSpaceContext? Context(SourceObjectInstance item) => item.Space is {} pose ?
+            new(pose,item.Facing,next[item.OwnerSeat].PositionX,next[1-item.OwnerSeat].PositionX,
+                stage?.GroundY??throw new InvalidOperationException("Source helper position requires an authored ground.")) : null;
 
         void WriteParent(SourceObjectInstance item,string slot,int value,bool add)
         {

@@ -60,6 +60,10 @@ public sealed class SourceControllerProgram
     private static readonly HashSet<string> CaptureFields=new(StringComparer.Ordinal) {
         "damage","guarddamage","hitpauseattacker","hitpausedefender","guardpauseattacker","guardpausedefender" };
     private readonly bool _objectProgram;
+    internal bool RequiresObjectSpace {get;private set;}
+    private static bool SpaceSymbol(string? name)=>name is "p2behind" or "p2behindlegacy" or "facing" or "posy";
+    private static bool CopiesRootX(JsonElement value)=>value.ValueKind==JsonValueKind.Object && value.TryGetProperty("kind",out var k) &&
+        k.GetString()=="rootpos" && value.GetProperty("value").GetString()=="x" && value.GetProperty("args").GetArrayLength()==0;
     private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false)
     {
         _totalFrames=totalFrames;_objectProgram=objectProgram;
@@ -94,6 +98,7 @@ public sealed class SourceControllerProgram
             InitialVelocityX=velocity.TryGetProperty("x",out var vx)?FixedPoint.FromRaw(vx.GetInt64()):FixedPoint.Zero;
             InitialVelocityY=velocity.TryGetProperty("y",out var vy)?FixedPoint.FromRaw(vy.GetInt64()):FixedPoint.Zero;
             InitialVelocitySet=true;
+            if(_objectProgram)RequiresObjectSpace=true;
         }
         if (InitialMoveType is not ("A" or "I") || InitialStateType is not ("S" or "C" or "A"))
             throw new ArgumentException("Unsupported source state properties.");
@@ -114,14 +119,25 @@ public sealed class SourceControllerProgram
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
             if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal"))
-                if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate"))
+                if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
+            bool spatial=_objectProgram && kind is "posset" or "posadd" or "turn" or "velset";
+            if(spatial)RequiresObjectSpace=true;
             int persistent=c.GetProperty("persistent").GetInt32();
             if (persistent is not (0 or 1)) throw new ArgumentException("Unsupported source persistence.");
             JsonElement condition=c.GetProperty("condition");
             if(ValidateExpression(condition)!="int")throw new ArgumentException("Source condition must be numeric.");
             var values=new Dictionary<string,JsonElement>(StringComparer.Ordinal);
             foreach(var p in c.GetProperty("values").EnumerateObject()) {
+                if(spatial) {
+                    if(p.Name is not ("x" or "y") || kind=="turn")throw new ArgumentException("Unsupported source helper spatial field.");
+                    if(kind=="posset" && p.Name=="x"){
+                        if(!CopiesRootX(p.Value))throw new ArgumentException("PosSet X requires the exact same-camera root.pos X copy.");
+                        Only(p.Value,"kind","value","args");
+                    } else if(ValidateExpression(p.Value)!="int") throw new ArgumentException("Source helper coordinate must be a proved integer.");
+                    if(!values.TryAdd(p.Name,p.Value))throw new ArgumentException("Duplicate source helper axis.");
+                    continue;
+                }
                 if(MotionKinds.Contains(kind)) {
                     // Motion values are exact fixed-point raw numbers (world units per tick).
                     if(p.Name is not ("x" or "y")) throw new ArgumentException("Unmapped source motion property.");
@@ -152,7 +168,8 @@ public sealed class SourceControllerProgram
             if(UsesAirPhysics && (kind=="terminal" || (MotionKinds.Contains(kind) && c.GetProperty("ignoreHitPause").GetBoolean())))
                 throw new ArgumentException("Air source physics exits at native landing and does not move during hitstop.");
             if (kind is "varset" or "varadd" or "parentvarset" or "parentvaradd" && values.Count!=1) throw new ArgumentException("One variable write is required.");
-            if(MotionKinds.Contains(kind)) {
+            if(spatial && kind!="turn" && values.Count==0)throw new ArgumentException("Source helper spatial control requires an authored axis.");
+            if(!spatial && MotionKinds.Contains(kind)) {
                 if(values.Count==0) throw new ArgumentException("A motion instruction needs at least one component.");
                 schedule.Add(~motion.Count);
                 motion.Add(new(kind,condition,persistent,c.GetProperty("ignoreHitPause").GetBoolean(),new ReadOnlyDictionary<string,JsonElement>(values)));
@@ -229,10 +246,11 @@ public sealed class SourceControllerProgram
             Only(n,"kind","value","args");
             string kind=n.GetProperty("kind").GetString()!,value=n.GetProperty("value").GetString()!;
             var args=n.GetProperty("args").EnumerateArray().ToArray();
+            if(_objectProgram && !global && kind=="symbol" && SpaceSymbol(value))RequiresObjectSpace=true;
             bool valid=kind switch {
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
-                "symbol" => args.Length==0 && (Symbols.Contains(value) || global && value is ("alive" or "ishelper" or "gametime") || InitialVariables.ContainsKey(value) ||
+                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && SpaceSymbol(value) || global && value is ("alive" or "ishelper" or "gametime") || InitialVariables.ContainsKey(value) ||
                     Regex.IsMatch(value,@"^animelemtime\([1-9]\d*\)$",RegexOptions.CultureInvariant) &&
                     int.TryParse(value[13..^1],out int index) && index<=FrameStarts.Count),
                 "unary" => args.Length==1 && value is "!" or "+" or "-" or "~",
@@ -285,7 +303,7 @@ public sealed class SourceControllerProgram
             if(kind=="numhelper")return(0,SourceObjectsState.MaxSupportedInstances);
             if(kind=="symbol")return op switch {
                 "time"=>(0,_totalFrames),"animtime"=>(-_totalFrames,0),"anim"=>(Animation,Animation),"stateno"=>(State,State),
-                "ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
+                "p2behind" or "p2behindlegacy"=>(0,1),"facing"=>(-1,1),"ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
                 "hitpausetime"=>(0,AttackDefinition.MaxHitstopFrames),
                 _ when op.StartsWith("animelemtime(",StringComparison.Ordinal)=>(-_totalFrames,_totalFrames),
                 _=>(int.MinValue,int.MaxValue) };
@@ -340,6 +358,7 @@ public sealed class SourceControllerProgram
         private readonly SourceObjectsState? _objects;
         private readonly int _seat;
         private readonly bool _objectLogic,_physicalPressed;
+        internal ObjectSpaceContext? Space {get;init;}
         public Func<int,int>? GlobalCount { get; init; }
         public IReadOnlyDictionary<string,int>? Bank {get;init;}
         public readonly Dictionary<string,int> Vars;
@@ -386,6 +405,7 @@ public sealed class SourceControllerProgram
             if(Vars.TryGetValue(key,out int v))return new(v);
             if(key.StartsWith("animelemtime(",StringComparison.Ordinal))return new(_tick-_program.FrameStarts[int.Parse(key[13..^1],CultureInfo.InvariantCulture)-1]);
             return key switch {
+                "p2behind" or "p2behindlegacy"=>new(Space!.OpponentBehind(key=="p2behindlegacy")?1:0),"facing"=>new(Space!.Sign),"posy"=>new(Space!.SourceY()),
                 "alive"=>new(_fighter.Health>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
                 "time"=>new(_tick),"animtime"=>new(_tick-_program._totalFrames),"anim"=>new(_program.Animation),"stateno"=>new(_program.State),
                 "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
@@ -642,7 +662,7 @@ public sealed class SourceControllerProgram
     internal void ValidateObjectLogic(SourceObjectInputProfile? input=null,bool machine=false)
     {
         if(State<0 || InitialMoveType!="I" || InitialStateType is not ("S" or "C") ||
-            InitialPhysics!="N" || HasMotion || AttackOwners.Count!=0 || _totalFrames is <1 or >3600)
+            InitialPhysics!="N" || HasMotion && !(_objectProgram && MotionControllers.Count==0 && InitialVelocitySet && InitialVelocityX==FixedPoint.Zero && InitialVelocityY==FixedPoint.Zero) || AttackOwners.Count!=0 || _totalFrames is <1 or >3600)
             throw new ArgumentException("Unsupported neutral object header, physics, or lifetime.");
         if(input is not null) {
             var sets=Controllers.Where(c=>c.Kind=="varset" && c.Values.ContainsKey(input.Slot)).ToArray();
@@ -651,17 +671,17 @@ public sealed class SourceControllerProgram
                 throw new ArgumentException("Object latch needs a zero-initialized slot and one edge-conditioned setter.");
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause)
+            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
-            foreach(var e in c.Values.Values)Check(e);
+            foreach(var e in c.Values.Values)if(!CopiesRootX(e))Check(e);
         }
         void Check(JsonElement e)
         {
             string kind=e.GetProperty("kind").GetString()!, value=e.GetProperty("value").GetString()!;
             if(kind=="assign" || kind=="command" && input is null || kind=="symbol" &&
                 value is not ("time" or "animtime" or "anim" or "stateno" or "statetype" or "movetype" or "ctrl") &&
-                !InitialVariables.ContainsKey(value) && !value.StartsWith("animelemtime(",StringComparison.Ordinal))
+                !SpaceSymbol(value) && !InitialVariables.ContainsKey(value) && !value.StartsWith("animelemtime(",StringComparison.Ordinal))
                 throw new ArgumentException("Unresolved neutral object expression: "+value);
             foreach(var a in e.GetProperty("args").EnumerateArray())Check(a);
         }
@@ -678,12 +698,13 @@ public sealed class SourceControllerProgram
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
         bool physicalPressed,string? trackedSlot,SourceObjectsState? objects,
-        Action<string,int,bool> writeParent,out bool latched,Action<bool,int>? transfer=null)
+        Action<string,int,bool> writeParent,out bool latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null)
     {
         var previous=instance.Execution;
+        if(instance.StateTicks==0 && InitialVelocitySet)space?.SetVelocity(0,0); // v1 neutral state header admits only explicit zero.
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat);
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space};
         latched=false;
         bool terminal=false;
         // Motion is excluded for F2 objects; Controllers is already in source order.
@@ -695,6 +716,13 @@ public sealed class SourceControllerProgram
             if(c.Kind is "selfstate" or "changestate"){
                 if(transfer is null)throw new InvalidOperationException("Object state transfer needs a closed state corpus.");
                 transfer(c.Kind=="selfstate",Number(c.Values["target"]));break;
+            }
+            if(c.Kind is "posset" or "posadd" or "turn" or "velset"){
+                if(space is null)throw new InvalidOperationException("Source helper requires an independent position.");
+                int? Axis(string key)=>c.Values.TryGetValue(key,out var expr)?ctx.Eval(expr).Integer:null;
+                if(c.Kind=="turn")space.Turn();else if(c.Kind=="posset")space.Set(c.Values.ContainsKey("x"),Axis("y"));
+                else if(c.Kind=="velset")space.SetVelocity(Axis("x"),Axis("y"));
+                else space.Add(Axis("x"),Axis("y"));
             }
             if(c.Kind is "parentvarset" or "parentvaradd") {
                 var p=c.Values.Single();

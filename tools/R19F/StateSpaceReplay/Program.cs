@@ -4,6 +4,7 @@ using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 using NewKOF.BattleCore.Input;
 
+bool spatial=args.Contains("--spatial");
 var f=FighterDataLoader.LoadDocument(File.ReadAllText(Path.Combine(args[0],"fighter.json")),"owned").Definition;
 var r=new FightRoster(f,f);
 var raw=File.ReadAllText(Path.Combine(args[0],"source-object-plan.json"));
@@ -19,6 +20,12 @@ for(int t=0;t<26;t++){
     foreach(int seat in new[]{0,1}){
         var o=s.SourceObjects!.Instances.Single(i=>i.OwnerSeat==seat && i.SourceId==71);
         if(o.Execution.StateType!="C" || o.Flow?.StateOwnerSeat!=seat || o.StateTicks<1 || o.StateNumber is not (901 or 907))throw new Exception("state/owner/clock");
+        if(spatial && t==0){
+            int sign=seat==0?1:-1;
+            if(o.Space is not {} pose || pose.Y.ToIntTruncated()!=-117 ||
+               (pose.X-s.Fighter(seat).PositionX).ToIntTruncated()!=sign*450 || o.Facing==s.Fighter(seat).Facing)
+                throw new Exception($"ordered source placement/turn: seat={seat} pose={o.Space} facing={o.Facing}");
+        }
         if(ids.TryGetValue(seat,out var id)&&id!=o.InstanceId)throw new Exception("identity changed across transition");
         ids[seat]=o.InstanceId;seen.Add((seat,o.StateNumber));
     }

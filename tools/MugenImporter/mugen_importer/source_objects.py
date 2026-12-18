@@ -66,13 +66,13 @@ def variable(row, values):
     return "var("+str(slot)+")",expr,keys
 
 
-def clean(row, allowed):
+def clean(row, allowed, *, independent_pause=False):
     keys=[k for k,_ in row["entries"] if not k.startswith("trigger")]
     expect(len(keys)==len(set(keys)),row,"controller","duplicate object controller field")
     extra=set(keys)-set(allowed)-{"type","persistent","ignorehitpause"}
     expect(not extra,row,"controller","unmapped object controller fields: "+str(sorted(extra)))
     v=dict(row["entries"])
-    expect(v.get("persistent","1") in ("0","1") and v.get("ignorehitpause","0")=="0",
+    expect(v.get("persistent","1") in ("0","1") and v.get("ignorehitpause","0") in (("0","1") if independent_pause else ("0",)),
            row,"pause","unmapped source object persistence/pause")
     return v
 
@@ -421,6 +421,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                         raw=dict(creator["entries"])
                         expect(raw.get("postype","p1").lower()=="p1",creator,"postype",
                                "unproved neutral object position base: "+raw.get("postype",""))
+                        info=link.original.get("sourceInfo",{})
+                        coord=info.get("localcoord","320").replace(" ","").split(",")
+                        expect(len(coord) in (1,2) and coord[0]=="320",creator,"pos","unproved source/world local coordinate scale")
                         x,y=pair(raw.get("pos","0,0"),creator,"pos")
                         expect(max(abs(x),abs(y))<=1_000_000,creator,"pos","logic-space offset exceeds import range")
                         space={"basis":"Parent","x":x,"y":y}
@@ -433,6 +436,16 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 else:
                     definition,slots,physical=lower_neutral(sid,obj,creator,input_model[sid],action_rows,commands,policy,link)
                 if not proved:continue
+            if link.schema_version==2 and "combat" not in definition:
+                variants=[definition,*definition.get("states",())]
+                spatial_controls=[i for variant in variants for i in variant['program']['controllers']
+                                  if i['kind'] in ('posset','posadd','turn')]
+                site=by_rule.get(definition['id'])
+                if spatial_controls and site is not None:
+                    # Source's omitted P1 + 0,0 placement, not the old live root-follow surrogate.
+                    site.setdefault('space',{'basis':'Parent','x':0,'y':0})
+                    if any(i['ignoreHitPause'] for i in spatial_controls):
+                        site.setdefault('pauseClock',{'pauseMoveTime':0,'superMoveTime':0})
             link.definitions[sid]=definition
             for slot,bounds in slots.items():link.slots[sid,slot]=bounds
             if physical:link.physical[sid]=physical
@@ -512,6 +525,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         # The combat shadow changes entries, so derive these from the actual typed row.
         from .object_states import wire_axes
         axes=wire_axes(obj)
+        if "velset" in header:
+            expect(pair(header["velset"],obj,"velset")==(0,0),obj,"velset","unproved independent object entry velocity")
+            del header["velset"]
         for key,wire,default in [('type','type','S'),('movetype','moveType','I'),('physics','physics','N')]:
             header[key]=axes[wire] if axes[wire] not in (None,'U') else default
     expect(set(header)<={"type","movetype","physics","anim","ctrl"} and header.get("type") in ("S","C")
@@ -532,6 +548,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     for d in durations:starts.append(total);total+=d
     initial={};bounds=defaultdict(list);outputs=[];physical=None;face=False
     parsed=[]
+    spatial=(link.schema_version==2 and (any(c["type"] in ("posset","posadd") for c in obj["controllers"]) or
+             any(c["type"]=="turn" for c in obj["controllers"]) and not input_enabled))
     for c in obj["controllers"]:
         kind=c["type"]
         if link.schema_version==2 and kind in ("changestate","selfstate") and cond(c)==parse_expression("!ishelper"):
@@ -548,6 +566,11 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                       f"object:{target}",f"object:{dest}",c,"value","on-condition/own-state-entry")
             parsed.append((c,kind,cond(c),"target",dest));continue
         if kind=="helper":continue # verified by creation inventory, emitted once by parent rule
+        if spatial and kind in ("posset","posadd","turn"):
+            from .object_position import position_values
+            fields=clean(c,set() if kind=="turn" else {"x","y"},independent_pause=True)
+            parsed.append((c,kind,cond(c),None,position_values(c,kind)))
+            continue
         if kind=="turn":
             settings=clean(c,set())
             expect(input_enabled and not face and settings.get("persistent","1")=="1" and
@@ -611,17 +634,23 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     expect(bool(physical)==input_enabled,creator,"keyctrl","keyctrl requires proven independent source input latch")
     for c,kind,expr,slot,value in parsed:
         try:
-            lowered=runtime_document(lower_expression(expr,{},initial,{}),initial,predicate=True)
+            if spatial:
+                from .object_position import position_expr
+                expr=position_expr(expr,link.original.get("sourceInfo",{}),c)
+            admitted={**initial,**({'facing':0,'posy':0,'p2behind':0} if spatial else {})}
+            lowered=runtime_document(lower_expression(expr,{},initial,{}),admitted,predicate=True)
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values={slot:constant(value).document()} if slot is not None else {}
+        values=value if kind in ("posset","posadd","turn") else ({slot:constant(value).document()} if slot is not None else {})
         outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
-                        "ignoreHitPause":False,"values":values})
+                        "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")
     p={"format":1,"state":target,"animation":anim,"frameStarts":starts,
        "initialStateType":header["type"],"initialMoveType":"I","initialVariables":initial,
        "attackOwners":[],"controllers":outputs}
+    if link.schema_version==2 and "velset" in dict(obj["entries"]):
+        p["initialVelocity"]={"x":0,"y":0} # only proved explicit zero; not inherited velocity
     definition={"id":f"object-{sid}-{target}","sourceId":sid,"totalFrames":total,"program":p}
     if link.schema_version==2 and not any(c["type"]=="hitdef" for c in obj["controllers"]):
         definition["headerAxes"]=axes

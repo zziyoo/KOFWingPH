@@ -3,9 +3,9 @@ import argparse,json,sys,subprocess
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools/MugenImporter'))
-from mugen_importer.combat import compile_character
+from mugen_importer.combat import compile_character,SourceInputs
 
-def generate(out):
+def generate(out,*,spatial=False):
     fix=ROOT/'tests/fixtures/r19-f9'
     source=(fix/'chain.cns').read_text().replace('[Statedef 181]','''[State -2, add independent observer]
 type=Helper
@@ -34,8 +34,24 @@ type=SelfState
 trigger1=time=2
 value=901
 '''
+    if spatial:
+        source=source.replace('[State 901, local change]',"""[State 901, copy in a shared camera basis]
+type=PosSet
+trigger1=1
+x=root,pos x
+y=120
+ignorehitpause=1
+[State 901, read the placement on this tick]
+type=PosAdd
+trigger1=pos y=120
+x=450
+y=-3
+[State 901, face the opponent from own position]
+type=Turn
+trigger1=p2dist x<0
+[State 901, local change]""")
     policy=json.loads((ROOT/'tests/fixtures/generic-import/policy.json').read_text())
-    f,_,r=compile_character({'original.cns':source},(fix/'global.air').read_text(),policy,'OwnedStates','owned-states',
+    f,_,r=compile_character(SourceInputs({'original.cns':source},info={'mugenversion':'1.0','localcoord':'320'}),(fix/'global.air').read_text(),policy,'OwnedStates','owned-states',
                             source_domain=json.loads((fix/'domain.json').read_text()))
     assert not r['gaps'] and r['coverage']['objectDependencyClosed']==[801,802,901,907],r['gaps']
     out.mkdir(parents=True,exist_ok=False)
@@ -44,5 +60,5 @@ value=901
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True);p.add_argument('--dotnet',default='dotnet')
-    a=p.parse_args();generate(a.out)
-    subprocess.run([a.dotnet,'run','--project',str(ROOT/'tools/R19F/StateSpaceReplay'),'--',str(a.out)],check=True)
+    p.add_argument('--spatial',action='store_true');a=p.parse_args();generate(a.out,spatial=a.spatial)
+    subprocess.run([a.dotnet,'run','--project',str(ROOT/'tools/R19F/StateSpaceReplay'),'--',str(a.out),*(['--spatial'] if a.spatial else [])],check=True)

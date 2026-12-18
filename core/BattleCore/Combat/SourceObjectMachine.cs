@@ -77,7 +77,7 @@ public sealed partial class SourceObjectPlan
     // The global instruction bound includes every visited block, including empty ones.
     private static SourceObjectInstance? RunMachine(SourceObjectDefinition def,SourceObjectInstance item,
         RelativeInput? sampled,bool pressed,SourceObjectsState? visible,Action<string,int,bool> parent,
-        int frame,ref int budget,out bool latched)
+        int frame,ref int budget,out bool latched,ObjectSpaceContext? space)
     {
         latched=false;
         var machine=def.Machine!;
@@ -87,7 +87,7 @@ public sealed partial class SourceObjectPlan
             if((budget-=Math.Max(1,p.Controllers.Count))<0)throw new InvalidOperationException("Source object state transfer budget exceeded.");
             int? target=null;bool self=false;
             var action=p.AdvanceObjectLogic(item,sampled,pressed,def.Input?.Slot,visible,parent,out bool edge,
-                transfer:(s,t)=>{self=s;target=t;});
+                transfer:(s,t)=>{self=s;target=t;},space:space);
             latched|=edge;
             if(action.TerminalRequested)return null;
             if(target is null){

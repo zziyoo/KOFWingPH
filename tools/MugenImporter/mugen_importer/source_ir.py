@@ -25,6 +25,7 @@ def state_header_axes(entries):
 def build_ir(sources, air):
     ir={'format':1,'status':'source-parsed','runtimeComplete':False,'sourceFiles':{},
         'states':[],'commands':[],'otherSections':[],'parseIssues':[],'sourceFileOrder':list(sources)}
+    if hasattr(sources,"source_info"):ir["sourceInfo"]=dict(sources.source_info)
     for file,text in sources.items():
         ir['sourceFiles'][file]=hashlib.sha256(text.encode('utf-8')).hexdigest()
         current=None

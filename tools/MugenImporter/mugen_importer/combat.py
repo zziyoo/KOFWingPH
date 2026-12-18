@@ -113,6 +113,12 @@ def decode(data):
     except UnicodeDecodeError:return data.decode('latin1')
 
 
+class SourceInputs(dict):
+    """Lossless source members plus separate DEF provenance; metadata is not executable CNS."""
+    def __init__(self,members,*,info):
+        super().__init__(members);self.source_info=dict(info)
+
+
 def archive_inputs(path, definition=None):
     """Follow DEF references inside the authorized ZIP, without extracting paths."""
     with zipfile.ZipFile(path) as archive:
@@ -145,7 +151,12 @@ def archive_inputs(path, definition=None):
                 inputs[item.filename]=body
         if 'anim' not in dependencies:raise ValueError('DEF animation dependency missing')
         anim=inputs.pop(dependencies['anim'])
-        return {n:decode(b) for n,b in inputs.items()},decode(anim),missing,{
+        properties={}
+        for key in ('mugenversion','localcoord'):
+            values=[v for sec in sections if sec.title=='info' for k,v in sec.entries if k==key]
+            if len(values)==1:properties[key]=values[0]
+            elif values:properties[key]='ambiguous'
+        return SourceInputs({n:decode(b) for n,b in inputs.items()}, info=properties),decode(anim),missing,{
             'zipSha256':hashlib.sha256(path.read_bytes()).hexdigest(),'definition':chosen.filename,
             'definitionSha256':hashlib.sha256(archive.read(chosen)).hexdigest(),
             'memberSha256':{n:hashlib.sha256(b).hexdigest() for n,b in [*inputs.items(),(dependencies['anim'],anim)]}}

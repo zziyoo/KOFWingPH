@@ -11,8 +11,11 @@ AIR=(FIX/'global.air').read_text()
 POLICY=json.loads((ROOT/'tests/fixtures/generic-import/policy.json').read_text())
 DOMAIN=json.loads((FIX/'domain.json').read_text())
 
-def compile_owned(source=SOURCE,air=AIR,domain=DOMAIN):
-    return compile_character({'global.cns':source},air,POLICY,'GlobalOwned','global-owned',source_domain=domain)
+def compile_owned(source=SOURCE,air=AIR,domain=DOMAIN,*,native_version=None):
+    from mugen_importer.combat import SourceInputs
+    inputs={'global.cns':source}
+    if native_version is not None:inputs=SourceInputs(inputs,info={'mugenversion':native_version,'localcoord':'320'})
+    return compile_character(inputs,air,POLICY,'GlobalOwned','global-owned',source_domain=domain)
 
 class GlobalSourceTests(unittest.TestCase):
     def test_global_is_continuous_and_held_air_is_not_a_lifetime(self):
