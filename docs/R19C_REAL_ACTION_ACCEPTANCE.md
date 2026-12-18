@@ -68,3 +68,7 @@ python -X utf8 tools/R19C/windows_action_acceptance.py --godot <Godot-Mono-conso
 dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release
 python -m unittest discover -s tools/MugenImporter/tests -p 'test_*.py'
 ```
+
+## 功能主线同步交付
+
+用户明确授权后，R18-F/G 已经 [PR #1](https://github.com/zziyoo/KOFWingPH/pull/1) 合入 main `ee001bafd5c724ec51ae9dbf76e35cdd35b6a71d`。合并前功能核心重新全跑 4252/4252、0 跳过，远端合并文件树与功能候选源码完全一致。R19 分支已同步这一主线合并；同步前后文件树相同，继续保留独立实验分支，未将导入器或性能实验纳入 main。GitHub Actions 没有本次运行记录，上述成绩来自本轮授权的本地测试。

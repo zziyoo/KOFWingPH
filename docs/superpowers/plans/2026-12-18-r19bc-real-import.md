@@ -73,3 +73,5 @@ Files: independent R18-G branch/docs and Stage32 evidence checks.
 - R18-F/G draft PR: https://github.com/zziyoo/KOFWingPH/pull/1 (head 85d0932); main merge requires the separately requested explicit authorization. Candidate resources 1290/7 and exported Vulkan 2/2 passed, stable package fingerprints unchanged.
 - Latest R18-G synchronization e424b88 adds only export-tool --quit and candidate documentation; gameplay, importer and test sources match the freshly tested a11dc2d integration. No additional full importer package was exported.
 - R19-B remote 1737abc; R19-C implementation 110a0db; independent branches pushed and remote hashes verified. Remaining representative-action expansion is explicitly incomplete, not accepted as runtime conversion.
+
+- User explicitly approved R18-F/G integration; PR #1 merged as ee001ba. Fresh premerge functional suite 4252/4252; remote merge tree exactly matches verified feature tree. R19 synchronized main with no file changes.

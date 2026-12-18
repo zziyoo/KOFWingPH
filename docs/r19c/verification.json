@@ -44,7 +44,9 @@
     "r19c-formal-validator-final.log": "7b3bb6466b4fab9d9213026734cb94d082727ea80e21d1e6adf934ff19466604",
     "core/r19c-post-sync.trx": "a0ddfa7a3d0d8fb2b27143b16c40dc29e65dc49641923228d722f973a6917997",
     "r19c-post-sync.log": "e69b9b0184382852de56b5e3aa0861bd916ba23fc1e399070774ed6bef095a54",
-    "python-post-sync.log": "6ac53dafcf22479179f3fecf4334ba016a8cfc4f75c84dea3b62c57a8ae42a7f"
+    "python-post-sync.log": "6ac53dafcf22479179f3fecf4334ba016a8cfc4f75c84dea3b62c57a8ae42a7f",
+    "core/r18g-premerge.trx": "8352ecac6bfc4479122419f121456fcf68ffe0f716f346601a721101aa2ce7ad",
+    "r18g-premerge.log": "66245b49c08f849739ef2d0cbe15d47a0d346b5a4524c1e5814a2586eb057250"
   },
   "manualSound": "NOT TESTED",
   "pixelAB": "NOT TESTED",
@@ -152,5 +154,7 @@
     }
   ],
   "testedFeatureCommit": "110a0db",
-  "testedIntegrationCommit": "a11dc2da0635ecbb779aa73ad69913c130e29353"
+  "testedIntegrationCommit": "a11dc2da0635ecbb779aa73ad69913c130e29353",
+  "functionalMain": "ee001bafd5c724ec51ae9dbf76e35cdd35b6a71d",
+  "functionalMainSynchronized": true
 }
