@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="548" height="88" viewBox="0 0 548 88" shape-rendering="crispEdges">
+<defs>
+<g id="pilot">
+<!-- Original brass lantern courier, three-quarter right. Foot pivot (20,83). -->
+<path fill="#172738" d="M11 7h14l5 5 3 10-2 10-5 4 10 6 3 17-6 4-3 9 6 6v5H23l-5-9-4 7-2 2H2v-6l7-7-1-16-4-6 3-11 7-3-5-5-3-12z"/>
+<path fill="#466174" d="M11 14h19l1 11-6 7H13l-4-9zM9 56l10-3 8 4 1 11-5 4-3-12-5 12-6-2z"/>
+<path fill="#cb7c3c" d="M10 11l5-5 9 1 6 6 2 6H9zM9 42l8-5 10 1 7 12-8 7-16-3zM5 77l7-6 4 4-4 5H4zm18-5l6-3 4 7h6v5H26z"/>
+<path fill="#ffe08a" d="M13 10h11l4 4H11zM12 21h18l-2 5-12 2-4-3zm4 21l6-3 5 6-6 7-5-3z"/>
+<path fill="#162d43" d="M12 19h20v3H12zM17 24l9-1-2 3-6 1z"/>
+<path fill="#79f4d3" d="M21 22h7v2h-7zM18 42h5v5h-5z"/>
+<path fill="#a64049" d="M10 30h17l4 5-12 2-8-3-7 5-4-2z"/>
+</g>
+<g id="lantern">
+<!-- Suspended wing lantern with asymmetrical vanes; the bright core is the visual center. -->
+<path fill="#1a2a40" d="M5 13l9-2 4-8 5 8 9 1-5 8-1 8-8 7-7-6-2-7-5-2z"/>
+<path fill="#bd733b" d="M8 14l10-3 10 2-3 5-5 1-9-1zM11 23l5 2 9-4-2 7-6 4-5-5z"/>
+<path fill="#fff0a1" d="M13 16l7-2 6 2-3 6-7 4-4-4z"/>
+<path fill="#fa51c4" d="M14 18l7-2 2 2-4 3-4 1z"/>
+</g>
+</defs>
+<g><use xlink:href="#pilot"/><path fill="#172738" d="M25 39l7 2 8 7-4 8-11-2-4-7z"/><path fill="#ae713b" d="M25 41l6 2 5 6-4 4-8-4z"/><path fill="#ffdd88" d="M29 44l4 2v4l-5-1z"/></g>
+<g transform="translate(88,0)"><use xlink:href="#pilot"/><path fill="#172738" d="M26 39l12-7 13-3 14 1 12 8-6 5-14-4-12 5-15 7-6-5z"/><path fill="#d28b46" d="M28 40l10-6 11-2 6 4-15 7-10 4z"/><path fill="#5feace" d="M51 31l12 1 10 6-8 1-12-3z"/><path fill="#ffefab" d="M56 32h6l6 3h-8z"/></g>
+<g transform="translate(176,0)"><use xlink:href="#lantern"/><path fill="#4b6f82" d="M9 17L0 9l1 14 10 2-3-4zm17 1l11-9-4 13-7 4z"/><path fill="#ffa851" d="M2 12l6 6 1 4-6-2zm26 7l6-7-2 8-5 4z"/></g>
+<g transform="translate(230,0)"><use xlink:href="#lantern"/><path fill="#405f78" d="M11 15L1 2l-1 7 4 10 8 5zm11 4l20-13 10-3-5 9-21 15z"/><path fill="#f5a445" d="M2 6l7 10 1 5-6-5zm23 15l16-12 8-4-5 7-17 12z"/><path fill="#fcf2b8" d="M31 17l15-9-8 8-9 5z"/></g>
+<g transform="translate(286,3) rotate(-9 20 79)"><use xlink:href="#pilot"/><path fill="#193347" d="M25 47l-3-10 7-16 9 3-8 14 4 8z"/><path fill="#fecc7e" d="M25 38l6-15 4 2-6 14z"/></g>
+<g transform="translate(369,0) rotate(-13 20 83)"><use xlink:href="#pilot"/><path fill="#bd7645" d="M25 42l16 9 7-2-3 7-7-1-15-8z"/><path fill="#f3dd9c" d="M39 51l5-1 1 3-5 1z"/></g>
+<g transform="translate(457,0)"><use xlink:href="#pilot"/><path fill="#477583" d="M12 58l4 10-6 11-7 2-2-3 8-9z"/><path fill="#ae713b" d="M27 41l8 1 7-5 4 4-10 7-9-3z"/></g></svg>

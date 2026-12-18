@@ -1,0 +1,641 @@
+"""F6 bounded linker: translate source-authored objects, not F1 audit projections."""
+from collections import defaultdict
+from copy import deepcopy
+from fractions import Fraction
+from dataclasses import dataclass, field
+import hashlib
+import re
+
+from .combat import frac, rectangle
+from .combat_profile import ast_document, constant, lower_expression, runtime_document, split_values
+from .expressions import Expr, parse_expression
+from .object_evidence import locations
+from .state200 import collision_boxes
+
+
+class ObjectGap(ValueError):
+    def __init__(self, row, field, reason):
+        self.row, self.field = row, field
+        super().__init__(reason)
+
+
+def expect(ok, row, field, reason):
+    if not ok:
+        raise ObjectGap(row, field, reason)
+
+
+def literal(text, row, field, reason="literal source integer required"):
+    expect(isinstance(text,str) and re.fullmatch(r"-?\d{1,9}", text),row,field,reason)
+    return int(text)
+
+
+def clauses(expr, operator):
+    if expr.kind in ('binary','group') and expr.value == operator:
+        return [term for child in expr.args for term in clauses(child,operator)]
+    return [expr]
+
+
+def cond(row):
+    expect(row.get("condition") is not None,row,"trigger","unparsed source predicate")
+    return ast_document(row["condition"])
+
+
+def clock(row, symbol):
+    expr=cond(row)
+    expect(expr.kind=="binary" and expr.value=="=" and expr.args[0]==Expr("symbol",symbol)
+           and expr.args[1].kind=="number",row,"trigger","unsupported literal "+symbol+" phase")
+    return literal(expr.args[1].value,row,"trigger")
+
+
+def variable(row, values):
+    expect(("v" in values) != ("fv" in values) or len(
+        [k for k in values if re.fullmatch(r"var\(\d+\)",k)]) == 1,
+           row,"variable","one declared integer object variable required")
+    if "v" in values and "fv" not in values:
+        slot=literal(values["v"],row,"v")
+        expr=values.get("value")
+        keys={"v","value"}
+    else:
+        refs=[k for k in values if re.fullmatch(r"var\(\d+\)",k)]
+        expect(len(refs)==1,row,"variable","unsupported float or indirect object slot")
+        slot=int(refs[0][4:-1])
+        expr=values[refs[0]]
+        keys=set(refs)
+    expect(0<=slot<=59 and isinstance(expr,str),row,"variable","unsupported integer object slot/value")
+    return "var("+str(slot)+")",expr,keys
+
+
+def clean(row, allowed):
+    keys=[k for k,_ in row["entries"] if not k.startswith("trigger")]
+    expect(len(keys)==len(set(keys)),row,"controller","duplicate object controller field")
+    extra=set(keys)-set(allowed)-{"type","persistent","ignorehitpause"}
+    expect(not extra,row,"controller","unmapped object controller fields: "+str(sorted(extra)))
+    v=dict(row["entries"])
+    expect(v.get("persistent","1") in ("0","1") and v.get("ignorehitpause","0")=="0",
+           row,"pause","unmapped source object persistence/pause")
+    return v
+
+
+def command_ref(expr):
+    if (expr.kind,expr.value)==("binary","=") and expr.args[0]==Expr("symbol","command") and expr.args[1].kind=="string":
+        return expr.args[1].value
+
+
+def helper_ref(expr):
+    if expr.kind=="redirect" and len(expr.args)==2:
+        selector, ref=expr.args
+        if selector.kind=="call" and selector.value=="helper" and len(selector.args)==1 and selector.args[0].kind=="number" and re.fullmatch(r"\d{1,9}",selector.args[0].value):
+            return int(selector.args[0].value),ref
+
+
+@dataclass
+class ObjectLink:
+    ir: dict
+    original: dict
+    sources: dict
+    air: str
+    nodes: dict = field(default_factory=dict)
+    edges: list = field(default_factory=list)
+    gaps: list = field(default_factory=list)
+    parsed_bodies: set = field(default_factory=set)
+    definitions: dict = field(default_factory=dict)
+    rules: list = field(default_factory=list)
+    command_routes: list = field(default_factory=list)
+    slots: dict = field(default_factory=dict)
+    creations: dict = field(default_factory=dict)
+    physical: dict = field(default_factory=dict)
+    native_state: int | None = None
+    source_locations: dict = field(default_factory=dict)
+    clips: dict = field(default_factory=dict)
+
+    def site(self,row,key=None):
+        file=row["file"]; idx=row["line"]
+        if file not in self.source_locations:
+            self.source_locations[file]=locations(self.sources[file])
+        anchors,fields=self.source_locations[file]
+        site=dict(file=file,line=anchors.get(idx,idx),controllerLine=idx,
+                  sourceSha256=self.original["sourceFiles"][file])
+        if key:
+            n=next((n for n,(name,_) in enumerate(row["entries"]) if name==key), None)
+            indexes=fields.get(idx,[])
+            if n is not None and n<len(indexes):site["fieldLine"]=indexes[n]
+            site["field"]=key
+        return site
+
+    def node(self,key,kind,row,**data):
+        self.nodes[key]={"id":key,"kind":kind,"site":self.site(row),**data}
+        return key
+
+    def animation(self,anim):
+        key=f"air:{anim}"
+        if key not in self.nodes:
+            first=next((i for i,line in enumerate(self.air.splitlines(),1) if
+                        re.fullmatch(r"\s*\[\s*Begin\s+Action\s+"+str(anim)+r"\s*\]\s*",
+                                     line.partition(";")[0],re.I)),None)
+            self.nodes[key]={"id":key,"kind":"air-action","animation":anim,"site":{
+                "file":"AIR","line":first,"sourceSha256":hashlib.sha256(self.air.encode()).hexdigest()}}
+        return key
+
+    def edge(self,kind,src,dst,row,key=None,phase=None):
+        self.edges.append(dict(kind=kind,source=src,target=dst,site=self.site(row,key),phase=phase))
+
+    def failure(self,error,stage="objectLink"):
+        self.gaps.append({**self.site(error.row,error.field),"field":error.field,
+                          "reason":str(error),"stage":stage,"severity":"blocking"})
+
+    def resolve_operand(self,state,controller,field,expr):
+        ref=helper_ref(expr)
+        if ref:
+            sid,value=ref
+            expect(sid in self.creations,controller,field,"missing or ambiguous owned source object ID "+str(sid))
+            target,_,_,_=self.creations[sid]
+            if value==Expr("symbol","stateno"):
+                dst="object:"+str(target);out=Expr("objectstate","",(constant(sid),constant(target),constant(target)))
+                edge="reads-object-state"
+            else:
+                expect(value.kind=="call" and value.value=="var" and len(value.args)==1 and
+                       value.args[0].kind=="number" and re.fullmatch(r"\d{1,2}",value.args[0].value),
+                       controller,field,"unsupported object slot selector")
+                slot="var("+value.args[0].value+")"
+                bounds=self.slots.get((sid,slot))
+                expect(bounds is not None,controller,field,"object slot is not initialized/bounded: "+str(sid)+" "+slot)
+                dst=f"slot:{sid}:{slot}";out=Expr("objectvar","var",(constant(sid),value.args[0],*(constant(x) for x in bounds)))
+                edge="reads-object-variable"
+            key=f"dynamic:{state}:{controller['file']}:{controller['line']}:{field}"
+            self.node(key,"dynamic-attack-field",controller,field=field)
+            self.edge(edge,key,dst,controller,field,"hitdef-activation/previous-object-commit")
+            self.edge("contains",f"state:{state}",key,controller,field,"hitdef-activation")
+            return out
+        if expr.kind=="call" and expr.value=="numhelper":
+            expect(len(expr.args)==1 and expr.args[0].kind=="number",controller,field,"dynamic object count target")
+            sid=literal(expr.args[0].value,controller,field)
+            expect(sid in self.creations,controller,field,"object count has unresolved authored identity")
+            key=f"dynamic:{state}:{controller['file']}:{controller['line']}:{field}"
+            self.node(key,"dynamic-attack-field",controller,field=field)
+            self.edge("counts-owned-objects",key,f"object:{self.creations[sid][0]}",controller,field,
+                      "hitdef-activation/previous-object-commit")
+            self.edge("contains",f"state:{state}",key,controller,field,"hitdef-activation")
+            return Expr("numhelper","",expr.args)
+        if expr.kind=="redirect":
+            raise ObjectGap(controller,field,"unresolved dynamic or unsupported object redirection")
+        return Expr(expr.kind,expr.value,tuple(self.resolve_operand(state,controller,field,a) for a in expr.args))
+
+    def finish(self,fighter,binding,report):
+        coverage=report["coverage"]
+        root_closed=set(coverage["dependencyClosed"])
+        moves={m["moveId"]:m for m in fighter["moves"]}
+        for r in self.rules:
+            if r["phase"]=="RootMoveEntry" and r["rootMoveId"] not in moves:
+                # A failed root closes no dependent sound, movement or object rule.
+                if not self.gaps and not report["gaps"]:
+                    raise ValueError("object creation gate generated no root move")
+        if report["gaps"] or self.gaps or len(root_closed)!=len(report["states"]):
+            report["status"]="incomplete"
+            coverage.update(objectDependencyClosed=[],linked=[])
+            report.update(convertedStates=[],installedInFighter=[],unroutedStates=list(coverage["parsed"]))
+            coverage["dependencyClosed"]=[]
+            for row in report["states"]:row["closed"]=False
+            fighter.update(moves=[],commands=[])
+            binding.update(moves={},moveSounds={},effects={})
+        else:
+            coverage["objectDependencyClosed"]=sorted(d["program"]["state"] for d in self.definitions.values())
+            coverage["linked"]=sorted(root_closed)
+            binding["clips"].update(self.clips)
+            report["sourceObjectPlan"]={"schemaVersion":1,"fighterId":fighter["fighterId"],
+                "definitions":list(self.definitions.values()),"spawnRules":self.rules,
+                "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
+                                 for sid,slot,mid in self.command_routes]}
+        coverage["parsedAllSourceStates"]=sorted({s["number"] for s in self.original["states"] if s["number"]>=0})
+        coverage["objectParsed"]=sorted(self.parsed_bodies)
+        coverage["objectGenerated"]=sorted(d["program"]["state"] for d in self.definitions.values())
+        report["objectGraph"]={"schemaVersion":1,"nodes":list(self.nodes.values()),"edges":self.edges,
+            "unresolved":list(report["gaps"]),"nativeLifecycleStates":[self.native_state] if self.native_state is not None else [],
+            "runtimeVerified":False}
+
+
+def prepare(ir, sources, air, domain, policy, fighter_id):
+    link=ObjectLink(deepcopy(ir),ir,sources,air)
+    state_rows=defaultdict(list)
+    action_rows=defaultdict(list)
+    commands=defaultdict(list)
+    for s in link.ir["states"]:state_rows[s["number"]].append(s)
+    for a in link.ir["actions"]:action_rows[a["action"]].append(a)
+    for row in link.ir["commands"]:commands[dict(row["entries"]).get("name","").strip('"')].append(row)
+    start=domain.get("nativeRoundStartState")
+    link.native_state=start
+    input_model={}
+    normalized=set()
+    for state in link.original["states"]:
+        for controller in state["controllers"]:
+            if controller["type"]!="helper":continue
+            raw=dict(controller["entries"]).get("stateno","")
+            if re.fullmatch(r"\d{1,9}",raw) and int(raw) in state_rows:
+                link.parsed_bodies.add(int(raw))
+
+    def unique(index,key,row,field):
+        entries=index[key]
+        expect(len(entries)==1,row,field,"missing or ambiguous source definition: "+str(key))
+        return entries[0]
+
+    try:
+        # Inventory every literal creation, even when the eventual body cannot lower.
+        for s in link.ir["states"]:
+            for c in s["controllers"]:
+                if c["type"]!="helper":continue
+                value=clean(c,{"helpertype","id","stateno","keyctrl","pos","postype"})
+                sid=literal(value.get("id"),c,"id","dynamic source ID is unresolved")
+                target=literal(value.get("stateno"),c,"stateno","dynamic object state is unresolved")
+                expect(sid>=0 and target>=0,c,"id","negative object identity/state")
+                expect(sid not in link.creations,c,"id","ambiguous multiple creators for source ID "+str(sid))
+                expect(value.get("helpertype","normal").lower()=="normal" and value.get("keyctrl","0") in ("0","1"),
+                       c,"helpertype","unsupported object creation/input type")
+                link.creations[sid]=(target,s,c,value)
+                input_model[sid]=value.get("keyctrl")=="1"
+        authored_states={d[0] for d in link.creations.values()}
+        expect(bool(authored_states),link.ir["states"][0],"helper","object plan has no source-owned creators")
+        expect(start not in authored_states,unique(state_rows,start,link.ir["states"][0],"roundStart"),"roundStart",
+               "native initializer cannot be an object state")
+        for number,rows in state_rows.items():
+            for s in rows:
+                kind="object-state" if number in authored_states else "native-lifecycle" if number==start else "global-state" if number<0 else "root-state"
+                link.node(("object:" if kind=="object-state" else "state:")+str(number),kind,s,number=number)
+        link.node("current-root","runtime-owner-root",unique(state_rows,start,link.ir["states"][0],"roundStart"),
+                  seatScope="per-fighter-typed-plan")
+        for number,rows in state_rows.items():
+            if len(rows)!=1:continue
+            s=rows[0]
+            sid=f"object:{number}" if number in authored_states else f"state:{number}"
+            anim=dict(s["entries"]).get("anim","")
+            if re.fullmatch(r"\d{1,9}",anim) and len(action_rows[int(anim)])==1:
+                link.edge("uses-authored-air",sid,link.animation(int(anim)),s,"anim","state-entry")
+        for sid,(target,owner,c,value) in sorted(link.creations.items()):
+            origin=owner["number"]
+            obj=unique(state_rows,target,c,"stateno")
+            phase=clock(c,"time")
+            expect(value.get("persistent","1")=="0",c,"persistent","creation must be explicitly once per source state entry")
+            key=f"spawn:{origin}:{sid}";origin_key=("object:" if origin in authored_states else "state:")+str(origin)
+            link.node(key,"creation-site",c,sourceId=sid,targetState=target)
+            link.edge("contains",origin_key,key,c,phase="late-phase")
+            link.edge("creates",key,f"object:{target}",c,"stateno","next-commit")
+            link.edge("owned-by",key,"current-root",c,phase="fixed-owner/root")
+            rule={"targetDefinitionId":f"object-{sid}-{target}"}
+            if origin==start:
+                expect(phase==0,c,"trigger","native round-start create must be at time=0")
+                rule["phase"]="RoundStart"
+            elif origin in authored_states:
+                parent_ids=[p for p,d in link.creations.items() if d[0]==origin]
+                expect(len(parent_ids)==1,c,"parent","ambiguous object parent")
+                rule.update(phase="ParentTick",parentDefinitionId=f"object-{parent_ids[0]}-{origin}",
+                            completedParentTicks=phase+1)
+                link.edge("inherits-exact-parent-instance",key,f"object:{origin}",c,phase="late-phase")
+            elif origin>=0:
+                expect(phase==0,c,"trigger","root object creation requires committed move entry")
+                rule.update(phase="RootMoveEntry",rootMoveId=f"{fighter_id}State{origin}")
+            else:
+                raise ObjectGap(c,"trigger","unconverted global object creation cannot claim runtime closure")
+            link.rules.append(rule)
+            normalized.add((c["file"],c["line"]))
+        link.rules.sort(key=lambda r:{"RoundStart":0,"RootMoveEntry":1,"ParentTick":2}[r["phase"]])
+        initializer=unique(state_rows,start,link.ir["states"][0],"roundStart")
+        expect({k for k,_ in initializer["entries"]} <= {"type","movetype","physics"} and
+               dict(initializer["entries"]) == {"type":"S","movetype":"I","physics":"N"},
+               initializer,"roundStart","native round-start header has unmodelled effects")
+        found_exit=False
+        for c in initializer["controllers"]:
+            if (c["file"],c["line"]) in normalized:
+                expect(not found_exit,c,"roundStart","initializer cannot create after transition")
+                continue
+            row=clean(c,{"ctrl","value"})
+            expect(not found_exit and c["type"]=="changestate" and clock(c,"time")==0 and row.get("ctrl")=="1" and
+                   domain["nativeTerminals"].get(row.get("value"))=="Standing",
+                   c,"roundStart","native round-start requires a proved standing terminal and no other side effects")
+            found_exit=True
+        expect(found_exit,initializer,"roundStart","missing native initialization terminal")
+        for sid,(target,owner,creator,_) in sorted(link.creations.items()):
+            obj=unique(state_rows,target,creator,"stateno")
+            header=dict(obj["entries"])
+            if header.get("movetype")=="A":
+                expect(not input_model[sid],creator,"keyctrl","a combat body cannot also masquerade as a neutral input helper")
+                definition,slots,physical=lower_combat(sid,obj,creator,action_rows,commands,policy,link)
+            else:
+                expect(not {"pos","postype"} & dict(creator["entries"]).keys(),creator,"pos",
+                       "neutral objects cannot suppress authored placement")
+                definition,slots,physical=lower_neutral(sid,obj,creator,input_model[sid],action_rows,commands,policy,link)
+            link.definitions[sid]=definition
+            for slot,bounds in slots.items():link.slots[sid,slot]=bounds
+            if physical:link.physical[sid]=physical
+        expect(len(authored_states)==len(link.creations),initializer,"stateno",
+               "distinct source IDs sharing state bodies require a multi-identity adapter")
+        by_definition={d["id"]:d for d in link.definitions.values()}
+        parents={rule["targetDefinitionId"]:rule for rule in link.rules if rule["phase"]=="ParentTick"}
+        for defn in link.definitions.values():
+            current=defn["id"]
+            seen=set()
+            while current in parents:
+                parent=parents[current]
+                row=link.creations[by_definition[current]["sourceId"]][2]
+                expect(current not in seen,row,"parent","cyclic source object creation")
+                seen.add(current)
+                current=parent["parentDefinitionId"]
+                program=by_definition[current]["program"]
+                terminals=[int(ins["condition"]["args"][1]["value"])+1 for ins in program["controllers"]
+                           if ins["kind"]=="terminal"]
+                boundary=min([by_definition[current]["totalFrames"],*terminals])
+                expect(0<parent["completedParentTicks"]<boundary,row,"parent",
+                       "parent creation is outside its nonterminal lifetime")
+            for instr in defn["program"]["controllers"]:
+                if instr["kind"] not in ("parentvarset","parentvaradd"):continue
+                row=link.creations[defn["sourceId"]][2]
+                rule=parents.get(defn["id"])
+                expect(rule is not None,row,"parent","root-lifetime ParentVar is unsupported")
+                parent=by_definition[rule["parentDefinitionId"]]
+                slot=next(iter(instr["values"]))
+                expect(slot in parent["program"]["initialVariables"] and parent.get("input",{}).get("slot")!=slot,
+                       row,"parent","ParentVar requires a declared non-latch parent slot")
+                # Runtime accepts writes, yet a parent write could invalidate a dynamic reader's range.
+                link.slots.pop((parent["sourceId"],slot),None)
+                link.edge("writes-exact-parent-variable",f"object:{defn['program']['state']}",
+                          f"slot:{parent['sourceId']}:{slot}",row,"stateno","parent-late-commit")
+        for s in link.ir["states"]:
+            n=s["number"]
+            if n in authored_states or n==start:continue
+            for c in s["controllers"]:
+                if (c["file"],c["line"]) in normalized:
+                    c.update(type="null",entries=[("type","null"),("trigger1","0")],stateDependencies=[],
+                             condition=constant(0).document())
+                elif n==-1 and c["type"]=="changestate":
+                    target=literal(dict(c["entries"]).get("value"),c,"value","unproved dynamic command route")
+                    expect(target not in authored_states and target!=start,c,"value","object/lifecycle state cannot be a root CMD action")
+                    e=cond(c)
+                    if any(x.kind=="redirect" for x in e.walk()):
+                        rewrite_route(c,target,e,commands,policy,link,fighter_id)
+                    else:
+                        node=link.node(f"route:{c['file']}:{c['line']}","command-route",c)
+                        link.edge("contains","state:-1",node,c,phase="root-selection")
+                        link.edge("opens-root-entry",node,f"state:{target}",c,"value","root-selection")
+        link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start]
+    except ObjectGap as e:
+        link.failure(e)
+    return link
+
+
+def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link):
+    target=obj["number"];header=dict(obj["entries"])
+    expect(set(header)<={"type","movetype","physics","anim","ctrl"} and header.get("type") in ("S","C")
+           and header.get("movetype")=="I" and header.get("physics","N")=="N" and header.get("ctrl","0")=="0",
+           obj,"statedef","unsupported neutral header or object combat requires adapter")
+    anim=literal(header.get("anim"),obj,"anim")
+    rows=action_rows[anim]
+    expect(len(rows)==1,obj,"anim","missing or duplicated object AIR action")
+    a=rows[0]
+    durations=[f["time"] for f in a["frames"]]
+    expect(a["loop_start"] is None and durations and all(0<t<=3600 for t in durations)
+           and sum(durations)<=3600,obj,"anim","object lifetime requires finite authored AIR")
+    expect(not any(collision_boxes(a,1)) and not any(collision_boxes(a,2)),obj,"anim",
+           "neutral object cannot suppress authored attack or hurt boxes")
+    starts=[]; total=0
+    for d in durations:starts.append(total);total+=d
+    initial={};bounds=defaultdict(list);outputs=[];physical=None;face=False
+    parsed=[]
+    for c in obj["controllers"]:
+        kind=c["type"]
+        if kind=="helper":continue # verified by creation inventory, emitted once by parent rule
+        if kind=="turn":
+            settings=clean(c,set())
+            expect(input_enabled and not face and settings.get("persistent","1")=="1" and
+                   cond(c)==parse_expression("p2dist x<0"),c,"trigger",
+                   "object turn needs native own-facing late opponent phase")
+            # F3 turns after controller execution. The bounded source contract requires the
+            # Turn stanza to be before all input evaluation; raw input uses phase-entry facing.
+            expect(not parsed,c,"turn","object turn must appear before input controllers")
+            face=True;continue
+        if kind in ("varset","varadd","parentvarset","parentvaradd"):
+            values=dict(c["entries"]);slot,raw,allowed=variable(c,values);clean(c,allowed)
+            value=literal(raw,c,"value","dynamic object write needs a proved arithmetic interval")
+            if kind=="varset":
+                expr=cond(c)
+                if any(x==Expr("symbol","command") for x in expr.walk()):
+                    expect(input_enabled and physical is None,c,"trigger","unresolved multiple latch writers")
+                    button=None;held=[]
+                    for term in clauses(expr,"&&"):
+                        ref=command_ref(term)
+                        expect(ref is not None and len(commands[ref])==1,c,"trigger","object latch input is not a unique physical CMD")
+                        rawcmd=dict(commands[ref][0]["entries"])
+                        cmd=rawcmd.get("command","")
+                        if cmd=="/$F":
+                            held.append("holdfwd")
+                        elif cmd in policy["buttons"] and rawcmd.get("time")=="1" and rawcmd.get("buffer.time","1")=="1":
+                            expect(button is None,c,"trigger","only one authored latch button is supported")
+                            button=cmd
+                        else:raise ObjectGap(c,"trigger","unsupported physical latch command shape")
+                    expect(button is not None and held==["holdfwd"] and 0<value<=3600,c,"trigger",
+                           "object latch requires exact physical button edge and held forward")
+                    initial[slot]=0
+                    physical=(button,slot)
+                    expr=Expr("group","&&",(Expr("command","press"),Expr("command","holdfwd")))
+                else:
+                    t=clock(c,"time")
+                    expect(0<=t<total,c,"trigger","object write is outside authored lifetime")
+                    if t==0 and value==0:initial[slot]=0
+                bounds[slot].append(value)
+                parsed.append((c,kind,expr,slot,value))
+                link.node(f"slot:{sid}:{slot}","object-variable",c,sourceId=sid,slot=slot)
+                link.edge("writes-object-variable",f"object:{target}",f"slot:{sid}:{slot}",c,"value","late-phase")
+            elif kind=="varadd":
+                expr=cond(c)
+                expect(slot in initial and expr==parse_expression(slot+">0") and value==-1,c,"variable",
+                       "only nonnegative one-tick source decay is proved")
+                parsed.append((c,kind,expr,slot,value))
+                link.edge("decays-object-variable",f"object:{target}",f"slot:{sid}:{slot}",c,"value","late-phase")
+            else:
+                expr=cond(c);t=clock(c,"time")
+                expect(0<=t<total,c,"trigger","parent write is outside authored lifetime")
+                parsed.append((c,kind,expr,slot,value))
+        elif kind=="destroyself":
+            clean(c,set())
+            t=clock(c,"time")
+            expect(0<=t<=total-1,c,"trigger","object destroy is outside authored lifetime")
+            parsed.append((c,"terminal",cond(c),None,None))
+            node=link.node(f"destroy:{target}:{c['line']}","destruction-site",c)
+            link.edge("destroys",node,f"object:{target}",c,phase="late-phase")
+        else:
+            raise ObjectGap(c,"type","unsupported neutral object controller: "+kind)
+    expect(bool(physical)==input_enabled,creator,"keyctrl","keyctrl requires proven independent source input latch")
+    for c,kind,expr,slot,value in parsed:
+        try:
+            lowered=runtime_document(lower_expression(expr,{},initial,{}),initial,predicate=True)
+        except ValueError as error:
+            raise ObjectGap(c,"trigger",str(error)) from error
+        expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
+        values={slot:constant(value).document()} if slot is not None else {}
+        outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
+                        "ignoreHitPause":False,"values":values})
+    expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")
+    p={"format":1,"state":target,"animation":anim,"frameStarts":starts,
+       "initialStateType":header["type"],"initialMoveType":"I","initialVariables":initial,
+       "attackOwners":[],"controllers":outputs}
+    definition={"id":f"object-{sid}-{target}","sourceId":sid,"totalFrames":total,"program":p}
+    if physical:
+        button,slot=physical
+        native_button={"LightPunch":"A","LightKick":"B","HeavyPunch":"C","HeavyKick":"D"}.get(policy["buttons"][button])
+        expect(native_button is not None,creator,"keyctrl","unmapped physical object button")
+        definition["input"]={"button":native_button,"slot":slot,"faceOpponent":face,"sampleDuring":0,"advanceDuring":0}
+    return definition,{slot:(min(0,*values),max(0,*values)) for slot,values in bounds.items() if slot in initial},physical
+
+
+def rewrite_route(c,target,expr,commands,policy,link,fighter_id):
+    parts=clauses(expr,"&&")
+    merged=[p for p in parts if p.kind in ("group","binary") and p.value=="||"]
+    expect(len(merged)==1 and len(merged[0].args)==2,c,"entry","unmapped object CMD disjunction")
+    direct,alternative=merged[0].args
+    name=command_ref(direct)
+    expect(name is not None and len(commands[name])==1,c,"entry","object route has no unique authored direct CMD")
+    expect(alternative.kind=="binary" and alternative.value==">" and alternative.args[1]==constant(0),
+           c,"entry","object route must read a uniquely authored positive slot")
+    ref=helper_ref(alternative.args[0])
+    expect(ref is not None,c,"entry","dynamic object route selector")
+    sid,slot=ref
+    physical=link.physical.get(sid)
+    expect(physical is not None and slot.kind=="call" and slot.value=="var" and len(slot.args)==1 and
+           "var("+slot.args[0].value+")"==physical[1],c,"entry","object route requires proved physical input slot")
+    direct_row=dict(commands[name][0]["entries"])
+    expect(direct_row.get("command")=="/F+"+physical[0] and direct_row.get("time")=="1" and
+           direct_row.get("buffer.time","1")=="1",c,"entry","direct CMD differs from the object's physical latch")
+    expect(dict(c["entries"]).keys()<={"type","triggerall","trigger1","value"},c,"entry",
+           "unmapped route attributes or competing trigger groups")
+    filtered=[p for p in parts if p is not merged[0]]
+    expect(set(filtered)=={parse_expression("statetype=S"),parse_expression("ctrl")} and len(filtered)==2,
+           c,"entry","object route currently requires a controlled standing posture")
+    defid=f"state:{target}"
+    route=link.node("route:"+str(target),"command-route",c,command=name)
+    link.edge("opens-root-entry",route,defid,c,"value","root-selection")
+    link.edge("reads-object-variable",route,f"slot:{sid}:{physical[1]}",c,"trigger1","root-selection/previous-object-commit")
+    link.command_routes.append((sid,physical[1],f"{fighter_id}State{target}"))
+    new_entries=[("type","ChangeState"),("triggerall","statetype=S"),("triggerall","ctrl"),
+                 ("trigger1",'command="'+name+'"'),("value",str(target))]
+    from .expressions import trigger_expression
+    c.update(entries=new_entries,condition=trigger_expression(new_entries).document())
+
+
+def pair(text,row,field):
+    fields=split_values(text)
+    expect(len(fields)==2,row,field,"expected authored pair")
+    return tuple(literal(v,row,field) for v in fields)
+
+
+def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
+    """A source-authorized neutral clock plus one independent static combat phase."""
+    target=obj["number"]
+    header=dict(obj["entries"])
+    expect(set(header)<={"type","movetype","physics","anim","ctrl","velset","sprpriority"} and
+           header.get("type")=="S" and header.get("physics","N")=="N" and header.get("ctrl","0")=="0",
+           obj,"statedef","unsupported combat object's posture/physics/control")
+    placement=dict(creator["entries"])
+    expect(placement.get("postype","p1")=="p1",creator,"postype","unsupported combat spawn anchoring")
+    x,y=pair(placement.get("pos","0,0"),creator,"pos")
+    vx,vy=pair(header.get("velset","0,0"),obj,"velset")
+    expect(-4096<=x<=4096 and -2048<=y<=0,creator,"pos","combat spawn position exceeds supported bounds")
+    expect(abs(vx)<=256 and abs(vy)<=256,obj,"velset","combat velocity exceeds supported bounds")
+    anim=literal(header.get("anim"),obj,"anim")
+    matches=action_rows[anim]
+    expect(len(matches)==1,obj,"anim","missing or duplicated object combat AIR")
+    action=matches[0]
+    attack_frames=collision_boxes(action,1,normalize_edges=True)
+    hurtboxes=collision_boxes(action,2,normalize_edges=True)
+    expect(bool(hurtboxes and hurtboxes[0]) and all(hr==hurtboxes[0] for hr in hurtboxes)
+           and all(r[0]!=r[2] and r[1]!=r[3] for r in hurtboxes[0]),obj,"anim",
+           "varying/degenerate combat hurtboxes need explicit source phases")
+    acts=[];neutral=[]
+    health=None;hit=None;retirement=None
+    for c in obj["controllers"]:
+        kind=c["type"]
+        if kind=="lifeset":
+            row=clean(c,{"value"})
+            expect(health is None and not acts and clock(c,"time")==0 and row.get("persistent")=="0",
+                   c,"value","combat object's start health needs one time-zero setter before attack")
+            health=literal(row.get("value"),c,"value")
+            expect(1<=health<=100000,c,"value","object health exceeds supported bounds")
+        elif kind=="hitdef":
+            expect(hit is None and health is not None,c,"type","only one independently authored object HitDef supported")
+            hit=c; acts.append(c)
+        elif kind=="destroyself":
+            expect(retirement is None,c,"type","multiple independent combat object terminal branches need lowering")
+            retirement=clock(c,"time");neutral.append(c)
+        else:neutral.append(c)
+    expect(health is not None and hit is not None,obj,"statedef","combat object has no authored health or HitDef")
+    total=sum(f["time"] for f in action["frames"])
+    expect(retirement==total-1,obj,"anim","combat object termination must match authored last AIR tick")
+    activation=clock(hit,"time")
+    elapsed=0
+    boxes_at={}
+    for frame,boxes in zip(action["frames"],attack_frames):
+        for tick in range(elapsed,elapsed+frame["time"]):
+            if boxes:boxes_at[tick]=boxes
+        elapsed+=frame["time"]
+    expect(bool(boxes_at) and 0<activation==min(boxes_at) and max(boxes_at)<retirement,hit,"trigger",
+           "object HitDef must begin at first active box and end before authored destruction")
+    shape_at=defaultdict(list)
+    for tick,boxes in boxes_at.items():
+        for box in boxes:shape_at[tuple(box)].append(tick)
+    attacks=[]
+    for box,ticks in shape_at.items():
+        expect(ticks==list(range(ticks[0],ticks[-1]+1)),hit,"box",
+               "noncontiguous authored contact span needs explicit phase provenance")
+        attacks.append(combat_attack_descriptor(hit,box,ticks,policy))
+    # Retain only the proven source lifecycle program in the built-in interpreter.
+    # Visual, motion and strike each use the F5 combat state, not fake root actions.
+    shadow=deepcopy(obj)
+    shadow["entries"]=[(k, "I" if k=="movetype" else v) for k,v in obj["entries"] if k not in ("velset","sprpriority")]
+    shadow["controllers"]=neutral
+    no_collision=deepcopy(action)
+    no_collision["collisions"]=[]
+    definition,slots,physical=lower_neutral(sid,shadow,creator,False,{anim:[no_collision]},commands,policy,link)
+    definition["combat"]={"maxHealth":health,"spawnX":frac(x),"spawnY":frac(-y),"velocityX":frac(vx),
+         "velocityY":frac(-vy),"gravity":frac(0),"phases":[{"firstTick":0,"sourceState":target,"animation":anim,
+              "hurtboxes":[rectangle(r) for r in hurtboxes[0]],"attacks":attacks}]}
+    node=link.node("combat:"+str(target),"object-combat-phase",hit,stateNumber=target,animation=anim)
+    link.edge("contains",f"object:{target}",node,hit,"type","independent-combat-phase")
+    link.edge("activates-combat-shape",node,link.animation(anim),hit,"trigger1","contact-window")
+    layer=literal(header.get("sprpriority","0"),obj,"sprpriority")
+    expect(-8<=layer<=8,obj,"sprpriority","unsupported source sprite layer")
+    clip={"action":anim,"clock":"move","loop":False,"layer":layer}
+    expect(f"sourceObject_{anim}" not in link.clips or link.clips[f"sourceObject_{anim}"]==clip,obj,"anim",
+           "conflicting authored object animation binding")
+    link.clips[f"sourceObject_{anim}"]=clip
+    return definition,slots,physical
+
+
+def combat_attack_descriptor(row,box,ticks,policy):
+    hit=clean(row,{"attr","damage","guardflag","hitflag","pausetime","guard.pausetime",
+                   "ground.hittime","guard.hittime","ground.velocity","guard.velocity","getpower","givepower"})
+    expect(hit.get("attr","").replace(" ","").upper()=="S,NA" and hit.get("hitflag","MAF").upper()=="MAF",
+           row,"attr","unsupported source object HitDef attribute/class")
+    flag=hit.get("guardflag","").upper()
+    heights={"MA":"Mid","HA":"High","LA":"Low","M":"Mid","H":"High","L":"Low"}
+    expect(flag in heights,row,"guardflag","unsupported source object block eligibility")
+    damage=pair(hit.get("damage","0,0"),row,"damage")
+    pause=pair(hit.get("pausetime","0,0"),row,"pausetime")
+    guard=pair(hit.get("guard.pausetime",hit.get("pausetime","0,0")),row,"guard.pausetime")
+    expect(min(damage)>=0 and max(damage)<=100000,row,"damage","object damage exceeds bounds")
+    expect(min(*pause,*guard)>=0 and max(*pause,*guard)<=60,row,"pausetime","object pause exceeds bounds")
+    stun=literal(hit.get("ground.hittime"),row,"ground.hittime")
+    block=literal(hit.get("guard.hittime"),row,"guard.hittime")
+    expect(0<stun<=3600 and 0<block<=3600,row,"ground.hittime","invalid object hit/guard stun")
+    knockback=literal(hit.get("ground.velocity","0"),row,"ground.velocity")
+    guardback=literal(hit.get("guard.velocity","0"),row,"guard.velocity")
+    expect(-256<=knockback<=0 and -256<=guardback<=0,row,"ground.velocity","unsupported object contact motion")
+    get=pair(hit.get("getpower",""),row,"getpower")
+    give=pair(hit.get("givepower",""),row,"givepower")
+    expect(min(*get,*give)>=0,row,"getpower","negative source resource change cannot be silently dropped")
+    left,top,right,bottom=box
+    expect(left<right and top<bottom,row,"box","invalid authored attack rectangle")
+    result=deepcopy(policy["attack"])
+    result.update(offsetForward=frac(Fraction(left+right,2)),offsetUp=frac(Fraction(-top-bottom,2)),
+        halfWidth=frac(Fraction(right-left,2)),halfHeight=frac(Fraction(bottom-top,2)),
+        firstActiveFrame=ticks[0],lastActiveFrame=ticks[-1],damage=damage[0],guardDamage=damage[1],height=heights[flag],
+        hitstunFrames=stun,blockstunFrames=block,groundKnockback=frac(-knockback),blockKnockback=frac(-guardback),
+        groundGuardOnly="A" not in flag,rejectsLyingTargets=True,contactGroup=1,
+        hitstopByOutcome={"hit":dict(zip(("attackerFrames","defenderFrames"),pause)),
+                          "block":dict(zip(("attackerFrames","defenderFrames"),guard))},
+        getPowerHit=get[0],getPowerGuard=get[1],givePowerHit=give[0],givePowerGuard=give[1])
+    return result

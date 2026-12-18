@@ -245,6 +245,7 @@ public partial class BattleScene : Node2D
         _catalog = LoadFighterCatalog();
         PerfProbe.End("battle-ready-catalog", perfStep);
         (_duelP1Override, _duelP2Override) = LoadDuelOverrides();
+        LoadIsolatedObjectPlans();
         perfStep = PerfProbe.Begin();
         _presentationSets = LoadPresentationSets();
         PerfProbe.End("battle-ready-presentation-sets", perfStep, $"sets={_presentationSets.Count}");
@@ -329,7 +330,8 @@ public partial class BattleScene : Node2D
             framePresented: _frameBuffer.Enqueue,
             stageFactory: stageFactory,
             trainingRules: trainingRules,
-            roundEndOutro: !UsesResearchReplayArgs());
+            roundEndOutro: !UsesResearchReplayArgs(),
+            sourceObjectsForRoster: _isolatedObjectPlan is null ? null : _isolatedObjectPlan.ForRoster);
         RebindInput(_match.RoundInputBuffer);
     }
 
@@ -1732,6 +1734,9 @@ public partial class BattleScene : Node2D
         _fx.Present(state?.Frame ?? 0, new Vector2(_shakeOffset.X, _shakeOffset.Y));
         if (state is not null && !state.Round.IsFinished)
         {
+            if (_sourceObjectVisuals is not null && !TeamActive && _duelRoster is not null)
+                _sourceObjectVisuals.Apply(_isolatedObjectPlan!.ForRoster(_duelRoster), state, _visual1, _visual2,
+                    new Vector2(_originX+_shakeOffset.X,_groundY+_shakeOffset.Y),_objectAudit);
             _projectileVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
                 new Vector2(_shakeOffset.X, _shakeOffset.Y));
             _effectVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
@@ -1739,6 +1744,7 @@ public partial class BattleScene : Node2D
         }
         else
         {
+            _sourceObjectVisuals?.Clear();
             _projectileVisuals.Clear();
             _effectVisuals.Clear();
         }
@@ -2269,6 +2275,7 @@ public partial class BattleScene
         for (int i = 0; i < frames.Count; i++)
         {
             var frame = frames[i];
+            if (_objectAudit) PrintSourceObjectAudit(frame);
             if (_trainingMode && _trainingStats is not null)
                 _trainingStats.Observe(frame);
             _throwVisual.Observe(frame.StateAfter, frame.Events, _activeRoster);
@@ -2621,6 +2628,7 @@ public partial class BattleScene
     {
         _throwVisual.Reset();
         _projectileVisuals.Clear();
+        _sourceObjectVisuals?.Clear();
         _effectVisuals.Clear();
         _frameBuffer.Clear();
         _groundTravelBefore = _groundTravelAfter = null;

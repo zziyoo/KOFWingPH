@@ -43,7 +43,7 @@ class SourceGap(ValueError):
         super().__init__(reason)
 
 
-def _variables(state):
+def _variables(state, allow_object_payload=False):
     """Admit a shared slot only if this action writes it before every entry read.
 
     The bounded runtime does not yet persist variable banks through arbitrary
@@ -55,8 +55,19 @@ def _variables(state):
     for c in state['controllers']:
         row = dict(c['entries'])
         assignments = {key for key in row if VARIABLE.fullmatch(key)}
-        refs = {name.lower()+'('+i+')' for key,value in c['entries']
-                for name,i in VARIABLE.findall(value)}
+        refs=set()
+        for key,value in c['entries']:
+            if allow_object_payload and c['type']=='hitdef' and key in ('damage','pausetime','guard.pausetime'):
+                from .combat_profile import split_values
+                from .expressions import parse_expression
+                def local_symbols(node):
+                    if node.kind=='redirect':return # object scope is separately checked by the F6 lowerer
+                    if node.kind=='call' and node.value in ('var','fvar') and len(node.args)==1 and node.args[0].kind=='number':
+                        refs.add(node.value+'('+node.args[0].value+')')
+                    for a in node.args:local_symbols(a)
+                for part in split_values(value):local_symbols(parse_expression(part))
+            else:
+                refs|={name.lower()+'('+i+')' for name,i in VARIABLE.findall(value)}
         if c['type'] == 'varadd':
             refs |= assignments
         missing = refs-ready
@@ -71,7 +82,7 @@ def _variables(state):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -151,9 +162,20 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         raise ValueError('invalid isolated character identity')
     postures,terminals=_scope(domain)
     ir=build_ir(sources,air)
+    original_ir=ir
+    object_link=None
+    if 'sourceObjects' in domain:
+        from .source_objects import prepare
+        cfg=domain['sourceObjects']
+        if not isinstance(cfg,dict) or set(cfg)!={'schemaVersion','nativeRoundStartState'} or cfg['schemaVersion']!=1 or type(cfg['nativeRoundStartState']) is not int:
+            raise ValueError('unsupported bounded source object domain')
+        if not ir['states']:raise ValueError('source object domain needs authored states')
+        object_link=prepare(ir,sources,air,{**domain,**cfg},policy,fighter_id)
+        ir=object_link.ir
     states=defaultdict(list);routes=defaultdict(list);commands=defaultdict(list);actions=defaultdict(list)
     gaps=list(ir['parseIssues'])
-    unknown_globals=[]
+    unknown_globals=list(object_link.gaps) if object_link else []
+    gaps.extend(unknown_globals)
     for section in ir['otherSections']:
         if section['title']=='remap' and any(k!=v for k,v in section['entries']):
             gap=SourceGap(section,'global','nonidentity CMD remap needs a shared input adapter').gap
@@ -302,7 +324,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 name,posture=_routes_for(state,routes[n],commands,postures)
             _body_inputs(state,commands)
             profile={'entryCommand':name,'entryContext':{'command':name,'ctrl':1,'statetype':posture},
-                     'stableContext':{},'initialVariables':_variables(state),'terminalStates':terminals}
+                     'stableContext':{},'initialVariables':_variables(state,object_link is not None),'terminalStates':terminals}
+            if object_link:profile['objectOperandResolver']=object_link.resolve_operand
             if 'maximumLoopFrames' in domain:profile['maximumFrames']=domain['maximumLoopFrames']
             f,b,report=capability.lower(ir,air,policy,profile,n,fighter_id,visual_id,
                 **({'ordered':native_order} if ordered else {}))
@@ -437,7 +460,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
            line=r['row']['line'],file=r['row']['file'],closed=r['target'] in closed and
            (r['source'] is None or r['source'] in closed)) for r in route_rows]
     from .object_evidence import collect
-    evidence=collect(ir,sources)
+    if object_link:object_link.finish(fighter,binding,report)
+    evidence=collect(original_ir,sources)
     if evidence['reads']:
         report['objectDependencies']=evidence
     return fighter,binding,report

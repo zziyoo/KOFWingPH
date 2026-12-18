@@ -25,7 +25,7 @@ public sealed partial class GameBoot : Node
         string[] prefixes =
         {
             "--shot=", "--capture-input-only", "--capture-dir=", "--p1-fighter-file=",
-            "--p2-fighter-file=", "--p1-visual=", "--p2-visual=", "--visual-audit",
+            "--p2-fighter-file=", "--p1-object-plan=", "--p2-object-plan=", "--p1-visual=", "--p2-visual=", "--visual-audit",
             "--sprite-frame-audit", "--entity-audit", "--move-audit", "--command-audit",
             "--reversal-audit", "--damage-audit", "--reentry-audit", "--scripted-pause-audit",
             "--inputdiag", "--duel=", "--stage-bounds=", "--fixed-fps", "--fps=",

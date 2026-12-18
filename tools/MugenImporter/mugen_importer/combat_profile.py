@@ -74,7 +74,7 @@ def lower_expression(n,constants,variables,externals):
 RUNTIME_SYMBOLS={'time','animtime','anim','stateno','ctrl','statetype','movetype','movehit',
     'moveguarded','movecontact','movereversed','p2movetype','hitpausetime','random'}
 
-def runtime_document(expr,variables,predicate=False):
+def runtime_document(expr,variables,predicate=False,required_range=None):
     def command_reference(n):
         """`command = "name"` / `command != "name"` become the dedicated command node."""
         if n.kind!='binary' or n.value not in ('=','!=') or len(n.args)!=2:return None
@@ -108,7 +108,7 @@ def runtime_document(expr,variables,predicate=False):
         if n.kind=='number' and not re.fullmatch(r'-?\d+',n.value):raise ValueError('dynamic float expression requires exact runtime lowering')
         if n.kind=='symbol' and n.value not in RUNTIME_SYMBOLS and n.value not in variables and not re.fullmatch(r'animelemtime\([1-9]\d*\)',n.value):
             raise ValueError('unsupported dynamic source condition: '+n.value)
-        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command'):
+        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper'):
             raise ValueError('unsupported dynamic expression node: '+n.kind)
         if n.kind=='call' and n.value not in ('ifelse','cond','abs'):raise ValueError('unsupported dynamic function: '+n.value)
         if n.kind=='binary' and n.value not in ('+','-','*','/','%','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
@@ -147,6 +147,8 @@ def runtime_document(expr,variables,predicate=False):
         args=[bounds(a) for a in n.args];op=n.value
         if n.kind=='assign':value=args[1]
         elif n.kind=='command':value=(0,1)
+        elif n.kind=='numhelper':value=(0,128)
+        elif n.kind in ('objectvar','objectstate'):value=(int(n.args[-2].value),int(n.args[-1].value))
         elif n.kind=='group' or n.kind=='binary' and op in ('=','!=','<','>','<=','>=','&&','||','^^'):value=(0,1)
         elif n.kind=='unary':
             lo,hi=args[0];value=(0,1) if op=='!' else (-hi,-lo) if op=='-' else (~hi,~lo) if op=='~' else (lo,hi)
@@ -163,7 +165,9 @@ def runtime_document(expr,variables,predicate=False):
             else:value=full
         if value[0]<full[0] or value[1]>full[1]:raise ValueError('source arithmetic range cannot be proved safe in int32')
         return value
-    bounds(expr)
+    lo,hi=bounds(expr)
+    if required_range and not (required_range[0]<=lo<=hi<=required_range[1]):
+        raise ValueError('source attack field range cannot be proved inside '+str(required_range))
     return expr.document()
 
 def split_values(text):
@@ -256,7 +260,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
     from .expressions import parse_expression
     from .source_motion import MOTION_KINDS, motion_values, assert_special_values, landing_trigger, fixed_point_raw
     report={'format':1,'fighterId':fighter_id,'status':'unsupported','releaseAccepted':False,
-        'actionType':'attacking','wholeCharacterStatus':'partial','profile':deepcopy(profile),'gaps':[],
+        'actionType':'attacking','wholeCharacterStatus':'partial','profile':deepcopy({k:v for k,v in profile.items() if k!='objectOperandResolver'}),'gaps':[],
         'mappedBodyControllers':0,'entryRoutesMatched':0,'excludedEntryRoutes':0,'adaptations':[],
         'scope':'Explicit isolated source environment; no global, AI or whole-character equivalence.'}
     fighter=deepcopy(policy['fighter']);fighter.update(schemaVersion=2,fighterId=fighter_id,displayName=fighter_id,
@@ -453,8 +457,39 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             height={'MA':'Mid','HA':'High','LA':'Low','M':'Mid','H':'High','L':'Low'}.get(guard)
             if height is None or row.get('hitflag','MAF').upper()!='MAF':raise ValueError('unmapped hit/guard eligibility')
             if row.get('animtype','Light').lower() not in ('light','hard'):raise ValueError('unmapped ground reaction')
-            damage=[integer(v) for v in split_values(row.get('damage','0,0'))]
-            pause=[integer(v) for v in split_values(row.get('pausetime','0,0'))];blockpause=[integer(v) for v in split_values(row.get('guard.pausetime',row.get('pausetime','0,0')))]
+            def capture_tuple(raw, source_field, destinations):
+                c=state['controllers'][index]
+                expressions=split_values(raw)
+                if len(expressions)>len(destinations):raise ValueError('invalid dynamic HitDef tuple')
+                out=[]
+                for expression,destination in zip(expressions,destinations):
+                    resolver=profile.get('objectOperandResolver')
+                    tree=parse_expression(expression) if resolver else None
+                    if tree is not None and any(x.kind=='redirect' or x.kind=='call' and x.value=='numhelper' for x in tree.walk()):
+                        try:
+                            resolved=resolver(entry_state,c,source_field,tree)
+                            legal=(0,100000) if destination in ('damage','guarddamage') else (0,60)
+                            lowered=runtime_document(lower_expression(resolved,constants,variables,externals),variables,
+                                                     required_range=legal)
+                        except ValueError as error:
+                            report['gaps'].append({'file':c['file'],'line':c['line'],
+                                'field':source_field,'reason':str(error)})
+                            raise
+                        controllers[index]['values'][destination]=lowered
+                        # The native descriptor requires a structural scalar. For dynamically
+                        # authored fields F4 must use the activation, never this placeholder.
+                        out.append(0)
+                    else:
+                        try:out.append(integer(expression))
+                        except ValueError:
+                            if resolver:report['gaps'].append({'file':c['file'],'line':c['line'],
+                                'field':source_field,'reason':'unproved integer or dynamic HitDef field'})
+                            raise
+                return out
+            damage=capture_tuple(row.get('damage','0,0'),'damage',('damage','guarddamage'))
+            pause=capture_tuple(row.get('pausetime','0,0'),'pausetime',('hitpauseattacker','hitpausedefender'))
+            block_field='guard.pausetime' if 'guard.pausetime' in row else 'pausetime'
+            blockpause=capture_tuple(row.get(block_field,'0,0'),block_field,('guardpauseattacker','guardpausedefender'))
             if len(damage) not in (1,2) or min(damage)<0 or len(pause)!=2 or len(blockpause)!=2:raise ValueError('invalid HitDef damage/pause tuple')
             hit=integer(row['ground.hittime']);block=integer(row.get('guard.hittime',str(hit)))
             if min(hit,block)<1:raise ValueError('native stun must be positive')

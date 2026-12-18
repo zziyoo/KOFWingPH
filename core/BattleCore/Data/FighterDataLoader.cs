@@ -306,6 +306,14 @@ public static class FighterDataLoader
 
     // ── 顶层构造 ────────────────────────────────────────────────────
 
+    // Explicit object sidecars use the same strict DTOs and physical units as fighter attacks.
+    internal static FixedRect SourceHurtbox(JsonElement e,string s,string path) =>
+        BuildHurtbox(e.Deserialize<HurtboxDto>(Options) ?? throw Fail(s,path,"Missing hurtbox."),s,path);
+    internal static FixedPoint SourceFraction(JsonElement e,string s,string path) =>
+        Fraction(e.Deserialize<FractionDto>(Options),s,path);
+    internal static AttackDefinition SourceAttack(JsonElement e,string s,string path) =>
+        BuildAttack(e.Deserialize<AttackDto>(Options) ?? throw Fail(s,path,"Missing attack."),s,path);
+
     private static FixedRect BuildHurtbox(HurtboxDto dto, string source, string path) => Guard(
         () => new FixedRect(
             Fraction(dto.MinX, source, path + ".minX"), Fraction(dto.MaxX, source, path + ".maxX"),

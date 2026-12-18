@@ -614,6 +614,10 @@ def apply_archive_gaps(fighter, binding, report, missing):
     report['unroutedStates']=list(report['coverage']['parsed'])
     report.update(convertedStates=[],installedInFighter=[])
     fighter.update(moves=[],commands=[])
+    report.pop('sourceObjectPlan',None)
+    if 'objectGraph' in report:report['objectGraph']['unresolved'].extend(missing)
+    for stage in ('linked','objectDependencyClosed'):
+        if stage in report['coverage']:report['coverage'][stage]=[]
     for row in report['states']:
         row['closed']=False
     binding.update(moves={},moveSounds={},effects={})
@@ -649,6 +653,8 @@ def main():
     a.output.mkdir(parents=True)
     for name,value in [('fighter.json',f),('binding.json',b),('import-report.json',r)]:
         (a.output/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    if 'sourceObjectPlan' in r:
+        (a.output/'source-object-plan.json').write_text(json.dumps(r['sourceObjectPlan'],ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     if a.emit_source_ir:
         (a.output/'source-ir.json').write_text(json.dumps(build_ir(sources,air),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(f'{len(f["moves"])} moves; {len(r["gaps"])} explicit gaps; {r["status"]}. No roster changed.')

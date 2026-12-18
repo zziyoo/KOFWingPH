@@ -1,0 +1,175 @@
+using System.Text.Json;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+
+namespace NewKOF.BattleCore.Data;
+
+/// <summary>Explicit sidecar paired with the isolated fighter already validated by the caller.</summary>
+public sealed record SourceObjectPlanDocument(FighterDefinition Fighter, string Json, string SourceName);
+
+/// <summary>Immutable compiled plan, restricted to the exact fighter instance supplied for each opt-in seat.</summary>
+public sealed class IsolatedSourceObjectPlan
+{
+    private readonly FighterDefinition? _p1, _p2;
+    private readonly SourceObjectPlan _plan;
+    internal IsolatedSourceObjectPlan(SourceObjectPlan plan, FighterDefinition? p1, FighterDefinition? p2)
+        => (_plan,_p1,_p2)=(plan,p1,p2);
+    public SourceObjectPlan ForRoster(FightRoster roster)
+    {
+        ArgumentNullException.ThrowIfNull(roster);
+        if ((_p1 is not null && !ReferenceEquals(_p1,roster.Player1)) ||
+            (_p2 is not null && !ReferenceEquals(_p2,roster.Player2)))
+            throw new ArgumentException("Source object plan requires its original isolated fighter in the same seat.");
+        return _plan;
+    }
+}
+
+/// <summary>Read the optional v1 isolation sidecar only. No scan, implicit default, or new source evaluator.</summary>
+public static class SourceObjectPlanLoader
+{
+    public const int MaxDocumentBytes=2*1024*1024;
+    public static IsolatedSourceObjectPlan? Load(SourceObjectPlanDocument? p1, SourceObjectPlanDocument? p2)
+    {
+        if(p1 is null && p2 is null) return null;
+        var definitions=new List<SourceObjectDefinition>();
+        var rules=new List<SourceObjectSpawnRule>();
+        var routes=new List<SourceObjectCommandRoute>();
+        ReadSeat(0,p1); ReadSeat(1,p2);
+        try {
+            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes);
+            return new(plan,p1?.Fighter,p2?.Fighter);
+        } catch (ArgumentException e) {
+            throw new ArgumentException($"Object plan {p1?.SourceName} / {p2?.SourceName}: {e.Message}",e);
+        }
+
+        void ReadSeat(int seat,SourceObjectPlanDocument? doc)
+        {
+            if(doc is null)return;
+            try {
+                ArgumentNullException.ThrowIfNull(doc.Fighter);
+                if(doc.Json is null || doc.Json.Length>MaxDocumentBytes ||
+                    System.Text.Encoding.UTF8.GetByteCount(doc.Json)>MaxDocumentBytes)
+                    throw new ArgumentException("Missing or oversized source object plan.");
+                using var parsed=JsonDocument.Parse(doc.Json,new JsonDocumentOptions { MaxDepth=64 });
+                var root=parsed.RootElement;
+                RejectDuplicateKeys(root);
+                Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
+                if(Int(root,"schemaVersion")!=1)throw new ArgumentException("Unsupported schemaVersion.");
+                if(Text(root,"fighterId")!=doc.Fighter.FighterId)throw new ArgumentException("fighterId does not match isolated fighter.");
+                var raw=Items(root,"definitions").ToArray();
+                if(raw.Length==0)throw new ArgumentException("No source object definitions.");
+                var names=new Dictionary<string,string>(StringComparer.Ordinal);
+                // SourceId is a source-language query key, not a runtime instance or definition key.
+                // SourceObjectDefinition has a 64-character limit; retain even valid full-length source names.
+                foreach(var id in raw.Select(d=>Text(d,"id")).OrderBy(id=>id,StringComparer.Ordinal)) {
+                    if(!SourceObjectDefinition.ValidId(id))throw new ArgumentException($"Invalid object definition ID: {id}.");
+                    string scoped=id.Length<=61?$"p{seat+1}_{id}":$"p{seat+1}h{names.Count}";
+                    if(!names.TryAdd(id,scoped))throw new ArgumentException($"Duplicate object definition ID: {id}.");
+                }
+                string Lookup(JsonElement row,string field)
+                {
+                    var key=Text(row,field);
+                    return names.TryGetValue(key,out var scoped)?scoped:
+                        throw new ArgumentException($"Unresolved local {field}: {key}.");
+                }
+
+                var local=new List<SourceObjectDefinition>();
+                foreach(var row in raw) {
+                    Fields(row,"id","sourceId","totalFrames","program","input","combat");
+                    var program=SourceControllerProgram.ParseObject(row.GetProperty("program"),Int(row,"totalFrames"));
+                    SourceObjectInputProfile? input=null;
+                    if(row.TryGetProperty("input",out var binding)) {
+                        Fields(binding,"button","slot","faceOpponent","sampleDuring","advanceDuring");
+                        var button=Text(binding,"button") switch {
+                            "A"=>InputBits.LightPunch,"B"=>InputBits.LightKick,"C"=>InputBits.HeavyPunch,"D"=>InputBits.HeavyKick,
+                            var bad=>throw new ArgumentException($"Unsupported input button: {bad}.")
+                        };
+                        // v1 compiler only proves clocks suspended for all pause reasons. Do not silently enable new clocks.
+                        if(Int(binding,"sampleDuring")!=0 || Int(binding,"advanceDuring")!=0)
+                            throw new ArgumentException("Nonzero sampling/advance masks are not part of sidecar v1.");
+                        input=new(button,Text(binding,"slot"),binding.GetProperty("faceOpponent").GetBoolean());
+                    }
+                    var combat=row.TryGetProperty("combat",out var body) ? ParseCombat(body,doc.SourceName) : null;
+                    local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat));
+                }
+                definitions.AddRange(local);
+                foreach(var r in Items(root,"spawnRules")) {
+                    string phase=Text(r,"phase");
+                    string target=Lookup(r,"targetDefinitionId");
+                    switch(phase) {
+                        case "RoundStart":
+                            Fields(r,"phase","targetDefinitionId");
+                            rules.Add(SourceObjectSpawnRule.OnRoundStart(seat,target));
+                            break;
+                        case "RootMoveEntry":
+                            Fields(r,"phase","targetDefinitionId","rootMoveId");
+                            var move=Text(r,"rootMoveId");
+                            if(!doc.Fighter.Moves.Any(m=>m.MoveId==move))throw new ArgumentException($"Unresolved local root move: {move}.");
+                            rules.Add(SourceObjectSpawnRule.OnRootMoveEntry(seat,move,target));
+                            break;
+                        case "ParentTick":
+                            Fields(r,"phase","targetDefinitionId","parentDefinitionId","completedParentTicks");
+                            rules.Add(SourceObjectSpawnRule.OnParentTick(Lookup(r,"parentDefinitionId"),Int(r,"completedParentTicks"),target));
+                            break;
+                        default: throw new ArgumentException($"Unsupported spawn phase: {phase}.");
+                    }
+                }
+                foreach(var r in Items(root,"commandRoutes")) {
+                    Fields(r,"sourceId","slot","commandId");
+                    var sourceId=Int(r,"sourceId"); var slot=Text(r,"slot");var command=Text(r,"commandId");
+                    // Validate before merging the two seats: a foreign-only provider cannot satisfy a declaration.
+                    if(local.Count(d=>d.SourceId==sourceId && d.Input?.Slot==slot)!=1)
+                        throw new ArgumentException($"Missing or ambiguous local input provider: {sourceId} {slot}.");
+                    if(doc.Fighter.FindCommandById(command) is null)throw new ArgumentException($"Unresolved local command: {command}.");
+                    routes.Add(new(seat,sourceId,slot,command));
+                }
+            } catch(Exception e) when(e is FighterDataException or ArgumentException or JsonException or InvalidOperationException or
+                                          KeyNotFoundException or FormatException or OverflowException) {
+                throw new ArgumentException($"Object plan P{seat+1} [{doc.SourceName}]: {e.Message}",e);
+            }
+        }
+    }
+
+    private static SourceObjectCombatProfile ParseCombat(JsonElement body,string source)
+    {
+        Fields(body,"maxHealth","spawnX","spawnY","velocityX","velocityY","gravity","phases");
+        var phases=new List<SourceObjectCombatPhase>();
+        foreach(var phase in Items(body,"phases")) {
+            Fields(phase,"firstTick","sourceState","animation","hurtboxes","attacks");
+            string path=$"combat.phases[{phases.Count}]";
+            phases.Add(new(Int(phase,"firstTick"),Int(phase,"sourceState"),Int(phase,"animation"),
+                Items(phase,"hurtboxes").Select((h,i)=>FighterDataLoader.SourceHurtbox(h,source,$"{path}.hurtboxes[{i}]")).ToArray(),
+                Items(phase,"attacks").Select((h,i)=>FighterDataLoader.SourceAttack(h,source,$"{path}.attacks[{i}]")).ToArray()));
+        }
+        NewKOF.BattleCore.Numerics.FixedPoint Rate(string key) =>
+            FighterDataLoader.SourceFraction(body.GetProperty(key),source,"combat."+key);
+        return new(Int(body,"maxHealth"),phases,Rate("spawnX"),Rate("spawnY"),Rate("velocityX"),Rate("velocityY"),Rate("gravity"));
+    }
+
+    private static string Text(JsonElement row,string key) =>
+        row.GetProperty(key).GetString() is { Length: >0 } text&&!string.IsNullOrWhiteSpace(text)
+        ? text : throw new ArgumentException($"Missing or empty {key}.");
+    private static int Int(JsonElement row,string key) => row.GetProperty(key).GetInt32();
+    private static JsonElement.ArrayEnumerator Items(JsonElement row,string key)
+    {
+        var a=row.GetProperty(key);
+        if(a.GetArrayLength()>128)throw new ArgumentException($"Too many {key}.");
+        return a.EnumerateArray();
+    }
+    private static void Fields(JsonElement obj,params string[] allowed)
+    {
+        foreach(var p in obj.EnumerateObject())
+            if(!allowed.Contains(p.Name,StringComparer.Ordinal))throw new ArgumentException($"Unsupported field: {p.Name}.");
+    }
+    private static void RejectDuplicateKeys(JsonElement node)
+    {
+        if(node.ValueKind==JsonValueKind.Object) {
+            var names=new HashSet<string>(StringComparer.Ordinal);
+            foreach(var p in node.EnumerateObject()) {
+                if(!names.Add(p.Name))throw new ArgumentException($"Duplicate property: {p.Name}.");
+                RejectDuplicateKeys(p.Value);
+            }
+        } else if(node.ValueKind==JsonValueKind.Array)
+            foreach(var value in node.EnumerateArray())RejectDuplicateKeys(value);
+    }
+}
