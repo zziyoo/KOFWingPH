@@ -436,4 +436,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         report['routes']=[dict(kind=r['kind'],source=r['source'],target=r['target'],command=r['command'],
            line=r['row']['line'],file=r['row']['file'],closed=r['target'] in closed and
            (r['source'] is None or r['source'] in closed)) for r in route_rows]
+    from .object_evidence import collect
+    evidence=collect(ir,sources)
+    if evidence['reads']:
+        report['objectDependencies']=evidence
     return fighter,binding,report
