@@ -182,13 +182,74 @@ def contact_guard(n):
     if n.kind in ('binary','group') and n.value=='||':return all(contact_guard(a) for a in n.args)
     return False
 
-def possible_ticks(n,contexts):
-    """Conservative clock proof only; runtime side effects are retained unchanged."""
-    try:return {i for i,ctx in enumerate(contexts) if evaluate(n,ctx)}
-    except ExpressionError:pass
-    if n.kind in ('binary','group') and n.value=='&&':return set.intersection(*(possible_ticks(a,contexts) for a in n.args))
-    if n.kind in ('binary','group') and n.value=='||':return set.union(*(possible_ticks(a,contexts) for a in n.args))
-    return set(range(len(contexts)))
+def clock_truth(expr, context):
+    """True/False when proved, otherwise None; never execute source side effects."""
+    if expr.kind in ('group','binary') and expr.value in ('&&','||'):
+        vals=[clock_truth(a,context) for a in expr.args]
+        decisive=expr.value=='||'
+        if decisive in vals:return decisive
+        return None if None in vals else not decisive
+    try:return bool(evaluate(expr,context))
+    except ExpressionError:return None
+
+
+def latched_payload_ticks(controllers, payload_order, clocks, box_ticks):
+    """Upper-bound live HitDef owners at the end of each source tick.
+
+    A HitDef is an assignment, not a one-tick attack. Known overwrites remove
+    the previous owner; a conditional overwrite forks the possible owners.
+    The runtime selects the actual owner before collision, not after damage.
+    """
+    code=[(c,ast_document(c['condition']),
+           {k:ast_document(v) for k,v in c['values'].items()}) for c in controllers]
+    # Entry variables can carry across moves. Prove only explicit, ordered writes;
+    # expression assignments and freeze-time writes are deliberately opaque.
+    opaque={n.args[0].value for _,cond,values in code for expr in [cond,*values.values()]
+            for n in expr.walk() if n.kind=='assign'}
+    opaque.update(k for c,_,values in code if c['ignoreHitPause']
+                  and c['kind'] in ('varset','varadd') for k in values)
+    known={}; may_fired=set(); must_fired=set()
+    live=set(); attacking=True
+    windows={i:[] for i in payload_order}
+    for tick,clock in enumerate(clocks):
+        for i,(ctrl,cond,values) in enumerate(code):
+            kind=ctrl['kind']
+            if kind not in ('varset','varadd','hitdef','statetypeset'):continue
+            once=ctrl['persistent']==0
+            if once and i in must_fired:continue
+            context={**clock,**known}
+            truth=clock_truth(cond,context)
+            if truth is False:continue
+            guaranteed=truth is True and not (once and i in may_fired)
+            if once:
+                may_fired.add(i)
+                if truth is True:must_fired.add(i)
+            if kind in ('varset','varadd'):
+                key,val=next(iter(values.items()))
+                if key in opaque:continue
+                try:
+                    value=evaluate(val,context)
+                    if kind=='varadd':value=known[key]+value
+                except (ExpressionError,KeyError):value=None
+                if value is not None and (guaranteed or known.get(key)==value):known[key]=value
+                else:known.pop(key,None)
+            elif kind=='hitdef':
+                if guaranteed:live.clear()
+                if i in windows:
+                    live.add(i)
+            elif 'movetype' in values:
+                enabled=values['movetype'].value=='A'
+                attacking=enabled if guaranteed else attacking or enabled
+        # A supported freeze-time StateTypeSet may re-enable A on the same
+        # clock. A freeze-time HitDef is rejected (no contact-clock contract).
+        for i,(ctrl,cond,values) in enumerate(code):
+            if (ctrl['kind']=='statetypeset' and ctrl['ignoreHitPause'] and i not in must_fired
+                    and 'movetype' in values and clock_truth(cond,clock) is not False):
+                if ctrl['persistent']==0:may_fired.add(i)
+                if values['movetype'].value=='A':attacking=True
+        if attacking and tick in box_ticks:
+            for i in live:windows[i].append(tick)
+    return windows
 
 def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_id):
     from .action_profile import validate_air_subset
@@ -290,6 +351,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                     if value not in (('A','I') if key=='movetype' else ('S','C')):raise ValueError('unsupported dynamic state property')
                     values[key]=Expr('string',value).document()
             elif kind=='hitdef':
+                if pause:raise ValueError('paused HitDef requires an explicit freeze-time contact policy')
                 allowed={'attr','damage','getpower','givepower','animtype','air.animtype','guardflag','hitflag','priority','pausetime','guard.pausetime','sparkno','guard.sparkno','sparkxy','hitsound','guardsound','ground.type','ground.slidetime','ground.hittime','guard.hittime','ground.velocity','guard.velocity','airguard.velocity','ground.cornerpush.veloff','air.cornerpush.veloff','air.type','air.velocity','air.hittime','fall.yvelocity','yaccel','id'}
                 if not row.get('attr','').strip():
                     if set(row)-common-{'attr'}:raise ValueError('disabled HitDef cannot discard additional fields')
@@ -334,27 +396,17 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
         payload_order=sorted(hitdefs)
         if len(payload_order)>32:raise ValueError('too many HitDef payloads for the 32 contact-group identity')
         contact_groups={index:position+1 for position,index in enumerate(payload_order)}
-        # 每个载荷的可触发 tick 上界（保守：条件无法判定时保留全部 tick）。
-        payload_windows={}
-        for index in payload_order:
-            controller=controllers[index];condition=ast_document(controller['condition'])
-            payload_windows[index]=possible_ticks(condition,clock_contexts)
-        # 多载荷时必须按各自的触发窗口区分生效段，否则同一攻击框会被两段同时认领。
-        # 单载荷沿用 R19-D 已验收的 AIR 判定框时间线（不改变既有产物）。
-        multi_payload=len(payload_order)>1
         boxes={k:collision_boxes(action,k,normalize_edges=True) for k in (1,2)}
-        ticks=[t for t,i in enumerate(flat) if boxes[1][i]]
+        ticks={t for t,i in enumerate(flat) if boxes[1][i]}
         if not ticks or not hitdefs:raise ValueError('ordinary attack needs original HitDef and AIR attack boxes')
-        # 每个载荷的生效 tick：AIR 判定框 ∩（多载荷时的）自身触发窗口。
-        payload_ticks={}
+        payload_ticks=latched_payload_ticks(controllers,payload_order,clock_contexts[:-1],ticks)
         for index in payload_order:
-            window=payload_windows[index]
-            selected=[t for t in ticks if (not multi_payload) or t in window]
-            if not selected:raise ValueError('HitDef payload has no reachable contact window')
-            payload_ticks[index]=selected
-        active_ticks=sorted({t for selected in payload_ticks.values() for t in selected})
+            if not payload_ticks[index]:
+                c=state['controllers'][index];file=c['file'];line=c['line']
+                raise ValueError('HitDef payload has no reachable contact window')
+        active_ticks={t for selected in payload_ticks.values() for t in selected}
         first,last=min(active_ticks),max(active_ticks)
-        if first<1 or last>=total-1:raise ValueError('native attack phases require startup and recovery')
+        if first<1:raise ValueError('native attack phases require startup')
         attacks=[];owners=[];attack_kind=None
         for index in payload_order:
             row=hitdefs[index]

@@ -213,6 +213,8 @@ public static class FighterStateMachine
                     return new FighterActionTick(FighterLogicState.Active, moveId,
                         move.ActiveFrames, recognition, ConsumedMatch: null,
                         MoveStartedFrame: moveStartedFrame, MoveElapsedFrames: moveElapsedFrames);
+                case FighterLogicState.Active when move.RecoveryFrames == 0:
+                    goto case FighterLogicState.Recovery; // original timeline ended on its final active tick
                 case FighterLogicState.Active:
                     return new FighterActionTick(FighterLogicState.Recovery, moveId,
                         move.RecoveryFrames, recognition, ConsumedMatch: null,

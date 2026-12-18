@@ -38,7 +38,7 @@ public sealed class MoveDefinition
 /// <param name="commandId">触发的指令 ID；必须存在于同角色的指令表中。</param>
 /// <param name="startupFrames">启动阶段帧数（≥ 1）。</param>
 /// <param name="activeFrames">生效阶段帧数（≥ 1；本阶段不执行判定）。</param>
-/// <param name="recoveryFrames">收招阶段帧数（≥ 1）。</param>
+/// <param name="recoveryFrames">收招阶段帧数（通常 ≥ 1；地面源攻击最后一帧仍可接触时为 0）。</param>
 /// <param name="allowedFrom">允许发动的待机状态集合，不能为 <see cref="MoveAllowedStates.None"/>。</param>
 /// <param name="attacks">攻击判定数据（阶段 06A，D76）；null/空 = 不带攻击框的招式
 /// （识别与状态机时间线照常，只是永不产生命中）。</param>
@@ -115,9 +115,15 @@ public MoveDefinition(
         if (activeFrames < 1 && !recoveryOnly)
             throw new ArgumentOutOfRangeException(nameof(activeFrames), activeFrames,
                 "生效阶段帧数必须 ≥ 1。");
-        if (recoveryFrames < 1)
+        // A grounded source attack can end on an actual Clsn1/HitDef tick.
+        // Do not append one artificial frame to its AIR/controller timeline.
+        bool endsOnSourceContact = sourceProgram?.InitialMoveType == "A" &&
+            (allowedFrom & MoveAllowedStates.Airborne) == 0 && activeFrames > 0 &&
+            attacks?.Any(a => a is not null && a.LastActiveFrame >= activeFrames - 1) == true &&
+            (throws?.Count ?? 0) == 0 && (projectiles?.Count ?? 0) == 0;
+        if (recoveryFrames < 0 || (recoveryFrames == 0 && !endsOnSourceContact))
             throw new ArgumentOutOfRangeException(nameof(recoveryFrames), recoveryFrames,
-                "收招阶段帧数必须 ≥ 1。");
+                "收招阶段帧数必须 ≥ 1，除非地面源攻击最后一帧仍有判定。");
         if (allowedFrom == MoveAllowedStates.None ||
             (allowedFrom & ~(MoveAllowedStates.GroundIdle | MoveAllowedStates.Airborne)) != 0)
             throw new ArgumentException(
@@ -392,7 +398,7 @@ public MoveDefinition(
     /// <summary>生效阶段帧数（≥ 1；本阶段不执行判定）。</summary>
     public int ActiveFrames { get; }
 
-    /// <summary>收招阶段帧数（≥ 1）。</summary>
+    /// <summary>收招阶段帧数（通常 ≥ 1；地面源攻击最后一帧仍可接触时为 0）。</summary>
     public int RecoveryFrames { get; }
 
     /// <summary>允许发动的待机状态集合。</summary>
