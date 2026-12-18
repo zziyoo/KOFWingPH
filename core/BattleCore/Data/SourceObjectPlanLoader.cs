@@ -34,9 +34,10 @@ public static class SourceObjectPlanLoader
         var definitions=new List<SourceObjectDefinition>();
         var rules=new List<SourceObjectSpawnRule>();
         var routes=new List<SourceObjectCommandRoute>();
+        var scopes=new List<SourceRootScope>();
         ReadSeat(0,p1); ReadSeat(1,p2);
         try {
-            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes);
+            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes);
             return new(plan,p1?.Fighter,p2?.Fighter);
         } catch (ArgumentException e) {
             throw new ArgumentException($"Object plan {p1?.SourceName} / {p2?.SourceName}: {e.Message}",e);
@@ -53,12 +54,25 @@ public static class SourceObjectPlanLoader
                 using var parsed=JsonDocument.Parse(doc.Json,new JsonDocumentOptions { MaxDepth=64 });
                 var root=parsed.RootElement;
                 RejectDuplicateKeys(root);
-                Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
                 int version=Int(root,"schemaVersion");
+                if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","globalControllers","commandGuards");
                 if(version is not (1 or 2))throw new ArgumentException("Unsupported schemaVersion.");
                 if(Text(root,"fighterId")!=doc.Fighter.FighterId)throw new ArgumentException("fighterId does not match isolated fighter.");
                 if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase")=="GlobalTick"))
                     throw new ArgumentException("Version 2 requires an authored continuous global rule; version-only upgrades are not semantic evidence.");
+                if(version==2 && (root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
+                    IEnumerable<JsonElement> Optional(string key)=>root.TryGetProperty(key,out _)?Items(root,key).ToArray():Array.Empty<JsonElement>();
+                    var writes=Optional("globalControllers").Select(r=>{
+                        Fields(r,"order","kind","slot","condition","value","ignoreHitPause");
+                        return new SourceRootWrite(Int(r,"order"),Text(r,"kind") switch {"VarSet"=>false,"VarAdd"=>true,_=>throw new ArgumentException("Unsupported global controller.")},
+                            Text(r,"slot"),r.GetProperty("condition"),r.GetProperty("value"),r.GetProperty("ignoreHitPause").GetBoolean());
+                    });
+                    var guards=Optional("commandGuards").Select(r=>{
+                        Fields(r,"commandId","condition");return new SourceCommandGuard(Text(r,"commandId"),r.GetProperty("condition"));
+                    });
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards));
+                }
                 var raw=Items(root,"definitions").ToArray();
                 if(raw.Length==0)throw new ArgumentException("No source object definitions.");
                 var names=new Dictionary<string,string>(StringComparer.Ordinal);
@@ -114,8 +128,8 @@ public static class SourceObjectPlanLoader
                             rules.Add(SourceObjectSpawnRule.OnRootMoveEntry(seat,move,target));
                             break;
                         case "GlobalTick" when version==2:
-                            Fields(r,"phase","targetDefinitionId","condition","ignoreHitPause");
-                            rules.Add(SourceObjectSpawnRule.OnGlobalTick(seat,target,r.GetProperty("condition"),r.GetProperty("ignoreHitPause").GetBoolean()));
+                            Fields(r,"phase","targetDefinitionId","condition","ignoreHitPause","order");
+                            rules.Add(SourceObjectSpawnRule.OnGlobalTick(seat,target,r.GetProperty("condition"),r.GetProperty("ignoreHitPause").GetBoolean(),r.TryGetProperty("order",out var order)?order.GetInt32():null));
                             break;
                         case "ParentTick":
                             Fields(r,"phase","targetDefinitionId","parentDefinitionId","completedParentTicks");

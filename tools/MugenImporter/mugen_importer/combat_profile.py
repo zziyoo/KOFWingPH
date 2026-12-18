@@ -108,7 +108,7 @@ def runtime_document(expr,variables,predicate=False,required_range=None):
         if n.kind=='number' and not re.fullmatch(r'-?\d+',n.value):raise ValueError('dynamic float expression requires exact runtime lowering')
         if n.kind=='symbol' and n.value not in RUNTIME_SYMBOLS and n.value not in variables and not re.fullmatch(r'animelemtime\([1-9]\d*\)',n.value):
             raise ValueError('unsupported dynamic source condition: '+n.value)
-        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper'):
+        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','rootvar'):
             raise ValueError('unsupported dynamic expression node: '+n.kind)
         if n.kind=='call' and n.value not in ('ifelse','cond','abs'):raise ValueError('unsupported dynamic function: '+n.value)
         if n.kind=='binary' and n.value not in ('+','-','*','/','%','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
@@ -148,7 +148,7 @@ def runtime_document(expr,variables,predicate=False,required_range=None):
         if n.kind=='assign':value=args[1]
         elif n.kind=='command':value=(0,1)
         elif n.kind=='numhelper':value=(0,128)
-        elif n.kind in ('objectvar','objectstate'):value=(int(n.args[-2].value),int(n.args[-1].value))
+        elif n.kind in ('objectvar','objectstate','rootvar'):value=(int(n.args[-2].value),int(n.args[-1].value))
         elif n.kind=='group' or n.kind=='binary' and op in ('=','!=','<','>','<=','>=','&&','||','^^'):value=(0,1)
         elif n.kind=='unary':
             lo,hi=args[0];value=(0,1) if op=='!' else (-hi,-lo) if op=='-' else (~hi,~lo) if op=='~' else (lo,hi)
@@ -465,7 +465,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 for expression,destination in zip(expressions,destinations):
                     resolver=profile.get('objectOperandResolver')
                     tree=parse_expression(expression) if resolver else None
-                    if tree is not None and any(x.kind=='redirect' or x.kind=='call' and x.value=='numhelper' for x in tree.walk()):
+                    if tree is not None and any(x.kind=='redirect' or x.kind=='call' and (x.value=='numhelper' or x.value in ('var','fvar') and len(x.args)==1 and x.args[0].kind=='number' and key_of(x) in profile.get('rootObjectSlots',())) for x in tree.walk()):
                         try:
                             resolved=resolver(entry_state,c,source_field,tree)
                             legal=(0,100000) if destination in ('damage','guarddamage') else (0,60)

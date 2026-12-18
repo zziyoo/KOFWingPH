@@ -44,6 +44,7 @@ public sealed class SourceObjectSpawnRule
     public Timing Phase { get; }
     public string TargetDefinitionId { get; }
     public int? OwnerSeat { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? Order {get;private init;}
     public string? RootMoveId { get; }
     public string? ParentDefinitionId { get; }
     public int? CompletedParentTicks { get; }
@@ -61,8 +62,8 @@ public sealed class SourceObjectSpawnRule
     public static SourceObjectSpawnRule OnRootMoveEntry(int ownerSeat,string moveId,string target) =>
         new(Timing.RootMoveEntry,target,ownerSeat,move:!string.IsNullOrWhiteSpace(moveId) && moveId.Length<=128 ? moveId :
             throw new ArgumentException("A literal root move is required."));
-    public static SourceObjectSpawnRule OnGlobalTick(int ownerSeat,string target,JsonElement condition,bool ignoreHitPause=false) =>
-        new(Timing.GlobalTick,target,ownerSeat){Condition=condition.Clone(), IgnoreHitPause=ignoreHitPause};
+    public static SourceObjectSpawnRule OnGlobalTick(int ownerSeat,string target,JsonElement condition,bool ignoreHitPause=false,int? order=null) =>
+        new(Timing.GlobalTick,target,ownerSeat){Condition=condition.Clone(), IgnoreHitPause=ignoreHitPause,Order=order};
     public static SourceObjectSpawnRule OnParentTick(string parent,int completedTicks,string target) =>
         new(Timing.ParentTick,target,parent:SourceObjectDefinition.ValidId(parent) ? parent :
             throw new ArgumentException("A literal parent definition is required."),tick:completedTicks>0 ? completedTicks :
@@ -70,7 +71,7 @@ public sealed class SourceObjectSpawnRule
 }
 
 /// <summary>Per-simulation opt-in configuration. This is not a character-to-runtime linker and never grants import closure.</summary>
-public sealed class SourceObjectPlan
+public sealed partial class SourceObjectPlan
 {
     private readonly IReadOnlyDictionary<string,SourceObjectDefinition> _defs;
     private readonly IReadOnlyList<SourceObjectSpawnRule> _rules;
@@ -82,7 +83,7 @@ public sealed class SourceObjectPlan
 
     public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
         int maxObjects=64,int controllerBudget=1024,int spawnBudget=64,
-        IEnumerable<SourceObjectCommandRoute>? commandRoutes=null)
+        IEnumerable<SourceObjectCommandRoute>? commandRoutes=null,IEnumerable<SourceRootScope>? rootScopes=null)
     {
         if(maxObjects is <1 or >SourceObjectsState.MaxSupportedInstances || controllerBudget is <1 or >16384 ||
             spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
@@ -91,11 +92,22 @@ public sealed class SourceObjectPlan
         if(list.Length is <1 or >128 || ordered.Length>128 || list.Any(d=>d is null) || ordered.Any(r=>r is null))
             throw new ArgumentException("Invalid source object schedule size.");
         _defs=new ReadOnlyDictionary<string,SourceObjectDefinition>(list.ToDictionary(d=>d.Id,StringComparer.Ordinal));
+        foreach(var scope in rootScopes??[]) {
+            if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
+            var p=list[0].Program;
+            foreach(var w in scope.Writes){ValidateScopeExpression(scope,p,w.Condition);ValidateScopeExpression(scope,p,w.Value);}
+            foreach(var g in scope.Guards)ValidateScopeExpression(scope,p,g.Condition);
+            var globals=ordered.Where(r=>r.OwnerSeat==scope.Seat && r.Phase==SourceObjectSpawnRule.Timing.GlobalTick).ToArray();
+            if(scope.Writes.Count>0 && globals.Any(r=>r.Order is null))throw new ArgumentException("Ordered global writes require ordered creation sites.");
+            var sites=scope.Writes.Select(w=>new GlobalSite(w.Order,w,null)).Concat(globals.Select((r,i)=>new GlobalSite(r.Order??i,null,r))).OrderBy(x=>x.Order).ToArray();
+            if(sites.Any(x=>x.Order<0)||sites.Select(x=>x.Order).Distinct().Count()!=sites.Length)throw new ArgumentException("Invalid or ambiguous global control order.");
+            _sites.Add(scope.Seat,sites);
+        }
         foreach(var rule in ordered) {
             if(!_defs.ContainsKey(rule.TargetDefinitionId))
                 throw new ArgumentException("Unresolved literal source object target: "+rule.TargetDefinitionId);
             var target=_defs[rule.TargetDefinitionId];
-            if(rule.Condition is {} guard)target.Program.ValidateGlobalGuard(guard);
+            if(rule.Condition is {} guard)ValidateScopeExpression(_scopes.GetValueOrDefault(rule.OwnerSeat!.Value),target.Program,guard);
             var writes=target.Program.ParentVariableSlots;
             if(rule.ParentDefinitionId is { } parent) {
                 if(!_defs.TryGetValue(parent,out var def) || !def.PersistentLifetime && rule.CompletedParentTicks>=def.Program.TotalFrames)
@@ -104,8 +116,18 @@ public sealed class SourceObjectPlan
                     throw new ArgumentException("Parent variable write requires a declared parent's slot.");
                 if(def.Input is { } input && writes.Contains(input.Slot))
                     throw new ArgumentException("ParentVar cannot modify the parent's tracked physical input latch.");
-            } else if(writes.Count>0)
+            } else if(writes.Count>0 && (!_scopes.TryGetValue(rule.OwnerSeat!.Value,out var scope) || writes.Any(k=>!scope.Slots.Contains(k))))
                 throw new ArgumentException("Root-lifetime ParentVar bank is not supported; an exact object parent is required.");
+        }
+        // Trace the seat of each reachable child, rather than assuming that identical
+        // selectors in a different fighter's plan authorize its bank reads.
+        for(int seat=0;seat<2;seat++) {
+            var reachable=ordered.Where(r=>r.OwnerSeat==seat).Select(r=>r.TargetDefinitionId).ToHashSet();
+            bool added;do{
+                added=false;foreach(var r in ordered)
+                    if(r.ParentDefinitionId is {} parent && reachable.Contains(parent))added|=reachable.Add(r.TargetDefinitionId);
+            }while(added);
+            foreach(var id in reachable){var p=_defs[id].Program;ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);}
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
         var routes=(commandRoutes??Array.Empty<SourceObjectCommandRoute>()).Take(129).ToArray();
@@ -129,6 +151,7 @@ public sealed class SourceObjectPlan
             rules=ordered,routes,maxObjects,controllerBudget,spawnBudget
         };
         if(list.Any(d=>d.PersistentLifetime))config=new {model=config,persistent=list.Where(d=>d.PersistentLifetime).Select(d=>d.Id).Order(StringComparer.Ordinal)};
+        if(_scopes.Count!=0)config=new {model=config,rootScopes=_scopes.OrderBy(x=>x.Key).Select(x=>x.Value)};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
 
@@ -138,6 +161,16 @@ public sealed class SourceObjectPlan
             if (rule.RootMoveId is { } move && !roster.Fighter(rule.OwnerSeat!.Value).Moves.Any(m=>m.MoveId==move))
                 throw new ArgumentException("Unresolved root move in source object schedule: "+move);
 
+        for(int seat=0;seat<2;seat++){
+            var scope=_scopes.GetValueOrDefault(seat);
+            var fighter=roster.Fighter(seat);
+            foreach(var move in fighter.Moves)
+                if(move.SourceProgram is {} p)ValidateScopeExpression(scope,p,p.Document,false);
+            if(scope is null)continue;
+            foreach(var g in scope.Guards)
+                if(!fighter.UseCommandPriority || fighter.FindCommandById(g.CommandId) is null || fighter.FindMoves(g.CommandId).Count!=1)
+                    throw new ArgumentException("Missing or ambiguous guarded CMD route: "+g.CommandId);
+        }
         foreach(var rule in _routes) {
             var fighter=roster.Fighter(rule.OwnerSeat);
             if(!fighter.UseCommandPriority || fighter.FindCommandById(rule.CommandId) is null ||
@@ -152,6 +185,9 @@ public sealed class SourceObjectPlan
     {
         if(state is null)return;
         if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if((_scopes.Count==0)!=(state.RootVariables is null) || state.RootVariables is {} banks && Enumerable.Range(0,2)
+            .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false))))
+            throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
         if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
         foreach(var item in state.Instances) {
             if(!_defs.TryGetValue(item.DefinitionId,out var def) || def.SourceId!=item.SourceId ||
@@ -171,6 +207,11 @@ public sealed class SourceObjectPlan
     internal SourceObjectsState? AdvancePaused(BattleState state,IReadOnlyList<FighterState> next,
         FrameInput input,SourceObjectPause pause) => !_inputModel || state.SourceObjects is null
             ? state.SourceObjects : Advance(state,next,input,pause,allowSpawns:false);
+
+    // A newly requested superpause follows the pre-CMD global controller pass.
+    // Commit that pass once without advancing the suspended object programs.
+    internal SourceObjectsState CommitPauseEntryGlobals(BattleState s,IReadOnlyList<FighterState> next,FrameInput input,
+        StageDefinition stage,GlobalFrame global)=>Advance(s,next,input,SourceObjectPause.Super,false,stage,global:global);
 
     internal IReadOnlyList<BufferedResult> CommandCandidates(BattleState state,int seat,FighterDefinition fighter)
     {
@@ -212,10 +253,11 @@ public sealed class SourceObjectPlan
 
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
-        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null)
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null)
     {
         var prior=state.SourceObjects;
-        int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget, spawns=0;
+        var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
+        int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget-(global?.Scans??0), spawns=0;
         var survivors=new List<SourceObjectInstance>();
         var alive=new Dictionary<int,int>();var advanced=new List<SourceObjectInstance>();
         foreach(var objectState in prior?.Instances ?? Array.Empty<SourceObjectInstance>()) {
@@ -250,9 +292,12 @@ public sealed class SourceObjectPlan
                 var p=def.Program;
                 budget-=p.Controllers.Count;
                 if(budget<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-                var execution=p.AdvanceObjectLogic(item,sampled,pressed,inputProfile?.Slot,prior,WriteParent,out bool latched);
+                var execution=p.AdvanceObjectLogic(item,sampled,pressed,inputProfile?.Slot,global?.View??prior,WriteParent,out bool latched);
                 void WriteParent(string slot,int value,bool add)
                 {
+                    if(item.ParentInstanceId is null && banks is not null && _scopes.TryGetValue(item.OwnerSeat,out var scope) && scope.Slots.Contains(slot)){
+                        WriteBank(banks[item.OwnerSeat],slot,value,add);return;
+                    }
                     if(item.ParentInstanceId is not int pid || !alive.TryGetValue(pid,out int position))
                         throw new InvalidOperationException("Source ParentVar requires a live exact parent.");
                     var parentItem=survivors[position];
@@ -284,11 +329,14 @@ public sealed class SourceObjectPlan
         // reservations by earlier eligible global sites. New instances still first run
         // on the next active object phase; retirement becomes visible next tick.
         Dictionary<(int Seat,int Id),int>? reserved=null;
+        if(global is not null)foreach(var seat in _sites.Keys.Order())foreach(var site in _sites[seat])
+            if(site.Spawn is {} r && global.Accepted.Contains(r) && next[seat].Health>0)Create(r,seat,next[seat],null);
         if(allowSpawns)foreach(var rule in _rules) {
             if(rule.OwnerSeat is int seat) {
                 var root=next[seat];
                 if(root.Health<=0)continue;
                 if(rule.Phase==SourceObjectSpawnRule.Timing.GlobalTick) {
+                    if(global is not null && _sites.ContainsKey(seat))continue;
                     if(state.Fighter(seat).HitstopRemainingFrames>0 && !rule.IgnoreHitPause)continue;
                     if(--budget<0)throw new InvalidOperationException("Source global controller budget exceeded.");
                     var definition=_defs[rule.TargetDefinitionId];
@@ -309,7 +357,7 @@ public sealed class SourceObjectPlan
                         Create(rule,parent.OwnerSeat,next[parent.OwnerSeat],parent);
             }
         }
-        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel);
+        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks);
 
         void Create(SourceObjectSpawnRule rule,int seat,FighterState root,SourceObjectInstance? parent)
         {
@@ -338,6 +386,6 @@ public sealed class SourceObjectPlan
         }
     }
 
-    internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel);
+    internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null));
 }

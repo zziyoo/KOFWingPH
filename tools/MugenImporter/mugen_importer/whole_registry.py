@@ -43,7 +43,7 @@ class SourceGap(ValueError):
         super().__init__(reason)
 
 
-def _variables(state, allow_object_payload=False):
+def _variables(state, allow_object_payload=False, root_slots=()):
     """Admit a shared slot only if this action writes it before every entry read.
 
     The bounded runtime does not yet persist variable banks through arbitrary
@@ -55,6 +55,11 @@ def _variables(state, allow_object_payload=False):
     for c in state['controllers']:
         row = dict(c['entries'])
         assignments = {key for key in row if VARIABLE.fullmatch(key)}
+        if c['type'] in ('varset','varadd') and 'v' in row:
+            possible={'var('+row['v']+')'}
+        else:possible=set()
+        if (assignments|possible)&set(root_slots):
+            raise SourceGap(c,'variable','action-local writer aliases the persistent root bank')
         refs=set()
         for key,value in c['entries']:
             if allow_object_payload and c['type']=='hitdef' and key in ('damage','pausetime','guard.pausetime'):
@@ -63,7 +68,8 @@ def _variables(state, allow_object_payload=False):
                 def local_symbols(node):
                     if node.kind=='redirect':return # object scope is separately checked by the F6 lowerer
                     if node.kind=='call' and node.value in ('var','fvar') and len(node.args)==1 and node.args[0].kind=='number':
-                        refs.add(node.value+'('+node.args[0].value+')')
+                        name=node.value+'('+node.args[0].value+')'
+                        if name not in root_slots:refs.add(name)
                     for a in node.args:local_symbols(a)
                 for part in split_values(value):local_symbols(parse_expression(part))
             else:
@@ -330,8 +336,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 name,posture=_routes_for(state,routes[n],commands,postures)
             _body_inputs(state,commands)
             profile={'entryCommand':name,'entryContext':{'command':name,'ctrl':1,'statetype':posture},
-                     'stableContext':{},'initialVariables':_variables(state,object_link is not None),'terminalStates':terminals}
-            if object_link:profile['objectOperandResolver']=object_link.resolve_operand
+                     'stableContext':{},'initialVariables':_variables(state,object_link is not None,object_link.root_ranges if object_link else ()),'terminalStates':terminals}
+            if object_link:profile.update(objectOperandResolver=object_link.resolve_operand,rootObjectSlots=set(object_link.root_ranges))
             if 'maximumLoopFrames' in domain:profile['maximumFrames']=domain['maximumLoopFrames']
             f,b,report=capability.lower(ir,air,policy,profile,n,fighter_id,visual_id,
                 **({'ordered':native_order} if ordered else {}))

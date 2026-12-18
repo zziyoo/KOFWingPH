@@ -44,6 +44,7 @@ public sealed class SourceControllerProgram
     // The two serialized persistence arrays keep their historical indices; this schedule
     // interleaves them in source order (negative entries are complemented motion slots).
     private readonly int[] _schedule;
+    internal JsonElement Document=>_document;
     public string ToJson() => _document.GetRawText();
     private static readonly Regex Variable = new(@"^(?:var\((?:[0-5]?\d)\)|fvar\((?:[0-3]?\d)\))$",RegexOptions.CultureInvariant);
     internal static bool IsSourceVariable(string key) => key is not null && Variable.IsMatch(key);
@@ -233,10 +234,11 @@ public sealed class SourceControllerProgram
                     Regex.IsMatch(value,@"^animelemtime\([1-9]\d*\)$",RegexOptions.CultureInvariant) &&
                     int.TryParse(value[13..^1],out int index) && index<=FrameStarts.Count),
                 "unary" => args.Length==1 && value is "!" or "+" or "-" or "~",
-                "binary" => args.Length==2 && value is "+" or "-" or "*" or "/" or "%" or "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^" or "&" or "|" or "^",
+                "binary" => args.Length==2 && value is "+" or "-" or "*" or "**" or "/" or "%" or "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^" or "&" or "|" or "^",
                 "group" => args.Length==2 && value is "&&" or "||",
                 "call" => args.Length==3 && value is "ifelse" or "cond" || args.Length==1 && value=="abs",
                 "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value=="press"),
+                "rootvar" => args.Length==3 && (value is "var" or "fvar") && Literal(args[0],out int rootSlot) && rootSlot>=0 && rootSlot<(value=="var"?60:40) && Limits(args[1],args[2]),
                 "objectvar" => args.Length==4 && (value is "var" or "fvar") && Nonnegative(args[0]) &&
                     Literal(args[1],out int slot) && slot>=0 && slot<(value=="var"?60:40) && Limits(args[2],args[3]),
                 "objectstate" => args.Length==3 && value=="" && Nonnegative(args[0]) && Limits(args[1],args[2]),
@@ -252,7 +254,7 @@ public sealed class SourceControllerProgram
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             if(kind=="string")return "string";
             if(kind=="number")return "int";
-            if(kind is "objectvar" or "objectstate" or "numhelper")return "int";
+            if(kind is "rootvar" or "objectvar" or "objectstate" or "numhelper")return "int";
             if(kind=="symbol")return op is "movetype" or "statetype" or "p2movetype"?"string":"int";
             var args=n.GetProperty("args").EnumerateArray().ToArray();var types=args.Select(Category).ToArray();
             if(kind=="call" && op is "ifelse" or "cond") {
@@ -277,7 +279,7 @@ public sealed class SourceControllerProgram
             if(kind=="string")return(0,0);
             var operands=n.GetProperty("args");
             if(kind=="objectvar")return(Number(operands[2]),Number(operands[3]));
-            if(kind is "objectstate" or "bounded")return(Number(operands[1]),Number(operands[2]));
+            if(kind is "rootvar" or "objectstate" or "bounded")return(Number(operands[1]),Number(operands[2]));
             if(kind=="numhelper")return(0,SourceObjectsState.MaxSupportedInstances);
             if(kind=="symbol")return op switch {
                 "time"=>(0,_totalFrames),"animtime"=>(-_totalFrames,0),"anim"=>(Animation,Animation),"stateno"=>(State,State),
@@ -297,6 +299,14 @@ public sealed class SourceControllerProgram
                 if(op=="+")valueRange=(lo+right,hi+end);
                 else if(op=="-")valueRange=(lo-end,hi-right);
                 else if(op=="*"){long[] products=[lo*right,lo*end,hi*right,hi*end];valueRange=(products.Min(),products.Max());}
+                else if(op=="**"){
+                    if(!Literal(operands[1],out int e) || e is <0 or >30)throw new ArgumentException("Unproved integer exponent.");
+                    var x=System.Numerics.BigInteger.Pow(lo,e);var y=System.Numerics.BigInteger.Pow(hi,e);
+                    var min=System.Numerics.BigInteger.Min(x,y);var max=System.Numerics.BigInteger.Max(x,y);
+                    if(e!=0 && e%2==0 && lo<=0 && hi>=0)min=0;
+                    if(min<int.MinValue || max>int.MaxValue)throw new ArgumentException("Power outside int32.");
+                    valueRange=((long)min,(long)max);
+                }
                 else if(op=="/")valueRange=(Math.Min(lo/right,hi/right),Math.Max(lo/right,hi/right));
                 else if(op=="%")valueRange=(-Math.Abs(right)+1,Math.Abs(right)-1);
                 else valueRange=(int.MinValue,int.MaxValue);
@@ -305,6 +315,10 @@ public sealed class SourceControllerProgram
             return valueRange;
         }
         Range(root);return category;
+    }
+    private static int Pow(int n,int exponent) {
+        if(exponent is <0 or >30)throw new InvalidOperationException("Unvalidated exponent.");
+        int result=1;while(exponent-->0)result=checked(result*n);return result;
     }
     private readonly record struct Value(int Number,string? Text=null) {
         public int Integer => Text is null ? Number : throw new InvalidOperationException("Source numeric value required.");
@@ -325,6 +339,7 @@ public sealed class SourceControllerProgram
         private readonly int _seat;
         private readonly bool _objectLogic,_physicalPressed;
         public Func<int,int>? GlobalCount { get; init; }
+        public IReadOnlyDictionary<string,int>? Bank {get;init;}
         public readonly Dictionary<string,int> Vars;
         public string MoveType { get; set; }
         public string StateType { get; set; }
@@ -384,6 +399,12 @@ public sealed class SourceControllerProgram
         public Value Eval(JsonElement n) {
             string k=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             var a=n.GetProperty("args");
+            if(k=="rootvar"){
+                var slots=Bank??_objects?.RootVariables?[_seat];
+                string key=op+"("+Number(a[0]).ToString(CultureInfo.InvariantCulture)+")";
+                if(slots is null || !slots.TryGetValue(key,out int v))throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
+                return new(CheckBounds(v,Number(a[1]),Number(a[2])));
+            }
             if(k=="number")return new(int.Parse(op,CultureInfo.InvariantCulture));
             if(k=="string")return new(0,op);
             if(k=="symbol")return Symbol(op);
@@ -416,7 +437,7 @@ public sealed class SourceControllerProgram
             if(op is "=" or "!=")return new((x==y)==(op=="=")?1:0);
             int l=x.Integer,r=y.Integer;
             return new(op switch {
-                "+"=>checked(l+r),"-"=>checked(l-r),"*"=>checked(l*r),"/"=>checked(l/r),"%"=>l%r,
+                "+"=>checked(l+r),"-"=>checked(l-r),"*"=>checked(l*r),"**"=>Pow(l,r),"/"=>checked(l/r),"%"=>l%r,
                 "<"=>l<r?1:0,">"=>l>r?1:0,"<="=>l<=r?1:0,">="=>l>=r?1:0,
                 "&&"=>l!=0 && r!=0?1:0,"||"=>l!=0 || r!=0?1:0,"^^"=>(l!=0)!=(r!=0)?1:0,
                 "&"=>l&r,"|"=>l|r,"^"=>l^r,_=>throw new InvalidOperationException("Invalid lowered operator.") });
@@ -431,10 +452,10 @@ public sealed class SourceControllerProgram
         static void Check(JsonElement n) {
             var kind=n.GetProperty("kind").GetString(); var op=n.GetProperty("value").GetString();
             bool ok=kind switch {
-                "number" or "numhelper"=>true,
+                "number" or "rootvar" or "objectvar" or "objectstate" or "numhelper" or "bounded"=>true,
                 "symbol"=>op is "alive" or "ishelper" or "gametime",
-                "group"=>true,"unary"=>op=="!",
-                "binary"=>op is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||",
+                "group"=>true,"unary"=>op is "!" or "+" or "-",
+                "binary"=>op is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||" or "+" or "-" or "*" or "**",
                 _=>false };
             if(!ok)throw new ArgumentException("Unsupported continuous root guard: "+kind+"/"+op);
             foreach(var a in n.GetProperty("args").EnumerateArray())Check(a);
@@ -442,9 +463,13 @@ public sealed class SourceControllerProgram
     }
     internal bool GlobalGuard(JsonElement e,BattleState state,int seat,Func<int,int> count)
     {
+        return GlobalValue(e,state,seat,count,null)!=0;
+    }
+    internal int GlobalValue(JsonElement e,BattleState state,int seat,Func<int,int> count,IReadOnlyDictionary<string,int>? bank)
+    {
         var ctx=new ProgramContext(this,state.Fighter(seat),state.Fighter(1-seat),state.Frame,
-            new(), "I","S",state.SourceObjects,seat) {GlobalCount=count};
-        return ctx.Eval(e).Truth;
+            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank};
+        return ctx.Eval(e).Integer;
     }
     internal void ValidatePersistentTimeline()
     {

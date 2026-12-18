@@ -745,6 +745,14 @@ public sealed partial class RecognitionState
         choices.Count==0 ? this : ReplaceStepBuffer(Array.AsReadOnly(Buffer.Where(r=>
             !choices.Any(c=>ReferenceEquals(c.Match,r.Match))).ToArray()));
 
+    // Eligibility is a view over recognition, never an input edge, stored buffer or snapshot.
+    private Func<string,bool>? _stepCommandGate;
+    internal bool CanUseThisStep(string id)=>_stepCommandGate?.Invoke(id)??true;
+    internal IEnumerable<BufferedResult> CandidatesThisStep=>_stepCommandGate is null ? Buffer : Buffer.Where(r=>CanUseThisStep(r.Match.CommandId));
+    internal RecognitionState WithStepGate(Func<string,bool>? gate){
+        if(gate is null && _stepCommandGate is null)return this;
+        var view=ReplaceStepBuffer(Buffer);view._stepCommandGate=gate;return view;
+    }
     private RecognitionState ReplaceStepBuffer(IReadOnlyList<BufferedResult> buffer) =>
         new(LastObservedFrame,HeldAttacks,Directions,Presses,buffer,ConsumedEndFrames,
             ChargePendings,Last,ReservationDirections,PhysicalDirections,KeyboardDirections,ResolvedPhysicalDirections,KeyboardEdges);

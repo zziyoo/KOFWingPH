@@ -106,6 +106,11 @@ class ObjectLink:
     slots: dict = field(default_factory=dict)
     creations: dict = field(default_factory=dict)
     physical: dict = field(default_factory=dict)
+    global_order: dict = field(default_factory=dict)
+    global_controllers: list = field(default_factory=list)
+    root_ranges: dict = field(default_factory=dict)
+    global_pending: list = field(default_factory=list)
+    move_guards: dict = field(default_factory=dict)
     native_state: int | None = None
     schema_version: int = 1
     source_locations: dict = field(default_factory=dict)
@@ -156,6 +161,12 @@ class ObjectLink:
             if target in self.parsed_bodies:self.blocked_targets.add(target)
 
     def resolve_operand(self,state,controller,field,expr):
+        from . import source_global_bank as bank
+        if self.schema_version==2 and bank.slot_ref(expr) in self.root_ranges:
+            key=f"dynamic:{state}:{controller['file']}:{controller['line']}:{field}"
+            self.node(key,"dynamic-attack-field",controller,field=field)
+            self.edge("contains",f"state:{state}",key,controller,field,"hitdef-activation")
+            return bank.read(expr,self,controller,field,key,"hitdef-activation/live-root")
         ref=helper_ref(expr)
         if ref:
             sid,value=ref
@@ -201,6 +212,16 @@ class ObjectLink:
                 # A failed root closes no dependent sound, movement or object rule.
                 if not self.gaps and not report["gaps"]:
                     raise ValueError("object creation gate generated no root move")
+        guards={}
+        if self.move_guards:
+            for mid,move in moves.items():
+                state=next((n for n in self.move_guards if mid==f"{fighter['fighterId']}State{n}"),None)
+                guard=self.move_guards.get(state)
+                cid=move["commandId"]
+                if cid in guards and guards[cid]!=guard:
+                    problem=ObjectGap(self.original["states"][0],"command","shared command routes disagree on root-level guard")
+                    self.failure(problem,"root-route");report["gaps"].append(self.gaps[-1])
+                guards[cid]=guard
         if report["gaps"] or self.gaps or len(root_closed)!=len(report["states"]):
             report["status"]="incomplete"
             coverage.update(objectDependencyClosed=[],linked=[])
@@ -217,6 +238,10 @@ class ObjectLink:
                 "definitions":list(self.definitions.values()),"spawnRules":self.rules,
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
                                  for sid,slot,mid in self.command_routes]}
+            if self.root_ranges:
+                report["sourceObjectPlan"].update(rootVariableSlots=sorted(self.root_ranges),globalControllers=self.global_controllers)
+            active=[{"commandId":k,"condition":v} for k,v in guards.items() if v is not None]
+            if active:report["sourceObjectPlan"]["commandGuards"]=active
         coverage["parsedAllSourceStates"]=sorted({s["number"] for s in self.original["states"] if s["number"]>=0})
         coverage["objectParsed"]=sorted(self.parsed_bodies)
         coverage["objectGenerated"]=sorted({d["program"]["state"] for d in self.definitions.values()})
@@ -297,6 +322,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         anim=dict(s["entries"]).get("anim","")
         if re.fullmatch(r"\d{1,9}",anim) and len(action_rows[int(anim)])==1:
             link.edge("uses-authored-air",sid,link.animation(int(anim)),s,"anim","state-entry")
+    if link.schema_version==2:
+        from . import source_global_bank as bank
+        with link.checking("global-state"):
+            bank.collect(link,state_rows.get(-2,[]),normalized)
     for sid,(target,owner,c,value) in link.creations.items():
         with link.checking("creator-phase",target):
             origin=owner["number"]
@@ -313,6 +342,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             rule={"targetDefinitionId":f"object-{sid}-{target}"}
             if continuous:
                 global_objects.global_rule(link,owner,c,target,sid,rule,key)
+                if link.global_pending:rule["order"]=link.global_order[(c["file"],c["line"])]
             elif origin==start:
                 expect(phase==0,c,"trigger","native round-start create must be at time=0")
                 rule["phase"]="RoundStart"
@@ -362,6 +392,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             link.definitions[sid]=definition
             for slot,bounds in slots.items():link.slots[sid,slot]=bounds
             if physical:link.physical[sid]=physical
+    if link.schema_version==2:bank.lower_writers(link,normalized)
     with link.checking("object-alias"):
         seen_targets=set()
         for target,_,creator,_ in link.creations.values():
@@ -411,6 +442,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 with link.checking("root-route"):
                     target=literal(dict(c["entries"]).get("value"),c,"value","unproved dynamic command route")
                     expect(target not in authored_states and target!=start,c,"value","object/lifecycle state cannot be a root CMD action")
+                    if link.schema_version==2:bank.route_guard(c,target,link)
                     e=cond(c)
                     if any(x.kind=="redirect" for x in e.walk()):
                         rewrite_route(c,target,e,commands,policy,link,fighter_id)

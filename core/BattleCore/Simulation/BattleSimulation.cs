@@ -320,6 +320,8 @@ public sealed partial class BattleSimulation
         // ── 第 1-2 阶段：逐角色「识别 → 状态机 → 运动」──
         Int128 separation = (Int128)state.Fighters[0].PositionX.RawValue - state.Fighters[1].PositionX.RawValue;
         FixedPoint opponentDistance = FixedPoint.FromRaw((long)Int128.Min(Int128.Abs(separation), long.MaxValue));
+        var globalFrame=!roundOutroPending && !state.SuperPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state) ?
+            _sourceObjects?.BeginGlobals(state):null;
         var candidates = new FighterCandidate[state.Fighters.Count];
         var frozenThisFrame = new bool[candidates.Length];
         SuperPauseState? superPauseRequest = null;
@@ -541,6 +543,8 @@ public sealed partial class BattleSimulation
 
             var objectChoices=!roundOutroPending ? _sourceObjects?.CommandCandidates(state,i,definition) : null;
             var priorityRecognition=objectChoices is null ? recognition : recognition.WithStepObjectCandidates(objectChoices);
+            var sourceGate=!roundOutroPending?_sourceObjects?.CommandGate(state,i,globalFrame):null;
+            if(sourceGate is not null)priorityRecognition=priorityRecognition.WithStepGate(sourceGate);
             FighterActionTick tick = FighterStateMachine.Tick(
                 fighter.LogicState,
                 fighter.MoveId,
@@ -574,6 +578,7 @@ public sealed partial class BattleSimulation
                 fighter.MaxModeRemainingFrames,
                 recoveryInput,
                 fighter.PreJumpBufferedHorizontal, actionFrames);
+            if(sourceGate is not null)tick=tick with {Recognition=tick.Recognition.WithStepGate(null)};
             if(objectChoices is not null)
                 tick=tick with {Recognition=tick.Recognition.WithoutStepObjectCandidates(objectChoices)};
 
@@ -1019,7 +1024,7 @@ public sealed partial class BattleSimulation
 
         // Source displacements must enter the same wall/push pass as native displacement.
         // Both seats' committed input, identity and elapsed time are visible before either runs.
-        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame) : null;
+        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects) : null;
 
         // ── 第 3 阶段：场地边界（D70）——双方候选统一钳制（含空中）。
         // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
@@ -1536,9 +1541,11 @@ public sealed partial class BattleSimulation
         if (nextRound.IsFinished || koDetected || roundOutroPending || nextOutro.IsActive)
             nextObjects = SourceObjectPlan.Finish(nextObjects);
         else if (_sourceObjects is not null)
-            nextObjects = state.SuperPause.IsActive || nextSuperPause.IsActive
+            nextObjects = !state.SuperPause.IsActive && nextSuperPause.IsActive && globalFrame is not null
+                ? _sourceObjects.CommitPauseEntryGlobals(state,nextFighters,input,_stage,globalFrame)
+                : state.SuperPause.IsActive || nextSuperPause.IsActive
                 ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super)
-                : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies);
+                : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies,global:globalFrame);
         if (nextObjects is not null)
             snapshotVersion = Math.Max(snapshotVersion,nextObjects.SnapshotVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
@@ -1595,7 +1602,7 @@ public sealed partial class BattleSimulation
         SourceVelocityX=FixedPoint.Zero,SourceVelocityY=FixedPoint.Zero,SourceVelocitySet=false
     };
 
-    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen)
+    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain)
     {
         var views=new FighterState[candidates.Length];
         for(int i=0;i<views.Length;i++) {
@@ -1615,12 +1622,12 @@ public sealed partial class BattleSimulation
                 // The outgoing animation boundary may write shared variables; it is not a second
                 // movement tick and its terminal request does not belong to the incoming move.
                 var boundary=boundaryProgram.Advance(before with { MoveElapsedFrames=old.TotalFrames },target,false,out _,out _,out _,
-                    state.SourceObjects,i);
+                    sourceDomain,i);
                 fighter=fighter with { SourceAction=boundary.SourceAction,SourceVelocityX=boundary.SourceVelocityX,
                     SourceVelocityY=boundary.SourceVelocityY,SourceVelocitySet=boundary.SourceVelocitySet };
             }
             if(fighter.IsInMove && definition.FindMoveById(fighter.MoveId!)?.SourceProgram is {} program) {
-                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn,state.SourceObjects,i);
+                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn,sourceDomain,i);
                 ref var c=ref candidates[i];
                 c.SourceNoAutoTurn=noAutoTurn;
                 Int128 motionX=(Int128)dx.RawValue*(c.Facing==Facing.Right ? 1 : -1);

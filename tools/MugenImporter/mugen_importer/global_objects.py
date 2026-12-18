@@ -1,7 +1,8 @@
 """Opt-in source global controllers for the unified linker. No character profiles."""
 import re
 from .expressions import Expr
-from .source_objects import ObjectGap, cond, expect, literal
+from .source_objects import ObjectGap, cond, expect, helper_ref, literal
+from .combat_profile import constant
 
 def valid_domain(cfg):
     if not isinstance(cfg,dict) or type(cfg.get('schemaVersion')) is not int:return False
@@ -21,6 +22,21 @@ def creator_values(row):
     return env
 
 def guard_ast(e,link,row,node):
+    from . import source_global_bank as bank
+    obj=helper_ref(e)
+    if obj:
+        sid,ref=obj
+        expect(sid in link.creations,row,'trigger','unknown owned object in global predicate')
+        target=link.creations[sid][0]
+        if ref==Expr('symbol','stateno') and sid in link.definitions:
+            link.edge('reads-object-state',node,'object:'+str(target),row,'trigger','pre-CMD/previous-object-commit')
+            return Expr('objectstate','',(constant(sid),constant(target),constant(target)))
+        slot=bank.slot_ref(ref);bounds=link.slots.get((sid,slot))
+        expect(bounds is not None,row,'trigger','unproved or ambiguous global object variable read')
+        link.edge('reads-object-variable',node,f'slot:{sid}:{slot}',row,'trigger','pre-CMD/previous-object-commit')
+        return Expr('objectvar',ref.value,(constant(sid),ref.args[0],*(constant(n) for n in bounds)))
+    if bank.slot_ref(e):
+        return bank.read(e,link,row,'trigger',node,'global-or-CMD/evaluation')
     if e.kind=='number':
         literal(e.value,row,'trigger')
         return e

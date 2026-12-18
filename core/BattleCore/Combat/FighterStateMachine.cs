@@ -200,7 +200,7 @@ public static class FighterStateMachine
 
             bool earlyControl = move.ControlReturnsAt is { } unlock && moveElapsedFrames >= unlock &&
                 (resolvedInput.Up || resolvedInput.Down || resolvedInput.Forward || resolvedInput.Back ||
-                    recognition.Buffer.Any(r => !r.Consumed && r.Match.RecognizedFrame == frame &&
+                    recognition.CandidatesThisStep.Any(r => !r.Consumed && r.Match.RecognizedFrame == frame &&
                         r.Match.CommandId != move.CommandId));
             int remaining = earlyControl ? 0 : phaseRemainingFrames - 1;
             if (remaining > 0)
@@ -652,6 +652,7 @@ public static class FighterStateMachine
                         pending.Kind == RecoveryInputKind.BackHyperJump ? -1 : pending.Horizontal);
             case RecoveryInputKind.Command when pending.Command is { } result:
                 CommandMatch match = result.Match;
+                if(!recognition.CanUseThisStep(match.CommandId))return null;
                 MoveAllowedStates posture = pending.Crouching ? MoveAllowedStates.Crouching : MoveAllowedStates.Standing;
                 bool legalReservation = definition.ReservedGroundCommand(match.CommandId) is not { } reservation ||
                     AllowsReservation(recognition, reservation, result, bodyDistance, opponentGroundedNonHitstun);
@@ -666,7 +667,7 @@ public static class FighterStateMachine
                 // The saved slot must not outlive the displayed per-move window. Look up the current
                 // frozen clock when available; expired helper results cannot keep a stale age of zero.
                 int age = Math.Max(0, frame - match.RecognizedFrame);
-                foreach (var current in recognition.Buffer)
+                foreach (var current in recognition.CandidatesThisStep)
                     if (current.Match.RecognizedFrame == match.RecognizedFrame && current.Match.CommandId == match.CommandId)
                     {
                         age = current.ActionAge(frame);
@@ -674,7 +675,7 @@ public static class FighterStateMachine
                     }
                 if (move is null || !ActionBufferOptions.CanQueue(move, actionBufferFrames, age))
                     return null;
-                if (recognition.Buffer.Any(candidate => !candidate.Consumed &&
+                if (recognition.CandidatesThisStep.Any(candidate => !candidate.Consumed &&
                     candidate.Match.RecognizedFrame == match.RecognizedFrame))
                     recognition = recognition.WithStartedMoveInputConsumed(match.RecognizedFrame);
                 return StartMove(move, recognition, match, frame);
@@ -839,7 +840,7 @@ public static class FighterStateMachine
             if (target.AllowedFrom == MoveAllowedStates.Crouching && !input.Down)
                 continue;
 
-            foreach (BufferedResult result in recognition.Buffer)
+            foreach (BufferedResult result in recognition.CandidatesThisStep)
             {
                 if (result.Consumed)
                     continue;
@@ -890,11 +891,11 @@ public static class FighterStateMachine
 
     private static IEnumerable<BufferedResult> CommandCandidates(RecognitionState recognition, FighterDefinition definition) =>
         definition.UseCommandPriority
-            ? recognition.Buffer.OrderByDescending(result => result.Match.Priority)
+            ? recognition.CandidatesThisStep.OrderByDescending(result => result.Match.Priority)
                 .ThenByDescending(result => result.Match.SequenceLength)
                 .ThenBy(result => result.Match.CommandId, StringComparer.Ordinal)
                 .ThenByDescending(result => result.Match.RecognizedFrame)
-            : recognition.Buffer;
+            : recognition.CandidatesThisStep;
 
     private static FighterActionTick? TryPriorityCancel(FighterLogicState state, MoveDefinition move,
         FighterDefinition definition, ref RecognitionState recognition, RelativeInput input, int frame,

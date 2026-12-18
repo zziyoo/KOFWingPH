@@ -27,10 +27,11 @@ public sealed class SourceObjectsState
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool InputModel { get; }
 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool CombatModel { get; }
-    [JsonIgnore] internal int SnapshotVersion => CombatModel ? BattleState.SourceObjectCombatStateVersion :
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<IReadOnlyDictionary<string,int>>? RootVariables {get;}
+    [JsonIgnore] internal int SnapshotVersion => RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
         InputModel ? BattleState.SourceObjectInputStateVersion : BattleState.SourceObjectsStateVersion;
 
-    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false)
+    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null)
     {
         ArgumentNullException.ThrowIfNull(instances);
         if(planFingerprint is not { Length:64 } || !planFingerprint.All(c=>c is >='0' and <='9' or >='A' and <='F'))
@@ -63,6 +64,14 @@ public sealed class SourceObjectsState
                 body.Validate();
             }
             seen.Add(item.InstanceId,item);last=item.InstanceId;
+        }
+        if(rootVariables is not null) {
+            if(rootVariables.Count!=2 || rootVariables.Any(b=>b is null || b.Count>100 || b.Any(k=>
+                !SourceControllerProgram.IsSourceVariable(k.Key) || SourceControllerProgram.ExactVariable(k.Key,k.Value)!=k.Value)))
+                throw new ArgumentException("Invalid per-seat root variables.");
+            RootVariables=Array.AsReadOnly(rootVariables.Select(b=>(IReadOnlyDictionary<string,int>)
+                new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(new SortedDictionary<string,int>(
+                    b.ToDictionary(x=>x.Key,x=>x.Value),StringComparer.Ordinal))).ToArray());
         }
         PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;InputModel=inputModel;CombatModel=combatModel;Instances=Array.AsReadOnly(copy);
     }
