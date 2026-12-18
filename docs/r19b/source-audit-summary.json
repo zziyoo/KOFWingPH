@@ -9,7 +9,7 @@
   "commandDefinitions": 88,
   "triggerParseIssues": 15,
   "completeRealMoves": 0,
-  "reportSha256": "f2b419026909e456966ab5d1f32050a9883afda7f75fa6e6a7da539d57ec68e9",
+  "reportSha256": "53d65b2a96744698e25709d31155ed41b15779a81e57d6fefb3a5b74d3bb706b",
   "irSha256": "e022b783fa445bec0cc32ad494d1716cff0dc468249a4672070d115769d9b295",
   "note": "Root groups classify repeated diagnostics, not 205 proved independent engine features. IR parsing is not runtime conversion."
 }

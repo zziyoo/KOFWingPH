@@ -170,6 +170,7 @@ def evaluate(expr, context):
             args=[visit(a) for a in n.args]
             if name=='ifelse' and len(args)==3:return args[1] if args[0] else args[2]
             if name in ('floor','ceil','abs') and len(args)==1:
+                if name=='abs':return bounded(abs(args[0]))
                 a=Fraction(args[0]);return bounded(a.numerator//a.denominator if name=='floor' else -(-a.numerator//a.denominator) if name=='ceil' else abs(a))
             if name in ('var','fvar','animelemtime','const','selfanimexist') and len(args)==1:
                 key=f'{name}({args[0]})'.lower()
@@ -177,6 +178,8 @@ def evaluate(expr, context):
             raise ExpressionError('unresolved function: '+name)
         if n.kind=='interval':
             a,lo,hi=[visit(x) for x in n.args];op=n.value
+            if any(isinstance(v,Fraction) for v in (a,lo,hi)):
+                a,lo,hi=[source_float(v) for v in (a,lo,hi)]
             inside=(a>=lo if op[-2]=='[' else a>lo) and (a<=hi if op[-1]==']' else a<hi)
             return int(inside if op.startswith('=') else not inside)
         if n.kind=='group':
@@ -185,6 +188,8 @@ def evaluate(expr, context):
         if n.kind=='binary':
             op=n.value;a=visit(n.args[0])
             b=visit(n.args[1])
+            if isinstance(a,(int,Fraction)) and isinstance(b,(int,Fraction)) and (isinstance(a,Fraction) or isinstance(b,Fraction)):
+                a,b=source_float(a),source_float(b)
             if op in ('=','!=','<','>','<=','>='):
                 return int({'=':lambda:a==b,'!=':lambda:a!=b,'<':lambda:a<b,'>':lambda:a>b,
                                  '<=':lambda:a<=b,'>=':lambda:a>=b}[op]())
@@ -217,6 +222,8 @@ def trigger_expression(entries):
         elif re.fullmatch(r'trigger[1-9]\d*',key):groups.setdefault(int(key[7:]),[]).append(parse_expression(value))
         elif key.startswith('trigger'):raise ExpressionError('invalid trigger group: '+key)
     if not groups:raise ExpressionError('controller has no numbered trigger group')
+    if sorted(groups)!=list(range(1,len(groups)+1)):
+        raise ExpressionError('noncontiguous trigger groups require explicit source handling')
     def fold(op,items):
         result=items[0]
         for value in items[1:]:result=Expr('group',op,(result,value))

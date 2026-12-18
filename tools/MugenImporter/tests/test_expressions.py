@@ -76,5 +76,17 @@ class SourceExpressionTests(unittest.TestCase):
         for text in ('1.0 & 1','2147483647+1'):
             with self.subTest(text=text),self.assertRaises(ExpressionError):self.value(text)
 
+    def test_mixed_operands_promote_before_arithmetic_comparison_and_interval(self):
+        self.assertEqual(1,self.value('16777217 = 16777216.0'))
+        self.assertEqual(0,self.value('16777217 - 16777216.0'))
+        self.assertEqual(1,self.value('16777217 = [16777216.0,16777216]'))
+
+    def test_noncontiguous_trigger_groups_are_not_orred_across_a_hole(self):
+        with self.assertRaises(ExpressionError):
+            trigger_expression([('trigger1','0'),('trigger3','1')])
+
+    def test_abs_preserves_integer_type_for_subsequent_division(self):
+        self.assertEqual(3,self.value('abs(-7)/2'))
+
 
 if __name__=='__main__':unittest.main()
