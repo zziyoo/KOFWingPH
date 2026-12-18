@@ -152,6 +152,14 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     states=defaultdict(list);routes=defaultdict(list);commands=defaultdict(list);actions=defaultdict(list)
     gaps=list(ir['parseIssues'])
     unknown_globals=[]
+    for section in ir['otherSections']:
+        if section['title']=='remap' and any(k!=v for k,v in section['entries']):
+            gap=SourceGap(section,'global','nonidentity CMD remap needs a shared input adapter').gap
+            gaps.append(gap);unknown_globals.append(gap)
+        if section['title']=='defaults' and any({'command.time':'15','command.buffer.time':'1'}.get(k)!=v
+                                                for k,v in section['entries']):
+            gap=SourceGap(section,'global','nondefault CMD timing not shared by all registered adapters').gap
+            gaps.append(gap);unknown_globals.append(gap)
     for row in ir['commands']:
         commands[dict(row['entries']).get('name','').strip('"')].append(row)
     for row in ir['actions']:
@@ -176,6 +184,17 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         for route in target_routes:
             try:
                 expr=trigger_expression(route['entries'])
+                for pose in postures:
+                    try:
+                        without_input=evaluate(expr,{'ctrl':1,'command':'','statetype':pose})
+                    except ValueError:
+                        # Routes whose true/false decision depends on unsupported
+                        # runtime state could fire before every covered action.
+                        without_input=True
+                    if without_input:
+                        reason=SourceGap(route,'global','unbounded global entry may preempt registered commands').gap
+                        gaps.append(reason);unknown_globals.append(reason)
+                        break
                 for node in expr.walk():
                     if node.kind!='string' or node.value not in commands:continue
                     for cmd in commands[node.value]:

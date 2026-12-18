@@ -118,3 +118,16 @@ class WholeRegistryTests(unittest.TestCase):
         self.assertEqual(4,len(r['coverage']['generated']))
         self.assertFalse(r['coverage']['dependencyClosed'])
         self.assertTrue(any('global behavior unresolved at' in g['reason'] for g in r['gaps']))
+
+    def test_ungated_neutral_route_cannot_be_ignored_if_other_bodies_lower(self):
+        self.src=self.src.replace('triggerall=command="pose"','triggerall=1')
+        f,_,r=self.compile()
+        self.assertFalse(r['coverage']['dependencyClosed'])
+        self.assertFalse(f['moves'])
+        self.assertTrue(any('unbounded global entry' in g['reason'] for g in r['gaps']))
+
+    def test_nonidentity_command_remap_is_not_credited_as_original_input(self):
+        self.src+='\n[Remap]\nx=y\n'
+        _,_,r=self.compile()
+        self.assertFalse(r['coverage']['dependencyClosed'])
+        self.assertTrue(any('CMD remap' in g['reason'] for g in r['gaps']))
