@@ -14,15 +14,15 @@ internal sealed class MugenSpriteVisual
     private readonly SpriteBinding _binding;
     private readonly Dictionary<string, (SpriteClipBinding Clip, ActionData Action, SpriteTimeline Timeline)> _clips;
     private readonly HashSet<string> _reported = new(StringComparer.Ordinal);
-    private readonly JsonElement[] _sprites;
+    private readonly ManifestSprite[] _sprites;
     private readonly Dictionary<int, Texture2D> _textures = new();
     private readonly HashSet<int> _missingPages = new();
     private readonly Func<string, Texture2D?> _loadTexture;
     private Rect2? _visibleLocalRect;
-    private sealed record ActionData(JsonElement[] Frames, int LoopStart);
-    private sealed record ManifestData(int Localcoord, JsonElement[] Sprites, Dictionary<int, ActionData> Actions);
+    private sealed record ActionData(ManifestFrame[] Frames, int LoopStart);
+    private sealed record ManifestData(int Localcoord, ManifestSprite[] Sprites, Dictionary<int, ActionData> Actions);
     private sealed record SpriteTemplate(float Scale, SpriteBinding Binding,
-        Dictionary<int, ActionData> Actions, JsonElement[] Sprites);
+        Dictionary<int, ActionData> Actions, ManifestSprite[] Sprites);
     private static readonly object TemplateLock = new();
     private static readonly Dictionary<string, (ulong ManifestTime, ulong BindingTime,
         long ManifestSize, long BindingSize, SpriteTemplate Template)> TemplateByDirectory =
@@ -86,12 +86,12 @@ internal sealed class MugenSpriteVisual
         int elapsed = inMove && mapped.Clip.MoveClock ? selection.Tick : visualFrame;
         int tick = (int)Math.Min(int.MaxValue, (long)Math.Max(0, elapsed) + mapped.Clip.StartTick);
         int index = mapped.Clip.FrameAt(mapped.Timeline, tick, mapped.Action.Frames.Length);
-        JsonElement frame = mapped.Action.Frames[index];
-        return $"clip={clip} action={mapped.Clip.Action} tick={tick} frame={index} sprite={frame.GetProperty("group").GetInt32()},{frame.GetProperty("image").GetInt32()} sprite_index={frame.GetProperty("sprite_index")} duration={frame.GetProperty("time").GetInt32()}";
+        ManifestFrame frame = mapped.Action.Frames[index];
+        return $"clip={clip} action={mapped.Clip.Action} tick={tick} frame={index} sprite={frame.Group},{frame.Image} sprite_index={frame.IndexLabel} duration={frame.Time}";
     }
 
     private MugenSpriteVisual(Node2D root, string directory, float scale,
-        SpriteBinding binding, Dictionary<int, ActionData> actions, JsonElement[] sprites, Func<string, Texture2D?> loadTexture)
+        SpriteBinding binding, Dictionary<int, ActionData> actions, ManifestSprite[] sprites, Func<string, Texture2D?> loadTexture)
     {
         _directory = directory; _scale = scale * (float)binding.Scale; _binding = binding; _sprites = sprites; _loadTexture = loadTexture;
         _clips = new(StringComparer.Ordinal);
@@ -107,7 +107,7 @@ internal sealed class MugenSpriteVisual
     {
         if (clip.FrameSchedule is not null && clip.FrameSchedule.Any(index => index >= action.Frames.Length))
             throw new ArgumentException($"Scheduled frame outside action {clip.Action}.");
-        return new SpriteTimeline(action.Frames.Select(f => f.GetProperty("time").GetInt32()),
+        return new SpriteTimeline(action.Frames.Select(f => f.Time),
             action.LoopStart, clip.Loop, clip.FirstFrame, clip.LastFrame);
     }
 
@@ -333,11 +333,11 @@ internal sealed class MugenSpriteVisual
             int localcoord = rootData.GetProperty("localcoord").GetInt32();
             if (localcoord <= 0 || localcoord > 8192)
                 throw new ArgumentException("Invalid localcoord.");
-            JsonElement[] sprites = rootData.GetProperty("sprites").EnumerateArray().Select(x => x.Clone()).ToArray();
+            ManifestSprite[] sprites = rootData.GetProperty("sprites").EnumerateArray().Select(ManifestSprite.Read).ToArray();
             var actions = new Dictionary<int, ActionData>();
             foreach (JsonElement a in rootData.GetProperty("actions").EnumerateArray())
             {
-                JsonElement[] frames = a.GetProperty("frames").EnumerateArray().Select(x => x.Clone()).ToArray();
+                ManifestFrame[] frames = a.GetProperty("frames").EnumerateArray().Select(ManifestFrame.Read).ToArray();
                 if (frames.Length == 0) continue;
                 int loop = a.GetProperty("loop_start").ValueKind == JsonValueKind.Null ? 0 : a.GetProperty("loop_start").GetInt32();
                 if (loop >= frames.Length) loop = 0;
@@ -388,10 +388,10 @@ internal sealed class MugenSpriteVisual
         long perfPreload = PerfProbe.Begin();
         int loaded = 0, total = 0;
         foreach (int page in _clips.Values.SelectMany(c => c.Action.Frames)
-            .Where(f => f.GetProperty("sprite_index").ValueKind == JsonValueKind.Number)
-            .Select(f => f.GetProperty("sprite_index").GetInt32())
+            .Where(f => f.IndexKind == JsonValueKind.Number)
+            .Select(f => f.Index)
             .Where(i => i >= 0 && i < _sprites.Length)
-            .Select(i => _sprites[i].GetProperty("region").GetProperty("page").GetInt32())
+            .Select(i => _sprites[i].Page)
             .Distinct().Order())
         {
             total++;
@@ -460,39 +460,38 @@ internal sealed class MugenSpriteVisual
         {
             int elapsed = inMove && mapped.Clip.MoveClock ? selection.Tick : visualFrame;
             long shifted = (long)Math.Max(0, elapsed) + mapped.Clip.StartTick;
-            JsonElement frame = mapped.Action.Frames[mapped.Clip.FrameAt(mapped.Timeline, (int)Math.Min(int.MaxValue, shifted), mapped.Action.Frames.Length)];
-            var index = frame.GetProperty("sprite_index");
-            if (index.ValueKind == JsonValueKind.Null)
+            ManifestFrame frame = mapped.Action.Frames[mapped.Clip.FrameAt(mapped.Timeline, (int)Math.Min(int.MaxValue, shifted), mapped.Action.Frames.Length)];
+            if (frame.IndexKind == JsonValueKind.Null)
             {
                 Hide();
                 // Negative identifiers are intentional AIR blank frames; missing positive keys use fallback.
-                return frame.GetProperty("group").GetInt32() < 0 || frame.GetProperty("image").GetInt32() < 0 ||
+                return frame.Group < 0 || frame.Image < 0 ||
                     Missing($"missing sprite in clip {clip}");
             }
-            int spriteIndex = index.GetInt32();
+            int spriteIndex = frame.Index;
             if (spriteIndex < 0 || spriteIndex >= _sprites.Length) return Missing($"invalid sprite index {spriteIndex}");
-            JsonElement sprite = _sprites[spriteIndex], region = sprite.GetProperty("region");
-            int page = region.GetProperty("page").GetInt32();
+            ManifestSprite sprite = _sprites[spriteIndex];
+            int page = sprite.Page;
             if (!TryGetTexture(page, clip, out var texture)) return false;
-            string flip = frame.GetProperty("flip").GetString() ?? "";
-            bool h = flip.Contains('H'), v = flip.Contains('V');
-            float x = frame.GetProperty("x").GetInt32(), y = frame.GetProperty("y").GetInt32();
-            int ox = sprite.GetProperty("origin_x").GetInt32(), oy = sprite.GetProperty("origin_y").GetInt32();
+            bool h = frame.FlipH, v = frame.FlipV;
+            float x = frame.X, y = frame.Y;
+            int ox = sprite.OriginX, oy = sprite.OriginY;
             float face = facingLeft ? -1 : 1;
-            int rx = region.GetProperty("x").GetInt32(), ry = region.GetProperty("y").GetInt32();
-            int rw = region.GetProperty("w").GetInt32(), rh = region.GetProperty("h").GetInt32();
+            int rx = sprite.X, ry = sprite.Y;
+            int rw = sprite.W, rh = sprite.H;
             if (rx < 0 || ry < 0 || rw <= 0 || rh <= 0 || (long)rx + rw > texture.GetWidth() || (long)ry + rh > texture.GetHeight())
                 return Missing($"invalid atlas region in {clip}");
             _sprite.Texture = texture;
             _sprite.RegionRect = new Rect2(rx, ry, rw, rh);
             _visibleLocalRect = new Rect2(0, 0, rw, rh);
-            if (sprite.TryGetProperty("opaqueBounds", out JsonElement bounds))
+            JsonValueKind boundsKind = sprite.BoundsKind;
+            if (boundsKind != JsonValueKind.Undefined)
             {
-                if (bounds.ValueKind == JsonValueKind.Null) _visibleLocalRect = null;
+                if (boundsKind == JsonValueKind.Null) _visibleLocalRect = null;
                 else
                 {
-                    int bx = bounds.GetProperty("x").GetInt32(), by = bounds.GetProperty("y").GetInt32();
-                    int bw = bounds.GetProperty("w").GetInt32(), bh = bounds.GetProperty("h").GetInt32();
+                    int bx = sprite.Bx, by = sprite.By;
+                    int bw = sprite.Bw, bh = sprite.Bh;
                     if (bx < 0 || by < 0 || bw <= 0 || bh <= 0 || bx > rw-bw || by > rh-bh)
                         return Missing($"invalid opaque bounds in {clip}");
                     _visibleLocalRect = new Rect2(bx, by, bw, bh);
