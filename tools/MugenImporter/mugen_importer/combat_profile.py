@@ -254,6 +254,7 @@ def latched_payload_ticks(controllers, payload_order, clocks, box_ticks):
 def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_id):
     from .action_profile import validate_air_subset
     from .expressions import parse_expression
+    from .source_motion import MOTION_KINDS, motion_values, assert_special_values, landing_trigger, fixed_point_raw
     report={'format':1,'fighterId':fighter_id,'status':'unsupported','releaseAccepted':False,
         'actionType':'attacking','wholeCharacterStatus':'partial','profile':deepcopy(profile),'gaps':[],
         'mappedBodyControllers':0,'entryRoutesMatched':0,'excludedEntryRoutes':0,'adaptations':[],
@@ -266,7 +267,10 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
     try:
         state=selected_state(ir,entry_state);file=state['file'];line=state['line'];header=fields(Section(state['title'],line,state['entries']))
         if set(header)-{'type','movetype','physics','anim','ctrl','velset','poweradd','juggle','sprpriority','facep2'}:raise ValueError('unmapped StateDef properties')
-        if header.get('type') not in ('S','C') or header.get('movetype')!='A' or header.get('physics','N')!='N':raise ValueError('grounded native attack contract required')
+        air_attack=header.get('type')=='A' and header.get('physics')=='A'
+        if header.get('movetype')!='A' or (not air_attack and
+            (header.get('type') not in ('S','C') or header.get('physics','N')!='N')):
+            raise ValueError('unsupported source attack posture/physics')
         constants={k.lower():v for k,v in profile['stableContext'].items()};variables=deepcopy(profile.get('initialVariables',{}));externals=profile.get('externalConstants',{})
         if set(constants)&set(variables):raise ValueError('mutable variable cannot be declared constant')
         if set(constants)&RUNTIME_SYMBOLS:raise ValueError('profile cannot freeze live combat state')
@@ -277,7 +281,9 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             value=number(text)
             if not isinstance(value,int):raise ValueError('source integer required')
             return value
-        if integer(header.get('ctrl','0'))!=0 or any(number(x) for x in split_values(header.get('velset','0,0'))) or integer(header.get('poweradd','0')) or integer(header.get('juggle','0')):
+        velocity=[number(x) for x in split_values(header['velset'])] if 'velset' in header else None
+        if velocity is not None and len(velocity)!=2:raise ValueError('velset requires two components')
+        if integer(header.get('ctrl','0'))!=0 or (not air_attack and any(velocity or [])) or integer(header.get('poweradd','0')) or integer(header.get('juggle','0')):
             raise ValueError('entry control, velocity or resource effect needs explicit lowering')
         action_id=integer(header['anim']);validate_air_subset(air,action_id)
         actions=[a for a in ir['actions'] if a['action']==action_id]
@@ -289,8 +295,8 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
         starts=[];flat=[];at=0
         for i,duration in enumerate(durations):starts.append(at);flat.extend([i]*duration);at+=duration
         entry={**constants,**profile['entryContext']}
-        if entry.get('ctrl')!=1 or entry.get('statetype') not in ('S','C') or entry.get('command')!=profile['entryCommand']:
-            raise ValueError('selected entry must declare controlled grounded posture and source command')
+        if entry.get('ctrl')!=1 or entry.get('statetype') not in (('A',) if air_attack else ('S','C')) or entry.get('command')!=profile['entryCommand']:
+            raise ValueError('selected entry must declare supported controlled posture and source command')
         routes=[];excluded=[]
         for global_ in ir['states']:
             if global_['number']!=-1:continue
@@ -348,8 +354,15 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 allowed={'movetype','statetype'}
                 for key in allowed & set(row):
                     value=row[key].upper()
-                    if value not in (('A','I') if key=='movetype' else ('S','C')):raise ValueError('unsupported dynamic state property')
+                    if value not in (('A','I') if key=='movetype' else ('A',) if air_attack else ('S','C')):raise ValueError('unsupported dynamic state property')
                     values[key]=Expr('string',value).document()
+            elif kind in MOTION_KINDS and air_attack:
+                allowed={'x','y'}
+                if pause:raise ValueError('paused aerial motion needs an explicit freeze-time policy')
+                values=motion_values(kind,row,number,airborne=True)
+            elif kind=='assertspecial':
+                allowed={'flag','flag2','flag3'}
+                values=assert_special_values(row)
             elif kind=='hitdef':
                 if pause:raise ValueError('paused HitDef requires an explicit freeze-time contact policy')
                 allowed={'attr','damage','getpower','givepower','animtype','air.animtype','guardflag','hitflag','priority','pausetime','guard.pausetime','sparkno','guard.sparkno','sparkxy','hitsound','guardsound','ground.type','ground.slidetime','ground.hittime','guard.hittime','ground.velocity','guard.velocity','airguard.velocity','ground.cornerpush.veloff','air.cornerpush.veloff','air.type','air.velocity','air.hittime','fall.yvelocity','yaccel','id'}
@@ -374,6 +387,14 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 sounds.append(item)
             elif kind=='changestate':
                 allowed={'value','ctrl'}
+                if air_attack:
+                    if (index!=len(state['controllers'])-1 or row.get('ctrl','0')!='0' or pause or persistent!=1
+                        or profile['terminalStates'].get(row['value'])!='Landing' or not landing_trigger(condition)):
+                        raise ValueError('unsupported landing transition: expected native Landing adapter on downward floor contact')
+                    terminal=integer(row['value'])
+                    # Shared airborne integration owns floor crossing; no duplicate controller work.
+                    if set(row)-common-allowed:raise ValueError('unmapped landing fields')
+                    continue
                 if index!=len(state['controllers'])-1 or profile['terminalStates'].get(row['value'])!='Standing' or row.get('ctrl')!='1' or pause:
                     raise ValueError('unmapped state exit dependency')
                 try:fires=[t for t in range(total+1) if evaluate(condition,{'animtime':t-total,'time':t})]
@@ -407,6 +428,11 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
         active_ticks={t for selected in payload_ticks.values() for t in selected}
         first,last=min(active_ticks),max(active_ticks)
         if first<1:raise ValueError('native attack phases require startup')
+        native_slots={};ordinary=0
+        for i,controller in enumerate(controllers):
+            if controller['kind'] not in MOTION_KINDS:
+                native_slots[i]=ordinary;ordinary+=1
+        for sound in sounds:sound['sourceController']=native_slots[sound['sourceController']]
         attacks=[];owners=[];attack_kind=None
         for index in payload_order:
             row=hitdefs[index]
@@ -471,13 +497,18 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                         if len(velocity)!=2 or velocity[0]>0 or velocity[1]>=0:raise ValueError('unsupported source air trajectory')
                         a.update(launchVelocityX=frac(-velocity[0]),launchVelocityY=frac(-velocity[1]),launchGravity=frac(number(row['yaccel'])),
                             launchOnAirborneOnly=True,knockdownFrames=air_rules['knockdownFrames'],wakeupFrames=air_rules['wakeupFrames'])
-                    attacks.append(a);owners.append(index)
+                    attacks.append(a);owners.append(native_slots[index])
             if 'air.velocity' in row:report['adaptations'].append({'fields':sorted(set(row)&{'air.animtype','air.type','air.hittime','airguard.velocity','fall.yvelocity'}),'target':'native public air hit/recovery rules','sourceController':index})
-        move={'moveId':move_id,'commandId':move_id,'displayName':f'Attack State {entry_state}','allowedFrom':{'S':'Standing','C':'Crouching'}[entry['statetype']],
+        move={'moveId':move_id,'commandId':move_id,'displayName':f'Attack State {entry_state}','allowedFrom':{'S':'Standing','C':'Crouching','A':'Airborne'}[entry['statetype']],
             'startupFrames':first,'activeFrames':last-first+1,'recoveryFrames':total-last-1,'attacks':attacks,'throws':[],'projectiles':[],'cancels':[],
             'hurtboxTimeline':[{'frames':f['time'],'boxes':[rectangle(b) for b in frame_boxes]} for f,frame_boxes in zip(action['frames'],boxes[2])],
             'sourceProgram':{'format':1,'state':entry_state,'animation':action_id,'frameStarts':starts,'initialMoveType':'A','initialStateType':header['type'],
                 'initialVariables':variables,'attackOwners':owners,'controllers':controllers}}
+        if air_attack:
+            move['sourceProgram'].update(initialPhysics='A',landingState=terminal)
+            if velocity is not None:
+                move['sourceProgram']['initialVelocity']={axis:fixed_point_raw(v,'initial velocity')
+                    for axis,v in zip(('x','y'),velocity)}
         if attack_kind in ('NA','SA'):move['actionBufferFrames']=11 if attack_kind=='NA' else 5
         if 'facep2' in header:move['faceOpponentOnStart']=bool(integer(header['facep2']))
         fighter['moves']=[move];clip='source_'+str(entry_state)
@@ -485,7 +516,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
         binding['moves'][move_id]={phase:clip for phase in ('Startup','Active','Recovery')}
         if sounds:binding['moveSounds'][move_id]=sounds
         report.update(status='complete-in-profile-pending-runtime-validation',mappedBodyControllers=len(controllers),entryRoutesMatched=len(routes),
-            excludedEntryRoutes=len(excluded),excludedRoutes=excluded,sourceAnimation=action_id,animationFrames=total,controlReturnsAt=total,
+            excludedEntryRoutes=len(excluded),excludedRoutes=excluded,sourceAnimation=action_id,animationFrames=total,controlReturnsAt=None if air_attack else total,
             stateFile=state['file'],stateLine=state['line'],dependencyCoverage={'required':[entry_state,terminal],'sourceBodies':[entry_state],
                 'declaredTerminalAdapters':[terminal],'resolved':2,'total':2},controllerExecution='bounded-runtime-native-combat')
     except (ValueError,KeyError,ExpressionError) as error:

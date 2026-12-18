@@ -16,7 +16,7 @@ from .state200 import Section, collision_boxes
 
 # The native runtime stores motion values as exact fixed-point raw numbers.
 FIXED_POINT_SCALE = 1 << 16
-MOTION_KINDS = ('velset', 'veladd', 'velmul', 'posadd')
+MOTION_KINDS = ('velset', 'veladd', 'velmul', 'posadd', 'posset')
 
 
 def fixed_point_raw(value, label):
@@ -27,6 +27,45 @@ def fixed_point_raw(value, label):
     if abs(raw.numerator) > 2 ** 31:
         raise ValueError('source ' + label + ' exceeds the supported motion range')
     return raw.numerator
+
+
+def motion_values(kind, row, number_value, *, airborne=False):
+    """Shared data/validation across the combat and ground-loop adapters."""
+    if kind == 'posset':
+        if 'x' in row:
+            raise ValueError('PosSet x requires an authoritative source camera origin')
+        if 'y' not in row:
+            raise ValueError('PosSet needs a vertical coordinate')
+        y = number_value(row['y'])
+        if y > 0 or (not airborne and y):
+            raise ValueError('PosSet y outside the supported floor-relative movement domain')
+    if kind == 'posadd' and 'y' in row and not airborne and number_value(row['y']):
+        raise ValueError('ground motion cannot change vertical position')
+    values = {axis: {'kind': 'number', 'value': str(fixed_point_raw(number_value(row[axis]),
+                'motion value')), 'args': []} for axis in ('x', 'y') if axis in row}
+    if not values:
+        raise ValueError('a motion instruction needs at least one component')
+    return values
+
+
+def assert_special_values(row):
+    # Only a per-player, per-tick flag with an existing authoritative native hook.
+    flags = [row[k] for k in ('flag', 'flag2', 'flag3') if k in row]
+    if [flag.lower() for flag in flags] != ['noautoturn']:
+        raise ValueError('unsupported AssertSpecial flag: ' + ', '.join(flags))
+    return {'noautoturn': {'kind': 'number', 'value': '1', 'args': []}}
+
+
+def landing_trigger(condition):
+    """Exact nonascending floor predicate. Other ChangeState guards are E3 work."""
+    def conjunction(n):
+        if n.value=='&&' and n.kind in ('group','binary'):
+            return [x for child in n.args for x in conjunction(child)]
+        return [n]
+    leaves=conjunction(condition)
+    from .expressions import Expr
+    return len(leaves)==2 and set(leaves)=={
+        Expr('binary','>=',(Expr('symbol',axis),Expr('number','0'))) for axis in ('pos y','vel y')}
 
 
 def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, visual_id):
@@ -105,7 +144,8 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
         # Body controllers: only motion instructions and the terminal transition are supported.
         controllers = []
         terminal = None
-        for index, c in enumerate(state['controllers']):
+        for c in state['controllers']:
+            file,line=c['file'],c['line']
             row = fields(Section(c['title'], c['line'], c['entries']))
             kind = c['type']
             common = {'type', 'persistent', 'ignorehitpause', *[k for k in row if k.startswith('trigger')]}
@@ -116,18 +156,12 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
             persistent = int(Fraction(row.get('persistent', '1')))
             if persistent not in (0, 1):
                 raise ValueError('unsupported source persistence')
-            if kind in MOTION_KINDS:
-                allowed_fields = {'x', 'y'}
+            if kind in MOTION_KINDS or kind == 'assertspecial':
+                allowed_fields = {'x', 'y'} if kind in MOTION_KINDS else {'flag','flag2','flag3'}
                 extra = set(row) - common - allowed_fields
                 if extra:
                     raise ValueError('unmapped motion controller fields: ' + ','.join(sorted(extra)))
-                values = {}
-                for axis in ('x', 'y'):
-                    if axis not in row:
-                        continue
-                    values[axis] = {'kind': 'number', 'value': str(fixed_point_raw(number(row[axis]), 'motion value')), 'args': []}
-                if not values:
-                    raise ValueError('a motion instruction needs at least one component')
+                values = motion_values(kind,row,number) if kind in MOTION_KINDS else assert_special_values(row)
                 controllers.append({'kind': kind, 'condition': condition, 'persistent': persistent,
                     'ignoreHitPause': row.get('ignorehitpause', '0') == '1', 'values': values})
                 continue
@@ -208,6 +242,15 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
             'attackOwners': [], 'controllers': controllers}
         if physics != 'N':
             program['initialPhysics'] = physics
+        if physics=='S' and 'sourceStandFriction' in policy:
+            spec=policy['sourceStandFriction']
+            if set(spec)!={'retention','stopBelow'}:
+                raise ValueError('standing friction requires its source retention and stop threshold')
+            retention,threshold=(number(spec[key]) for key in ('retention','stopBelow'))
+            if not 0<=retention<=1 or threshold<0:
+                raise ValueError('standing friction outside the supported range')
+            program['standingFriction']={key:fixed_point_raw(value,'standing friction')
+                for key,value in (('retention',retention),('stopBelow',threshold))}
         if 'velset' in header:
             parts = header['velset'].split(',')
             if len(parts) != 2:

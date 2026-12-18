@@ -349,9 +349,17 @@ public static class FighterStateMachine
             if (moveId is null)
                 throw new InvalidOperationException(
                     $"帧 {frame}：角色 {definition.FighterId} 处于 AirAttack 但没有 MoveId（状态损坏）。");
-            _ = definition.FindMoveById(moveId)
+            MoveDefinition airMove = definition.FindMoveById(moveId)
                 ?? throw new InvalidOperationException(
                     $"帧 {frame}：角色 {definition.FighterId} 携带了未配置的空中招式 {moveId}。");
+            // Reuse existing native cancel rules for source flight; do not turn a
+            // ground command into an aerial cancel or import any source CMD graph.
+            if (airMove.SourceProgram?.UsesAirPhysics == true &&
+                TryCancel(AirCancelPhase(airMove,moveElapsedFrames), airMove, definition, ref recognition,
+                    resolvedInput,frame,moveStartedFrame,moveElapsedFrames,hitConfirmFrame,blockConfirmFrame,
+                    opponentDistance,opponentBodyDistance,opponentGroundedNonHitstun,lastContactMoveTick,
+                    reversed,activeProjectiles,power,maxModeRemainingFrames,airborneOnly:true) is { } airCancel)
+                return airCancel with { State=FighterLogicState.AirAttack,PhaseRemainingFrames=1 };
             // 原版空中普通技持续到落地：阶段推进只累计经过帧，供攻击窗与表现层读取。
             return new FighterActionTick(FighterLogicState.AirAttack, moveId, 1, recognition,
                 ConsumedMatch: null, MoveStartedFrame: moveStartedFrame, MoveElapsedFrames: moveElapsedFrames);
@@ -734,12 +742,17 @@ public static class FighterStateMachine
         int elapsed = fighter.MoveElapsedFrames;
         foreach (CancelDefinition cancel in move.Cancels)
         {
-            if (IsWindowOpen(cancel, fighter.LogicState, elapsed))
+            if (IsWindowOpen(cancel, fighter.LogicState==FighterLogicState.AirAttack &&
+                move.SourceProgram?.UsesAirPhysics==true ? AirCancelPhase(move,elapsed) : fighter.LogicState, elapsed))
                 return true;
         }
 
         return false;
     }
+
+    private static FighterLogicState AirCancelPhase(MoveDefinition move,int tick) =>
+        tick<move.StartupFrames ? FighterLogicState.Startup :
+        tick-move.StartupFrames<move.ActiveFrames ? FighterLogicState.Active : FighterLogicState.Recovery;
 
     /// <summary>取消窗口谓词（帧数 + 阶段；确认与缓冲另判）。</summary>
     private static bool IsWindowOpen(CancelDefinition cancel, FighterLogicState state, int elapsed) =>
@@ -792,7 +805,7 @@ public static class FighterStateMachine
         ReversalConfirmation? reversed,
         int activeProjectiles,
         int power,
-        int maxModeRemainingFrames)
+        int maxModeRemainingFrames, bool airborneOnly=false)
     {
         if ((move.Cancels.Count == 0 && move.ReservedCancels.Count == 0) || moveStartedFrame < 0)
             return null;
@@ -806,7 +819,7 @@ public static class FighterStateMachine
             return TryPriorityCancel(state, move, definition, ref recognition, input, frame, moveStartedFrame,
                 elapsed, hitConfirmFrame, blockConfirmFrame, opponentDistance, opponentBodyDistance,
                 opponentGroundedNonHitstun, lastContactMoveTick, reversed, activeProjectiles,
-                power, maxModeRemainingFrames);
+                power, maxModeRemainingFrames, airborneOnly);
 
         HashSet<int>? rejectedStandingInputs = null;
         foreach (CancelDefinition cancel in move.Cancels)
@@ -818,7 +831,8 @@ public static class FighterStateMachine
                 continue;
 
             MoveDefinition? target = definition.FindMoveById(cancel.TargetMoveId);
-            if (target is null || (target.RequiresNoActiveProjectiles && activeProjectiles > 0) ||
+            if (target is null || (airborneOnly && (target.AllowedFrom & MoveAllowedStates.Airborne)==0) ||
+                (target.RequiresNoActiveProjectiles && activeProjectiles > 0) ||
                 !target.CanStartAtDistance(opponentDistance, opponentBodyDistance) ||
                 !CanStartTarget(target, power, maxModeRemainingFrames))
                 continue;
@@ -866,7 +880,7 @@ public static class FighterStateMachine
     // 待机与两条取消路径共用同一份候选；MAX 单键入口只在 MAX 计时有效时追加。
     // 这里只做指令映射，不替代来源招式的取消窗口、接触、目标资格和能量检查。
     private static IEnumerable<MoveDefinition> MoveCandidates(FighterDefinition definition,
-        string commandId, int maxModeRemainingFrames)
+        string commandId, int maxModeRemainingFrames, bool airborneOnly=false)
     {
         var moves = definition.FindMoves(commandId);
         if (maxModeRemainingFrames <= 0)
@@ -888,7 +902,7 @@ public static class FighterStateMachine
         int moveStartedFrame, int elapsed, int hitConfirmFrame, int blockConfirmFrame,
         FixedPoint opponentDistance, FixedPoint opponentBodyDistance, bool opponentGroundedNonHitstun,
         int? lastContactMoveTick, ReversalConfirmation? reversed, int activeProjectiles,
-        int power, int maxModeRemainingFrames)
+        int power, int maxModeRemainingFrames, bool airborneOnly=false)
     {
         HashSet<int>? rejectedStandingInputs = null;
         foreach (BufferedResult result in CommandCandidates(recognition, definition))
@@ -896,7 +910,7 @@ public static class FighterStateMachine
             if (result.Consumed)
                 continue;
             CommandMatch match = result.Match;
-            if (definition.ReservedGroundCommand(match.CommandId) is { } reservation &&
+            if (!airborneOnly && definition.ReservedGroundCommand(match.CommandId) is { } reservation &&
                 AllowsReservation(recognition, reservation, result, opponentBodyDistance, opponentGroundedNonHitstun) &&
                 move.ReservedCancels.Any(rule => rule.CommandId == match.CommandId && rule.IsOpen(state, elapsed) &&
                     rule.ConfirmSatisfied(frame, hitConfirmFrame, blockConfirmFrame, moveStartedFrame,
@@ -932,7 +946,8 @@ public static class FighterStateMachine
                 MoveDefinition? target = definition.FindMoveById(cancel.TargetMoveId);
                 if (target?.GuardCancel is not null)
                     continue;
-                if (target is null || (target.RequiresNoActiveProjectiles && activeProjectiles > 0) ||
+                if (target is null || (airborneOnly && (target.AllowedFrom & MoveAllowedStates.Airborne)==0) ||
+                    (target.RequiresNoActiveProjectiles && activeProjectiles > 0) ||
                     !target.CanStartAtDistance(opponentDistance, opponentBodyDistance) ||
                     !CanStartTarget(target, power, maxModeRemainingFrames))
                     continue;

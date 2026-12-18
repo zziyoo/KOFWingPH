@@ -22,8 +22,12 @@ public sealed class SourceControllerProgram
     public IReadOnlyList<int> FrameStarts { get; }
     public string InitialMoveType { get; }
     public string InitialStateType { get; }
-    /// <summary>Source physics of the compiled state: S/C/N (airborne physics is R19-E2).</summary>
+    /// <summary>Source physics of the compiled state: S/C/N or A with a native landing adapter.</summary>
     public string InitialPhysics { get; } = "N";
+    public int? LandingState { get; }
+    public bool UsesAirPhysics => InitialPhysics == "A";
+    public FixedPoint? StandingRetention { get; }
+    public FixedPoint StandingStopBelow { get; }
     /// <summary>Header velocity applied when the state is entered; absent means "inherit".</summary>
     public FixedPoint InitialVelocityX { get; }
     public FixedPoint InitialVelocityY { get; }
@@ -34,7 +38,7 @@ public sealed class SourceControllerProgram
     public IReadOnlyList<Controller> Controllers { get; }
     /// <summary>Motion slots in the persistence snapshot; their ordering relative to other instructions is kept by the schedule.</summary>
     public IReadOnlyList<MotionController> MotionControllers { get; } = Array.Empty<MotionController>();
-    public bool HasMotion => MotionControllers.Count != 0 || InitialVelocitySet;
+    public bool HasMotion => MotionControllers.Count != 0 || InitialVelocitySet || UsesAirPhysics;
     // The two serialized persistence arrays keep their historical indices; this schedule
     // interleaves them in source order (negative entries are complemented motion slots).
     private readonly int[] _schedule;
@@ -45,14 +49,14 @@ public sealed class SourceControllerProgram
         "movecontact","movereversed","p2movetype","hitpausetime","random" };
 
     private static readonly HashSet<string> MotionKinds = new(StringComparer.Ordinal) {
-        "velset","veladd","velmul","posadd" };
+        "velset","veladd","velmul","posadd","posset" };
 
     private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames)
     {
         _totalFrames=totalFrames;
         _document=document.Clone();
         Only(_document,"format","state","animation","frameStarts","initialMoveType","initialStateType","initialVariables","attackOwners","controllers",
-            "initialPhysics","initialVelocity");
+            "initialPhysics","initialVelocity","landingState","standingFriction");
         if (_document.GetProperty("format").GetInt32()!=1) throw new ArgumentException("Unsupported source program format.");
         State=_document.GetProperty("state").GetInt32();Animation=_document.GetProperty("animation").GetInt32();
         InitialMoveType=_document.GetProperty("initialMoveType").GetString()!;
@@ -60,7 +64,20 @@ public sealed class SourceControllerProgram
         if (_document.TryGetProperty("initialPhysics",out var physics))
         {
             InitialPhysics=physics.GetString()!;
-            if(InitialPhysics is not ("S" or "C" or "N")) throw new ArgumentException("Unsupported source physics.");
+            if(InitialPhysics is not ("S" or "C" or "N" or "A")) throw new ArgumentException("Unsupported source physics.");
+        }
+        if (_document.TryGetProperty("landingState",out var landing))
+            LandingState=landing.GetInt32();
+        if (UsesAirPhysics != (InitialStateType=="A") || UsesAirPhysics != LandingState.HasValue || LandingState<0)
+            throw new ArgumentException("Air source physics requires an explicit native landing adapter.");
+        if (_document.TryGetProperty("standingFriction",out var standing))
+        {
+            Only(standing,"retention","stopBelow");
+            StandingRetention=FixedPoint.FromRaw(standing.GetProperty("retention").GetInt64());
+            StandingStopBelow=FixedPoint.FromRaw(standing.GetProperty("stopBelow").GetInt64());
+            if (InitialPhysics!="S" || StandingRetention<FixedPoint.Zero || StandingRetention>FixedPoint.One ||
+                StandingStopBelow<FixedPoint.Zero || StandingStopBelow>FixedPoint.FromInt(32768))
+                throw new ArgumentException("Invalid standing source friction.");
         }
         if (_document.TryGetProperty("initialVelocity",out var velocity))
         {
@@ -69,7 +86,7 @@ public sealed class SourceControllerProgram
             InitialVelocityY=velocity.TryGetProperty("y",out var vy)?FixedPoint.FromRaw(vy.GetInt64()):FixedPoint.Zero;
             InitialVelocitySet=true;
         }
-        if (InitialMoveType is not ("A" or "I") || InitialStateType is not ("S" or "C"))
+        if (InitialMoveType is not ("A" or "I") || InitialStateType is not ("S" or "C" or "A"))
             throw new ArgumentException("Unsupported source state properties.");
         var starts=_document.GetProperty("frameStarts").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
         if (starts.Length is <1 or >512 || starts[0]!=0 || starts[^1]>=totalFrames ||
@@ -87,7 +104,7 @@ public sealed class SourceControllerProgram
         foreach(var c in _document.GetProperty("controllers").EnumerateArray()) {
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
-            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "terminal"))
+            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal"))
                 throw new ArgumentException("Unsupported source controller: "+kind);
             int persistent=c.GetProperty("persistent").GetInt32();
             if (persistent is not (0 or 1)) throw new ArgumentException("Unsupported source persistence.");
@@ -99,19 +116,28 @@ public sealed class SourceControllerProgram
                     // Motion values are exact fixed-point raw numbers (world units per tick).
                     if(p.Name is not ("x" or "y")) throw new ArgumentException("Unmapped source motion property.");
                     if(p.Value.GetProperty("kind").GetString()!="number") throw new ArgumentException("Source motion value must be a constant.");
+                    var value=MotionValue(p.Value);
+                    if(kind=="posset" && (p.Name!="y" || value>FixedPoint.Zero || (!UsesAirPhysics && value!=FixedPoint.Zero)))
+                        throw new ArgumentException("Unsupported source PosSet axis or floor position.");
                     values.Add(p.Name,p.Value);
                     continue;
                 }
                 bool allowed=kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
-                    : kind=="hitdef" ? p.Name=="disable" : kind=="statetypeset" && p.Name is "movetype" or "statetype";
+                    : kind=="hitdef" ? p.Name=="disable" : kind=="assertspecial" ? p.Name=="noautoturn"
+                    : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
                 string category=ValidateExpression(p.Value);
                 if(kind=="statetypeset") {
                     if(category!="string" || p.Value.GetProperty("kind").GetString()!="string" ||
-                        !(p.Name=="movetype" ? new[]{"A","I"} : new[]{"S","C"}).Contains(p.Value.GetProperty("value").GetString()))
+                        !(p.Name=="movetype" ? new[]{"A","I"} : UsesAirPhysics ? new[]{"A"} : new[]{"S","C"}).Contains(p.Value.GetProperty("value").GetString()))
                         throw new ArgumentException("Unsupported state type value.");
                 } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");
             }
+            if(kind=="assertspecial" && (!values.TryGetValue("noautoturn",out var flag) ||
+                flag.GetProperty("kind").GetString()!="number" || flag.GetProperty("value").GetString()!="1"))
+                throw new ArgumentException("Invalid supported AssertSpecial flag.");
+            if(UsesAirPhysics && (kind=="terminal" || (MotionKinds.Contains(kind) && c.GetProperty("ignoreHitPause").GetBoolean())))
+                throw new ArgumentException("Air source physics exits at native landing and does not move during hitstop.");
             if (kind is "varset" or "varadd" && values.Count!=1) throw new ArgumentException("One variable write is required.");
             if(MotionKinds.Contains(kind)) {
                 if(values.Count==0) throw new ArgumentException("A motion instruction needs at least one component.");
@@ -305,7 +331,11 @@ public sealed class SourceControllerProgram
 
     /// <summary>Evaluate one committed instance tick in source order. Source axes are forward/down;
     /// wall bounds and pushboxes consume the resulting displacement, before contact settlement.</summary>
-    public FighterState Advance(FighterState fighter,FighterState target,bool frozen,out FixedPoint dx,out FixedPoint dy)
+    public FighterState Advance(FighterState fighter,FighterState target,bool frozen,out FixedPoint dx,out FixedPoint dy) =>
+        Advance(fighter,target,frozen,out dx,out dy,out _);
+
+    public FighterState Advance(FighterState fighter,FighterState target,bool frozen,out FixedPoint dx,out FixedPoint dy,
+        out bool noAutoTurn)
     {
         var previous=fighter.SourceAction;
         bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
@@ -320,7 +350,15 @@ public sealed class SourceControllerProgram
         bool setHeader=entered && InitialVelocitySet;
         FixedPoint vx=setHeader?InitialVelocityX:fighter.SourceVelocityX,vy=setHeader?InitialVelocityY:fighter.SourceVelocityY;
         bool vset=setHeader || fighter.SourceVelocitySet;
+        if (entered && UsesAirPhysics && !setHeader)
+        {
+            // Native velocity is world-relative; source X is facing-relative and Y grows down.
+            vx=fighter.Facing==Facing.Right ? fighter.VelocityX : -fighter.VelocityX;
+            vy=-fighter.VelocityY;
+            vset=true;
+        }
         dx=dy=FixedPoint.Zero;
+        noAutoTurn=false;
         int active=entered?-1:previous!.ActiveHitDef,epoch=entered?0:previous!.ContactEpoch;
         bool terminal=false;
         int tick=fighter.MoveElapsedFrames;
@@ -351,6 +389,10 @@ public sealed class SourceControllerProgram
                         if(instr.Values.ContainsKey("x"))dx+=X();
                         if(instr.Values.ContainsKey("y"))dy+=Y();
                         break;
+                    case "posset":
+                        // Cancel the prior axis displacement, not the current velocity.
+                        dy=fighter.PositionY+Y();
+                        break;
                 }
                 continue;
             }
@@ -359,6 +401,7 @@ public sealed class SourceControllerProgram
             fired[i]=tick;
             if(c.Kind=="hitdef")active=c.Values.TryGetValue("disable",out var off) && ctx.Eval(off).Truth?-1:i;
             else if(c.Kind=="movehitreset") { epoch++;ctx.ContactCleared=true; }
+            else if(c.Kind=="assertspecial")noAutoTurn=true;
             else if(c.Kind=="terminal") { terminal=true;break; }
             else if(c.Kind is "varset" or "varadd") {
                 var p=c.Values.Single();int value=ExactVariable(p.Key,ctx.Eval(p.Value).Integer);
@@ -367,13 +410,21 @@ public sealed class SourceControllerProgram
                 foreach(var p in c.Values) {
                     string value=ctx.Eval(p.Value).Text ?? throw new InvalidOperationException("State type must be a literal.");
                     if(p.Key=="movetype" && value is "A" or "I")ctx.MoveType=value;
-                    else if(p.Key=="statetype" && value is "S" or "C")ctx.StateType=value;
+                    else if(p.Key=="statetype" && value is "S" or "C" or "A")ctx.StateType=value;
                     else throw new InvalidOperationException("Unsupported dynamic state property.");
                 }
             }
         }
         if(frozen)dx=dy=FixedPoint.Zero;
-        else if(InitialPhysics is "S" or "C")dx+=vx;
+        else if(InitialPhysics is "S" or "C")
+        {
+            dx+=vx; // move first, then retain horizontal velocity for next tick
+            if(StandingRetention is { } retention)
+            {
+                vx*=retention;
+                if(vx>-StandingStopBelow && vx<StandingStopBelow)vx=FixedPoint.Zero;
+            }
+        }
         var advanced=fighter with {
             SourceVelocityX=vx,SourceVelocityY=vy,SourceVelocitySet=vset,
             SourceAction=new SourceActionState(fighter.MoveId,fighter.MoveStartedFrame,vars,fired,
@@ -432,7 +483,7 @@ public sealed record SourceActionState
         if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t is < -1 or >3600) ||
             MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t is < -1 or >3600) ||
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") ||
-            StateType is not ("S" or "C") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I") ||
+            StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I") ||
             ContactEpoch<0 || ContactEpoch>3600 ||
             Variables.Count>100 || Variables.Any(p=>!Regex.IsMatch(p.Key,@"^(var\(([0-5]?\d)\)|fvar\(([0-3]?\d)\))$",RegexOptions.CultureInvariant) ||
                 p.Key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)p.Value)>16_777_216))

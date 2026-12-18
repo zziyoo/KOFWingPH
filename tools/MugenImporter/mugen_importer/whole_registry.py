@@ -76,10 +76,10 @@ def _scope(domain):
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
     postures=domain.get('entryPostures')
-    if not isinstance(postures,list) or not postures or any(p not in ('S','C') for p in postures):
-        raise ValueError('explicit grounded entry postures required')
+    if not isinstance(postures,list) or not postures or any(p not in ('S','C','A') for p in postures):
+        raise ValueError('explicit supported entry postures required')
     terminals=domain.get('nativeTerminals')
-    if not isinstance(terminals,dict) or any(not re.fullmatch(r'\d+',k) or v!='Standing'
+    if not isinstance(terminals,dict) or any(not re.fullmatch(r'\d+',k) or v not in ('Standing','Landing')
                                               for k,v in terminals.items()):
         raise ValueError('unmapped native terminal declaration')
     maximum=domain.get('maximumLoopFrames')

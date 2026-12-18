@@ -167,6 +167,7 @@ public sealed class BattleSimulation
         public FixedPoint VelocityY;
         public JumpKind JumpKind;
         public bool AuthoredAirMotion;
+        public bool SourceNoAutoTurn;
         public Facing Facing;
         public bool UpHeld;
         public bool BackHeld;
@@ -662,7 +663,17 @@ public sealed class BattleSimulation
             LaunchReactionState? enteredGroundTech = null;
             HitRecoveryState hitRecovery = fighter.RecoveryAfterHit;
 
-            if (tick.State is FighterLogicState.Airborne or FighterLogicState.AirBlockstun
+            if (tick.State == FighterLogicState.AirAttack &&
+                definition.FindMoveById(tick.MoveId!)?.SourceProgram?.UsesAirPhysics == true)
+            {
+                // Source controllers update velocity before this same native integral.
+                // Do not advance native air motion here as well.
+                vx=fighter.VelocityX;
+                vy=fighter.VelocityY;
+                jumpKind=fighter.JumpKind;
+                authoredAirMotion=fighter.AuthoredAirMotion;
+            }
+            else if (tick.State is FighterLogicState.Airborne or FighterLogicState.AirBlockstun
                 or FighterLogicState.AirAttack)
             {
                 JumpLaunch? launch = tick.Launch;
@@ -690,7 +701,7 @@ public sealed class BattleSimulation
                     logic = tick.State == FighterLogicState.AirAttack
                         ? FighterLogicState.Landing
                         : stunRemaining > 0 ? FighterLogicState.Blockstun : FighterLogicState.Standing;
-                    stunRemaining = tick.State == FighterLogicState.AirAttack ? 5 : stunRemaining;
+                    stunRemaining = tick.State == FighterLogicState.AirAttack ? AirAttackLandingFrames : stunRemaining;
                     y = FixedPoint.Zero;
                     vx = FixedPoint.Zero;
                     vy = FixedPoint.Zero;
@@ -1447,7 +1458,8 @@ public sealed class BattleSimulation
         for (int i = 0; i < nextFighters.Length; i++)
         {
             FighterState fighter = nextFighters[i];
-            if (fighter.LogicState is not (FighterLogicState.Standing or FighterLogicState.Crouching))
+            if (candidates[i].SourceNoAutoTurn ||
+                fighter.LogicState is not (FighterLogicState.Standing or FighterLogicState.Crouching))
                 continue; // PreJump/Airborne/动作/硬直朝向冻结。
 
             FixedPoint opponentX = nextFighters[1 - i].PositionX;
@@ -1527,6 +1539,18 @@ public sealed class BattleSimulation
         return new BattleStepResult(state.Frame, frameAfter, input, nextState, contacts, events, anchors, contactBoxes);
     }
 
+    private const int AirAttackLandingFrames = 5;
+
+    private static void CompleteAirAttackLanding(ref FighterCandidate c)
+    {
+        c.LogicState=FighterLogicState.Landing;c.MoveId=null;c.PhaseRemainingFrames=0;
+        c.MoveStartedFrame=-1;c.MoveElapsedFrames=0;
+        c.StunRemainingFrames=AirAttackLandingFrames;
+        c.PositionY=FixedPoint.Zero;c.VelocityX=FixedPoint.Zero;c.VelocityY=FixedPoint.Zero;
+        c.JumpKind=JumpKind.None;c.AuthoredAirMotion=false;c.AirAttackUsed=false;c.UpHeld=false;
+        c.ProjectileSpawnMask=0;
+    }
+
     private static FighterState RetireSource(FighterState fighter) => fighter with {
         SourceAction=fighter.SourceAction! with { MoveId=null,ActiveHitDef=-1,MoveType="I",TerminalRequested=false },
         SourceVelocityX=FixedPoint.Zero,SourceVelocityY=FixedPoint.Zero,SourceVelocitySet=false
@@ -1547,7 +1571,7 @@ public sealed class BattleSimulation
             var before=state.Fighter(i);var fighter=views[i];var target=views[1-i];var definition=_roster.Fighter(i);
             if(!frozen[i] && before.IsInMove &&
                 definition.FindMoveById(before.MoveId!) is { SourceProgram: {} boundaryProgram } old &&
-                before.MoveElapsedFrames==old.TotalFrames-1 &&
+                !boundaryProgram.UsesAirPhysics && before.MoveElapsedFrames==old.TotalFrames-1 &&
                 (fighter.MoveId!=before.MoveId || fighter.MoveStartedFrame!=before.MoveStartedFrame)) {
                 // The outgoing animation boundary may write shared variables; it is not a second
                 // movement tick and its terminal request does not belong to the incoming move.
@@ -1556,11 +1580,26 @@ public sealed class BattleSimulation
                     SourceVelocityY=boundary.SourceVelocityY,SourceVelocitySet=boundary.SourceVelocitySet };
             }
             if(fighter.IsInMove && definition.FindMoveById(fighter.MoveId!)?.SourceProgram is {} program) {
-                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy);
+                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn);
                 ref var c=ref candidates[i];
+                c.SourceNoAutoTurn=noAutoTurn;
                 Int128 motionX=(Int128)dx.RawValue*(c.Facing==Facing.Right ? 1 : -1);
                 c.PositionX=FixedPoint.FromRaw((long)Int128.Clamp((Int128)c.PositionX.RawValue+motionX,long.MinValue,long.MaxValue));
                 c.PositionY-=dy;
+                if(program.UsesAirPhysics && !frozen[i])
+                {
+                    FixedPoint worldVX=c.Facing==Facing.Right ? fighter.SourceVelocityX : -fighter.SourceVelocityX;
+                    AirborneTick air=AirborneMovement.Integrate(c.PositionX,c.PositionY,worldVX,-fighter.SourceVelocityY,
+                        definition.Movement.JumpGravity,velocityBeforeGravity:true);
+                    c.PositionX=air.PositionX;c.PositionY=air.PositionY;
+                    c.VelocityX=air.VelocityX;c.VelocityY=air.VelocityY;
+                    fighter=fighter with { SourceVelocityY=-air.VelocityY };
+                    if(air.Landed)
+                    {
+                        CompleteAirAttackLanding(ref c);
+                        fighter=RetireSource(fighter);
+                    }
+                }
                 if(fighter.SourceAction!.TerminalRequested) {
                     c.LogicState=FighterLogicState.Standing;c.MoveId=null;c.PhaseRemainingFrames=0;
                     c.MoveStartedFrame=-1;c.MoveElapsedFrames=0;
