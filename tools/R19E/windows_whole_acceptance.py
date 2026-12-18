@@ -21,12 +21,36 @@ FIX=ROOT/'tests/fixtures/whole-import'
 STATES=(73,88,77,164)
 KEYS={73:('J','Comma'),88:('K','Period'),77:('U','Slash'),164:('I','Semicolon')}
 EXPECTED={73:([29],[3]),88:([11,13],[1,1])}
+# Art only: the owned AIR is not a Terry source extract. This is the one approved
+# alias for display on the existing atlas; no other missing content is guessed.
+PREVIEW_SPRITE_ALIASES={(200,2):(200,1)}
 
 def read(p):return json.loads(p.read_text(encoding='utf-8-sig'))
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def write(p,obj):p.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 def records(text,kind):
     return [dict(re.findall(r'(\w+)=([^\s]*)',s)) for s in text.splitlines() if s.startswith('['+kind+'] ')]
+
+def project_owned_actions(actions,sprites):
+    """Return owned AIR actions with sprite_index bound to authorized preview art."""
+    indices={(s['group'],s['image']):i for i,s in enumerate(sprites)}
+    required=sorted({(f['group'],f['image']) for a in actions for f in a['frames']})
+    mapping={}
+    for authored in required:
+        artwork=authored if authored in indices else PREVIEW_SPRITE_ALIASES.get(authored)
+        if artwork not in indices:
+            raise ValueError(f'no approved preview artwork for authored sprite {authored}; alias: {artwork}')
+        index=indices[artwork]
+        region=sprites[index].get('region')
+        if not isinstance(region,dict) or not isinstance(region.get('page'),int) or region['page']<0 or any(
+            not isinstance(region.get(k),int) or region[k]<=0 for k in ('w','h')):
+            raise ValueError(f'preview artwork sprite {artwork} has no usable atlas region')
+        mapping[authored]={'authored':list(authored),'previewArtwork':list(artwork),'spriteIndex':index,'reused':authored!=artwork}
+    # The renderer uses sprite_index for pixels. Keep every logical AIR identity and
+    # field (order, loop point, time, offsets, flips and collision) from owned source.
+    actions_out=[{**a,'frames':[{**f,'sprite_index':mapping[f['group'],f['image']]['spriteIndex']}
+                                for f in a['frames']]} for a in actions]
+    return actions_out,list(mapping.values())
 
 def prepare(out,visual):
     # Regenerate from SOURCE before running; old golden/hand-authored substitutes fail closed.
@@ -42,10 +66,9 @@ def prepare(out,visual):
     manifest=read(visual/'manifest.json')
     actions,errors=parse_air(air)
     if errors:raise ValueError(errors)
-    indices={(s['group'],s['image']):i for i,s in enumerate(manifest['sprites'])}
+    owned_preview,sprite_map=project_owned_actions(actions,manifest['sprites'])
     replace={a['action'] for a in actions}
-    manifest['actions']=[a for a in manifest['actions'] if a['action'] not in replace]+[
-        {**a,'frames':[{**frame,'sprite_index':indices[frame['group'],frame['image']]} for frame in a['frames']]} for a in actions]
+    manifest['actions']=[a for a in manifest['actions'] if a['action'] not in replace]+owned_preview
     preview_id='r19e5-'+hashlib.sha256(str(out).encode()).hexdigest()[:12]
     preview=ROOT/'data/imported-characters'/preview_id;preview.mkdir(parents=True,exist_ok=False)
     # Only background/neutral visual clips are inherited. The four move clips, combat rules,
@@ -58,7 +81,8 @@ def prepare(out,visual):
         for p in [texture,texture.with_suffix('.png.import')]:os.link(p,preview/p.name)
     write(out/'provenance.json',{'fighterSha256':digest(out/'fighter.json'),'ownedSourceSha256':digest(FIX/'owned.cns'),
         'ownedAirSha256':digest(FIX/'owned.air'),'originalManifest':digest(visual/'manifest.json'),
-        'previewManifest':digest(preview/'manifest.json'),'previewId':preview_id,'assemblies':{
+        'previewManifest':digest(preview/'manifest.json'),'previewId':preview_id,
+        'previewArtworkOnly':True,'authoredToPreviewSprites':sprite_map,'assemblies':{
         str(p.relative_to(ROOT)):digest(p) for p in [ROOT/'.godot/mono/temp/bin/Debug/NewKOF.dll',
                                                     ROOT/'core/BattleCore/bin/Debug/net8.0/NewKOF.BattleCore.dll']}})
     return preview_id

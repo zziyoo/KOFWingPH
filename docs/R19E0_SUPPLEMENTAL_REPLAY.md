@@ -28,5 +28,9 @@ python tools/R19E/windows_supplemental_acceptance.py --godot "<Godot Mono consol
 Use the same authorized locally imported test atlas and existing Debug source
 build as `windows_whole_acceptance.py`. The output directory must not exist.
 The runner writes one JSON report and actual game log per scenario/seat; no
-candidate install or asset copy. Use `--case` to repeat only a named scenario.
+candidate install or asset copy. The atlas lacks the authored synthetic sprite
+`200,2`; the approved preview projection reuses existing `200,1` pixels only.
+(The authored group/image, duration, offsets, collision boxes and animation
+ID stay unchanged.) `provenance.json` records the complete mapping. This
+verifies behavior, not original-art parity. Use `--case` to repeat only a named scenario.
 Cloud BattleCore: 10/10. Windows Forward+/Vulkan requires separate evidence.
