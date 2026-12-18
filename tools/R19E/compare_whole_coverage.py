@@ -34,6 +34,12 @@ def compact(report, parsed):
     return {'status':report['status'],'coverage':cov,
             **({'phaseCoverage':report['phaseCoverage']} if 'phaseCoverage' in report else {}),
             **({'objectProofs':{
+                'stateProducts':[{'state':v['state'],'kind':v['kind'],'incomingObjectStates':v['incomingObjectStates'],
+                                  'source':v['site'],'animation':v['program']['animation'],'controllerCount':len(v['program']['controllers']),
+                                  'sha256':hashlib.sha256(json.dumps(v,sort_keys=True,separators=(',',':')).encode()).hexdigest()}
+                                 for v in report.get('localObjectStateProducts',{}).values()],
+                'controllerInventory':{state:dict(sorted(Counter((c['role']+' / '+c['kind']) for c in cs).items()))
+                                       for state,cs in report.get('objectProgramInventory',{}).items()},
                 'clockedCreators':[{key:node[key] for key in ('sourceId','targetState','site','pauseClock')}
                                    for node in report['objectGraph']['nodes'] if 'pauseClock' in node],
                 'independentFailures':[{key:gap[key] for key in ('objectState','stage','file','line','fieldLine','field','reason') if key in gap}
@@ -49,6 +55,7 @@ def main():
     p.add_argument('--archive',type=Path);p.add_argument('--def-file');p.add_argument('--policy',type=Path)
     p.add_argument('--source-domain',type=Path,default=FIX/'domain.json')
     p.add_argument('--continuous-objects',action='store_true',help='opt the unified entry into the v2 source-object domain, preserving the complete DEF and compilation policy')
+    p.add_argument('--local-object-products',type=Path,help='fresh private directory for non-playable typed object-state programs (never a fighter/sidecar)')
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()
     if a.output.exists():p.error('choose a new report file')
@@ -74,6 +81,11 @@ def main():
         f,b,r=compile_character(sources,air,policy,'CoverageAudit','coverage-audit',source_domain=cap)
         apply_archive_gaps(f,b,r,missing)
         out[tag]=compact(r,parsed)
+        if tag=='registered' and a.local_object_products:
+            a.local_object_products.mkdir(mode=0o700,parents=True,exist_ok=False)
+            for state,v in r.get('localObjectStateProducts',{}).items():
+                (a.local_object_products/f'local-state-{int(state)}.json').write_text(
+                    json.dumps(v,sort_keys=True,separators=(',',':')),encoding='utf-8')
     out['generatedDelta']=len(out['registered']['coverage']['generated'])-len(out['legacy']['coverage']['generated'])
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

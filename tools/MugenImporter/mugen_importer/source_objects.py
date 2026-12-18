@@ -115,6 +115,7 @@ class ObjectLink:
     schema_version: int = 1
     source_locations: dict = field(default_factory=dict)
     clips: dict = field(default_factory=dict)
+    local_programs: dict = field(default_factory=dict)
 
     def site(self,row,key=None):
         file=row["file"]; idx=row["line"]
@@ -250,6 +251,8 @@ class ObjectLink:
         coverage["parsedAllSourceStates"]=sorted({s["number"] for s in self.original["states"] if s["number"]>=0})
         coverage["objectParsed"]=sorted(self.parsed_bodies)
         coverage["objectGenerated"]=sorted({n for d in self.definitions.values() for n in object_states.targets(d)})
+        report["localObjectStateProducts"]={str(n):p for n,p in self.local_programs.items()}
+        coverage["objectGenerated"]=sorted(set(coverage["objectGenerated"])|self.local_programs.keys())
         # Even a malformed creator may have an unambiguous literal target
         # whose role/dependency is known. Never treat it as a root move.
         report["unresolvedObjectCreators"]=sorted(self.blocked_targets)
@@ -545,6 +548,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                         node=link.node(f"route:{c['file']}:{c['line']}","command-route",c)
                         link.edge("contains","state:-1",node,c,phase="root-selection")
                         link.edge("opens-root-entry",node,f"state:{target}",c,"value","root-selection")
+    if link.schema_version==2:
+        object_states.standalone_products(link,state_rows,action_rows,commands,policy,lower_neutral)
     link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start]
     return link
 
@@ -696,7 +701,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
        "attackOwners":[],"controllers":outputs}
     if link.schema_version==2 and "velset" in dict(obj["entries"]):
         p["initialVelocity"]={"x":0,"y":0} # only proved explicit zero; not inherited velocity
-    definition={"id":f"object-{sid}-{target}","sourceId":sid,"totalFrames":total,"program":p}
+    definition={"totalFrames":total,"program":p}
+    if sid is not None:definition.update(id=f"object-{sid}-{target}",sourceId=sid)
     if link.schema_version==2 and not any(c["type"]=="hitdef" for c in obj["controllers"]):
         definition["headerAxes"]=axes
     if held:definition["lifetime"]="Persistent"

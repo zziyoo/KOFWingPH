@@ -109,3 +109,42 @@ def variable_operand(raw,sid,row,link):
               f'slot:{feeds[0]}:{slot}' if parent and owner in link.parsed_bodies else 'root:'+slot,
               row,'value','at-controller/owner-instance')
     return result,bounds
+
+
+def standalone_products(link,rows,actions,commands,policy,lower):
+    """Generate real *state components*, not fake spawnable source-ID definitions.
+
+    A creator/parent may be blocked yet a complete downstream local coordinate
+    program can compile. This narrow capability accepts only independent
+    neutral position/turn/null programs with no external owner/slot assumptions.
+    """
+    from collections import defaultdict
+    incoming=defaultdict(set)
+    for n in link.parsed_bodies:
+        for state in rows[n]:
+            for c in state['controllers']:
+                if c['type'] in ('changestate','selfstate') and not dead_in_helper(c):
+                    for dest in c['stateDependencies']:
+                        if dest>=0:incoming[dest].add(n)
+    installed={n for d in link.definitions.values() for n in targets(d)}
+    for n in sorted(link.parsed_bodies-installed):
+        if len(rows[n])!=1 or not incoming[n]:continue
+        row=rows[n][0]
+        types=[c['type'] for c in row['controllers']]
+        if not types or not set(types)<={'posset','posadd','turn','null'}:continue
+        # A component cannot invent a runtime root or assume a creator's input/facing.
+        # Require source-only local operands; reference-dependent programs stay blocked.
+        if any('root' in v.lower() or 'parent' in v.lower() or 'command' in v.lower()
+               for c in row['controllers'] for _,v in c['entries']):continue
+        try:generated,slots,physical=lower(None,row,row,False,actions,commands,policy,link)
+        except ObjectGap as error:
+            link.failure(error,'independent-object-state');link.gaps[-1]['objectState']=n
+            continue
+        if slots or physical or len(generated['program']['controllers'])!=len(types):continue
+        # The AIR clock describes this state's authored presentation, *not* an object TTL.
+        prog=generated['program']
+        link.local_programs[n]={'schemaVersion':1,'kind':'LocalObjectStateProgram','state':n,
+            'program':prog,'totalFrames':generated['totalFrames'],'headerAxes':generated['headerAxes'],
+            'site':link.site(row),'incomingObjectStates':sorted(incoming[n]),'resource':link.animation(prog['animation']),
+            'requirements':['owning instance and entry transitions','source animation binding','owning-object lifetime'],
+            'finalLinked':False,'coreBehaviorVerified':False,'windowsVerified':False}
