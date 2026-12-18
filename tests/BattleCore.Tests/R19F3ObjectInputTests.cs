@@ -11,7 +11,7 @@ namespace NewKOF.BattleCore.Tests;
 
 public sealed class R19F3ObjectInputTests
 {
-    static SourceControllerProgram Latch()
+    internal static SourceControllerProgram Latch()
     {
         using var data=JsonDocument.Parse("""
         {"format":1,"state":86,"animation":18,"frameStarts":[0],"initialStateType":"S","initialMoveType":"I",
@@ -27,7 +27,7 @@ public sealed class R19F3ObjectInputTests
         return SourceControllerProgram.ParseObject(data.RootElement,100);
     }
 
-    static FighterDefinition Fighter(int windowStart=2,int windowEnd=8)
+    internal static FighterDefinition Fighter(int windowStart=2,int windowEnd=8)
     {
         var busy = new MoveDefinition("busy","busy",1,9,2,cancels:[
             new("direct",windowStart,windowEnd,allowWhiff:true),new("latched",windowStart,windowEnd,allowWhiff:true),

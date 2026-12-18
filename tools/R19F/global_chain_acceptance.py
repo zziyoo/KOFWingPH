@@ -5,10 +5,15 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools/MugenImporter'))
 from mugen_importer.combat import compile_character
 
-def generate(out):
+def generate(out, *, object_clock=False):
     fix=ROOT/'tests/fixtures/r19-f9';src=(fix/'chain.cns').read_text();air=(fix/'global.air').read_text()
     policy=json.loads((ROOT/'tests/fixtures/generic-import/policy.json').read_text())
     domain=json.loads((fix/'domain.json').read_text())
+    if object_clock:
+        # An alternate owned source fixture; never patch an emitted sidecar.
+        marker='stateno=801\nkeyctrl=1'
+        assert src.count(marker)==1
+        src=src.replace(marker,marker+'\npausemovetime=2\nsupermovetime=1')
     # This variant applies a second source-authored payload in the same action
     # and resets the contact epoch once. Never manipulate live hit/HP state.
     first=src.split('[State 188, dynamic attack]',1)[1].split('[State 188, return control]',1)[0]
@@ -28,8 +33,9 @@ def generate(out):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--dotnet',default='dotnet');parser.add_argument('--out',type=Path)
+    parser.add_argument('--object-clock',action='store_true',help='exercise the F10 source-authored Helper budgets')
     args=parser.parse_args()
     out=args.out if args.out else Path(tempfile.mkdtemp(prefix='newkof-f9-authored-'))
-    generate(out)
-    subprocess.run([args.dotnet,'run','--project',str(ROOT/'tools/R19F/CombatObjectReplay'),'--',str(out/'canonical'),'--f9'],check=True)
+    generate(out,object_clock=args.object_clock)
+    subprocess.run([args.dotnet,'run','--project',str(ROOT/'tools/R19F/CombatObjectReplay'),'--',str(out/'canonical'),'--f10' if args.object_clock else '--f9'],check=True)
 if __name__=='__main__':main()

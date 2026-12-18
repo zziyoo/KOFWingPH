@@ -309,7 +309,7 @@ public sealed partial class BattleSimulation
             var reasons = SourceObjectPause.Scripted |
                 (state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None) |
                 (IsMaxActivationScreenFrozen(_roster,state)?SourceObjectPause.MaxActivation:SourceObjectPause.None);
-            var pausedObjects=_sourceObjects?.AdvancePaused(state,fighters,input,reasons)??state.SourceObjects;
+            var pausedObjects=_sourceObjects?.AdvancePaused(state,fighters,input,reasons,_stage)??state.SourceObjects;
             var frozen = new BattleState(frameAfter, fighters, state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
                 state.ScriptedPause with { IsActive = false }, state.ThrowLock,
@@ -1544,7 +1544,7 @@ public sealed partial class BattleSimulation
             nextObjects = !state.SuperPause.IsActive && nextSuperPause.IsActive && globalFrame is not null
                 ? _sourceObjects.CommitPauseEntryGlobals(state,nextFighters,input,_stage,globalFrame)
                 : state.SuperPause.IsActive || nextSuperPause.IsActive
-                ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super)
+                ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super,_stage,requestedSuper:!state.SuperPause.IsActive)
                 : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies,global:globalFrame);
         if (nextObjects is not null)
             snapshotVersion = Math.Max(snapshotVersion,nextObjects.SnapshotVersion);
@@ -1877,7 +1877,7 @@ public sealed partial class BattleSimulation
         }
         var reasons=SourceObjectPause.MaxActivation |
             (state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None);
-        var pausedObjects=_sourceObjects?.AdvancePaused(state,next,input,reasons)??state.SourceObjects;
+        var pausedObjects=_sourceObjects?.AdvancePaused(state,next,input,reasons,_stage)??state.SourceObjects;
         var committed = new BattleState(state.Frame + 1, next, state.StateVersion, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
             state.ScriptedPause, state.ThrowLock, AdvanceSuperPause(state.SuperPause), state.RoundOutro, pausedObjects);

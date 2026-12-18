@@ -6,7 +6,8 @@ using NewKOF.BattleCore.Match;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool f9=args.Length==2 && args[1]=="--f9";
+bool f10=args.Length==2 && args[1]=="--f10";
+bool f9=args.Length==2 && (args[1]=="--f9" || f10);
 if(args.Length!=1 && !f9)throw new ArgumentException("Usage: CombatObjectReplay <generated R19-F6 combat fixture dir>");
 string fighter=Read("fighter.json"),side=Read("source-object-plan.json");
 var p1=FighterDataLoader.LoadDocument(fighter,"P1").Definition;
@@ -15,6 +16,7 @@ var roster=new FightRoster(p1,p2);
 var scoped=SourceObjectPlanLoader.Load(new(p1,side,"P1"),new(p2,side,"P2"))!;
 var plan=scoped.ForRoster(roster);
 foreach(int seat in new[]{0,1})foreach(string mode in new[]{"hit","guard","whiff","break","direct","latch"})Run(seat,mode);
+if(f10)PauseClockChainCases.Run(roster,plan);
 if(f9)GlobalChainCases.Run(Path.GetDirectoryName(Path.GetFullPath(args[0]))!,fighter,side);
 Console.WriteLine("12/12 combined-fixture runs: actual MatchSession commits; same-configuration mid-round replay; no graphics claims.");
 

@@ -36,6 +36,9 @@ public sealed class SourceObjectDefinition
     }
 }
 
+/// <summary>Raw signed, per-creation-site native Helper allowances. An omitted policy selects legacy behavior.</summary>
+public readonly record struct SourceHelperAllowance(int PauseMoveTime,int SuperMoveTime);
+
 /// <summary>Typed, literal-target scheduling. A root move is observed once on committed entry;
 /// a parent age refers to completed object ticks in the late phase. Dynamic targets are unsupported.</summary>
 public sealed class SourceObjectSpawnRule
@@ -50,6 +53,14 @@ public sealed class SourceObjectSpawnRule
     public int? CompletedParentTicks { get; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? Condition { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool IgnoreHitPause { get; private init; }
+
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceHelperAllowance? PauseClock {get;private set;}
+    public SourceObjectSpawnRule WithPauseClock(SourceHelperAllowance allowance)
+    {
+        var result=(SourceObjectSpawnRule)MemberwiseClone();
+        result.PauseClock=allowance;
+        return result;
+    }
 
     private SourceObjectSpawnRule(Timing phase,string target,int? owner=null,string? move=null,string? parent=null,int? tick=null)
     {
@@ -79,6 +90,9 @@ public sealed partial class SourceObjectPlan
     private readonly string _fingerprint;
     private readonly bool _inputModel;
     private readonly bool _combatModel;
+    private readonly bool _pauseClockModel;
+    private readonly Dictionary<SourceObjectSpawnRule,int> _clockSites=new();
+
     private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
 
     public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
@@ -103,11 +117,17 @@ public sealed partial class SourceObjectPlan
             if(sites.Any(x=>x.Order<0)||sites.Select(x=>x.Order).Distinct().Count()!=sites.Length)throw new ArgumentException("Invalid or ambiguous global control order.");
             _sites.Add(scope.Seat,sites);
         }
+        _pauseClockModel=ordered.Any(rule=>rule.PauseClock.HasValue);
+        if(_pauseClockModel)for(int i=0;i<ordered.Length;i++)_clockSites.TryAdd(ordered[i],i);
         foreach(var rule in ordered) {
             if(!_defs.ContainsKey(rule.TargetDefinitionId))
                 throw new ArgumentException("Unresolved literal source object target: "+rule.TargetDefinitionId);
             var target=_defs[rule.TargetDefinitionId];
             if(rule.Condition is {} guard)ValidateScopeExpression(_scopes.GetValueOrDefault(rule.OwnerSeat!.Value),target.Program,guard);
+            if(rule.PauseClock.HasValue) {
+                if(target.Combat is not null || target.Input is {} binding && (binding.SampleDuring!=0 || binding.AdvanceDuring!=0))
+                    throw new ArgumentException("Source clock with combat/contact or legacy input pause overrides is not proven.");
+            }
             var writes=target.Program.ParentVariableSlots;
             if(rule.ParentDefinitionId is { } parent) {
                 if(!_defs.TryGetValue(parent,out var def) || !def.PersistentLifetime && rule.CompletedParentTicks>=def.Program.TotalFrames)
@@ -184,12 +204,23 @@ public sealed partial class SourceObjectPlan
     internal void ValidateStart(SourceObjectsState? state)
     {
         if(state is null)return;
-        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
         if((_scopes.Count==0)!=(state.RootVariables is null) || state.RootVariables is {} banks && Enumerable.Range(0,2)
             .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false))))
             throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
         if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
         foreach(var item in state.Instances) {
+            if(item.SpawnSite is int index) {
+                if(index<0 || index>=_rules.Count)throw new ArgumentException("Unknown helper clock site.");
+                var site=_rules[index];
+                if(site.TargetDefinitionId!=item.DefinitionId || site.OwnerSeat is int seat && seat!=item.OwnerSeat ||
+                    (site.ParentDefinitionId is null)!=(item.ParentInstanceId is null) ||
+                    site.ParentDefinitionId is string p && !state.Instances.Any(i=>i.InstanceId==item.ParentInstanceId && i.DefinitionId==p) ||
+                    site.PauseClock.HasValue!=item.PauseClock.HasValue ||
+                    site.PauseClock is {} allowance && item.PauseClock is {} clock &&
+                        (!ValidBalance(clock.PauseRemaining,allowance.PauseMoveTime) || !ValidBalance(clock.SuperRemaining,allowance.SuperMoveTime)))
+                    throw new ArgumentException("Helper clock does not match the authored spawn site.");
+            }
             if(!_defs.TryGetValue(item.DefinitionId,out var def) || def.SourceId!=item.SourceId ||
                 def.Program.State!=item.StateNumber || !def.PersistentLifetime && item.StateTicks>=def.Program.TotalFrames ||
                 (def.Input is null)!=(item.Input is null) || (def.Combat is null)!=(item.Combat is null) ||
@@ -202,16 +233,19 @@ public sealed partial class SourceObjectPlan
         }
     }
 
+    private static bool ValidBalance(int current,int initial) => initial<0 ? current==initial : current>=0 && current<=initial;
+
     // The authoritative root phase has finished. Existing objects advance by instance ID.
-    // Created objects go to the next committed state; they never run in their spawning phase.
+    // On a global freeze, only explicitly eligible clocks run; ordinary root global scans do not.
     internal SourceObjectsState? AdvancePaused(BattleState state,IReadOnlyList<FighterState> next,
-        FrameInput input,SourceObjectPause pause) => !_inputModel || state.SourceObjects is null
-            ? state.SourceObjects : Advance(state,next,input,pause,allowSpawns:false);
+        FrameInput input,SourceObjectPause pause,StageDefinition stage,bool requestedSuper=false) =>
+            (!_inputModel && !_pauseClockModel) || state.SourceObjects is null && !(requestedSuper && _pauseClockModel)
+            ? state.SourceObjects : Advance(state,next,input,pause,allowSpawns:false,stage:stage,requestedSuper:requestedSuper);
 
     // A newly requested superpause follows the pre-CMD global controller pass.
-    // Commit that pass once without advancing the suspended object programs.
+    // Commit once. Legacy programs suspend immediately; native-clock programs see the request on the next committed step.
     internal SourceObjectsState CommitPauseEntryGlobals(BattleState s,IReadOnlyList<FighterState> next,FrameInput input,
-        StageDefinition stage,GlobalFrame global)=>Advance(s,next,input,SourceObjectPause.Super,false,stage,global:global);
+        StageDefinition stage,GlobalFrame global)=>Advance(s,next,input,SourceObjectPause.Super,false,stage,global:global,requestedSuper:true);
 
     internal IReadOnlyList<BufferedResult> CommandCandidates(BattleState state,int seat,FighterDefinition fighter)
     {
@@ -253,13 +287,15 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
-        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null)
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false)
     {
         var prior=state.SourceObjects;
         var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
         int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget-(global?.Scans??0), spawns=0;
         var survivors=new List<SourceObjectInstance>();
         var alive=new Dictionary<int,int>();var advanced=new List<SourceObjectInstance>();
+        // A SuperPause requested by the current root action enters the native source clock next frame.
+        var sourcePause=requestedSuper ? pause & ~SourceObjectPause.Super : pause;
         foreach(var objectState in prior?.Instances ?? Array.Empty<SourceObjectInstance>()) {
             if(objectState.ParentInstanceId is int parent && !alive.ContainsKey(parent))continue;
             var root=state.Fighter(objectState.OwnerSeat);
@@ -274,13 +310,22 @@ public sealed partial class SourceObjectPlan
                 objectState.Combat is null && root.HitstopRemainingFrames>0;
             var blocked=pause | (hitstop ? SourceObjectPause.Hitstop : SourceObjectPause.None);
             var inputProfile=def.Input;
+            bool sampleAllowed=(blocked & ~(inputProfile?.SampleDuring??SourceObjectPause.None))==0;
+            bool executeAllowed=(blocked & ~(inputProfile?.AdvanceDuring??SourceObjectPause.None))==0;
+            if(item.PauseClock is {} remaining) {
+                // This domain admits only neutral helpers: root hitstop isn't their own hitstop.
+                // No body, physics, animation player, contacts or incoming hitpause can be fabricated.
+                var grant=HelperGrant(remaining,sourcePause,birth:false);
+                sampleAllowed=grant.MaySample;
+                executeAllowed=grant.MayRun;
+                item=item with {PauseClock=grant.Next};
+            }
             var clock=item.Input;
             RelativeInput? sampled=null;bool pressed=false;
             if(inputProfile is not null) {
                 var raw=input.ForPlayer(item.OwnerSeat);
                 var physical=raw & DirectionResolver.AttackButtons;
-                bool canSample=(blocked & ~inputProfile.SampleDuring)==0;
-                if(canSample) {
+                if(sampleAllowed) {
                     sampled=DirectionResolver.Resolve(raw,item.Facing);
                     pressed=(physical & inputProfile.Button)!=0 && (clock!.Value.HeldButtons & inputProfile.Button)==0;
                 }
@@ -288,28 +333,11 @@ public sealed partial class SourceObjectPlan
                 clock=clock!.Value with {HeldButtons=physical};
                 item=item with {Input=clock};
             }
-            if((blocked & ~(inputProfile?.AdvanceDuring??SourceObjectPause.None))==0) {
+            if(executeAllowed) {
                 var p=def.Program;
                 budget-=p.Controllers.Count;
                 if(budget<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-                var execution=p.AdvanceObjectLogic(item,sampled,pressed,inputProfile?.Slot,global?.View??prior,WriteParent,out bool latched);
-                void WriteParent(string slot,int value,bool add)
-                {
-                    if(item.ParentInstanceId is null && banks is not null && _scopes.TryGetValue(item.OwnerSeat,out var scope) && scope.Slots.Contains(slot)){
-                        WriteBank(banks[item.OwnerSeat],slot,value,add);return;
-                    }
-                    if(item.ParentInstanceId is not int pid || !alive.TryGetValue(pid,out int position))
-                        throw new InvalidOperationException("Source ParentVar requires a live exact parent.");
-                    var parentItem=survivors[position];
-                    if(!parentItem.Execution.Variables.TryGetValue(slot,out int old))
-                        throw new InvalidOperationException("Source ParentVar requires an initialized exact slot.");
-                    var bank=new Dictionary<string,int>(parentItem.Execution.Variables,StringComparer.Ordinal) {
-                        [slot]=SourceControllerProgram.ExactVariable(slot,add?checked(old+value):value)
-                    };
-                    var oldAction=parentItem.Execution;
-                    var current=new SourceActionState(null,oldAction.StartedFrame,bank,oldAction.FiredTicks,-1,"I",oldAction.StateType);
-                    survivors[position]=parentItem with {Execution=current};
-                }
+                var execution=p.AdvanceObjectLogic(item,sampled,pressed,inputProfile?.Slot,global?.View??prior,(k,v,a)=>WriteParent(item,k,v,a),out bool latched);
                 int age=checked(item.StateTicks+1);
                 if(execution.TerminalRequested || !def.PersistentLifetime && age>=p.TotalFrames)continue;
                 if(inputProfile is not null) {
@@ -326,13 +354,14 @@ public sealed partial class SourceObjectPlan
             alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);
         }
         // Persistent global conditions see the committed start-of-tick population, plus
-        // reservations by earlier eligible global sites. New instances still first run
-        // on the next active object phase; retirement becomes visible next tick.
+        // reservations by earlier eligible global sites. Retirement becomes visible next tick.
         Dictionary<(int Seat,int Id),int>? reserved=null;
+        Queue<SourceObjectInstance>? newborns=_pauseClockModel?new():null;
         if(global is not null)foreach(var seat in _sites.Keys.Order())foreach(var site in _sites[seat])
             if(site.Spawn is {} r && global.Accepted.Contains(r) && next[seat].Health>0)Create(r,seat,next[seat],null);
-        if(allowSpawns)foreach(var rule in _rules) {
+        if(allowSpawns || _pauseClockModel)foreach(var rule in _rules) {
             if(rule.OwnerSeat is int seat) {
+                if(!allowSpawns && !(requestedSuper && rule.PauseClock.HasValue))continue;
                 var root=next[seat];
                 if(root.Health<=0)continue;
                 if(rule.Phase==SourceObjectSpawnRule.Timing.GlobalTick) {
@@ -353,11 +382,50 @@ public sealed partial class SourceObjectPlan
                     Create(rule,seat,root,null);
             } else {
                 foreach(var parent in advanced)
-                    if(parent.DefinitionId==rule.ParentDefinitionId && parent.StateTicks==rule.CompletedParentTicks)
+                    if((allowSpawns || parent.PauseClock.HasValue) && parent.DefinitionId==rule.ParentDefinitionId && parent.StateTicks==rule.CompletedParentTicks)
                         Create(rule,parent.OwnerSeat,next[parent.OwnerSeat],parent);
             }
         }
-        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks);
+        // Native commandUpdate already ran. Newly allocated helpers run their first
+        // neutral row after older instances, without synthesizing an input edge.
+        // Allocate first, then execute in monotone ID order (also for nested births).
+        // Legacy objects retain their prior next-frame activation contract.
+        HashSet<int>? retired=null;
+        while(newborns is not null && newborns.TryDequeue(out var born)) {
+            if(born.ParentInstanceId is int parent && retired?.Contains(parent)==true){retired.Add(born.InstanceId);continue;}
+            var def=_defs[born.DefinitionId];
+            var grant=HelperGrant(born.PauseClock!.Value,sourcePause,birth:true);
+            if(!grant.MayRun)continue;
+            if((budget-=def.Program.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
+            var exec=def.Program.AdvanceObjectLogic(born,null,false,def.Input?.Slot,global?.View??prior,
+                (k,v,a)=>WriteParent(born,k,v,a),out _);
+            if(exec.TerminalRequested || !def.PersistentLifetime && def.Program.TotalFrames==1){(retired??=new()).Add(born.InstanceId);continue;}
+            // This new instance has no older child that could have written its bank.
+            var init=born with {Execution=exec,StateTicks=1,PauseClock=grant.Next};
+            survivors[alive[born.InstanceId]]=init;
+            foreach(var site in _rules)if(site.ParentDefinitionId==born.DefinitionId && site.CompletedParentTicks==1)
+                Create(site,born.OwnerSeat,next[born.OwnerSeat],init);
+        }
+        if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
+        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel);
+
+        void WriteParent(SourceObjectInstance item,string slot,int value,bool add)
+        {
+            if(item.ParentInstanceId is null && banks is not null && _scopes.TryGetValue(item.OwnerSeat,out var scope) && scope.Slots.Contains(slot)){
+                WriteBank(banks[item.OwnerSeat],slot,value,add);return;
+            }
+            if(item.ParentInstanceId is not int pid || !alive.TryGetValue(pid,out int position))
+                throw new InvalidOperationException("Source ParentVar requires a live exact parent.");
+            var parentItem=survivors[position];
+            if(!parentItem.Execution.Variables.TryGetValue(slot,out int old))
+                throw new InvalidOperationException("Source ParentVar requires an initialized exact slot.");
+            var bank=new Dictionary<string,int>(parentItem.Execution.Variables,StringComparer.Ordinal) {
+                [slot]=SourceControllerProgram.ExactVariable(slot,add?checked(old+value):value)
+            };
+            var oldAction=parentItem.Execution;
+            var current=new SourceActionState(null,oldAction.StartedFrame,bank,oldAction.FiredTicks,-1,"I",oldAction.StateType);
+            survivors[position]=parentItem with {Execution=current};
+        }
 
         void Create(SourceObjectSpawnRule rule,int seat,FighterState root,SourceObjectInstance? parent)
         {
@@ -380,12 +448,31 @@ public sealed partial class SourceObjectPlan
                 FixedPoint y=originY<stage.GroundY?stage.GroundY:originY;
                 body=new(x,y,combat.VelocityX*sign,combat.VelocityY,combat.MaxHealth,CombatState:combat.Phases[0].SourceState);
             }
-            survivors.Add(new(nextId++,def.SourceId,def.Id,seat,root.Id,parent?.InstanceId,prog.State,
+            var generated=new SourceObjectInstance(nextId++,def.SourceId,def.Id,seat,root.Id,parent?.InstanceId,prog.State,
                 state.Frame,0,facing,initial,def.Input is null ? null :
-                    new(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null),body));
+                    new(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null),body,
+                rule.PauseClock is {} a ? new(a.PauseMoveTime,a.SuperMoveTime) : null,
+                _pauseClockModel?_clockSites[rule]:null);
+            alive.Add(generated.InstanceId,survivors.Count);survivors.Add(generated);
+            if(generated.PauseClock.HasValue)newborns!.Enqueue(generated);
         }
     }
 
+    // The active native source global chooses Super first. Check the PRE-debit balance
+    // (one unit grants that tick); positive alone decrements. No refill on pause enter/exit.
+    // MAX is a distinct engine freeze; it does not run the source clock or spend a balance.
+    // Birth bypasses the state gate once (unbound cmd at initialization), but never samples.
+    private static (bool MayRun,bool MaySample,SourceHelperClock Next) HelperGrant(
+        SourceHelperClock c,SourceObjectPause reasons,bool birth)
+    {
+        if((reasons&SourceObjectPause.MaxActivation)!=0)return(false,false,c);
+        bool super=(reasons&SourceObjectPause.Super)!=0,normal=!super && (reasons&SourceObjectPause.Scripted)!=0;
+        int balance=super?c.SuperRemaining:normal?c.PauseRemaining:-1;
+        bool allowed=balance!=0;
+        if(balance>0)c=super ? c with {SuperRemaining=balance-1} : c with {PauseRemaining=balance-1};
+        return(birth||allowed,!birth&&allowed,c);
+    }
+
     internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null));
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel);
 }

@@ -294,7 +294,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             if c["type"]!="helper":continue
             target_hint=dict(c["entries"]).get("stateno","")
             with link.checking("creator-identity",int(target_hint) if re.fullmatch(r"\d{1,9}",target_hint) else None):
-                value=global_objects.creator_values(c) if link.schema_version==2 and s["number"]==-2 else clean(c,{"helpertype","id","stateno","keyctrl","pos","postype"})
+                value=global_objects.creator_values(c) if link.schema_version==2 and s["number"]==-2 else clean(c,{"helpertype","id","stateno","keyctrl","pos","postype"} | ({"pausemovetime","supermovetime"} if link.schema_version==2 else set()))
                 sid=literal(value.get("id"),c,"id","dynamic source ID is unresolved")
                 target=literal(value.get("stateno"),c,"stateno","dynamic object state is unresolved")
                 expect(sid>=0 and target>=0,c,"id","negative object identity/state")
@@ -357,6 +357,13 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 rule.update(phase="RootMoveEntry",rootMoveId=f"{fighter_id}State{origin}")
             else:
                 raise ObjectGap(c,"trigger","unconverted global object creation cannot claim runtime closure")
+            if link.schema_version==2:
+                pause=global_objects.creator_clock(c)
+                if pause is not None:
+                    expect(dict(obj['entries']).get('movetype')!='A',c,'pausemovetime' if 'pausemovetime' in value else 'supermovetime',
+                           'combat object pause clock needs proved animation/physics/contact phases')
+                    rule['pauseClock']=pause
+                    link.nodes[key]['pauseClock']=pause.copy()
             link.rules.append(rule)
             normalized.add((c["file"],c["line"]))
     link.rules.sort(key=lambda r:{"RoundStart":0,"RootMoveEntry":1,"ParentTick":2,"GlobalTick":3}[r["phase"]])
@@ -381,7 +388,6 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         with link.checking("object-body"):
             obj=unique(state_rows,target,creator,"stateno")
             header=dict(obj["entries"])
-            if link.schema_version==2:global_objects.body_creator_clock(creator)
             if header.get("movetype")=="A":
                 expect(not input_model[sid],creator,"keyctrl","a combat body cannot also masquerade as a neutral input helper")
                 definition,slots,physical=lower_combat(sid,obj,creator,action_rows,commands,policy,link)

@@ -116,27 +116,34 @@ public static class SourceObjectPlanLoader
                 foreach(var r in Items(root,"spawnRules")) {
                     string phase=Text(r,"phase");
                     string target=Lookup(r,"targetDefinitionId");
+                    SourceHelperAllowance? clock=null;
+                    if(version==2 && r.TryGetProperty("pauseClock",out var policy)){
+                        Fields(policy,"pauseMoveTime","superMoveTime");
+                        clock=new(Int(policy,"pauseMoveTime"),Int(policy,"superMoveTime"));
+                    }
+                    void SiteFields(params string[] keys)=>Fields(r,clock.HasValue?[..keys,"pauseClock"]:keys);
                     switch(phase) {
                         case "RoundStart":
-                            Fields(r,"phase","targetDefinitionId");
+                            SiteFields("phase","targetDefinitionId");
                             rules.Add(SourceObjectSpawnRule.OnRoundStart(seat,target));
                             break;
                         case "RootMoveEntry":
-                            Fields(r,"phase","targetDefinitionId","rootMoveId");
+                            SiteFields("phase","targetDefinitionId","rootMoveId");
                             var move=Text(r,"rootMoveId");
                             if(!doc.Fighter.Moves.Any(m=>m.MoveId==move))throw new ArgumentException($"Unresolved local root move: {move}.");
                             rules.Add(SourceObjectSpawnRule.OnRootMoveEntry(seat,move,target));
                             break;
                         case "GlobalTick" when version==2:
-                            Fields(r,"phase","targetDefinitionId","condition","ignoreHitPause","order");
+                            SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order");
                             rules.Add(SourceObjectSpawnRule.OnGlobalTick(seat,target,r.GetProperty("condition"),r.GetProperty("ignoreHitPause").GetBoolean(),r.TryGetProperty("order",out var order)?order.GetInt32():null));
                             break;
                         case "ParentTick":
-                            Fields(r,"phase","targetDefinitionId","parentDefinitionId","completedParentTicks");
+                            SiteFields("phase","targetDefinitionId","parentDefinitionId","completedParentTicks");
                             rules.Add(SourceObjectSpawnRule.OnParentTick(Lookup(r,"parentDefinitionId"),Int(r,"completedParentTicks"),target));
                             break;
                         default: throw new ArgumentException($"Unsupported spawn phase: {phase}.");
                     }
+                    if(clock.HasValue)rules[^1]=rules[^1].WithPauseClock(clock.Value);
                 }
                 foreach(var r in Items(root,"commandRoutes")) {
                     Fields(r,"sourceId","slot","commandId");

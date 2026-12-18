@@ -58,10 +58,17 @@ def global_rule(link,owner,ctrl,target,sid,rule,node):
     pred=guard_ast(cond(ctrl),link,ctrl,node)
     rule.update(phase='GlobalTick',condition=pred.document(),ignoreHitPause=dict(ctrl['entries']).get('ignorehitpause')=='1')
 
-def body_creator_clock(row):
-    # Sidecar v2 initially proves default execution during game pauses only.
-    # Large/unlimited pause budgets must be taken into account by the body
-    # translator even after the creator predicate has been independently proved.
+def creator_clock(row):
+    """Helper assigns signed int32 budgets at creation. No blanket 'huge == infinite' mapping."""
     vals=dict(row['entries'])
-    for field in ('pausemovetime','supermovetime'):
-        expect(vals.get(field,'0')=='0',row,field,'source object pause budget requires independent body clock: '+field)
+    if not {'pausemovetime','supermovetime'}.intersection(vals):
+        return None  # preserve existing sidecars and their legacy clock behaviour
+    out={}
+    for field,wire in [('pausemovetime','pauseMoveTime'),('supermovetime','superMoveTime')]:
+        raw=vals.get(field,'0')
+        expect(re.fullmatch(r'[+-]?[0-9]{1,10}',raw) is not None,row,field,
+               'object pause clock requires a source literal signed int32, not an unproved expression')
+        value=int(raw)
+        expect(-(2**31)<=value<2**31,row,field,'object pause clock literal is outside signed int32')
+        out[wire]=value
+    return out

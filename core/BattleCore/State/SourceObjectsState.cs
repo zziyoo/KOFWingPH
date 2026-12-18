@@ -15,7 +15,13 @@ public sealed record SourceObjectInstance(int InstanceId, int SourceId, string D
     int OwnerSeat, int RootFighterId, int? ParentInstanceId, int StateNumber,
     int CreatedFrame, int StateTicks, Facing Facing, SourceActionState Execution,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectInputState? Input = null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectCombatBody? Combat = null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectCombatBody? Combat = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceHelperClock? PauseClock = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? SpawnSite = null);
+
+/// <summary>Balances belong to an instance, not to its definition or to a pause episode.
+/// A source negative stays unchanged (not a large positive sentinel). The owning instance separately records its exact spawn site.</summary>
+public readonly record struct SourceHelperClock(int PauseRemaining,int SuperRemaining);
 
 /// <summary>Immutable state of one round's logic objects. Instance IDs are not reused during a round.</summary>
 public sealed class SourceObjectsState
@@ -28,10 +34,11 @@ public sealed class SourceObjectsState
 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool CombatModel { get; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<IReadOnlyDictionary<string,int>>? RootVariables {get;}
-    [JsonIgnore] internal int SnapshotVersion => RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PauseClockModel {get;}
+    [JsonIgnore] internal int SnapshotVersion => PauseClockModel ? BattleState.SourcePauseClockStateVersion : RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
         InputModel ? BattleState.SourceObjectInputStateVersion : BattleState.SourceObjectsStateVersion;
 
-    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null)
+    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null,bool pauseClockModel=false)
     {
         ArgumentNullException.ThrowIfNull(instances);
         if(planFingerprint is not { Length:64 } || !planFingerprint.All(c=>c is >='0' and <='9' or >='A' and <='F'))
@@ -47,9 +54,12 @@ public sealed class SourceObjectsState
                 item.StateNumber<0 || item.CreatedFrame<0 || item.StateTicks<0 ||
                 item.Facing is not (Facing.Left or Facing.Right))
                 throw new ArgumentException("Invalid source object instance or allocation order.");
+            if(item.SpawnSite.HasValue!=pauseClockModel || item.SpawnSite is <0 or >=128 ||
+                item.PauseClock is not null && (!pauseClockModel || item.Combat is not null))
+                throw new ArgumentException("Invalid source helper pause clock.");
             if(item.ParentInstanceId is int pid &&
                 (!seen.TryGetValue(pid,out var parent) || parent.OwnerSeat!=item.OwnerSeat ||
-                    parent.RootFighterId!=item.RootFighterId || parent.CreatedFrame>=item.CreatedFrame))
+                    parent.RootFighterId!=item.RootFighterId || parent.CreatedFrame>item.CreatedFrame || parent.CreatedFrame==item.CreatedFrame && parent.PauseClock is null))
                 throw new ArgumentException("Invalid source object parent.");
             if(item.Execution is null || item.Execution.MoveId is not null || item.Execution.StartedFrame!=item.CreatedFrame ||
                 item.Execution.MoveType!="I" || item.Execution.ActiveHitDef!=-1 || item.Execution.ContactEpoch!=0 ||
@@ -73,13 +83,13 @@ public sealed class SourceObjectsState
                 new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(new SortedDictionary<string,int>(
                     b.ToDictionary(x=>x.Key,x=>x.Value),StringComparer.Ordinal))).ToArray());
         }
-        PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;InputModel=inputModel;CombatModel=combatModel;Instances=Array.AsReadOnly(copy);
+        PauseClockModel=pauseClockModel;PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;InputModel=inputModel;CombatModel=combatModel;Instances=Array.AsReadOnly(copy);
     }
 
     internal void ValidateFrame(int frame,IReadOnlyList<FighterState> fighters)
     {
         foreach(var item in Instances)
-            if(item.CreatedFrame>=frame || item.StateTicks>frame-item.CreatedFrame-1 || item.Input?.LastLatchFrame>=frame ||
+            if(item.CreatedFrame>=frame || item.StateTicks>frame-item.CreatedFrame-(item.PauseClock is null?1:0) || item.Input?.LastLatchFrame>=frame ||
                 item.Combat is { } body && (body.Tick>=frame-item.CreatedFrame-1 || body.IncomingAttackStart>=frame) ||
                 fighters[item.OwnerSeat].Id!=item.RootFighterId)
                 throw new ArgumentException("Source object snapshot is outside the root or battle frame.");
