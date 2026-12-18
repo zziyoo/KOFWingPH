@@ -87,7 +87,8 @@ internal sealed class MugenSpriteVisual
         int tick = (int)Math.Min(int.MaxValue, (long)Math.Max(0, elapsed) + mapped.Clip.StartTick);
         int index = mapped.Clip.FrameAt(mapped.Timeline, tick, mapped.Action.Frames.Length);
         JsonElement frame = mapped.Action.Frames[index];
-        return $"clip={clip} action={mapped.Clip.Action} tick={tick} frame={index} sprite={frame.GetProperty("group").GetInt32()},{frame.GetProperty("image").GetInt32()} sprite_index={frame.GetProperty("sprite_index")} duration={frame.GetProperty("time").GetInt32()}";
+        return $"clip={clip} action={mapped.Clip.Action} tick={tick} frame={index} sprite={frame.GetProperty("group").GetInt32()},{frame.GetProperty("image").GetInt32()} sprite_index={frame.GetProperty("sprite_index")} duration={frame.GetProperty("time").GetInt32()}" +
+            (mapped.Clip.Layer != 0 ? $" layer={_sprite.ZIndex}" : "");
     }
 
     private MugenSpriteVisual(Node2D root, string directory, float scale,
@@ -513,6 +514,7 @@ internal sealed class MugenSpriteVisual
                 axisY = axisY.Rotated(angle);
             }
             _sprite.Transform = new Transform2D(axisX, axisY, origin);
+            _sprite.ZIndex = mapped.Clip.Layer;
             _flashMaterial?.SetShaderParameter("silhouette", mapped.Clip.SilhouetteColor is string color
                 ? Color.FromHtml(color) : Colors.Transparent);
             _sprite.Visible = true;

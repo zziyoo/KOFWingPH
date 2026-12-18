@@ -189,6 +189,7 @@ public partial class BattleScene : Node2D
     public StageRuntime? StageRuntime => _stageRuntime;
     public bool TrainingMode => _trainingMode;
     public Action<string, float>? EffectSound { get; set; }
+    public Action<int, string, float, int>? ChannelEffectSound { get; set; }
     public TrainingDirector? TrainingDirector => _trainingDirector;
     public TrainingRules? TrainingRules => _trainingRules;
     public TrainingStatsTracker? TrainingStats => _trainingStats;
@@ -222,6 +223,8 @@ public partial class BattleScene : Node2D
         AddChild(_projectileVisuals);
         _effectVisuals = new EffectVisualLayer { Name = "EffectVisuals" };
         _effectVisuals.PlaySound = (path, gain) => EffectSound?.Invoke(path, gain);
+        _effectVisuals.PlayChannelSound = (seat, path, gain, channel) =>
+            ChannelEffectSound?.Invoke(seat, path, gain, channel);
         AddChild(_effectVisuals);
         _fx = new CombatFeedbackLayer { Name = "CombatFx" };
         AddChild(_fx);
@@ -2120,7 +2123,8 @@ public partial class BattleScene
         if ((bits & InputBits.LightKick) != 0) text.Append("B ");
         if ((bits & InputBits.HeavyPunch) != 0) text.Append("C ");
         if ((bits & InputBits.HeavyKick) != 0) text.Append("D ");
-        return text.ToString(0, text.Length - 1);
+        if ((bits & InputBits.Taunt) != 0) text.Append("START ");
+        return text.Length == 0 ? bits.ToString() : text.ToString(0, text.Length - 1);
     }
 }
 

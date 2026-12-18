@@ -42,6 +42,7 @@ internal sealed partial class EffectVisualLayer : Node2D
     private int _boundAuditFrame = -1;
 
     public Action<string, float>? PlaySound { get; set; }
+    public Action<int, string, float, int>? PlayChannelSound { get; set; }
 
     public void Apply(BattleState state, FighterVisual? p1, FighterVisual? p2, Vector2 origin,
         FightRoster? roster, bool playerPresentation = false)
@@ -215,8 +216,12 @@ internal sealed partial class EffectVisualLayer : Node2D
     {
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--audio-audit") >= 0)
             GD.Print($"[AudioAudit] source=move tick={sound.Tick} move={moveId} seat={seat} " +
-                $"sound={sound.Sound} gainDb={sound.VolumeDb} original=snd({sound.Original ?? "?"})");
-        PlaySound?.Invoke(sound.Sound, sound.VolumeDb);
+                $"sound={sound.Sound} gainDb={sound.VolumeDb} original=snd({sound.Original ?? "?"})" +
+                (sound.Channel is int sourceChannel ? $" channel={sourceChannel}" : ""));
+        if (sound.Channel is int channel && PlayChannelSound is not null)
+            PlayChannelSound(seat, sound.Sound, sound.VolumeDb, channel);
+        else
+            PlaySound?.Invoke(sound.Sound, sound.VolumeDb);
     }
 
     private void Advance()

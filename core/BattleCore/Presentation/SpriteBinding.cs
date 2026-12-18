@@ -6,7 +6,8 @@ using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Presentation;
 
 public sealed record SpriteClipBinding(int Action, bool MoveClock, int StartTick, int FirstFrame, int? LastFrame, bool Loop,
-    IReadOnlyList<int>? FrameSchedule = null, int OffsetX = 0, int OffsetY = 0, string? SilhouetteColor = null)
+    IReadOnlyList<int>? FrameSchedule = null, int OffsetX = 0, int OffsetY = 0, string? SilhouetteColor = null,
+    int Layer = 0)
 {
     public int FirstPassFrames(SpriteTimeline timeline)
     {
@@ -43,7 +44,7 @@ public readonly record struct OwnerEffectSample(int Tick, FixedPoint PositionX, 
 
 /// <summary>纯表现音效（R9）：在招式 tick 播放一次原版采样，不参与战斗判定。
 /// <paramref name="Original"/> 记录 MUGEN SND 的 group,index 身份，供 AudioAudit 审计。</summary>
-public sealed record SpriteSoundBinding(int Tick, string Sound, string? Original, float VolumeDb = 0);
+public sealed record SpriteSoundBinding(int Tick, string Sound, string? Original, float VolumeDb = 0, int? Channel = null);
 
 /// <summary>Validated visual-only mapping. Version 1 integer clips remain supported.</summary>
 public sealed class SpriteBinding
@@ -158,7 +159,9 @@ public sealed class SpriteBinding
             if (Math.Abs((long)offsetX) > 8192 || Math.Abs((long)offsetY) > 8192 ||
                 (color is not null && (color.Length != 7 || color[0] != '#' || !color.Skip(1).All(char.IsAsciiHexDigit))))
                 throw new ArgumentException("Invalid clip appearance.");
-            clips.Add(item.Name, new SpriteClipBinding(action, clock == "move", start, first, last, loop, schedule, offsetX, offsetY, color));
+            int layer = c.ValueKind == JsonValueKind.Object && c.TryGetProperty("layer", out var clipLayer) ? clipLayer.GetInt32() : 0;
+            if (layer is < -100 or > 100) throw new ArgumentException("Invalid sprite layer.");
+            clips.Add(item.Name, new SpriteClipBinding(action, clock == "move", start, first, last, loop, schedule, offsetX, offsetY, color, layer));
         }
         if (fallback is not null && !clips.ContainsKey(fallback)) throw new ArgumentException("Unknown fallback clip.");
         var moves = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
@@ -265,7 +268,9 @@ public sealed class SpriteBinding
                     float volumeDb = item.TryGetProperty("volumeDb", out var gain) ? gain.GetSingle() : 0;
                     if (!float.IsFinite(volumeDb) || volumeDb < -80 || volumeDb > 6)
                         throw new ArgumentException($"Invalid sound gain for {move.Name}.");
-                    list.Add(new SpriteSoundBinding(tick, sound, original, volumeDb));
+                    int? channel = item.TryGetProperty("channel", out var channelValue) ? channelValue.GetInt32() : null;
+                    if (channel is < 0 or > 255) throw new ArgumentException($"Invalid sound channel for {move.Name}.");
+                    list.Add(new SpriteSoundBinding(tick, sound, original, volumeDb, channel));
                 }
                 if (list.Count is < 1 or > 16) throw new ArgumentException($"Too many sounds for {move.Name}.");
                 list.Sort(static (a, b) => a.Tick.CompareTo(b.Tick));

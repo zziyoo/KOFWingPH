@@ -43,21 +43,21 @@ Interfaces: `parse_expression(text) -> Expr`, `evaluate(expr, context) -> Fracti
 
 ### Task 3: Real source lowering and runtime acceptance (R19-C)
 
-Files: extend `combat.py` using the AST/IR; add real-source acceptance runner and generated private evidence; extend runtime tests.
+Files: add `action_profile.py` and `action_assets.py` using shared source sections/AST and a bounded controller schedule; add real-source acceptance runner and generated fixtures; extend runtime presentation/tests.
 
-- [ ] Select the simplest real dependency-closed action from the authorized archive; preserve the original controllers and AIR.
-- [ ] Add failing source-to-runtime assertions before implementing each supported semantic.
-- [ ] Lower source conditions, state control, timeline and resources through shared mechanisms; reject unsupported dynamic branches.
-- [ ] Validate formal loader, real inputs on both seats, hit/guard/whiff when applicable, complete action/control timing and assets.
-- [ ] Count complete actions, partial states and unsupported dependencies separately; expand representative actions only when semantics are proved; commit evidence summaries.
+- [x] Select the simplest real dependency-closed action from the authorized archive; preserve the original controllers and AIR.
+- [x] Add failing source-to-runtime assertions before implementing each supported semantic.
+- [x] Lower source conditions, state control, timeline and resources through shared mechanisms; reject unsupported dynamic branches.
+- [x] Validate formal loader, real inputs on both seats, hit/guard/whiff when applicable, complete action/control timing and assets.
+- [x] Count complete actions, partial states and unsupported dependencies separately; expand representative actions only when semantics are proved; commit evidence summaries.
 
 ### Task 4: R18-G and final delivery
 
 Files: independent R18-G branch/docs and Stage32 evidence checks.
 
-- [ ] Investigate each of the eight skipped original probes; run extant original evidence or record exact missing paths.
-- [ ] Recheck candidate resources, move-list/runtime consistency, existing mode/key/pause practice regressions.
-- [ ] Mark human listening, pixel A/B and feel NOT TESTED unless actually performed.
+- [x] Investigate each of the eight skipped original probes; run extant original evidence or record exact missing paths.
+- [x] Recheck candidate resources, move-list/runtime consistency, existing mode/key/pause practice regressions.
+- [x] Mark human listening, pixel A/B and feel NOT TESTED unless actually performed.
 - [ ] Run final cumulative suites, review changes, push independent phase commits, verify remote hashes and record main merge proposal without merging.
 
 ## Execution ledger
@@ -65,3 +65,7 @@ Files: independent R18-G branch/docs and Stage32 evidence checks.
 - Baseline remote main `80861b3`; R18-F `23a79d0`; importer `cbd135d`. R18-P2 excluded.
 - User authorized local implementation after cloud entry proved unavailable; no need to request implementation-method confirmation.
 - User accepted a complete non-attacking action as the first real-data loop, with explicit action type and scope.
+
+- R19-C achieved one real non-attacking action in the explicit human/neutral profile; attack/air/movement/cancel/helper expansion remains incomplete. See docs/R19C_REAL_ACTION_ACCEPTANCE.md; no full-character acceptance.
+- Final source verification: core 4266/4266, Python 204/204, real-action Vulkan 4/4, native audio-channel semantics 1/1. Astra read-only review findings fixed with failing regressions before final rerun.
+- R18-G source Vulkan 70/70; original Stage32 audit 13/13 with zero skips. Candidate export/remote-hash checks are recorded separately after completion.

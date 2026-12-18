@@ -53,4 +53,5 @@ var validation=new { runtimeLoaderAndEditorValid=loaded,moveCount,commandCount,g
     releaseAccepted=false,assetValidation="Required separately against the authorized visual export.",issues };
 File.WriteAllText(Path.Combine(directory,"validation.json"),JsonSerializer.Serialize(validation,options));
 Console.WriteLine(JsonSerializer.Serialize(validation,options));
-return loaded && issues.Count==0 && gapCount==0 && sourceStatus=="converted-pending-runtime-validation" ? 0 : 1;
+return loaded && issues.Count==0 && gapCount==0 &&
+    sourceStatus is "converted-pending-runtime-validation" or "complete-in-profile-pending-runtime-validation" ? 0 : 1;

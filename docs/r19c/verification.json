@@ -1,0 +1,151 @@
+{
+  "actionType": "non-attacking",
+  "completeActionsInExplicitProfile": 1,
+  "completeAttacks": 0,
+  "completeCharacters": 0,
+  "wholeCharacterStatus": "partial",
+  "releaseAccepted": false,
+  "core": {
+    "passed": 4266,
+    "failed": 0,
+    "skipped": 0
+  },
+  "python": {
+    "passed": 204,
+    "failed": 0,
+    "skipped": 0
+  },
+  "nativeVulkan": {
+    "passed": 4,
+    "failed": 0,
+    "performanceMeasurement": false
+  },
+  "audioChannelNative": {
+    "passed": 1,
+    "humanListening": false
+  },
+  "dependencyCoverage": {
+    "sourceBodiesRecompiled": 1,
+    "requiredStates": 2,
+    "declaredTerminalAdapters": 1,
+    "resolvedInProfile": 2,
+    "distinctNonnegativeSourceStates": 258,
+    "globalControllersNotLowered": 441
+  },
+  "records": {
+    "core/r19c-cumulative.trx": "e9cfe0a6b6a1cce74cd6abe0b10117a4bedcd7ced9eff56fe03437c61cce862a",
+    "python-c-reviewed.log": "277e2acb89650adc92f74014f2aef57410885cf27e7e98a652e5eb5ba97f0ce9",
+    "r19c-godot-final-build-r2.log": "96c429c139b27dac40df6efbaa5f599a344d2bd6ba031cd4654ebba57acfaddd",
+    "r19c-formal-validator.log": "7b3bb6466b4fab9d9213026734cb94d082727ea80e21d1e6adf934ff19466604",
+    "audio-channel-native-r3.log": "1f753b0089369af16331354df109ca8d50d5dbcd5c91d5fc01c7183cd56f0b15",
+    "r19c-vulkan-reviewed/summary.json": "35a60d559d9d64b7618ed58dc9e4d3e006c06b9255117f6d10344bd9c8432454",
+    "r19c-vulkan-reviewed/asset-verification.json": "875433c2732c6ab5914cbc3984d5de72dfb98aeaf91c33b698a86d3fe1c99e13",
+    "r19c-vulkan-reviewed/preview-provenance.json": "6b5271b68808cba76d77a60eb4415aea8bb85156ad7f29db9372e96525de77f0",
+    "r19c-formal-validator-final.log": "7b3bb6466b4fab9d9213026734cb94d082727ea80e21d1e6adf934ff19466604"
+  },
+  "manualSound": "NOT TESTED",
+  "pixelAB": "NOT TESTED",
+  "feel": "NOT TESTED",
+  "performanceP3": "NOT TESTED",
+  "formalPackageOverwritten": false,
+  "representativePartialStates": [
+    {
+      "state": 100,
+      "status": "partial-parsing-not-runtime-accepted",
+      "controllerKinds": {
+        "playsnd": 1,
+        "velset": 1,
+        "assertspecial": 2,
+        "changestate": 3
+      },
+      "staticStateTargets": [
+        40,
+        101
+      ],
+      "note": "Static dependency extraction does not prove dynamic or global closure."
+    },
+    {
+      "state": 200,
+      "status": "partial-parsing-not-runtime-accepted",
+      "controllerKinds": {
+        "playsnd": 2,
+        "hitdef": 2,
+        "varadd": 2,
+        "statetypeset": 1,
+        "changestate": 1
+      },
+      "staticStateTargets": [
+        0
+      ],
+      "note": "Static dependency extraction does not prove dynamic or global closure."
+    },
+    {
+      "state": 300,
+      "status": "partial-parsing-not-runtime-accepted",
+      "controllerKinds": {
+        "posadd": 2,
+        "playsnd": 2,
+        "movehitreset": 1,
+        "hitdef": 3,
+        "varadd": 2,
+        "statetypeset": 1,
+        "changestate": 1
+      },
+      "staticStateTargets": [
+        0
+      ],
+      "note": "Static dependency extraction does not prove dynamic or global closure."
+    },
+    {
+      "state": 600,
+      "status": "partial-parsing-not-runtime-accepted",
+      "controllerKinds": {
+        "varset": 3,
+        "playsnd": 2,
+        "hitdef": 2,
+        "varadd": 2,
+        "statetypeset": 1
+      },
+      "staticStateTargets": [],
+      "note": "Static dependency extraction does not prove dynamic or global closure."
+    },
+    {
+      "state": 1000,
+      "status": "partial-parsing-not-runtime-accepted",
+      "controllerKinds": {
+        "varset": 1,
+        "playsnd": 2,
+        "helper": 1,
+        "statetypeset": 1,
+        "changestate": 1
+      },
+      "staticStateTargets": [
+        0,
+        1020
+      ],
+      "note": "Static dependency extraction does not prove dynamic or global closure."
+    },
+    {
+      "state": 1020,
+      "status": "partial-parsing-not-runtime-accepted",
+      "controllerKinds": {
+        "null": 1,
+        "nothitby": 1,
+        "assertspecial": 2,
+        "velset": 3,
+        "sprpriority": 1,
+        "hitdef": 5,
+        "statetypeset": 1,
+        "parentvarset": 8,
+        "parentvaradd": 4,
+        "targetstate": 2,
+        "destroyself": 1
+      },
+      "staticStateTargets": [
+        5700,
+        5710
+      ],
+      "note": "Static dependency extraction does not prove dynamic or global closure."
+    }
+  ]
+}
