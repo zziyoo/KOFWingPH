@@ -8,6 +8,20 @@ from .state200 import read_sections, Section
 from .expressions import parse_expression, trigger_expression, ExpressionError
 
 
+def state_header_axes(entries):
+    """Pinned native constructor S/I/N; U inherits *only the named axis*.
+    Negative states never enter this path. Keep invalid/ambiguous input inspectable.
+    """
+    axes={}
+    for key,default,valid in (('type','S','SCAL'),('movetype','I','IAH'),('physics','N','SCAN')):
+        raw=[v for k,v in entries if k==key]
+        val=raw[0].upper() if len(raw)==1 else None
+        origin=('default' if not raw else 'inherit' if val=='U' else 'explicit'
+                if val is not None and len(val)==1 and val in valid else 'unknown')
+        axes[key]={'origin':origin,'value':default if not raw else val}
+    return axes
+
+
 def build_ir(sources, air):
     ir={'format':1,'status':'source-parsed','runtimeComplete':False,'sourceFiles':{},
         'states':[],'commands':[],'otherSections':[],'parseIssues':[],'sourceFileOrder':list(sources)}
@@ -18,7 +32,9 @@ def build_ir(sources, air):
             row={'file':file,'line':section.line,'title':section.title,'entries':list(section.entries)}
             match=re.fullmatch(r'statedef\s+(-?\d+)',section.title)
             if match:
-                current={**row,'number':int(match[1]),'controllers':[]};ir['states'].append(current)
+                current={**row,'number':int(match[1]),'controllers':[]}
+                if current['number']>=0:current['headerAxes']=state_header_axes(row['entries'])
+                ir['states'].append(current)
             elif section.title.startswith('state ') and current is not None:
                 row.update(condition=None,stateDependencies=[],expressions=[],semantics={})
                 try:row['condition']=trigger_expression(section.entries).document()

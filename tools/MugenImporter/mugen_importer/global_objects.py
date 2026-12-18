@@ -30,7 +30,9 @@ def guard_ast(e,link,row,node):
         target=link.creations[sid][0]
         if ref==Expr('symbol','stateno') and sid in link.definitions:
             link.edge('reads-object-state',node,'object:'+str(target),row,'trigger','pre-CMD/previous-object-commit')
-            return Expr('objectstate','',(constant(sid),constant(target),constant(target)))
+            from .object_states import targets
+            nums=targets(link.definitions[sid])
+            return Expr('objectstate','',(constant(sid),constant(min(nums)),constant(max(nums))))
         slot=bank.slot_ref(ref);bounds=link.slots.get((sid,slot))
         expect(bounds is not None,row,'trigger','unproved or ambiguous global object variable read')
         link.edge('reads-object-variable',node,f'slot:{sid}:{slot}',row,'trigger','pre-CMD/previous-object-commit')

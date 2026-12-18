@@ -93,7 +93,7 @@ public static class SourceObjectPlanLoader
                 var local=new List<SourceObjectDefinition>();
                 foreach(var row in raw) {
                     if(version==1)Fields(row,"id","sourceId","totalFrames","program","input","combat");
-                    else Fields(row,"id","sourceId","totalFrames","program","input","combat","lifetime");
+                    else Fields(row,"id","sourceId","totalFrames","program","input","combat","lifetime","headerAxes","states");
                     bool persistent=row.TryGetProperty("lifetime",out var life);
                     if(persistent && life.GetString()!="Persistent")throw new ArgumentException("Unsupported source object lifetime.");
                     var program=SourceControllerProgram.ParseObject(row.GetProperty("program"),Int(row,"totalFrames"));
@@ -110,7 +110,12 @@ public static class SourceObjectPlanLoader
                         input=new(button,Text(binding,"slot"),binding.GetProperty("faceOpponent").GetBoolean());
                     }
                     var combat=row.TryGetProperty("combat",out var body) ? ParseCombat(body,doc.SourceName) : null;
-                    local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat,persistent));
+                    SourceObjectStateEntry? entry=row.TryGetProperty("headerAxes",out var axes)?new(program,Header(axes)):null;
+                    var extra=row.TryGetProperty("states",out _) ? Items(row,"states").Select(x=>{
+                        Fields(x,"totalFrames","program","headerAxes");
+                        return new SourceObjectStateEntry(SourceControllerProgram.ParseObject(x.GetProperty("program"),Int(x,"totalFrames")),Header(x.GetProperty("headerAxes")));
+                    }).ToArray() : null;
+                    local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat,persistent,entry?.Header,extra));
                 }
                 definitions.AddRange(local);
                 foreach(var r in Items(root,"spawnRules")) {
@@ -167,6 +172,12 @@ public static class SourceObjectPlanLoader
                 throw new ArgumentException($"Object plan P{seat+1} [{doc.SourceName}]: {e.Message}",e);
             }
         }
+    }
+
+    private static SourceObjectHeader Header(JsonElement h)
+    {
+        Fields(h,"type","moveType","physics");
+        return new(h.GetProperty("type").GetString(),h.GetProperty("moveType").GetString(),h.GetProperty("physics").GetString());
     }
 
     private static SourceObjectCombatProfile ParseCombat(JsonElement body,string source)

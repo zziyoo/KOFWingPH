@@ -19,15 +19,24 @@ public sealed class SourceObjectDefinition
     public SourceObjectInputProfile? Input { get; }
     public SourceObjectCombatProfile? Combat { get; }
     public bool PersistentLifetime { get; }
+    internal SourceObjectMachine? Machine {get;}
+    internal IEnumerable<SourceControllerProgram> Programs => Machine is {} m ? m.States.Values.Select(s=>s.Program) : [Program];
 
     internal static bool ValidId(string id) => id is { Length: >0 and <=64 } &&
         id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
-    public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null,bool persistentLifetime=false)
+    public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null,bool persistentLifetime=false,
+        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null)
     {
         if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
         ArgumentNullException.ThrowIfNull(program);
-        program.ValidateObjectLogic(input);
+        if(header is not null){
+            if(combat is not null)throw new ArgumentException("Combat phases cannot stand in for a native object state machine.");
+            Machine=new(new(program,header),states??[],input,persistentLifetime);
+        }else{
+            if(states is not null)throw new ArgumentException("Additional object states require entry headerAxes.");
+            program.ValidateObjectLogic(input);
+        }
         if(persistentLifetime){if(combat is not null)throw new ArgumentException("Persistent combat phase is not proved.");program.ValidatePersistentTimeline();}
         PersistentLifetime=persistentLifetime;
         if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
@@ -100,7 +109,7 @@ public sealed partial class SourceObjectPlan
     private readonly string _fingerprint;
     private readonly bool _inputModel;
     private readonly bool _combatModel;
-    private readonly bool _pauseClockModel,_spaceModel;
+    private readonly bool _pauseClockModel,_spaceModel,_machineModel;
     private readonly Dictionary<SourceObjectSpawnRule,int> _clockSites=new();
 
     private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
@@ -128,6 +137,7 @@ public sealed partial class SourceObjectPlan
             _sites.Add(scope.Seat,sites);
         }
         _pauseClockModel=ordered.Any(rule=>rule.PauseClock.HasValue);
+        _machineModel=list.Any(d=>d.Machine is not null);
         _spaceModel=ordered.Any(rule=>rule.Space.HasValue);
         if(_pauseClockModel || _spaceModel)for(int i=0;i<ordered.Length;i++)_clockSites.TryAdd(ordered[i],i);
         foreach(var rule in ordered) {
@@ -144,7 +154,7 @@ public sealed partial class SourceObjectPlan
             if(rule.Space.HasValue && rule.ParentDefinitionId is {} origin && _defs.TryGetValue(origin,out var parentDef) &&
                 parentDef.Combat is null && ordered.Any(r=>r.TargetDefinitionId==origin && r.Space is null))
                 throw new ArgumentException("P1-relative birth requires a known space at every possible parent creation site.");
-            var writes=target.Program.ParentVariableSlots;
+            var writes=target.Programs.SelectMany(p=>p.ParentVariableSlots).Distinct(StringComparer.Ordinal).ToArray();
             if(rule.ParentDefinitionId is { } parent) {
                 if(!_defs.TryGetValue(parent,out var def) || !def.PersistentLifetime && rule.CompletedParentTicks>=def.Program.TotalFrames)
                     throw new ArgumentException("Unresolved or terminal parent creation phase: "+parent);
@@ -152,7 +162,7 @@ public sealed partial class SourceObjectPlan
                     throw new ArgumentException("Parent variable write requires a declared parent's slot.");
                 if(def.Input is { } input && writes.Contains(input.Slot))
                     throw new ArgumentException("ParentVar cannot modify the parent's tracked physical input latch.");
-            } else if(writes.Count>0 && (!_scopes.TryGetValue(rule.OwnerSeat!.Value,out var scope) || writes.Any(k=>!scope.Slots.Contains(k))))
+            } else if(writes.Length>0 && (!_scopes.TryGetValue(rule.OwnerSeat!.Value,out var scope) || writes.Any(k=>!scope.Slots.Contains(k))))
                 throw new ArgumentException("Root-lifetime ParentVar bank is not supported; an exact object parent is required.");
         }
         // Trace the seat of each reachable child, rather than assuming that identical
@@ -163,7 +173,7 @@ public sealed partial class SourceObjectPlan
                 added=false;foreach(var r in ordered)
                     if(r.ParentDefinitionId is {} parent && reachable.Contains(parent))added|=reachable.Add(r.TargetDefinitionId);
             }while(added);
-            foreach(var id in reachable){var p=_defs[id].Program;ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);}
+            foreach(var id in reachable)foreach(var p in _defs[id].Programs)ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
         var routes=(commandRoutes??Array.Empty<SourceObjectCommandRoute>()).Take(129).ToArray();
@@ -188,6 +198,8 @@ public sealed partial class SourceObjectPlan
         };
         if(list.Any(d=>d.PersistentLifetime))config=new {model=config,persistent=list.Where(d=>d.PersistentLifetime).Select(d=>d.Id).Order(StringComparer.Ordinal)};
         if(_scopes.Count!=0)config=new {model=config,rootScopes=_scopes.OrderBy(x=>x.Key).Select(x=>x.Value)};
+        if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
+            .Select(d=>new {d.Id,states=d.Machine!.States.OrderBy(x=>x.Key).Select(x=>new {x.Value.Header,x.Value.Program.TotalFrames,program=x.Value.Program.ToJson()})})};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
 
@@ -220,7 +232,7 @@ public sealed partial class SourceObjectPlan
     internal void ValidateStart(SourceObjectsState? state)
     {
         if(state is null)return;
-        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
         if((_scopes.Count==0)!=(state.RootVariables is null) || state.RootVariables is {} banks && Enumerable.Range(0,2)
             .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false))))
             throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
@@ -238,13 +250,16 @@ public sealed partial class SourceObjectPlan
                         (!ValidBalance(clock.PauseRemaining,allowance.PauseMoveTime) || !ValidBalance(clock.SuperRemaining,allowance.SuperMoveTime)))
                     throw new ArgumentException("Helper clock does not match the authored spawn site.");
             }
-            if(!_defs.TryGetValue(item.DefinitionId,out var def) || def.SourceId!=item.SourceId ||
-                def.Program.State!=item.StateNumber || !def.PersistentLifetime && item.StateTicks>=def.Program.TotalFrames ||
+            if(!_defs.TryGetValue(item.DefinitionId,out var def) || (item.Flow is null)!=(def.Machine is null) ||
+                def.Machine is {} machine && !machine.Valid(item))
+                throw new ArgumentException("Invalid source object state owner, entry or header.");
+            var current=def.Machine?.States[item.StateNumber].Program??def.Program;
+            if(def.SourceId!=item.SourceId || current.State!=item.StateNumber || !def.PersistentLifetime && item.StateTicks>=def.Program.TotalFrames ||
                 (def.Input is null)!=(item.Input is null) || (def.Combat is null)!=(item.Combat is null) ||
                 item.Combat is { } body && (body.Health>def.Combat!.MaxHealth || body.Tick>=def.Program.TotalFrames ||
                     body.CombatState!=def.Combat.Phase(body.Tick).SourceState) ||
-                item.Execution.StateType!=def.Program.InitialStateType ||
-                item.Execution.FiredTicks.Count!=def.Program.Controllers.Count ||
+                def.Machine is null && item.Execution.StateType!=current.InitialStateType ||
+                item.Execution.FiredTicks.Count!=current.Controllers.Count ||
                 !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
                 throw new ArgumentException("Object checkpoint does not match authored definition: "+item.DefinitionId);
         }
@@ -351,12 +366,10 @@ public sealed partial class SourceObjectPlan
                 item=item with {Input=clock};
             }
             if(executeAllowed) {
-                var p=def.Program;
-                budget-=p.Controllers.Count;
-                if(budget<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-                var execution=p.AdvanceObjectLogic(item,sampled,pressed,inputProfile?.Slot,global?.View??prior,(k,v,a)=>WriteParent(item,k,v,a),out bool latched);
-                int age=checked(item.StateTicks+1);
-                if(execution.TerminalRequested || !def.PersistentLifetime && age>=p.TotalFrames)continue;
+                var updated=Tick(def,item,sampled,pressed,out bool latched);
+                if(updated is null)continue;
+                item=updated;
+                var execution=item.Execution;
                 if(inputProfile is not null) {
                     if(execution.Variables[inputProfile.Slot]<=0)clock=clock!.Value with {LastLatchFrame=null};
                     else if(latched)clock=clock!.Value with {LastLatchFrame=state.Frame};
@@ -366,7 +379,7 @@ public sealed partial class SourceObjectPlan
                     var own=next[item.OwnerSeat].PositionX;var other=next[1-item.OwnerSeat].PositionX;
                     if(own!=other)facing=other>own ? Facing.Right : Facing.Left;
                 }
-                item=item with {StateTicks=age,Execution=execution,Input=clock,Facing=facing};advanced.Add(item);
+                item=item with {Input=clock,Facing=facing};advanced.Add(item);
             }
             alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);
         }
@@ -399,7 +412,7 @@ public sealed partial class SourceObjectPlan
                     Create(rule,seat,root,null);
             } else {
                 foreach(var parent in advanced)
-                    if((allowSpawns || parent.PauseClock.HasValue) && parent.DefinitionId==rule.ParentDefinitionId && parent.StateTicks==rule.CompletedParentTicks)
+                    if((allowSpawns || parent.PauseClock.HasValue) && parent.DefinitionId==rule.ParentDefinitionId && (parent.Flow?.CompletedTicks??parent.StateTicks)==rule.CompletedParentTicks)
                         Create(rule,parent.OwnerSeat,next[parent.OwnerSeat],parent);
             }
         }
@@ -413,18 +426,25 @@ public sealed partial class SourceObjectPlan
             var def=_defs[born.DefinitionId];
             var grant=HelperGrant(born.PauseClock!.Value,sourcePause,birth:true);
             if(!grant.MayRun)continue;
-            if((budget-=def.Program.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-            var exec=def.Program.AdvanceObjectLogic(born,null,false,def.Input?.Slot,global?.View??prior,
-                (k,v,a)=>WriteParent(born,k,v,a),out _);
-            if(exec.TerminalRequested || !def.PersistentLifetime && def.Program.TotalFrames==1){(retired??=new()).Add(born.InstanceId);continue;}
-            // This new instance has no older child that could have written its bank.
-            var init=born with {Execution=exec,StateTicks=1,PauseClock=grant.Next};
+            var advancedBirth=Tick(def,born,null,false,out _);
+            if(advancedBirth is null){(retired??=new()).Add(born.InstanceId);continue;}
+            var init=advancedBirth with {PauseClock=grant.Next};
             survivors[alive[born.InstanceId]]=init;
             foreach(var site in _rules)if(site.ParentDefinitionId==born.DefinitionId && site.CompletedParentTicks==1)
                 Create(site,born.OwnerSeat,next[born.OwnerSeat],init);
         }
         if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
-        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel);
+        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel);
+
+        SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,bool edge,out bool latched)
+        {
+            if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,out latched);
+            var p=def.Program;
+            if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
+            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input?.Slot,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),out latched);
+            int age=checked(receiver.StateTicks+1);
+            return execution.TerminalRequested || !def.PersistentLifetime && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
+        }
 
         void WriteParent(SourceObjectInstance item,string slot,int value,bool add)
         {
@@ -478,7 +498,7 @@ public sealed partial class SourceObjectPlan
                 state.Frame,0,facing,initial,def.Input is null ? null :
                     new(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null),body,
                 rule.PauseClock is {} a ? new(a.PauseMoveTime,a.SuperMoveTime) : null,
-                (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null);
+                (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null){Flow=def.Machine is null?null:new(seat,0)};
             alive.Add(generated.InstanceId,survivors.Count);survivors.Add(generated);
             if(generated.PauseClock.HasValue)newborns!.Enqueue(generated);
         }
@@ -500,5 +520,5 @@ public sealed partial class SourceObjectPlan
     }
 
     internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel);
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel,state.MachineModel);
 }

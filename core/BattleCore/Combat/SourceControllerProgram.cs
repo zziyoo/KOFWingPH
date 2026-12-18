@@ -114,7 +114,7 @@ public sealed class SourceControllerProgram
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
             if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal"))
-                if(!(_objectProgram && kind is "parentvarset" or "parentvaradd"))
+                if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
             int persistent=c.GetProperty("persistent").GetInt32();
             if (persistent is not (0 or 1)) throw new ArgumentException("Unsupported source persistence.");
@@ -134,6 +134,7 @@ public sealed class SourceControllerProgram
                 }
                 bool allowed=kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
+                    : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
                     : kind=="hitdef" ? p.Name=="disable" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
@@ -144,6 +145,7 @@ public sealed class SourceControllerProgram
                         throw new ArgumentException("Unsupported state type value.");
                 } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");
             }
+            if(kind is "selfstate" or "changestate" && !values.ContainsKey("target")) throw new ArgumentException("Object state target requires a nonnegative literal.");
             if(kind=="assertspecial" && (!values.TryGetValue("noautoturn",out var flag) ||
                 flag.GetProperty("kind").GetString()!="number" || flag.GetProperty("value").GetString()!="1"))
                 throw new ArgumentException("Invalid supported AssertSpecial flag.");
@@ -635,7 +637,9 @@ public sealed class SourceControllerProgram
 
     internal int TotalFrames => _totalFrames;
 
-    internal void ValidateObjectLogic(SourceObjectInputProfile? input=null)
+    internal IEnumerable<int> ObjectTargets()=>Controllers.Where(c=>c.Kind is "selfstate" or "changestate").Select(c=>Number(c.Values["target"]));
+
+    internal void ValidateObjectLogic(SourceObjectInputProfile? input=null,bool machine=false)
     {
         if(State<0 || InitialMoveType!="I" || InitialStateType is not ("S" or "C") ||
             InitialPhysics!="N" || HasMotion || AttackOwners.Count!=0 || _totalFrames is <1 or >3600)
@@ -643,11 +647,11 @@ public sealed class SourceControllerProgram
         if(input is not null) {
             var sets=Controllers.Where(c=>c.Kind=="varset" && c.Values.ContainsKey(input.Slot)).ToArray();
             if(!_objectProgram || !InitialVariables.TryGetValue(input.Slot,out int initial) || initial!=0 ||
-                sets.Length!=1 || !ConjunctiveFreshEdge(sets[0].Condition))
+                (!machine && sets.Length!=1) || sets.Length>1 || sets.Any(c=>!ConjunctiveFreshEdge(c.Condition)))
                 throw new ArgumentException("Object latch needs a zero-initialized slot and one edge-conditioned setter.");
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal") || c.IgnoreHitPause)
+            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause)
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
             foreach(var e in c.Values.Values)Check(e);
@@ -674,7 +678,7 @@ public sealed class SourceControllerProgram
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
         bool physicalPressed,string? trackedSlot,SourceObjectsState? objects,
-        Action<string,int,bool> writeParent,out bool latched)
+        Action<string,int,bool> writeParent,out bool latched,Action<bool,int>? transfer=null)
     {
         var previous=instance.Execution;
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
@@ -688,6 +692,10 @@ public sealed class SourceControllerProgram
             if(!ShouldRun(c,ctx,fired[i],false))continue;
             fired[i]=instance.StateTicks;
             if(c.Kind=="terminal"){terminal=true;break;}
+            if(c.Kind is "selfstate" or "changestate"){
+                if(transfer is null)throw new InvalidOperationException("Object state transfer needs a closed state corpus.");
+                transfer(c.Kind=="selfstate",Number(c.Values["target"]));break;
+            }
             if(c.Kind is "parentvarset" or "parentvaradd") {
                 var p=c.Values.Single();
                 writeParent(p.Key,ctx.Eval(p.Value).Integer,c.Kind=="parentvaradd");
@@ -698,7 +706,7 @@ public sealed class SourceControllerProgram
                     c.Values.ContainsKey(trackedSlot) && ctx.Vars[trackedSlot]>0)latched=true;
             }
         }
-        return new SourceActionState(null,instance.CreatedFrame,vars,fired,-1,"I",previous.StateType)
+        return new SourceActionState(null,previous.StartedFrame,vars,fired,-1,"I",previous.StateType)
             {TerminalRequested=terminal};
     }
 
@@ -753,8 +761,8 @@ public sealed record SourceActionState
         foreach(int tick in MotionFiredTicks)hash.Add(tick);
         return hash.ToHashCode();
     }
-    public void Validate() {
-        if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t is < -1 or >3600) ||
+    public void Validate(bool persistentObject=false) {
+        if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t< -1 || !persistentObject && t>3600) ||
             MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t is < -1 or >3600) ||
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") ||
             StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I") ||

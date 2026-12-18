@@ -174,7 +174,10 @@ class ObjectLink:
             expect(sid in self.creations,controller,field,"missing or ambiguous owned source object ID "+str(sid))
             target,_,_,_=self.creations[sid]
             if value==Expr("symbol","stateno"):
-                dst="object:"+str(target);out=Expr("objectstate","",(constant(sid),constant(target),constant(target)))
+                from .object_states import targets
+                expect(sid in self.definitions,controller,field,"object state range depends on ungenerated states")
+                nums=targets(self.definitions[sid])
+                dst="object:"+str(target);out=Expr("objectstate","",(constant(sid),constant(min(nums)),constant(max(nums))))
                 edge="reads-object-state"
             else:
                 expect(value.kind=="call" and value.value=="var" and len(value.args)==1 and
@@ -205,6 +208,7 @@ class ObjectLink:
         return Expr(expr.kind,expr.value,tuple(self.resolve_operand(state,controller,field,a) for a in expr.args))
 
     def finish(self,fighter,binding,report):
+        from . import object_states
         coverage=report["coverage"]
         root_closed=set(coverage["dependencyClosed"])
         moves={m["moveId"]:m for m in fighter["moves"]}
@@ -232,7 +236,7 @@ class ObjectLink:
             fighter.update(moves=[],commands=[])
             binding.update(moves={},moveSounds={},effects={})
         else:
-            coverage["objectDependencyClosed"]=sorted(d["program"]["state"] for d in self.definitions.values())
+            coverage["objectDependencyClosed"]=sorted({n for d in self.definitions.values() for n in object_states.targets(d)})
             coverage["linked"]=sorted(root_closed)
             binding["clips"].update(self.clips)
             report["sourceObjectPlan"]={"schemaVersion":self.schema_version,"fighterId":fighter["fighterId"],
@@ -245,13 +249,14 @@ class ObjectLink:
             if active:report["sourceObjectPlan"]["commandGuards"]=active
         coverage["parsedAllSourceStates"]=sorted({s["number"] for s in self.original["states"] if s["number"]>=0})
         coverage["objectParsed"]=sorted(self.parsed_bodies)
-        coverage["objectGenerated"]=sorted({d["program"]["state"] for d in self.definitions.values()})
+        coverage["objectGenerated"]=sorted({n for d in self.definitions.values() for n in object_states.targets(d)})
         # Even a malformed creator may have an unambiguous literal target
         # whose role/dependency is known. Never treat it as a root move.
         report["unresolvedObjectCreators"]=sorted(self.blocked_targets)
         report["objectGraph"]={"schemaVersion":1,"nodes":list(self.nodes.values()),"edges":self.edges,
             "unresolved":list(report["gaps"]),"nativeLifecycleStates":[self.native_state] if self.native_state is not None else [],
-            "runtimeVerified":False}
+            "headerAxes":{str(s["number"]):s["headerAxes"] for s in self.original["states"]
+                          if s["number"] in self.parsed_bodies},"runtimeVerified":False}
 
 
 def prepare(ir, sources, air, domain, policy, fighter_id):
@@ -304,7 +309,17 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                        c,"helpertype","unsupported object creation/input type")
                 link.creations[sid]=(target,s,c,value)
                 input_model[sid]=value.get("keyctrl")=="1"
-    authored_states=set(link.parsed_bodies)
+    from . import object_states
+    direct_bodies=set(link.parsed_bodies)
+    reachable_bodies={m for n in direct_bodies for m in
+                      (object_states.reachable(n,state_rows) if link.schema_version==2 else {n})}
+    link.parsed_bodies.update(reachable_bodies)
+    # A literal target can have both root and object provenance. Never strip an
+    # authored root/terminal merely because an object also transitioned to it.
+    other_reads={m for states in state_rows.values() for state in states if state["number"] not in reachable_bodies
+                 for c in state["controllers"] if c["type"] in ("changestate","selfstate")
+                 for m in c["stateDependencies"]}
+    authored_states=direct_bodies|(reachable_bodies-other_reads-{int(x) for x in domain["nativeTerminals"]})
     with link.checking("object-inventory"):
         expect(bool(authored_states),link.ir["states"][0],"helper","object plan has no source-owned creators")
         expect(start not in authored_states,link.ir["states"][0],"roundStart",
@@ -413,7 +428,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                         node=link.nodes.get(f"spawn:{owner['number']}:{sid}")
                         if node is not None:node["space"]=space
                         proved=True
-                definition,slots,physical=lower_neutral(sid,obj,creator,input_model[sid],action_rows,commands,policy,link)
+                if link.schema_version==2:
+                    definition,slots,physical=object_states.assemble(sid,target,creator,input_model[sid],action_rows,commands,policy,link,state_rows,lower_neutral)
+                else:
+                    definition,slots,physical=lower_neutral(sid,obj,creator,input_model[sid],action_rows,commands,policy,link)
                 if not proved:continue
             link.definitions[sid]=definition
             for slot,bounds in slots.items():link.slots[sid,slot]=bounds
@@ -490,6 +508,12 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
 
 def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link):
     target=obj["number"];header=dict(obj["entries"])
+    if link.schema_version==2:
+        # The combat shadow changes entries, so derive these from the actual typed row.
+        from .object_states import wire_axes
+        axes=wire_axes(obj)
+        for key,wire,default in [('type','type','S'),('movetype','moveType','I'),('physics','physics','N')]:
+            header[key]=axes[wire] if axes[wire] not in (None,'U') else default
     expect(set(header)<={"type","movetype","physics","anim","ctrl"} and header.get("type") in ("S","C")
            and header.get("movetype")=="I" and header.get("physics","N")=="N" and header.get("ctrl","0")=="0",
            obj,"statedef","unsupported neutral header or object combat requires adapter")
@@ -510,6 +534,19 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     parsed=[]
     for c in obj["controllers"]:
         kind=c["type"]
+        if link.schema_version==2 and kind in ("changestate","selfstate") and cond(c)==parse_expression("!ishelper"):
+            fields=clean(c,{"value"})
+            target_state=literal(fields.get("value"),c,"value","dynamic object state target is not proved")
+            link.edge("unreachable-in-helper-context",f"object:{target}",f"state:{target_state}",c,"value",
+                      "object-only/ishelper-always-true")
+            continue
+        if link.schema_version==2 and kind in ("changestate","selfstate"):
+            fields=clean(c,{"value"})
+            dest=literal(fields.get("value"),c,"value","dynamic object state target is not proved")
+            expect(dest>=0,c,"value","invalid object state target")
+            link.edge("self-corpus-target" if kind=="selfstate" else "current-corpus-target",
+                      f"object:{target}",f"object:{dest}",c,"value","on-condition/own-state-entry")
+            parsed.append((c,kind,cond(c),"target",dest));continue
         if kind=="helper":continue # verified by creation inventory, emitted once by parent rule
         if kind=="turn":
             settings=clean(c,set())
@@ -586,6 +623,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
        "initialStateType":header["type"],"initialMoveType":"I","initialVariables":initial,
        "attackOwners":[],"controllers":outputs}
     definition={"id":f"object-{sid}-{target}","sourceId":sid,"totalFrames":total,"program":p}
+    if link.schema_version==2 and not any(c["type"]=="hitdef" for c in obj["controllers"]):
+        definition["headerAxes"]=axes
     if held:definition["lifetime"]="Persistent"
     if physical:
         button,slot=physical
@@ -702,6 +741,7 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
     no_collision=deepcopy(action)
     no_collision["collisions"]=[]
     definition,slots,physical=lower_neutral(sid,shadow,creator,False,{anim:[no_collision]},commands,policy,link)
+    definition.pop("headerAxes",None)
     definition["combat"]={"maxHealth":health,"spawnX":frac(x),"spawnY":frac(-y),"velocityX":frac(vx),
          "velocityY":frac(-vy),"gravity":frac(0),"phases":[{"firstTick":0,"sourceState":target,"animation":anim,
               "hurtboxes":[rectangle(r) for r in hurtboxes[0]],"attacks":attacks}]}
