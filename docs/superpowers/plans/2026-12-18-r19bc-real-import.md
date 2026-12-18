@@ -58,7 +58,7 @@ Files: independent R18-G branch/docs and Stage32 evidence checks.
 - [x] Investigate each of the eight skipped original probes; run extant original evidence or record exact missing paths.
 - [x] Recheck candidate resources, move-list/runtime consistency, existing mode/key/pause practice regressions.
 - [x] Mark human listening, pixel A/B and feel NOT TESTED unless actually performed.
-- [ ] Run final cumulative suites, review changes, push independent phase commits, verify remote hashes and record main merge proposal without merging.
+- [x] Run final cumulative suites, review changes, push independent phase commits, verify remote hashes and record main merge proposal without merging.
 
 ## Execution ledger
 
@@ -69,3 +69,7 @@ Files: independent R18-G branch/docs and Stage32 evidence checks.
 - R19-C achieved one real non-attacking action in the explicit human/neutral profile; attack/air/movement/cancel/helper expansion remains incomplete. See docs/R19C_REAL_ACTION_ACCEPTANCE.md; no full-character acceptance.
 - Final source verification: core 4266/4266, Python 204/204, real-action Vulkan 4/4, native audio-channel semantics 1/1. Astra read-only review findings fixed with failing regressions before final rerun.
 - R18-G source Vulkan 70/70; original Stage32 audit 13/13 with zero skips. Candidate export/remote-hash checks are recorded separately after completion.
+
+- R18-F/G draft PR: https://github.com/zziyoo/KOFWingPH/pull/1 (head 85d0932); main merge requires the separately requested explicit authorization. Candidate resources 1290/7 and exported Vulkan 2/2 passed, stable package fingerprints unchanged.
+- Latest R18-G synchronization e424b88 adds only export-tool --quit and candidate documentation; gameplay, importer and test sources match the freshly tested a11dc2d integration. No additional full importer package was exported.
+- R19-B remote 1737abc; R19-C implementation 110a0db; independent branches pushed and remote hashes verified. Remaining representative-action expansion is explicitly incomplete, not accepted as runtime conversion.
