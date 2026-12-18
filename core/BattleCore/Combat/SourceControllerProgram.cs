@@ -56,13 +56,19 @@ public sealed class SourceControllerProgram
                 throw new ArgumentException("Unsupported source controller: "+kind);
             int persistent=c.GetProperty("persistent").GetInt32();
             if (persistent is not (0 or 1)) throw new ArgumentException("Unsupported source persistence.");
-            JsonElement condition=c.GetProperty("condition");ValidateExpression(condition);
+            JsonElement condition=c.GetProperty("condition");
+            if(ValidateExpression(condition)!="int")throw new ArgumentException("Source condition must be numeric.");
             var values=new Dictionary<string,JsonElement>(StringComparer.Ordinal);
             foreach(var p in c.GetProperty("values").EnumerateObject()) {
                 bool allowed=kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind=="hitdef" ? p.Name=="disable" : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
-                ValidateExpression(p.Value);
+                string category=ValidateExpression(p.Value);
+                if(kind=="statetypeset") {
+                    if(category!="string" || p.Value.GetProperty("kind").GetString()!="string" ||
+                        !(p.Name=="movetype" ? new[]{"A","I"} : new[]{"S","C"}).Contains(p.Value.GetProperty("value").GetString()))
+                        throw new ArgumentException("Unsupported state type value.");
+                } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");
             }
             if (kind is "varset" or "varadd" && values.Count!=1) throw new ArgumentException("One variable write is required.");
             controllers.Add(new(kind,condition,persistent,c.GetProperty("ignoreHitPause").GetBoolean(),new ReadOnlyDictionary<string,JsonElement>(values)));
@@ -80,7 +86,7 @@ public sealed class SourceControllerProgram
         foreach(var p in row.EnumerateObject()) if (!names.Contains(p.Name) || !seen.Add(p.Name))
             throw new ArgumentException("Unknown or duplicate source program field: "+p.Name);
     }
-    private void ValidateExpression(JsonElement root) {
+    private string ValidateExpression(JsonElement root) {
         int count=0;
         void Visit(JsonElement n,int depth) {
             if (++count>256 || depth>32) throw new ArgumentException("Source expression budget exceeded.");
@@ -103,6 +109,56 @@ public sealed class SourceControllerProgram
             foreach(var a in args)Visit(a,depth+1);
         }
         Visit(root,0);
+        string Category(JsonElement n) {
+            string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
+            if(kind=="string")return "string";
+            if(kind=="number")return "int";
+            if(kind=="symbol")return op is "movetype" or "statetype" or "p2movetype"?"string":"int";
+            var args=n.GetProperty("args").EnumerateArray().ToArray();var types=args.Select(Category).ToArray();
+            if(kind=="call" && op is "ifelse" or "cond") {
+                if(types[0]!="int" || types[1]!=types[2])throw new ArgumentException("Invalid conditional operand types.");
+                return types[1];
+            }
+            if(kind=="binary" && op is "=" or "!=") {
+                if(types[0]!=types[1])throw new ArgumentException("Invalid source comparison types.");
+                return "int";
+            }
+            if(types.Any(t=>t!="int"))throw new ArgumentException("Numeric source operands required.");
+            if(kind=="binary" && op is "/" or "%" && (args[1].GetProperty("kind").GetString()!="number" ||
+                int.Parse(args[1].GetProperty("value").GetString()!,CultureInfo.InvariantCulture) is 0 or -1))
+                throw new ArgumentException("Dynamic or unsafe divisor requires a proved domain.");
+            return "int";
+        }
+        var category=Category(root);
+        (long Min,long Max) Range(JsonElement n) {
+            string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
+            if(kind=="number"){long value=int.Parse(op,CultureInfo.InvariantCulture);return(value,value);}
+            if(kind=="string")return(0,0);
+            if(kind=="symbol")return op switch {
+                "time"=>(0,_totalFrames),"animtime"=>(-_totalFrames,0),"anim"=>(Animation,Animation),"stateno"=>(State,State),
+                "ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
+                "hitpausetime"=>(0,AttackDefinition.MaxHitstopFrames),
+                _ when op.StartsWith("animelemtime(",StringComparison.Ordinal)=>(-_totalFrames,_totalFrames),
+                _=>(int.MinValue,int.MaxValue) };
+            var a=n.GetProperty("args").EnumerateArray().Select(Range).ToArray();
+            (long Min,long Max) valueRange;
+            if(kind=="assign")valueRange=a[1];
+            else if(kind=="group" || kind=="binary" && op is "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^")valueRange=(0,1);
+            else if(kind=="unary")valueRange=op switch {"!"=>(0,1),"-"=>(-a[0].Max,-a[0].Min),"~"=>(~a[0].Max,~a[0].Min),_=>(a[0].Min,a[0].Max)};
+            else if(kind=="call")valueRange=op=="abs"?(0,Math.Max(Math.Abs(a[0].Min),Math.Abs(a[0].Max))):(Math.Min(a[1].Min,a[2].Min),Math.Max(a[1].Max,a[2].Max));
+            else {
+                long lo=a[0].Min,hi=a[0].Max,right=a[1].Min,end=a[1].Max;
+                if(op=="+")valueRange=(lo+right,hi+end);
+                else if(op=="-")valueRange=(lo-end,hi-right);
+                else if(op=="*"){long[] products=[lo*right,lo*end,hi*right,hi*end];valueRange=(products.Min(),products.Max());}
+                else if(op=="/")valueRange=(Math.Min(lo/right,hi/right),Math.Max(lo/right,hi/right));
+                else if(op=="%")valueRange=(-Math.Abs(right)+1,Math.Abs(right)-1);
+                else valueRange=(int.MinValue,int.MaxValue);
+            }
+            if(valueRange.Min<int.MinValue || valueRange.Max>int.MaxValue)throw new ArgumentException("Source arithmetic range cannot be proved safe in int32.");
+            return valueRange;
+        }
+        Range(root);return category;
     }
     private readonly record struct Value(int Number,string? Text=null) {
         public int Integer => Text is null ? Number : throw new InvalidOperationException("Source numeric value required.");
@@ -115,6 +171,9 @@ public sealed class SourceControllerProgram
     {
         var previous=fighter.SourceAction;
         bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
+        previous?.Validate();
+        if(!entered && (previous!.FiredTicks.Count!=Controllers.Count || InitialVariables.Keys.Any(k=>!previous.Variables.ContainsKey(k))))
+            throw new ArgumentException("Source snapshot does not match its controller program.");
         var vars=new Dictionary<string,int>(previous?.Variables ?? InitialVariables,StringComparer.Ordinal);
         foreach(var p in InitialVariables)vars.TryAdd(p.Key,p.Value);
         var fired=entered?Enumerable.Repeat(-1,Controllers.Count).ToArray():previous!.FiredTicks.ToArray();
@@ -131,7 +190,9 @@ public sealed class SourceControllerProgram
                 "ctrl"=>new(0),"movetype"=>new(0,moveType),"statetype"=>new(0,stateType),
                 "movehit"=>new(Contact(true)),"moveguarded"=>new(Contact(false)),"movecontact"=>new(Math.Max(Contact(true),Contact(false))),
                 "movereversed"=>new(moveType=="A" && fighter.ReversedStrike is not null?1:0),
-                "p2movetype"=>new(0,target.LogicState is FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.AirHitstun ? "H" : target.SourceAction?.MoveType ?? (target.LogicState is FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.AirAttack?"A":"I")),
+                "p2movetype"=>new(0,target.LogicState is FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.AirHitstun ? "H" :
+                    target.SourceAction is {} targetSource && targetSource.MoveId==target.MoveId && targetSource.StartedFrame==target.MoveStartedFrame
+                        ? targetSource.MoveType : (target.LogicState is FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.AirAttack?"A":"I")),
                 "hitpausetime"=>new(fighter.HitstopRemainingFrames),
                 "random"=>new((int)(((uint)fighter.MoveStartedFrame*1664525u+(uint)fighter.Id*1013904223u+(uint)tick*22695477u)%1000)),
                 _=>throw new InvalidOperationException("Unresolved lowered source symbol.") };
@@ -209,5 +270,13 @@ public sealed record SourceActionState
         var hash=new HashCode();hash.Add(MoveId);hash.Add(StartedFrame);hash.Add(ActiveHitDef);hash.Add(MoveType);hash.Add(StateType);
         foreach(var p in Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)){hash.Add(p.Key);hash.Add(p.Value);}
         foreach(int tick in FiredTicks)hash.Add(tick);return hash.ToHashCode();
+    }
+    public void Validate() {
+        if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t is < -1 or >3600) ||
+            ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") ||
+            StateType is not ("S" or "C") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I") ||
+            Variables.Count>100 || Variables.Any(p=>!Regex.IsMatch(p.Key,@"^(var\(([0-5]?\d)\)|fvar\(([0-3]?\d)\))$",RegexOptions.CultureInvariant) ||
+                p.Key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)p.Value)>16_777_216))
+            throw new ArgumentException("Invalid source controller snapshot.");
     }
 }

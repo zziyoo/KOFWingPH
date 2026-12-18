@@ -99,6 +99,54 @@ public sealed class R19DSourceProgramTests
     }
 
     [Fact]
+    public void InvalidSourceSnapshotCannotIndexAnAbsentControllerRecord()
+    {
+        var actor=FighterState.Create(0,1000,-24,Facing.Right) with {
+            LogicState=FighterLogicState.Startup,MoveId="test",MoveStartedFrame=0,PhaseRemainingFrames=1,
+            SourceAction=new SourceActionState("test",0,new Dictionary<string,int>(),[],0,"A","S") };
+        Assert.Throws<ArgumentException>(()=>new BattleState(0,[actor,FighterState.Create(1,1000,24,Facing.Left)],30));
+    }
+
+    [Fact]
+    public void LastSourceTickWritesExecuteBeforeNativeTerminalCleanup()
+    {
+        var doc=Document(0);var program=doc["moves"]![0]!["sourceProgram"]!;
+        program["controllers"]!.AsArray().Add(Controller("varset",Compare("animtime",0),0,false,new JsonObject { ["var(0)"]=Number(77) }));
+        var fighter=FighterDataLoader.LoadDocument(doc.ToJsonString(),"terminal-write").Definition;
+        var sim=new BattleSimulation(new FightRoster(fighter,fighter));
+        var state=new BattleState(0,[FighterState.Create(0,1000,-24,Facing.Right),FighterState.Create(1,1000,24,Facing.Left)],30);
+        foreach(var bits in new[]{InputBits.Down,InputBits.Down|InputBits.Right,InputBits.Right|InputBits.LightPunch})
+            state=sim.Step(state,new FrameInput(state.Frame,bits,0)).State;
+        for(int i=0;i<15;i++)state=sim.Step(state,new FrameInput(state.Frame,0,0)).State;
+        Assert.Equal(77,state.Fighter(0).SourceAction!.Variables["var(0)"]);
+        Assert.Null(state.Fighter(0).SourceAction!.MoveId);
+    }
+
+    [Theory] [InlineData("time","/")] [InlineData("movetype","+")] [InlineData("time","+")]
+    public void LoaderRejectsUnsafeArithmeticBeforeSimulation(string symbol,string operation)
+    {
+        var doc=Document(1);
+        doc["moves"]![0]!["sourceProgram"]!["controllers"]![0]!["condition"]=new JsonObject {
+            ["kind"]="binary",["value"]=operation,["args"]=operation=="/" ? new JsonArray(Number(1),Symbol(symbol)) : new JsonArray(Symbol(symbol),Number(symbol=="time"?int.MaxValue:1)) };
+        Assert.False(FighterAuthoring.Load(doc.ToJsonString(),"bad-typed-program").Ok);
+    }
+
+    [Fact]
+    public void OpponentMoveTypeIgnoresARecordFromAnEndedInstance()
+    {
+        var doc=Document(1);var p=doc["moves"]![0]!["sourceProgram"]!;
+        p["controllers"]!.AsArray().Add(Controller("varset",new JsonObject { ["kind"]="binary",["value"]="=",
+            ["args"]=new JsonArray(Symbol("p2movetype"),new JsonObject { ["kind"]="string",["value"]="A",["args"]=new JsonArray() }) },
+            0,false,new JsonObject { ["var(0)"]=Number(5) }));
+        using var json=System.Text.Json.JsonDocument.Parse(p.ToJsonString());
+        var program=SourceControllerProgram.Parse(json.RootElement,doc["moves"]![0]!["attacks"]!.AsArray().Count,9);
+        var actor=FighterState.Create(0,1000,-24,Facing.Right) with { MoveId="new",MoveStartedFrame=50,LogicState=FighterLogicState.Startup };
+        var target=FighterState.Create(1,1000,24,Facing.Left) with { MoveId="other",MoveStartedFrame=50,LogicState=FighterLogicState.Startup,
+            SourceAction=new SourceActionState(null,0,new Dictionary<string,int>(),[-1],-1,"I","S") };
+        Assert.Equal(5,program.Advance(actor,target,false).SourceAction!.Variables["var(0)"]);
+    }
+
+    [Fact]
     public void SourceIdleMoveTypeDoesNotReceiveCounterDamageDuringNativeActivePhase()
     {
         var inactive=Document(1);inactive["moves"]![0]!["sourceProgram"]!["initialMoveType"]="I";

@@ -50,11 +50,28 @@ class CombatActionTests(unittest.TestCase):
         self.assertEqual([],r['gaps']);self.assertEqual(29,f['moves'][0]['attacks'][0]['damage'])
 
     def test_entry_posture_is_not_inferred_from_the_destination_statedef(self):
-        source=(FIXTURE/'owned-a.cns').read_text().replace('type=S\nmovetype=A','type=C\nmovetype=A')
+        source=(FIXTURE/'owned-a.cns').read_text().replace('type=S\nmovetype=A','type=C\nmovetype=A').replace('attr=S, NA','attr=C, NA')
         f,_,r=self.compile(source=source)
         self.assertEqual([],r['gaps'])
         self.assertEqual('Standing',f['moves'][0]['allowedFrom'])
         self.assertEqual('C',f['moves'][0]['sourceProgram']['initialStateType'])
+
+    def test_reviewed_invalid_arity_types_and_hitdef_fields_never_claim_complete(self):
+        original=(FIXTURE/'owned-a.cns').read_text()
+        changes=[('time=0','1/time'),('time=0','movetype+1'),('time=0','time+2147483647=0'),
+            ('time=0','floor(time,var(1):=3)=0'),('time=0','animelemtime(2,var(1):=3)=0'),
+            ('time=0','"A"'),
+            ('attr=S, NA','attr=INVALID, NA'),('damage=20+9,3','damage=20+9,3\nyaccel=bogus\nair.hittime=77')]
+        for old,new in changes:
+            with self.subTest(expression=new):
+                f,_,r=self.compile(source=original.replace(old,new,1))
+                self.assertTrue(r['gaps']);self.assertEqual([],f['moves'])
+
+    def test_terminal_sound_cannot_be_lost_when_native_action_is_cleared(self):
+        source=(FIXTURE/'owned-a.cns').read_text().replace('[State 73, end]',
+            '[State 73, final sound]\ntype=PlaySnd\ntrigger1=AnimTime=0\nvalue=s0,0\n[State 73, end]')
+        f,_,r=self.compile(source=source)
+        self.assertTrue(r['gaps']);self.assertEqual([],f['moves'])
 
     @unittest.skipUnless(os.environ.get('NEWKOF_TERRY_AUDIT'),'authorized archive required')
     def test_real_ordinary_attack_is_generated_from_source_not_existing_move(self):

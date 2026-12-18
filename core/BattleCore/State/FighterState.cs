@@ -204,6 +204,9 @@ public readonly record struct FighterState(
     /// <summary>校验基础不变式。用于尽早暴露非法初态，而不是让错误无声传播。</summary>
     public void Validate()
     {
+        SourceAction?.Validate();
+        if(SourceAction is { MoveId: not null } source && (!IsInMove || source.MoveId!=MoveId || source.StartedFrame!=MoveStartedFrame))
+            throw new ArgumentException("Source controller snapshot has a different action owner.");
         if ((!IsInMove && (InputFollowUpLatched || FollowUpCarryTicks != 0)) ||
             FollowUpCarryTicks < 0 || (FollowUpCarryTicks == 0 && FollowUpCarryX != FixedPoint.Zero))
             throw new InvalidOperationException("Invalid move-local follow-up snapshot.");

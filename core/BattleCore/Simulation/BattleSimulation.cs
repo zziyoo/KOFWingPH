@@ -1108,6 +1108,15 @@ public sealed class BattleSimulation
           for(int seat=0;seat<nextFighters.Length;seat++) {
             var fighter=nextFighters[seat];
             if(state.SuperPause.Frozen(seat) || state.PendingThrow is not null)continue;
+            var beforeSource=state.Fighter(seat);
+            if(!frozenThisFrame[seat] && beforeSource.IsInMove &&
+                _roster.Fighter(seat).FindMoveById(beforeSource.MoveId!) is { SourceProgram: {} terminalProgram } terminalMove &&
+                beforeSource.MoveElapsedFrames==terminalMove.TotalFrames-1 &&
+                (fighter.MoveId!=beforeSource.MoveId || fighter.MoveStartedFrame!=beforeSource.MoveStartedFrame))
+            {
+                var boundary=terminalProgram.Advance(beforeSource with { MoveElapsedFrames=terminalMove.TotalFrames },sourceTargets[1-seat],false);
+                fighter=fighter with { SourceAction=boundary.SourceAction };
+            }
             if(fighter.IsInMove && _roster.Fighter(seat).FindMoveById(fighter.MoveId!)?.SourceProgram is {} program)
                 nextFighters[seat]=program.Advance(fighter,sourceTargets[1-seat],frozenThisFrame[seat]);
             else if(fighter.SourceAction is {} sourceState && sourceState.MoveId is not null)

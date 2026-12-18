@@ -29,6 +29,9 @@ def constant(value):
     raise ValueError('unsupported source constant')
 
 def lower_expression(n,constants,variables,externals):
+    if n.kind=='call':
+        arities={'var':1,'fvar':1,'helper':1,'animelemtime':1,'floor':1,'ceil':1,'abs':1,'ifelse':3,'cond':3,'const':1,'selfanimexist':1}
+        if n.value in arities and len(n.args)!=arities[n.value]:raise ValueError('invalid source function arity: '+n.value)
     if n.kind=='redirect':
         key=key_of(n)
         if key not in externals:raise ValueError('unresolved external source value: '+key)
@@ -41,7 +44,7 @@ def lower_expression(n,constants,variables,externals):
         return Expr('symbol',key)
     if n.kind=='legacy-animelem':
         index=evaluate(n.args[0],{})
-        return Expr('binary',n.value,(Expr('symbol',f'animelemtime({index})'),n.args[1]))
+        return lower_expression(Expr('binary',n.value,(Expr('symbol',f'animelemtime({index})'),n.args[1])),constants,variables,externals)
     if n.kind=='assign':
         key=key_of(n.args[0])
         if key not in variables:raise ValueError('assignment requires a declared mutable variable: '+key)
@@ -56,7 +59,9 @@ def lower_expression(n,constants,variables,externals):
     node=Expr(n.kind,n.value,tuple(args))
     try:return constant(evaluate(node,{}))
     except ExpressionError:pass
-    if node.kind=='call' and node.value=='animelemtime':return Expr('symbol','animelemtime('+str(evaluate(node.args[0],{}))+')')
+    if node.kind=='call' and node.value=='animelemtime':
+        key='animelemtime('+str(evaluate(node.args[0],{}))+')'
+        return constant(constants[key]) if key in constants else Expr('symbol',key)
     if node.kind=='call' and node.value=='floor':return node.args[0] # runtime subset is strictly integral
     if node.kind=='interval':
         if any(x.kind=='assign' for a in node.args for x in a.walk()):raise ValueError('effectful dynamic interval is unsupported')
@@ -80,6 +85,54 @@ def runtime_document(expr,variables):
         if n.kind=='binary' and n.value not in ('+','-','*','/','%','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
             raise ValueError('unsupported dynamic operator: '+n.value)
         if n.kind=='symbol' and n.value.startswith('fvar('):raise ValueError('dynamic float reads require typed runtime lowering')
+    def category(n):
+        if n.kind=='string':return 'string'
+        if n.kind=='number':return 'int'
+        if n.kind=='symbol':return 'string' if n.value in ('movetype','statetype','p2movetype') else 'int'
+        types=[category(a) for a in n.args]
+        if n.kind=='call' and n.value in ('ifelse','cond'):
+            if types[0]!='int' or types[1]!=types[2]:raise ValueError('invalid conditional expression operand types')
+            return types[1]
+        if n.kind=='binary' and n.value in ('=','!='):
+            if types[0]!=types[1]:raise ValueError('incompatible source comparison types')
+            return 'int'
+        if any(t!='int' for t in types):raise ValueError('numeric source operands required')
+        if n.kind=='binary' and n.value in ('/','%'):
+            if n.args[1].kind!='number' or int(n.args[1].value) in (0,-1):raise ValueError('dynamic or unsafe divisor requires a proved domain')
+        return 'int'
+    if category(expr)!='int':raise ValueError('numeric source expression required')
+    def bounds(n):
+        full=(-2147483648,2147483647)
+        if n.kind=='number':return (int(n.value),int(n.value))
+        if n.kind=='string':return (0,0)
+        if n.kind=='symbol':
+            if n.value=='time':return (0,3600)
+            if n.value=='animtime':return (-3600,0)
+            if n.value in ('movehit','moveguarded','movecontact','movereversed'):return (0,3601)
+            if n.value=='random':return (0,999)
+            if n.value=='ctrl':return (0,0)
+            if n.value=='hitpausetime':return (0,600)
+            if n.value.startswith('animelemtime('):return (-3600,3600)
+            return full
+        args=[bounds(a) for a in n.args];op=n.value
+        if n.kind=='assign':value=args[1]
+        elif n.kind=='group' or n.kind=='binary' and op in ('=','!=','<','>','<=','>=','&&','||','^^'):value=(0,1)
+        elif n.kind=='unary':
+            lo,hi=args[0];value=(0,1) if op=='!' else (-hi,-lo) if op=='-' else (~hi,~lo) if op=='~' else (lo,hi)
+        elif n.kind=='call':
+            if op=='abs':value=(0,max(abs(args[0][0]),abs(args[0][1])))
+            else:value=(min(args[1][0],args[2][0]),max(args[1][1],args[2][1]))
+        else:
+            (a,b),(c,d)=args
+            if op=='+':value=(a+c,b+d)
+            elif op=='-':value=(a-d,b-c)
+            elif op=='*':v=[a*c,a*d,b*c,b*d];value=(min(v),max(v))
+            elif op=='/':v=[int(Fraction(a,c)),int(Fraction(b,c))];value=(min(v),max(v))
+            elif op=='%':value=(-abs(c)+1,abs(c)-1)
+            else:value=full
+        if value[0]<full[0] or value[1]>full[1]:raise ValueError('source arithmetic range cannot be proved safe in int32')
+        return value
+    bounds(expr)
     return expr.document()
 
 def split_values(text):
@@ -197,6 +250,12 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 else:hitdefs[index]=row
             elif kind=='playsnd':
                 if pause:raise ValueError('paused sound replay requires event-clock lowering')
+                boundary={**constants,'time':total,'animtime':0,'anim':action_id,'stateno':entry_state,
+                    **{f'animelemtime({i+1})':total-start for i,start in enumerate(starts)}}
+                boundary_expression=lower_expression(ast_document(c['condition']),boundary,variables,externals)
+                try:terminal_sound=bool(evaluate(boundary_expression,{}))
+                except ExpressionError:terminal_sound=True
+                if terminal_sound:raise ValueError('terminal sound needs an event clock independent of the cleared move')
                 allowed={'value','channel'};match=re.fullmatch(r'[sS]?(\d+)\s*,\s*(\d+)',row['value'])
                 if not match:raise ValueError('dynamic/common sound identity unsupported')
                 identity=f'{match[1]},{match[2]}';sound=policy.get('soundResources',{}).get(identity,f'res://data/characters/{visual_id}/sounds/{match[1]}-{match[2]}.wav')
@@ -224,7 +283,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
         attacks=[];owners=[];attack_kind=None
         for index,row in hitdefs.items():
             attr=split_values(row['attr'])
-            if len(attr)!=2 or attr[1].upper() not in ('NA','SA','HA'):raise ValueError('unsupported HitDef attribute')
+            if len(attr)!=2 or attr[0].upper()!=header['type'] or attr[1].upper() not in ('NA','SA','HA'):raise ValueError('unsupported HitDef attribute')
             if attack_kind is not None and attack_kind!=attr[1].upper():raise ValueError('mixed attack kinds need explicit input-buffer policy')
             attack_kind=attr[1].upper();guard=row['guardflag'].upper()
             height={'MA':'Mid','HA':'High','LA':'Low','M':'Mid','H':'High','L':'Low'}.get(guard)
@@ -260,13 +319,16 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 if key in row and not re.fullmatch(r'[sS]?\d+\s*,\s*\d+',row[key]):raise ValueError('dynamic source feedback sound unsupported')
             if 'airguard.velocity' in row and len([number(v) for v in split_values(row['airguard.velocity'])])!=2:raise ValueError('invalid source air guard motion')
             if 'fall.yvelocity' in row:number(row['fall.yvelocity'])
+            air_fields={k for k in row if k.startswith(('air.','airguard.')) or k in ('yaccel','fall.yvelocity')}
+            if air_fields and 'air.velocity' not in row:raise ValueError('air response fields require a complete air velocity adapter')
+            if 'yaccel' in row and number(row['yaccel'])<=0:raise ValueError('air gravity must be positive')
             for t in ticks:
                 for box in boxes[1][flat[t]]:
                     left,top,right,bottom=box;a=deepcopy(policy['attack'])
                     a.update(offsetForward=frac(Fraction(left+right,2)),offsetUp=frac(Fraction(-top-bottom,2)),halfWidth=frac(Fraction(abs(right-left),2)),halfHeight=frac(Fraction(abs(bottom-top),2)),
                         firstActiveFrame=t-first,lastActiveFrame=t-first,damage=damage[0],guardDamage=damage[1] if len(damage)>1 else 0,height=height,
                         hitstunFrames=hit,blockstunFrames=block,groundKnockback=frac(-velocities[0]),blockKnockback=frac(-back),
-                        groundHitReaction='Light' if row.get('animtype','Light').lower()=='light' else 'Heavy',groundGuardOnly='A' not in guard,rejectsLyingTargets=True,contactGroup=1,
+                        groundHitReaction=('Light' if row.get('animtype','Light').lower()=='light' else 'Heavy')+('Low' if row.get('ground.type','High').lower()=='low' else ''),groundGuardOnly='A' not in guard,rejectsLyingTargets=True,contactGroup=1,
                         hitstopByOutcome={'hit':dict(zip(('attackerFrames','defenderFrames'),pause)),'block':dict(zip(('attackerFrames','defenderFrames'),blockpause))})
                     for source,prefix in [('getpower','getPower'),('givepower','givePower')]:
                         if source not in row:raise ValueError('missing explicit source power rule: '+source)
