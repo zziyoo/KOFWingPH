@@ -219,7 +219,7 @@ public sealed class SourceControllerProgram
         foreach(var p in row.EnumerateObject()) if (!names.Contains(p.Name) || !seen.Add(p.Name))
             throw new ArgumentException("Unknown or duplicate source program field: "+p.Name);
     }
-    private string ValidateExpression(JsonElement root) {
+    private string ValidateExpression(JsonElement root,bool global=false) {
         int count=0;
         void Visit(JsonElement n,int depth) {
             if (++count>256 || depth>32) throw new ArgumentException("Source expression budget exceeded.");
@@ -229,7 +229,7 @@ public sealed class SourceControllerProgram
             bool valid=kind switch {
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
-                "symbol" => args.Length==0 && (Symbols.Contains(value) || InitialVariables.ContainsKey(value) ||
+                "symbol" => args.Length==0 && (Symbols.Contains(value) || global && value is ("alive" or "ishelper" or "gametime") || InitialVariables.ContainsKey(value) ||
                     Regex.IsMatch(value,@"^animelemtime\([1-9]\d*\)$",RegexOptions.CultureInvariant) &&
                     int.TryParse(value[13..^1],out int index) && index<=FrameStarts.Count),
                 "unary" => args.Length==1 && value is "!" or "+" or "-" or "~",
@@ -324,6 +324,7 @@ public sealed class SourceControllerProgram
         private readonly SourceObjectsState? _objects;
         private readonly int _seat;
         private readonly bool _objectLogic,_physicalPressed;
+        public Func<int,int>? GlobalCount { get; init; }
         public readonly Dictionary<string,int> Vars;
         public string MoveType { get; set; }
         public string StateType { get; set; }
@@ -368,6 +369,7 @@ public sealed class SourceControllerProgram
             if(Vars.TryGetValue(key,out int v))return new(v);
             if(key.StartsWith("animelemtime(",StringComparison.Ordinal))return new(_tick-_program.FrameStarts[int.Parse(key[13..^1],CultureInfo.InvariantCulture)-1]);
             return key switch {
+                "alive"=>new(_fighter.Health>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
                 "time"=>new(_tick),"animtime"=>new(_tick-_program._totalFrames),"anim"=>new(_program.Animation),"stateno"=>new(_program.State),
                 "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
                 "movehit"=>new(Contact(true)),"moveguarded"=>new(Contact(false)),"movecontact"=>new(Math.Max(Contact(true),Contact(false))),
@@ -386,7 +388,7 @@ public sealed class SourceControllerProgram
             if(k=="string")return new(0,op);
             if(k=="symbol")return Symbol(op);
             if(k=="command")return new(CommandSatisfied(op)?1:0);
-            if(k=="numhelper")return new(_objects?.CountOwned(_seat,Number(a[0]))??0);
+            if(k=="numhelper")return new(GlobalCount?.Invoke(Number(a[0]))??_objects?.CountOwned(_seat,Number(a[0]))??0);
             if(k is "objectvar" or "objectstate") {
                 SourceObjectInstance? instance=null;
                 var lookup=_objects?.FindUnique(_seat,Number(a[0]),out instance)??SourceObjectReadKind.Missing;
@@ -419,6 +421,43 @@ public sealed class SourceControllerProgram
                 "&&"=>l!=0 && r!=0?1:0,"||"=>l!=0 || r!=0?1:0,"^^"=>(l!=0)!=(r!=0)?1:0,
                 "&"=>l&r,"|"=>l|r,"^"=>l^r,_=>throw new InvalidOperationException("Invalid lowered operator.") });
         }
+    }
+    // Global controller guards reuse the same checked AST; action-local time, variables,
+    // random, and side-effecting assignments cannot be smuggled into this context.
+    internal void ValidateGlobalGuard(JsonElement e)
+    {
+        if(ValidateExpression(e,global:true)!="int")throw new ArgumentException("Global guard must be numeric.");
+        Check(e);
+        static void Check(JsonElement n) {
+            var kind=n.GetProperty("kind").GetString(); var op=n.GetProperty("value").GetString();
+            bool ok=kind switch {
+                "number" or "numhelper"=>true,
+                "symbol"=>op is "alive" or "ishelper" or "gametime",
+                "group"=>true,"unary"=>op=="!",
+                "binary"=>op is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||",
+                _=>false };
+            if(!ok)throw new ArgumentException("Unsupported continuous root guard: "+kind+"/"+op);
+            foreach(var a in n.GetProperty("args").EnumerateArray())Check(a);
+        }
+    }
+    internal bool GlobalGuard(JsonElement e,BattleState state,int seat,Func<int,int> count)
+    {
+        var ctx=new ProgramContext(this,state.Fighter(seat),state.Fighter(1-seat),state.Frame,
+            new(), "I","S",state.SourceObjects,seat) {GlobalCount=count};
+        return ctx.Eval(e).Truth;
+    }
+    internal void ValidatePersistentTimeline()
+    {
+        // A persistent neutral object's animation length is not a proof of an upper
+        // bound on its execution clock. Do not admit arithmetic on that basis.
+        void Check(JsonElement e,bool compare=false) {
+            var kind=e.GetProperty("kind").GetString();var op=e.GetProperty("value").GetString()!;
+            if(kind=="symbol" && (op=="animtime" || op.StartsWith("animelemtime(",StringComparison.Ordinal) ||
+                op=="time" && !compare))throw new ArgumentException("Persistent object requires a proved clock comparison.");
+            bool comparison=kind=="binary" && op is "=" or "!=" or ">" or "<" or ">=" or "<=";
+            foreach(var a in e.GetProperty("args").EnumerateArray())Check(a,comparison);
+        }
+        foreach(var c in Controllers){Check(c.Condition);foreach(var v in c.Values.Values)Check(v);}
     }
     private static int CheckBounds(int value,int min,int max) => value>=min && value<=max
         ? value : throw new SourceObjectReadException(SourceHitDefFault.OutOfBounds);

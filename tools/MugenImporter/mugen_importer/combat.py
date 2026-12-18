@@ -621,6 +621,8 @@ def apply_archive_gaps(fighter, binding, report, missing):
     for row in report['states']:
         row['closed']=False
     binding.update(moves={},moveSounds={},effects={})
+    from .phase_coverage import record
+    record(report)
 
 
 def main():

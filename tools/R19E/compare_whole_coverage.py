@@ -32,6 +32,7 @@ def compact(report, parsed):
     cov=report.get('coverage',{'parsed':parsed,'generated':gen,'dependencyClosed':None,
                                'coreVerified':[],'windowsVerified':[]})
     return {'status':report['status'],'coverage':cov,
+            **({'phaseCoverage':report['phaseCoverage']} if 'phaseCoverage' in report else {}),
             'installedInFighter':gen,'explicitGapCount':len(report['gaps']),
             'gapOccurrencesByLayer':dict(sorted(categories.items())),
             'notes':'Legacy did not certify dependency closure.' if legacy else 'Generation and linkage are not runtime receipts.'}

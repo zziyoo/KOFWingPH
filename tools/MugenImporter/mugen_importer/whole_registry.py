@@ -167,7 +167,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     if 'sourceObjects' in domain:
         from .source_objects import prepare
         cfg=domain['sourceObjects']
-        if not isinstance(cfg,dict) or set(cfg)!={'schemaVersion','nativeRoundStartState'} or cfg['schemaVersion']!=1 or type(cfg['nativeRoundStartState']) is not int:
+        from .global_objects import valid_domain
+        if not valid_domain(cfg):
             raise ValueError('unsupported bounded source object domain')
         if not ir['states']:raise ValueError('source object domain needs authored states')
         object_link=prepare(ir,sources,air,{**domain,**cfg},policy,fighter_id)
@@ -216,7 +217,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         except (RouteGap,ValueError,KeyError) as e:
             gap=getattr(e,'gap',dict(file='profile',line=0,field='ordered-route',reason=str(e)))
             gaps.append(gap);unknown_globals.append(gap)
-            route_rows=[];constants={};by_target={};by_source={};cmds={};unclosed=set(states)
+            route_rows=[];constants={};neutral={};by_target={};by_source={};cmds={};unclosed=set(states)
 
         def entry_for(n,seen=()):
             if n in seen:raise ValueError('cycle has no literal command entry')
@@ -309,7 +310,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 if capability.name=='loop-motion' and (any(r['kind']!='neutral' for r in by_target.get(n,[])) or by_source.get(n)):
                     raise SourceGap(state,'adapter','ground loop has no action-transition adapter')
                 name,posture=entry_for(n)
-                if n in unclosed:raise SourceGap(state,'entry','invalid or ambiguous ordered route')
+                if n in unclosed:
+                    err=SourceGap(state,'entry','invalid or ambiguous ordered route')
+                    if not object_link:raise err
+                    # The whole-object importer may still inspect a real, independently
+                    # lowered route. The original uncertainty remains a hard link veto.
+                    gaps.append({**err.gap,'state':n})
                 native_order=dict(id=cmds[name]['id'],buffer=cmds[name]['buffer'],priority=10000-cmds[name]['rank'],
                     routes=[r['row'] for r in by_target[n]],constants=constants,
                     autoControllers=[i for i,c in enumerate(state['controllers']) if any(
@@ -335,6 +341,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 if not report['gaps']:
                     raise SourceGap(state,'adapter','adapter produced no single action')
                 continue
+            row['localSemantics']=True  # independent adapter ran; namespace/resource checks follow
             m,=f['moves'];mid=m['moveId']
             if ordered:
                 direct=[r for r in by_target[n] if r['kind']=='neutral']
@@ -365,6 +372,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
 
     # Resolve claims before insertion: an ambiguous pair invalidates BOTH owners.
     blocked=set(products) if unknown_globals else set()
+    if ordered and object_link:blocked.update(unclosed)
     if unknown_globals:
         for n in sorted(blocked):
             uncertain=unknown_globals[0]
@@ -461,6 +469,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
            (r['source'] is None or r['source'] in closed)) for r in route_rows]
     from .object_evidence import collect
     if object_link:object_link.finish(fighter,binding,report)
+    from .phase_coverage import record
+    record(report)
     evidence=collect(original_ir,sources)
     if evidence['reads']:
         report['objectDependencies']=evidence

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using NewKOF.BattleCore.State;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Input;
@@ -17,15 +18,18 @@ public sealed class SourceObjectDefinition
     public SourceControllerProgram Program { get; }
     public SourceObjectInputProfile? Input { get; }
     public SourceObjectCombatProfile? Combat { get; }
+    public bool PersistentLifetime { get; }
 
     internal static bool ValidId(string id) => id is { Length: >0 and <=64 } &&
         id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
-    public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null)
+    public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null,bool persistentLifetime=false)
     {
         if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
         ArgumentNullException.ThrowIfNull(program);
         program.ValidateObjectLogic(input);
+        if(persistentLifetime){if(combat is not null)throw new ArgumentException("Persistent combat phase is not proved.");program.ValidatePersistentTimeline();}
+        PersistentLifetime=persistentLifetime;
         if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
             throw new ArgumentException("Source object combat phase begins beyond its authored lifetime.");
         Id=id;SourceId=sourceId;Program=program;Input=input;Combat=combat;
@@ -36,13 +40,15 @@ public sealed class SourceObjectDefinition
 /// a parent age refers to completed object ticks in the late phase. Dynamic targets are unsupported.</summary>
 public sealed class SourceObjectSpawnRule
 {
-    public enum Timing { RoundStart, RootMoveEntry, ParentTick }
+    public enum Timing { RoundStart, RootMoveEntry, ParentTick, GlobalTick }
     public Timing Phase { get; }
     public string TargetDefinitionId { get; }
     public int? OwnerSeat { get; }
     public string? RootMoveId { get; }
     public string? ParentDefinitionId { get; }
     public int? CompletedParentTicks { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? Condition { get; private init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool IgnoreHitPause { get; private init; }
 
     private SourceObjectSpawnRule(Timing phase,string target,int? owner=null,string? move=null,string? parent=null,int? tick=null)
     {
@@ -55,6 +61,8 @@ public sealed class SourceObjectSpawnRule
     public static SourceObjectSpawnRule OnRootMoveEntry(int ownerSeat,string moveId,string target) =>
         new(Timing.RootMoveEntry,target,ownerSeat,move:!string.IsNullOrWhiteSpace(moveId) && moveId.Length<=128 ? moveId :
             throw new ArgumentException("A literal root move is required."));
+    public static SourceObjectSpawnRule OnGlobalTick(int ownerSeat,string target,JsonElement condition,bool ignoreHitPause=false) =>
+        new(Timing.GlobalTick,target,ownerSeat){Condition=condition.Clone(), IgnoreHitPause=ignoreHitPause};
     public static SourceObjectSpawnRule OnParentTick(string parent,int completedTicks,string target) =>
         new(Timing.ParentTick,target,parent:SourceObjectDefinition.ValidId(parent) ? parent :
             throw new ArgumentException("A literal parent definition is required."),tick:completedTicks>0 ? completedTicks :
@@ -86,9 +94,11 @@ public sealed class SourceObjectPlan
         foreach(var rule in ordered) {
             if(!_defs.ContainsKey(rule.TargetDefinitionId))
                 throw new ArgumentException("Unresolved literal source object target: "+rule.TargetDefinitionId);
-            var writes=_defs[rule.TargetDefinitionId].Program.ParentVariableSlots;
+            var target=_defs[rule.TargetDefinitionId];
+            if(rule.Condition is {} guard)target.Program.ValidateGlobalGuard(guard);
+            var writes=target.Program.ParentVariableSlots;
             if(rule.ParentDefinitionId is { } parent) {
-                if(!_defs.TryGetValue(parent,out var def) || rule.CompletedParentTicks>=def.Program.TotalFrames)
+                if(!_defs.TryGetValue(parent,out var def) || !def.PersistentLifetime && rule.CompletedParentTicks>=def.Program.TotalFrames)
                     throw new ArgumentException("Unresolved or terminal parent creation phase: "+parent);
                 if(writes.Any(slot=>!def.Program.InitialVariables.ContainsKey(slot)))
                     throw new ArgumentException("Parent variable write requires a declared parent's slot.");
@@ -118,6 +128,7 @@ public sealed class SourceObjectPlan
                 d.Id,d.SourceId,d.Program.TotalFrames,program=d.Program.ToJson(),d.Input }),
             rules=ordered,routes,maxObjects,controllerBudget,spawnBudget
         };
+        if(list.Any(d=>d.PersistentLifetime))config=new {model=config,persistent=list.Where(d=>d.PersistentLifetime).Select(d=>d.Id).Order(StringComparer.Ordinal)};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
 
@@ -144,7 +155,7 @@ public sealed class SourceObjectPlan
         if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
         foreach(var item in state.Instances) {
             if(!_defs.TryGetValue(item.DefinitionId,out var def) || def.SourceId!=item.SourceId ||
-                def.Program.State!=item.StateNumber || item.StateTicks>=def.Program.TotalFrames ||
+                def.Program.State!=item.StateNumber || !def.PersistentLifetime && item.StateTicks>=def.Program.TotalFrames ||
                 (def.Input is null)!=(item.Input is null) || (def.Combat is null)!=(item.Combat is null) ||
                 item.Combat is { } body && (body.Health>def.Combat!.MaxHealth || body.Tick>=def.Program.TotalFrames ||
                     body.CombatState!=def.Combat.Phase(body.Tick).SourceState) ||
@@ -255,7 +266,7 @@ public sealed class SourceObjectPlan
                     survivors[position]=parentItem with {Execution=current};
                 }
                 int age=checked(item.StateTicks+1);
-                if(execution.TerminalRequested || age>=p.TotalFrames)continue;
+                if(execution.TerminalRequested || !def.PersistentLifetime && age>=p.TotalFrames)continue;
                 if(inputProfile is not null) {
                     if(execution.Variables[inputProfile.Slot]<=0)clock=clock!.Value with {LastLatchFrame=null};
                     else if(latched)clock=clock!.Value with {LastLatchFrame=state.Frame};
@@ -269,10 +280,26 @@ public sealed class SourceObjectPlan
             }
             alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);
         }
+        // Persistent global conditions see the committed start-of-tick population, plus
+        // reservations by earlier eligible global sites. New instances still first run
+        // on the next active object phase; retirement becomes visible next tick.
+        Dictionary<(int Seat,int Id),int>? reserved=null;
         if(allowSpawns)foreach(var rule in _rules) {
             if(rule.OwnerSeat is int seat) {
                 var root=next[seat];
                 if(root.Health<=0)continue;
+                if(rule.Phase==SourceObjectSpawnRule.Timing.GlobalTick) {
+                    if(state.Fighter(seat).HitstopRemainingFrames>0 && !rule.IgnoreHitPause)continue;
+                    if(--budget<0)throw new InvalidOperationException("Source global controller budget exceeded.");
+                    var definition=_defs[rule.TargetDefinitionId];
+                    int Count(int id)=>(prior?.CountOwned(seat,id)??0)+(reserved?.GetValueOrDefault((seat,id))??0);
+                    if(definition.Program.GlobalGuard(rule.Condition!.Value,state,seat,Count)) {
+                        Create(rule,seat,root,null);
+                        reserved??=new();var key=(seat,definition.SourceId);
+                        reserved[key]=reserved.GetValueOrDefault(key)+1;
+                    }
+                    continue;
+                }
                 if(rule.Phase==SourceObjectSpawnRule.Timing.RoundStart ? prior is null :
                     root.MoveId==rule.RootMoveId && root.MoveStartedFrame==state.Frame)
                     Create(rule,seat,root,null);

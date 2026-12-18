@@ -54,8 +54,11 @@ public static class SourceObjectPlanLoader
                 var root=parsed.RootElement;
                 RejectDuplicateKeys(root);
                 Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                if(Int(root,"schemaVersion")!=1)throw new ArgumentException("Unsupported schemaVersion.");
+                int version=Int(root,"schemaVersion");
+                if(version is not (1 or 2))throw new ArgumentException("Unsupported schemaVersion.");
                 if(Text(root,"fighterId")!=doc.Fighter.FighterId)throw new ArgumentException("fighterId does not match isolated fighter.");
+                if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase")=="GlobalTick"))
+                    throw new ArgumentException("Version 2 requires an authored continuous global rule; version-only upgrades are not semantic evidence.");
                 var raw=Items(root,"definitions").ToArray();
                 if(raw.Length==0)throw new ArgumentException("No source object definitions.");
                 var names=new Dictionary<string,string>(StringComparer.Ordinal);
@@ -75,7 +78,10 @@ public static class SourceObjectPlanLoader
 
                 var local=new List<SourceObjectDefinition>();
                 foreach(var row in raw) {
-                    Fields(row,"id","sourceId","totalFrames","program","input","combat");
+                    if(version==1)Fields(row,"id","sourceId","totalFrames","program","input","combat");
+                    else Fields(row,"id","sourceId","totalFrames","program","input","combat","lifetime");
+                    bool persistent=row.TryGetProperty("lifetime",out var life);
+                    if(persistent && life.GetString()!="Persistent")throw new ArgumentException("Unsupported source object lifetime.");
                     var program=SourceControllerProgram.ParseObject(row.GetProperty("program"),Int(row,"totalFrames"));
                     SourceObjectInputProfile? input=null;
                     if(row.TryGetProperty("input",out var binding)) {
@@ -90,7 +96,7 @@ public static class SourceObjectPlanLoader
                         input=new(button,Text(binding,"slot"),binding.GetProperty("faceOpponent").GetBoolean());
                     }
                     var combat=row.TryGetProperty("combat",out var body) ? ParseCombat(body,doc.SourceName) : null;
-                    local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat));
+                    local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat,persistent));
                 }
                 definitions.AddRange(local);
                 foreach(var r in Items(root,"spawnRules")) {
@@ -106,6 +112,10 @@ public static class SourceObjectPlanLoader
                             var move=Text(r,"rootMoveId");
                             if(!doc.Fighter.Moves.Any(m=>m.MoveId==move))throw new ArgumentException($"Unresolved local root move: {move}.");
                             rules.Add(SourceObjectSpawnRule.OnRootMoveEntry(seat,move,target));
+                            break;
+                        case "GlobalTick" when version==2:
+                            Fields(r,"phase","targetDefinitionId","condition","ignoreHitPause");
+                            rules.Add(SourceObjectSpawnRule.OnGlobalTick(seat,target,r.GetProperty("condition"),r.GetProperty("ignoreHitPause").GetBoolean()));
                             break;
                         case "ParentTick":
                             Fields(r,"phase","targetDefinitionId","parentDefinitionId","completedParentTicks");

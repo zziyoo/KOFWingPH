@@ -1,5 +1,6 @@
 """F6 bounded linker: translate source-authored objects, not F1 audit projections."""
 from collections import defaultdict
+from contextlib import contextmanager
 from copy import deepcopy
 from fractions import Fraction
 from dataclasses import dataclass, field
@@ -98,6 +99,7 @@ class ObjectLink:
     edges: list = field(default_factory=list)
     gaps: list = field(default_factory=list)
     parsed_bodies: set = field(default_factory=set)
+    blocked_targets: set = field(default_factory=set)
     definitions: dict = field(default_factory=dict)
     rules: list = field(default_factory=list)
     command_routes: list = field(default_factory=list)
@@ -105,6 +107,7 @@ class ObjectLink:
     creations: dict = field(default_factory=dict)
     physical: dict = field(default_factory=dict)
     native_state: int | None = None
+    schema_version: int = 1
     source_locations: dict = field(default_factory=dict)
     clips: dict = field(default_factory=dict)
 
@@ -142,6 +145,15 @@ class ObjectLink:
     def failure(self,error,stage="objectLink"):
         self.gaps.append({**self.site(error.row,error.field),"field":error.field,
                           "reason":str(error),"stage":stage,"severity":"blocking"})
+
+    @contextmanager
+    def checking(self, stage, target=None):
+        """Isolate one proof obligation; a failed proof always vetoes final linking."""
+        try:
+            yield
+        except ObjectGap as error:
+            self.failure(error, stage)
+            if target in self.parsed_bodies:self.blocked_targets.add(target)
 
     def resolve_operand(self,state,controller,field,expr):
         ref=helper_ref(expr)
@@ -201,20 +213,25 @@ class ObjectLink:
             coverage["objectDependencyClosed"]=sorted(d["program"]["state"] for d in self.definitions.values())
             coverage["linked"]=sorted(root_closed)
             binding["clips"].update(self.clips)
-            report["sourceObjectPlan"]={"schemaVersion":1,"fighterId":fighter["fighterId"],
+            report["sourceObjectPlan"]={"schemaVersion":self.schema_version,"fighterId":fighter["fighterId"],
                 "definitions":list(self.definitions.values()),"spawnRules":self.rules,
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
                                  for sid,slot,mid in self.command_routes]}
         coverage["parsedAllSourceStates"]=sorted({s["number"] for s in self.original["states"] if s["number"]>=0})
         coverage["objectParsed"]=sorted(self.parsed_bodies)
-        coverage["objectGenerated"]=sorted(d["program"]["state"] for d in self.definitions.values())
+        coverage["objectGenerated"]=sorted({d["program"]["state"] for d in self.definitions.values()})
+        # Even a malformed creator may have an unambiguous literal target
+        # whose role/dependency is known. Never treat it as a root move.
+        report["unresolvedObjectCreators"]=sorted(self.blocked_targets)
         report["objectGraph"]={"schemaVersion":1,"nodes":list(self.nodes.values()),"edges":self.edges,
             "unresolved":list(report["gaps"]),"nativeLifecycleStates":[self.native_state] if self.native_state is not None else [],
             "runtimeVerified":False}
 
 
 def prepare(ir, sources, air, domain, policy, fighter_id):
+    from . import global_objects
     link=ObjectLink(deepcopy(ir),ir,sources,air)
+    link.schema_version=domain["schemaVersion"]
     state_rows=defaultdict(list)
     action_rows=defaultdict(list)
     commands=defaultdict(list)
@@ -237,49 +254,66 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         expect(len(entries)==1,row,field,"missing or ambiguous source definition: "+str(key))
         return entries[0]
 
-    try:
-        # Inventory every literal creation, even when the eventual body cannot lower.
-        for s in link.ir["states"]:
-            for c in s["controllers"]:
-                if c["type"]!="helper":continue
-                value=clean(c,{"helpertype","id","stateno","keyctrl","pos","postype"})
+    # Classify raw literal target roles before checking creators: a rejected
+    # creator must not turn its body into a putative root CMD action.
+    claims=defaultdict(list)
+    for state in link.original["states"]:
+        for controller in state["controllers"]:
+            if controller["type"]=="helper":
+                value=dict(controller["entries"]).get("id","")
+                if re.fullmatch(r"\d{1,9}",value):
+                    claims[int(value)].append(controller)
+    # Inventory every literal creation, even when the eventual body cannot lower.
+    for s in link.ir["states"]:
+        for c in s["controllers"]:
+            if c["type"]!="helper":continue
+            target_hint=dict(c["entries"]).get("stateno","")
+            with link.checking("creator-identity",int(target_hint) if re.fullmatch(r"\d{1,9}",target_hint) else None):
+                value=global_objects.creator_values(c) if link.schema_version==2 and s["number"]==-2 else clean(c,{"helpertype","id","stateno","keyctrl","pos","postype"})
                 sid=literal(value.get("id"),c,"id","dynamic source ID is unresolved")
                 target=literal(value.get("stateno"),c,"stateno","dynamic object state is unresolved")
                 expect(sid>=0 and target>=0,c,"id","negative object identity/state")
-                expect(sid not in link.creations,c,"id","ambiguous multiple creators for source ID "+str(sid))
+                expect(len(claims[sid])==1,c,"id","ambiguous multiple creators for source ID "+str(sid))
                 expect(value.get("helpertype","normal").lower()=="normal" and value.get("keyctrl","0") in ("0","1"),
                        c,"helpertype","unsupported object creation/input type")
                 link.creations[sid]=(target,s,c,value)
                 input_model[sid]=value.get("keyctrl")=="1"
-        authored_states={d[0] for d in link.creations.values()}
+    authored_states=set(link.parsed_bodies)
+    with link.checking("object-inventory"):
         expect(bool(authored_states),link.ir["states"][0],"helper","object plan has no source-owned creators")
-        expect(start not in authored_states,unique(state_rows,start,link.ir["states"][0],"roundStart"),"roundStart",
+        expect(start not in authored_states,link.ir["states"][0],"roundStart",
                "native initializer cannot be an object state")
-        for number,rows in state_rows.items():
-            for s in rows:
-                kind="object-state" if number in authored_states else "native-lifecycle" if number==start else "global-state" if number<0 else "root-state"
-                link.node(("object:" if kind=="object-state" else "state:")+str(number),kind,s,number=number)
-        link.node("current-root","runtime-owner-root",unique(state_rows,start,link.ir["states"][0],"roundStart"),
+    for number,rows in state_rows.items():
+        for s in rows:
+            kind="object-state" if number in authored_states else "native-lifecycle" if number==start else "global-state" if number<0 else "root-state"
+            link.node(("object:" if kind=="object-state" else "state:")+str(number),kind,s,number=number)
+    with link.checking("root-identity"):
+        link.node("current-root","runtime-owner-root",unique(state_rows,start if start is not None else -2,link.ir["states"][0],"root"),
                   seatScope="per-fighter-typed-plan")
-        for number,rows in state_rows.items():
-            if len(rows)!=1:continue
-            s=rows[0]
-            sid=f"object:{number}" if number in authored_states else f"state:{number}"
-            anim=dict(s["entries"]).get("anim","")
-            if re.fullmatch(r"\d{1,9}",anim) and len(action_rows[int(anim)])==1:
-                link.edge("uses-authored-air",sid,link.animation(int(anim)),s,"anim","state-entry")
-        for sid,(target,owner,c,value) in sorted(link.creations.items()):
+    for number,rows in state_rows.items():
+        if len(rows)!=1:continue
+        s=rows[0]
+        sid=f"object:{number}" if number in authored_states else f"state:{number}"
+        anim=dict(s["entries"]).get("anim","")
+        if re.fullmatch(r"\d{1,9}",anim) and len(action_rows[int(anim)])==1:
+            link.edge("uses-authored-air",sid,link.animation(int(anim)),s,"anim","state-entry")
+    for sid,(target,owner,c,value) in link.creations.items():
+        with link.checking("creator-phase",target):
             origin=owner["number"]
             obj=unique(state_rows,target,c,"stateno")
-            phase=clock(c,"time")
-            expect(value.get("persistent","1")=="0",c,"persistent","creation must be explicitly once per source state entry")
+            continuous=(origin==-2 and link.schema_version==2)
+            if not continuous:
+                phase=clock(c,"time")
+                expect(value.get("persistent","1")=="0",c,"persistent","creation must be explicitly once per source state entry")
             key=f"spawn:{origin}:{sid}";origin_key=("object:" if origin in authored_states else "state:")+str(origin)
             link.node(key,"creation-site",c,sourceId=sid,targetState=target)
             link.edge("contains",origin_key,key,c,phase="late-phase")
             link.edge("creates",key,f"object:{target}",c,"stateno","next-commit")
             link.edge("owned-by",key,"current-root",c,phase="fixed-owner/root")
             rule={"targetDefinitionId":f"object-{sid}-{target}"}
-            if origin==start:
+            if continuous:
+                global_objects.global_rule(link,owner,c,target,sid,rule,key)
+            elif origin==start:
                 expect(phase==0,c,"trigger","native round-start create must be at time=0")
                 rule["phase"]="RoundStart"
             elif origin in authored_states:
@@ -295,25 +329,29 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 raise ObjectGap(c,"trigger","unconverted global object creation cannot claim runtime closure")
             link.rules.append(rule)
             normalized.add((c["file"],c["line"]))
-        link.rules.sort(key=lambda r:{"RoundStart":0,"RootMoveEntry":1,"ParentTick":2}[r["phase"]])
-        initializer=unique(state_rows,start,link.ir["states"][0],"roundStart")
-        expect({k for k,_ in initializer["entries"]} <= {"type","movetype","physics"} and
-               dict(initializer["entries"]) == {"type":"S","movetype":"I","physics":"N"},
-               initializer,"roundStart","native round-start header has unmodelled effects")
-        found_exit=False
-        for c in initializer["controllers"]:
-            if (c["file"],c["line"]) in normalized:
-                expect(not found_exit,c,"roundStart","initializer cannot create after transition")
-                continue
-            row=clean(c,{"ctrl","value"})
-            expect(not found_exit and c["type"]=="changestate" and clock(c,"time")==0 and row.get("ctrl")=="1" and
-                   domain["nativeTerminals"].get(row.get("value"))=="Standing",
-                   c,"roundStart","native round-start requires a proved standing terminal and no other side effects")
-            found_exit=True
-        expect(found_exit,initializer,"roundStart","missing native initialization terminal")
-        for sid,(target,owner,creator,_) in sorted(link.creations.items()):
+    link.rules.sort(key=lambda r:{"RoundStart":0,"RootMoveEntry":1,"ParentTick":2,"GlobalTick":3}[r["phase"]])
+    if start is not None:
+        with link.checking("native-lifecycle"):
+            initializer=unique(state_rows,start,link.ir["states"][0],"roundStart")
+            expect({k for k,_ in initializer["entries"]} <= {"type","movetype","physics"} and
+                   dict(initializer["entries"]) == {"type":"S","movetype":"I","physics":"N"},
+                   initializer,"roundStart","native round-start header has unmodelled effects")
+            found_exit=False
+            for c in initializer["controllers"]:
+                if (c["file"],c["line"]) in normalized:
+                    expect(not found_exit,c,"roundStart","initializer cannot create after transition")
+                    continue
+                row=clean(c,{"ctrl","value"})
+                expect(not found_exit and c["type"]=="changestate" and clock(c,"time")==0 and row.get("ctrl")=="1" and
+                       domain["nativeTerminals"].get(row.get("value"))=="Standing",
+                       c,"roundStart","native round-start requires a proved standing terminal and no other side effects")
+                found_exit=True
+            expect(found_exit,initializer,"roundStart","missing native initialization terminal")
+    for sid,(target,owner,creator,_) in sorted(link.creations.items()):
+        with link.checking("object-body"):
             obj=unique(state_rows,target,creator,"stateno")
             header=dict(obj["entries"])
+            if link.schema_version==2:global_objects.body_creator_clock(creator)
             if header.get("movetype")=="A":
                 expect(not input_model[sid],creator,"keyctrl","a combat body cannot also masquerade as a neutral input helper")
                 definition,slots,physical=lower_combat(sid,obj,creator,action_rows,commands,policy,link)
@@ -324,11 +362,16 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             link.definitions[sid]=definition
             for slot,bounds in slots.items():link.slots[sid,slot]=bounds
             if physical:link.physical[sid]=physical
-        expect(len(authored_states)==len(link.creations),initializer,"stateno",
-               "distinct source IDs sharing state bodies require a multi-identity adapter")
-        by_definition={d["id"]:d for d in link.definitions.values()}
-        parents={rule["targetDefinitionId"]:rule for rule in link.rules if rule["phase"]=="ParentTick"}
-        for defn in link.definitions.values():
+    with link.checking("object-alias"):
+        seen_targets=set()
+        for target,_,creator,_ in link.creations.values():
+            expect(target not in seen_targets,creator,"stateno",
+                   "distinct source IDs sharing state bodies require a multi-identity adapter")
+            seen_targets.add(target)
+    by_definition={d["id"]:d for d in link.definitions.values()}
+    parents={rule["targetDefinitionId"]:rule for rule in link.rules if rule["phase"]=="ParentTick"}
+    for defn in link.definitions.values():
+        with link.checking("parent-dependency",defn["program"]["state"]):
             current=defn["id"]
             seen=set()
             while current in parents:
@@ -337,6 +380,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 expect(current not in seen,row,"parent","cyclic source object creation")
                 seen.add(current)
                 current=parent["parentDefinitionId"]
+                expect(current in by_definition,row,"parent","parent body was not generated")
                 program=by_definition[current]["program"]
                 terminals=[int(ins["condition"]["args"][1]["value"])+1 for ins in program["controllers"]
                            if ins["kind"]=="terminal"]
@@ -356,14 +400,15 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 link.slots.pop((parent["sourceId"],slot),None)
                 link.edge("writes-exact-parent-variable",f"object:{defn['program']['state']}",
                           f"slot:{parent['sourceId']}:{slot}",row,"stateno","parent-late-commit")
-        for s in link.ir["states"]:
-            n=s["number"]
-            if n in authored_states or n==start:continue
-            for c in s["controllers"]:
-                if (c["file"],c["line"]) in normalized:
-                    c.update(type="null",entries=[("type","null"),("trigger1","0")],stateDependencies=[],
-                             condition=constant(0).document())
-                elif n==-1 and c["type"]=="changestate":
+    for s in link.ir["states"]:
+        n=s["number"]
+        if n in authored_states or n==start:continue
+        for c in s["controllers"]:
+            if (c["file"],c["line"]) in normalized:
+                c.update(type="null",entries=[("type","null"),("trigger1","0")],stateDependencies=[],
+                         condition=constant(0).document())
+            elif n==-1 and c["type"]=="changestate":
+                with link.checking("root-route"):
                     target=literal(dict(c["entries"]).get("value"),c,"value","unproved dynamic command route")
                     expect(target not in authored_states and target!=start,c,"value","object/lifecycle state cannot be a root CMD action")
                     e=cond(c)
@@ -373,9 +418,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                         node=link.node(f"route:{c['file']}:{c['line']}","command-route",c)
                         link.edge("contains","state:-1",node,c,phase="root-selection")
                         link.edge("opens-root-entry",node,f"state:{target}",c,"value","root-selection")
-        link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start]
-    except ObjectGap as e:
-        link.failure(e)
+    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start]
     return link
 
 
@@ -389,6 +432,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     expect(len(rows)==1,obj,"anim","missing or duplicated object AIR action")
     a=rows[0]
     durations=[f["time"] for f in a["frames"]]
+    held=bool(link.schema_version==2 and durations and durations[-1]==-1)
+    if held:durations=durations[:-1]+[1] # end frame is held, not an expiry tick
     expect(a["loop_start"] is None and durations and all(0<t<=3600 for t in durations)
            and sum(durations)<=3600,obj,"anim","object lifetime requires finite authored AIR")
     expect(not any(collision_boxes(a,1)) and not any(collision_boxes(a,2)),obj,"anim",
@@ -475,6 +520,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
        "initialStateType":header["type"],"initialMoveType":"I","initialVariables":initial,
        "attackOwners":[],"controllers":outputs}
     definition={"id":f"object-{sid}-{target}","sourceId":sid,"totalFrames":total,"program":p}
+    if held:definition["lifetime"]="Persistent"
     if physical:
         button,slot=physical
         native_button={"LightPunch":"A","LightKick":"B","HeavyPunch":"C","HeavyKick":"D"}.get(policy["buttons"][button])
