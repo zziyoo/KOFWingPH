@@ -1,0 +1,153 @@
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Simulation;
+
+public sealed partial class BattleSimulation
+{
+    private sealed class ObjectCombatFrame
+    {
+        internal readonly List<SourceObjectInstance> Active=new();
+        internal readonly Dictionary<int,SourceObjectCombatBody> Bodies=new();
+        internal readonly List<SourceObjectContact> Receipts=new();
+        internal readonly SourceObjectContact?[] Outgoing=new SourceObjectContact?[2];
+        internal readonly int[] RootHitstop=new int[2];
+    }
+
+    private ObjectCombatFrame? PrepareObjectCombat(BattleState state,bool superPaused)
+    {
+        if(superPaused || _sourceObjects is null || state.SourceObjects is not {CombatModel:true} domain)
+            return null;
+        if(!domain.Instances.Any(i=>i.Combat is not null))return null;
+        var view=new ObjectCombatFrame();
+        foreach(var item in domain.Instances) {
+            if(item.Combat is not { } body || _sourceObjects.BodyProfile(item) is not { } profile)
+                continue;
+            if(body.HitstopRemaining>0) {
+                view.Bodies.Add(item.InstanceId,body with {HitstopRemaining=body.HitstopRemaining-1});
+                continue;
+            }
+            int tick=checked(body.Tick+1);
+            // Integrate authoritative world motion. The ground ends the downwards
+            // trajectory; the object's own hitstop alone suspends this local tick.
+            FixedPoint x=_stage.ClampX(body.X+body.VelocityX);
+            FixedPoint nextY=body.Y+body.VelocityY;
+            FixedPoint y=nextY<_stage.GroundY?_stage.GroundY:nextY;
+            FixedPoint vy=y==_stage.GroundY && body.VelocityY<=FixedPoint.Zero
+                ? FixedPoint.Zero : body.VelocityY-profile.Gravity;
+            var phase=profile.Phase(tick);
+            bool newPhase=profile.Phase(body.Tick).FirstTick!=phase.FirstTick;
+            var next=body with {X=x,Y=y,VelocityY=vy,Tick=tick,CombatState=phase.SourceState,
+                HitGroups=newPhase?0:body.HitGroups};
+            view.Bodies.Add(item.InstanceId,next);
+            view.Active.Add(item with {Combat=next});
+        }
+        return view;
+    }
+
+    private static bool ContactsBox(AttackDefinition attack,FixedRect strike,FixedRect hurt)=>
+        attack.ContactOnEdge ? strike.IntersectsOrTouches(hurt) : strike.Overlaps(hurt);
+
+    private static SourceObjectContact ObjectImpact(SourceObjectInstance item,int attacker,int target,bool incoming,
+        bool blocked,int damage,bool destroyed,FixedRect attack,FixedRect hurt)
+    {
+        static FixedPoint Center(FixedPoint lo,FixedPoint hi) =>
+            FixedPoint.FromRaw((long)(((Int128)lo.RawValue+hi.RawValue)/2));
+        static FixedPoint Max(FixedPoint a,FixedPoint b)=>a>b?a:b;
+        static FixedPoint Min(FixedPoint a,FixedPoint b)=>a<b?a:b;
+        return new(item.InstanceId,attacker,target,incoming,blocked,damage,destroyed,attack,
+            Center(Max(attack.MinX,hurt.MinX),Min(attack.MaxX,hurt.MaxX)),
+            Center(Max(attack.MinY,hurt.MinY),Min(attack.MaxY,hurt.MaxY)));
+    }
+
+    // The body/pose candidates and root boxes come from the same pre-settlement view.
+    // Incoming and outgoing decisions can both succeed on the last live tick; removals
+    // cascade in the committed object lifecycle, not midway through determining hits.
+    private void ResolveObjectContacts(ObjectCombatFrame view,FighterState[] fighters,FighterCandidate[] candidates,
+        CombatSettlement?[] outcomes,bool[] frozen)
+    {
+        foreach(var item in view.Active) {
+            var body=item.Combat!.Value;
+            var phase=_sourceObjects!.BodyProfile(item)!.Phase(body.Tick);
+            int owner=item.OwnerSeat,target=1-owner;
+            var defender=fighters[target];
+            if(outcomes[target] is null && defender.Health>0 && fighters[owner].Health>0 &&
+                !frozen[target] &&
+                !candidates[target].ProtectsAgainstStrike(defender,_roster.UsePlayerRecoveryRules) &&
+                !IsMoveInvulnerable(_roster.Fighter(target),defender,HitImmunity.Strike)) {
+                var hurtboxes=FighterBoxes.GetHurtboxes(defender,_roster.Fighter(target));
+                foreach(var (attack,box) in SourceObjectCombatProfile.Strikes(item,phase)) {
+                    ulong bit=SourceObjectCombatProfile.GroupBit(attack.ContactGroup);
+                    if((body.HitGroups&bit)!=0 || !HitDetection.CanHitTarget(attack,defender,_roster.UsePlayerRecoveryRules))
+                        continue;
+                    foreach(var hurt in hurtboxes) {
+                        if(!ContactsBox(attack,box,hurt))continue;
+                        var origin=fighters[owner] with {PositionX=body.X,PositionY=body.Y,Facing=item.Facing,
+                            MoveStartedFrame=-1,MaxModeRemainingFrames=0};
+                        var settled=ResolveAttack(attack,item.DefinitionId,origin,defender,
+                            candidates[target].BackHeld,candidates[target].DownHeld,0,0,null,_roster.Fighter(target),
+                            IsAttacking(defender,_roster.Fighter(target)),null) with {
+                                SourceObjectId=item.InstanceId,ForceKnockdown=attack.ForceKnockdown,
+                                ContactBox=new AttackContactBox(owner,item.DefinitionId,box,SourceObjectId:item.InstanceId),
+                            };
+                        settled=settled with {ContactBox=settled.ContactBox!.Value with {Blocked=settled.Blocked}};
+                        outcomes[target]=settled;
+                        view.Outgoing[target]=ObjectImpact(item,owner,target,false,settled.Blocked,0,false,box,hurt);
+                        var live=view.Bodies[item.InstanceId];
+                        view.Bodies[item.InstanceId]=live with {HitGroups=live.HitGroups|bit,
+                            HitstopRemaining=Math.Max(live.HitstopRemaining,settled.Hitstop.AttackerFrames)};
+                        break;
+                    }
+                    if(outcomes[target] is not null)break;
+                }
+            }
+
+            if(frozen[target] || phase.Hurtboxes.Count==0 || defender.MoveStartedFrame<0 ||
+                _roster.Fighter(target).FindMoveByIdOrNull(defender.MoveId) is not { } incoming)
+                continue;
+            var strikes=FighterBoxes.GetActiveHitboxesWithIndex(defender,_roster.Fighter(target));
+            if(strikes.Count==0)continue;
+            var wounds=phase.Hurtboxes.Select(h=>SourceObjectCombatProfile.Place(h,body.X,body.Y,item.Facing)).ToArray();
+            foreach(var strike in strikes) {
+                var attack=incoming.Attacks[strike.AttackIndex];
+                var captured=incoming.SourceProgram is null?null:defender.SourceAction?.EvaluatedHitDef;
+                // Source captures are already integers. The legacy per-target character damage
+                // model has no object armor/transform contract and is intentionally not lowered.
+                if(attack.DynamicDamage is not null || attack.RetainedHitDef is not null ||
+                    attack.RejectsFallingTargets && body.Y>_stage.GroundY && body.VelocityY<FixedPoint.Zero)
+                    continue;
+                var live=view.Bodies[item.InstanceId];
+                ulong mask=live.IncomingAttackStart==defender.MoveStartedFrame?live.IncomingGroups:0;
+                ulong bit=SourceObjectCombatProfile.GroupBit(attack.ContactGroup);
+                if((mask&bit)!=0)continue;
+                bool accepted=false;
+                foreach(var hurt in wounds) {
+                    if(!ContactsBox(attack,strike.Box,hurt))continue;
+                    var computedStop=attack.ResolveMeleeHitstop(blocked:false);
+                    var stop=captured?.ApplyStop(computedStop,false)??computedStop;
+                    int damage=Math.Min(live.Health,captured?.Damage??attack.Damage);
+                    int hp=live.Health-damage;
+                    view.Bodies[item.InstanceId]=live with {Health=hp,IncomingAttackStart=defender.MoveStartedFrame,
+                        IncomingGroups=mask|bit,HitstopRemaining=Math.Max(live.HitstopRemaining,stop.DefenderFrames)};
+                    view.Receipts.Add(ObjectImpact(item,target,owner,true,false,damage,hp==0,strike.Box,hurt));
+                    // Save attacker freeze as a post-resolution proposal. Simultaneous scans
+                    // must see the same unchanged root state.
+                    view.RootHitstop[target]=Math.Max(view.RootHitstop[target],stop.AttackerFrames);
+                    accepted=true;
+                    break;
+                }
+                if(accepted)break;
+            }
+        }
+    }
+
+    private static void CommitObjectReceipts(ObjectCombatFrame frame,CombatSettlement?[] outcomes,FighterState[] fighters)
+    {
+        for(int target=0;target<outcomes.Length;target++) {
+            if(frame.Outgoing[target] is { } receipt && outcomes[target] is {SourceObjectId:not null} result)
+                frame.Receipts.Add(receipt with {Damage=result.Damage});
+            ApplyRemoteHitstop(fighters,target,frame.RootHitstop[target]);
+        }
+    }
+}

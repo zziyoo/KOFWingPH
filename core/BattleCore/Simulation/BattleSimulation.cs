@@ -55,7 +55,7 @@ namespace NewKOF.BattleCore.Simulation;
 ///
 /// <para>不读取 Godot，不使用浮点，不采样设备输入；表现层只读。</para>
 /// </summary>
-public sealed class BattleSimulation
+public sealed partial class BattleSimulation
 {
     /// <summary>One pre-fight input tick: sample recognition only. No movement, attacks, damage,
     /// resource clocks or round time advance. The committed frame number still advances.</summary>
@@ -1198,7 +1198,11 @@ public sealed class BattleSimulation
             ApplyStrikeClash(nextFighters, _roster);
 
         var outcomes = new CombatSettlement?[2];
-        ApplyCombatSettlement(state.Frame, nextFighters, contacts, candidates, outcomes);
+        var objectCombat=!roundOutroPending ? PrepareObjectCombat(state,
+            state.SuperPause.IsActive || superPauseRequest?.IsActive==true) : null;
+        ApplyCombatSettlement(state.Frame, nextFighters, contacts, candidates, outcomes,
+            state.PendingThrow is null && !lockActiveThisFrame && !strikeClash?objectCombat:null,frozenThisFrame);
+        if(objectCombat is not null)CommitObjectReceipts(objectCombat,outcomes,nextFighters);
 
         // ── 第 6b 阶段：投技仲裁与结算（D97）——必须晚于打击结算：有效打击会中断投技。
         PendingThrow? pending = state.PendingThrow;
@@ -1534,10 +1538,9 @@ public sealed class BattleSimulation
         else if (_sourceObjects is not null)
             nextObjects = state.SuperPause.IsActive || nextSuperPause.IsActive
                 ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super)
-                : _sourceObjects.Advance(state,nextFighters,input);
+                : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies);
         if (nextObjects is not null)
-            snapshotVersion = Math.Max(snapshotVersion,nextObjects.InputModel
-                ? BattleState.SourceObjectInputStateVersion : BattleState.SourceObjectsStateVersion);
+            snapshotVersion = Math.Max(snapshotVersion,nextObjects.SnapshotVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
                 : projectileStep.Projectiles,
@@ -1551,11 +1554,18 @@ public sealed class BattleSimulation
 
         var clashEvents = events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
         var clashPositions = projectileStep.Events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
-        var anchors = new EventAnchor[clashEvents.Length];
-        for (int i = 0; i < anchors.Length; i++)
-            anchors[i] = new EventAnchor(clashEvents[i].EventId,
+        var objectHitEvents=objectCombat is null ? Array.Empty<BattleEvent>() :
+            events.Where(e=>e.SourceObjectId is not null && e.Type is BattleEventType.Hit or BattleEventType.Blocked).ToArray();
+        var anchors = new EventAnchor[clashEvents.Length+objectHitEvents.Length];
+        for (int i = 0; i < clashEvents.Length; i++)
+            anchors[i]=new EventAnchor(clashEvents[i].EventId,
                 clashPositions[i].AnchorX!.Value, clashPositions[i].AnchorY!.Value,
                 clashPositions[i].ProjectileId, clashPositions[i].OtherProjectileId);
+        for(int i=0;i<objectHitEvents.Length;i++) {
+            var e=objectHitEvents[i];
+            var impact=objectCombat!.Outgoing[e.TargetFighterId]!.Value;
+            anchors[clashEvents.Length+i]=new EventAnchor(e.EventId,impact.X,impact.Y,SourceObjectId:impact.InstanceId);
+        }
         List<AttackContactBox>? contactBoxes = null;
         foreach (CombatSettlement? outcome in outcomes)
             if (outcome?.ContactBox is { } hit)
@@ -1563,7 +1573,8 @@ public sealed class BattleSimulation
         foreach (ProjectileEvent stepEvent in projectileStep.Events)
             if (stepEvent.ContactBox is { } hit)
                 (contactBoxes ??= new()).Add(hit);
-        return new BattleStepResult(state.Frame, frameAfter, input, nextState, contacts, events, anchors, contactBoxes);
+        return new BattleStepResult(state.Frame, frameAfter, input, nextState, contacts, events, anchors, contactBoxes,
+            objectCombat?.Receipts);
     }
 
     private const int AirAttackLandingFrames = 5;
@@ -2082,16 +2093,18 @@ public sealed class BattleSimulation
         FighterState[] fighters,
         IReadOnlyList<AttackContact> contacts,
         FighterCandidate[] candidates,
-        CombatSettlement?[] outcomes)
+        CombatSettlement?[] outcomes,ObjectCombatFrame? objects,bool[] frozen)
     {
-        if (contacts.Count == 0)
+        if (contacts.Count == 0 && objects is null)
             return;
 
         // 同时性：先解析双方结果（此时数组仍是结算前状态），再统一应用。
         // （CombatSettlement 含 string 引用，不可 stackalloc；接触帧才到达此处，2 元素分配可忽略。）
-        for (int defender = 0; defender < fighters.Length; defender++)
-            outcomes[defender] = ResolveSettlement(defender, fighters, contacts,
-                candidates[defender].BackHeld, candidates[defender].DownHeld);
+        if(contacts.Count>0)
+            for (int defender = 0; defender < fighters.Length; defender++)
+                outcomes[defender] = ResolveSettlement(defender, fighters, contacts,
+                    candidates[defender].BackHeld, candidates[defender].DownHeld);
+        if(objects is not null)ResolveObjectContacts(objects,fighters,candidates,outcomes,frozen);
 
         for (int defender = 0; defender < fighters.Length; defender++)
         {
@@ -2105,7 +2118,7 @@ public sealed class BattleSimulation
             // 攻击者的确认记录（D91）：命中/防御确认只属于「当前攻击实例」。
             // 先于被击者状态写入，避免后面的 with 覆盖；实例身份由 MoveStartedFrame 校验。
             FighterState attackerState = fighters[attacker];
-            if (attackerState.IsInMove && attackerState.MoveStartedFrame == settled.AttackStartFrame)
+            if (settled.SourceObjectId is null && attackerState.IsInMove && attackerState.MoveStartedFrame == settled.AttackStartFrame)
             {
                 fighters[attacker] = settled.Blocked
                     ? attackerState with { BlockConfirmFrame = frame }
@@ -2148,9 +2161,9 @@ public sealed class BattleSimulation
                     VelocityY = defenderState.IsAirborne ? defenderState.VelocityY : FixedPoint.Zero,
                     KnockbackFriction = defenderState.IsAirborne ? FixedPoint.Zero : settled.KnockbackFriction,
                     // 被防御亦视为该攻击实例已结算（D81）：记录发动帧，抑制后续帧重复结算。
-                    LastHitAttackStartFrame = settled.AttackStartFrame,
-                    LastHitContactGroups = settled.ContactGroups,
-                    LastHitContactEpoch = settled.ContactEpoch,
+                    LastHitAttackStartFrame = settled.SourceObjectId is null ? settled.AttackStartFrame : defenderState.LastHitAttackStartFrame,
+                    LastHitContactGroups = settled.SourceObjectId is null ? settled.ContactGroups : defenderState.LastHitContactGroups,
+                    LastHitContactEpoch = settled.SourceObjectId is null ? settled.ContactEpoch : defenderState.LastHitContactEpoch,
                     // 被击者自身的动作被打断：攻击实例身份一并清除（防御者通常无动作，
                     // 但同帧互中时防御不成立，此处理覆盖所有路径）。
                     MoveStartedFrame = -1,
@@ -2198,9 +2211,9 @@ public sealed class BattleSimulation
                             ? LaunchReactionState.Begin(profile, attacker, settled.CounterHit) : null,
                     RecoveryAfterHit = _roster.UsePlayerRecoveryRules && settled.LaunchReaction is null &&
                         settled.ForceKnockdown ? new HitRecoveryState(ForcedKnockdown: true) : default,
-                    LastHitAttackStartFrame = settled.AttackStartFrame,
-                    LastHitContactGroups = settled.ContactGroups,
-                    LastHitContactEpoch = settled.ContactEpoch,
+                    LastHitAttackStartFrame = settled.SourceObjectId is null ? settled.AttackStartFrame : defenderState.LastHitAttackStartFrame,
+                    LastHitContactGroups = settled.SourceObjectId is null ? settled.ContactGroups : defenderState.LastHitContactGroups,
+                    LastHitContactEpoch = settled.SourceObjectId is null ? settled.ContactEpoch : defenderState.LastHitContactEpoch,
                     MoveStartedFrame = -1,
                     MoveElapsedFrames = 0, // 招式中断：动作时间随实例一并清除（D96）
                     HitConfirmFrame = -1,
@@ -2229,9 +2242,9 @@ public sealed class BattleSimulation
                     LaunchReaction = defenderState.LaunchReaction?.Phase == LaunchReactionPhase.AirTech
                         ? null : defenderState.LaunchReaction,
                     RecoveryAfterHit = default,
-                    LastHitAttackStartFrame = settled.AttackStartFrame,
-                    LastHitContactGroups = settled.ContactGroups,
-                    LastHitContactEpoch = settled.ContactEpoch,
+                    LastHitAttackStartFrame = settled.SourceObjectId is null ? settled.AttackStartFrame : defenderState.LastHitAttackStartFrame,
+                    LastHitContactGroups = settled.SourceObjectId is null ? settled.ContactGroups : defenderState.LastHitContactGroups,
+                    LastHitContactEpoch = settled.SourceObjectId is null ? settled.ContactEpoch : defenderState.LastHitContactEpoch,
                     MoveStartedFrame = -1,
                     MoveElapsedFrames = 0, // 招式中断：动作时间随实例一并清除（D96）
                     HitConfirmFrame = -1,
@@ -2254,9 +2267,9 @@ public sealed class BattleSimulation
                     VelocityX = settled.KnockbackX,
                     VelocityY = FixedPoint.Zero,
                     KnockbackFriction = settled.KnockbackFriction,
-                    LastHitAttackStartFrame = settled.AttackStartFrame,
-                    LastHitContactGroups = settled.ContactGroups,
-                    LastHitContactEpoch = settled.ContactEpoch,
+                    LastHitAttackStartFrame = settled.SourceObjectId is null ? settled.AttackStartFrame : defenderState.LastHitAttackStartFrame,
+                    LastHitContactGroups = settled.SourceObjectId is null ? settled.ContactGroups : defenderState.LastHitContactGroups,
+                    LastHitContactEpoch = settled.SourceObjectId is null ? settled.ContactEpoch : defenderState.LastHitContactEpoch,
                     MoveStartedFrame = -1, // 招式中断（D78）：实例身份随 MoveId 一并清除。
                     MoveElapsedFrames = 0, // 动作时间随实例一并清除（D96）。
                     // 确认帧属于被中断的旧实例，必须一并清空（D91 不变式）。
@@ -2293,7 +2306,7 @@ public sealed class BattleSimulation
                 continue;
 
             int attacker = 1 - defender;
-            fighters[attacker] = fighters[attacker] with
+            if(settled.SourceObjectId is null)fighters[attacker] = fighters[attacker] with
             {
                 HitstopRemainingFrames = Math.Max(
                     fighters[attacker].HitstopRemainingFrames, settled.Hitstop.AttackerFrames),
@@ -4019,7 +4032,7 @@ public sealed class BattleSimulation
         List<BattleEvent>? events = null;
         int seq = 0;
 
-        void Add(BattleEventType type, int source, int target, string? moveId, int amount)
+        void Add(BattleEventType type, int source, int target, string? moveId, int amount,int? sourceObject=null)
         {
             if (frame > BattleEvent.MaxFrameForEventIds)
                 throw new InvalidOperationException(
@@ -4039,7 +4052,8 @@ public sealed class BattleSimulation
                 throw new InvalidOperationException(
                     $"帧 {frame}：{type} 缺少招式身份（投技事件必须可追溯到招式）。");
             events ??= new List<BattleEvent>(8);
-            events.Add(new BattleEvent(frame, frame * BattleEvent.MaxEventsPerFrame + seq, type, source, target, moveId, amount));
+            events.Add(new BattleEvent(frame, frame * BattleEvent.MaxEventsPerFrame + seq, type, source, target, moveId, amount)
+                {SourceObjectId=sourceObject});
             seq++;
         }
 
@@ -4076,13 +4090,13 @@ public sealed class BattleSimulation
             int attacker = 1 - defender;
             if (settled.Blocked)
             {
-                Add(BattleEventType.Blocked, attacker, defender, settled.MoveId, settled.Damage);
-                Add(BattleEventType.BlockstunStarted, attacker, defender, settled.MoveId, settled.StunFrames);
+                Add(BattleEventType.Blocked, attacker, defender, settled.MoveId, settled.Damage,settled.SourceObjectId);
+                Add(BattleEventType.BlockstunStarted, attacker, defender, settled.MoveId, settled.StunFrames,settled.SourceObjectId);
             }
             else
             {
-                Add(BattleEventType.Hit, attacker, defender, settled.MoveId, settled.Damage);
-                Add(BattleEventType.HitstunStarted, attacker, defender, settled.MoveId, settled.StunFrames);
+                Add(BattleEventType.Hit, attacker, defender, settled.MoveId, settled.Damage,settled.SourceObjectId);
+                Add(BattleEventType.HitstunStarted, attacker, defender, settled.MoveId, settled.StunFrames,settled.SourceObjectId);
             }
         }
 
@@ -4190,7 +4204,8 @@ public sealed class BattleSimulation
         int DefenderPower = 0,
         AttackContactBox? ContactBox = null,
         bool CanAutoAirTech = false,
-        bool ForceKnockdown = false);
+        bool ForceKnockdown = false,
+        int? SourceObjectId = null);
 
     /// <summary>
     /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置

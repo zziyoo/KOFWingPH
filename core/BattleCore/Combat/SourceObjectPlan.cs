@@ -4,6 +4,8 @@ using System.Text.Json;
 using NewKOF.BattleCore.State;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.Numerics;
 
 namespace NewKOF.BattleCore.Combat;
 
@@ -14,16 +16,19 @@ public sealed class SourceObjectDefinition
     public int SourceId { get; }
     public SourceControllerProgram Program { get; }
     public SourceObjectInputProfile? Input { get; }
+    public SourceObjectCombatProfile? Combat { get; }
 
     internal static bool ValidId(string id) => id is { Length: >0 and <=64 } &&
         id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
-    public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null)
+    public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null)
     {
         if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
         ArgumentNullException.ThrowIfNull(program);
         program.ValidateObjectLogic(input);
-        Id=id;SourceId=sourceId;Program=program;Input=input;
+        if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
+            throw new ArgumentException("Source object combat phase begins beyond its authored lifetime.");
+        Id=id;SourceId=sourceId;Program=program;Input=input;Combat=combat;
     }
 }
 
@@ -64,6 +69,7 @@ public sealed class SourceObjectPlan
     private readonly int _maxObjects,_controllerBudget,_spawnBudget;
     private readonly string _fingerprint;
     private readonly bool _inputModel;
+    private readonly bool _combatModel;
     private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
 
     public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
@@ -98,7 +104,12 @@ public sealed class SourceObjectPlan
             routes.GroupBy(r=>(r.OwnerSeat,r.CommandId)).Any(g=>g.Count()!=1))
             throw new ArgumentException("Unresolved or duplicate source object input route.");
         _routes=Array.AsReadOnly(routes);_inputModel=list.Any(d=>d.Input is not null);
-        object config = !_inputModel ? new {
+        _combatModel=list.Any(d=>d.Combat is not null);
+        object config = _combatModel ? new {
+            definitions=list.OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new {
+                d.Id,d.SourceId,d.Program.TotalFrames,program=d.Program.ToJson(),d.Input,d.Combat }),
+            rules=ordered,routes,maxObjects,controllerBudget,spawnBudget
+        } : !_inputModel ? new {
             definitions=list.OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new {
                 d.Id,d.SourceId,d.Program.TotalFrames,program=d.Program.ToJson() }),
             rules=ordered,maxObjects,controllerBudget,spawnBudget
@@ -129,12 +140,14 @@ public sealed class SourceObjectPlan
     internal void ValidateStart(SourceObjectsState? state)
     {
         if(state is null)return;
-        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
         if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
         foreach(var item in state.Instances) {
             if(!_defs.TryGetValue(item.DefinitionId,out var def) || def.SourceId!=item.SourceId ||
                 def.Program.State!=item.StateNumber || item.StateTicks>=def.Program.TotalFrames ||
-                (def.Input is null)!=(item.Input is null) ||
+                (def.Input is null)!=(item.Input is null) || (def.Combat is null)!=(item.Combat is null) ||
+                item.Combat is { } body && (body.Health>def.Combat!.MaxHealth || body.Tick>=def.Program.TotalFrames ||
+                    body.CombatState!=def.Combat.Phase(body.Tick).SourceState) ||
                 item.Execution.StateType!=def.Program.InitialStateType ||
                 item.Execution.FiredTicks.Count!=def.Program.Controllers.Count ||
                 !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
@@ -167,8 +180,28 @@ public sealed class SourceObjectPlan
         return accepted;
     }
 
+    internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
+
+    public IReadOnlyList<SourceObjectPose> CombatPoses(BattleState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ValidateStart(state.SourceObjects);
+        if(state.SourceObjects is not {CombatModel:true} domain)return Array.Empty<SourceObjectPose>();
+        var poses=new List<SourceObjectPose>();
+        foreach(var item in domain.Instances) {
+            if(item.Combat is not { } body || BodyProfile(item) is not { } profile)continue;
+            var phase=profile.Phase(body.Tick);
+            poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,phase.SourceState,phase.Animation,
+                Math.Max(0,body.Tick-phase.FirstTick),item.Facing,body.X,body.Y,body.Health,body.HitstopRemaining,
+                Array.AsReadOnly(SourceObjectCombatProfile.Strikes(item,phase).Select(a=>a.Box).ToArray()),
+                Array.AsReadOnly(phase.Hurtboxes.Select(b=>SourceObjectCombatProfile.Place(b,body.X,body.Y,item.Facing)).ToArray())));
+        }
+        return poses.AsReadOnly();
+    }
+
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
-        SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true)
+        SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null)
     {
         var prior=state.SourceObjects;
         int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget, spawns=0;
@@ -179,8 +212,14 @@ public sealed class SourceObjectPlan
             var root=state.Fighter(objectState.OwnerSeat);
             if(next[objectState.OwnerSeat].Health<=0)continue;
             var item=objectState;
+            if(resolvedBodies is not null && resolvedBodies.TryGetValue(item.InstanceId,out var resolved)) {
+                if(resolved.Health<=0)continue;
+                item=item with {Combat=resolved};
+            }
             var def=_defs[item.DefinitionId];
-            var blocked=pause | (root.HitstopRemainingFrames>0 ? SourceObjectPause.Hitstop : SourceObjectPause.None);
+            bool hitstop=objectState.Combat?.HitstopRemaining>0 ||
+                objectState.Combat is null && root.HitstopRemainingFrames>0;
+            var blocked=pause | (hitstop ? SourceObjectPause.Hitstop : SourceObjectPause.None);
             var inputProfile=def.Input;
             var clock=item.Input;
             RelativeInput? sampled=null;bool pressed=false;
@@ -243,7 +282,7 @@ public sealed class SourceObjectPlan
                         Create(rule,parent.OwnerSeat,next[parent.OwnerSeat],parent);
             }
         }
-        return new(_fingerprint,nextId,survivors,_inputModel);
+        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel);
 
         void Create(SourceObjectSpawnRule rule,int seat,FighterState root,SourceObjectInstance? parent)
         {
@@ -253,12 +292,25 @@ public sealed class SourceObjectPlan
             var def=_defs[rule.TargetDefinitionId];var prog=def.Program;
             var initial=new SourceActionState(null,state.Frame,prog.InitialVariables,
                 Enumerable.Repeat(-1,prog.Controllers.Count).ToArray(),-1,"I",prog.InitialStateType);
+            var facing=parent?.Facing??root.Facing;
+            SourceObjectCombatBody? body=null;
+            if(def.Combat is { } combat) {
+                if(stage is null)throw new InvalidOperationException("Combat object requires the authored stage bounds.");
+                // Use the parent's actually settled position, not an earlier kickoff position.
+                SourceObjectCombatBody? parentBody=parent is not null && alive.TryGetValue(parent.InstanceId,out int index)
+                    ? survivors[index].Combat : null;
+                var sign=facing==Facing.Right?1:-1;
+                FixedPoint x=stage.ClampX((parentBody?.X??root.PositionX)+combat.SpawnX*sign);
+                FixedPoint originY=(parentBody?.Y??root.PositionY)+combat.SpawnY;
+                FixedPoint y=originY<stage.GroundY?stage.GroundY:originY;
+                body=new(x,y,combat.VelocityX*sign,combat.VelocityY,combat.MaxHealth,CombatState:combat.Phases[0].SourceState);
+            }
             survivors.Add(new(nextId++,def.SourceId,def.Id,seat,root.Id,parent?.InstanceId,prog.State,
-                state.Frame,0,parent?.Facing??root.Facing,initial,def.Input is null ? null :
-                    new(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null)));
+                state.Frame,0,facing,initial,def.Input is null ? null :
+                    new(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null),body));
         }
     }
 
     internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel);
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel);
 }

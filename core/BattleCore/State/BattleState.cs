@@ -15,6 +15,7 @@ public sealed record BattleState
     public const int CurrentStateVersion = 30;
     public const int SourceObjectsStateVersion = 31;
     public const int SourceObjectInputStateVersion = 32;
+    public const int SourceObjectCombatStateVersion = 33;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
@@ -110,8 +111,8 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
-        if (sourceObjects is null ? stateVersion is SourceObjectsStateVersion or SourceObjectInputStateVersion :
-            stateVersion != (sourceObjects.InputModel ? SourceObjectInputStateVersion : SourceObjectsStateVersion))
+        if (sourceObjects is null ? stateVersion is SourceObjectsStateVersion or SourceObjectInputStateVersion or SourceObjectCombatStateVersion :
+            stateVersion != sourceObjects.SnapshotVersion)
             throw new ArgumentException("Source object domain requires its own snapshot version.");
         if ((round?.IsFinished == true || roundOutro?.IsActive == true) && sourceObjects?.Instances.Count>0)
             throw new ArgumentException("Finished round or outro cannot retain source objects.");

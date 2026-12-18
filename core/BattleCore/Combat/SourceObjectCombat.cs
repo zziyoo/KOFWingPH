@@ -1,0 +1,85 @@
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>One authored substate. FirstTick is the object's own absolute motion clock;
+/// attack windows are relative to FirstTick, with time/facing never taken from a root move.</summary>
+public sealed class SourceObjectCombatPhase
+{
+    public int FirstTick { get; }
+    public int SourceState { get; }
+    public int Animation { get; }
+    public IReadOnlyList<FixedRect> Hurtboxes { get; }
+    public IReadOnlyList<AttackDefinition> Attacks { get; }
+
+    public SourceObjectCombatPhase(int firstTick,int sourceState,int animation,
+        IReadOnlyList<FixedRect> hurtboxes,IReadOnlyList<AttackDefinition> attacks)
+    {
+        if(firstTick is <0 or >3599 || sourceState<0 || animation<0 || hurtboxes.Count>16 || attacks.Count>16)
+            throw new ArgumentException("Object phase exceeds the supported state, tick or box budget.");
+        foreach(var box in hurtboxes)
+            if(box.MinX>=box.MaxX || box.MinY>=box.MaxY)
+                throw new ArgumentException("Source object requires explicit positive-area hurtboxes.");
+        foreach(var attack in attacks)
+            if(attack is null || attack.DynamicDamage is not null || attack.DynamicGuardDamage is not null ||
+                attack.RetainedHitDef is not null || attack.DamageAfterPriorContact.HasValue)
+                throw new ArgumentException("Object attacks currently require bounded static HitDef damage and native outcome data.");
+        FirstTick=firstTick;SourceState=sourceState;Animation=animation;
+        Hurtboxes=Array.AsReadOnly(hurtboxes.ToArray());Attacks=Array.AsReadOnly(attacks.ToArray());
+    }
+}
+
+/// <summary>Narrow independent strike object, with an authored timed phase list and deterministic local motion.
+/// Spawn X/velocity X follow spawn-facing; Y/velocity Y are world-up, gravity is a positive downward acceleration.</summary>
+public sealed class SourceObjectCombatProfile
+{
+    public int MaxHealth { get; }
+    public IReadOnlyList<SourceObjectCombatPhase> Phases { get; }
+    public FixedPoint SpawnX { get; }
+    public FixedPoint SpawnY { get; }
+    public FixedPoint VelocityX { get; }
+    public FixedPoint VelocityY { get; }
+    public FixedPoint Gravity { get; }
+
+    public SourceObjectCombatProfile(int maxHealth,IReadOnlyList<SourceObjectCombatPhase> phases,
+        FixedPoint spawnX=default,FixedPoint spawnY=default,FixedPoint velocityX=default,
+        FixedPoint velocityY=default,FixedPoint gravity=default)
+    {
+        if(maxHealth is <1 or >100_000 || phases.Count is <1 or >64 || phases.Any(x=>x is null) ||
+            phases[0].FirstTick!=0 || phases.Zip(phases.Skip(1)).Any(p=>p.First.FirstTick>=p.Second.FirstTick) ||
+            spawnX < -4096 || spawnX >4096 || spawnY <0 || spawnY>2048 ||
+            velocityX < -256 || velocityX>256 || velocityY< -256 || velocityY>256 || gravity<0 || gravity>32)
+            throw new ArgumentException("Invalid source object body, motion, or ordered combat phases.");
+        MaxHealth=maxHealth;Phases=Array.AsReadOnly(phases.ToArray());SpawnX=spawnX;SpawnY=spawnY;
+        VelocityX=velocityX;VelocityY=velocityY;Gravity=gravity;
+    }
+
+    internal SourceObjectCombatPhase Phase(int tick) =>
+        Phases.Last(p=>p.FirstTick<=Math.Max(0,tick));
+
+    internal static ulong GroupBit(int group) => group==0 ? 1UL<<32 : 1UL<<(group-1);
+
+    internal static FixedRect Place(FixedRect box,FixedPoint x,FixedPoint y,Facing facing) =>
+        facing==Facing.Right ? new(x+box.MinX,x+box.MaxX,y+box.MinY,y+box.MaxY)
+            : new(x-box.MaxX,x-box.MinX,y+box.MinY,y+box.MaxY);
+
+    internal static FixedRect StrikeBox(AttackDefinition attack,FixedPoint x,FixedPoint y,Facing facing) =>
+        FixedRect.FromCenter(x+(facing==Facing.Right?attack.OffsetForward:-attack.OffsetForward),
+            y+attack.OffsetUp,attack.HalfWidth,attack.HalfHeight);
+
+    internal static IEnumerable<(AttackDefinition Attack,FixedRect Box)> Strikes(SourceObjectInstance item,SourceObjectCombatPhase phase)
+    {
+        var body=item.Combat!.Value;
+        if(body.Tick<0 || body.Health<=0)yield break;
+        int phaseTick=body.Tick-phase.FirstTick;
+        foreach(var attack in phase.Attacks)
+            if(phaseTick>=attack.FirstActiveFrame && phaseTick<=attack.LastActiveFrame)
+                yield return(attack,StrikeBox(attack,body.X,body.Y,item.Facing));
+    }
+}
+
+/// <summary>Read-only data for the renderer. Exact authored state and animation timeline, world pose and boxes.</summary>
+public sealed record SourceObjectPose(int InstanceId,int OwnerSeat,string DefinitionId,int SourceState,
+    int Animation,int AnimationTick,Facing Facing,FixedPoint X,FixedPoint Y,int Health,
+    int HitstopRemaining,IReadOnlyList<FixedRect> AttackBoxes,IReadOnlyList<FixedRect> HurtBoxes);
