@@ -1,0 +1,88 @@
+{
+  "sourceCommit": "0d167af5e7a7c7eb45b430d6189f9ae58ff937a3",
+  "path": "build/windows-r18g-candidate/NewKOF.exe",
+  "includes": "R18-F/G only",
+  "includesPerformanceExperiment": false,
+  "includesR19Importer": false,
+  "exportExit": 0,
+  "resources": {
+    "pckEntries": 1290,
+    "resourceReferences": 389,
+    "profiles": {
+      "TerryStrongRisingTackle": {
+        "moves": 54,
+        "hidden": false,
+        "visualId": "terry98-mvp-d-default"
+      },
+      "TerryStrongRisingTackleMode2": {
+        "moves": 56,
+        "hidden": false,
+        "visualId": "terry98-mvp-d-mode2"
+      },
+      "TerryStrongRisingTackleMode1": {
+        "moves": 53,
+        "hidden": false,
+        "visualId": "terry98-mvp-d-mode2"
+      },
+      "Rugal2002": {
+        "moves": 12,
+        "hidden": true,
+        "visualId": "rugal-2002"
+      },
+      "KyoOrochiType": {
+        "moves": 12,
+        "hidden": true,
+        "visualId": "kyo-orochi"
+      },
+      "Krizalid": {
+        "moves": 12,
+        "hidden": true,
+        "visualId": "krizalid"
+      },
+      "CloneZero2000": {
+        "moves": 12,
+        "hidden": true,
+        "visualId": "clone-zero-2000"
+      }
+    },
+    "superSparks": "passed",
+    "allEntryChecksums": "passed",
+    "nativeOptionalAbsences": [
+      {
+        "visual": "data/characters/terry98-mvp-d-default",
+        "clip": "launch_authored_descend_0",
+        "action": 5060,
+        "behavior": "retain AIR5050 (native SelfAnimExist contract)"
+      },
+      {
+        "visual": "data/characters/terry98-mvp-d-mode2",
+        "clip": "launch_authored_descend_0",
+        "action": 5060,
+        "behavior": "retain AIR5050 (native SelfAnimExist contract)"
+      },
+      {
+        "visual": "data/characters/terry98-mvp-d-mode2",
+        "clip": "launch_authored_descend_0",
+        "action": 5060,
+        "behavior": "retain AIR5050 (native SelfAnimExist contract)"
+      }
+    ],
+    "files": {
+      "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+      "NewKOF.pck": "b7fc1061f848b68d3593473a6ccdae5e64848a1227751cbdceef543265412521",
+      "data_NewKOF_windows_x86_64/NewKOF.dll": "acdced70ca5ce1d9293525003bb27dbaf39b74d28d171a2e2f2f29bd8fb72823",
+      "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "4bb71f42267275cd10036b775bff6345486a268ad4e34e0b7c02225d9432fb49"
+    },
+    "sourceAssemblies": "passed (ExportRelease Windows x64)"
+  },
+  "nativeVulkanExportScenarios": 2,
+  "installed": false,
+  "records": {
+    "build/windows-r18g-candidate/import.log": "9c416ac1b0de8a654809d2404a58a6a93af41f89227fb95362e397ed3d2dff22",
+    "build/windows-r18g-candidate/export.log": "26f9ba4ddc145171f2d3b18e9a3cb555ef9de299c96c679040117254f796a58c",
+    "build/windows-r18g-candidate/export-retry.log": "26f9ba4ddc145171f2d3b18e9a3cb555ef9de299c96c679040117254f796a58c",
+    "build/windows-r18g-candidate/resource-verification.json": "aed1517c6a5009ff4374e7f3529fded0e0f37134d357f349d21894e0905c25d5",
+    "build/r19bc-20261218/r18g-candidate-hud/summary.json": "554c53d553b6d2076ecde0486c9ebc7fc5f8689c51cf64a36128adad0c23f36c",
+    "build/r19bc-20261218/retired-r18f-package-files.json": "f42ea3d28032628cd0abb500aaddf1d1fafee8aefca3f1014753ab414b674ebd"
+  }
+}
