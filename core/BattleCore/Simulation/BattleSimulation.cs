@@ -303,10 +303,14 @@ public sealed class BattleSimulation
                     MaxModeRemainingFrames = Math.Max(0, fighter.MaxModeRemainingFrames - 1),
                 };
             }
+            var reasons = SourceObjectPause.Scripted |
+                (state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None) |
+                (IsMaxActivationScreenFrozen(_roster,state)?SourceObjectPause.MaxActivation:SourceObjectPause.None);
+            var pausedObjects=_sourceObjects?.AdvancePaused(state,fighters,input,reasons)??state.SourceObjects;
             var frozen = new BattleState(frameAfter, fighters, state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
                 state.ScriptedPause with { IsActive = false }, state.ThrowLock,
-                AdvanceSuperPause(state.SuperPause), state.RoundOutro, state.SourceObjects);
+                AdvanceSuperPause(state.SuperPause), state.RoundOutro, pausedObjects);
             return new BattleStepResult(state.Frame, frameAfter, input, frozen);
         }
 
@@ -532,12 +536,14 @@ public sealed class BattleSimulation
                 ? candidates[opponentSeat].PositionX : opponent.PositionX;
             bool airAttackUsed = fighter.AirAttackUsed;
 
+            var objectChoices=!roundOutroPending ? _sourceObjects?.CommandCandidates(state,i,definition) : null;
+            var priorityRecognition=objectChoices is null ? recognition : recognition.WithStepObjectCandidates(objectChoices);
             FighterActionTick tick = FighterStateMachine.Tick(
                 fighter.LogicState,
                 fighter.MoveId,
                 fighter.PhaseRemainingFrames,
                 resolved,
-                recognition,
+                priorityRecognition,
                 definition,
                 state.Frame,
                 fighter.UpHeldLastFrame,
@@ -565,6 +571,8 @@ public sealed class BattleSimulation
                 fighter.MaxModeRemainingFrames,
                 recoveryInput,
                 fighter.PreJumpBufferedHorizontal, actionFrames);
+            if(objectChoices is not null)
+                tick=tick with {Recognition=tick.Recognition.WithoutStepObjectCandidates(objectChoices)};
 
             bool latched = fighter.InputFollowUpLatched;
             FixedPoint carry = fighter.FollowUpCarryX;
@@ -1520,10 +1528,13 @@ public sealed class BattleSimulation
         var nextObjects = state.SourceObjects;
         if (nextRound.IsFinished || koDetected || roundOutroPending || nextOutro.IsActive)
             nextObjects = SourceObjectPlan.Finish(nextObjects);
-        else if (_sourceObjects is not null && !state.SuperPause.IsActive && !nextSuperPause.IsActive)
-            nextObjects = _sourceObjects.Advance(state,nextFighters);
+        else if (_sourceObjects is not null)
+            nextObjects = state.SuperPause.IsActive || nextSuperPause.IsActive
+                ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super)
+                : _sourceObjects.Advance(state,nextFighters,input);
         if (nextObjects is not null)
-            snapshotVersion = Math.Max(snapshotVersion,BattleState.SourceObjectsStateVersion);
+            snapshotVersion = Math.Max(snapshotVersion,nextObjects.InputModel
+                ? BattleState.SourceObjectInputStateVersion : BattleState.SourceObjectsStateVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
                 : projectileStep.Projectiles,
@@ -1841,9 +1852,12 @@ public sealed class BattleSimulation
                     ? candidate.MaxModeRemainingFrames : Math.Max(0, candidate.MaxModeRemainingFrames - 1),
             });
         }
+        var reasons=SourceObjectPause.MaxActivation |
+            (state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None);
+        var pausedObjects=_sourceObjects?.AdvancePaused(state,next,input,reasons)??state.SourceObjects;
         var committed = new BattleState(state.Frame + 1, next, state.StateVersion, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
-            state.ScriptedPause, state.ThrowLock, AdvanceSuperPause(state.SuperPause), state.RoundOutro, state.SourceObjects);
+            state.ScriptedPause, state.ThrowLock, AdvanceSuperPause(state.SuperPause), state.RoundOutro, pausedObjects);
         return new BattleStepResult(state.Frame, committed.Frame, input, committed, events: events.AsReadOnly());
     }
 

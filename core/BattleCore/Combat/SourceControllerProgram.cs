@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
@@ -52,9 +53,10 @@ public sealed class SourceControllerProgram
     private static readonly HashSet<string> MotionKinds = new(StringComparer.Ordinal) {
         "velset","veladd","velmul","posadd","posset" };
 
-    private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames)
+    private readonly bool _objectProgram;
+    private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false)
     {
-        _totalFrames=totalFrames;
+        _totalFrames=totalFrames;_objectProgram=objectProgram;
         _document=document.Clone();
         Only(_document,"format","state","animation","frameStarts","initialMoveType","initialStateType","initialVariables","attackOwners","controllers",
             "initialPhysics","initialVelocity","landingState","standingFriction");
@@ -182,7 +184,7 @@ public sealed class SourceControllerProgram
                 "binary" => args.Length==2 && value is "+" or "-" or "*" or "/" or "%" or "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^" or "&" or "|" or "^",
                 "group" => args.Length==2 && value is "&&" or "||",
                 "call" => args.Length==3 && value is "ifelse" or "cond" || args.Length==1 && value=="abs",
-                "command" => args.Length==0 && value is "holdfwd" or "holdback" or "holdup" or "holddown",
+                "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value=="press"),
                 "assign" => args.Length==2 && args[0].GetProperty("kind").GetString()=="symbol" && InitialVariables.ContainsKey(args[0].GetProperty("value").GetString()!),
                 _ => false };
             if (!valid) throw new ArgumentException("Unsupported lowered source expression: "+kind+"/"+value);
@@ -256,6 +258,8 @@ public sealed class SourceControllerProgram
         private readonly FighterState _fighter;
         private readonly FighterState _target;
         private readonly int _tick;
+        private readonly RelativeInput? _objectInput;
+        private readonly bool _objectLogic,_physicalPressed;
         public readonly Dictionary<string,int> Vars;
         public string MoveType { get; set; }
         public string StateType { get; set; }
@@ -267,9 +271,10 @@ public sealed class SourceControllerProgram
         }
         // Neutral object programs share the exact expression evaluator. Their constructor
         // validates a narrower symbol domain (there is no ambient fighter or inherited input).
-        public ProgramContext(SourceControllerProgram program,int tick,Dictionary<string,int> vars,string stateType)
+        public ProgramContext(SourceControllerProgram program,int tick,Dictionary<string,int> vars,string stateType,RelativeInput? objectInput,bool physicalPressed)
         {
             _program=program;_tick=tick;Vars=vars;MoveType="I";StateType=stateType;
+            _objectLogic=true;_objectInput=objectInput;_physicalPressed=physicalPressed;
         }
         public bool ContactCleared { get; set; }
         private int Contact(bool hit) => !ContactCleared && MoveType=="A" && (hit?_fighter.HitConfirmFrame:_fighter.BlockConfirmFrame)>=_fighter.MoveStartedFrame
@@ -280,6 +285,10 @@ public sealed class SourceControllerProgram
         /// reflected when the recognizer next samples the same physical direction.
         /// </summary>
         private bool CommandSatisfied(string name) {
+            if(_objectLogic)return _objectInput is { } sampled && name switch {
+                "press"=>_physicalPressed,"holdfwd"=>sampled.Forward,"holdback"=>sampled.Back,
+                "holdup"=>sampled.Up,"holddown"=>sampled.Down,
+                _=>throw new InvalidOperationException("Unsupported object command reference: "+name) };
             var directions=_fighter.RecognitionState.Directions;
             if(directions.Count==0)return false;
             var d=directions[^1].Direction;
@@ -450,11 +459,17 @@ public sealed class SourceControllerProgram
 
     internal int TotalFrames => _totalFrames;
 
-    internal void ValidateObjectLogic()
+    internal void ValidateObjectLogic(SourceObjectInputProfile? input=null)
     {
         if(State<0 || InitialMoveType!="I" || InitialStateType is not ("S" or "C") ||
             InitialPhysics!="N" || HasMotion || AttackOwners.Count!=0 || _totalFrames is <1 or >3600)
             throw new ArgumentException("Unsupported neutral object header, physics, or lifetime.");
+        if(input is not null) {
+            var sets=Controllers.Where(c=>c.Kind=="varset" && c.Values.ContainsKey(input.Slot)).ToArray();
+            if(!_objectProgram || !InitialVariables.TryGetValue(input.Slot,out int initial) || initial!=0 ||
+                sets.Length!=1 || !ConjunctiveFreshEdge(sets[0].Condition))
+                throw new ArgumentException("Object latch needs a zero-initialized slot and one edge-conditioned setter.");
+        }
         foreach(var c in Controllers) {
             if(c.Kind is not ("null" or "varset" or "varadd" or "terminal") || c.IgnoreHitPause)
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
@@ -464,7 +479,7 @@ public sealed class SourceControllerProgram
         void Check(JsonElement e)
         {
             string kind=e.GetProperty("kind").GetString()!, value=e.GetProperty("value").GetString()!;
-            if(kind=="command" || kind=="symbol" &&
+            if(kind=="assign" || kind=="command" && input is null || kind=="symbol" &&
                 value is not ("time" or "animtime" or "anim" or "stateno" or "statetype" or "movetype" or "ctrl") &&
                 !InitialVariables.ContainsKey(value) && !value.StartsWith("animelemtime(",StringComparison.Ordinal))
                 throw new ArgumentException("Unresolved neutral object expression: "+value);
@@ -472,12 +487,23 @@ public sealed class SourceControllerProgram
         }
     }
 
-    internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance)
+    private static bool ConjunctiveFreshEdge(JsonElement e)
+    {
+        var kind=e.GetProperty("kind").GetString();var value=e.GetProperty("value").GetString();
+        if(kind=="command")return value=="press";
+        if(kind is not ("group" or "binary") || value!="&&")return false;
+        var args=e.GetProperty("args");
+        return ConjunctiveFreshEdge(args[0])||ConjunctiveFreshEdge(args[1]);
+    }
+
+    internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
+        bool physicalPressed,string? trackedSlot,out bool latched)
     {
         var previous=instance.Execution;
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType);
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed);
+        latched=false;
         bool terminal=false;
         // Motion is excluded for F2 objects; Controllers is already in source order.
         for(int i=0;i<Controllers.Count;i++) {
@@ -485,13 +511,20 @@ public sealed class SourceControllerProgram
             if(!ShouldRun(c,ctx,fired[i],false))continue;
             fired[i]=instance.StateTicks;
             if(c.Kind=="terminal"){terminal=true;break;}
-            if(c.Kind is "varset" or "varadd")WriteVariable(c,ctx);
+            if(c.Kind is "varset" or "varadd") {
+                WriteVariable(c,ctx);
+                if(c.Kind=="varset" && trackedSlot is not null &&
+                    c.Values.ContainsKey(trackedSlot) && ctx.Vars[trackedSlot]>0)latched=true;
+            }
         }
         return new SourceActionState(null,instance.CreatedFrame,vars,fired,-1,"I",previous.StateType)
             {TerminalRequested=terminal};
     }
 
     private readonly int _totalFrames;
+    public static SourceControllerProgram ParseObject(JsonElement document,int total) =>
+        new(document,0,total,objectProgram:true);
+    internal bool IsObjectProgram => _objectProgram;
     public static SourceControllerProgram Parse(JsonElement document,int attacks,int total) {
         return new SourceControllerProgram(document,attacks,total);
     }

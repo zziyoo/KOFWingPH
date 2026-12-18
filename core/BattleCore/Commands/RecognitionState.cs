@@ -736,6 +736,19 @@ public sealed partial class RecognitionState
             PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections, KeyboardEdges);
     }
 
+    // Object alternatives exist only inside the normal eligibility/priority decision;
+    // they are not physically recognized commands, and must never enter the committed queue.
+    internal RecognitionState WithStepObjectCandidates(IReadOnlyList<BufferedResult> choices) =>
+        choices.Count==0 ? this : ReplaceStepBuffer(Array.AsReadOnly(Buffer.Concat(choices).ToArray()));
+
+    internal RecognitionState WithoutStepObjectCandidates(IReadOnlyList<BufferedResult> choices) =>
+        choices.Count==0 ? this : ReplaceStepBuffer(Array.AsReadOnly(Buffer.Where(r=>
+            !choices.Any(c=>ReferenceEquals(c.Match,r.Match))).ToArray()));
+
+    private RecognitionState ReplaceStepBuffer(IReadOnlyList<BufferedResult> buffer) =>
+        new(LastObservedFrame,HeldAttacks,Directions,Presses,buffer,ConsumedEndFrames,
+            ChargePendings,Last,ReservationDirections,PhysicalDirections,KeyboardDirections,ResolvedPhysicalDirections,KeyboardEdges);
+
     /// <summary>丢弃全部识别结果缓冲（回合终局演出期间禁止再启动新招式）。</summary>
     internal RecognitionState WithoutBufferedResults() => new(LastObservedFrame, HeldAttacks, Directions, Presses,
         new ReadOnlyCollection<BufferedResult>(Array.Empty<BufferedResult>()),

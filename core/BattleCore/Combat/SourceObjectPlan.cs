@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NewKOF.BattleCore.State;
+using NewKOF.BattleCore.Commands;
+using NewKOF.BattleCore.Input;
 
 namespace NewKOF.BattleCore.Combat;
 
@@ -11,16 +13,17 @@ public sealed class SourceObjectDefinition
     public string Id { get; }
     public int SourceId { get; }
     public SourceControllerProgram Program { get; }
+    public SourceObjectInputProfile? Input { get; }
 
     internal static bool ValidId(string id) => id is { Length: >0 and <=64 } &&
         id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
-    public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program)
+    public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null)
     {
         if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
         ArgumentNullException.ThrowIfNull(program);
-        program.ValidateObjectLogic();
-        Id=id;SourceId=sourceId;Program=program;
+        program.ValidateObjectLogic(input);
+        Id=id;SourceId=sourceId;Program=program;Input=input;
     }
 }
 
@@ -60,9 +63,12 @@ public sealed class SourceObjectPlan
     private readonly IReadOnlyList<SourceObjectSpawnRule> _rules;
     private readonly int _maxObjects,_controllerBudget,_spawnBudget;
     private readonly string _fingerprint;
+    private readonly bool _inputModel;
+    private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
 
     public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
-        int maxObjects=64,int controllerBudget=1024,int spawnBudget=64)
+        int maxObjects=64,int controllerBudget=1024,int spawnBudget=64,
+        IEnumerable<SourceObjectCommandRoute>? commandRoutes=null)
     {
         if(maxObjects is <1 or >SourceObjectsState.MaxSupportedInstances || controllerBudget is <1 or >16384 ||
             spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
@@ -79,11 +85,22 @@ public sealed class SourceObjectPlan
                 throw new ArgumentException("Unresolved or terminal parent creation phase: "+parent);
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
-        _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
+        var routes=(commandRoutes??Array.Empty<SourceObjectCommandRoute>()).Take(129).ToArray();
+        if(routes.Length>128 || routes.Any(r=>r is null ||
+            !list.Any(d=>d.SourceId==r.SourceId && d.Input?.Slot==r.Slot)) ||
+            routes.GroupBy(r=>(r.OwnerSeat,r.CommandId)).Any(g=>g.Count()!=1))
+            throw new ArgumentException("Unresolved or duplicate source object input route.");
+        _routes=Array.AsReadOnly(routes);_inputModel=list.Any(d=>d.Input is not null);
+        object config = !_inputModel ? new {
             definitions=list.OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new {
-                d.Id,d.SourceId,d.Program.TotalFrames, program=d.Program.ToJson() }),
+                d.Id,d.SourceId,d.Program.TotalFrames,program=d.Program.ToJson() }),
             rules=ordered,maxObjects,controllerBudget,spawnBudget
-        })));
+        } : new {
+            definitions=list.OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new {
+                d.Id,d.SourceId,d.Program.TotalFrames,program=d.Program.ToJson(),d.Input }),
+            rules=ordered,routes,maxObjects,controllerBudget,spawnBudget
+        };
+        _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
 
     internal void ValidateRoster(FightRoster roster)
@@ -91,16 +108,26 @@ public sealed class SourceObjectPlan
         foreach (var rule in _rules)
             if (rule.RootMoveId is { } move && !roster.Fighter(rule.OwnerSeat!.Value).Moves.Any(m=>m.MoveId==move))
                 throw new ArgumentException("Unresolved root move in source object schedule: "+move);
+
+        foreach(var rule in _routes) {
+            var fighter=roster.Fighter(rule.OwnerSeat);
+            if(!fighter.UseCommandPriority || fighter.FindCommandById(rule.CommandId) is null ||
+                fighter.FindMoves(rule.CommandId).Count==0 ||
+                fighter.FindMoves(rule.CommandId).Any(m=>m.GuardCancel is not null ||
+                    m.AllowedFrom.HasFlag(MoveAllowedStates.Airborne)))
+                throw new ArgumentException("Object route requires a ground command with supported priority/eligibility: "+rule.CommandId);
+        }
     }
 
     internal void ValidateStart(SourceObjectsState? state)
     {
         if(state is null)return;
-        if(state.PlanFingerprint!=_fingerprint)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
         if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
         foreach(var item in state.Instances) {
             if(!_defs.TryGetValue(item.DefinitionId,out var def) || def.SourceId!=item.SourceId ||
                 def.Program.State!=item.StateNumber || item.StateTicks>=def.Program.TotalFrames ||
+                (def.Input is null)!=(item.Input is null) ||
                 item.Execution.StateType!=def.Program.InitialStateType ||
                 item.Execution.FiredTicks.Count!=def.Program.Controllers.Count ||
                 !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
@@ -110,7 +137,31 @@ public sealed class SourceObjectPlan
 
     // The authoritative root phase has finished. Existing objects advance by instance ID.
     // Created objects go to the next committed state; they never run in their spawning phase.
-    internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next)
+    internal SourceObjectsState? AdvancePaused(BattleState state,IReadOnlyList<FighterState> next,
+        FrameInput input,SourceObjectPause pause) => !_inputModel || state.SourceObjects is null
+            ? state.SourceObjects : Advance(state,next,input,pause,allowSpawns:false);
+
+    internal IReadOnlyList<BufferedResult> CommandCandidates(BattleState state,int seat,FighterDefinition fighter)
+    {
+        if(state.SourceObjects is not { } committed || _routes.Count==0)return Array.Empty<BufferedResult>();
+        var accepted=new List<BufferedResult>();
+        foreach(var route in _routes) {
+            if(route.OwnerSeat!=seat || committed.ReadUnique(seat,route.SourceId,route.Slot) is not
+                {Kind:SourceObjectReadKind.Found,Value:>0})continue;
+            var provider=committed.Instances.Single(i=>i.OwnerSeat==seat && i.SourceId==route.SourceId);
+            if(_defs[provider.DefinitionId].Input?.Slot!=route.Slot ||
+                provider.Input?.LastLatchFrame is not int edge || edge>=state.Frame)continue;
+            if(accepted.Any(r=>r.Match.CommandId==route.CommandId))continue;
+            var command=fighter.FindCommandById(route.CommandId)!;
+            var match=new CommandMatch(route.CommandId,seat,state.Frame,edge,edge,edge,
+                command.Priority,0,state.Frame,Array.Empty<int>());
+            accepted.Add(BufferedResult.UnscopedRecognition(match,inSuperPause:false,actionBufferFrames:0));
+        }
+        return accepted;
+    }
+
+    internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
+        SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true)
     {
         var prior=state.SourceObjects;
         int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget, spawns=0;
@@ -121,18 +172,44 @@ public sealed class SourceObjectPlan
             var root=state.Fighter(objectState.OwnerSeat);
             if(next[objectState.OwnerSeat].Health<=0)continue;
             var item=objectState;
-            if(root.HitstopRemainingFrames==0) {
-                var p=_defs[item.DefinitionId].Program;
+            var def=_defs[item.DefinitionId];
+            var blocked=pause | (root.HitstopRemainingFrames>0 ? SourceObjectPause.Hitstop : SourceObjectPause.None);
+            var inputProfile=def.Input;
+            var clock=item.Input;
+            RelativeInput? sampled=null;bool pressed=false;
+            if(inputProfile is not null) {
+                var raw=input.ForPlayer(item.OwnerSeat);
+                var physical=raw & DirectionResolver.AttackButtons;
+                bool canSample=(blocked & ~inputProfile.SampleDuring)==0;
+                if(canSample) {
+                    sampled=DirectionResolver.Resolve(raw,item.Facing);
+                    pressed=(physical & inputProfile.Button)!=0 && (clock!.Value.HeldButtons & inputProfile.Button)==0;
+                }
+                // Observe held levels even in a suspended clock, but do not issue an edge.
+                clock=clock!.Value with {HeldButtons=physical};
+                item=item with {Input=clock};
+            }
+            if((blocked & ~(inputProfile?.AdvanceDuring??SourceObjectPause.None))==0) {
+                var p=def.Program;
                 budget-=p.Controllers.Count;
                 if(budget<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-                var execution=p.AdvanceObjectLogic(item);
+                var execution=p.AdvanceObjectLogic(item,sampled,pressed,inputProfile?.Slot,out bool latched);
                 int age=checked(item.StateTicks+1);
                 if(execution.TerminalRequested || age>=p.TotalFrames)continue;
-                item=item with {StateTicks=age,Execution=execution};advanced.Add(item);
+                if(inputProfile is not null) {
+                    if(execution.Variables[inputProfile.Slot]<=0)clock=clock!.Value with {LastLatchFrame=null};
+                    else if(latched)clock=clock!.Value with {LastLatchFrame=state.Frame};
+                }
+                var facing=item.Facing;
+                if(inputProfile?.FaceOpponent==true) {
+                    var own=next[item.OwnerSeat].PositionX;var other=next[1-item.OwnerSeat].PositionX;
+                    if(own!=other)facing=other>own ? Facing.Right : Facing.Left;
+                }
+                item=item with {StateTicks=age,Execution=execution,Input=clock,Facing=facing};advanced.Add(item);
             }
             survivors.Add(item);alive.Add(item.InstanceId);
         }
-        foreach(var rule in _rules) {
+        if(allowSpawns)foreach(var rule in _rules) {
             if(rule.OwnerSeat is int seat) {
                 var root=next[seat];
                 if(root.Health<=0)continue;
@@ -145,7 +222,7 @@ public sealed class SourceObjectPlan
                         Create(rule,parent.OwnerSeat,next[parent.OwnerSeat],parent);
             }
         }
-        return new(_fingerprint,nextId,survivors);
+        return new(_fingerprint,nextId,survivors,_inputModel);
 
         void Create(SourceObjectSpawnRule rule,int seat,FighterState root,SourceObjectInstance? parent)
         {
@@ -156,10 +233,11 @@ public sealed class SourceObjectPlan
             var initial=new SourceActionState(null,state.Frame,prog.InitialVariables,
                 Enumerable.Repeat(-1,prog.Controllers.Count).ToArray(),-1,"I",prog.InitialStateType);
             survivors.Add(new(nextId++,def.SourceId,def.Id,seat,root.Id,parent?.InstanceId,prog.State,
-                state.Frame,0,parent?.Facing??root.Facing,initial));
+                state.Frame,0,parent?.Facing??root.Facing,initial,def.Input is null ? null :
+                    new(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null)));
         }
     }
 
     internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>());
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel);
 }

@@ -11,7 +11,7 @@ namespace NewKOF.BattleCore.State;
 /// states were never written in this format. Reject unknown versions and incomplete checkpoints.</summary>
 public static class BattleCheckpoint
 {
-    private const int Format = 1, ObjectFormat = 2, SupportedStateVersion = 30;
+    private const int Format = 1, ObjectFormat = 2, ObjectInputFormat = 3, SupportedStateVersion = 30;
     private sealed record FighterWire(FighterState State, bool InputFollowUpLatched, FixedPoint FollowUpCarryX,
         int FollowUpCarryTicks, FixedPoint FollowUpCarryRetention)
     {
@@ -58,14 +58,16 @@ public static class BattleCheckpoint
         return options;
     }
 
-    private static Wire Capture(BattleState s) => new(s.SourceObjects is null ? Format : ObjectFormat, s.StateVersion, s.Frame,
+    private static int FormatFor(BattleState state) => state.SourceObjects?.InputModel switch {
+        true=>ObjectInputFormat,false=>ObjectFormat,_=>Format };
+    private static Wire Capture(BattleState s) => new(FormatFor(s), s.StateVersion, s.Frame,
         s.Fighters.Select(FighterWire.From).ToArray(), s.Round, s.Projectiles.ToArray(), s.NextProjectileId,
         s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects);
 
     public static byte[] Write(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        CheckVersion(state.SourceObjects is null ? Format : ObjectFormat, state.StateVersion);
+        CheckVersion(FormatFor(state), state.StateVersion);
         return JsonSerializer.SerializeToUtf8Bytes(Capture(state), Options);
     }
 
@@ -87,7 +89,8 @@ public static class BattleCheckpoint
     private static void CheckVersion(int? format, int? stateVersion)
     {
         if (!((format == Format && stateVersion == SupportedStateVersion) ||
-              (format == ObjectFormat && stateVersion == BattleState.SourceObjectsStateVersion)))
+              (format == ObjectFormat && stateVersion == BattleState.SourceObjectsStateVersion) ||
+              (format == ObjectInputFormat && stateVersion == BattleState.SourceObjectInputStateVersion)))
             throw new NotSupportedException($"Unsupported battle checkpoint: format {format}, state {stateVersion}.");
     }
 }

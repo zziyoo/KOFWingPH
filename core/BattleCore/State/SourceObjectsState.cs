@@ -1,4 +1,6 @@
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using System.Text.Json.Serialization;
 
 namespace NewKOF.BattleCore.State;
 
@@ -11,7 +13,8 @@ public readonly record struct SourceObjectRead(SourceObjectReadKind Kind, int? V
 /// RootFighterId identifies the owning root; null ParentInstanceId means the root is the immediate parent.</summary>
 public sealed record SourceObjectInstance(int InstanceId, int SourceId, string DefinitionId,
     int OwnerSeat, int RootFighterId, int? ParentInstanceId, int StateNumber,
-    int CreatedFrame, int StateTicks, Facing Facing, SourceActionState Execution);
+    int CreatedFrame, int StateTicks, Facing Facing, SourceActionState Execution,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectInputState? Input = null);
 
 /// <summary>Immutable state of one round's logic objects. Instance IDs are not reused during a round.</summary>
 public sealed class SourceObjectsState
@@ -20,8 +23,9 @@ public sealed class SourceObjectsState
     public string PlanFingerprint { get; }
     public int NextInstanceId { get; }
     public IReadOnlyList<SourceObjectInstance> Instances { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool InputModel { get; }
 
-    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances)
+    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false)
     {
         ArgumentNullException.ThrowIfNull(instances);
         if(planFingerprint is not { Length:64 } || !planFingerprint.All(c=>c is >='0' and <='9' or >='A' and <='F'))
@@ -44,18 +48,20 @@ public sealed class SourceObjectsState
             if(item.Execution is null || item.Execution.MoveId is not null || item.Execution.StartedFrame!=item.CreatedFrame ||
                 item.Execution.MoveType!="I" || item.Execution.ActiveHitDef!=-1 || item.Execution.ContactEpoch!=0 ||
                 item.Execution.TerminalRequested || item.Execution.MotionFiredTicks.Count!=0 ||
-                item.Execution.FiredTicks.Any(t=>t>=item.StateTicks))
+                item.Execution.FiredTicks.Any(t=>t>=item.StateTicks) ||
+                item.Input is { } input && (!inputModel ||
+                    (input.HeldButtons & ~DirectionResolver.AttackButtons)!=0 || input.LastLatchFrame<=item.CreatedFrame))
                 throw new ArgumentException("Invalid source object execution state.");
             item.Execution.Validate();
             seen.Add(item.InstanceId,item);last=item.InstanceId;
         }
-        PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;Instances=Array.AsReadOnly(copy);
+        PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;InputModel=inputModel;Instances=Array.AsReadOnly(copy);
     }
 
     internal void ValidateFrame(int frame,IReadOnlyList<FighterState> fighters)
     {
         foreach(var item in Instances)
-            if(item.CreatedFrame>=frame || item.StateTicks>frame-item.CreatedFrame-1 ||
+            if(item.CreatedFrame>=frame || item.StateTicks>frame-item.CreatedFrame-1 || item.Input?.LastLatchFrame>=frame ||
                 fighters[item.OwnerSeat].Id!=item.RootFighterId)
                 throw new ArgumentException("Source object snapshot is outside the root or battle frame.");
     }

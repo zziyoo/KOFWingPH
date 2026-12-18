@@ -102,6 +102,7 @@ public MoveDefinition(
     int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null, StrikeCaptureProfile? strikeCapture = null, int? controlReturnsAt = null,
     SourceControllerProgram? sourceProgram = null)
     {
+        if(sourceProgram?.IsObjectProgram==true)throw new ArgumentException("Object source cannot run as a root move.");
         SourceProgram=sourceProgram;
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
