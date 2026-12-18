@@ -37,6 +37,8 @@ public sealed class SourceObjectDefinition
 }
 
 /// <summary>Raw signed, per-creation-site native Helper allowances. An omitted policy selects legacy behavior.</summary>
+public readonly record struct SourceSpawnSpace(int X,int Y,int FacingFactor=1);
+
 public readonly record struct SourceHelperAllowance(int PauseMoveTime,int SuperMoveTime);
 
 /// <summary>Typed, literal-target scheduling. A root move is observed once on committed entry;
@@ -60,6 +62,14 @@ public sealed class SourceObjectSpawnRule
         var result=(SourceObjectSpawnRule)MemberwiseClone();
         result.PauseClock=allowance;
         return result;
+    }
+
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceSpawnSpace? Space {get;private set;}
+    public SourceObjectSpawnRule WithSpace(SourceSpawnSpace value)
+    {
+        if(value.X is < -1_000_000 or >1_000_000 || value.Y is < -1_000_000 or >1_000_000 || value.FacingFactor is not (-1 or 1))
+            throw new ArgumentException("Unsupported source helper birth offset or facing.");
+        var result=(SourceObjectSpawnRule)MemberwiseClone(); result.Space=value; return result;
     }
 
     private SourceObjectSpawnRule(Timing phase,string target,int? owner=null,string? move=null,string? parent=null,int? tick=null)
@@ -90,7 +100,7 @@ public sealed partial class SourceObjectPlan
     private readonly string _fingerprint;
     private readonly bool _inputModel;
     private readonly bool _combatModel;
-    private readonly bool _pauseClockModel;
+    private readonly bool _pauseClockModel,_spaceModel;
     private readonly Dictionary<SourceObjectSpawnRule,int> _clockSites=new();
 
     private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
@@ -118,7 +128,8 @@ public sealed partial class SourceObjectPlan
             _sites.Add(scope.Seat,sites);
         }
         _pauseClockModel=ordered.Any(rule=>rule.PauseClock.HasValue);
-        if(_pauseClockModel)for(int i=0;i<ordered.Length;i++)_clockSites.TryAdd(ordered[i],i);
+        _spaceModel=ordered.Any(rule=>rule.Space.HasValue);
+        if(_pauseClockModel || _spaceModel)for(int i=0;i<ordered.Length;i++)_clockSites.TryAdd(ordered[i],i);
         foreach(var rule in ordered) {
             if(!_defs.ContainsKey(rule.TargetDefinitionId))
                 throw new ArgumentException("Unresolved literal source object target: "+rule.TargetDefinitionId);
@@ -128,6 +139,11 @@ public sealed partial class SourceObjectPlan
                 if(target.Combat is not null || target.Input is {} binding && (binding.SampleDuring!=0 || binding.AdvanceDuring!=0))
                     throw new ArgumentException("Source clock with combat/contact or legacy input pause overrides is not proven.");
             }
+            if(rule.Space.HasValue && target.Combat is {} cp && (cp.SpawnX!=FixedPoint.Zero || cp.SpawnY!=FixedPoint.Zero))
+                throw new ArgumentException("Ambiguous combat and source birth offsets.");
+            if(rule.Space.HasValue && rule.ParentDefinitionId is {} origin && _defs.TryGetValue(origin,out var parentDef) &&
+                parentDef.Combat is null && ordered.Any(r=>r.TargetDefinitionId==origin && r.Space is null))
+                throw new ArgumentException("P1-relative birth requires a known space at every possible parent creation site.");
             var writes=target.Program.ParentVariableSlots;
             if(rule.ParentDefinitionId is { } parent) {
                 if(!_defs.TryGetValue(parent,out var def) || !def.PersistentLifetime && rule.CompletedParentTicks>=def.Program.TotalFrames)
@@ -204,7 +220,7 @@ public sealed partial class SourceObjectPlan
     internal void ValidateStart(SourceObjectsState? state)
     {
         if(state is null)return;
-        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
         if((_scopes.Count==0)!=(state.RootVariables is null) || state.RootVariables is {} banks && Enumerable.Range(0,2)
             .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false))))
             throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
@@ -216,6 +232,7 @@ public sealed partial class SourceObjectPlan
                 if(site.TargetDefinitionId!=item.DefinitionId || site.OwnerSeat is int seat && seat!=item.OwnerSeat ||
                     (site.ParentDefinitionId is null)!=(item.ParentInstanceId is null) ||
                     site.ParentDefinitionId is string p && !state.Instances.Any(i=>i.InstanceId==item.ParentInstanceId && i.DefinitionId==p) ||
+                    (site.Space.HasValue && item.Combat is null)!=item.Space.HasValue ||
                     site.PauseClock.HasValue!=item.PauseClock.HasValue ||
                     site.PauseClock is {} allowance && item.PauseClock is {} clock &&
                         (!ValidBalance(clock.PauseRemaining,allowance.PauseMoveTime) || !ValidBalance(clock.SuperRemaining,allowance.SuperMoveTime)))
@@ -407,7 +424,7 @@ public sealed partial class SourceObjectPlan
                 Create(site,born.OwnerSeat,next[born.OwnerSeat],init);
         }
         if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
-        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel);
+        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel);
 
         void WriteParent(SourceObjectInstance item,string slot,int value,bool add)
         {
@@ -436,15 +453,24 @@ public sealed partial class SourceObjectPlan
             var initial=new SourceActionState(null,state.Frame,prog.InitialVariables,
                 Enumerable.Repeat(-1,prog.Controllers.Count).ToArray(),-1,"I",prog.InitialStateType);
             var facing=parent?.Facing??root.Facing;
+            // P1 is the actual creator. Store world coordinates immediately; there is no ongoing follow.
+            var creator=parent is not null && alive.TryGetValue(parent.InstanceId,out int pi) ? survivors[pi] : parent;
+            SourceObjectSpace? bornSpace=null;
+            if(rule.Space is {} birth) {
+                SourceObjectSpace basis=creator is null ? new(root.PositionX,root.PositionY,0,0) :
+                    creator.WorldPose??throw new InvalidOperationException("Unlocated helper birth parent.");
+                int sign=facing==Facing.Right?1:-1;
+                bornSpace=new(basis.X+FixedPoint.FromInt(birth.X)*sign,basis.Y-FixedPoint.FromInt(birth.Y),0,0);
+                if(birth.FacingFactor<0)facing=facing==Facing.Right?Facing.Left:Facing.Right;
+            }
             SourceObjectCombatBody? body=null;
             if(def.Combat is { } combat) {
                 if(stage is null)throw new InvalidOperationException("Combat object requires the authored stage bounds.");
                 // Use the parent's actually settled position, not an earlier kickoff position.
-                SourceObjectCombatBody? parentBody=parent is not null && alive.TryGetValue(parent.InstanceId,out int index)
-                    ? survivors[index].Combat : null;
+                var origin=creator?.WorldPose;
                 var sign=facing==Facing.Right?1:-1;
-                FixedPoint x=stage.ClampX((parentBody?.X??root.PositionX)+combat.SpawnX*sign);
-                FixedPoint originY=(parentBody?.Y??root.PositionY)+combat.SpawnY;
+                FixedPoint x=stage.ClampX(bornSpace?.X??((origin?.X??root.PositionX)+combat.SpawnX*sign));
+                FixedPoint originY=bornSpace?.Y??((origin?.Y??root.PositionY)+combat.SpawnY);
                 FixedPoint y=originY<stage.GroundY?stage.GroundY:originY;
                 body=new(x,y,combat.VelocityX*sign,combat.VelocityY,combat.MaxHealth,CombatState:combat.Phases[0].SourceState);
             }
@@ -452,7 +478,7 @@ public sealed partial class SourceObjectPlan
                 state.Frame,0,facing,initial,def.Input is null ? null :
                     new(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null),body,
                 rule.PauseClock is {} a ? new(a.PauseMoveTime,a.SuperMoveTime) : null,
-                _pauseClockModel?_clockSites[rule]:null);
+                (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null);
             alive.Add(generated.InstanceId,survivors.Count);survivors.Add(generated);
             if(generated.PauseClock.HasValue)newborns!.Enqueue(generated);
         }
@@ -474,5 +500,5 @@ public sealed partial class SourceObjectPlan
     }
 
     internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel);
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel);
 }

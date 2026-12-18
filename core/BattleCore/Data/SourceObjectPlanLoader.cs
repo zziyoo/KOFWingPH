@@ -121,7 +121,14 @@ public static class SourceObjectPlanLoader
                         Fields(policy,"pauseMoveTime","superMoveTime");
                         clock=new(Int(policy,"pauseMoveTime"),Int(policy,"superMoveTime"));
                     }
-                    void SiteFields(params string[] keys)=>Fields(r,clock.HasValue?[..keys,"pauseClock"]:keys);
+                    SourceSpawnSpace? space=null;
+                    if(version==2 && r.TryGetProperty("space",out var origin)){
+                        Fields(origin,"basis","x","y","facing");
+                        if(Text(origin,"basis")!="Parent")throw new ArgumentException("Unsupported source birth basis.");
+                        space=new(Int(origin,"x"),Int(origin,"y"),origin.TryGetProperty("facing",out var facing)?facing.GetInt32():1);
+                    }
+                    void SiteFields(params string[] keys)=>Fields(r,[..keys,..(clock.HasValue?new[]{"pauseClock"}:Array.Empty<string>()),
+                        ..(space.HasValue?new[]{"space"}:Array.Empty<string>())]);
                     switch(phase) {
                         case "RoundStart":
                             SiteFields("phase","targetDefinitionId");
@@ -143,6 +150,7 @@ public static class SourceObjectPlanLoader
                             break;
                         default: throw new ArgumentException($"Unsupported spawn phase: {phase}.");
                     }
+                    if(space.HasValue)rules[^1]=rules[^1].WithSpace(space.Value);
                     if(clock.HasValue)rules[^1]=rules[^1].WithPauseClock(clock.Value);
                 }
                 foreach(var r in Items(root,"commandRoutes")) {

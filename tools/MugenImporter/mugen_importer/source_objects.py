@@ -367,6 +367,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                     link.nodes[key]['pauseClock']=pause.copy()
             link.rules.append(rule)
             normalized.add((c["file"],c["line"]))
+    by_rule = {r["targetDefinitionId"]:r for r in link.rules}
     link.rules.sort(key=lambda r:{"RoundStart":0,"RootMoveEntry":1,"ParentTick":2,"GlobalTick":3}[r["phase"]])
     if start is not None:
         with link.checking("native-lifecycle"):
@@ -397,12 +398,23 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 # are independent proof obligations. Diagnose both, but never
                 # publish a provider or its slot bounds if either is unproved.
                 placement={"pos","postype"} & dict(creator["entries"]).keys()
+                rule=by_rule.get(f"object-{sid}-{target}")
+                proved=not placement
                 if placement:
                     with link.checking("object-placement",object_state=target):
-                        raise ObjectGap(creator,"pos" if "pos" in placement else "postype",
-                                        "neutral objects cannot suppress authored placement")
+                        expect(link.schema_version==2,creator,"pos","neutral placement requires v2")
+                        raw=dict(creator["entries"])
+                        expect(raw.get("postype","p1").lower()=="p1",creator,"postype",
+                               "unproved neutral object position base: "+raw.get("postype",""))
+                        x,y=pair(raw.get("pos","0,0"),creator,"pos")
+                        expect(max(abs(x),abs(y))<=1_000_000,creator,"pos","logic-space offset exceeds import range")
+                        space={"basis":"Parent","x":x,"y":y}
+                        if rule is not None:rule["space"]=space
+                        node=link.nodes.get(f"spawn:{owner['number']}:{sid}")
+                        if node is not None:node["space"]=space
+                        proved=True
                 definition,slots,physical=lower_neutral(sid,obj,creator,input_model[sid],action_rows,commands,policy,link)
-                if placement:continue
+                if not proved:continue
             link.definitions[sid]=definition
             for slot,bounds in slots.items():link.slots[sid,slot]=bounds
             if physical:link.physical[sid]=physical

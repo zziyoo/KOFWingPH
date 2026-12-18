@@ -9,7 +9,7 @@ def authored(pos,body):
 
 class ObjectObligations(unittest.TestCase):
     def test_placement_and_controller_fail_independently_at_source(self):
-        f,_,r=compile_owned(authored('0,999','[State 801, relocate]\ntype=PosSet\ntrigger1=1\ny=240\n'))
+        f,_,r=compile_owned(authored('rootdist x,999','[State 801, relocate]\ntype=PosSet\ntrigger1=1\ny=240\n'))
         errs={g['stage']:g for g in r['gaps'] if g.get('objectState')==801}
         self.assertEqual({'object-placement','object-body'},set(errs))
         self.assertEqual('pos',errs['object-placement']['field'])
@@ -19,7 +19,7 @@ class ObjectObligations(unittest.TestCase):
         self.assertIn(802,r['phaseCoverage']['locallyGenerated']['object'])
 
     def test_unplaced_body_cannot_certify_root_slot_or_runnable_object(self):
-        f,_,r=compile_owned(authored('9,0',''))
+        f,_,r=compile_owned(authored('rootdist x,0',''))
         self.assertTrue(any(g.get('objectState')==801 and g.get('stage')=='object-placement' for g in r['gaps']))
         self.assertFalse(any(g.get('objectState')==801 and g.get('stage')=='object-body' for g in r['gaps']))
         self.assertNotIn(801,r['phaseCoverage']['locallyGenerated']['object'])

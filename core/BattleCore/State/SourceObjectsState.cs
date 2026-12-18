@@ -1,4 +1,5 @@
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.Input;
 using System.Text.Json.Serialization;
 
@@ -17,7 +18,14 @@ public sealed record SourceObjectInstance(int InstanceId, int SourceId, string D
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectInputState? Input = null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectCombatBody? Combat = null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceHelperClock? PauseClock = null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? SpawnSite = null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? SpawnSite = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectSpace? Space = null)
+{
+    // Combat bodies retain the existing collision-authoritative pose. Never serialize two competing coordinates.
+    [JsonIgnore] public SourceObjectSpace? WorldPose => Combat is {} b ? new(b.X,b.Y,b.VelocityX,b.VelocityY) : Space;
+}
+
+public readonly record struct SourceObjectSpace(FixedPoint X,FixedPoint Y,FixedPoint VelocityX,FixedPoint VelocityY);
 
 /// <summary>Balances belong to an instance, not to its definition or to a pause episode.
 /// A source negative stays unchanged (not a large positive sentinel). The owning instance separately records its exact spawn site.</summary>
@@ -35,10 +43,11 @@ public sealed class SourceObjectsState
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool CombatModel { get; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<IReadOnlyDictionary<string,int>>? RootVariables {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PauseClockModel {get;}
-    [JsonIgnore] internal int SnapshotVersion => PauseClockModel ? BattleState.SourcePauseClockStateVersion : RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool SpaceModel {get;}
+    [JsonIgnore] internal int SnapshotVersion => SpaceModel ? BattleState.SourceObjectSpaceStateVersion : PauseClockModel ? BattleState.SourcePauseClockStateVersion : RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
         InputModel ? BattleState.SourceObjectInputStateVersion : BattleState.SourceObjectsStateVersion;
 
-    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null,bool pauseClockModel=false)
+    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null,bool pauseClockModel=false,bool spaceModel=false)
     {
         ArgumentNullException.ThrowIfNull(instances);
         if(planFingerprint is not { Length:64 } || !planFingerprint.All(c=>c is >='0' and <='9' or >='A' and <='F'))
@@ -54,7 +63,7 @@ public sealed class SourceObjectsState
                 item.StateNumber<0 || item.CreatedFrame<0 || item.StateTicks<0 ||
                 item.Facing is not (Facing.Left or Facing.Right))
                 throw new ArgumentException("Invalid source object instance or allocation order.");
-            if(item.SpawnSite.HasValue!=pauseClockModel || item.SpawnSite is <0 or >=128 ||
+            if(item.Space.HasValue && (!spaceModel || item.Combat.HasValue) || item.SpawnSite.HasValue!=(pauseClockModel||spaceModel) || item.SpawnSite is <0 or >=128 ||
                 item.PauseClock is not null && (!pauseClockModel || item.Combat is not null))
                 throw new ArgumentException("Invalid source helper pause clock.");
             if(item.ParentInstanceId is int pid &&
@@ -83,7 +92,7 @@ public sealed class SourceObjectsState
                 new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(new SortedDictionary<string,int>(
                     b.ToDictionary(x=>x.Key,x=>x.Value),StringComparer.Ordinal))).ToArray());
         }
-        PauseClockModel=pauseClockModel;PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;InputModel=inputModel;CombatModel=combatModel;Instances=Array.AsReadOnly(copy);
+        SpaceModel=spaceModel;PauseClockModel=pauseClockModel;PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;InputModel=inputModel;CombatModel=combatModel;Instances=Array.AsReadOnly(copy);
     }
 
     internal void ValidateFrame(int frame,IReadOnlyList<FighterState> fighters)
