@@ -14,6 +14,7 @@ def rows(text,prefix):return [dict(re.findall(r'(\w+)=([^\s]*)',s)) for s in tex
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--godot',type=Path,required=True)
     p.add_argument('--archive',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--generated-root',type=Path,default=ROOT/'tests/fixtures/combat-import/generated')
     p.add_argument('--cases',nargs='+',default=['real','owned-a','owned-b']);a=p.parse_args()
     out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
     _,real_air,missing,provenance=archive_inputs(a.archive,'Terry-KOF98.def')
@@ -21,7 +22,7 @@ def main():
     results=[];asset_records={}
     for case in a.cases:
         if case not in ('real','owned-a','owned-b'):raise ValueError('unknown acceptance case')
-        generated=ROOT/'tests/fixtures/combat-import/generated'/case
+        generated=a.generated_root.resolve()/case
         fighter=read(generated/'fighter.json');binding=read(generated/'binding.json');report=read(generated/'import-report.json')
         move,=fighter['moves'];visual=ROOT/'data/characters'/binding['visualId'];manifest=read(visual/'manifest.json')
         if case=='real':

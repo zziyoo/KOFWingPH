@@ -58,7 +58,7 @@ class CombatActionTests(unittest.TestCase):
 
     def test_reviewed_invalid_arity_types_and_hitdef_fields_never_claim_complete(self):
         original=(FIXTURE/'owned-a.cns').read_text()
-        changes=[('time=0','1/time'),('time=0','movetype+1'),('time=0','time+2147483647=0'),
+        changes=[('time=0','1/time'),('time=0','movetype+1'),('time=0','time+2147483647=0'),('time=0','movereversed=2'),
             ('time=0','floor(time,var(1):=3)=0'),('time=0','animelemtime(2,var(1):=3)=0'),
             ('time=0','"A"'),
             ('attr=S, NA','attr=INVALID, NA'),('damage=20+9,3','damage=20+9,3\nyaccel=bogus\nair.hittime=77')]
@@ -70,6 +70,21 @@ class CombatActionTests(unittest.TestCase):
     def test_terminal_sound_cannot_be_lost_when_native_action_is_cleared(self):
         source=(FIXTURE/'owned-a.cns').read_text().replace('[State 73, end]',
             '[State 73, final sound]\ntype=PlaySnd\ntrigger1=AnimTime=0\nvalue=s0,0\n[State 73, end]')
+        f,_,r=self.compile(source=source)
+        self.assertTrue(r['gaps']);self.assertEqual([],f['moves'])
+
+    def test_air_geometry_changes_generate_changed_attacks_without_move_parameter_copying(self):
+        air=(FIXTURE/'owned-a.air').read_text().replace('4,-88,59,-73','9,-84,67,-66')
+        f,_,r=compile_action_profile({'owned.cns':(FIXTURE/'owned-a.cns').read_text()},air,self.policy,profile('jab'),73,'ChangedBoxes','changed-boxes')
+        self.assertFalse(r['gaps']);a=f['moves'][0]['attacks'][0]
+        self.assertEqual({'numerator':38,'denominator':1},a['offsetForward'])
+        self.assertEqual({'numerator':75,'denominator':1},a['offsetUp'])
+        self.assertEqual({'numerator':29,'denominator':1},a['halfWidth'])
+        self.assertEqual({'numerator':9,'denominator':1},a['halfHeight'])
+
+    def test_rearmed_hitdef_is_not_reported_complete_with_a_single_native_contact_group(self):
+        original=(FIXTURE/'owned-a.cns').read_text()
+        source=original.replace('trigger1=AnimElem=2','trigger1=time>=2').replace('var(0)=1\npersistent=0\nignorehitpause=1','var(1)=1\npersistent=0\nignorehitpause=1')
         f,_,r=self.compile(source=source)
         self.assertTrue(r['gaps']);self.assertEqual([],f['moves'])
 

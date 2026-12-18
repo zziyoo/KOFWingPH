@@ -74,7 +74,21 @@ def lower_expression(n,constants,variables,externals):
 RUNTIME_SYMBOLS={'time','animtime','anim','stateno','ctrl','statetype','movetype','movehit',
     'moveguarded','movecontact','movereversed','p2movetype','hitpausetime','random'}
 
-def runtime_document(expr,variables):
+def runtime_document(expr,variables,predicate=False):
+    def reverse_usage(n,boolean):
+        if n==Expr('symbol','movereversed') and not boolean:
+            raise ValueError('numeric reversal age requires contact-clock lowering')
+        if n.kind in ('group','binary') and n.value in ('&&','||','^^'):
+            for a in n.args:reverse_usage(a,True)
+        elif n.kind=='unary' and n.value=='!':reverse_usage(n.args[0],True)
+        elif n.kind=='binary' and n.value in ('=','!=') and constant(0) in n.args:
+            for a in n.args:reverse_usage(a,a==Expr('symbol','movereversed'))
+        elif n.kind=='call' and n.value in ('ifelse','cond'):
+            reverse_usage(n.args[0],True)
+            for a in n.args[1:]:reverse_usage(a,boolean)
+        else:
+            for a in n.args:reverse_usage(a,False)
+    reverse_usage(expr,predicate)
     for n in expr.walk():
         if n.kind=='number' and not re.fullmatch(r'-?\d+',n.value):raise ValueError('dynamic float expression requires exact runtime lowering')
         if n.kind=='symbol' and n.value not in RUNTIME_SYMBOLS and n.value not in variables and not re.fullmatch(r'animelemtime\([1-9]\d*\)',n.value):
@@ -142,6 +156,22 @@ def split_values(text):
         elif c in ')]':depth-=1
         elif c==',' and depth==0:result.append(text[start:i].strip());start=i+1
     result.append(text[start:].strip());return result
+
+def contact_guard(n):
+    """Prove a mandatory no-contact guard; do not rewrite effectful runtime trees."""
+    if n.kind=='unary' and n.value=='!' and n.args[0]==Expr('symbol','movecontact'):return True
+    if n.kind=='binary' and n.value=='=' and n.args[0]==Expr('symbol','movecontact') and n.args[1]==constant(0):return True
+    if n.kind in ('binary','group') and n.value=='&&':return any(contact_guard(a) for a in n.args)
+    if n.kind in ('binary','group') and n.value=='||':return all(contact_guard(a) for a in n.args)
+    return False
+
+def possible_ticks(n,contexts):
+    """Conservative clock proof only; runtime side effects are retained unchanged."""
+    try:return {i for i,ctx in enumerate(contexts) if evaluate(n,ctx)}
+    except ExpressionError:pass
+    if n.kind in ('binary','group') and n.value=='&&':return set.intersection(*(possible_ticks(a,contexts) for a in n.args))
+    if n.kind in ('binary','group') and n.value=='||':return set.union(*(possible_ticks(a,contexts) for a in n.args))
+    return set(range(len(contexts)))
 
 def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_id):
     from .action_profile import validate_air_subset
@@ -273,8 +303,16 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 terminal=integer(row['value']);kind='null';condition=constant(0)
             elif kind!='null':raise ValueError('unmapped body controller: '+kind)
             if set(row)-common-allowed:raise ValueError('unmapped controller fields: '+','.join(sorted(set(row)-common-allowed)))
-            controllers.append({'kind':kind,'condition':runtime_document(condition,variables),'persistent':persistent,'ignoreHitPause':bool(pause),'values':values})
+            controllers.append({'kind':kind,'condition':runtime_document(condition,variables,predicate=True),'persistent':persistent,'ignoreHitPause':bool(pause),'values':values})
         if terminal is None:raise ValueError('source action lacks a proved native terminal')
+        if len(hitdefs)!=1:raise ValueError('multiple HitDef payloads require contact-epoch lowering')
+        clock_contexts=[{'time':t,'animtime':t-total,'anim':action_id,'stateno':entry_state,
+            **{f'animelemtime({i+1})':t-start for i,start in enumerate(starts)}} for t in range(total+1)]
+        for index in hitdefs:
+            controller=controllers[index];condition=ast_document(controller['condition'])
+            if controller['ignoreHitPause']:raise ValueError('paused HitDef reexecution needs contact-epoch lowering')
+            if controller['persistent']!=0 and not contact_guard(condition) and len(possible_ticks(condition,clock_contexts))>1:
+                raise ValueError('rearmed HitDef requires contact-epoch lowering; cannot silently suppress later contacts')
         boxes={k:collision_boxes(action,k,normalize_edges=True) for k in (1,2)}
         ticks=[t for t,i in enumerate(flat) if boxes[1][i]]
         if not ticks or not hitdefs:raise ValueError('ordinary attack needs original HitDef and AIR attack boxes')
