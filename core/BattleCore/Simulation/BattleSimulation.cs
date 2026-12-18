@@ -1102,6 +1102,7 @@ public sealed class BattleSimulation
 
         AdvanceDamageScripts(state, nextFighters);
         AdvanceHitDefPayloads(nextFighters, frozenThisFrame);
+        AdvanceStrikeCapture(state, nextFighters, frozenThisFrame);
 
         // ── 第 5b 阶段：已提交投技时间线（D5）——绑定位置、定时伤害、拆投与释放。
         //    它在命中检测之前推进：捕获期间双方按原版 NotHitBy SCA 处理，不参与普通接触。
@@ -1788,6 +1789,57 @@ public sealed class BattleSimulation
     /// <see cref="HitDetection.Detect"/> 固定）；体力边界由 max(0, …) 保证，
     /// 不允许负数或溢出；同一命中只扣一次（重复命中抑制属 06C）。</para>
     /// </summary>
+    private void AdvanceStrikeCapture(BattleState state, FighterState[] fighters, bool[] frozen)
+    {
+        if (state.PendingThrow is not null || state.ThrowLock is not null)
+            return;
+
+        // Derive ownership from the confirmed strike instance, not any incoming command.
+        // Hitstop retains poses; the first movable controller tick starts the actual bind.
+        for (int source = 0; source < 2; source++)
+        {
+            FighterState prior = state.Fighter(source);
+            FighterState oldTarget = state.Fighter(1-source);
+            if (_roster.Fighter(source).FindMoveByIdOrNull(prior.MoveId)?.StrikeCapture is not { } bind ||
+                prior.HitConfirmFrame < 0 || prior.LastContactMoveTick is not { } contactTick || contactTick < bind.FirstHitTick ||
+                oldTarget.LastHitAttackStartFrame != prior.MoveStartedFrame)
+                continue;
+
+            FighterState actor = fighters[source];
+            FighterState target = fighters[1-source];
+            if (frozen[source] && oldTarget.LogicState != FighterLogicState.Thrown)
+                continue;
+            bool binds = actor.Health > 0 && target.Health > 0 && actor.MoveId == prior.MoveId &&
+                actor.MoveStartedFrame == prior.MoveStartedFrame;
+            if (!binds && oldTarget.LogicState != FighterLogicState.Thrown &&
+                actor.MoveStartedFrame != state.Frame)
+                continue;
+
+            var sign = actor.Facing == Facing.Right ? FixedPoint.One : -FixedPoint.One;
+            // The source reserves the forward bind axis at the physical wall.
+            var edge = _stage.ClampX(actor.Facing == Facing.Right ? _stage.MaxX - bind.GroundOffsetX
+                : _stage.MinX + bind.GroundOffsetX);
+            var boundBase = (actor.Facing == Facing.Right ? actor.PositionX > edge : actor.PositionX < edge)
+                ? edge : actor.PositionX;
+            fighters[source] = actor with { PositionX = boundBase };
+            fighters[1-source] = target with
+            {
+                LogicState = binds ? FighterLogicState.Thrown : FighterLogicState.Knockdown,
+                MoveId = null, MoveStartedFrame = -1, MoveElapsedFrames = 0, PhaseRemainingFrames = 0,
+                PositionX = _stage.ClampX(boundBase + sign * (binds ? bind.AirOffsetX : bind.GroundOffsetX)),
+                PositionY = binds ? actor.PositionY + bind.AirOffsetY : FixedPoint.Zero,
+                VelocityX = FixedPoint.Zero, VelocityY = FixedPoint.Zero,
+                Facing = actor.Facing == Facing.Right ? Facing.Left : Facing.Right,
+                JumpKind = JumpKind.None, AuthoredAirMotion = false, AirAttackUsed = false,
+                StunRemainingFrames = binds ? 0 : bind.GroundTicks,
+                LandingWakeupFrames = 0, LandingKnockdownFrames = 0, HitLaunchGravity = null,
+                HitstopRemainingFrames = 0, KnockbackFriction = FixedPoint.Zero,
+                LaunchReaction = null, RecoveryAfterHit = default, RecoveryInput = null,
+                HitConfirmFrame = -1, BlockConfirmFrame = -1, LastContactMoveTick = null,
+            };
+        }
+    }
+
     private void AdvanceHitDefPayloads(FighterState[] fighters, bool[] frozen)
     {
         for (int seat = 0; seat < fighters.Length; seat++)
@@ -1850,7 +1902,10 @@ public sealed class BattleSimulation
                 target.MoveStartedFrame == state.Frame &&
                 (target.LogicState == FighterLogicState.Startup || target.LogicState == FighterLogicState.AirAttack &&
                  IsAttacking(target, _roster.Fighter(1-i)));
-            bool sameMove = fighter.IsInMove && fighter.MoveStartedFrame == before.MoveStartedFrame;
+            bool sameMove = fighter.IsInMove && (fighter.MoveStartedFrame == before.MoveStartedFrame ||
+                fighter.MoveStartedFrame == state.Frame &&
+                _roster.Fighter(i).FindMoveByIdOrNull(before.MoveId)?.ContactTransition is { RetainContactDivisor: true } continuation &&
+                fighter.MoveId == continuation.TargetMoveId);
             DamageScriptState script = before.DamageScript.RandomState != 0 ? before.DamageScript
                 : DamageScriptState.FromSeed(DamageScriptState.DefaultSeed, i);
             nextFighters[i] = fighter with
@@ -4441,6 +4496,9 @@ public sealed class BattleSimulation
             definition.FindMoveById(moveId) is not { } move)
             return false;
         int tick = fighter.MoveElapsedFrames;
+        if (kind != HitImmunity.None && move.StrikeCapture is { } strike &&
+            fighter.HitConfirmFrame >= 0 && fighter.LastContactMoveTick >= strike.FirstHitTick)
+            return true;
         if ((kind & HitImmunity.All) != 0 && move.MaxMode?.IsActivationEffectActive(tick) == true)
             return true;
         if ((kind & (HitImmunity.Strike | HitImmunity.Projectile)) != 0 &&

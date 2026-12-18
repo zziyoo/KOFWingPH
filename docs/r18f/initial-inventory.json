@@ -1,0 +1,147 @@
+{
+  "head": "4ff3ab75ef6cf35ab2f1c8660357670613473860",
+  "packages": {
+    "windows": {
+      "files": {
+        "NewKOF.exe": {
+          "bytes": 109386752,
+          "sha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b"
+        },
+        "NewKOF.pck": {
+          "bytes": 170277016,
+          "sha256": "24d613e784f73c0b1eea7cdf443dbfbc02e43633cde1e895386c91ce45bbd1c2"
+        },
+        "data_NewKOF_windows_x86_64/NewKOF.dll": {
+          "bytes": 557056,
+          "sha256": "d440358cec1e394a8ba2a0fcee9abff63dcb26022913ce1c6ebdd0f9acc2c378"
+        },
+        "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": {
+          "bytes": 1034240,
+          "sha256": "55523c53268877d62de5f625e719893fb22151d1d9343640aef00b26d70538bc"
+        }
+      },
+      "entries": 1287,
+      "super_sparks": "PASS",
+      "configs": {
+        "data/characters/terry98-mvp-d-default/default.fighter.json": {
+          "bytes": 1032508,
+          "moves": 54,
+          "fighterId": "TerryStrongRisingTackle",
+          "sha256": "736a4f85a175c5e8e362dd4e6d0fcaacd60b7e8bfcd0e4f3237ed09b36ae7822"
+        },
+        "data/characters/terry98-mvp-d-mode1/mode1.fighter.json": {
+          "bytes": 1145000,
+          "moves": 53,
+          "fighterId": "TerryStrongRisingTackleMode1",
+          "sha256": "af3855eee29e9c2e4dc12f0fb68f2d56d65b63850f28cff2d2e352e0cd953d32"
+        },
+        "data/characters/terry98-mvp-d-mode2/mode2.fighter.json": {
+          "bytes": 1037222,
+          "moves": 56,
+          "fighterId": "TerryStrongRisingTackleMode2",
+          "sha256": "4a0172d03b67961182ff400ee917dcf92a315f7bdb9c7a4dc255b4089abf72bd"
+        },
+        "data/characters/terry98-stage32-default/default.fighter.json": {
+          "bytes": 352906,
+          "moves": 26,
+          "fighterId": "TerryStrongRisingTackle",
+          "sha256": "14eb908101e758fe1d62a2ab1e219b6768e59c473252aeaf1920e71d6fc3d041"
+        },
+        "data/characters/terry98-stage33-mode2/mode2.fighter.json": {
+          "bytes": 260380,
+          "moves": 24,
+          "fighterId": "TerryStrongRisingTackleMode2",
+          "sha256": "f860329b77dc73d62a52b927bf8fff8ba99ee9ad5b1056c35a130614be6224b5"
+        },
+        "data/roster.json": {
+          "bytes": 3795,
+          "moves": 0,
+          "fighterId": null,
+          "sha256": "4b23aae2c2a456efb8a37adca11354102fcecd1117fd20c32f477aecc5c21cd9"
+        }
+      }
+    },
+    "windows-rollback": {
+      "files": {
+        "NewKOF.exe": {
+          "bytes": 109386752,
+          "sha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b"
+        },
+        "NewKOF.pck": {
+          "bytes": 170092680,
+          "sha256": "a72ddb1d674fe7c0eb5b6d23380f53b246820ede4185db76cb68339e59bc740e"
+        },
+        "data_NewKOF_windows_x86_64/NewKOF.dll": {
+          "bytes": 557056,
+          "sha256": "d440358cec1e394a8ba2a0fcee9abff63dcb26022913ce1c6ebdd0f9acc2c378"
+        },
+        "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": {
+          "bytes": 1034240,
+          "sha256": "55523c53268877d62de5f625e719893fb22151d1d9343640aef00b26d70538bc"
+        }
+      },
+      "entries": 1281,
+      "super_sparks": "missing data/effects/kofxi-super-sparks/blue-violet.png.import; missing data/effects/kofxi-super-sparks/red.png.import; missing data/effects/kofxi-super-sparks/gold.png.import",
+      "configs": {
+        "data/characters/terry98-mvp-d-default/default.fighter.json": {
+          "bytes": 1028278,
+          "moves": 54,
+          "fighterId": "TerryStrongRisingTackle",
+          "sha256": "40c2300f1b4aa087ace7ab175e0ee3aed5623848c6129841cdd11941f1f86d1f"
+        },
+        "data/characters/terry98-mvp-d-mode1/mode1.fighter.json": {
+          "bytes": 1140806,
+          "moves": 53,
+          "fighterId": "TerryStrongRisingTackleMode1",
+          "sha256": "b4dc89190736a2ae2e9575c87e3ea66543b6cf3b83258d6fa8d2e2f4110ba2f2"
+        },
+        "data/characters/terry98-mvp-d-mode2/mode2.fighter.json": {
+          "bytes": 1033016,
+          "moves": 56,
+          "fighterId": "TerryStrongRisingTackleMode2",
+          "sha256": "c1301ea11d140555d0c9b81d74059943782d634ce5ef4a23cdd6a1e4bbd8812a"
+        },
+        "data/characters/terry98-stage32-default/default.fighter.json": {
+          "bytes": 352906,
+          "moves": 26,
+          "fighterId": "TerryStrongRisingTackle",
+          "sha256": "14eb908101e758fe1d62a2ab1e219b6768e59c473252aeaf1920e71d6fc3d041"
+        },
+        "data/characters/terry98-stage33-mode2/mode2.fighter.json": {
+          "bytes": 260380,
+          "moves": 24,
+          "fighterId": "TerryStrongRisingTackleMode2",
+          "sha256": "f860329b77dc73d62a52b927bf8fff8ba99ee9ad5b1056c35a130614be6224b5"
+        },
+        "data/roster.json": {
+          "bytes": 3795,
+          "moves": 0,
+          "fighterId": null,
+          "sha256": "4b23aae2c2a456efb8a37adca11354102fcecd1117fd20c32f477aecc5c21cd9"
+        }
+      }
+    }
+  },
+  "profiles": {
+    "data\\characters\\terry98-mvp-d-default\\default.fighter.json": {
+      "moves": 49,
+      "fighterId": "TerryStrongRisingTackle",
+      "sha256": "18972a1dbef65be4975bea0cf7f976bde6ffa57804ce6f142c7a412792a6ca59"
+    },
+    "data\\characters\\terry98-mvp-d-mode2\\mode2.fighter.json": {
+      "moves": 47,
+      "fighterId": "TerryStrongRisingTackleMode2",
+      "sha256": "aa173246d2caec438652abaeb02c7f06e47dcbedb59d4a300c6343c7a91d45ff"
+    },
+    "data\\characters\\terry98-stage32-default\\default.fighter.json": {
+      "moves": 26,
+      "fighterId": "TerryStrongRisingTackle",
+      "sha256": "14eb908101e758fe1d62a2ab1e219b6768e59c473252aeaf1920e71d6fc3d041"
+    },
+    "data\\characters\\terry98-stage33-mode2\\mode2.fighter.json": {
+      "moves": 24,
+      "fighterId": "TerryStrongRisingTackleMode2",
+      "sha256": "f860329b77dc73d62a52b927bf8fff8ba99ee9ad5b1056c35a130614be6224b5"
+    }
+  }
+}

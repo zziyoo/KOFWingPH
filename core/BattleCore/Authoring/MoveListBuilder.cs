@@ -120,6 +120,7 @@ public static class MoveListBuilder
         const InputBits ab = InputBits.LightPunch | InputBits.LightKick;
         const InputBits cd = InputBits.HeavyPunch | InputBits.HeavyKick;
         if (move.MaxMode is not null) return (MoveListPage.Normal, 6, 0);
+        if (command?.RequiredButtons == InputBits.Taunt) return (MoveListPage.Normal, 8, 0);
         if (IsThrowOnly(move)) return (MoveListPage.Normal, 7, 0);
         if (IsSuper(move)) return (MoveListPage.Super, 0, 0);
         if (command is null || command.ChargeHoldFrames > 0) return (MoveListPage.Special, 0, 0);
@@ -317,6 +318,7 @@ public static class MoveListBuilder
         if ((bits & InputBits.LightKick) != 0) text.Append('B');
         if ((bits & InputBits.HeavyPunch) != 0) text.Append('C');
         if ((bits & InputBits.HeavyKick) != 0) text.Append('D');
+        if ((bits & InputBits.Taunt) != 0) text.Append("START");
         return text.ToString();
     }
 

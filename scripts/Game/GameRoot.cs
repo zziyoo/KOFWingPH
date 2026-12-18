@@ -876,7 +876,7 @@ public sealed partial class GameRoot : Control
             : DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         if (mode == MatchMode.Cpu)
         {
-            _p2Index = (_p1Index + 1) % Selectable.Count;
+            _p2Index = _roster.CpuRivalIndex(_p1Index);
         }
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
@@ -906,6 +906,8 @@ public sealed partial class GameRoot : Control
         if (seat == 0)
         {
             _p1Index = Wrap(_p1Index + delta, Selectable.Count);
+            if (_mode == MatchMode.Cpu)
+                _p2Index = _roster.CpuRivalIndex(_p1Index);
             _p1Ready = false;
         }
         else
@@ -960,7 +962,7 @@ public sealed partial class GameRoot : Control
         _audio.Confirm();
         if (_mode == MatchMode.Cpu && _p1Ready)
         {
-            _p2Index = (_p1Index + 1) % Selectable.Count;
+            _p2Index = _roster.CpuRivalIndex(_p1Index);
             _p2Ready = true;
         }
         GD.Print($"[MvpSelect] confirm seat={seat} p1={_p1Index} p2={_p2Index} " +
