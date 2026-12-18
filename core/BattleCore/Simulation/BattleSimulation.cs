@@ -308,7 +308,6 @@ public sealed class BattleSimulation
         FixedPoint opponentDistance = FixedPoint.FromRaw((long)Int128.Min(Int128.Abs(separation), long.MaxValue));
         var candidates = new FighterCandidate[state.Fighters.Count];
         var frozenThisFrame = new bool[candidates.Length];
-        var sourceMotion = new Combat.SourceControllerProgram.SourceMotion?[candidates.Length];
         SuperPauseState? superPauseRequest = null;
         // Authored ground-hitstun exits see an idle opponent's current tick of movement.
         bool secondActsFirst = UsesOrderedGroundHitstunExit(state.Fighters[0], 0) &&
@@ -632,17 +631,6 @@ public sealed class BattleSimulation
                 }
                 Int128 offset = (Int128)step.RawValue * (facing == Facing.Right ? 1 : -1);
                 x = FixedPoint.FromRaw((long)Int128.Clamp((Int128)x.RawValue + offset, long.MinValue, long.MaxValue));
-                // 源运动（R19-E1）：VelSet/VelAdd/VelMul/PosAdd 在移动阶段求值。
-                // 源 x 轴相对朝向，源 y 轴向下为正；这里换算到世界坐标（y 向上为正）。
-                if (authoredMove.SourceProgram is { HasMotion: true } motionProgram)
-                {
-                    var motion = motionProgram.AdvanceMotion(fighter, opponent, frozenThisFrame[i], tick.MoveElapsedFrames);
-                    sourceMotion[i] = motion;
-                    Int128 motionX = (Int128)motion.DisplacementX.RawValue * (facing == Facing.Right ? 1 : -1);
-                    x = FixedPoint.FromRaw((long)Int128.Clamp((Int128)x.RawValue + motionX, long.MinValue, long.MaxValue));
-                    if (motion.DisplacementY != FixedPoint.Zero)
-                        y -= motion.DisplacementY;
-                }
                 if (authoredMove.AirMotion is { } flight)
                 {
                     if (flight.InFlight(tick.MoveElapsedFrames))
@@ -1001,6 +989,10 @@ public sealed class BattleSimulation
                 candidates[i].ProtectGroundStunExit = true;
             }
 
+        // Source displacements must enter the same wall/push pass as native displacement.
+        // Both seats' committed input, identity and elapsed time are visible before either runs.
+        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame) : null;
+
         // ── 第 3 阶段：场地边界（D70）——双方候选统一钳制（含空中）。
         // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
         // 双方分离距离保持不变，表现为攻击方被向后推开（不再需要贴墙抖动）。
@@ -1054,7 +1046,7 @@ public sealed class BattleSimulation
         {
             FighterState fighter = state.Fighters[i];
 
-            nextFighters[i] = fighter with
+            nextFighters[i] = (sourceTicks?[i] ?? fighter) with
             {
                 LogicState = candidates[i].LogicState,
                 MoveId = candidates[i].MoveId,
@@ -1115,37 +1107,6 @@ public sealed class BattleSimulation
         }
 
         AdvanceDamageScripts(state, nextFighters);
-        if(_hasSourcePrograms) {
-          var sourceTargets=nextFighters.ToArray();
-          for(int seat=0;seat<nextFighters.Length;seat++) {
-            var fighter=nextFighters[seat];
-            if(state.SuperPause.Frozen(seat) || state.PendingThrow is not null)continue;
-            var beforeSource=state.Fighter(seat);
-            if(!frozenThisFrame[seat] && beforeSource.IsInMove &&
-                _roster.Fighter(seat).FindMoveById(beforeSource.MoveId!) is { SourceProgram: {} terminalProgram } terminalMove &&
-                beforeSource.MoveElapsedFrames==terminalMove.TotalFrames-1 &&
-                (fighter.MoveId!=beforeSource.MoveId || fighter.MoveStartedFrame!=beforeSource.MoveStartedFrame))
-            {
-                var boundary=terminalProgram.Advance(beforeSource with { MoveElapsedFrames=terminalMove.TotalFrames },sourceTargets[1-seat],false);
-                fighter=fighter with { SourceAction=boundary.SourceAction };
-            }
-            if(fighter.IsInMove && _roster.Fighter(seat).FindMoveById(fighter.MoveId!)?.SourceProgram is {} program)
-                nextFighters[seat]=program.Advance(fighter,sourceTargets[1-seat],frozenThisFrame[seat],sourceMotion[seat]);
-            else if(fighter.SourceAction is {} sourceState && sourceState.MoveId is not null)
-                nextFighters[seat]=fighter with { SourceAction=sourceState with { MoveId=null,ActiveHitDef=-1,MoveType="I" },
-                    SourceVelocityX=FixedPoint.Zero, SourceVelocityY=FixedPoint.Zero, SourceVelocitySet=false };
-            // 源状态终止（terminal）：动作结束并恢复控制。源速度随之清理（不再继承到原生待机）。
-            if(nextFighters[seat].SourceAction is { TerminalRequested: true })
-                nextFighters[seat]=nextFighters[seat] with {
-                    LogicState=FighterLogicState.Standing, MoveId=null, PhaseRemainingFrames=0,
-                    MoveStartedFrame=-1, MoveElapsedFrames=0,
-                    SourceVelocityX=FixedPoint.Zero, SourceVelocityY=FixedPoint.Zero, SourceVelocitySet=false };
-            // 源速度属于角色状态：跨状态继承，直到新的源状态显式覆盖（velset）或清零。
-            if(sourceMotion[seat] is { } motion)
-                nextFighters[seat]=nextFighters[seat] with {
-                    SourceVelocityX=motion.VelocityX, SourceVelocityY=motion.VelocityY, SourceVelocitySet=motion.VelocitySet };
-          }
-        }
         AdvanceHitDefPayloads(nextFighters, frozenThisFrame);
         AdvanceStrikeCapture(state, nextFighters, frozenThisFrame);
 
@@ -1513,7 +1474,7 @@ public sealed class BattleSimulation
                 fighter = fighter with { JumpHyper = false, PreJumpBufferedHorizontal = null };
             if(fighter.SourceAction is {} sourceState && sourceState.MoveId is not null &&
                 (!fighter.IsInMove || sourceState.MoveId!=fighter.MoveId || sourceState.StartedFrame!=fighter.MoveStartedFrame))
-                fighter=fighter with { SourceAction=sourceState with { MoveId=null,ActiveHitDef=-1,MoveType="I" } };
+                fighter=RetireSource(fighter);
             if (fighter.RecoveryInput.HasValue && (roundOutroPending || koDetected || nextRound.IsFinished ||
                 !RecoveryInputCapture.IsSameOwner(state.Fighters[i], fighter)))
                 fighter = fighter with
@@ -1566,6 +1527,67 @@ public sealed class BattleSimulation
         return new BattleStepResult(state.Frame, frameAfter, input, nextState, contacts, events, anchors, contactBoxes);
     }
 
+    private static FighterState RetireSource(FighterState fighter) => fighter with {
+        SourceAction=fighter.SourceAction! with { MoveId=null,ActiveHitDef=-1,MoveType="I",TerminalRequested=false },
+        SourceVelocityX=FixedPoint.Zero,SourceVelocityY=FixedPoint.Zero,SourceVelocitySet=false
+    };
+
+    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen)
+    {
+        var views=new FighterState[candidates.Length];
+        for(int i=0;i<views.Length;i++) {
+            var before=state.Fighter(i);var c=candidates[i];
+            views[i]=NormalizeConfirms(OriginalPushPreview(before,c) with {
+                MoveStartedFrame=c.MoveStartedFrame,
+                ReversedStrike=c.MoveStartedFrame==before.MoveStartedFrame ? before.ReversedStrike : null });
+        }
+        var result=(FighterState[])views.Clone();
+        for(int i=0;i<result.Length;i++) {
+            if(state.SuperPause.Frozen(i) || state.PendingThrow is not null)continue;
+            var before=state.Fighter(i);var fighter=views[i];var target=views[1-i];var definition=_roster.Fighter(i);
+            if(!frozen[i] && before.IsInMove &&
+                definition.FindMoveById(before.MoveId!) is { SourceProgram: {} boundaryProgram } old &&
+                before.MoveElapsedFrames==old.TotalFrames-1 &&
+                (fighter.MoveId!=before.MoveId || fighter.MoveStartedFrame!=before.MoveStartedFrame)) {
+                // The outgoing animation boundary may write shared variables; it is not a second
+                // movement tick and its terminal request does not belong to the incoming move.
+                var boundary=boundaryProgram.Advance(before with { MoveElapsedFrames=old.TotalFrames },target,false,out _,out _);
+                fighter=fighter with { SourceAction=boundary.SourceAction,SourceVelocityX=boundary.SourceVelocityX,
+                    SourceVelocityY=boundary.SourceVelocityY,SourceVelocitySet=boundary.SourceVelocitySet };
+            }
+            if(fighter.IsInMove && definition.FindMoveById(fighter.MoveId!)?.SourceProgram is {} program) {
+                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy);
+                ref var c=ref candidates[i];
+                Int128 motionX=(Int128)dx.RawValue*(c.Facing==Facing.Right ? 1 : -1);
+                c.PositionX=FixedPoint.FromRaw((long)Int128.Clamp((Int128)c.PositionX.RawValue+motionX,long.MinValue,long.MaxValue));
+                c.PositionY-=dy;
+                if(fighter.SourceAction!.TerminalRequested) {
+                    c.LogicState=FighterLogicState.Standing;c.MoveId=null;c.PhaseRemainingFrames=0;
+                    c.MoveStartedFrame=-1;c.MoveElapsedFrames=0;
+                    fighter=RetireSource(fighter);
+                }
+            } else if(fighter.SourceAction is { } detached && (detached.MoveId is not null ||
+                detached.TerminalRequested || fighter.SourceVelocitySet || fighter.SourceVelocityX!=FixedPoint.Zero || fighter.SourceVelocityY!=FixedPoint.Zero))
+                fighter=RetireSource(fighter);
+            result[i]=fighter;
+        }
+        return result;
+    }
+
+    // Payload consumption lasts for the whole move. MoveHitReset only releases the
+    // source move-level contact latch, so a fresh group may connect in the next epoch.
+    private readonly record struct ContactHistory(int Epoch,bool SameInstance,uint Groups,bool SourceLatch)
+    {
+        public static ContactHistory For(FighterState attacker,FighterState target) {
+            bool source=attacker.SourceAction is { MoveId:not null } a && a.MoveId==attacker.MoveId && a.StartedFrame==attacker.MoveStartedFrame;
+            int epoch=source?attacker.SourceAction!.ContactEpoch:0;
+            bool same=attacker.MoveStartedFrame==target.LastHitAttackStartFrame;
+            return new(epoch,same,same?target.LastHitContactGroups:0,same && source && epoch==target.LastHitContactEpoch);
+        }
+        public static uint Mask(int group) => group==0?0:1u<<(group-1);
+        public bool Allows(uint group) => group==0 ? !SameInstance : (Groups & group)==0 && !SourceLatch;
+    }
+
     private MoveReversalContact? FindMoveReversal(FighterState[] fighters)
     {
         IReadOnlyList<MoveReversal> Reversals(int seat) =>
@@ -1580,14 +1602,13 @@ public sealed class BattleSimulation
             FighterState source = fighters[seat];
             FighterState target = fighters[1 - seat];
             FighterDefinition definition = _roster.Fighter(seat);
+            var history=ContactHistory.For(source,target);
             return FighterBoxes.GetActiveHitboxesWithIndex(source, definition).Where(box =>
             {
                 AttackDefinition attack = definition.FindMoveById(source.MoveId!)!.Attacks[box.AttackIndex];
-                bool sameInstance = source.MoveStartedFrame == target.LastHitAttackStartFrame &&
-                    (source.SourceAction?.ContactEpoch ?? 0) == target.LastHitContactEpoch;
                 return !(attack.RespectsAirFollowupRestriction && target.LaunchReaction?.RestrictsAirFollowupFrom(seat) == true) &&
-                    (!sameInstance || attack.ContactGroup > 0 &&
-                        (target.LastHitContactGroups & (1u << (attack.ContactGroup - 1))) == 0);
+                    HitDetection.CanHitTarget(attack,target,_roster.UsePlayerRecoveryRules) &&
+                    history.Allows(ContactHistory.Mask(attack.ContactGroup));
             }).ToArray();
         }
 
@@ -3617,16 +3638,7 @@ public sealed class BattleSimulation
             return null;
 
         FighterState defenderState = fighters[defender];
-        // 接触实例身份 = 攻击实例（发动帧）+ 接触组 + 接触纪元。
-        //   · 接触组：该攻击载荷在本实例内已命中过 → 同一载荷不再重复伤害。
-        //   · 接触纪元：源 MoveHitReset 每次生效 +1，代表一次明确的重新发动。
-        //     同一纪元内本实例已命中过 → 其它载荷也不能再命中（等价原引擎「一次状态只命中一次」）。
-        // 原生（非源控制）招式没有纪元语义：各接触组仍按既有规则各命中一次。
-        int epoch = attackerState.SourceAction is { MoveId: not null } ? attackerState.SourceAction.ContactEpoch : 0;
-        bool sameAttackInstance = attackerState.MoveStartedFrame == defenderState.LastHitAttackStartFrame;
-        uint lifetimeGroups = sameAttackInstance ? defenderState.LastHitContactGroups : 0;
-        bool moveLevelFlag = sameAttackInstance && epoch == defenderState.LastHitContactEpoch &&
-            attackerState.SourceAction is { MoveId: not null };
+        var history=ContactHistory.For(attackerState,defenderState);
         // Detect 的顺序决定本帧优先级。同组已结算时仍检查后续独立组。
         foreach (AttackContact contact in contacts)
         {
@@ -3635,21 +3647,18 @@ public sealed class BattleSimulation
             AttackDefinition attack = move.Attacks[contact.AttackIndex];
             if (attack.RetainedHitDef is { } execution && attackerState.HitDefPayloads?.Find(execution.Identity) is null)
                 continue;
-            uint group = attack.ContactGroup == 0 ? 0 : 1u << (attack.ContactGroup - 1);
-            bool suppressed = group == 0
-                ? sameAttackInstance
-                : (lifetimeGroups & group) != 0 || moveLevelFlag;
-            if (suppressed)
+            uint group=ContactHistory.Mask(attack.ContactGroup);
+            if (!history.Allows(group))
                 continue;
             FighterDefinition attackerDefinition = _roster.Fighter(1 - defender);
             CombatSettlement settlement = ResolveAttack(attack, moveId, attackerState, defenderState,
-                backHeld, downHeld, lifetimeGroups, group, attackerDefinition.DamageRules,
+                backHeld, downHeld, history.Groups, group, attackerDefinition.DamageRules,
                 _roster.Fighter(defender),
                 IsAttacking(defenderState, _roster.Fighter(defender)));
             settlement = settlement with
             {
                 ForceKnockdown = attack.ForceKnockdown,
-                ContactEpoch = epoch,
+                ContactEpoch = history.Epoch,
                 CanAutoAirTech = _roster.UsePlayerRecoveryRules && settlement.AirHit &&
                     !(settlement.Launch && attack.ForceKnockdown) &&
                     !defenderState.IsInAirTech && PlayerHitRecovery.IsOrdinaryNormal(attackerDefinition, move),

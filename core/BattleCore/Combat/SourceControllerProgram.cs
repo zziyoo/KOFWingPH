@@ -13,7 +13,7 @@ public sealed class SourceControllerProgram
 {
     public sealed record Controller(string Kind, JsonElement Condition, int Persistent,
         bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values);
-    /// <summary>Motion instruction (source velocity / position). Evaluated before the movement phase.</summary>
+    /// <summary>Motion instruction (source velocity / position) in the same ordered program as other instructions.</summary>
     public sealed record MotionController(string Kind, JsonElement Condition, int Persistent,
         bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values);
     private readonly JsonElement _document;
@@ -29,11 +29,15 @@ public sealed class SourceControllerProgram
     public FixedPoint InitialVelocityY { get; }
     public bool InitialVelocitySet { get; }
     public IReadOnlyDictionary<string,int> InitialVariables { get; }
+    /// <summary>Format 1 payloads and sound bindings use ordinary-controller slots, not motion slots.</summary>
     public IReadOnlyList<int> AttackOwners { get; }
     public IReadOnlyList<Controller> Controllers { get; }
-    /// <summary>Motion instructions, evaluated in the movement phase (velocity before combat settlement).</summary>
+    /// <summary>Motion slots in the persistence snapshot; their ordering relative to other instructions is kept by the schedule.</summary>
     public IReadOnlyList<MotionController> MotionControllers { get; } = Array.Empty<MotionController>();
-    public bool HasMotion => MotionControllers.Count > 0;
+    public bool HasMotion => MotionControllers.Count != 0 || InitialVelocitySet;
+    // The two serialized persistence arrays keep their historical indices; this schedule
+    // interleaves them in source order (negative entries are complemented motion slots).
+    private readonly int[] _schedule;
     public string ToJson() => _document.GetRawText();
     private static readonly Regex Variable = new(@"^(?:var\((?:[0-5]?\d)\)|fvar\((?:[0-3]?\d)\))$",RegexOptions.CultureInvariant);
     private static readonly HashSet<string> Symbols = new(StringComparer.Ordinal) {
@@ -79,6 +83,7 @@ public sealed class SourceControllerProgram
         InitialVariables=new ReadOnlyDictionary<string,int>(variables);
         var controllers=new List<Controller>();
         var motion=new List<MotionController>();
+        var schedule=new List<int>();
         foreach(var c in _document.GetProperty("controllers").EnumerateArray()) {
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
@@ -110,13 +115,16 @@ public sealed class SourceControllerProgram
             if (kind is "varset" or "varadd" && values.Count!=1) throw new ArgumentException("One variable write is required.");
             if(MotionKinds.Contains(kind)) {
                 if(values.Count==0) throw new ArgumentException("A motion instruction needs at least one component.");
+                schedule.Add(~motion.Count);
                 motion.Add(new(kind,condition,persistent,c.GetProperty("ignoreHitPause").GetBoolean(),new ReadOnlyDictionary<string,JsonElement>(values)));
                 if(motion.Count>16) throw new ArgumentException("Source motion budget exceeded.");
                 continue;
             }
+            schedule.Add(controllers.Count);
             controllers.Add(new(kind,condition,persistent,c.GetProperty("ignoreHitPause").GetBoolean(),new ReadOnlyDictionary<string,JsonElement>(values)));
             if (controllers.Count>128) throw new ArgumentException("Source controller budget exceeded.");
         }
+        _schedule=schedule.ToArray();
         Controllers=controllers.AsReadOnly();
         MotionControllers=motion.AsReadOnly();
         var owners=_document.GetProperty("attackOwners").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
@@ -230,7 +238,8 @@ public sealed class SourceControllerProgram
             _program=program;_fighter=fighter;_target=target;_tick=tick;
             Vars=vars;MoveType=moveType;StateType=stateType;
         }
-        private int Contact(bool hit) => MoveType=="A" && (hit?_fighter.HitConfirmFrame:_fighter.BlockConfirmFrame)>=_fighter.MoveStartedFrame
+        public bool ContactCleared { get; set; }
+        private int Contact(bool hit) => !ContactCleared && MoveType=="A" && (hit?_fighter.HitConfirmFrame:_fighter.BlockConfirmFrame)>=_fighter.MoveStartedFrame
             && _fighter.LastContactMoveTick is int at ? Math.Max(1,_tick-at+1) : 0;
         /// <summary>
         /// Held-direction command reference. Only the current relative direction is observed, so
@@ -288,89 +297,68 @@ public sealed class SourceControllerProgram
                 "&"=>l&r,"|"=>l|r,"^"=>l^r,_=>throw new InvalidOperationException("Invalid lowered operator.") });
         }
     }
-    /// <summary>Result of the motion phase: the source velocity after this tick and the displacement it produced.</summary>
-    public readonly record struct SourceMotion(FixedPoint VelocityX, FixedPoint VelocityY, bool VelocitySet,
-        FixedPoint DisplacementX, FixedPoint DisplacementY, IReadOnlyList<int> FiredTicks);
-
     private static FixedPoint MotionValue(JsonElement element) =>
         FixedPoint.FromRaw(long.Parse(element.GetProperty("value").GetString()!,CultureInfo.InvariantCulture));
 
-    /// <summary>
-    /// Motion phase: evaluates only the motion instructions (VelSet/VelAdd/VelMul/PosAdd) and returns
-    /// the source velocity together with this tick's displacement. Source axes: x is relative to the
-    /// fighter's facing, y grows downward; the caller maps them onto the world axes.
-    /// </summary>
-    public SourceMotion AdvanceMotion(FighterState fighter,FighterState target,bool frozen,int moveElapsedFrames)
-    {
-        var previous=fighter.SourceAction;
-        bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
-        var vars=new Dictionary<string,int>(previous?.Variables ?? InitialVariables,StringComparer.Ordinal);
-        foreach(var p in InitialVariables)vars.TryAdd(p.Key,p.Value);
-        var fired=entered?Enumerable.Repeat(-1,MotionControllers.Count).ToArray():previous!.MotionFiredTicks.ToArray();
-        FixedPoint vx=entered?(InitialVelocitySet?InitialVelocityX:fighter.SourceVelocityX):fighter.SourceVelocityX;
-        FixedPoint vy=entered?(InitialVelocitySet?InitialVelocityY:fighter.SourceVelocityY):fighter.SourceVelocityY;
-        bool vset=entered?(InitialVelocitySet?true:fighter.SourceVelocitySet):fighter.SourceVelocitySet;
-        FixedPoint dx=FixedPoint.Zero,dy=FixedPoint.Zero;
-        int tick=moveElapsedFrames;
-        string moveType=entered?InitialMoveType:previous!.MoveType,stateType=entered?InitialStateType:previous!.StateType;
-        var ctx=new ProgramContext(this,fighter,target,tick,vars,moveType,stateType);
-        for(int i=0;i<MotionControllers.Count;i++) {
-            var c=MotionControllers[i];
-            if(frozen && !c.IgnoreHitPause || c.Persistent==0 && fired[i]>=0 || !ctx.Eval(c.Condition).Truth)continue;
-            fired[i]=tick;
-            FixedPoint X()=>c.Values.TryGetValue("x",out var xv)?MotionValue(xv):FixedPoint.Zero;
-            FixedPoint Y()=>c.Values.TryGetValue("y",out var yv)?MotionValue(yv):FixedPoint.Zero;
-            switch(c.Kind) {
-                case "velset":
-                    if(c.Values.ContainsKey("x"))vx=X();
-                    if(c.Values.ContainsKey("y"))vy=Y();
-                    vset=true;
-                    break;
-                case "veladd":
-                    if(c.Values.ContainsKey("x"))vx+=X();
-                    if(c.Values.ContainsKey("y"))vy+=Y();
-                    break;
-                case "velmul":
-                    if(c.Values.ContainsKey("x"))vx*=X();
-                    if(c.Values.ContainsKey("y"))vy*=Y();
-                    break;
-                case "posadd":
-                    if(c.Values.ContainsKey("x"))dx+=X();
-                    if(c.Values.ContainsKey("y"))dy+=Y();
-                    break;
-            }
-        }
-        // Velocity-driven displacement follows the source physics: N keeps the velocity without moving,
-        // S/C move horizontally, A also moves vertically (airborne gravity is R19-E2).
-        if(InitialPhysics is "S" or "C")dx+=vx;
-        else if(InitialPhysics=="A"){dx+=vx;dy+=vy;}
-        return new SourceMotion(vx,vy,vset,dx,dy,Array.AsReadOnly(fired));
-    }
+    public FighterState Advance(FighterState fighter,FighterState target,bool frozen) => Advance(fighter,target,frozen,out _,out _);
 
-    public FighterState Advance(FighterState fighter,FighterState target,bool frozen,SourceMotion? motion=null)
+    /// <summary>Evaluate one committed instance tick in source order. Source axes are forward/down;
+    /// wall bounds and pushboxes consume the resulting displacement, before contact settlement.</summary>
+    public FighterState Advance(FighterState fighter,FighterState target,bool frozen,out FixedPoint dx,out FixedPoint dy)
     {
         var previous=fighter.SourceAction;
         bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
         previous?.Validate();
-        if(!entered && (previous!.FiredTicks.Count!=Controllers.Count || InitialVariables.Keys.Any(k=>!previous.Variables.ContainsKey(k))))
+        if(!entered && (previous!.FiredTicks.Count!=Controllers.Count || previous.MotionFiredTicks.Count!=MotionControllers.Count ||
+            InitialVariables.Keys.Any(k=>!previous.Variables.ContainsKey(k))))
             throw new ArgumentException("Source snapshot does not match its controller program.");
         var vars=new Dictionary<string,int>(previous?.Variables ?? InitialVariables,StringComparer.Ordinal);
         foreach(var p in InitialVariables)vars.TryAdd(p.Key,p.Value);
         var fired=entered?Enumerable.Repeat(-1,Controllers.Count).ToArray():previous!.FiredTicks.ToArray();
-        var motionFired=motion?.FiredTicks??(entered?Array.Empty<int>():previous!.MotionFiredTicks);
-        int active=entered?-1:previous!.ActiveHitDef;
-        int epoch=entered?0:previous!.ContactEpoch;
-        bool terminal=entered?false:previous!.TerminalRequested;
-        string moveType=entered?InitialMoveType:previous!.MoveType,stateType=entered?InitialStateType:previous!.StateType;
+        var motionFired=entered?Enumerable.Repeat(-1,MotionControllers.Count).ToArray():previous!.MotionFiredTicks.ToArray();
+        bool setHeader=entered && InitialVelocitySet;
+        FixedPoint vx=setHeader?InitialVelocityX:fighter.SourceVelocityX,vy=setHeader?InitialVelocityY:fighter.SourceVelocityY;
+        bool vset=setHeader || fighter.SourceVelocitySet;
+        dx=dy=FixedPoint.Zero;
+        int active=entered?-1:previous!.ActiveHitDef,epoch=entered?0:previous!.ContactEpoch;
+        bool terminal=false;
         int tick=fighter.MoveElapsedFrames;
-        var ctx=new ProgramContext(this,fighter,target,tick,vars,moveType,stateType);
-        for(int i=0;i<Controllers.Count;i++) {
-            var c=Controllers[i];
+        var ctx=new ProgramContext(this,fighter,target,tick,vars,entered?InitialMoveType:previous!.MoveType,entered?InitialStateType:previous!.StateType);
+        foreach(int slot in _schedule) {
+            if(slot<0) {
+                int m=~slot;var instr=MotionControllers[m];
+                if(frozen && !instr.IgnoreHitPause || instr.Persistent==0 && motionFired[m]>=0 || !ctx.Eval(instr.Condition).Truth)continue;
+                motionFired[m]=tick;
+                FixedPoint X()=>instr.Values.TryGetValue("x",out var xv)?MotionValue(xv):FixedPoint.Zero;
+                FixedPoint Y()=>instr.Values.TryGetValue("y",out var yv)?MotionValue(yv):FixedPoint.Zero;
+                switch(instr.Kind) {
+                    case "velset":
+                        if(instr.Values.ContainsKey("x"))vx=X();
+                        if(instr.Values.ContainsKey("y"))vy=Y();
+                        vset=true;
+                        break;
+                    case "veladd":
+                        if(instr.Values.ContainsKey("x"))vx+=X();
+                        if(instr.Values.ContainsKey("y"))vy+=Y();
+                        vset=true;
+                        break;
+                    case "velmul":
+                        if(instr.Values.ContainsKey("x"))vx*=X();
+                        if(instr.Values.ContainsKey("y"))vy*=Y();
+                        break;
+                    case "posadd":
+                        if(instr.Values.ContainsKey("x"))dx+=X();
+                        if(instr.Values.ContainsKey("y"))dy+=Y();
+                        break;
+                }
+                continue;
+            }
+            int i=slot;var c=Controllers[i];
             if(frozen && !c.IgnoreHitPause || c.Persistent==0 && fired[i]>=0 || !ctx.Eval(c.Condition).Truth)continue;
             fired[i]=tick;
             if(c.Kind=="hitdef")active=c.Values.TryGetValue("disable",out var off) && ctx.Eval(off).Truth?-1:i;
-            else if(c.Kind=="movehitreset")epoch++;
-            else if(c.Kind=="terminal")terminal=true;
+            else if(c.Kind=="movehitreset") { epoch++;ctx.ContactCleared=true; }
+            else if(c.Kind=="terminal") { terminal=true;break; }
             else if(c.Kind is "varset" or "varadd") {
                 var p=c.Values.Single();int value=ExactVariable(p.Key,ctx.Eval(p.Value).Integer);
                 vars[p.Key]=ExactVariable(p.Key,c.Kind=="varset"?value:checked(vars[p.Key]+value));
@@ -383,12 +371,13 @@ public sealed class SourceControllerProgram
                 }
             }
         }
-        moveType=ctx.MoveType;stateType=ctx.StateType;
-        var advanced=fighter with { SourceAction=new SourceActionState(fighter.MoveId,fighter.MoveStartedFrame,
-            new ReadOnlyDictionary<string,int>(vars),Array.AsReadOnly(fired),active,moveType,stateType,epoch,motionFired) { TerminalRequested=terminal } };
-        // MoveHitReset：源语义同时清空「本实例已命中/已防御」的确认记录，
-        // 使 movehit / moveguarded 归零并允许下一次接触重新结算。
-        return epoch!=previous?.ContactEpoch
+        if(frozen)dx=dy=FixedPoint.Zero;
+        else if(InitialPhysics is "S" or "C")dx+=vx;
+        var advanced=fighter with {
+            SourceVelocityX=vx,SourceVelocityY=vy,SourceVelocitySet=vset,
+            SourceAction=new SourceActionState(fighter.MoveId,fighter.MoveStartedFrame,vars,fired,
+                active,ctx.MoveType,ctx.StateType,epoch,motionFired) { TerminalRequested=terminal } };
+        return ctx.ContactCleared
             ? advanced with { HitConfirmFrame=-1, BlockConfirmFrame=-1, LastContactMoveTick=null }
             : advanced;
     }
@@ -409,8 +398,7 @@ public sealed record SourceActionState
     public string StateType { get; }
     /// <summary>
     /// 接触纪元（epoch）：同一攻击实例内，源 <c>MoveHitReset</c> 每生效一次即 +1。
-    /// 被击者记录的「已结算接触组」只在<b>同一纪元</b>内有效；纪元变化即代表一次
-    /// 明确的重新发动，接触记录随之失效（等价于原引擎的「重置命中标志」）。
+    /// 重置的是当前动作的命中标志，不是已经消耗的接触组；后续新载荷可在新纪元接触。
     /// </summary>
     public int ContactEpoch { get; init; }
     /// <summary>Per-motion-instruction execution ticks (persistence bookkeeping).</summary>
