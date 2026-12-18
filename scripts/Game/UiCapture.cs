@@ -31,6 +31,7 @@ public sealed partial class UiCapture : Node
     private string? _autoStart;
     private bool _autoMode2;
     private bool _autoP2Default;
+    private int _autoRb2Seat = -1;
     private bool _autoModeSelected;
     private string? _autoStage;
     private int _autoTrainingDowns;
@@ -71,6 +72,8 @@ public sealed partial class UiCapture : Node
         {
             if (arg == "--ui-mode2")
                 _autoMode2 = true;
+            else if (arg is "--ui-rb2-p1" or "--ui-rb2-p2")
+                _autoRb2Seat = arg.EndsWith("1", StringComparison.Ordinal) ? 0 : 1;
             else if (arg == "--ui-p2-default")
                 _autoP2Default = true;
             else if (arg.StartsWith("--ui-shot-dir="))
@@ -265,12 +268,13 @@ public sealed partial class UiCapture : Node
                         break;
                     }
                 case "CharacterSelect":
-                    if ((_autoMode2 || _autoP2Default) && !_autoModeSelected)
+                    if ((_autoMode2 || _autoP2Default || _autoRb2Seat >= 0) && !_autoModeSelected)
                     {
                         if (_autoMode2) SendP1Tap(FightAction.Right);
-                        if (_autoP2Default)
+                        if (_autoRb2Seat == 0) SendP1Tap(FightAction.Left);
+                        if (_autoP2Default || _autoRb2Seat == 1)
                         {
-                            Key key = InputBindings.Current.Keys(1, FightAction.Right)[0];
+                            Key key = InputBindings.Current.Keys(1, _autoP2Default ? FightAction.Left : FightAction.Right)[0];
                             SendKey(key, true);
                             _autoUps.Add(key);
                         }

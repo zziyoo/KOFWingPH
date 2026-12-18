@@ -117,6 +117,7 @@
   "action.avoid": "AB · 紧急回避",
   "action.blowback": "CD · 吹飞攻击",
   "action.maxActivate": "ABC · 爆气",
+  "action.taunt": "挑衅",
   "pad.title": "手柄键位",
   "pad.subtitle": "按座位绑定手柄 GUID，不按控制器序号分配",
   "pad.press": "请按手柄按键…",

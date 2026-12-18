@@ -25,7 +25,7 @@ public sealed class MoveListPageTests
             "StandHeavyKick245", "StandHeavyKick240", "CrouchHeavyKick440", "AirHeavyKick640",
             "GroundBlowback250", "AirBlowback650", "GuardCancelBlowback255",
             "DodgeForward700N", "DodgeForward700", "DodgeBack710", "GuardCancelForward700", "GuardCancelBack710",
-            "MaxActivate750", "HeavyPunchThrow800", "HeavyKickThrow805"
+            "MaxActivate750", "HeavyPunchThrow800", "HeavyKickThrow805", "Taunt160"
         };
         Assert.Equal(Enum.GetValues<MoveListPage>(), rows.Select(row => row.Page).Distinct());
         Assert.Equal(normal.Select(id => "Terry" + id), rows.Where(r => r.Page == MoveListPage.Normal).Select(r => r.Move.MoveId));

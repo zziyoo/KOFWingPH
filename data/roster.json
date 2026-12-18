@@ -12,7 +12,8 @@
       "visualId": "terry98-mvp-d-default",
       "hidden": false,
       "displayNameZh": "特瑞",
-      "subtitleZh": "拳皇 '98 · 默认模式"
+      "subtitleZh": "拳皇 '98 · 默认模式",
+      "cpuRivalId": "TerryStrongRisingTackleMode2"
     },
     {
       "fighterId": "TerryStrongRisingTackleMode2",
@@ -25,7 +26,22 @@
       "visualId": "terry98-mvp-d-mode2",
       "hidden": false,
       "displayNameZh": "特瑞",
-      "subtitleZh": "拳皇 '98 · 模式 2"
+      "subtitleZh": "拳皇 '98 · 模式 2",
+      "cpuRivalId": "TerryStrongRisingTackle"
+    },
+    {
+      "fighterId": "TerryStrongRisingTackleMode1",
+      "displayName": "TERRY",
+      "subtitle": "KOF '98 · RB2",
+      "mode": "RB2",
+      "fighterPath": "res://data/characters/terry98-mvp-d-mode1/mode1.fighter.json",
+      "portrait": "res://data/ui/terry-portrait.png",
+      "fullBody": "res://data/ui/terry-full.png",
+      "visualId": "terry98-mvp-d-mode2",
+      "hidden": false,
+      "displayNameZh": "特瑞",
+      "subtitleZh": "拳皇 '98 · RB2 模式",
+      "cpuRivalId": "TerryStrongRisingTackleMode2"
     },
     {
       "fighterId": "Rugal2002",

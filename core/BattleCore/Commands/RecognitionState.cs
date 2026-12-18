@@ -470,10 +470,20 @@ public sealed class RecognitionState
         UpdateChargeStates(pendings, definitions, directions, frame, direction, directionChanged);
 
         // 2) 按键：只认按下边沿（本帧有、上帧无）。
-        InputBits attacks = bits & DirectionResolver.AttackButtons;
+        InputBits attacks = bits & (DirectionResolver.AttackButtons | InputBits.Taunt);
+        if ((attacks & InputBits.Taunt) != 0 && !definitions.Any(d => d.RequiredButtons == InputBits.Taunt))
+            attacks &= DirectionResolver.AttackButtons;
         InputBits pressed = attacks & ~HeldAttacks;
+        InputBits heldForPress = attacks;
+        if ((attacks & DirectionResolver.AttackButtons) != 0)
+        {
+            // A simultaneous attack wins. Keep the actual taunt level in the snapshot so
+            // releasing the attack while taunt remains held cannot create a new taunt edge.
+            pressed &= DirectionResolver.AttackButtons;
+            heldForPress &= DirectionResolver.AttackButtons;
+        }
         if (pressed != InputBits.None)
-            presses.Add(new PressRecord(frame, pressed, false, attacks,
+            presses.Add(new PressRecord(frame, pressed, false, heldForPress,
                 PressedDuringMaxActivation: inMaxActivationPause,
                 PressedWhileActionLocked: actionInputLocked,
                 PressedWhileAirActionLocked: airActionInputLocked,
@@ -754,7 +764,10 @@ public sealed class RecognitionState
             ChargePending pending = pendings[definitionIndex];
             CommandDirection chargeDirection = definition.DirectionSequence[0];
 
-            if (current == chargeDirection)
+            bool Charges(CommandDirection value) => value == chargeDirection ||
+                definition.ChargeDownDiagonals && value is CommandDirection.DownBack or CommandDirection.DownForward;
+
+            if (Charges(current))
             {
                 // 正在（重新）保持蓄力方向：挂起作废，重新计数。
                 pendings[definitionIndex] = ChargePending.Cleared;
@@ -762,16 +775,18 @@ public sealed class RecognitionState
             }
 
             if (directionChanged && directions.Count >= 2 &&
-                directions[^2].Direction == chargeDirection)
+                Charges(directions[^2].Direction))
             {
                 // 本帧刚从蓄力方向离开：进入中立（含 SOCD 中立）或尾段方向 → 释放挂起；
                 // 直接进入无关方向 → 蓄力立即失效（不产生挂起，明确规则）。
                 if (current == CommandDirection.Neutral || IsTailDirection(definition, current))
                 {
-                    DirectionEntry held = directions[^2];
+                    int heldIndex = directions.Count - 2;
+                    while (heldIndex > 0 && Charges(directions[heldIndex - 1].Direction))
+                        heldIndex--;
                     pendings[definitionIndex] = new ChargePending(
                         HasPending: true,
-                        AmountHeld: held.EndFrame - held.Frame + 1,
+                        AmountHeld: frame - directions[heldIndex].Frame,
                         ReleasedAtFrame: frame);
                 }
                 else

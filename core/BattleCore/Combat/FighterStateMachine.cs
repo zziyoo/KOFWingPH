@@ -137,6 +137,27 @@ public static class FighterStateMachine
                 $"帧 {frame}：未定义的角色逻辑状态 {state}（{(int)state}）不能推进。");
         }
 
+        FighterActionTick? TryUpCharge()
+        {
+            // Authored down-family charge > up+button is checked before neutral jump,
+            // matching CMD's ctrl/State 40 branch. Unconfigured fighters are unchanged.
+            if (!definition.HasUpReleaseCharge)
+                return null;
+            foreach (var result in CommandCandidates(recognition, definition))
+            {
+                if (result.Consumed || result.Match.RecognizedFrame != frame ||
+                    definition.FindCommandById(result.Match.CommandId) is not { ChargeDownDiagonals: true } charge ||
+                    charge.DirectionSequence[^1] != CommandDirection.Up)
+                    continue;
+                var move = EligibleGroundMove(definition, result.Match.CommandId, MoveAllowedStates.Standing,
+                    duringRun: false, activeProjectiles, power, maxModeRemainingFrames, opponentDistance,
+                    opponentBodyDistance, out _);
+                if (move is not null)
+                    return StartMove(move, recognition.WithStartedMoveInputConsumed(frame), result.Match, frame);
+            }
+            return null;
+        }
+
         bool returnToCrouch = false;
         bool deferCrouch = false;
         bool running = false;
@@ -168,7 +189,7 @@ public static class FighterStateMachine
             // 接触确认优先；显式配置时，挥空也能在动作帧到达收招后开启同一个独立末段。
             // 后续的命中、格挡和距离仍由正常碰撞判定，不继承或伪造首段接触。
             if (move.ContactTransition is { } transition &&
-                transition.IsReady(moveElapsedFrames, hitConfirmFrame >= 0 || blockConfirmFrame >= 0))
+                transition.IsReady(moveElapsedFrames, hitConfirmFrame >= 0, blockConfirmFrame >= 0))
             {
                 MoveDefinition followUp = definition.FindMoveById(transition.TargetMoveId)
                     ?? throw new InvalidOperationException(
@@ -177,7 +198,11 @@ public static class FighterStateMachine
                 return StartFollowUp(followUp, recognition, frame);
             }
 
-            int remaining = phaseRemainingFrames - 1;
+            bool earlyControl = move.ControlReturnsAt is { } unlock && moveElapsedFrames >= unlock &&
+                (resolvedInput.Up || resolvedInput.Down || resolvedInput.Forward || resolvedInput.Back ||
+                    recognition.Buffer.Any(r => !r.Consumed && r.Match.RecognizedFrame == frame &&
+                        r.Match.CommandId != move.CommandId));
+            int remaining = earlyControl ? 0 : phaseRemainingFrames - 1;
             if (remaining > 0)
                 return new FighterActionTick(state, moveId, remaining, recognition, ConsumedMatch: null,
                     MoveStartedFrame: moveStartedFrame, MoveElapsedFrames: moveElapsedFrames);
@@ -202,6 +227,8 @@ public static class FighterStateMachine
         }
         else if (state == FighterLogicState.PreJump)
         {
+            if (TryUpCharge() is { } chargedInPreJump)
+                return chargedInPreJump;
             // 2) 起跳预备推进（D67）：剩余 −1，归零同帧起跳（D68）。
             //    跳跃类型与水平方向都按「本帧」（预备窗口末帧）的输入锁定——
             //    不预知未来输入，也不回溯修改已提交状态。
@@ -455,6 +482,8 @@ public static class FighterStateMachine
         bool jumpRequested = !movementLocked && resolvedInput.Up && (!upHeldLastFrame || controlJustReturned);
         if (jumpRequested)
         {
+            if (TryUpCharge() is { } chargedBeforeJump)
+                return chargedBeforeJump;
             // 下方向预输入（原版 jump = D,$U，time 12）：在下方向的窗口内起跳 → 影跳资格。
             bool hyperFromDown = definition.Movement.AdvancedMovement is { } jumpAdvanced &&
                 (movementInput ?? MovementInputState.Initial)
@@ -645,12 +674,14 @@ public static class FighterStateMachine
     }
 
     internal static FighterActionTick StartFollowUp(MoveDefinition move, RecognitionState recognition, int frame) =>
-        new(move.RecoveryOnly ? FighterLogicState.Recovery : FighterLogicState.Startup, move.MoveId,
-            move.RecoveryOnly ? move.RecoveryFrames : move.StartupFrames,
+        new(move.RecoveryOnly ? FighterLogicState.Recovery : move.StartupFrames == 0
+                ? FighterLogicState.Active : FighterLogicState.Startup, move.MoveId,
+            move.RecoveryOnly ? move.RecoveryFrames : move.StartupFrames == 0 ? move.ActiveFrames : move.StartupFrames,
             recognition, ConsumedMatch: null, MoveStartedFrame: frame);
 
     private static FighterActionTick StartMove(MoveDefinition move, RecognitionState recognition,
-        CommandMatch match, int frame) => new(FighterLogicState.Startup, move.MoveId, move.StartupFrames,
+        CommandMatch match, int frame) => new(move.RecoveryOnly ? FighterLogicState.Recovery : FighterLogicState.Startup, move.MoveId,
+        move.RecoveryOnly ? move.RecoveryFrames : move.StartupFrames,
         recognition, match, MoveStartedFrame: frame, MoveElapsedFrames: 0);
 
     private static MoveDefinition? EligibleGroundMove(FighterDefinition definition, string commandId,

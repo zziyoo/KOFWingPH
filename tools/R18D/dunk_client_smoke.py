@@ -33,7 +33,7 @@ def check(god,out,seat,state,case):
           '--frozen-default-bindings','--ui-auto-start=pvp','--ui-auto-stage=wing-twin-dragon-tower',
           '--ui-quit-frame=600','--move-audit','--sprite-frame-audit','--audio-audit','--bound-effect-audit',*modes,*schedule]
     proc=subprocess.run(argv,timeout=40,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT)
-    raw=log.read_text()
+    raw=log.read_text(encoding='utf-8-sig')
     def dedup(iterable):return list(dict.fromkeys(iterable))
     rows=[row for row in tokens(raw,'SpriteFrameAudit') if row.get('fighter')==str(seat)
         and row.get('move','').startswith('TerryPowerDunk')]

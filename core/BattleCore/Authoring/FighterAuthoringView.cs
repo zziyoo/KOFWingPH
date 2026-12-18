@@ -186,13 +186,18 @@ public sealed record FighterAuthoringView(
             cancel.RequiresHitConfirm, cancel.RequiresBlockConfirm, cancel.RequiresReversalConfirm,
             cancel.MaximumContactAge)).ToArray(),
         move.ContactTransition is { } transition ? new AuthoringContactTransition(transition.TargetMoveId,
-            transition.EarliestTick, transition.LatestTick, transition.WhiffTick) : null,
+            transition.EarliestTick, transition.LatestTick, transition.WhiffTick,
+            transition.RequiresHit, transition.RetainContactDivisor) : null,
         move.Throws.Select(ToThrow).ToArray(),
         move.Projectiles.Select(ToProjectile).ToArray(),
         move.MaxModeCommandIds.ToArray(), move.DisplayName, move.ActionBufferFrames,
         move.InputFollowUp is { } route ? new AuthoringInputFollowUp(route.TargetMoveId,
             route.Notation, route.Button.ToString(), route.MotionTicks, route.CaptureFirst, route.ExecuteFirst,
-            route.Last, route.CarryTicks, route.CarryRetention.ToDouble(), route.Ai.ToString()) : null);
+            route.Last, route.CarryTicks, route.CarryRetention.ToDouble(), route.Ai.ToString()) : null,
+        move.ControlReturnsAt, move.StrikeCapture is { } capture ? new AuthoringStrikeCapture(
+            capture.FirstHitTick, capture.AirOffsetX.ToDouble(), capture.AirOffsetY.ToDouble(),
+            capture.GroundOffsetX.ToDouble(), capture.GroundTicks, capture.AttackerClip, capture.TargetClip,
+            capture.TargetGroundClip) : null);
 
     private static AuthoringAttack ToAttack(AttackDefinition attack, int index) => new(
         index, attack.FirstActiveFrame, attack.LastActiveFrame, attack.Height.ToString(),
@@ -378,7 +383,11 @@ public sealed record AuthoringInputFollowUp(string TargetMoveId, string Notation
     int MotionTicks, int CaptureFirst, int ExecuteFirst, int Last, int CarryTicks, double CarryRetention, string Ai = "None");
 
 public sealed record AuthoringContactTransition(
-    string TargetMoveId, int EarliestTick, int LatestTick, int? WhiffTick);
+    string TargetMoveId, int EarliestTick, int LatestTick, int? WhiffTick, bool RequiresHit = false,
+    bool RetainsContactDivisor = false);
+
+public sealed record AuthoringStrikeCapture(int FirstHitTick, double AirOffsetX, double AirOffsetY,
+    double GroundOffsetX, int GroundTicks, string AttackerClip, string TargetClip, string TargetGroundClip);
 
 public sealed record AuthoringThrow(
     string ThrowId, double Range, int FirstActiveFrame, int LastActiveFrame, int Damage,
@@ -412,7 +421,8 @@ public sealed record AuthoringMove(
     AuthoringCancel[] Cancels, AuthoringReservedCancel[] ReservedCancels,
     AuthoringContactTransition? ContactTransition, AuthoringThrow[] Throws,
     AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds, string? DisplayName = null,
-    int? ActionBufferFrames = null, AuthoringInputFollowUp? InputFollowUp = null);
+    int? ActionBufferFrames = null, AuthoringInputFollowUp? InputFollowUp = null,
+    int? ControlReturnsAt = null, AuthoringStrikeCapture? StrikeCapture = null);
 
 public sealed record AuthoringAiMove(
     string MoveId, string CommandId, string[] AllowedFrom,
