@@ -253,6 +253,8 @@ class ObjectLink:
         # Even a malformed creator may have an unambiguous literal target
         # whose role/dependency is known. Never treat it as a root move.
         report["unresolvedObjectCreators"]=sorted(self.blocked_targets)
+        from .object_obligations import inventory
+        report["objectProgramInventory"]=inventory(self.original["states"],self.parsed_bodies,self.site)
         report["objectGraph"]={"schemaVersion":1,"nodes":list(self.nodes.values()),"edges":self.edges,
             "unresolved":list(report["gaps"]),"nativeLifecycleStates":[self.native_state] if self.native_state is not None else [],
             "headerAxes":{str(s["number"]):s["headerAxes"] for s in self.original["states"]
@@ -426,6 +428,14 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                         expect(len(coord) in (1,2) and coord[0]=="320",creator,"pos","unproved source/world local coordinate scale")
                         x,y=pair(raw.get("pos","0,0"),creator,"pos")
                         expect(max(abs(x),abs(y))<=1_000_000,creator,"pos","logic-space offset exceeds import range")
+                        # Existing ParentTick/RootMoveEntry creates after the source list.
+                        # Refuse sampling a later, potentially moved pose instead of the creator site.
+                        if owner['number']>=0:
+                            controls=owner['controllers'];at=next(i for i,r in enumerate(controls) if (r['file'],r['line'])==(creator['file'],creator['line']))
+                            expect(all(r['type'] not in ('posadd','posset','turn','velset','veladd','velmul','changestate','selfstate')
+                                       for r in controls[at+1:]) and dict(owner['entries']).get('velset','0,0').replace(' ','')=='0,0'
+                                   and dict(owner['entries']).get('physics','N').upper()=='N',creator,'pos',
+                                   'source birth pose could change after this scheduled creation site')
                         space={"basis":"Parent","x":x,"y":y}
                         if rule is not None:rule["space"]=space
                         node=link.nodes.get(f"spawn:{owner['number']}:{sid}")
@@ -468,6 +478,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 seen.add(current)
                 current=parent["parentDefinitionId"]
                 expect(current in by_definition,row,"parent","parent body was not generated")
+                expect(not by_definition[current].get('states'),row,'parent','nested creation needs active-state eligibility on a multistate parent')
                 program=by_definition[current]["program"]
                 terminals=[int(ins["condition"]["args"][1]["value"])+1 for ins in program["controllers"]
                            if ins["kind"]=="terminal"]
@@ -476,13 +487,32 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 tick=parent["completedParentTicks"]
                 expect(tick>0 and (not limits or tick<min(limits)),row,"parent",
                        "parent creation is outside its nonterminal lifetime")
-            for instr in defn["program"]["controllers"]:
-                if instr["kind"] not in ("parentvarset","parentvaradd"):continue
+            writers=[(seq,idx,instr) for variant in [defn,*defn.get("states",())]
+                     for seq in (variant["program"]["controllers"],) for idx,instr in enumerate(seq)
+                     if instr["kind"] in ("parentvarset","parentvaradd")]
+            for seq,idx,instr in writers:
                 row=link.creations[defn["sourceId"]][2]
                 rule=parents.get(defn["id"])
-                expect(rule is not None,row,"parent","root-lifetime ParentVar is unsupported")
-                parent=by_definition[rule["parentDefinitionId"]]
                 slot=next(iter(instr["values"]))
+                if rule is None:
+                    expect(link.schema_version==2 and slot in link.root_ranges,row,"parent",
+                           "ParentVar requires an authored exact root bank slot, not an invented default")
+                    val=int(instr["values"][slot]["value"])
+                    if instr["kind"]=="parentvaradd":
+                        # Immediate mandatory pair in the same program invocation. A possible
+                        # skipped setter (including persistence) cannot prove a root accumulation.
+                        prev=seq[idx-1] if idx else {}
+                        expect(prev.get("kind")=="parentvarset" and slot in prev["values"]
+                               and prev["condition"]==instr["condition"] and prev["persistent"]==instr["persistent"]==1
+                               and prev["ignoreHitPause"]==instr["ignoreHitPause"],row,"parent",
+                               "unbounded root ParentVarAdd requires an immediately dominating same-slot assignment")
+                        val+=int(prev["values"][slot]["value"])
+                    lo,hi=link.root_ranges[slot]
+                    expect(lo<=val<=hi,row,"parent","object write escapes proved live root interval for "+slot)
+                    link.edge("writes-exact-root-parent",f"object:{defn['program']['state']}","root:"+slot,row,"stateno","late-owner-instance")
+                    continue
+                parent=by_definition[rule["parentDefinitionId"]]
+
                 expect(slot in parent["program"]["initialVariables"] and parent.get("input",{}).get("slot")!=slot,
                        row,"parent","ParentVar requires a declared non-latch parent slot")
                 # Runtime accepts writes, yet a parent write could invalidate a dynamic reader's range.
@@ -565,7 +595,14 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             link.edge("self-corpus-target" if kind=="selfstate" else "current-corpus-target",
                       f"object:{target}",f"object:{dest}",c,"value","on-condition/own-state-entry")
             parsed.append((c,kind,cond(c),"target",dest));continue
-        if kind=="helper":continue # verified by creation inventory, emitted once by parent rule
+        if kind=="helper":
+            site=(c['file'],c['line'])
+            expect(any((row['file'],row['line'])==site and any(rule['targetDefinitionId']==f'object-{child_sid}-{ct}'
+                       for rule in link.rules) for child_sid,(ct,owner,row,_) in link.creations.items()),
+                   c,'helper','nested creator was not lowered at its actual source site')
+            continue # emitted once via verified exact parent instance
+        if kind=='null' and link.schema_version==2:
+            clean(c,set());parsed.append((c,'null',cond(c),None,None));continue
         if spatial and kind in ("posset","posadd","turn"):
             from .object_position import position_values
             fields=clean(c,set() if kind=="turn" else {"x","y"},independent_pause=True)
@@ -582,7 +619,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             face=True;continue
         if kind in ("varset","varadd","parentvarset","parentvaradd"):
             values=dict(c["entries"]);slot,raw,allowed=variable(c,values);clean(c,allowed)
-            value=literal(raw,c,"value","dynamic object write needs a proved arithmetic interval")
+            from .object_states import variable_operand
+            live=variable_operand(raw,sid,c,link) if kind=="varset" and link.schema_version==2 else None
+            value=live[0] if live else literal(raw,c,"value","dynamic object write needs a proved arithmetic interval")
             if kind=="varset":
                 expr=cond(c)
                 if any(x==Expr("symbol","command") for x in expr.walk()):
@@ -599,16 +638,20 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                             expect(button is None,c,"trigger","only one authored latch button is supported")
                             button=cmd
                         else:raise ObjectGap(c,"trigger","unsupported physical latch command shape")
-                    expect(button is not None and held==["holdfwd"] and 0<value<=3600,c,"trigger",
+                    expect(button is not None and held==["holdfwd"] and not live and 0<value<=3600,c,"trigger",
                            "object latch requires exact physical button edge and held forward")
                     initial[slot]=0
                     physical=(button,slot)
                     expr=Expr("group","&&",(Expr("command","press"),Expr("command","holdfwd")))
+                elif link.schema_version==2 and expr==constant(1):
+                    # Scoped integer bank of a newly allocated native helper is zero. Preserve
+                    # the actual constant write as a controller; never publish it as an early read.
+                    initial[slot]=0
                 else:
                     t=clock(c,"time")
                     expect(0<=t<total,c,"trigger","object write is outside authored lifetime")
                     if t==0 and value==0:initial[slot]=0
-                bounds[slot].append(value)
+                bounds[slot].extend(live[1] if live else (value,))
                 parsed.append((c,kind,expr,slot,value))
                 link.node(f"slot:{sid}:{slot}","object-variable",c,sourceId=sid,slot=slot)
                 link.edge("writes-object-variable",f"object:{target}",f"slot:{sid}:{slot}",c,"value","late-phase")
@@ -619,8 +662,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                 parsed.append((c,kind,expr,slot,value))
                 link.edge("decays-object-variable",f"object:{target}",f"slot:{sid}:{slot}",c,"value","late-phase")
             else:
-                expr=cond(c);t=clock(c,"time")
-                expect(0<=t<total,c,"trigger","parent write is outside authored lifetime")
+                expr=cond(c)
+                if link.schema_version!=2 or expr!=constant(1):
+                    t=clock(c,"time")
+                    expect(0<=t<total,c,"trigger","parent write is outside authored lifetime")
                 parsed.append((c,kind,expr,slot,value))
         elif kind=="destroyself":
             clean(c,set())
@@ -642,7 +687,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("posset","posadd","turn") else ({slot:constant(value).document()} if slot is not None else {})
+        values=value if kind in ("posset","posadd","turn") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
                         "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")

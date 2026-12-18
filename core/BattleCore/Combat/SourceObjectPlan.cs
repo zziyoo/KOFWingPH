@@ -159,14 +159,15 @@ public sealed partial class SourceObjectPlan
                 parentDef.Combat is null && ordered.Any(r=>r.TargetDefinitionId==origin && r.Space is null))
                 throw new ArgumentException("P1-relative birth requires a known space at every possible parent creation site.");
             var writes=target.Programs.SelectMany(p=>p.ParentVariableSlots).Distinct(StringComparer.Ordinal).ToArray();
+            var accessed=writes.Concat(target.Programs.SelectMany(p=>p.ParentReads)).Distinct(StringComparer.Ordinal).ToArray();
             if(rule.ParentDefinitionId is { } parent) {
                 if(!_defs.TryGetValue(parent,out var def) || !def.PersistentLifetime && rule.CompletedParentTicks>=def.Program.TotalFrames)
                     throw new ArgumentException("Unresolved or terminal parent creation phase: "+parent);
-                if(writes.Any(slot=>!def.Program.InitialVariables.ContainsKey(slot)))
-                    throw new ArgumentException("Parent variable write requires a declared parent's slot.");
+                if(accessed.Any(slot=>!def.Program.InitialVariables.ContainsKey(slot)))
+                    throw new ArgumentException("Parent variable access requires a declared parent's slot.");
                 if(def.Input is { } input && writes.Contains(input.Slot))
                     throw new ArgumentException("ParentVar cannot modify the parent's tracked physical input latch.");
-            } else if(writes.Length>0 && (!_scopes.TryGetValue(rule.OwnerSeat!.Value,out var scope) || writes.Any(k=>!scope.Slots.Contains(k))))
+            } else if(accessed.Length>0 && (!_scopes.TryGetValue(rule.OwnerSeat!.Value,out var scope) || accessed.Any(k=>!scope.Slots.Contains(k))))
                 throw new ArgumentException("Root-lifetime ParentVar bank is not supported; an exact object parent is required.");
         }
         // Trace the seat of each reachable child, rather than assuming that identical
@@ -446,10 +447,20 @@ public sealed partial class SourceObjectPlan
 
         SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,bool edge,out bool latched,ObjectSpaceContext? space)
         {
-            if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,out latched,space);
+            var bank=banks?[receiver.OwnerSeat];
+            int ParentRead(string slot){
+                if(receiver.ParentInstanceId is not int id)
+                    return bank is not null && bank.TryGetValue(slot,out var rootValue)?rootValue:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
+                if(!alive.TryGetValue(id,out var index))throw new SourceObjectReadException(SourceHitDefFault.MissingObject);
+                var actual=survivors[index];
+                if(actual.OwnerSeat!=receiver.OwnerSeat || actual.RootFighterId!=receiver.RootFighterId)
+                    throw new SourceObjectReadException(SourceHitDefFault.ForeignObject);
+                return actual.Execution.Variables.TryGetValue(slot,out var value)?value:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
+            }
+            if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,out latched,space,bank,ParentRead);
             var p=def.Program;
             if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input?.Slot,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),out latched,space:space);
+            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input?.Slot,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),out latched,space:space,rootBank:bank,readParent:ParentRead);
             int age=checked(receiver.StateTicks+1);
             return execution.TerminalRequested || !def.PersistentLifetime && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
         }
@@ -472,7 +483,7 @@ public sealed partial class SourceObjectPlan
                 [slot]=SourceControllerProgram.ExactVariable(slot,add?checked(old+value):value)
             };
             var oldAction=parentItem.Execution;
-            var current=new SourceActionState(null,oldAction.StartedFrame,bank,oldAction.FiredTicks,-1,"I",oldAction.StateType);
+            var current=new SourceActionState(null,oldAction.StartedFrame,bank,oldAction.FiredTicks,-1,oldAction.MoveType,oldAction.StateType);
             survivors[position]=parentItem with {Execution=current};
         }
 
@@ -484,12 +495,16 @@ public sealed partial class SourceObjectPlan
             var def=_defs[rule.TargetDefinitionId];var prog=def.Program;
             var initial=new SourceActionState(null,state.Frame,prog.InitialVariables,
                 Enumerable.Repeat(-1,prog.Controllers.Count).ToArray(),-1,"I",prog.InitialStateType);
-            var facing=parent?.Facing??root.Facing;
+            // A GlobalTick site is evaluated from the committed pre-CMD root. Allocation is deferred
+            // for determinism, but its explicit P1 birth offset must not see the later movement or
+            // post-settlement turn. Keep legacy (no space) plans' original spawn behavior.
+            var creatorRoot=rule.Phase==SourceObjectSpawnRule.Timing.GlobalTick && rule.Space.HasValue ? state.Fighter(seat) : root;
+            var facing=parent?.Facing??creatorRoot.Facing;
             // P1 is the actual creator. Store world coordinates immediately; there is no ongoing follow.
             var creator=parent is not null && alive.TryGetValue(parent.InstanceId,out int pi) ? survivors[pi] : parent;
             SourceObjectSpace? bornSpace=null;
             if(rule.Space is {} birth) {
-                SourceObjectSpace basis=creator is null ? new(root.PositionX,root.PositionY,0,0) :
+                SourceObjectSpace basis=creator is null ? new(creatorRoot.PositionX,creatorRoot.PositionY,0,0) :
                     creator.WorldPose??throw new InvalidOperationException("Unlocated helper birth parent.");
                 int sign=facing==Facing.Right?1:-1;
                 bornSpace=new(basis.X+FixedPoint.FromInt(birth.X)*sign,basis.Y-FixedPoint.FromInt(birth.Y),0,0);

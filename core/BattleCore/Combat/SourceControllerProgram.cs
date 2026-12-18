@@ -60,6 +60,8 @@ public sealed class SourceControllerProgram
     private static readonly HashSet<string> CaptureFields=new(StringComparer.Ordinal) {
         "damage","guarddamage","hitpauseattacker","hitpausedefender","guardpauseattacker","guardpausedefender" };
     private readonly bool _objectProgram;
+    private readonly HashSet<string> _parentReads=new(StringComparer.Ordinal);
+    internal IReadOnlyCollection<string> ParentReads=>_parentReads;
     internal bool RequiresObjectSpace {get;private set;}
     private static bool SpaceSymbol(string? name)=>name is "p2behind" or "p2behindlegacy" or "facing" or "posy";
     private static bool CopiesRootX(JsonElement value)=>value.ValueKind==JsonValueKind.Object && value.TryGetProperty("kind",out var k) &&
@@ -95,6 +97,8 @@ public sealed class SourceControllerProgram
         if (_document.TryGetProperty("initialVelocity",out var velocity))
         {
             Only(velocity,"x","y");
+            if(_objectProgram && (!velocity.TryGetProperty("x",out _) || !velocity.TryGetProperty("y",out _)))
+                throw new ArgumentException("Incomplete source helper velocity header; do not clear an omitted axis.");
             InitialVelocityX=velocity.TryGetProperty("x",out var vx)?FixedPoint.FromRaw(vx.GetInt64()):FixedPoint.Zero;
             InitialVelocityY=velocity.TryGetProperty("y",out var vy)?FixedPoint.FromRaw(vy.GetInt64()):FixedPoint.Zero;
             InitialVelocitySet=true;
@@ -258,7 +262,7 @@ public sealed class SourceControllerProgram
                 "group" => args.Length==2 && value is "&&" or "||",
                 "call" => args.Length==3 && value is "ifelse" or "cond" || args.Length==1 && value=="abs",
                 "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value=="press"),
-                "rootvar" => args.Length==3 && (value is "var" or "fvar") && Literal(args[0],out int rootSlot) && rootSlot>=0 && rootSlot<(value=="var"?60:40) && Limits(args[1],args[2]),
+                "rootvar" or "parentvar" => (kind!="parentvar" || _objectProgram && !global) && args.Length==3 && (value is "var" or "fvar") && Literal(args[0],out int rootSlot) && rootSlot>=0 && rootSlot<(value=="var"?60:40) && Limits(args[1],args[2]),
                 "objectvar" => args.Length==4 && (value is "var" or "fvar") && Nonnegative(args[0]) &&
                     Literal(args[1],out int slot) && slot>=0 && slot<(value=="var"?60:40) && Limits(args[2],args[3]),
                 "objectstate" => args.Length==3 && value=="" && Nonnegative(args[0]) && Limits(args[1],args[2]),
@@ -267,6 +271,7 @@ public sealed class SourceControllerProgram
                 "assign" => args.Length==2 && args[0].GetProperty("kind").GetString()=="symbol" && InitialVariables.ContainsKey(args[0].GetProperty("value").GetString()!),
                 _ => false };
             if (!valid) throw new ArgumentException("Unsupported lowered source expression: "+kind+"/"+value);
+            if(kind=="parentvar")_parentReads.Add(value+"("+Number(args[0]).ToString(CultureInfo.InvariantCulture)+")");
             foreach(var a in args)Visit(a,depth+1);
         }
         Visit(root,0);
@@ -299,7 +304,7 @@ public sealed class SourceControllerProgram
             if(kind=="string")return(0,0);
             var operands=n.GetProperty("args");
             if(kind=="objectvar")return(Number(operands[2]),Number(operands[3]));
-            if(kind is "rootvar" or "objectstate" or "bounded")return(Number(operands[1]),Number(operands[2]));
+            if(kind is "rootvar" or "parentvar" or "objectstate" or "bounded")return(Number(operands[1]),Number(operands[2]));
             if(kind=="numhelper")return(0,SourceObjectsState.MaxSupportedInstances);
             if(kind=="symbol")return op switch {
                 "time"=>(0,_totalFrames),"animtime"=>(-_totalFrames,0),"anim"=>(Animation,Animation),"stateno"=>(State,State),
@@ -361,6 +366,7 @@ public sealed class SourceControllerProgram
         internal ObjectSpaceContext? Space {get;init;}
         public Func<int,int>? GlobalCount { get; init; }
         public IReadOnlyDictionary<string,int>? Bank {get;init;}
+        internal Func<string,int>? ReadParent {get;init;}
         public readonly Dictionary<string,int> Vars;
         public string MoveType { get; set; }
         public string StateType { get; set; }
@@ -421,6 +427,10 @@ public sealed class SourceControllerProgram
         public Value Eval(JsonElement n) {
             string k=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             var a=n.GetProperty("args");
+            if(k=="parentvar"){
+                var key=op+"("+Number(a[0]).ToString(CultureInfo.InvariantCulture)+")";
+                return new(CheckBounds((ReadParent??throw new SourceObjectReadException(SourceHitDefFault.MissingObject))(key),Number(a[1]),Number(a[2])));
+            }
             if(k=="rootvar"){
                 var slots=Bank??_objects?.RootVariables?[_seat];
                 string key=op+"("+Number(a[0]).ToString(CultureInfo.InvariantCulture)+")";
@@ -698,13 +708,13 @@ public sealed class SourceControllerProgram
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
         bool physicalPressed,string? trackedSlot,SourceObjectsState? objects,
-        Action<string,int,bool> writeParent,out bool latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null)
+        Action<string,int,bool> writeParent,out bool latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null)
     {
         var previous=instance.Execution;
         if(instance.StateTicks==0 && InitialVelocitySet)space?.SetVelocity(0,0); // v1 neutral state header admits only explicit zero.
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space};
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent};
         latched=false;
         bool terminal=false;
         // Motion is excluded for F2 objects; Controllers is already in source order.

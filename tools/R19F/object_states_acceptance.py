@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools/MugenImporter'))
 from mugen_importer.combat import compile_character,SourceInputs
 
-def generate(out,*,spatial=False):
+def generate(out,*,spatial=False,parent=False):
     fix=ROOT/'tests/fixtures/r19-f9'
     source=(fix/'chain.cns').read_text().replace('[Statedef 181]','''[State -2, add independent observer]
 type=Helper
@@ -50,6 +50,22 @@ y=-3
 type=Turn
 trigger1=p2dist x<0
 [State 901, local change]""")
+    if parent:
+        extra="""[State 0, write exact root]
+type=ParentVarSet
+trigger1=1
+var(7)=1
+[State 0, bounded followup on exact root]
+type=ParentVarAdd
+trigger1=1
+var(7)=1
+[State 0, read live value; not a constant]
+type=VarSet
+trigger1=1
+var(3)=parent,var(7)
+"""
+        for marker in ('[State 901, local change]','[State 907, own return]'):
+            source=source.replace(marker,extra+marker)
     policy=json.loads((ROOT/'tests/fixtures/generic-import/policy.json').read_text())
     f,_,r=compile_character(SourceInputs({'original.cns':source},info={'mugenversion':'1.0','localcoord':'320'}),(fix/'global.air').read_text(),policy,'OwnedStates','owned-states',
                             source_domain=json.loads((fix/'domain.json').read_text()))
@@ -60,5 +76,5 @@ trigger1=p2dist x<0
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True);p.add_argument('--dotnet',default='dotnet')
-    p.add_argument('--spatial',action='store_true');a=p.parse_args();generate(a.out,spatial=a.spatial)
-    subprocess.run([a.dotnet,'run','--project',str(ROOT/'tools/R19F/StateSpaceReplay'),'--',str(a.out),*(['--spatial'] if a.spatial else [])],check=True)
+    p.add_argument('--spatial',action='store_true');p.add_argument('--parent',action='store_true');a=p.parse_args();generate(a.out,spatial=a.spatial,parent=a.parent)
+    subprocess.run([a.dotnet,'run','--project',str(ROOT/'tools/R19F/StateSpaceReplay'),'--',str(a.out),*(['--spatial'] if a.spatial else []),*(['--parent'] if a.parent else [])],check=True)

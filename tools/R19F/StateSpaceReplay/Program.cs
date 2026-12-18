@@ -20,6 +20,7 @@ for(int t=0;t<26;t++){
     foreach(int seat in new[]{0,1}){
         var o=s.SourceObjects!.Instances.Single(i=>i.OwnerSeat==seat && i.SourceId==71);
         if(o.Execution.StateType!="C" || o.Flow?.StateOwnerSeat!=seat || o.StateTicks<1 || o.StateNumber is not (901 or 907))throw new Exception("state/owner/clock");
+        if(args.Contains("--parent") && (s.SourceObjects!.RootVariables![seat]["var(7)"]!=2 || o.Execution.Variables["var(3)"]!=2))throw new Exception("live exact-parent write/add/read did not commit");
         if(spatial && t==0){
             int sign=seat==0?1:-1;
             if(o.Space is not {} pose || pose.Y.ToIntTruncated()!=-117 ||

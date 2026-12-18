@@ -70,3 +70,42 @@ def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
         # No projection of an entry-only bound over arbitrary subsequent writes.
         slots={}
     return base,slots,physical
+
+def variable_operand(raw,sid,row,link):
+    """Only a proven bounded live owner-slot read; no captured value replaces the read."""
+    from .source_global_bank import slot_ref
+    from .expressions import Expr
+    from .combat_profile import constant
+    try:e=parse_expression(raw)
+    except ValueError:return None
+    if e.kind!='redirect' or e.args[0] not in (Expr('symbol','root'),Expr('symbol','parent')):return None
+    slot=slot_ref(e.args[1])
+    expect(slot and slot.startswith('var('),row,'value','unresolved dynamic parent slot')
+    owner=link.creations[sid][1]['number']
+    feeds=[p for p,(n,_,_,_) in link.creations.items() if n==owner]
+    parent=e.args[0].value=='parent'
+    if parent and owner in link.parsed_bodies:
+        expect(len(feeds)==1,row,'value','ambiguous parent definition for variable read')
+        bounds=link.slots.get((feeds[0],slot))
+        # Do not use a parent interval which another authored child can invalidate.
+        for state in link.original['states']:
+            if state['number'] not in link.parsed_bodies:continue
+            for c in state['controllers']:
+                if c['type'] not in ('parentvarset','parentvaradd'):continue
+                from .source_objects import variable
+                try:written=variable(c,dict(c['entries']))[0]
+                except ObjectGap:written=None
+                expect(written is not None and written!=slot,row,'value','nested read may be modified by an unbounded child writer')
+    else:
+        bounds=link.root_ranges.get(slot)
+        # A scope declaration does not make the transitively read root slot initialized.
+        initialized=any(r['type']=='varset' and s==slot and cond(r)==constant(1)
+                        and (r['file'],r['line']) in link.global_order
+                        for r,order,s,_ in link.global_pending)
+        expect(initialized,row,'value','root parent read lacks unconditional authored initialization')
+    expect(bounds is not None,row,'value','parent/root slot lacks a proved runtime interval: '+slot)
+    result=Expr('parentvar' if parent else 'rootvar','var',(e.args[1].args[0],*(constant(n) for n in bounds)))
+    link.edge('reads-exact-parent-slot' if parent else 'reads-root-variable',f'object:{link.creations[sid][0]}',
+              f'slot:{feeds[0]}:{slot}' if parent and owner in link.parsed_bodies else 'root:'+slot,
+              row,'value','at-controller/owner-instance')
+    return result,bounds
