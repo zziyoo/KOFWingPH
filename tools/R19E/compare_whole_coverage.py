@@ -1,0 +1,75 @@
+"""Compare legacy and registered whole-character output on EXACTLY the same source and policy.
+
+Use repository-owned data by default. --archive/--def-file is optional; the ZIP
+is never extracted, copied or written to the report. No runtime acceptance is
+inferred from the existence of a generated file.
+"""
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+from coverage_report import ROOT, classify
+from mugen_importer.combat import apply_archive_gaps, archive_inputs, compile_character
+from mugen_importer.source_ir import build_ir
+
+FIX=ROOT/'tests/fixtures/whole-import'
+
+
+def read(path):
+    return json.loads(path.read_text(encoding='utf-8-sig'))
+
+
+def compact(report, parsed):
+    categories=Counter()
+    for gap in report['gaps']:
+        layer,_=classify(gap)
+        if gap.get('field') in ('dependency','entry','variable','link'):
+            layer='unclosedDependencies'
+        categories[layer]+=1
+    legacy='coverage' not in report
+    gen=sorted({r['state'] for r in report['convertedStates']})
+    cov=report.get('coverage',{'parsed':parsed,'generated':gen,'dependencyClosed':None,
+                               'coreVerified':[],'windowsVerified':[]})
+    return {'status':report['status'],'coverage':cov,
+            'installedInFighter':gen,'explicitGapCount':len(report['gaps']),
+            'gapOccurrencesByLayer':dict(sorted(categories.items())),
+            'notes':'Legacy did not certify dependency closure.' if legacy else 'Generation and linkage are not runtime receipts.'}
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--archive',type=Path);p.add_argument('--def-file');p.add_argument('--policy',type=Path)
+    p.add_argument('--source-domain',type=Path,default=FIX/'domain.json')
+    p.add_argument('--output',type=Path,required=True)
+    a=p.parse_args()
+    if a.output.exists():p.error('choose a new report file')
+    if bool(a.archive)!=bool(a.def_file):p.error('archive and definition must be specified together')
+    policy=read(a.policy or ROOT/'tests/fixtures/generic-import/policy.json')
+    if a.archive:
+        sources,air,missing,provenance=archive_inputs(a.archive,a.def_file)
+        if not a.policy:  # match the published fd6f6d7 private-archive baseline policy
+            policy['attack']=read(ROOT/'tools/R19D/native-combat-policy.json')
+            policy['attack'].pop('note',None)
+            policy['binding']=read(ROOT/'tools/MugenImporter/profiles/terry98.binding.json')
+    else:
+        sources={'owned.cns':(FIX/'owned.cns').read_text(encoding='utf-8')}
+        air=(FIX/'owned.air').read_text(encoding='utf-8')
+        provenance={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (FIX/'owned.cns',FIX/'owned.air')}
+        missing=[]
+    domain=read(a.source_domain)
+    parsed=sorted({s['number'] for s in build_ir(sources,air)['states'] if s['number']>=0})
+    out={'format':1,'inputFingerprints':provenance,'sameInput':True,'domain':domain,
+         'policySha256':hashlib.sha256(json.dumps(policy,sort_keys=True).encode()).hexdigest()}
+    for tag,cap in [('legacy',None),('registered',domain)]:
+        f,b,r=compile_character(sources,air,policy,'CoverageAudit','coverage-audit',source_domain=cap)
+        apply_archive_gaps(f,b,r,missing)
+        out[tag]=compact(r,parsed)
+    out['generatedDelta']=len(out['registered']['coverage']['generated'])-len(out['legacy']['coverage']['generated'])
+    a.output.parent.mkdir(parents=True,exist_ok=True)
+    a.output.write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    print('legacy generated:',len(out['legacy']['coverage']['generated']),'registered generated:',
+          len(out['registered']['coverage']['generated']),'registered closed:',len(out['registered']['installedInFighter']))
+
+
+if __name__=='__main__':main()

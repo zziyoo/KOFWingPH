@@ -151,7 +151,10 @@ def archive_inputs(path, definition=None):
             'memberSha256':{n:hashlib.sha256(b).hexdigest() for n,b in [*inputs.items(),(dependencies['anim'],anim)]}}
 
 
-def compile_character(sources, air_text, policy, fighter_id, visual_id):
+def compile_character(sources, air_text, policy, fighter_id, visual_id, *, source_domain=None):
+    if source_domain is not None:
+        from .whole_registry import compile_registered_character
+        return compile_registered_character(sources, air_text, policy, source_domain, fighter_id, visual_id)
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]*', fighter_id):
         raise ValueError('invalid fighter ID')
     if not re.fullmatch(r'[a-z0-9_-]+', visual_id):
@@ -599,6 +602,23 @@ value=0
     return fighter,binding,report
 
 
+def apply_archive_gaps(fighter, binding, report, missing):
+    """An unseen DEF file may redefine globals/routes/dependencies: don't install partial links."""
+    if not missing:
+        return
+    report['gaps'].extend(missing)
+    report['status']='incomplete'
+    if 'coverage' not in report:
+        return  # preserve legacy partial audit semantics
+    report['coverage']['dependencyClosed']=[]
+    report['unroutedStates']=list(report['coverage']['parsed'])
+    report.update(convertedStates=[],installedInFighter=[])
+    fighter.update(moves=[],commands=[])
+    for row in report['states']:
+        row['closed']=False
+    binding.update(moves={},moveSounds={},effects={})
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--source',type=Path,action='append',help='authorized CNS/CMD; repeat for every DEF dependency')
@@ -608,6 +628,7 @@ def main():
     p.add_argument('--fighter-id',required=True);p.add_argument('--visual-id',required=True)
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--emit-source-ir',action='store_true',help='retain inert AST, source locations and all controller dependencies in the private output')
+    p.add_argument('--source-domain', type=Path, help='character-level native terminals and entry poses; use the unified capability registry')
     a=p.parse_args()
     if a.output.exists():p.error('output must be new; official configurations are never overwritten')
     if bool(a.archive)==bool(a.source) or (not a.archive and a.air is None):p.error('choose archive or source files plus AIR')
@@ -617,10 +638,12 @@ def main():
     else:
         sources={str(path):decode(path.read_bytes()) for path in a.source};air=decode(a.air.read_bytes());missing=[]
         provenance={'inputByteSha256':{str(path):hashlib.sha256(path.read_bytes()).hexdigest() for path in [*a.source,a.air]}}
-    f,b,r=compile_character(sources,air,policy,a.fighter_id,a.visual_id)
+    domain = json.loads(decode(a.source_domain.read_bytes())) if a.source_domain else None
+    f,b,r=compile_character(sources,air,policy,a.fighter_id,a.visual_id,source_domain=domain)
+    if a.source_domain:
+        r['sourceDomainSha256']=hashlib.sha256(a.source_domain.read_bytes()).hexdigest()
     r.update(provenance,policySha256=hashlib.sha256(a.policy.read_bytes()).hexdigest())
-    r['gaps'].extend(missing)
-    if missing:r['status']='incomplete'
+    apply_archive_gaps(f,b,r,missing)
     from .source_ir import build_ir, summarize_gaps
     r['gapSummary']=summarize_gaps(r['gaps'])
     a.output.mkdir(parents=True)

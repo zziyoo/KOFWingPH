@@ -59,6 +59,12 @@ def compile_ir_profile(ir, air, policy, profile, entry_state, fighter_id, visual
             if len(looping)==1 and looping[0].get('loop_start') is not None:
                 from .source_motion import compile_motion_profile
                 return compile_motion_profile(ir,air,policy,profile,entry_state,fighter_id,visual_id)
+
+    return compile_finite_profile(ir, air, policy, profile, entry_state, fighter_id, visual_id)
+
+
+def compile_finite_profile(ir, air, policy, profile, entry_state, fighter_id, visual_id):
+    """Finite non-attacking adapter, also used by the whole-character registry."""
     fighter=deepcopy(policy['fighter'])
     fighter.update(schemaVersion=2,fighterId=fighter_id,displayName=fighter_id,
                    useCommandPriority=True,commands=[],moves=[])
