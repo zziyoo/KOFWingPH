@@ -18,6 +18,7 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record ComboState
 {
+    [System.Text.Json.Serialization.JsonConstructor]
     private ComboState(int count, int attackerId)
     {
         Count = count;

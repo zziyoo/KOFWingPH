@@ -40,8 +40,8 @@ public sealed class R19E1MovementTests
         for (int tick = 0; tick < ticks; tick++)
         {
             var press = tick == 0 ? InputBits.LightPunch : InputBits.None;
-            var hold = tick < releaseTick ? InputBits.Right : InputBits.None;
-            state = sim.Step(state, new FrameInput(state.Frame, press, hold)).State;
+            var hold = tick > 0 && tick < releaseTick ? InputBits.Right : InputBits.None;
+            state = sim.Step(state, new FrameInput(state.Frame, press | hold, InputBits.None)).State;
             positions.Add(state.Fighter(0).PositionX);
             moves.Add(state.Fighter(0).MoveId ?? "-");
         }
@@ -57,8 +57,8 @@ public sealed class R19E1MovementTests
         Assert.True(move.SourceProgram is not null);
         Assert.Equal(60, move.StartupFrames + move.ActiveFrames + move.RecoveryFrames);
         var (state, positions, moves) = Run(fighter, 40, releaseTick: 40);
-        Assert.Contains(move.MoveId, moves);
-        Assert.Equal(FighterLogicState.Standing, state.Fighter(0).LogicState);
+        Assert.All(moves.Skip(10), id => Assert.Equal(move.MoveId, id));
+        Assert.Equal(move.MoveId, state.Fighter(0).MoveId);
         // 源 VelSet 在动画第 2 元素起生效（经过帧 4）：此前不位移，此后每帧 3 世界单位。
         Assert.Equal(FixedPoint.FromInt(-300), positions[3]);
         Assert.Equal(FixedPoint.FromInt(-300) + FixedPoint.FromInt(3), positions[4]);
@@ -75,7 +75,7 @@ public sealed class R19E1MovementTests
         var (state, positions, moves) = Run(fighter, 40, releaseTick: 20);
         // 动作在松开前键后终止：招式清空、回到站立、源速度清理。
         int end = moves.FindLastIndex(m => m == move.MoveId);
-        Assert.True(end > 0);
+        Assert.InRange(end, 19, 20);
         Assert.Equal("-", moves[end + 1]);
         Assert.Null(state.Fighter(0).MoveId);
         Assert.Equal(FighterLogicState.Standing, state.Fighter(0).LogicState);

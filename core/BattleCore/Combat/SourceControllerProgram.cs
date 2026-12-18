@@ -243,7 +243,8 @@ public sealed class SourceControllerProgram
             && _fighter.LastContactMoveTick is int at ? Math.Max(1,_tick-at+1) : 0;
         /// <summary>
         /// Held-direction command reference. Only the current relative direction is observed, so
-        /// holding forward and up at the same time satisfies exactly one hold command.
+        /// a diagonal satisfies both its horizontal and vertical hold. A side switch is
+        /// reflected when the recognizer next samples the same physical direction.
         /// </summary>
         private bool CommandSatisfied(string name) {
             var directions=_fighter.RecognitionState.Directions;

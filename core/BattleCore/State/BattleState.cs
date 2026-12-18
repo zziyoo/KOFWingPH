@@ -194,7 +194,7 @@ public sealed record BattleState
     /// 状态格式版本 23 加入 SuperPause（E2）；22 = MAX 计时。16 = 招式实例反制确认。15 = 阶段 11（新增 PendingThrow；14 版扩展空中防御状态）。
     /// 13 = 阶段 09B（新增权威回合计时器 RoundTimerRemainingFrames；
     /// 08D 的 12 版新增了 Projectiles 实体集合与 NextProjectileId）。
-    /// 项目尚无序列化快照，无迁移负担，版本号只标记格式边界。
+    /// 早期版本仅有内存快照；BattleCheckpoint 从状态版本 30 起定义显式持久化边界。
     /// <b>默认不启用计时</b>（null），保持旧单回合 API 逐位兼容。
     /// </summary>
     public static BattleState CreateDefault(int stateVersion = CurrentStateVersion) => new(

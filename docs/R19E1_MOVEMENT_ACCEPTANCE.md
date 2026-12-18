@@ -13,7 +13,7 @@
 | 运动指令 | `SourceControllerProgram.MotionControllers` | `velset` / `veladd` / `velmul` / `posadd`，在**移动阶段**求值（早于战斗结算） |
 | 源物理 | `SourceControllerProgram.InitialPhysics` | `N` 只保留速度不位移；`S`/`C` 水平位移；`A` 另含垂直位移（重力归 E2） |
 | 源坐标 | 运动阶段 | 源 x 轴**相对朝向**，源 y 轴**向下为正**；运行期换算到世界坐标（y 向上为正） |
-| 指令引用 | `command` 表达式节点 | `command = "holdfwd"` 等四个保持方向指令，由当前相对方向判定 |
+| 指令引用 | `command` 表达式节点 | `command = "holdfwd"` 等四个保持方向指令；斜方向同时满足其水平、垂直两项。换边后下一次采样用新朝向重新解释按住的物理方向，不需要松键重按 |
 | 状态终止 | `terminal` 控制器 + `SourceActionState.TerminalRequested` | 源 ChangeState 到中立站立态 → 动作结束、恢复控制、源速度清理 |
 
 **单位**：源速度以**精确定点原始值**承载（1 世界单位 = 65536 原始值）。源 `3` → `196608`；

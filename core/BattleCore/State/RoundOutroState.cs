@@ -12,6 +12,7 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record RoundOutroState
 {
+    [System.Text.Json.Serialization.JsonConstructor]
     private RoundOutroState(int startFrame, RoundOutcome outcome, RoundEndReason reason, int maxFrames)
     {
         StartFrame = startFrame;
