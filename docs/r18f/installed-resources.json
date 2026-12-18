@@ -1,0 +1,69 @@
+{
+  "pckEntries": 1287,
+  "resourceReferences": 389,
+  "profiles": {
+    "TerryStrongRisingTackle": {
+      "moves": 54,
+      "hidden": false,
+      "visualId": "terry98-mvp-d-default"
+    },
+    "TerryStrongRisingTackleMode2": {
+      "moves": 56,
+      "hidden": false,
+      "visualId": "terry98-mvp-d-mode2"
+    },
+    "TerryStrongRisingTackleMode1": {
+      "moves": 53,
+      "hidden": false,
+      "visualId": "terry98-mvp-d-mode2"
+    },
+    "Rugal2002": {
+      "moves": 12,
+      "hidden": true,
+      "visualId": "rugal-2002"
+    },
+    "KyoOrochiType": {
+      "moves": 12,
+      "hidden": true,
+      "visualId": "kyo-orochi"
+    },
+    "Krizalid": {
+      "moves": 12,
+      "hidden": true,
+      "visualId": "krizalid"
+    },
+    "CloneZero2000": {
+      "moves": 12,
+      "hidden": true,
+      "visualId": "clone-zero-2000"
+    }
+  },
+  "superSparks": "passed",
+  "allEntryChecksums": "passed",
+  "nativeOptionalAbsences": [
+    {
+      "visual": "data/characters/terry98-mvp-d-default",
+      "clip": "launch_authored_descend_0",
+      "action": 5060,
+      "behavior": "retain AIR5050 (native SelfAnimExist contract)"
+    },
+    {
+      "visual": "data/characters/terry98-mvp-d-mode2",
+      "clip": "launch_authored_descend_0",
+      "action": 5060,
+      "behavior": "retain AIR5050 (native SelfAnimExist contract)"
+    },
+    {
+      "visual": "data/characters/terry98-mvp-d-mode2",
+      "clip": "launch_authored_descend_0",
+      "action": 5060,
+      "behavior": "retain AIR5050 (native SelfAnimExist contract)"
+    }
+  ],
+  "files": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "24d613e784f73c0b1eea7cdf443dbfbc02e43633cde1e895386c91ce45bbd1c2",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "d440358cec1e394a8ba2a0fcee9abff63dcb26022913ce1c6ebdd0f9acc2c378",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "55523c53268877d62de5f625e719893fb22151d1d9343640aef00b26d70538bc"
+  }
+}

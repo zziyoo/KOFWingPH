@@ -99,15 +99,15 @@ public MoveDefinition(
     bool excludeFromActionBuffer = false,
     string? displayName = null,
     int? actionBufferFrames = null,
-    int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null)
+    int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null, StrikeCaptureProfile? strikeCapture = null, int? controlReturnsAt = null)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("招式必须关联一个指令 ID。", nameof(commandId));
-        bool recoveryOnly = isFollowUp && startupFrames == 0 && activeFrames == 0 &&
+        bool recoveryOnly = (isFollowUp || controlReturnsAt.HasValue) && startupFrames == 0 && activeFrames == 0 &&
             (attacks?.Count ?? 0) == 0 && (throws?.Count ?? 0) == 0 && (projectiles?.Count ?? 0) == 0;
-        if (startupFrames < 1 && !recoveryOnly)
+        if (startupFrames < 0 || (startupFrames == 0 && !isFollowUp && !recoveryOnly))
             throw new ArgumentOutOfRangeException(nameof(startupFrames), startupFrames,
                 "启动阶段帧数必须 ≥ 1（本阶段不支持 0 帧阶段）。");
         if (activeFrames < 1 && !recoveryOnly)
@@ -236,6 +236,17 @@ public MoveDefinition(
             throw new ArgumentException("Follow-up must belong to this move clock and not compete with contact transition.");
         InputFollowUp = inputFollowUp;
         ContactTransition = contactTransition;
+        if (strikeCapture is { } bind && (airMotion == null ||
+            bind.FirstHitTick < airMotion.TakeoffFrame || bind.FirstHitTick >= airMotion.LandingFrame ||
+            contactTransition is not { RequiresHit: true, WhiffTick: null } branch ||
+            branch.EarliestTick != airMotion.LandingFrame || branch.LatestTick != airMotion.LandingFrame ||
+            !(contactResetTicks?.Contains(bind.FirstHitTick) ?? false)))
+            throw new ArgumentException("Strike capture requires a fresh contact group and hit-only landing follow-up.", nameof(strikeCapture));
+        StrikeCapture = strikeCapture;
+        if (controlReturnsAt is { } unlock && (unlock <= 0 || unlock >= moveLength ||
+            (attacks?.Count ?? 0) != 0 || (projectiles?.Count ?? 0) != 0 || (throws?.Count ?? 0) != 0))
+            throw new ArgumentException("Early voluntary control requires a nonattacking authored action.", nameof(controlReturnsAt));
+        ControlReturnsAt = controlReturnsAt;
         IsFollowUp = isFollowUp;
         CompressProjectileFormation = compressProjectileFormation;
         if (!Enum.IsDefined(superTier))
@@ -326,7 +337,7 @@ public MoveDefinition(
         if (reservedCopy.Any(rule => rule is null || rule.WindowLastFrame >= (long)startupFrames + activeFrames + recoveryFrames))
             throw new ArgumentException("Reserved cancel windows must end before natural move recovery.", nameof(reservedCancels));
         ReservedCancels = Array.AsReadOnly(reservedCopy);
-        TracksContactAge = Cancels.Any(rule => rule.MaximumContactAge.HasValue) ||
+        TracksContactAge = StrikeCapture is not null || Cancels.Any(rule => rule.MaximumContactAge.HasValue) ||
             reservedCopy.Any(rule => rule.MaximumContactAge.HasValue);
 
         // 投技定义（D97）：生效帧窗口必须在 Active 阶段内，ThrowId 在本招式内唯一。
@@ -447,6 +458,8 @@ public MoveDefinition(
     public bool RecoveryOnly => StartupFrames == 0 && ActiveFrames == 0;
     public MoveFollowUp? InputFollowUp { get; }
     public MoveContactTransition? ContactTransition { get; }
+    public StrikeCaptureProfile? StrikeCapture { get; }
+    public int? ControlReturnsAt { get; }
 
     /// <summary>仅作为接触分支的目标存在，不参与普通指令选招。</summary>
     public bool IsFollowUp { get; }

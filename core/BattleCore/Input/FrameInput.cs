@@ -18,6 +18,7 @@ public enum InputBits : ushort
     HeavyPunch = 1 << 5,
     LightKick = 1 << 6,
     HeavyKick = 1 << 7,
+    Taunt = 1 << 8,
 }
 
 /// <summary>

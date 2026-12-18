@@ -17,6 +17,7 @@ public enum FightAction
     Avoid,
     Blowback,
     MaxActivate,
+    Taunt,
 }
 
 public enum MenuAction
@@ -451,6 +452,7 @@ public sealed class InputBindings
                 [FightAction.Avoid] = new() { Key.O },
                 [FightAction.Blowback] = new() { Key.P },
                 [FightAction.MaxActivate] = new() { Key.H },
+                [FightAction.Taunt] = new() { Key.T },
             };
         }
         return new()
@@ -466,6 +468,7 @@ public sealed class InputBindings
             [FightAction.Avoid] = new() { Key.L },
             [FightAction.Blowback] = new() { Key.Apostrophe },
             [FightAction.MaxActivate] = new() { Key.Kp3 },
+            [FightAction.Taunt] = new() { Key.Y },
         };
     }
 
@@ -482,6 +485,7 @@ public sealed class InputBindings
         [FightAction.Avoid] = new() { JoyButton.LeftShoulder },
         [FightAction.Blowback] = new() { JoyButton.RightShoulder },
         [FightAction.MaxActivate] = new() { player == 0 ? JoyButton.LeftStick : JoyButton.RightStick },
+        [FightAction.Taunt] = new() { JoyButton.Back },
     };
 
     public static InputBits ToBits(FightAction action) => action switch
@@ -497,6 +501,7 @@ public sealed class InputBindings
         FightAction.Avoid => InputBits.LightPunch | InputBits.LightKick,
         FightAction.Blowback => InputBits.HeavyPunch | InputBits.HeavyKick,
         FightAction.MaxActivate => InputBits.LightPunch | InputBits.LightKick | InputBits.HeavyPunch,
+        FightAction.Taunt => InputBits.Taunt,
         _ => InputBits.None,
     };
 
@@ -601,6 +606,13 @@ public sealed class InputBindings
             result.P2PadName = ReadString(root, "p2PadName", "");
             if (root.TryGetProperty("padDeadzonePercent", out var deadzone) && deadzone.TryGetInt32(out int value))
                 result.PadDeadzonePercent = Math.Clamp(value, 5, 95);
+            RetainNewBinding(presentP1, result.P1, result.P2, result.Menu, 0);
+            RetainNewBinding(presentP2, result.P2, result.P1, result.Menu, 1);
+            foreach (var (map, section) in new[] { (result.P1Pad, "p1Pad"), (result.P2Pad, "p2Pad") })
+                if (!PresentActions(root, section).Contains(FightAction.Taunt) &&
+                    (map.Any(p => p.Key != FightAction.Taunt && p.Value.Contains(JoyButton.Back)) ||
+                        result.MenuPad.Values.Any(v => v.Contains(JoyButton.Back))))
+                    map[FightAction.Taunt].Clear();
             // Migrate only after every persisted section is loaded, so the rewrite cannot
             // clobber menu/pad settings that this build just read.
             if (schema < 4)
@@ -697,6 +709,17 @@ public sealed class InputBindings
                 keys.ValueKind == JsonValueKind.Array)
                 present.Add(action);
         return present;
+    }
+
+    private static void RetainNewBinding(HashSet<FightAction> present, Dictionary<FightAction, List<Key>> map,
+        Dictionary<FightAction, List<Key>> other, Dictionary<MenuAction, List<Key>> menu, int seat)
+    {
+        if (present.Contains(FightAction.Taunt))
+            return;
+        Key key = Defaults(seat)[FightAction.Taunt][0];
+        if (IsKeyUsedByOther(map, FightAction.Taunt, key) || other.Values.Any(v => v.Contains(key)) ||
+            menu.Values.Any(v => v.Contains(key)))
+            map[FightAction.Taunt].Clear();
     }
 
     private static bool IsKeyUsedByOther(Dictionary<FightAction, List<Key>> map, FightAction except, Key key) =>

@@ -372,7 +372,7 @@ public static class FighterDataLoader
         () => new CommandDefinition(
             commandId: RequiredString(dto.CommandId, source, path + ".commandId"),
             directionSequence: BuildDirections(dto.Directions, source, path + ".directions"),
-            requiredButtons: BuildButtons(dto.Buttons, source, path + ".buttons"),
+            requiredButtons: BuildButtons(dto.Buttons, source, path + ".buttons", allowTaunt: true),
             maxSequenceFrames: RequiredInt(dto.MaxSequenceFrames, source, path + ".maxSequenceFrames"),
             buttonToleranceFrames: RequiredInt(dto.ButtonToleranceFrames, source,
                 path + ".buttonToleranceFrames"),
@@ -407,7 +407,7 @@ public static class FighterDataLoader
             chordWindowFrames: dto.ChordWindowFrames,
             transitionGapFrames: dto.TransitionGapFrames,
             transitionGapEntries: dto.TransitionGapEntries,
-            rollingChordFrames: dto.RollingChordFrames),
+            rollingChordFrames: dto.RollingChordFrames, chargeDownDiagonals: dto.ChargeDownDiagonals),
         source, path);
 
     private static MoveDefinition BuildMove(MoveDto dto, string source, string path, int schema) => Guard(
@@ -484,8 +484,16 @@ public static class FighterDataLoader
                 ? new MoveContactTransition(
                     RequiredString(transition.TargetMoveId, source, path + ".contactTransition.targetMoveId"),
                     transition.EarliestTick ?? 0,
-                    transition.LatestTick ?? int.MaxValue, transition.WhiffTick)
+                    transition.LatestTick ?? int.MaxValue, transition.WhiffTick, transition.RequiresHit, transition.RetainContactDivisor)
                 : null,
+            strikeCapture: dto.StrikeCapture is { } bind ? new StrikeCaptureProfile(bind.FirstHitTick,
+                Fraction(bind.AirOffsetX, source, path + ".strikeCapture.airOffsetX"),
+                Fraction(bind.AirOffsetY, source, path + ".strikeCapture.airOffsetY"),
+                Fraction(bind.GroundOffsetX, source, path + ".strikeCapture.groundOffsetX"), bind.GroundTicks,
+                RequiredString(bind.AttackerClip, source, path + ".strikeCapture.attackerClip"),
+                RequiredString(bind.TargetClip, source, path + ".strikeCapture.targetClip"),
+                RequiredString(bind.TargetGroundClip, source, path + ".strikeCapture.targetGroundClip")) : null,
+            controlReturnsAt: dto.ControlReturnsAt,
             isFollowUp: dto.IsFollowUp,
             compressProjectileFormation: dto.CompressProjectileFormation,
             superTier: BuildSuperTier(dto.SuperTier, source, path + ".superTier"),
@@ -856,7 +864,7 @@ public static class FighterDataLoader
         return result;
     }
 
-    private static InputBits BuildButtons(List<string>? list, string source, string path)
+    private static InputBits BuildButtons(List<string>? list, string source, string path, bool allowTaunt = false)
     {
         if (list is null)
             throw Fail(source, path, "必填数组缺失或为 null。");
@@ -864,7 +872,7 @@ public static class FighterDataLoader
         for (int i = 0; i < list.Count; i++)
         {
             InputBits button = ParseEnum<InputBits>(list[i], source, $"{path}[{i}]");
-            if (button == InputBits.None || (button & ~DirectionResolver.AttackButtons) != InputBits.None)
+            if (button == InputBits.None || (button & ~(DirectionResolver.AttackButtons | (allowTaunt ? InputBits.Taunt : 0))) != InputBits.None)
                 throw Fail(source, $"{path}[{i}]",
                     $"只允许攻击键名（{DirectionResolver.AttackButtons}），收到 '{list[i] ?? "null"}'。");
             bits |= button;

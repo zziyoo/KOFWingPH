@@ -324,6 +324,7 @@ public sealed class FighterDefinition
         }
 
         Commands = Array.AsReadOnly(commandCopy);
+        HasUpReleaseCharge = commandCopy.Any(c => c.ChargeDownDiagonals && c.DirectionSequence[^1] == CommandDirection.Up);
         Moves = Array.AsReadOnly(moveCopy);
 
         // 运动配置（D64）：null → 默认配置；非 null 直接持有（MovementDefinition 自身构造期不可变）。
@@ -414,6 +415,8 @@ public sealed class FighterDefinition
 
     /// <summary>该角色的专属指令表（只读，识别器按此匹配）。</summary>
     public IReadOnlyList<CommandDefinition> Commands { get; }
+    internal bool HasUpReleaseCharge { get; }
+    internal CommandDefinition? FindCommandById(string commandId) => Commands.FirstOrDefault(c => c.CommandId == commandId);
     private Dictionary<string, CommandDefinition> ReservedGroundCommands { get; }
     internal CommandDefinition? ReservedGroundCommand(string commandId) => ReservedGroundCommands.GetValueOrDefault(commandId);
 

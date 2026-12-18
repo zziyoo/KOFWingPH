@@ -117,6 +117,7 @@
   "action.avoid": "AB · EMERGENCY EVADE",
   "action.blowback": "CD · BLOWBACK",
   "action.maxActivate": "ABC · MAX",
+  "action.taunt": "TAUNT",
   "pad.title": "CONTROLLER BINDINGS",
   "pad.subtitle": "GAMEPADS ARE ASSIGNED BY GUID PER SEAT, NOT BY CONTROLLER INDEX",
   "pad.press": "PRESS A CONTROLLER BUTTON...",

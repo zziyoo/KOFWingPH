@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import zipfile
 
-from build_charges import (ROOT, ZIP_SHA, collision_boxes, fraction, hurtboxes, keep_runtime_order, launch_reaction, move_scope,
+from build_charges import (ROOT, ZIP_SHA, collision_boxes, fraction, hurtboxes, keep_runtime_order, wing426_aliases, launch_reaction, move_scope,
                            normalized, parse_air, read_json, read_terry_archive, require, sample, script_sections,
                            sha, source_action, unique)
 from mow_source import CHAIN, compile_archive
@@ -52,7 +52,7 @@ def read_source(path):
 
 def build(fighter,binding,audit,selected):
     f,b=deepcopy((fighter,binding));states=audit['states'];ids={mid(n) for n in states}
-    f['commands']=[c for c in f['commands'] if c['commandId'] not in ids];f['moves']=[m for m in f['moves'] if m['moveId'] not in ids]
+    f['commands']=[c for c in f['commands'] if c['commandId'] not in ids and c.get('aliasOf') not in ids];f['moves']=[m for m in f['moves'] if m['moveId'] not in ids]
     wave=unique((m for m in f['moves'] if m['moveId']=='TerryPowerWave1050'),'mode2 wave')
     ref=unique((c for c in f['commands'] if c['commandId']==wave['commandId']),'mode2 special input')
     template=unique((m for m in f['moves'] if m['moveId']=='TerryCrackShoot1300'),'existing air launch')
@@ -66,6 +66,7 @@ def build(fighter,binding,audit,selected):
         f['commands'].append({**deepcopy(ref),'commandId':mid(n),
             'directions':['Back','DownBack','Down','DownForward','Forward'],
             'buttons':['LightKick' if n==1550 else 'HeavyKick'],'maxSequenceFrames':states[n]['entry']['cmdTicks']})
+        f['commands'].extend(wing426_aliases(f['commands'][-1]))
     for n,row in states.items():
         id=mid(n);d=row['elementTicks'];start=row['first'];end=row['end'];reaction=deepcopy(row['reaction'])
         if n==1552:
