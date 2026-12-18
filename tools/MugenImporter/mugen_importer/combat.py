@@ -607,6 +607,7 @@ def main():
     p.add_argument('--def-file',help='unique DEF suffix inside archive')
     p.add_argument('--fighter-id',required=True);p.add_argument('--visual-id',required=True)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--emit-source-ir',action='store_true',help='retain inert AST, source locations and all controller dependencies in the private output')
     a=p.parse_args()
     if a.output.exists():p.error('output must be new; official configurations are never overwritten')
     if bool(a.archive)==bool(a.source) or (not a.archive and a.air is None):p.error('choose archive or source files plus AIR')
@@ -620,9 +621,13 @@ def main():
     r.update(provenance,policySha256=hashlib.sha256(a.policy.read_bytes()).hexdigest())
     r['gaps'].extend(missing)
     if missing:r['status']='incomplete'
+    from .source_ir import build_ir, summarize_gaps
+    r['gapSummary']=summarize_gaps(r['gaps'])
     a.output.mkdir(parents=True)
     for name,value in [('fighter.json',f),('binding.json',b),('import-report.json',r)]:
         (a.output/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    if a.emit_source_ir:
+        (a.output/'source-ir.json').write_text(json.dumps(build_ir(sources,air),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(f'{len(f["moves"])} moves; {len(r["gaps"])} explicit gaps; {r["status"]}. No roster changed.')
 
 

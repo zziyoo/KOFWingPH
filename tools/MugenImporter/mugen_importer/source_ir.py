@@ -1,0 +1,88 @@
+"""Lossless source inventory and dependency IR; parsing is not runtime acceptance."""
+from collections import defaultdict
+import hashlib
+import re
+
+from .air import parse_air
+from .state200 import read_sections
+from .expressions import parse_expression, trigger_expression, ExpressionError
+
+
+def build_ir(sources, air):
+    ir={'format':1,'status':'source-parsed','runtimeComplete':False,'sourceFiles':{},
+        'states':[],'commands':[],'otherSections':[],'parseIssues':[]}
+    for file,text in sources.items():
+        ir['sourceFiles'][file]=hashlib.sha256(text.encode('utf-8')).hexdigest()
+        current=None
+        for section in read_sections(text):
+            row={'file':file,'line':section.line,'title':section.title,'entries':list(section.entries)}
+            match=re.fullmatch(r'statedef\s+(-?\d+)',section.title)
+            if match:
+                current={**row,'number':int(match[1]),'controllers':[]};ir['states'].append(current)
+            elif section.title.startswith('state ') and current is not None:
+                row.update(condition=None,stateDependencies=[],expressions=[],semantics={})
+                try:row['condition']=trigger_expression(section.entries).document()
+                except ExpressionError as e:
+                    ir['parseIssues'].append({'file':file,'line':section.line,'field':'condition','reason':str(e)})
+                fields=dict(section.entries)
+                kind=fields.get('type','').lower()
+                row['type']=kind
+                for key in ('persistent','ignorehitpause'):
+                    value=fields.get(key,'1' if key=='persistent' else '0')
+                    row['semantics'][key]=value
+                if kind in ('changestate','selfstate','helper','targetstate'):
+                    field='stateno' if kind=='helper' else 'value'
+                    value=fields.get(field,'')
+                    if re.fullmatch(r'-?\d+',value):row['stateDependencies'].append(int(value))
+                # Keep raw duplicate entries even when individual values cannot be parsed.
+                for key,value in section.entries:
+                    if key.startswith('trigger') or key=='type':continue
+                    try:ast=parse_expression(value).document()
+                    except ExpressionError:ast=None
+                    row['expressions'].append({'field':key,'source':value,'ast':ast})
+                current['controllers'].append(row)
+            elif section.title=='command':ir['commands'].append(row)
+            else:ir['otherSections'].append(row)
+    ir['actions'],ir['airDiagnostics']=parse_air(air)
+    ir['stateDependencies']={str(s['number']):sorted({d for c in s['controllers'] for d in c['stateDependencies']})
+                             for s in ir['states']}
+    ir['globalStates']=[{'file':s['file'],'line':s['line'],'number':s['number']}
+                        for s in ir['states'] if s['number']<0]
+    return ir
+
+
+def summarize_gaps(gaps):
+    """Group mechanism roots separately from cascading route/chain failures.
+
+    Counts classify diagnostics, not independent engine features or completed moves.
+    Stable IDs include the field and mechanism detail; examples retain source IDs.
+    """
+    roots=defaultdict(list);consequences=[]
+    for index,gap in enumerate(gaps):
+        reason=gap['reason'];lower=reason.lower()
+        if any(s in lower for s in ('target state not compiled','source not compiled',
+                                   'source has no complete entry','no compiled root entry',
+                                   'uncompiled or competing automatic transition')):
+            consequences.append(index);continue
+        if 'unmapped controller fields:' in lower:
+            category='controller-fields';detail=lower.split('unmapped controller fields:',1)[1].strip()
+        elif 'unmapped controller:' in lower:
+            category='controller-kind';detail=lower.split('unmapped controller:',1)[1].strip()
+        elif 'expression' in lower:
+            category='expression';detail=re.sub(r'var\(\d+\)|fvar\(\d+\)','variable',lower)
+        elif 'trigger' in lower or 'condition' in lower:category='condition';detail=lower
+        elif 'state property' in lower:category='state-property';detail=gap.get('field','')
+        elif 'air' in lower or 'animation' in lower:category='animation';detail=lower
+        elif 'command' in lower or 'buffer' in lower:category='command';detail=lower
+        else:category='other';detail=lower
+        # Normalize state/tick constants only for grouping diagnostic wording.
+        detail=re.sub(r'\b\d+\b','#',detail)
+        roots[(category,gap.get('field',''),detail)].append(index)
+    groups=[]
+    for (category,field,detail),indices in sorted(roots.items()):
+        key=category+'|'+field+'|'+detail
+        groups.append({'id':hashlib.sha256(key.encode()).hexdigest()[:16],'category':category,
+                       'field':field,'mechanism':detail,'occurrences':len(indices),'gapIndices':indices})
+    return {'occurrences':len(gaps),'independentRootGroups':len(groups),
+            'repeatedRootOccurrences':sum(len(v)-1 for v in roots.values()),
+            'upstreamConsequences':len(consequences),'upstreamGapIndices':consequences,'roots':groups}
