@@ -10,7 +10,7 @@ import re
 
 from .combat import fields, frac, number, rectangle
 from .combat_profile import ast_document, lower_expression, runtime_document
-from .expressions import evaluate, ExpressionError
+from .expressions import Expr, evaluate, ExpressionError
 from .source_ir import selected_state
 from .state200 import Section, collision_boxes
 
@@ -66,6 +66,30 @@ def landing_trigger(condition):
     from .expressions import Expr
     return len(leaves)==2 and set(leaves)=={
         Expr('binary','>=',(Expr('symbol',axis),Expr('number','0'))) for axis in ('pos y','vel y')}
+
+
+def prove_ordered_loop_exit(condition, budget):
+    """Find the first possible source exit, under exact relative held-direction cases.
+
+    Never reinterpret a loop's visual period as action duration. Here the
+    observable terminal contract is supported clocks plus held directions;
+    other clocks/runtime effects need their own source proof.
+    """
+    bindings={'holdfwd':'F','holdback':'B','holdup':'U','holddown':'D'}
+    for node in condition.walk():
+        if (node.kind not in ('number','symbol','unary','binary','group','command') or
+            node.kind=='symbol' and node.value!='time' or
+            node.kind=='command' and node.value not in bindings):
+            raise ValueError('loop budget cannot prove the source terminal outside time and held-direction conditions')
+    def substitute(node,direction):
+        if node.kind=='command':
+            return Expr('number',str(int(bindings[node.value] in direction)))
+        return Expr(node.kind,node.value,tuple(substitute(x,direction) for x in node.args))
+    branches=[substitute(condition,direction) for direction in ('','F','B','U','D','FU','FD','BU','BD')]
+    for tick in range(budget):
+        if any(evaluate(branch,{'time':tick}) for branch in branches):
+            return tick
+    raise ValueError('loop budget expires before any possible source terminal')
 
 
 def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, visual_id, *, ordered=None):
@@ -136,6 +160,8 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
             at += duration
         budget = at
         declared = profile.get('maximumFrames')
+        if ordered is not None and declared is None:
+            raise ValueError('ordered loop budget must be explicitly declared (maximumLoopFrames)')
         if declared is not None:
             if not isinstance(declared, int) or declared < 3 or declared > 3600:
                 raise ValueError('maximumFrames must bound the loop budget')
@@ -179,6 +205,8 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
                 if terminal is not None:
                     raise ValueError('only one terminal transition is supported')
                 terminal = integer_source(row['value'])
+                if ordered is not None:
+                    report['firstPossibleSourceExit']=prove_ordered_loop_exit(ast_document(condition),budget)
                 controllers.append({'kind': 'terminal', 'condition': condition, 'persistent': persistent,
                     'ignoreHitPause': False, 'values': {}})
                 continue

@@ -10,11 +10,11 @@ SOURCE=(ROOT/'routes.cns').read_text()
 AIR=(ROOT/'routes.air').read_text()
 POLICY=json.loads((FIX/'generic-import/policy.json').read_text())
 POLICY['fighter'].update(json.loads((ROOT/'native-policy.json').read_text()))
-DOMAIN=dict(schemaVersion=1,entryPostures=['S'],nativeTerminals={'0':'Standing'},routeModel='E3')
+DOMAIN=json.loads((ROOT/'domain.json').read_text())
 
 
-def convert(source=SOURCE):
-    return compile_registered_character({'routes.cns':source},AIR,deepcopy(POLICY),DOMAIN,'RoutePilot','route-pilot')
+def convert(source=SOURCE, domain=DOMAIN):
+    return compile_registered_character({'routes.cns':source},AIR,deepcopy(POLICY),domain,'RoutePilot','route-pilot')
 
 
 class R19E3RouteTests(unittest.TestCase):
@@ -64,6 +64,17 @@ class R19E3RouteTests(unittest.TestCase):
         constant=report['characterConstants']['velocity.run.fwd.x']
         self.assertEqual('run.fwd=2.5,0',SOURCE.splitlines()[constant['line']-1])
         self.assertEqual({'numerator':5,'denominator':2},constant['value'])
+
+    def test_ordered_loop_requires_a_budget_beyond_source_release_floor(self):
+        for budget in (None,4,8):
+            with self.subTest(budget=budget):
+                domain={k:v for k,v in DOMAIN.items() if k!='maximumLoopFrames'}
+                if budget is not None:domain['maximumLoopFrames']=budget
+                f,_,r=convert(domain=domain)
+                self.assertNotIn(770,r['coverage']['dependencyClosed'])
+                self.assertTrue(any(g.get('state')==770 and 'loop budget' in g['reason']
+                                    for g in r['gaps']),r['gaps'])
+                self.assertTrue(any(m['sourceProgram']['state']==219 for m in f['moves']))
 
     def test_source_order_is_not_silently_rewritten(self):
         first=SOURCE.index('[State -1, narrow');mid=SOURCE.index('[State -1, fallback');end=SOURCE.index('[State -1, bridge')

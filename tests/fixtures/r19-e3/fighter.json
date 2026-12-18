@@ -968,7 +968,7 @@
       "allowedFrom": "Standing",
       "startupFrames": 1,
       "activeFrames": 1,
-      "recoveryFrames": 2,
+      "recoveryFrames": 58,
       "attacks": [],
       "throws": [],
       "projectiles": [],
@@ -998,7 +998,7 @@
           ]
         },
         {
-          "frames": 2,
+          "frames": 58,
           "boxes": [
             {
               "minX": {

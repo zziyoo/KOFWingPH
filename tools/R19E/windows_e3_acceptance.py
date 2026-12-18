@@ -21,7 +21,7 @@ def prepare(out, visual):
     source=(FIX/'routes.cns').read_text(encoding='utf-8')
     air=(FIX/'routes.air').read_text(encoding='utf-8')
     fighter,binding,report=compile_registered_character({'routes.cns':source},air,policy,
-        dict(schemaVersion=1,entryPostures=['S'],nativeTerminals={'0':'Standing'},routeModel='E3'),
+        read(FIX/'domain.json'),
         'RoutePilot','route-pilot')
     if report['gaps'] or report['coverage']['dependencyClosed']!=[108,219,317,401,702,770] or fighter!=read(FIX/'fighter.json'):
         raise ValueError('Owned E3 source did not regenerate the committed fighter: '+str(report['gaps']))
@@ -94,7 +94,18 @@ def evaluate(name,seat,text,code):
         'retired':bool(actor) and actor[-1]['move']=='-' and actor[-1]['state']=='Standing'}
     if name=='loop':
         run=[r for r in actor if r['move']==mids[0]]
-        checks['sourcedVelocity']=len(run)>=8 and abs(int(run[1]['x'])-int(run[0]['x']))==163840
+        expected_elapsed=list(range(8))
+        sign=1 if seat==0 else -1
+        checks['sourcedVelocity']=bool(run) and all(
+            int(after['x'])-int(before['x'])==sign*163840 for before,after in zip(run,run[1:]))
+        exit_frame=int(run[-1]['logic'])+1 if run else -1
+        retired_at=next((r for r in actor if int(r['logic'])==exit_frame),None)
+        checks['sourceReleaseAtEight']=[int(r['elapsed']) for r in run]==expected_elapsed and (
+            retired_at is not None and retired_at['state']=='Standing' and retired_at['move']=='-' and
+            int(retired_at['x'])-int(run[-1]['x'])==sign*163840)
+        checks['authoredTerminalActuallyFired']=any(
+            r.get('fighter')==str(seat) and r.get('logic')==str(exit_frame) and r.get('move')=='-' and r.get('fired')=='8'
+            for r in records(text,'SourceProgramAudit'))
     if name in ('hit','guard'):
         checks['nativeFreezeAndTimings']=any(r['stop']!='0' for r in actor) and all(
             any(r['move']==m and r['elapsed']=='0' for r in actor) for m in mids) and any(

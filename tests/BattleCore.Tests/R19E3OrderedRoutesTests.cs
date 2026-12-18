@@ -45,17 +45,31 @@ public sealed class R19E3OrderedRoutesTests
         Assert.Null(Step(sim,initial,seat,InputBits.HeavyPunch).Fighter(seat).MoveId);
     }
 
-    [Theory] [InlineData(0,1)] [InlineData(1,-1)]
-    public void ProvenVelocityConstantDrivesTheExistingSourceLoop(int seat,int sign)
+    [Theory] [InlineData(0,1,false)] [InlineData(1,-1,false)]
+    [InlineData(0,-1,true)] [InlineData(1,1,true)]
+    public void ProvenVelocityConstantDrivesTheWholeSourceLoopUntilRealRelease(int seat,int sign,bool held)
     {
         var f=Load();var sim=Sim(f);
-        var state=Step(sim,Start(seat,sign,120),seat,InputBits.LightKick);
-        Assert.Equal(Id(770),state.Fighter(seat).MoveId);
-        Assert.Equal(FixedPoint.FromFraction(sign*5,2),state.Fighter(seat).PositionX);
-        for(int i=0;i<20;i++)state=Step(sim,state,seat);
-        Assert.Equal(FighterLogicState.Standing,state.Fighter(seat).LogicState);
-        Assert.Null(state.Fighter(seat).MoveId);
-        Assert.False(state.Fighter(seat).SourceVelocitySet);
+        InputBits forward=sign>0?InputBits.Right:InputBits.Left;
+        int release=held?12:8;
+        var state=Start(seat,sign,120);
+        for(int tick=0;tick<release;tick++)
+        {
+            state=Step(sim,state,seat,(tick==0?InputBits.LightKick:0)|(held?forward:0));
+            var actor=state.Fighter(seat);
+            Assert.Equal(Id(770),actor.MoveId);
+            Assert.Equal(tick,actor.MoveElapsedFrames);
+            Assert.Equal(FixedPoint.FromFraction(sign*5*(tick+1),2),actor.PositionX);
+            Assert.Equal(FixedPoint.FromFraction(5,2),actor.SourceVelocityX);
+        }
+        state=Step(sim,state,seat);
+        var ended=state.Fighter(seat);
+        Assert.Equal(FighterLogicState.Standing,ended.LogicState);
+        Assert.Null(ended.MoveId);
+        Assert.False(ended.SourceVelocitySet);
+        Assert.Equal(release,Assert.Single(ended.SourceAction!.FiredTicks));
+        Assert.Equal(FixedPoint.FromFraction(sign*5*(release+1),2),ended.PositionX);
+        Assert.Equal(ended.PositionX,Step(sim,state,seat).Fighter(seat).PositionX);
     }
 
     [Theory] [InlineData(0,1)] [InlineData(1,-1)]
