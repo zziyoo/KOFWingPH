@@ -1,0 +1,240 @@
+"""Compile one source ground-movement state: looping animation, source velocity, input-driven exit.
+
+R19-E1. The controller semantics are shared with the combat path — the same lowering helpers
+and the same native runtime program — this module only adds the motion phase and the
+looping-action contract. Nothing here is character- or state-number specific.
+"""
+from copy import deepcopy
+from fractions import Fraction
+import re
+
+from .combat import fields, frac, number, rectangle
+from .combat_profile import ast_document, lower_expression, runtime_document
+from .expressions import evaluate, ExpressionError
+from .source_ir import selected_state
+from .state200 import Section, collision_boxes
+
+# The native runtime stores motion values as exact fixed-point raw numbers.
+FIXED_POINT_SCALE = 1 << 16
+MOTION_KINDS = ('velset', 'veladd', 'velmul', 'posadd')
+
+
+def fixed_point_raw(value, label):
+    """Exact fixed-point raw value; a source velocity off the grid is rejected, never rounded."""
+    raw = Fraction(value) * FIXED_POINT_SCALE
+    if raw.denominator != 1:
+        raise ValueError('source ' + label + ' does not fit the exact fixed-point grid')
+    if abs(raw.numerator) > 2 ** 31:
+        raise ValueError('source ' + label + ' exceeds the supported motion range')
+    return raw.numerator
+
+
+def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, visual_id):
+    """Lower one looping movement state into a native move plus a bounded runtime program."""
+    report = {'format': 1, 'fighterId': fighter_id, 'status': 'unsupported', 'releaseAccepted': False,
+        'actionType': 'movement', 'wholeCharacterStatus': 'partial', 'profile': deepcopy(profile),
+        'gaps': [], 'mappedBodyControllers': 0, 'entryRoutesMatched': 0, 'excludedEntryRoutes': 0,
+        'adaptations': [],
+        'scope': 'Explicit isolated source movement action; no global, AI or whole-character equivalence.'}
+    fighter = deepcopy(policy['fighter'])
+    fighter.update(schemaVersion=2, fighterId=fighter_id, displayName=fighter_id,
+        useCommandPriority=True, commands=[], moves=[])
+    binding = deepcopy(policy.get('binding', {'schemaVersion': 2, 'scale': 1, 'fallback': None, 'clips': {}, 'states': {}}))
+    binding.update(visualId=visual_id, moves={}, moveSounds={}, effects={})
+    file = 'profile'
+    line = 0
+    try:
+        state = selected_state(ir, entry_state)
+        file = state['file']
+        line = state['line']
+        header = fields(Section(state['title'], line, state['entries']))
+        allowed = {'type', 'movetype', 'physics', 'anim', 'ctrl', 'velset', 'sprpriority', 'facep2', 'poweradd'}
+        if set(header) - allowed:
+            raise ValueError('unmapped StateDef properties: ' + ','.join(sorted(set(header) - allowed)))
+        if header.get('type') not in ('S', 'C') or header.get('movetype', 'I') != 'I':
+            raise ValueError('a grounded non-attacking movement state is required')
+        physics = header.get('physics', 'N').upper()
+        if physics not in ('S', 'C', 'N'):
+            raise ValueError('unsupported source physics: ' + physics)
+        if header.get('ctrl', '0') != '0':
+            raise ValueError('the movement state must start without control')
+        constants = {k.lower(): v for k, v in profile['stableContext'].items()}
+        variables = deepcopy(profile.get('initialVariables', {}))
+        externals = profile.get('externalConstants', {})
+        if set(constants) & set(variables):
+            raise ValueError('mutable variable cannot be declared constant')
+
+        def lower(text):
+            return lower_expression(parse_source(text), constants, variables, externals)
+
+        def parse_source(text):
+            from .expressions import parse_expression
+            return parse_expression(text)
+
+        # AIR: a looping action is required — a finite animation is never converted into a loop.
+        action_id = int(Fraction(header['anim']))
+        actions = [a for a in ir['actions'] if a['action'] == action_id]
+        if len(actions) != 1:
+            raise ValueError('selected AIR must be unique')
+        action = actions[0]
+        loop_start = action.get('loop_start')
+        if loop_start is None:
+            raise ValueError('the movement action needs an explicit AIR LoopStart')
+        times = [f['time'] for f in action['frames']]
+        if any(t <= 0 for t in times):
+            raise ValueError('the movement action needs positive finite frame durations')
+        cycle = times[loop_start:]
+        cycle_frames = len(cycle)
+        starts = []
+        at = 0
+        for duration in cycle:
+            starts.append(at)
+            at += duration
+        budget = at
+        declared = profile.get('maximumFrames')
+        if declared is not None:
+            if not isinstance(declared, int) or declared < 3 or declared > 3600:
+                raise ValueError('maximumFrames must bound the loop budget')
+            budget = declared
+        if budget < 3:
+            raise ValueError('the movement action needs a positive frame budget')
+        report['sourceAnimation'] = action_id
+        report['animationLoopStart'] = loop_start
+        report['frameBudget'] = budget
+
+        # Body controllers: only motion instructions and the terminal transition are supported.
+        controllers = []
+        terminal = None
+        for index, c in enumerate(state['controllers']):
+            row = fields(Section(c['title'], c['line'], c['entries']))
+            kind = c['type']
+            common = {'type', 'persistent', 'ignorehitpause', *[k for k in row if k.startswith('trigger')]}
+            if c['condition'] is None:
+                raise ValueError('body controller has an unparsed condition')
+            condition = runtime_document(lower_expression(ast_document(c['condition']), constants, variables, externals),
+                variables, predicate=True)
+            persistent = int(Fraction(row.get('persistent', '1')))
+            if persistent not in (0, 1):
+                raise ValueError('unsupported source persistence')
+            if kind in MOTION_KINDS:
+                allowed_fields = {'x', 'y'}
+                extra = set(row) - common - allowed_fields
+                if extra:
+                    raise ValueError('unmapped motion controller fields: ' + ','.join(sorted(extra)))
+                values = {}
+                for axis in ('x', 'y'):
+                    if axis not in row:
+                        continue
+                    values[axis] = {'kind': 'number', 'value': str(fixed_point_raw(number(row[axis]), 'motion value')), 'args': []}
+                if not values:
+                    raise ValueError('a motion instruction needs at least one component')
+                controllers.append({'kind': kind, 'condition': condition, 'persistent': persistent,
+                    'ignoreHitPause': row.get('ignorehitpause', '0') == '1', 'values': values})
+                continue
+            if kind == 'changestate':
+                extra = set(row) - common - {'value', 'ctrl'}
+                if extra:
+                    raise ValueError('unmapped terminal controller fields: ' + ','.join(sorted(extra)))
+                if row.get('ctrl') != '1' or profile['terminalStates'].get(row['value']) != 'Standing':
+                    raise ValueError('the movement exit must be an explicit controlled standing terminal')
+                if terminal is not None:
+                    raise ValueError('only one terminal transition is supported')
+                terminal = integer_source(row['value'])
+                controllers.append({'kind': 'terminal', 'condition': condition, 'persistent': persistent,
+                    'ignoreHitPause': False, 'values': {}})
+                continue
+            raise ValueError('unmapped movement body controller: ' + kind)
+        if terminal is None:
+            raise ValueError('the movement action needs an explicit terminal transition')
+        report['mappedBodyControllers'] = len(controllers)
+
+        # Entry route: the declared command must select this state.
+        entry = {**constants, **profile['entryContext']}
+        if entry.get('ctrl') != 1 or entry.get('statetype') not in ('S', 'C'):
+            raise ValueError('the profile must declare a controlled grounded entry')
+        routes = []
+        excluded = []
+        for global_ in ir['states']:
+            if global_['number'] != -1:
+                continue
+            for c in global_['controllers']:
+                if c['type'] != 'changestate' or dict(c['entries']).get('value') != str(entry_state):
+                    continue
+                if c['condition'] is None:
+                    raise ValueError('the selected entry route has an unparsed condition')
+                expression = lower_expression(ast_document(c['condition']), entry, variables, externals)
+                if evaluate(expression, {}):
+                    routes.append(c)
+                else:
+                    excluded.append({'file': c['file'], 'line': c['line'], 'reason': 'proved false in the declared entry environment'})
+        if not routes:
+            raise ValueError('no complete original command entry in this profile')
+        report['entryRoutesMatched'] = len(routes)
+        report['excludedEntryRoutes'] = len(excluded)
+
+        commands = [c for c in ir['commands'] if dict(c['entries']).get('name', '').strip('"') == profile['entryCommand']]
+        if not commands:
+            raise ValueError('selected command definition missing')
+        move_id = f'{fighter_id}State{entry_state}'
+        for index, c in enumerate(commands):
+            row = fields(Section(c['title'], c['line'], c['entries']))
+            if set(row) - {'name', 'command', 'time', 'buffer.time'}:
+                raise ValueError('unmapped command attributes')
+            from .combat import command as source_command
+            item = source_command(row['command'], policy['buttons'])
+            item.update(commandId=move_id if index == 0 else move_id + 'Alias' + str(index),
+                maxSequenceFrames=int(Fraction(row.get('time', '15'))), priority=0)
+            if index:
+                item['aliasOf'] = move_id
+            fighter['commands'].append(item)
+
+        boxes = collision_boxes(action, 2, normalize_edges=True)
+        # The hurtbox timeline must cover the whole budget; a looping action repeats its last span.
+        spans = []
+        for duration, frame_boxes in zip(times, boxes):
+            spans.append({'frames': duration, 'boxes': [rectangle(b) for b in frame_boxes]})
+        covered = sum(span['frames'] for span in spans)
+        if covered < budget:
+            spans[-1] = {'frames': spans[-1]['frames'] + budget - covered, 'boxes': spans[-1]['boxes']}
+        move = {'moveId': move_id, 'commandId': move_id, 'displayName': f'Movement State {entry_state}',
+            'allowedFrom': {'S': 'Standing', 'C': 'Crouching'}[entry['statetype']],
+            'startupFrames': 1, 'activeFrames': 1, 'recoveryFrames': budget - 2,
+            'attacks': [], 'throws': [], 'projectiles': [], 'cancels': [],
+            'hurtboxTimeline': spans}
+        if 'facep2' in header:
+            move['faceOpponentOnStart'] = bool(int(Fraction(header['facep2'])))
+        program = {'format': 1, 'state': entry_state, 'animation': action_id, 'frameStarts': starts,
+            'initialMoveType': 'I', 'initialStateType': header['type'], 'initialVariables': variables,
+            'attackOwners': [], 'controllers': controllers}
+        if physics != 'N':
+            program['initialPhysics'] = physics
+        if 'velset' in header:
+            parts = header['velset'].split(',')
+            if len(parts) != 2:
+                raise ValueError('velset requires two components')
+            program['initialVelocity'] = {
+                'x': fixed_point_raw(number(parts[0]), 'initial velocity'),
+                'y': fixed_point_raw(number(parts[1]), 'initial velocity')}
+        move['sourceProgram'] = program
+        fighter['moves'] = [move]
+        clip = 'source_' + str(entry_state)
+        binding['clips'][clip] = {'action': action_id, 'clock': 'move', 'loop': True,
+            'layer': int(Fraction(header.get('sprpriority', '0')))}
+        binding['moves'][move_id] = {phase: clip for phase in ('Startup', 'Active', 'Recovery')}
+        report.update(status='complete-in-profile-pending-runtime-validation', sourceAnimation=action_id,
+            animationFrames=budget, controlReturnsAt=budget,
+            dependencyCoverage={'required': [entry_state, terminal], 'sourceBodies': [entry_state],
+                'declaredTerminalAdapters': [terminal], 'resolved': 2, 'total': 2},
+            controllerExecution='bounded-runtime-native-motion')
+    except (ValueError, KeyError, ExpressionError, ZeroDivisionError) as error:
+        fighter['moves'] = []
+        fighter['commands'] = []
+        report['gaps'].append({'file': file, 'line': line, 'field': 'motion-profile', 'reason': str(error)})
+    return fighter, binding, report
+
+
+def integer_source(text):
+    value = Fraction(text)
+    if value.denominator != 1:
+        raise ValueError('expected an integral source value: ' + text)
+    return value.numerator

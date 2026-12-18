@@ -44,9 +44,21 @@ def compile_ir_profile(ir, air, policy, profile, entry_state, fighter_id, visual
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,45}',fighter_id):raise ValueError('invalid fighter ID')
     if not re.fullmatch(r'[a-z0-9_-]+',visual_id):raise ValueError('invalid visual ID')
     candidates=[s for s in ir['states'] if s['number']==entry_state]
-    if len(candidates)==1 and dict(candidates[0]['entries']).get('movetype','I').upper()=='A':
-        from .combat_profile import compile_battle_profile
-        return compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_id)
+    if len(candidates)==1:
+        row=dict(candidates[0]['entries'])
+        if row.get('movetype','I').upper()=='A':
+            from .combat_profile import compile_battle_profile
+            return compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_id)
+        # R19-E1: a looping, non-attacking source state is a ground-movement action.
+        try:
+            action_id=int(row['anim'])
+        except (KeyError,ValueError):
+            action_id=None
+        if action_id is not None:
+            looping=[a for a in ir['actions'] if a['action']==action_id]
+            if len(looping)==1 and looping[0].get('loop_start') is not None:
+                from .source_motion import compile_motion_profile
+                return compile_motion_profile(ir,air,policy,profile,entry_state,fighter_id,visual_id)
     fighter=deepcopy(policy['fighter'])
     fighter.update(schemaVersion=2,fighterId=fighter_id,displayName=fighter_id,
                    useCommandPriority=True,commands=[],moves=[])

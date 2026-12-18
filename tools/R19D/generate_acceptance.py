@@ -18,7 +18,7 @@ def main():
     common.pop('note')
     profile=json.loads((ROOT/'tools/R19D/human-normal-attack.json').read_text())
     cases=[('real',200,'RealAttack','x'),('owned-a',73,'OwnedAttackA','jab'),('owned-b',819,'OwnedAttackB','strike'),
-        ('owned-c',88,'OwnedAttackC','double')]
+        ('owned-c',88,'OwnedAttackC','double'),('owned-d',77,'OwnedMovementD','run')]
     inputs={'baselineFighter':Path('data/characters/terry98-mvp-d-mode1/mode1.fighter.json'),
             'baselineBinding':Path('data/characters/terry98-mvp-d-mode2/binding.json')}
     def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -33,6 +33,9 @@ def main():
         if name!='real':
             current.update(name=name,entryCommand=entry,entryContext={'command':entry,'ctrl':1,'statetype':'S','stateno':0},stableContext={},
                 initialVariables={'var(0)':0,'var(1)':0},externalConstants={},domain='Owned source, isolated human/neutral entry; no globals or AI.')
+        if name=='owned-d':
+            # R19-E1 movement action: the loop budget is declared, never inferred from a fixed duration.
+            current.update(maximumFrames=60,initialVariables={})
         if name=='real':sources,air,missing,provenance=archive_inputs(a.archive,'Terry-KOF98.def')
         else:
             source=Path('tests/fixtures/combat-import')/(name+'.cns');air_path=source.with_suffix('.air')

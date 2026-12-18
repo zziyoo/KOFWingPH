@@ -16,10 +16,12 @@ class CombatActionTests(unittest.TestCase):
         self.policy=json.loads((ROOT/'tests/fixtures/generic-import/policy.json').read_text())
 
     def compile(self,name='a',source=None):
-        entry={'a':'jab','b':'strike','c':'double'}[name]
+        entry={'a':'jab','b':'strike','c':'double','d':'run'}[name]
+        declared=profile(entry)
+        if name=='d':declared['maximumFrames']=60
         return compile_action_profile({'owned.cns':source or (FIXTURE/f'owned-{name}.cns').read_text()},
-            (FIXTURE/f'owned-{name}.air').read_text(),self.policy,profile(entry),
-            {'a':73,'b':819,'c':88}[name],'OwnedAttack','owned-attack')
+            (FIXTURE/f'owned-{name}.air').read_text(),self.policy,declared,
+            {'a':73,'b':819,'c':88,'d':77}[name],'OwnedAttack','owned-attack')
 
     def test_two_original_source_structures_generate_native_attacks_and_runtime_conditions(self):
         for name,want in [('a',(2,3,4,29,12)),('b',(2,3,3,37,15))]:
@@ -117,6 +119,30 @@ class CombatActionTests(unittest.TestCase):
         f,_,r=self.compile(source=source)
         self.assertTrue(r['gaps'])
         self.assertEqual([],f['moves'])
+
+    def test_looping_movement_action_compiles_with_source_velocity_and_input_exit(self):
+        # R19-E1: 循环移动动作——循环片段、源速度、指令终止，三者必须同时可见。
+        f,b,r=self.compile(name='d')
+        self.assertEqual([],r['gaps'])
+        self.assertEqual('movement',r['actionType'])
+        m,=f['moves']
+        # 循环动画：片段显式 loop，预算独立声明，不改写成固定帧数的非循环动作。
+        self.assertTrue(b['clips']['source_77']['loop'])
+        self.assertEqual(60,m['startupFrames']+m['activeFrames']+m['recoveryFrames'])
+        program=m['sourceProgram']
+        self.assertEqual('S',program['initialPhysics'])
+        self.assertEqual({'x':0,'y':0},program['initialVelocity'])
+        velset=[c for c in program['controllers'] if c['kind']=='velset'][0]
+        # 源速度是精确定点原始值：3 世界单位 = 3 * 65536。
+        self.assertEqual('196608',velset['values']['x']['value'])
+        terminal=[c for c in program['controllers'] if c['kind']=='terminal'][0]
+        self.assertIn('holdfwd',json.dumps(terminal['condition']))
+
+    def test_a_finite_movement_animation_is_never_turned_into_a_loop(self):
+        air=(FIXTURE/'owned-d.air').read_text().replace('LoopStart\n','')
+        f,_,r=compile_action_profile({'owned.cns':(FIXTURE/'owned-d.cns').read_text()},air,self.policy,
+            profile('double'),77,'OwnedD','owned-d')
+        self.assertTrue(r['gaps']);self.assertEqual([],f['moves'])
 
     def test_move_hit_reset_becomes_a_contact_epoch_controller(self):
         original=(FIXTURE/'owned-a.cns').read_text()

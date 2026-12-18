@@ -75,6 +75,12 @@ RUNTIME_SYMBOLS={'time','animtime','anim','stateno','ctrl','statetype','movetype
     'moveguarded','movecontact','movereversed','p2movetype','hitpausetime','random'}
 
 def runtime_document(expr,variables,predicate=False):
+    def command_reference(n):
+        """`command = "name"` / `command != "name"` become the dedicated command node."""
+        if n.kind!='binary' or n.value not in ('=','!=') or len(n.args)!=2:return None
+        left,right=n.args
+        if left.kind!='symbol' or left.value!='command' or right.kind!='string':return None
+        return right.value,n.value=='!='
     def reverse_usage(n,boolean):
         if n==Expr('symbol','movereversed') and not boolean:
             raise ValueError('numeric reversal age requires contact-clock lowering')
@@ -89,11 +95,20 @@ def runtime_document(expr,variables,predicate=False):
         else:
             for a in n.args:reverse_usage(a,False)
     reverse_usage(expr,predicate)
+    def rewrite(n):
+        ref=command_reference(n)
+        if ref is not None:
+            name,negated=ref
+            node=Expr('command',name,tuple())
+            return Expr('unary','!',(node,)) if negated else node
+        if n.args:return Expr(n.kind,n.value,tuple(rewrite(a) for a in n.args))
+        return n
+    expr=rewrite(expr)
     for n in expr.walk():
         if n.kind=='number' and not re.fullmatch(r'-?\d+',n.value):raise ValueError('dynamic float expression requires exact runtime lowering')
         if n.kind=='symbol' and n.value not in RUNTIME_SYMBOLS and n.value not in variables and not re.fullmatch(r'animelemtime\([1-9]\d*\)',n.value):
             raise ValueError('unsupported dynamic source condition: '+n.value)
-        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign'):
+        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command'):
             raise ValueError('unsupported dynamic expression node: '+n.kind)
         if n.kind=='call' and n.value not in ('ifelse','cond','abs'):raise ValueError('unsupported dynamic function: '+n.value)
         if n.kind=='binary' and n.value not in ('+','-','*','/','%','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
@@ -102,6 +117,7 @@ def runtime_document(expr,variables,predicate=False):
     def category(n):
         if n.kind=='string':return 'string'
         if n.kind=='number':return 'int'
+        if n.kind=='command':return 'int'
         if n.kind=='symbol':return 'string' if n.value in ('movetype','statetype','p2movetype') else 'int'
         types=[category(a) for a in n.args]
         if n.kind=='call' and n.value in ('ifelse','cond'):
@@ -130,6 +146,7 @@ def runtime_document(expr,variables,predicate=False):
             return full
         args=[bounds(a) for a in n.args];op=n.value
         if n.kind=='assign':value=args[1]
+        elif n.kind=='command':value=(0,1)
         elif n.kind=='group' or n.kind=='binary' and op in ('=','!=','<','>','<=','>=','&&','||','^^'):value=(0,1)
         elif n.kind=='unary':
             lo,hi=args[0];value=(0,1) if op=='!' else (-hi,-lo) if op=='-' else (~hi,~lo) if op=='~' else (lo,hi)

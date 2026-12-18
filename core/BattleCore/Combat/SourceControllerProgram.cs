@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
@@ -12,30 +13,58 @@ public sealed class SourceControllerProgram
 {
     public sealed record Controller(string Kind, JsonElement Condition, int Persistent,
         bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values);
+    /// <summary>Motion instruction (source velocity / position). Evaluated before the movement phase.</summary>
+    public sealed record MotionController(string Kind, JsonElement Condition, int Persistent,
+        bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values);
     private readonly JsonElement _document;
     public int State { get; }
     public int Animation { get; }
     public IReadOnlyList<int> FrameStarts { get; }
     public string InitialMoveType { get; }
     public string InitialStateType { get; }
+    /// <summary>Source physics of the compiled state: S/C/N (airborne physics is R19-E2).</summary>
+    public string InitialPhysics { get; } = "N";
+    /// <summary>Header velocity applied when the state is entered; absent means "inherit".</summary>
+    public FixedPoint InitialVelocityX { get; }
+    public FixedPoint InitialVelocityY { get; }
+    public bool InitialVelocitySet { get; }
     public IReadOnlyDictionary<string,int> InitialVariables { get; }
     public IReadOnlyList<int> AttackOwners { get; }
     public IReadOnlyList<Controller> Controllers { get; }
+    /// <summary>Motion instructions, evaluated in the movement phase (velocity before combat settlement).</summary>
+    public IReadOnlyList<MotionController> MotionControllers { get; } = Array.Empty<MotionController>();
+    public bool HasMotion => MotionControllers.Count > 0;
     public string ToJson() => _document.GetRawText();
     private static readonly Regex Variable = new(@"^(?:var\((?:[0-5]?\d)\)|fvar\((?:[0-3]?\d)\))$",RegexOptions.CultureInvariant);
     private static readonly HashSet<string> Symbols = new(StringComparer.Ordinal) {
         "time","animtime","anim","stateno","ctrl","movetype","statetype","movehit","moveguarded",
         "movecontact","movereversed","p2movetype","hitpausetime","random" };
 
+    private static readonly HashSet<string> MotionKinds = new(StringComparer.Ordinal) {
+        "velset","veladd","velmul","posadd" };
+
     private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames)
     {
         _totalFrames=totalFrames;
         _document=document.Clone();
-        Only(_document,"format","state","animation","frameStarts","initialMoveType","initialStateType","initialVariables","attackOwners","controllers");
+        Only(_document,"format","state","animation","frameStarts","initialMoveType","initialStateType","initialVariables","attackOwners","controllers",
+            "initialPhysics","initialVelocity");
         if (_document.GetProperty("format").GetInt32()!=1) throw new ArgumentException("Unsupported source program format.");
         State=_document.GetProperty("state").GetInt32();Animation=_document.GetProperty("animation").GetInt32();
         InitialMoveType=_document.GetProperty("initialMoveType").GetString()!;
         InitialStateType=_document.GetProperty("initialStateType").GetString()!;
+        if (_document.TryGetProperty("initialPhysics",out var physics))
+        {
+            InitialPhysics=physics.GetString()!;
+            if(InitialPhysics is not ("S" or "C" or "N")) throw new ArgumentException("Unsupported source physics.");
+        }
+        if (_document.TryGetProperty("initialVelocity",out var velocity))
+        {
+            Only(velocity,"x","y");
+            InitialVelocityX=velocity.TryGetProperty("x",out var vx)?FixedPoint.FromRaw(vx.GetInt64()):FixedPoint.Zero;
+            InitialVelocityY=velocity.TryGetProperty("y",out var vy)?FixedPoint.FromRaw(vy.GetInt64()):FixedPoint.Zero;
+            InitialVelocitySet=true;
+        }
         if (InitialMoveType is not ("A" or "I") || InitialStateType is not ("S" or "C"))
             throw new ArgumentException("Unsupported source state properties.");
         var starts=_document.GetProperty("frameStarts").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
@@ -49,10 +78,11 @@ public sealed class SourceControllerProgram
         }
         InitialVariables=new ReadOnlyDictionary<string,int>(variables);
         var controllers=new List<Controller>();
+        var motion=new List<MotionController>();
         foreach(var c in _document.GetProperty("controllers").EnumerateArray()) {
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
-            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset"))
+            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "terminal"))
                 throw new ArgumentException("Unsupported source controller: "+kind);
             int persistent=c.GetProperty("persistent").GetInt32();
             if (persistent is not (0 or 1)) throw new ArgumentException("Unsupported source persistence.");
@@ -60,6 +90,13 @@ public sealed class SourceControllerProgram
             if(ValidateExpression(condition)!="int")throw new ArgumentException("Source condition must be numeric.");
             var values=new Dictionary<string,JsonElement>(StringComparer.Ordinal);
             foreach(var p in c.GetProperty("values").EnumerateObject()) {
+                if(MotionKinds.Contains(kind)) {
+                    // Motion values are exact fixed-point raw numbers (world units per tick).
+                    if(p.Name is not ("x" or "y")) throw new ArgumentException("Unmapped source motion property.");
+                    if(p.Value.GetProperty("kind").GetString()!="number") throw new ArgumentException("Source motion value must be a constant.");
+                    values.Add(p.Name,p.Value);
+                    continue;
+                }
                 bool allowed=kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind=="hitdef" ? p.Name=="disable" : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
@@ -68,12 +105,20 @@ public sealed class SourceControllerProgram
                     if(category!="string" || p.Value.GetProperty("kind").GetString()!="string" ||
                         !(p.Name=="movetype" ? new[]{"A","I"} : new[]{"S","C"}).Contains(p.Value.GetProperty("value").GetString()))
                         throw new ArgumentException("Unsupported state type value.");
-                } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");            }
+                } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");
+            }
             if (kind is "varset" or "varadd" && values.Count!=1) throw new ArgumentException("One variable write is required.");
+            if(MotionKinds.Contains(kind)) {
+                if(values.Count==0) throw new ArgumentException("A motion instruction needs at least one component.");
+                motion.Add(new(kind,condition,persistent,c.GetProperty("ignoreHitPause").GetBoolean(),new ReadOnlyDictionary<string,JsonElement>(values)));
+                if(motion.Count>16) throw new ArgumentException("Source motion budget exceeded.");
+                continue;
+            }
             controllers.Add(new(kind,condition,persistent,c.GetProperty("ignoreHitPause").GetBoolean(),new ReadOnlyDictionary<string,JsonElement>(values)));
             if (controllers.Count>128) throw new ArgumentException("Source controller budget exceeded.");
         }
         Controllers=controllers.AsReadOnly();
+        MotionControllers=motion.AsReadOnly();
         var owners=_document.GetProperty("attackOwners").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
         if (owners.Length!=attackCount || owners.Any(i=>i<0 || i>=controllers.Count || controllers[i].Kind!="hitdef"))
             throw new ArgumentException("Source attack/controller association is invalid.");
@@ -102,6 +147,7 @@ public sealed class SourceControllerProgram
                 "binary" => args.Length==2 && value is "+" or "-" or "*" or "/" or "%" or "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^" or "&" or "|" or "^",
                 "group" => args.Length==2 && value is "&&" or "||",
                 "call" => args.Length==3 && value is "ifelse" or "cond" || args.Length==1 && value=="abs",
+                "command" => args.Length==0 && value is "holdfwd" or "holdback" or "holdup" or "holddown",
                 "assign" => args.Length==2 && args[0].GetProperty("kind").GetString()=="symbol" && InitialVariables.ContainsKey(args[0].GetProperty("value").GetString()!),
                 _ => false };
             if (!valid) throw new ArgumentException("Unsupported lowered source expression: "+kind+"/"+value);
@@ -122,6 +168,7 @@ public sealed class SourceControllerProgram
                 if(types[0]!=types[1])throw new ArgumentException("Invalid source comparison types.");
                 return "int";
             }
+            if(kind=="command")return "int";
             if(types.Any(t=>t!="int"))throw new ArgumentException("Numeric source operands required.");
             if(kind=="binary" && op is "/" or "%" && (args[1].GetProperty("kind").GetString()!="number" ||
                 int.Parse(args[1].GetProperty("value").GetString()!,CultureInfo.InvariantCulture) is 0 or -1))
@@ -145,6 +192,7 @@ public sealed class SourceControllerProgram
             else if(kind=="group" || kind=="binary" && op is "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^")valueRange=(0,1);
             else if(kind=="unary")valueRange=op switch {"!"=>(0,1),"-"=>(-a[0].Max,-a[0].Min),"~"=>(~a[0].Max,~a[0].Min),_=>(a[0].Min,a[0].Max)};
             else if(kind=="call")valueRange=op=="abs"?(0,Math.Max(Math.Abs(a[0].Min),Math.Abs(a[0].Max))):(Math.Min(a[1].Min,a[2].Min),Math.Max(a[1].Max,a[2].Max));
+            else if(kind=="command")valueRange=(0,1);
             else {
                 long lo=a[0].Min,hi=a[0].Max,right=a[1].Min,end=a[1].Max;
                 if(op=="+")valueRange=(lo+right,hi+end);
@@ -166,45 +214,63 @@ public sealed class SourceControllerProgram
     private static int ExactVariable(string key,int value) => key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)value)>16_777_216
         ? throw new InvalidOperationException("Dynamic non-exact source float requires another lowering.") : value;
 
-    public FighterState Advance(FighterState fighter,FighterState target,bool frozen)
+    /// <summary>Runtime evaluation context for one source tick; shared by the motion and combat phases.</summary>
+    private sealed class ProgramContext
     {
-        var previous=fighter.SourceAction;
-        bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
-        previous?.Validate();
-        if(!entered && (previous!.FiredTicks.Count!=Controllers.Count || InitialVariables.Keys.Any(k=>!previous.Variables.ContainsKey(k))))
-            throw new ArgumentException("Source snapshot does not match its controller program.");
-        var vars=new Dictionary<string,int>(previous?.Variables ?? InitialVariables,StringComparer.Ordinal);
-        foreach(var p in InitialVariables)vars.TryAdd(p.Key,p.Value);
-        var fired=entered?Enumerable.Repeat(-1,Controllers.Count).ToArray():previous!.FiredTicks.ToArray();
-        int active=entered?-1:previous!.ActiveHitDef;
-        int epoch=entered?0:previous!.ContactEpoch;
-        string moveType=entered?InitialMoveType:previous!.MoveType,stateType=entered?InitialStateType:previous!.StateType;
-        int tick=fighter.MoveElapsedFrames;
-        int Contact(bool hit) => moveType=="A" && (hit?fighter.HitConfirmFrame:fighter.BlockConfirmFrame)>=fighter.MoveStartedFrame
-            && fighter.LastContactMoveTick is int at ? Math.Max(1,tick-at+1) : 0;
-        Value Symbol(string key) {
-            if(vars.TryGetValue(key,out int v))return new(v);
-            if(key.StartsWith("animelemtime(",StringComparison.Ordinal))return new(tick-FrameStarts[int.Parse(key[13..^1],CultureInfo.InvariantCulture)-1]);
+        private readonly SourceControllerProgram _program;
+        private readonly FighterState _fighter;
+        private readonly FighterState _target;
+        private readonly int _tick;
+        public readonly Dictionary<string,int> Vars;
+        public string MoveType { get; set; }
+        public string StateType { get; set; }
+        public ProgramContext(SourceControllerProgram program,FighterState fighter,FighterState target,int tick,
+            Dictionary<string,int> vars,string moveType,string stateType)
+        {
+            _program=program;_fighter=fighter;_target=target;_tick=tick;
+            Vars=vars;MoveType=moveType;StateType=stateType;
+        }
+        private int Contact(bool hit) => MoveType=="A" && (hit?_fighter.HitConfirmFrame:_fighter.BlockConfirmFrame)>=_fighter.MoveStartedFrame
+            && _fighter.LastContactMoveTick is int at ? Math.Max(1,_tick-at+1) : 0;
+        /// <summary>
+        /// Held-direction command reference. Only the current relative direction is observed, so
+        /// holding forward and up at the same time satisfies exactly one hold command.
+        /// </summary>
+        private bool CommandSatisfied(string name) {
+            var directions=_fighter.RecognitionState.Directions;
+            if(directions.Count==0)return false;
+            var d=directions[^1].Direction;
+            return name switch {
+                "holdfwd"=>d is Commands.CommandDirection.Forward or Commands.CommandDirection.UpForward or Commands.CommandDirection.DownForward,
+                "holdback"=>d is Commands.CommandDirection.Back or Commands.CommandDirection.UpBack or Commands.CommandDirection.DownBack,
+                "holdup"=>d is Commands.CommandDirection.Up or Commands.CommandDirection.UpForward or Commands.CommandDirection.UpBack,
+                "holddown"=>d is Commands.CommandDirection.Down or Commands.CommandDirection.DownForward or Commands.CommandDirection.DownBack,
+                _=>throw new InvalidOperationException("Unsupported source command reference: "+name) };
+        }
+        public Value Symbol(string key) {
+            if(Vars.TryGetValue(key,out int v))return new(v);
+            if(key.StartsWith("animelemtime(",StringComparison.Ordinal))return new(_tick-_program.FrameStarts[int.Parse(key[13..^1],CultureInfo.InvariantCulture)-1]);
             return key switch {
-                "time"=>new(tick),"animtime"=>new(tick-_totalFrames),"anim"=>new(Animation),"stateno"=>new(State),
-                "ctrl"=>new(0),"movetype"=>new(0,moveType),"statetype"=>new(0,stateType),
+                "time"=>new(_tick),"animtime"=>new(_tick-_program._totalFrames),"anim"=>new(_program.Animation),"stateno"=>new(_program.State),
+                "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
                 "movehit"=>new(Contact(true)),"moveguarded"=>new(Contact(false)),"movecontact"=>new(Math.Max(Contact(true),Contact(false))),
-                "movereversed"=>new(moveType=="A" && fighter.ReversedStrike is not null?1:0),
-                "p2movetype"=>new(0,target.LogicState is FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.AirHitstun ? "H" :
-                    target.SourceAction is {} targetSource && targetSource.MoveId==target.MoveId && targetSource.StartedFrame==target.MoveStartedFrame
-                        ? targetSource.MoveType : (target.LogicState is FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.AirAttack?"A":"I")),
-                "hitpausetime"=>new(fighter.HitstopRemainingFrames),
-                "random"=>new((int)(((uint)fighter.MoveStartedFrame*1664525u+(uint)fighter.Id*1013904223u+(uint)tick*22695477u)%1000)),
+                "movereversed"=>new(MoveType=="A" && _fighter.ReversedStrike is not null?1:0),
+                "p2movetype"=>new(0,_target.LogicState is FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.AirHitstun ? "H" :
+                    _target.SourceAction is {} targetSource && targetSource.MoveId==_target.MoveId && targetSource.StartedFrame==_target.MoveStartedFrame
+                        ? targetSource.MoveType : (_target.LogicState is FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.AirAttack?"A":"I")),
+                "hitpausetime"=>new(_fighter.HitstopRemainingFrames),
+                "random"=>new((int)(((uint)_fighter.MoveStartedFrame*1664525u+(uint)_fighter.Id*1013904223u+(uint)_tick*22695477u)%1000)),
                 _=>throw new InvalidOperationException("Unresolved lowered source symbol.") };
         }
-        Value Eval(JsonElement n) {
+        public Value Eval(JsonElement n) {
             string k=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             var a=n.GetProperty("args");
             if(k=="number")return new(int.Parse(op,CultureInfo.InvariantCulture));
             if(k=="string")return new(0,op);
             if(k=="symbol")return Symbol(op);
+            if(k=="command")return new(CommandSatisfied(op)?1:0);
             var x=Eval(a[0]);
-            if(k=="assign") {int value=ExactVariable(a[0].GetProperty("value").GetString()!,Eval(a[1]).Integer);vars[a[0].GetProperty("value").GetString()!]=value;return new(value);}
+            if(k=="assign") {int value=ExactVariable(a[0].GetProperty("value").GetString()!,Eval(a[1]).Integer);Vars[a[0].GetProperty("value").GetString()!]=value;return new(value);}
             if(k=="unary")return new(op switch {"!"=>x.Truth?0:1,"+"=>x.Integer,"-"=>checked(-x.Integer),"~"=>~x.Integer,_=>throw new InvalidOperationException()});
             if(k=="group")return new(op=="&&" ? x.Truth && Eval(a[1]).Truth?1:0 : x.Truth || Eval(a[1]).Truth?1:0);
             if(k=="call") {
@@ -221,26 +287,105 @@ public sealed class SourceControllerProgram
                 "&&"=>l!=0 && r!=0?1:0,"||"=>l!=0 || r!=0?1:0,"^^"=>(l!=0)!=(r!=0)?1:0,
                 "&"=>l&r,"|"=>l|r,"^"=>l^r,_=>throw new InvalidOperationException("Invalid lowered operator.") });
         }
+    }
+    /// <summary>Result of the motion phase: the source velocity after this tick and the displacement it produced.</summary>
+    public readonly record struct SourceMotion(FixedPoint VelocityX, FixedPoint VelocityY, bool VelocitySet,
+        FixedPoint DisplacementX, FixedPoint DisplacementY, IReadOnlyList<int> FiredTicks);
+
+    private static FixedPoint MotionValue(JsonElement element) =>
+        FixedPoint.FromRaw(long.Parse(element.GetProperty("value").GetString()!,CultureInfo.InvariantCulture));
+
+    /// <summary>
+    /// Motion phase: evaluates only the motion instructions (VelSet/VelAdd/VelMul/PosAdd) and returns
+    /// the source velocity together with this tick's displacement. Source axes: x is relative to the
+    /// fighter's facing, y grows downward; the caller maps them onto the world axes.
+    /// </summary>
+    public SourceMotion AdvanceMotion(FighterState fighter,FighterState target,bool frozen,int moveElapsedFrames)
+    {
+        var previous=fighter.SourceAction;
+        bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
+        var vars=new Dictionary<string,int>(previous?.Variables ?? InitialVariables,StringComparer.Ordinal);
+        foreach(var p in InitialVariables)vars.TryAdd(p.Key,p.Value);
+        var fired=entered?Enumerable.Repeat(-1,MotionControllers.Count).ToArray():previous!.MotionFiredTicks.ToArray();
+        FixedPoint vx=entered?(InitialVelocitySet?InitialVelocityX:fighter.SourceVelocityX):fighter.SourceVelocityX;
+        FixedPoint vy=entered?(InitialVelocitySet?InitialVelocityY:fighter.SourceVelocityY):fighter.SourceVelocityY;
+        bool vset=entered?(InitialVelocitySet?true:fighter.SourceVelocitySet):fighter.SourceVelocitySet;
+        FixedPoint dx=FixedPoint.Zero,dy=FixedPoint.Zero;
+        int tick=moveElapsedFrames;
+        string moveType=entered?InitialMoveType:previous!.MoveType,stateType=entered?InitialStateType:previous!.StateType;
+        var ctx=new ProgramContext(this,fighter,target,tick,vars,moveType,stateType);
+        for(int i=0;i<MotionControllers.Count;i++) {
+            var c=MotionControllers[i];
+            if(frozen && !c.IgnoreHitPause || c.Persistent==0 && fired[i]>=0 || !ctx.Eval(c.Condition).Truth)continue;
+            fired[i]=tick;
+            FixedPoint X()=>c.Values.TryGetValue("x",out var xv)?MotionValue(xv):FixedPoint.Zero;
+            FixedPoint Y()=>c.Values.TryGetValue("y",out var yv)?MotionValue(yv):FixedPoint.Zero;
+            switch(c.Kind) {
+                case "velset":
+                    if(c.Values.ContainsKey("x"))vx=X();
+                    if(c.Values.ContainsKey("y"))vy=Y();
+                    vset=true;
+                    break;
+                case "veladd":
+                    if(c.Values.ContainsKey("x"))vx+=X();
+                    if(c.Values.ContainsKey("y"))vy+=Y();
+                    break;
+                case "velmul":
+                    if(c.Values.ContainsKey("x"))vx*=X();
+                    if(c.Values.ContainsKey("y"))vy*=Y();
+                    break;
+                case "posadd":
+                    if(c.Values.ContainsKey("x"))dx+=X();
+                    if(c.Values.ContainsKey("y"))dy+=Y();
+                    break;
+            }
+        }
+        // Velocity-driven displacement follows the source physics: N keeps the velocity without moving,
+        // S/C move horizontally, A also moves vertically (airborne gravity is R19-E2).
+        if(InitialPhysics is "S" or "C")dx+=vx;
+        else if(InitialPhysics=="A"){dx+=vx;dy+=vy;}
+        return new SourceMotion(vx,vy,vset,dx,dy,Array.AsReadOnly(fired));
+    }
+
+    public FighterState Advance(FighterState fighter,FighterState target,bool frozen,SourceMotion? motion=null)
+    {
+        var previous=fighter.SourceAction;
+        bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
+        previous?.Validate();
+        if(!entered && (previous!.FiredTicks.Count!=Controllers.Count || InitialVariables.Keys.Any(k=>!previous.Variables.ContainsKey(k))))
+            throw new ArgumentException("Source snapshot does not match its controller program.");
+        var vars=new Dictionary<string,int>(previous?.Variables ?? InitialVariables,StringComparer.Ordinal);
+        foreach(var p in InitialVariables)vars.TryAdd(p.Key,p.Value);
+        var fired=entered?Enumerable.Repeat(-1,Controllers.Count).ToArray():previous!.FiredTicks.ToArray();
+        var motionFired=motion?.FiredTicks??(entered?Array.Empty<int>():previous!.MotionFiredTicks);
+        int active=entered?-1:previous!.ActiveHitDef;
+        int epoch=entered?0:previous!.ContactEpoch;
+        bool terminal=entered?false:previous!.TerminalRequested;
+        string moveType=entered?InitialMoveType:previous!.MoveType,stateType=entered?InitialStateType:previous!.StateType;
+        int tick=fighter.MoveElapsedFrames;
+        var ctx=new ProgramContext(this,fighter,target,tick,vars,moveType,stateType);
         for(int i=0;i<Controllers.Count;i++) {
             var c=Controllers[i];
-            if(frozen && !c.IgnoreHitPause || c.Persistent==0 && fired[i]>=0 || !Eval(c.Condition).Truth)continue;
+            if(frozen && !c.IgnoreHitPause || c.Persistent==0 && fired[i]>=0 || !ctx.Eval(c.Condition).Truth)continue;
             fired[i]=tick;
-            if(c.Kind=="hitdef")active=c.Values.TryGetValue("disable",out var off) && Eval(off).Truth?-1:i;
+            if(c.Kind=="hitdef")active=c.Values.TryGetValue("disable",out var off) && ctx.Eval(off).Truth?-1:i;
             else if(c.Kind=="movehitreset")epoch++;
+            else if(c.Kind=="terminal")terminal=true;
             else if(c.Kind is "varset" or "varadd") {
-                var p=c.Values.Single();int value=ExactVariable(p.Key,Eval(p.Value).Integer);
+                var p=c.Values.Single();int value=ExactVariable(p.Key,ctx.Eval(p.Value).Integer);
                 vars[p.Key]=ExactVariable(p.Key,c.Kind=="varset"?value:checked(vars[p.Key]+value));
             } else if(c.Kind=="statetypeset") {
                 foreach(var p in c.Values) {
-                    string value=Eval(p.Value).Text ?? throw new InvalidOperationException("State type must be a literal.");
-                    if(p.Key=="movetype" && value is "A" or "I")moveType=value;
-                    else if(p.Key=="statetype" && value is "S" or "C")stateType=value;
+                    string value=ctx.Eval(p.Value).Text ?? throw new InvalidOperationException("State type must be a literal.");
+                    if(p.Key=="movetype" && value is "A" or "I")ctx.MoveType=value;
+                    else if(p.Key=="statetype" && value is "S" or "C")ctx.StateType=value;
                     else throw new InvalidOperationException("Unsupported dynamic state property.");
                 }
             }
         }
+        moveType=ctx.MoveType;stateType=ctx.StateType;
         var advanced=fighter with { SourceAction=new SourceActionState(fighter.MoveId,fighter.MoveStartedFrame,
-            new ReadOnlyDictionary<string,int>(vars),Array.AsReadOnly(fired),active,moveType,stateType,epoch) };
+            new ReadOnlyDictionary<string,int>(vars),Array.AsReadOnly(fired),active,moveType,stateType,epoch,motionFired) { TerminalRequested=terminal } };
         // MoveHitReset：源语义同时清空「本实例已命中/已防御」的确认记录，
         // 使 movehit / moveguarded 归零并允许下一次接触重新结算。
         return epoch!=previous?.ContactEpoch
@@ -268,26 +413,35 @@ public sealed record SourceActionState
     /// 明确的重新发动，接触记录随之失效（等价于原引擎的「重置命中标志」）。
     /// </summary>
     public int ContactEpoch { get; init; }
+    /// <summary>Per-motion-instruction execution ticks (persistence bookkeeping).</summary>
+    public IReadOnlyList<int> MotionFiredTicks { get; }
+    /// <summary>The source asked to leave the state (terminal transition); the runtime returns control.</summary>
+    public bool TerminalRequested { get; init; }
     public SourceActionState(string? moveId,int startedFrame,IReadOnlyDictionary<string,int> variables,
-        IReadOnlyList<int> firedTicks,int activeHitDef,string moveType,string stateType,int contactEpoch=0)
+        IReadOnlyList<int> firedTicks,int activeHitDef,string moveType,string stateType,int contactEpoch=0,
+        IReadOnlyList<int>? motionFiredTicks=null)
     {
         MoveId=moveId;StartedFrame=startedFrame;ActiveHitDef=activeHitDef;MoveType=moveType;StateType=stateType;
         ContactEpoch=contactEpoch;
         Variables=new ReadOnlyDictionary<string,int>(new Dictionary<string,int>(variables,StringComparer.Ordinal));
         FiredTicks=Array.AsReadOnly(firedTicks.ToArray());
+        MotionFiredTicks=Array.AsReadOnly((motionFiredTicks??Array.Empty<int>()).ToArray());
     }
     public bool Equals(SourceActionState? other) => other is not null && MoveId==other.MoveId &&
         StartedFrame==other.StartedFrame && ActiveHitDef==other.ActiveHitDef && MoveType==other.MoveType && StateType==other.StateType &&
-        ContactEpoch==other.ContactEpoch &&
+        ContactEpoch==other.ContactEpoch && TerminalRequested==other.TerminalRequested && MotionFiredTicks.SequenceEqual(other.MotionFiredTicks) &&
         Variables.OrderBy(p=>p.Key,StringComparer.Ordinal).SequenceEqual(other.Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)) && FiredTicks.SequenceEqual(other.FiredTicks);
     public override int GetHashCode() {
         var hash=new HashCode();hash.Add(MoveId);hash.Add(StartedFrame);hash.Add(ActiveHitDef);hash.Add(MoveType);hash.Add(StateType);
-        hash.Add(ContactEpoch);
+        hash.Add(ContactEpoch);hash.Add(TerminalRequested);
         foreach(var p in Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)){hash.Add(p.Key);hash.Add(p.Value);}
-        foreach(int tick in FiredTicks)hash.Add(tick);return hash.ToHashCode();
+        foreach(int tick in FiredTicks)hash.Add(tick);
+        foreach(int tick in MotionFiredTicks)hash.Add(tick);
+        return hash.ToHashCode();
     }
     public void Validate() {
         if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t is < -1 or >3600) ||
+            MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t is < -1 or >3600) ||
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") ||
             StateType is not ("S" or "C") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I") ||
             ContactEpoch<0 || ContactEpoch>3600 ||

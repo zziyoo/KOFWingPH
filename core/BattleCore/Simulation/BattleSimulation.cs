@@ -308,6 +308,7 @@ public sealed class BattleSimulation
         FixedPoint opponentDistance = FixedPoint.FromRaw((long)Int128.Min(Int128.Abs(separation), long.MaxValue));
         var candidates = new FighterCandidate[state.Fighters.Count];
         var frozenThisFrame = new bool[candidates.Length];
+        var sourceMotion = new Combat.SourceControllerProgram.SourceMotion?[candidates.Length];
         SuperPauseState? superPauseRequest = null;
         // Authored ground-hitstun exits see an idle opponent's current tick of movement.
         bool secondActsFirst = UsesOrderedGroundHitstunExit(state.Fighters[0], 0) &&
@@ -631,6 +632,17 @@ public sealed class BattleSimulation
                 }
                 Int128 offset = (Int128)step.RawValue * (facing == Facing.Right ? 1 : -1);
                 x = FixedPoint.FromRaw((long)Int128.Clamp((Int128)x.RawValue + offset, long.MinValue, long.MaxValue));
+                // 源运动（R19-E1）：VelSet/VelAdd/VelMul/PosAdd 在移动阶段求值。
+                // 源 x 轴相对朝向，源 y 轴向下为正；这里换算到世界坐标（y 向上为正）。
+                if (authoredMove.SourceProgram is { HasMotion: true } motionProgram)
+                {
+                    var motion = motionProgram.AdvanceMotion(fighter, opponent, frozenThisFrame[i], tick.MoveElapsedFrames);
+                    sourceMotion[i] = motion;
+                    Int128 motionX = (Int128)motion.DisplacementX.RawValue * (facing == Facing.Right ? 1 : -1);
+                    x = FixedPoint.FromRaw((long)Int128.Clamp((Int128)x.RawValue + motionX, long.MinValue, long.MaxValue));
+                    if (motion.DisplacementY != FixedPoint.Zero)
+                        y -= motion.DisplacementY;
+                }
                 if (authoredMove.AirMotion is { } flight)
                 {
                     if (flight.InFlight(tick.MoveElapsedFrames))
@@ -1118,9 +1130,20 @@ public sealed class BattleSimulation
                 fighter=fighter with { SourceAction=boundary.SourceAction };
             }
             if(fighter.IsInMove && _roster.Fighter(seat).FindMoveById(fighter.MoveId!)?.SourceProgram is {} program)
-                nextFighters[seat]=program.Advance(fighter,sourceTargets[1-seat],frozenThisFrame[seat]);
+                nextFighters[seat]=program.Advance(fighter,sourceTargets[1-seat],frozenThisFrame[seat],sourceMotion[seat]);
             else if(fighter.SourceAction is {} sourceState && sourceState.MoveId is not null)
-                nextFighters[seat]=fighter with { SourceAction=sourceState with { MoveId=null,ActiveHitDef=-1,MoveType="I" } };
+                nextFighters[seat]=fighter with { SourceAction=sourceState with { MoveId=null,ActiveHitDef=-1,MoveType="I" },
+                    SourceVelocityX=FixedPoint.Zero, SourceVelocityY=FixedPoint.Zero, SourceVelocitySet=false };
+            // 源状态终止（terminal）：动作结束并恢复控制。源速度随之清理（不再继承到原生待机）。
+            if(nextFighters[seat].SourceAction is { TerminalRequested: true })
+                nextFighters[seat]=nextFighters[seat] with {
+                    LogicState=FighterLogicState.Standing, MoveId=null, PhaseRemainingFrames=0,
+                    MoveStartedFrame=-1, MoveElapsedFrames=0,
+                    SourceVelocityX=FixedPoint.Zero, SourceVelocityY=FixedPoint.Zero, SourceVelocitySet=false };
+            // 源速度属于角色状态：跨状态继承，直到新的源状态显式覆盖（velset）或清零。
+            if(sourceMotion[seat] is { } motion)
+                nextFighters[seat]=nextFighters[seat] with {
+                    SourceVelocityX=motion.VelocityX, SourceVelocityY=motion.VelocityY, SourceVelocitySet=motion.VelocitySet };
           }
         }
         AdvanceHitDefPayloads(nextFighters, frozenThisFrame);
