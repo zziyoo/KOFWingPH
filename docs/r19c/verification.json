@@ -41,7 +41,10 @@
     "r19c-vulkan-reviewed/summary.json": "35a60d559d9d64b7618ed58dc9e4d3e006c06b9255117f6d10344bd9c8432454",
     "r19c-vulkan-reviewed/asset-verification.json": "875433c2732c6ab5914cbc3984d5de72dfb98aeaf91c33b698a86d3fe1c99e13",
     "r19c-vulkan-reviewed/preview-provenance.json": "6b5271b68808cba76d77a60eb4415aea8bb85156ad7f29db9372e96525de77f0",
-    "r19c-formal-validator-final.log": "7b3bb6466b4fab9d9213026734cb94d082727ea80e21d1e6adf934ff19466604"
+    "r19c-formal-validator-final.log": "7b3bb6466b4fab9d9213026734cb94d082727ea80e21d1e6adf934ff19466604",
+    "core/r19c-post-sync.trx": "a0ddfa7a3d0d8fb2b27143b16c40dc29e65dc49641923228d722f973a6917997",
+    "r19c-post-sync.log": "e69b9b0184382852de56b5e3aa0861bd916ba23fc1e399070774ed6bef095a54",
+    "python-post-sync.log": "6ac53dafcf22479179f3fecf4334ba016a8cfc4f75c84dea3b62c57a8ae42a7f"
   },
   "manualSound": "NOT TESTED",
   "pixelAB": "NOT TESTED",
@@ -147,5 +150,7 @@
       ],
       "note": "Static dependency extraction does not prove dynamic or global closure."
     }
-  ]
+  ],
+  "testedFeatureCommit": "110a0db",
+  "testedIntegrationCommit": "a11dc2da0635ecbb779aa73ad69913c130e29353"
 }
