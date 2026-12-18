@@ -33,6 +33,12 @@ def compact(report, parsed):
                                'coreVerified':[],'windowsVerified':[]})
     return {'status':report['status'],'coverage':cov,
             **({'phaseCoverage':report['phaseCoverage']} if 'phaseCoverage' in report else {}),
+            **({'objectProofs':{
+                'clockedCreators':[{key:node[key] for key in ('sourceId','targetState','site','pauseClock')}
+                                   for node in report['objectGraph']['nodes'] if 'pauseClock' in node],
+                'independentFailures':[{key:gap[key] for key in ('objectState','stage','file','line','fieldLine','field','reason') if key in gap}
+                                       for gap in report['gaps'] if 'objectState' in gap],
+            }} if 'objectGraph' in report else {}),
             'installedInFighter':gen,'explicitGapCount':len(report['gaps']),
             'gapOccurrencesByLayer':dict(sorted(categories.items())),
             'notes':'Legacy did not certify dependency closure.' if legacy else 'Generation and linkage are not runtime receipts.'}
@@ -42,6 +48,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--archive',type=Path);p.add_argument('--def-file');p.add_argument('--policy',type=Path)
     p.add_argument('--source-domain',type=Path,default=FIX/'domain.json')
+    p.add_argument('--continuous-objects',action='store_true',help='opt the unified entry into the v2 source-object domain, preserving the complete DEF and compilation policy')
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()
     if a.output.exists():p.error('choose a new report file')
@@ -59,6 +66,7 @@ def main():
         provenance={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (FIX/'owned.cns',FIX/'owned.air')}
         missing=[]
     domain=read(a.source_domain)
+    if a.continuous_objects:domain['sourceObjects']={**domain.get('sourceObjects',{}),'schemaVersion':2}
     parsed=sorted({s['number'] for s in build_ir(sources,air)['states'] if s['number']>=0})
     out={'format':1,'inputFingerprints':provenance,'sameInput':True,'domain':domain,
          'policySha256':hashlib.sha256(json.dumps(policy,sort_keys=True).encode()).hexdigest()}

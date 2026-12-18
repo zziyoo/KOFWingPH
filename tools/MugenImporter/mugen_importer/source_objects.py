@@ -152,12 +152,13 @@ class ObjectLink:
                           "reason":str(error),"stage":stage,"severity":"blocking"})
 
     @contextmanager
-    def checking(self, stage, target=None):
+    def checking(self, stage, target=None, *, object_state=None):
         """Isolate one proof obligation; a failed proof always vetoes final linking."""
         try:
             yield
         except ObjectGap as error:
             self.failure(error, stage)
+            if object_state is not None:self.gaps[-1]["objectState"]=object_state
             if target in self.parsed_bodies:self.blocked_targets.add(target)
 
     def resolve_operand(self,state,controller,field,expr):
@@ -385,16 +386,23 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 found_exit=True
             expect(found_exit,initializer,"roundStart","missing native initialization terminal")
     for sid,(target,owner,creator,_) in sorted(link.creations.items()):
-        with link.checking("object-body"):
+        with link.checking("object-body",object_state=target):
             obj=unique(state_rows,target,creator,"stateno")
             header=dict(obj["entries"])
             if header.get("movetype")=="A":
                 expect(not input_model[sid],creator,"keyctrl","a combat body cannot also masquerade as a neutral input helper")
                 definition,slots,physical=lower_combat(sid,obj,creator,action_rows,commands,policy,link)
             else:
-                expect(not {"pos","postype"} & dict(creator["entries"]).keys(),creator,"pos",
-                       "neutral objects cannot suppress authored placement")
+                # A creator coordinate and an object's own controller program
+                # are independent proof obligations. Diagnose both, but never
+                # publish a provider or its slot bounds if either is unproved.
+                placement={"pos","postype"} & dict(creator["entries"]).keys()
+                if placement:
+                    with link.checking("object-placement",object_state=target):
+                        raise ObjectGap(creator,"pos" if "pos" in placement else "postype",
+                                        "neutral objects cannot suppress authored placement")
                 definition,slots,physical=lower_neutral(sid,obj,creator,input_model[sid],action_rows,commands,policy,link)
+                if placement:continue
             link.definitions[sid]=definition
             for slot,bounds in slots.items():link.slots[sid,slot]=bounds
             if physical:link.physical[sid]=physical
