@@ -68,7 +68,7 @@ def landing_trigger(condition):
         Expr('binary','>=',(Expr('symbol',axis),Expr('number','0'))) for axis in ('pos y','vel y')}
 
 
-def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, visual_id):
+def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, visual_id, *, ordered=None):
     """Lower one looping movement state into a native move plus a bounded runtime program."""
     report = {'format': 1, 'fighterId': fighter_id, 'status': 'unsupported', 'releaseAccepted': False,
         'actionType': 'movement', 'wholeCharacterStatus': 'partial', 'profile': deepcopy(profile),
@@ -109,6 +109,11 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
         def parse_source(text):
             from .expressions import parse_expression
             return parse_expression(text)
+
+        def motion_number(text):
+            if ordered is None:return number(text)
+            from .ordered_routes import fold
+            return evaluate(fold(parse_source(text),ordered['constants']),{})
 
         # AIR: a looping action is required — a finite animation is never converted into a loop.
         action_id = int(Fraction(header['anim']))
@@ -161,7 +166,7 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
                 extra = set(row) - common - allowed_fields
                 if extra:
                     raise ValueError('unmapped motion controller fields: ' + ','.join(sorted(extra)))
-                values = motion_values(kind,row,number) if kind in MOTION_KINDS else assert_special_values(row)
+                values = motion_values(kind,row,motion_number) if kind in MOTION_KINDS else assert_special_values(row)
                 controllers.append({'kind': kind, 'condition': condition, 'persistent': persistent,
                     'ignoreHitPause': row.get('ignorehitpause', '0') == '1', 'values': values})
                 continue
@@ -186,9 +191,9 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
         entry = {**constants, **profile['entryContext']}
         if entry.get('ctrl') != 1 or entry.get('statetype') not in ('S', 'C'):
             raise ValueError('the profile must declare a controlled grounded entry')
-        routes = []
+        routes = [] if ordered is None else ordered['routes']
         excluded = []
-        for global_ in ir['states']:
+        for global_ in ir['states'] if ordered is None else ():
             if global_['number'] != -1:
                 continue
             for c in global_['controllers']:
@@ -210,16 +215,19 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
         if not commands:
             raise ValueError('selected command definition missing')
         move_id = f'{fighter_id}State{entry_state}'
+        command_id=ordered['id'] if ordered else move_id
         for index, c in enumerate(commands):
             row = fields(Section(c['title'], c['line'], c['entries']))
             if set(row) - {'name', 'command', 'time', 'buffer.time'}:
                 raise ValueError('unmapped command attributes')
             from .combat import command as source_command
             item = source_command(row['command'], policy['buttons'])
-            item.update(commandId=move_id if index == 0 else move_id + 'Alias' + str(index),
+            item.update(commandId=command_id if index == 0 else command_id + 'Alias' + str(index),
                 maxSequenceFrames=int(Fraction(row.get('time', '15'))), priority=0)
+            if ordered:
+                item.update(bufferLifetimeFrames=ordered['buffer']-1,priority=ordered['priority'])
             if index:
-                item['aliasOf'] = move_id
+                item['aliasOf'] = command_id
             fighter['commands'].append(item)
 
         boxes = collision_boxes(action, 2, normalize_edges=True)
@@ -230,7 +238,7 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
         covered = sum(span['frames'] for span in spans)
         if covered < budget:
             spans[-1] = {'frames': spans[-1]['frames'] + budget - covered, 'boxes': spans[-1]['boxes']}
-        move = {'moveId': move_id, 'commandId': move_id, 'displayName': f'Movement State {entry_state}',
+        move = {'moveId': move_id, 'commandId': command_id, 'displayName': f'Movement State {entry_state}',
             'allowedFrom': {'S': 'Standing', 'C': 'Crouching'}[entry['statetype']],
             'startupFrames': 1, 'activeFrames': 1, 'recoveryFrames': budget - 2,
             'attacks': [], 'throws': [], 'projectiles': [], 'cancels': [],
@@ -256,8 +264,8 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
             if len(parts) != 2:
                 raise ValueError('velset requires two components')
             program['initialVelocity'] = {
-                'x': fixed_point_raw(number(parts[0]), 'initial velocity'),
-                'y': fixed_point_raw(number(parts[1]), 'initial velocity')}
+                'x': fixed_point_raw(motion_number(parts[0]), 'initial velocity'),
+                'y': fixed_point_raw(motion_number(parts[1]), 'initial velocity')}
         move['sourceProgram'] = program
         fighter['moves'] = [move]
         clip = 'source_' + str(entry_state)

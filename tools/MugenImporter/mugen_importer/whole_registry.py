@@ -71,10 +71,12 @@ def _variables(state):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
+    if domain.get('routeModel') not in (None,'E3'):
+        raise ValueError('unknown ordered route model')
     postures=domain.get('entryPostures')
     if not isinstance(postures,list) or not postures or any(p not in ('S','C','A') for p in postures):
         raise ValueError('explicit supported entry postures required')
@@ -177,10 +179,42 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     reason=SourceGap(c,'global','unconverted global controller or dynamic route: '+c['type']).gap
                     gaps.append(reason)
                     unknown_globals.append(reason)
+    ordered=domain.get('routeModel')=='E3'
+    if ordered:
+        from .ordered_routes import plan, source_widths, realize, RouteGap, SCALE
+        from .combat import frac
+        from fractions import Fraction
+        try:
+            route_rows,constants,neutral,by_target,by_source,cmds,unclosed,route_errors=plan(
+                ir,sources,states,commands,routes,policy,terminals,fighter_id)
+            gaps.extend(route_errors)
+            if any(r['maximum'] is not None for r in route_rows):
+                policy=deepcopy(policy)
+                policy['fighter'].update(source_widths(constants))
+        except (RouteGap,ValueError,KeyError) as e:
+            gap=getattr(e,'gap',dict(file='profile',line=0,field='ordered-route',reason=str(e)))
+            gaps.append(gap);unknown_globals.append(gap)
+            route_rows=[];constants={};by_target={};by_source={};cmds={};unclosed=set(states)
+
+        def entry_for(n,seen=()):
+            if n in seen:raise ValueError('cycle has no literal command entry')
+            entries=by_target.get(n,[])
+            if not entries:raise ValueError('no reachable ordered command or state route')
+            names={r['command'] for r in entries if r['command'] is not None}
+            poses={r['posture'] for r in entries}
+            if len(poses)!=1 or len(names)>1:
+                raise ValueError('multiple ordered commands/postures for one state need a variant adapter')
+            pose=poses.pop()
+            if pose not in postures:raise ValueError('ordered entry posture outside declared domain')
+            if names:return names.pop(),pose
+            parents={r['source'] for r in entries}
+            if len(parents)!=1:raise ValueError('automatic-only state needs a unique predecessor')
+            name,_=entry_for(parents.pop(),(*seen,n))
+            return name,pose
     # Gather potential neutral entry claims even when the target BODY cannot
     # lower. Otherwise a later supported route could steal that command.
     incoming=defaultdict(set)
-    for target,target_routes in routes.items():
+    for target,target_routes in ({} if ordered else routes).items():
         for route in target_routes:
             try:
                 expr=trigger_expression(route['entries'])
@@ -246,12 +280,32 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     raise SourceGap(c,'dependency','native adapter would shadow source state '+str(target))
                 if native is None and target not in states:
                     raise SourceGap(c,'dependency','missing source state '+str(target))
-            name,posture=_routes_for(state,routes[n],commands,postures)
+            native_order=None
+            if ordered:
+                if capability.name not in ('attack','loop-motion') or header.get('type') not in ('S','C'):
+                    raise SourceGap(state,'adapter','ordered E3 contract currently covers grounded attacks and neutral loops')
+                if capability.name=='loop-motion' and (any(r['kind']!='neutral' for r in by_target.get(n,[])) or by_source.get(n)):
+                    raise SourceGap(state,'adapter','ground loop has no action-transition adapter')
+                name,posture=entry_for(n)
+                if n in unclosed:raise SourceGap(state,'entry','invalid or ambiguous ordered route')
+                native_order=dict(id=cmds[name]['id'],buffer=cmds[name]['buffer'],priority=10000-cmds[name]['rank'],
+                    routes=[r['row'] for r in by_target[n]],constants=constants,
+                    autoControllers=[i for i,c in enumerate(state['controllers']) if any(
+                        r['kind']=='automatic' and r['row']==c for r in by_source.get(n,[]))])
+                for route in by_source.get(n,[]):
+                    if route['target'] not in states:
+                        raise SourceGap(route['row'],'dependency','missing source state '+str(route['target']))
+                    if not any(d['target']==route['target'] and not d['adapter'] for d in row['dependencies']):
+                        row['dependencies'].append(dict(target=route['target'],adapter=None,
+                            line=route['row']['line'],file=route['row']['file']))
+            else:
+                name,posture=_routes_for(state,routes[n],commands,postures)
             _body_inputs(state,commands)
             profile={'entryCommand':name,'entryContext':{'command':name,'ctrl':1,'statetype':posture},
                      'stableContext':{},'initialVariables':_variables(state),'terminalStates':terminals}
             if 'maximumLoopFrames' in domain:profile['maximumFrames']=domain['maximumLoopFrames']
-            f,b,report=capability.lower(ir,air,policy,profile,n,fighter_id,visual_id)
+            f,b,report=capability.lower(ir,air,policy,profile,n,fighter_id,visual_id,
+                **({'ordered':native_order} if ordered else {}))
             if report['gaps'] or len(f['moves'])!=1:
                 for gap in report['gaps']:
                     gaps.append({**gap,'state':n})
@@ -259,6 +313,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     raise SourceGap(state,'adapter','adapter produced no single action')
                 continue
             m,=f['moves'];mid=m['moveId']
+            if ordered:
+                direct=[r for r in by_target[n] if r['kind']=='neutral']
+                if len(direct)>1:raise SourceGap(state,'entry','multiple neutral rules for one state not supported')
+                if direct and direct[0]['maximum'] is not None:
+                    m['maximumStartBodyDistance']=frac(Fraction(direct[0]['maximum'],SCALE))
+                if not direct:m['isFollowUp']=True
             clips={k:b['clips'][k] for k in b['moves'][mid].values()}
             for ref,clip in clips.items():
                 if ref in binding['clips'] and binding['clips'][ref]!=clip:
@@ -268,10 +328,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     raise SourceGap(state,'sound','missing authorized sound binding: '+str(sound.get('original')))
             products[n]=(f,b,clips);row['generated']=True
             row['entryCommand']=name
-            for cmd in f['commands']:
-                claims[('input',posture,_shape(cmd))].add(n)
+            if not ordered:
+                for cmd in f['commands']:
+                    claims[('input',posture,_shape(cmd))].add(n)
             claims[('moveId',mid)].add(n)
-            for cmd in f['commands']:claims[('commandId',cmd['commandId'])].add(n)
+            if not ordered:
+                for cmd in f['commands']:claims[('commandId',cmd['commandId'])].add(n)
             for ref,clip in clips.items():
                 claims[('clip',ref)].add(n)
         except SourceGap as error:gaps.append({**error.gap,'state':n})
@@ -299,6 +361,26 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             for n in sorted(owners):
                 where=states[n][0] if states.get(n) else routes[n][0]
                 gaps.append({**SourceGap(where,'link','competing '+str(key)+' among states '+str(sorted(owners))).gap,'state':n})
+    if ordered:
+        for r in route_rows:
+            src,target=r['source'],r['target']
+            if src is None or src not in products:continue
+            try:
+                if target not in products:raise ValueError('source route target did not generate: '+str(target))
+                a=products[src][0]['moves'][0];b=products[target][0]['moves'][0]
+                if a['allowedFrom']!=b['allowedFrom']:raise ValueError('route changes posture without an adapter')
+                value=realize(r,a,b,cmds[r['command']]['buffer'] if r['command'] else 1)
+                if r['kind']=='automatic':
+                    if 'contactTransition' in a:raise ValueError('competing automatic ChangeState routes')
+                    a['contactTransition']=value
+                else:a['cancels'].extend(value)
+            except (ValueError,KeyError,ZeroDivisionError) as error:
+                blocked.add(src)
+                gaps.append({**SourceGap(r['row'],'dependency',str(error)).gap,'state':src})
+        # No fallback steal: all branches of one competing neutral command must be generated and viable.
+        for seq in neutral.values():
+            ids={r['target'] for r in seq}
+            if ids-products.keys() or ids&blocked:blocked|=ids
     pending=set(products)-blocked
     closed=set()
     while pending:
@@ -307,16 +389,51 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         closed|=ready;pending-=ready
     for n in sorted(pending):
         gaps.append({**SourceGap(states[n][0],'dependency','cycle or unclosed state dependency').gap,'state':n})
-    for n in sorted(closed):
+    if ordered:
+        footprints=defaultdict(set)
+        for r in route_rows:
+            if r['kind']=='neutral' and r['command'] in cmds:
+                for shape in cmds[r['command']]['shapes']:footprints[shape[1],r['posture']].add(r['target'])
+        while True:
+            before=set(closed)
+            for seq in footprints.values():
+                if seq-closed:closed-=seq
+            closed={n for n in closed if all(d['adapter'] or d['target'] in closed for d in rows[n]['dependencies'])}
+            reachable={r['target'] for r in route_rows if r['kind']=='neutral'} & closed
+            while True:
+                more={r['target'] for r in route_rows if r['source'] in reachable and r['target'] in closed}
+                if more<=reachable:break
+                reachable|=more
+            closed&=reachable
+            if closed==before:break
+            for n in sorted(before-closed):
+                gaps.append({**SourceGap(states[n][0],'dependency',
+                    'competing or upstream ordered route is not closed; native input fallback would change').gap,'state':n})
+    registered={}
+    sequence=sorted(closed,key=lambda n:min(r['rank'] for r in by_target[n])) if ordered else sorted(closed)
+    for n in sequence:
         f,b,clips=products[n];mid=f['moves'][0]['moveId']
-        fighter['commands'].extend(f['commands']);fighter['moves'].extend(f['moves'])
+        if ordered:
+            for cmd in f['commands']:
+                prior=registered.setdefault(cmd['commandId'],cmd)
+                if prior!=cmd:raise ValueError('inconsistent shared CMD alias definition')
+        else:fighter['commands'].extend(f['commands'])
+        fighter['moves'].extend(f['moves'])
         binding['clips'].update(clips);binding['moves'][mid]=b['moves'][mid]
         if mid in b['moveSounds']:binding['moveSounds'][mid]=b['moveSounds'][mid]
         rows[n]['closed']=True
+    if ordered:
+        fighter['commands'].extend(registered.values())
     coverage=dict(parsed=sorted(states),generated=sorted(products),dependencyClosed=sorted(closed),coreVerified=[],windowsVerified=[])
-    return fighter,binding,dict(format=2,fighterId=fighter_id,sourceFiles=ir['sourceFiles'],sourceDomain=deepcopy(domain),
+    report=dict(format=2,fighterId=fighter_id,sourceFiles=ir['sourceFiles'],sourceDomain=deepcopy(domain),
         capabilities=[cap.name for cap in CAPABILITIES],states=list(rows.values()),coverage=coverage,
         convertedStates=[{'state':n,'moveId':products[n][0]['moves'][0]['moveId']} for n in sorted(closed)],
         unroutedStates=sorted(states.keys()-closed),installedInFighter=sorted(closed),gaps=gaps,
         status='incomplete' if gaps or len(closed)!=len(states) else 'isolated-generated-pending-runtime-validation',
         releaseAccepted=False)
+    if ordered:
+        report['characterConstants']={key:{**value,'value':frac(value['value'])} for key,value in constants.items()}
+        report['routes']=[dict(kind=r['kind'],source=r['source'],target=r['target'],command=r['command'],
+           line=r['row']['line'],file=r['row']['file'],closed=r['target'] in closed and
+           (r['source'] is None or r['source'] in closed)) for r in route_rows]
+    return fighter,binding,report

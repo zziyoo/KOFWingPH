@@ -216,7 +216,8 @@ public MoveDefinition(
         PowerCostInMaxMode = powerCostInMaxMode;
         ClearsMaxMode = clearsMaxMode;
         RequiresMaxMode = requiresMaxMode;
-        if (isFollowUp && contactTransition is not null)
+        if (isFollowUp && contactTransition is not null &&
+            !(sourceProgram is not null && contactTransition.OrderedSourceRoute))
             throw new ArgumentException("后续招式不能再声明接触分支。", nameof(contactTransition));
         // R9：MAX 超必杀保留 AC/BD 原始组合入口，同时在 MAX 期间复用普通超必杀的
         // 单键指令（原版 State -1 的 `command = "弱..."` + `var(40) > 0` 分支）。

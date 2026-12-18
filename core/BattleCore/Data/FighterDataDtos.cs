@@ -496,6 +496,9 @@ public sealed class ContactTransitionDto
     [JsonPropertyName("requiresHit")]
     public bool RequiresHit { get; set; }
 
+    [JsonPropertyName("orderedSourceRoute")]
+    public bool OrderedSourceRoute { get; set; }
+
     [JsonPropertyName("retainContactDivisor")]
     public bool RetainContactDivisor { get; set; }
 }
@@ -1019,6 +1022,11 @@ public sealed class CancelDto
 
     [JsonPropertyName("standingInputOnly")]
     public bool StandingInputOnly { get; set; }
+
+    [JsonPropertyName("maximumBodyDistance")]
+    public FractionDto? MaximumBodyDistance { get; set; }
+    [JsonPropertyName("orderedSourceRoute")]
+    public bool OrderedSourceRoute { get; set; }
 
     [JsonPropertyName("maximumInputAge")]
     public int? MaximumInputAge { get; set; }

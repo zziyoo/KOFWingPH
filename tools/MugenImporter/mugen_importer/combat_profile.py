@@ -251,7 +251,7 @@ def latched_payload_ticks(controllers, payload_order, clocks, box_ticks):
             for i in live:windows[i].append(tick)
     return windows
 
-def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_id):
+def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_id, *, ordered=None):
     from .action_profile import validate_air_subset
     from .expressions import parse_expression
     from .source_motion import MOTION_KINDS, motion_values, assert_special_values, landing_trigger, fixed_point_raw
@@ -297,23 +297,26 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
         entry={**constants,**profile['entryContext']}
         if entry.get('ctrl')!=1 or entry.get('statetype') not in (('A',) if air_attack else ('S','C')) or entry.get('command')!=profile['entryCommand']:
             raise ValueError('selected entry must declare supported controlled posture and source command')
-        routes=[];excluded=[]
-        for global_ in ir['states']:
-            if global_['number']!=-1:continue
-            for c in global_['controllers']:
-                row=dict(c['entries'])
-                if c['type']!='changestate' or row.get('value')!=str(entry_state):continue
-                row=fields(Section(c['title'],c['line'],c['entries']))
-                # Native trigger groups short circuit. Only provably excluded routes may be omitted.
-                if c['condition'] is None:raise ValueError('selected entry route has an unparsed condition')
-                expression=lower_expression(ast_document(c['condition']),entry,{},externals)
-                if evaluate(expression,{}):
-                    absent=lower_expression(ast_document(c['condition']),{**entry,'command':''},{},externals)
-                    if evaluate(absent,{}):raise ValueError('entry route does not require its command')
-                    if set(row)-{'type','value',*[k for k in row if k.startswith('trigger')]}:raise ValueError('unmapped entry fields')
-                    routes.append(c)
-                else:excluded.append({'file':c['file'],'line':c['line'],'reason':'proved false in declared entry environment'})
-        if not routes:raise ValueError('no complete original command entry in this profile')
+        if ordered is not None:
+            routes=ordered['routes'];excluded=[]
+        else:
+            routes=[];excluded=[]
+            for global_ in ir['states']:
+                if global_['number']!=-1:continue
+                for c in global_['controllers']:
+                    row=dict(c['entries'])
+                    if c['type']!='changestate' or row.get('value')!=str(entry_state):continue
+                    row=fields(Section(c['title'],c['line'],c['entries']))
+                    # Native trigger groups short circuit. Only provably excluded routes may be omitted.
+                    if c['condition'] is None:raise ValueError('selected entry route has an unparsed condition')
+                    expression=lower_expression(ast_document(c['condition']),entry,{},externals)
+                    if evaluate(expression,{}):
+                        absent=lower_expression(ast_document(c['condition']),{**entry,'command':''},{},externals)
+                        if evaluate(absent,{}):raise ValueError('entry route does not require its command')
+                        if set(row)-{'type','value',*[k for k in row if k.startswith('trigger')]}:raise ValueError('unmapped entry fields')
+                        routes.append(c)
+                    else:excluded.append({'file':c['file'],'line':c['line'],'reason':'proved false in declared entry environment'})
+            if not routes:raise ValueError('no complete original command entry in this profile')
         defaults={'command.time':'15','command.buffer.time':'1'}
         for item in ir['otherSections']:
             if item['title'] not in ('remap','defaults'):continue
@@ -325,12 +328,15 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
         commands=[c for c in ir['commands'] if dict(c['entries']).get('name','').strip('"')==profile['entryCommand']]
         if not commands:raise ValueError('selected command definition missing')
         move_id=f'{fighter_id}State{entry_state}'
+        command_id=ordered['id'] if ordered else move_id
         for i,c in enumerate(commands):
             row=fields(Section(c['title'],c['line'],c['entries']))
-            if set(row)-{'name','command','time','buffer.time'} or row.get('buffer.time',defaults['command.buffer.time'])!='1':raise ValueError('unmapped command/latch attributes')
+            if set(row)-{'name','command','time','buffer.time'} or (ordered is None and row.get('buffer.time',defaults['command.buffer.time'])!='1'):raise ValueError('unmapped command/latch attributes')
             if any(any(b in t.strip().split('+') for b in policy['buttons']) for t in row['command'].split(',')[:-1]):raise ValueError('sequential button cannot become a chord')
-            item=command(row['command'],policy['buttons']);item.update(commandId=move_id if i==0 else move_id+'Alias'+str(i),maxSequenceFrames=integer(row.get('time',defaults['command.time'])),priority=0)
-            if i:item['aliasOf']=move_id
+            item=command(row['command'],policy['buttons']);item.update(commandId=command_id if i==0 else command_id+'Alias'+str(i),maxSequenceFrames=integer(row.get('time',defaults['command.time'])),priority=0)
+            if ordered:
+                item.update(bufferLifetimeFrames=ordered['buffer']-1,priority=ordered['priority'])
+            if i:item['aliasOf']=command_id
             fighter['commands'].append(item)
         controllers=[];hitdefs={};sounds=[];terminal=None
         for index,c in enumerate(state['controllers']):
@@ -385,6 +391,10 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 item={'tick':0,'sourceController':index,'original':identity,'sound':sound}
                 if 'channel' in row:item['channel']=integer(row['channel'])
                 sounds.append(item)
+            elif kind=='changestate' and ordered and index in ordered['autoControllers']:
+                # Its precise conditions are linked as native ContactTransition after compilation.
+                # Retain the slot so HitDef and sound ownership indices do not shift.
+                kind='null';condition=constant(0);allowed={'value','ctrl'}
             elif kind=='changestate':
                 allowed={'value','ctrl'}
                 if air_attack:
@@ -499,7 +509,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                             launchOnAirborneOnly=True,knockdownFrames=air_rules['knockdownFrames'],wakeupFrames=air_rules['wakeupFrames'])
                     attacks.append(a);owners.append(native_slots[index])
             if 'air.velocity' in row:report['adaptations'].append({'fields':sorted(set(row)&{'air.animtype','air.type','air.hittime','airguard.velocity','fall.yvelocity'}),'target':'native public air hit/recovery rules','sourceController':index})
-        move={'moveId':move_id,'commandId':move_id,'displayName':f'Attack State {entry_state}','allowedFrom':{'S':'Standing','C':'Crouching','A':'Airborne'}[entry['statetype']],
+        move={'moveId':move_id,'commandId':command_id,'displayName':f'Attack State {entry_state}','allowedFrom':{'S':'Standing','C':'Crouching','A':'Airborne'}[entry['statetype']],
             'startupFrames':first,'activeFrames':last-first+1,'recoveryFrames':total-last-1,'attacks':attacks,'throws':[],'projectiles':[],'cancels':[],
             'hurtboxTimeline':[{'frames':f['time'],'boxes':[rectangle(b) for b in frame_boxes]} for f,frame_boxes in zip(action['frames'],boxes[2])],
             'sourceProgram':{'format':1,'state':entry_state,'animation':action_id,'frameStarts':starts,'initialMoveType':'A','initialStateType':header['type'],

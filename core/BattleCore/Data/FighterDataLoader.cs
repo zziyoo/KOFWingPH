@@ -486,7 +486,7 @@ public static class FighterDataLoader
                 ? new MoveContactTransition(
                     RequiredString(transition.TargetMoveId, source, path + ".contactTransition.targetMoveId"),
                     transition.EarliestTick ?? 0,
-                    transition.LatestTick ?? int.MaxValue, transition.WhiffTick, transition.RequiresHit, transition.RetainContactDivisor)
+                    transition.LatestTick ?? int.MaxValue, transition.WhiffTick, transition.RequiresHit, transition.RetainContactDivisor, transition.OrderedSourceRoute)
                 : null,
             strikeCapture: dto.StrikeCapture is { } bind ? new StrikeCaptureProfile(bind.FirstHitTick,
                 Fraction(bind.AirOffsetX, source, path + ".strikeCapture.airOffsetX"),
@@ -654,7 +654,9 @@ public static class FighterDataLoader
             maximumInputAge: dto.MaximumInputAge,
             retainBufferedMotionHelper: dto.RetainBufferedMotionHelper,
             maximumContactAge: dto.MaximumContactAge,
-            requiresReversalConfirm: dto.RequiresReversalConfirm),
+            requiresReversalConfirm: dto.RequiresReversalConfirm,
+            maximumBodyDistance: dto.MaximumBodyDistance is {} max ? Fraction(max,source,path+".maximumBodyDistance") : null,
+            orderedSourceRoute: dto.OrderedSourceRoute),
         source, path);
 
     private static ReservedCancelDefinition BuildReservedCancel(ReservedCancelDto dto, string source, string path) => Guard(

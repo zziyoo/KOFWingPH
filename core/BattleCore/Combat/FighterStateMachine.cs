@@ -824,7 +824,7 @@ public static class FighterStateMachine
         HashSet<int>? rejectedStandingInputs = null;
         foreach (CancelDefinition cancel in move.Cancels)
         {
-            if (!IsWindowOpen(cancel, state, elapsed))
+            if (!IsWindowOpen(cancel, state, elapsed) || !cancel.AllowsDistance(opponentBodyDistance))
                 continue;
             if (!cancel.ConfirmSatisfied(frame, hitConfirmFrame, blockConfirmFrame, moveStartedFrame,
                 elapsed, lastContactMoveTick, reversed))
@@ -844,8 +844,7 @@ public static class FighterStateMachine
                 if (result.Consumed)
                     continue;
                 // 别名命令（如 246+C）复用目标指令的招式表；按招式表匹配而不是命令名。
-                if (!MoveCandidates(definition, result.Match.CommandId, maxModeRemainingFrames)
-                        .Any(candidate => candidate.MoveId == target.MoveId))
+                if (!MatchesCancelCommand(definition,target,cancel,result.Match.CommandId,maxModeRemainingFrames))
                     continue;
                 if (cancel.MaximumInputAge is { } age &&
                     (result.Match.ButtonFrame < 0 || result.EffectiveInputAge(frame) > age))
@@ -939,7 +938,7 @@ public static class FighterStateMachine
             }
             foreach (CancelDefinition cancel in move.Cancels)
             {
-                if (!IsWindowOpen(cancel, state, elapsed) ||
+                if (!IsWindowOpen(cancel, state, elapsed) || !cancel.AllowsDistance(opponentBodyDistance) ||
                     !cancel.ConfirmSatisfied(frame, hitConfirmFrame, blockConfirmFrame, moveStartedFrame,
                         elapsed, lastContactMoveTick, reversed))
                     continue;
@@ -951,8 +950,7 @@ public static class FighterStateMachine
                     !target.CanStartAtDistance(opponentDistance, opponentBodyDistance) ||
                     !CanStartTarget(target, power, maxModeRemainingFrames))
                     continue;
-                if (!MoveCandidates(definition, match.CommandId, maxModeRemainingFrames)
-                        .Any(candidate => candidate.MoveId == target.MoveId))
+                if (!MatchesCancelCommand(definition,target,cancel,match.CommandId,maxModeRemainingFrames))
                     continue;
                 if (target.AllowedFrom == MoveAllowedStates.Crouching && !input.Down)
                     continue;
@@ -978,6 +976,17 @@ public static class FighterStateMachine
         if (rejectedStandingInputs is not null)
             ConsumeRejected(ref recognition, rejectedStandingInputs);
         return null;
+    }
+
+    private static bool MatchesCancelCommand(FighterDefinition definition,MoveDefinition target,
+        CancelDefinition cancel,string commandId,int maxModeRemainingFrames)
+    {
+        // IsFollowUp still blocks ordinary neutral command selection. Only a
+        // proved, explicit ordered input edge may address a route-only body.
+        if (cancel.OrderedSourceRoute && target.IsFollowUp)
+            return commandId==target.CommandId ||
+                definition.Commands.Any(c=>c.CommandId==commandId && c.AliasOf==target.CommandId);
+        return MoveCandidates(definition,commandId,maxModeRemainingFrames).Any(m=>m.MoveId==target.MoveId);
     }
 
     private static void ConsumeRejected(ref RecognitionState recognition, HashSet<int> rejectedFrames, int exceptFrame = -1)

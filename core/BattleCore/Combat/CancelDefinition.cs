@@ -1,5 +1,7 @@
 using NewKOF.BattleCore.State;
 
+using NewKOF.BattleCore.Numerics;
+
 namespace NewKOF.BattleCore.Combat;
 
 /// <summary>允许发动取消的阶段（阶段 07B，D91）。</summary>
@@ -63,7 +65,7 @@ public sealed class CancelDefinition
         int? maximumInputAge = null,
         bool retainBufferedMotionHelper = false,
         int? maximumContactAge = null,
-        bool requiresReversalConfirm = false)
+        bool requiresReversalConfirm = false, FixedPoint? maximumBodyDistance = null, bool orderedSourceRoute = false)
     {
         if (string.IsNullOrWhiteSpace(targetMoveId))
             throw new ArgumentException("取消目标招式 ID 不能为空。", nameof(targetMoveId));
@@ -85,6 +87,10 @@ public sealed class CancelDefinition
             throw new ArgumentOutOfRangeException(nameof(maximumContactAge),
                 "Contact age requires a confirmed contact and at least one effective tick.");
 
+        if (maximumBodyDistance < FixedPoint.Zero || maximumBodyDistance.HasValue && !orderedSourceRoute)
+            throw new ArgumentException("Source cancel distance requires a validated ordered route.",nameof(maximumBodyDistance));
+        MaximumBodyDistance=maximumBodyDistance;
+        OrderedSourceRoute=orderedSourceRoute;
         TargetMoveId = targetMoveId;
         WindowFirstFrame = windowFirstFrame;
         WindowLastFrame = windowLastFrame;
@@ -102,6 +108,9 @@ public sealed class CancelDefinition
 
     /// <summary>目标招式 ID（同角色配置内）。</summary>
     public string TargetMoveId { get; }
+    public FixedPoint? MaximumBodyDistance { get; }
+    public bool OrderedSourceRoute { get; }
+    internal bool AllowsDistance(FixedPoint distance) => MaximumBodyDistance is not { } max || distance<=max;
 
     /// <summary>窗口起始帧（自发动帧起算的经过帧数，含）。</summary>
     public int WindowFirstFrame { get; }
