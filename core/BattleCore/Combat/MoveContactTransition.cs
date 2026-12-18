@@ -7,7 +7,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed class MoveContactTransition
 {
     public MoveContactTransition(string targetMoveId, int earliestTick = 0, int latestTick = int.MaxValue,
-        int? whiffTick = null)
+        int? whiffTick = null, bool requiresHit = false, bool retainContactDivisor = false)
     {
         if (string.IsNullOrWhiteSpace(targetMoveId))
             throw new ArgumentException("后续招式 ID 不能为空。", nameof(targetMoveId));
@@ -19,6 +19,8 @@ public sealed class MoveContactTransition
         EarliestTick = earliestTick;
         LatestTick = latestTick;
         WhiffTick = whiffTick;
+        RequiresHit = requiresHit;
+        RetainContactDivisor = retainContactDivisor;
     }
 
     public string TargetMoveId { get; }
@@ -26,7 +28,10 @@ public sealed class MoveContactTransition
     public int LatestTick { get; }
     public int? WhiffTick { get; }
 
-    internal bool IsReady(int tick, bool contacted) => contacted
+    public bool RequiresHit { get; }
+    public bool RetainContactDivisor { get; }
+
+    internal bool IsReady(int tick, bool hit, bool blocked) => hit || (!RequiresHit && blocked)
         ? tick >= EarliestTick && tick <= LatestTick
         : tick == WhiffTick;
 }

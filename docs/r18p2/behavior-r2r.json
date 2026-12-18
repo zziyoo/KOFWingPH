@@ -1,0 +1,62 @@
+[
+  {
+    "case": "pvp-opening-input",
+    "ok": true,
+    "rows": 1961,
+    "visualRows": 392,
+    "hash": "46f92853f4613adece60cf1d34f2f4b42e6646b9b3271e931d49d8063563e4e9",
+    "expected": [
+      "TerryStandLightPunch"
+    ]
+  },
+  {
+    "case": "pvp-charge",
+    "ok": true,
+    "rows": 1873,
+    "visualRows": 374,
+    "hash": "96deb0fb0ff71bdd5a1397152aff91c53844224f51c5e609d03cb0b9db8824f2",
+    "expected": [
+      "TerryPowerCharge1500"
+    ]
+  },
+  {
+    "case": "mode2-dunk-brake",
+    "ok": true,
+    "rows": 1872,
+    "visualRows": 374,
+    "hash": "debff76924ddd9c606ab7565072a33d52bc9e7d7fa29dbb2cba0a82cef8f8a00",
+    "expected": [
+      "TerryPowerDunk"
+    ]
+  },
+  {
+    "case": "training",
+    "ok": true,
+    "rows": 1691,
+    "visualRows": 338,
+    "hash": "7057ae3a782b8ed7045d0d530eb576cbd1467d16c1dba842ded6585a896d6fcb",
+    "expected": [
+      "TerryStand"
+    ]
+  },
+  {
+    "case": "cpu",
+    "ok": true,
+    "rows": 1883,
+    "visualRows": 374,
+    "hash": "f3cf66ab5e4e1de33865f9e8013855bfd143bc0096b4388369563c7c34a27ea5",
+    "expected": [
+      "Terry"
+    ]
+  },
+  {
+    "case": "team",
+    "ok": true,
+    "rows": 1015,
+    "visualRows": 338,
+    "hash": "7a4114b6501bdbc422cfdbd41c6d5e59add79316b09dfc3b06a0c5d1b2616d9a",
+    "expected": [
+      "Terry"
+    ]
+  }
+]

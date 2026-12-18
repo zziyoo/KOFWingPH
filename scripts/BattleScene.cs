@@ -119,8 +119,12 @@ public partial class BattleScene : Node2D
         _inputMap.RebindBuffer(_openingInput);
     }
 
+    private StageTimeline? _stageTimeline;
+    internal void ConfigureStageTimeline(StageTimeline? trace) => _stageTimeline = trace;
+
     public void BeginOpeningInput()
     {
+        _stageTimeline?.Intro(CurrentLogicFrame);
         _openingInput = new InputBuffer(11);
         _openingInputTime = 0;
         _openingInputTick = 0;
@@ -132,6 +136,7 @@ public partial class BattleScene : Node2D
     public void CompleteOpeningInput()
     {
         if (_openingInput is null) return;
+        using var nkPrime = _stageTimeline?.Time(StageTimeline.Site.prime, CurrentLogicFrame, detailed: true) ?? default;
         var session = TeamActive ? _team.CurrentBout : _match.CurrentRound;
         var buffer = TeamActive ? _team.BoutInputBuffer : _match.RoundInputBuffer;
         if (session is not null)
@@ -153,6 +158,7 @@ public partial class BattleScene : Node2D
         }
         _openingInput = null;
         _inputMap.RebindBuffer(buffer);
+        _stageTimeline?.Go(CurrentLogicFrame);
     }
     private float _originX = 640f;
     private float _groundY = 560f;
@@ -207,6 +213,7 @@ public partial class BattleScene : Node2D
 
     public override void _Ready()
     {
+        using var nkReady = _stageTimeline?.Time(StageTimeline.Site.ready, detailed: true) ?? default;
         long perfReady = PerfProbe.Begin();
         _fighter1Node = GetNodeOrNull<Node2D>("Fighter1");
         _fighter2Node = GetNodeOrNull<Node2D>("Fighter2");
@@ -1565,6 +1572,7 @@ public partial class BattleScene : Node2D
 
     public override void _Process(double delta)
     {
+        using var nkScene = _stageTimeline?.Time(StageTimeline.Site.scene, CurrentLogicFrame, detailed: true) ?? default;
         if (_openingInput is not null && !_openingInputSuspended)
         {
             _openingInputTime += delta;
@@ -1587,15 +1595,16 @@ public partial class BattleScene : Node2D
         }
         AdvanceAiBoutIfRequested();
         long perfAdvance = PerfProbe.Begin();
-        int steps = TeamActive
-            ? _team.Advance(delta, _tracedSource)
-            : _match.Advance(delta, _tracedSource);
+        int steps;
+        using (_stageTimeline?.Time(StageTimeline.Site.advance, CurrentLogicFrame) ?? default)
+            steps = TeamActive ? _team.Advance(delta, _tracedSource) : _match.Advance(delta, _tracedSource);
         PerfProbe.EndIfSlow("scene-advance", perfAdvance, 6.0, $"steps={steps}");
 
         // 逐逻辑帧消费（D127/D128）：先按时间顺序推进两个动画时钟并生成命中特效，
         // 再渲染最终权威状态。一次 Advance 提交几帧就消费几帧，绝不只看最后一帧。
         long perfDrain = PerfProbe.Begin();
-        DrainPresentationFrames();
+        using (_stageTimeline?.Time(StageTimeline.Site.presentation, CurrentLogicFrame) ?? default)
+            DrainPresentationFrames();
         PerfProbe.EndIfSlow("scene-drain-presentation", perfDrain, 6.0);
 
         bool terminal = _stage == Stage.DuelBattle && !_match.State.IsRoundLive ||
@@ -1622,7 +1631,8 @@ public partial class BattleScene : Node2D
             if (_diagnostics)
                 Trace("state", DescribeFrameState());
             long perfSync = PerfProbe.Begin();
-            SyncViewFromState();
+            using (_stageTimeline?.Time(StageTimeline.Site.sync, CurrentLogicFrame) ?? default)
+                SyncViewFromState();
             PerfProbe.EndIfSlow("scene-sync-view", perfSync, 6.0, $"steps={steps}");
         }
 
@@ -2267,7 +2277,7 @@ public partial class BattleScene
             var frame = frames[i];
             if (_trainingMode && _trainingStats is not null)
                 _trainingStats.Observe(frame);
-            _throwVisual.Observe(frame.StateAfter, frame.Events);
+            _throwVisual.Observe(frame.StateAfter, frame.Events, _activeRoster);
             bool maxPaused = MaxActivationScreenFrozen(frame.StateAfter);
             _projectileVisuals.Observe(frame, maxPaused);
             if (maxPaused)

@@ -19,6 +19,7 @@ public sealed class RosterEntry
     public required string FullBodyPath { get; init; }
     public required string VisualId { get; init; }
     public required bool Hidden { get; init; }
+    public string? CpuRivalId { get; init; }
     public required FighterCatalogEntry CatalogEntry { get; init; }
 
     public string LocalName => L10n.Chinese ? DisplayNameZh : DisplayName;
@@ -49,6 +50,16 @@ public sealed class RosterDatabase
         _byId.TryGetValue(fighterId, out var entry)
             ? entry
             : throw new ArgumentException($"Unknown roster fighter: {fighterId}");
+
+    internal int CpuRivalIndex(int player)
+    {
+        string? preferred = Selectable[player].CpuRivalId;
+        if (preferred is not null)
+            for (int i = 0; i < Selectable.Count; i++)
+                if (i != player && Selectable[i].FighterId == preferred)
+                    return i;
+        return (player + 1) % Selectable.Count;
+    }
 
     public static RosterDatabase Load(string path = "res://data/roster.json")
     {
@@ -88,6 +99,7 @@ public sealed class RosterDatabase
                 FullBodyPath = item.GetProperty("fullBody").GetString() ?? string.Empty,
                 VisualId = item.GetProperty("visualId").GetString() ?? fighterId,
                 Hidden = item.TryGetProperty("hidden", out var hidden) && hidden.GetBoolean(),
+                CpuRivalId = item.TryGetProperty("cpuRivalId", out var rival) ? rival.GetString() : null,
                 CatalogEntry = catalogEntry,
             });
         }

@@ -1,0 +1,15 @@
+{
+  "packagesChanged": {
+    "baseline": false,
+    "compact": false,
+    "r2r": false,
+    "compact-r2r": false
+  },
+  "playerFilesChanged": {
+    "settings.json": false,
+    "input_bindings.json": false
+  },
+  "settingsSha256": "47674da8d1ea5f6b5ff757ffe591513287a5e1d16be83e0d7959d312f12ca8f7",
+  "actualPresentationAvailable": false,
+  "releaseAccepted": false
+}

@@ -519,7 +519,7 @@ public sealed partial class GameRoot
         FightAction.LightPunch, FightAction.LightKick,
         FightAction.HeavyPunch, FightAction.HeavyKick,
         FightAction.Avoid, FightAction.Blowback,
-        FightAction.MaxActivate,
+        FightAction.MaxActivate, FightAction.Taunt,
     };
 
     private List<KeyRow> KeyRows()
@@ -549,6 +549,7 @@ public sealed partial class GameRoot
         FightAction.Avoid => L10n.T("action.avoid"),
         FightAction.Blowback => L10n.T("action.blowback"),
         FightAction.MaxActivate => L10n.T("action.maxActivate"),
+        FightAction.Taunt => L10n.T("action.taunt"),
         _ => action.ToString().ToUpperInvariant(),
     };
 

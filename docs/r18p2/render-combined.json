@@ -1,0 +1,17 @@
+{
+  "scope": "NVIDIA Vulkan timing diagnosis only; not R17 gate",
+  "renderDiagnosticQueries": true,
+  "expectedBattles": 1,
+  "mode": "pvp",
+  "level": "full",
+  "seconds": 32.688,
+  "hashes": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "d53c044042f9e3fce04ccf4e84e764a09d6fd23650bc272d090d31492f66417c",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "5459f68c141aa5a4fb3f4ae2ab46aa76e1cee658c873407b67280ef14ad82589",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "fa644989a6ec8f6c2252dde205d903e4d2563ae62df1bd531fc08f10ad248881"
+  },
+  "issues": [
+    "errors in client log"
+  ]
+}

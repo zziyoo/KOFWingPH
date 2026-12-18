@@ -129,7 +129,7 @@ public sealed class CommandDefinition
         int rollingChordFrames = 0,
         bool keyboardOverlapDirections = false,
         int keyboardNeutralGapFrames = 0,
-    bool keyboardWing246 = false)
+    bool keyboardWing246 = false, bool chargeDownDiagonals = false)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("指令 ID 不能为空。", nameof(commandId));
@@ -157,7 +157,10 @@ public sealed class CommandDefinition
                     nameof(directionSequence));
         }
 
-        InputBits nonAttack = requiredButtons & ~DirectionResolver.AttackButtons;
+        InputBits nonAttack = requiredButtons & ~(DirectionResolver.AttackButtons | InputBits.Taunt);
+        if ((requiredButtons & InputBits.Taunt) != 0 &&
+            (requiredButtons != InputBits.Taunt || sequence.Length != 0))
+            throw new ArgumentException("Taunt must be a separate nondirectional action.", nameof(requiredButtons));
         if (nonAttack != InputBits.None)
             throw new ArgumentException(
                 $"RequiredButtons 只能包含攻击键，收到非攻击位：{nonAttack}。", nameof(requiredButtons));
@@ -291,6 +294,9 @@ public sealed class CommandDefinition
         ButtonToleranceFrames = buttonToleranceFrames;
         Priority = priority;
         BufferLifetimeFrames = bufferLifetimeFrames;
+        if (chargeDownDiagonals && (chargeHoldFrames == 0 || sequence[0] != CommandDirection.Down))
+            throw new ArgumentException("Only down charges can include the down diagonals.", nameof(chargeDownDiagonals));
+        ChargeDownDiagonals = chargeDownDiagonals;
         ChargeHoldFrames = chargeHoldFrames;
         ChargeReleaseToleranceFrames = chargeReleaseToleranceFrames;
         MatchHeldMotion = matchHeldMotion;
@@ -370,6 +376,7 @@ public sealed class CommandDefinition
     /// 蓄力只认<b>纯方向</b>（斜方向不计入），见 <see cref="CommandRecognizer"/> 的匹配规则。
     /// </summary>
     public int ChargeHoldFrames { get; }
+    public bool ChargeDownDiagonals { get; }
 
     /// <summary>
     /// 蓄力释放窗口（逻辑帧）：离开蓄力方向后（含中立帧），序列<b>最后一个方向</b>

@@ -125,8 +125,12 @@ public sealed partial class GameRoot : Control
         (_mode == MatchMode.Training ? _trainingStages : _versusStages);
     private StageRuntime Stage => ActiveStages[Math.Clamp(_stageIndex, 0, ActiveStages.Count - 1)];
 
+    private StageTimeline? _stageTimeline;
+
     public override void _Ready()
     {
+        _stageTimeline = StageTimeline.Open(OS.GetCmdlineUserArgs());
+        using var nkBoot = _stageTimeline?.Time(StageTimeline.Site.boot, detailed: true) ?? default;
         SetAnchorsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         GetTree().AutoAcceptQuit = false;
@@ -245,6 +249,7 @@ public sealed partial class GameRoot : Control
 
     public override void _ExitTree()
     {
+        _stageTimeline?.Finish();
         _perfFrames?.Finish();
         _audio?.Shutdown();
         // Godot Mono headless 退出竞态：引擎先释放 native 对象、GC 再运行
@@ -405,6 +410,9 @@ public sealed partial class GameRoot : Control
 
     public override void _Process(double delta)
     {
+        using var nkRoot = _stageTimeline is { } stageTimeline
+            ? stageTimeline.Root((long)Engine.GetProcessFrames(), _battle?.CurrentBattleState?.Frame ?? -1, _battle?.ManagedPaused ?? false)
+            : default;
         ResourceWarmup.Poll();
         if (PerfProbe.Enabled)
         {
@@ -876,7 +884,7 @@ public sealed partial class GameRoot : Control
             : DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
         if (mode == MatchMode.Cpu)
         {
-            _p2Index = (_p1Index + 1) % Selectable.Count;
+            _p2Index = _roster.CpuRivalIndex(_p1Index);
         }
         _backdrop.Art = LoadTex(Stage.ThumbnailPath);
         _backdrop.Standee = LoadTex(P1Entry.FullBodyPath);
@@ -906,6 +914,8 @@ public sealed partial class GameRoot : Control
         if (seat == 0)
         {
             _p1Index = Wrap(_p1Index + delta, Selectable.Count);
+            if (_mode == MatchMode.Cpu)
+                _p2Index = _roster.CpuRivalIndex(_p1Index);
             _p1Ready = false;
         }
         else
@@ -960,7 +970,7 @@ public sealed partial class GameRoot : Control
         _audio.Confirm();
         if (_mode == MatchMode.Cpu && _p1Ready)
         {
-            _p2Index = (_p1Index + 1) % Selectable.Count;
+            _p2Index = _roster.CpuRivalIndex(_p1Index);
             _p2Ready = true;
         }
         GD.Print($"[MvpSelect] confirm seat={seat} p1={_p1Index} p2={_p2Index} " +
@@ -1071,6 +1081,7 @@ public sealed partial class GameRoot : Control
 
     private void StartVersus()
     {
+        _stageTimeline?.Selected();
         WarmBattleResources();
         _screen = Screen.Versus;
         _screenEpoch++;
@@ -1103,6 +1114,8 @@ public sealed partial class GameRoot : Control
         long perfStep = PerfProbe.Begin();
         FreeBattle();
         PerfProbe.End("battle-free-previous", perfStep);
+        _stageTimeline?.Start();
+        using var nkEntry = _stageTimeline?.Time(StageTimeline.Site.entry, detailed: true) ?? default;
         _perfFrames?.Start(perfBattle);
         if (PerfProbe.Enabled) PerfProbe.Mark("battle-entry-before");
         GameSettings current = _settings;
@@ -1117,6 +1130,7 @@ public sealed partial class GameRoot : Control
         PerfProbe.End("battle-scene-load", perfStep);
         var scene = packed.Instantiate<BattleScene>();
         scene.Name = "Battle";
+        scene.ConfigureStageTimeline(_stageTimeline);
         PerfProbe.End("battle-scene-load-instantiate", perfStep);
         perfStep = PerfProbe.Begin();
         AddChild(scene);
@@ -1225,6 +1239,7 @@ public sealed partial class GameRoot : Control
         _audio.PlayBgm("res://data/audio/bgm/battle-dawn.mp3");
         PerfProbe.End("battle-bgm-load", perfStep);
         PerfProbe.End("battle-entry-total", perfBattle);
+        _stageTimeline?.SetupDone();
         if (PerfProbe.Enabled)
         {
             PerfProbe.Mark("battle-entry-gc", $"allocatedThread={GC.GetAllocatedBytesForCurrentThread() - allocated}");
@@ -1248,6 +1263,7 @@ public sealed partial class GameRoot : Control
         _perfFrames?.Finish();
         if (_battle is not null)
         {
+            _stageTimeline?.Leave();
             _battle.EffectSound = null;
             _battle.StopManagedBattle();
             RemoveChild(_battle);

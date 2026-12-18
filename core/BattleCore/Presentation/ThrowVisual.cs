@@ -19,11 +19,34 @@ public sealed class ThrowVisual
     private int _throwReleaseFrame = -1;
     private string? _throwReleaseClip;
 
-    public void Observe(BattleState state, IReadOnlyList<BattleEvent> events)
+    private StrikeCaptureProfile? _strikeVisual;
+    private int _strikeSource = -1;
+    private int _strikeGroundTarget = -1;
+    private string? _strikeGroundClip;
+
+    public void Observe(BattleState state, IReadOnlyList<BattleEvent> events, FightRoster? roster = null)
     {
         _pending = state.PendingThrow;
         _lock = state.ThrowLock;
         _frame = state.Frame;
+        if (_strikeSource != -1 && state.Fighter(1-_strikeSource).LogicState == FighterLogicState.Knockdown)
+        {
+            _strikeGroundTarget = 1-_strikeSource;
+            _strikeGroundClip = _strikeVisual?.TargetGroundClip;
+        }
+        if (_strikeGroundTarget >= 0 && state.Fighter(_strikeGroundTarget).LogicState != FighterLogicState.Knockdown)
+            _strikeGroundTarget = -1;
+        _strikeSource = -1;
+        _strikeVisual = null;
+        if (_lock is null && roster is not null)
+            for (int i = 0; i < 2; i++)
+                if (state.Fighter(1-i).LogicState == FighterLogicState.Thrown &&
+                    roster.Fighter(i).FindMoveByIdOrNull(state.Fighter(i).MoveId)?.StrikeCapture is { } profile)
+                {
+                    _strikeSource = i;
+                    _strikeVisual = profile;
+                    break;
+                }
         if (_lock is not null)
             _lastTimeline = _lock.Timeline;
         if (_releasedBy >= 0 && !IsReleasedMove(state.Fighter(_releasedBy)))
@@ -75,6 +98,12 @@ public sealed class ThrowVisual
         if (_throwReleaseTarget == fighter.Id && _throwReleaseClip is not null &&
             fighter.LogicState == FighterLogicState.AirHitstun && _frame >= _throwReleaseFrame)
             return _throwReleaseClip;
+        if (_strikeVisual is { } authored)
+        {
+            if (fighter.Id == _strikeSource) return authored.AttackerClip;
+            if (fighter.Id == 1-_strikeSource) return authored.TargetClip;
+        }
+        if (fighter.Id == _strikeGroundTarget) return _strikeGroundClip;
         return IsReleasedMove(fighter) ? _throwerClip ?? "throw_release" : null;
     }
 
@@ -94,5 +123,9 @@ public sealed class ThrowVisual
         _throwReleaseTarget = -1;
         _throwReleaseFrame = -1;
         _throwReleaseClip = null;
+        _strikeVisual = null;
+        _strikeSource = -1;
+        _strikeGroundTarget = -1;
+        _strikeGroundClip = null;
     }
 }

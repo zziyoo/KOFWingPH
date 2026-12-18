@@ -401,6 +401,9 @@ public sealed class CommandDto
     [JsonPropertyName("chargeHoldFrames")]
     public int? ChargeHoldFrames { get; set; }
 
+    [JsonPropertyName("chargeDownDiagonals")]
+    public bool ChargeDownDiagonals { get; set; }
+
     [JsonPropertyName("chargeReleaseToleranceFrames")]
     public int? ChargeReleaseToleranceFrames { get; set; }
 
@@ -488,6 +491,39 @@ public sealed class ContactTransitionDto
 
     [JsonPropertyName("whiffTick")]
     public int? WhiffTick { get; set; }
+
+    [JsonPropertyName("requiresHit")]
+    public bool RequiresHit { get; set; }
+
+    [JsonPropertyName("retainContactDivisor")]
+    public bool RetainContactDivisor { get; set; }
+}
+
+public sealed class StrikeCaptureDto
+{
+    [JsonPropertyName("firstHitTick")]
+    public int FirstHitTick { get; set; }
+
+    [JsonPropertyName("airOffsetX")]
+    public FractionDto? AirOffsetX { get; set; }
+
+    [JsonPropertyName("airOffsetY")]
+    public FractionDto? AirOffsetY { get; set; }
+
+    [JsonPropertyName("groundOffsetX")]
+    public FractionDto? GroundOffsetX { get; set; }
+
+    [JsonPropertyName("groundTicks")]
+    public int GroundTicks { get; set; }
+
+    [JsonPropertyName("attackerClip")]
+    public string? AttackerClip { get; set; }
+
+    [JsonPropertyName("targetClip")]
+    public string? TargetClip { get; set; }
+
+    [JsonPropertyName("targetGroundClip")]
+    public string? TargetGroundClip { get; set; }
 }
 
 public sealed class GroundReservationTargetDto
@@ -648,6 +684,12 @@ public sealed class MoveDto
 
     [JsonPropertyName("contactTransition")]
     public ContactTransitionDto? ContactTransition { get; set; }
+
+    [JsonPropertyName("strikeCapture")]
+    public StrikeCaptureDto? StrikeCapture { get; set; }
+
+    [JsonPropertyName("controlReturnsAt")]
+    public int? ControlReturnsAt { get; set; }
 
     /// <summary>仅作为接触分支目标，不参与普通选招。</summary>
     [JsonPropertyName("compressProjectileFormation")]
