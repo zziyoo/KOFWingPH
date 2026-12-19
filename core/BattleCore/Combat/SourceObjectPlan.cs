@@ -115,7 +115,7 @@ public sealed partial class SourceObjectPlan
     private readonly string _fingerprint;
     private readonly bool _inputModel;
     private readonly bool _combatModel;
-    private readonly bool _pauseClockModel,_spaceModel,_machineModel;
+    private readonly bool _pauseClockModel,_spaceModel,_machineModel,_floatMotionModel;
     private readonly Dictionary<SourceObjectSpawnRule,int> _clockSites=new();
 
     private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
@@ -144,6 +144,8 @@ public sealed partial class SourceObjectPlan
         }
         _pauseClockModel=ordered.Any(rule=>rule.PauseClock.HasValue);
         _machineModel=list.Any(d=>d.Machine is not null);
+        _floatMotionModel=list.Any(d=>d.Programs.Any(p=>p.SourceFloatMotion));
+        if(list.Any(d=>d.Programs.Select(p=>p.SourceFloatMotion).Distinct().Count()>1))throw new ArgumentException("A source object corpus must use one numeric model.");
         _spaceModel=ordered.Any(rule=>rule.Space.HasValue);
         if(_pauseClockModel || _spaceModel)for(int i=0;i<ordered.Length;i++)_clockSites.TryAdd(ordered[i],i);
         foreach(var rule in ordered) {
@@ -248,7 +250,7 @@ public sealed partial class SourceObjectPlan
     internal void ValidateStart(SourceObjectsState? state)
     {
         if(state is null)return;
-        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel || state.FloatMotionModel!=_floatMotionModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
         if((_scopes.Count==0)!=(state.RootVariables is null) || state.RootVariables is {} banks && Enumerable.Range(0,2)
             .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false))))
             throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
@@ -269,6 +271,7 @@ public sealed partial class SourceObjectPlan
             if(!_defs.TryGetValue(item.DefinitionId,out var def) || (item.Flow is null)!=(def.Machine is null) ||
                 def.Machine is {} machine && !machine.Valid(item))
                 throw new ArgumentException("Invalid source object state owner, entry or header.");
+            if(def.Program.SourceFloatMotion!=item.FloatMotion.HasValue)throw new ArgumentException("Object numeric model missing from checkpoint.");
             var current=def.Machine?.States[item.StateNumber].Program??def.Program;
             if(def.SourceId!=item.SourceId || current.State!=item.StateNumber || !def.PersistentLifetime && item.StateTicks>=def.Program.TotalFrames ||
                 (def.Input is null)!=(item.Input is null) || (def.Combat is null)!=(item.Combat is null) ||
@@ -398,7 +401,7 @@ public sealed partial class SourceObjectPlan
                     var own=space?.Pose.X??next[item.OwnerSeat].PositionX;var other=next[1-item.OwnerSeat].PositionX;
                     if(own!=other)facing=other>own ? Facing.Right : Facing.Left;
                 }
-                item=item with {Input=clock,Facing=facing,Space=space?.Pose??item.Space};advanced.Add(item);
+                item=item with {Input=clock,Facing=facing,Space=space?.Pose??item.Space,FloatMotion=space?.FloatMotion??item.FloatMotion};advanced.Add(item);
             }
             alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);
         }
@@ -455,13 +458,13 @@ public sealed partial class SourceObjectPlan
             var advancedBirth=Tick(def,born,null,InputBits.None,null,space);
             if(advancedBirth is null){(retired??=new()).Add(born.InstanceId);continue;}
             space?.AdvanceMotion();
-            var init=advancedBirth with {PauseClock=grant.Next,Space=space?.Pose??advancedBirth.Space,Facing=space?.Facing??advancedBirth.Facing};
+            var init=advancedBirth with {PauseClock=grant.Next,Space=space?.Pose??advancedBirth.Space,FloatMotion=space?.FloatMotion??advancedBirth.FloatMotion,Facing=space?.Facing??advancedBirth.Facing};
             survivors[alive[born.InstanceId]]=init;
             foreach(var site in _rules)if(site.ParentDefinitionId==born.DefinitionId && site.CompletedParentTicks==1)
                 Create(site,born.OwnerSeat,next[born.OwnerSeat],init);
         }
         if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
-        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel);
+        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel);
 
         SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
         {
@@ -485,7 +488,7 @@ public sealed partial class SourceObjectPlan
 
         ObjectSpaceContext? Context(SourceObjectInstance item) => item.Space is {} pose ?
             new(pose,item.Facing,next[item.OwnerSeat].PositionX,next[1-item.OwnerSeat].PositionX,
-                stage?.GroundY??throw new InvalidOperationException("Source helper position requires an authored ground.")) : null;
+                stage?.GroundY??throw new InvalidOperationException("Source helper position requires an authored ground."),item.FloatMotion) : null;
 
         void WriteParent(SourceObjectInstance item,string slot,int value,bool add)
         {
@@ -544,7 +547,7 @@ public sealed partial class SourceObjectPlan
                     new SourceObjectInputState(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null) {
                         LatchFrames=def.Input.Channels is null?null:new ReadOnlyDictionary<string,int>(new Dictionary<string,int>()) },body,
                 rule.PauseClock is {} a ? new(a.PauseMoveTime,a.SuperMoveTime) : null,
-                (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null){Flow=def.Machine is null?null:new(seat,0)};
+                (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null){Flow=def.Machine is null?null:new(seat,0),FloatMotion=prog.SourceFloatMotion?SourceObjectFloatMotion.From(bornSpace??throw new InvalidOperationException("Unlocated source motion.")):null};
             alive.Add(generated.InstanceId,survivors.Count);survivors.Add(generated);
             if(generated.PauseClock.HasValue)newborns!.Enqueue(generated);
         }
@@ -566,5 +569,5 @@ public sealed partial class SourceObjectPlan
     }
 
     internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel,state.MachineModel);
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel);
 }

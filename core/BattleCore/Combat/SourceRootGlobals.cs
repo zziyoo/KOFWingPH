@@ -52,7 +52,7 @@ public sealed partial class SourceObjectPlan
                 }
             }
         }
-        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel),yes,scans);
+        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans);
     }
     private static Dictionary<string,int>[] CopyBanks(SourceObjectsState? domain)=>Enumerable.Range(0,2).Select(seat=>
         domain?.RootVariables is {} banks ? new Dictionary<string,int>(banks[seat],StringComparer.Ordinal):new(StringComparer.Ordinal)).ToArray();

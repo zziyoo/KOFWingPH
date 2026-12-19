@@ -23,6 +23,7 @@ public sealed record SourceObjectInstance(int InstanceId, int SourceId, string D
 {
     // Combat bodies retain the existing collision-authoritative pose. Never serialize two competing coordinates.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFlow? Flow {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFloatMotion? FloatMotion {get;init;}
     [JsonIgnore] public SourceObjectSpace? WorldPose => Combat is {} b ? new(b.X,b.Y,b.VelocityX,b.VelocityY) : Space;
 }
 
@@ -47,10 +48,11 @@ public sealed class SourceObjectsState
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PauseClockModel {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool SpaceModel {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool MachineModel {get;}
-    [JsonIgnore] internal int SnapshotVersion => MachineModel ? BattleState.SourceObjectMachineVersion : SpaceModel ? BattleState.SourceObjectSpaceStateVersion : PauseClockModel ? BattleState.SourcePauseClockStateVersion : RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool FloatMotionModel {get;}
+    [JsonIgnore] internal int SnapshotVersion => FloatMotionModel ? BattleState.SourceFloatMotionVersion : MachineModel ? BattleState.SourceObjectMachineVersion : SpaceModel ? BattleState.SourceObjectSpaceStateVersion : PauseClockModel ? BattleState.SourcePauseClockStateVersion : RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
         InputModel ? BattleState.SourceObjectInputStateVersion : BattleState.SourceObjectsStateVersion;
 
-    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null,bool pauseClockModel=false,bool spaceModel=false,bool machineModel=false)
+    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null,bool pauseClockModel=false,bool spaceModel=false,bool machineModel=false,bool floatMotionModel=false)
     {
         ArgumentNullException.ThrowIfNull(instances);
         if(planFingerprint is not { Length:64 } || !planFingerprint.All(c=>c is >='0' and <='9' or >='A' and <='F'))
@@ -67,6 +69,10 @@ public sealed class SourceObjectsState
                 item.StateNumber<0 || item.CreatedFrame<0 || item.StateTicks<0 ||
                 item.Facing is not (Facing.Left or Facing.Right))
                 throw new ArgumentException("Invalid source object instance or allocation order.");
+            if(item.FloatMotion is {} numeric) {
+                numeric.Validate();
+                if(!floatMotionModel || item.Space!=numeric.Project())throw new ArgumentException("Source motion projection mismatch.");
+            }
             if(item.Space.HasValue && (!spaceModel || item.Combat.HasValue) || item.SpawnSite.HasValue!=(pauseClockModel||spaceModel) || item.SpawnSite is <0 or >=128 ||
                 item.PauseClock is not null && (!pauseClockModel || item.Combat is not null))
                 throw new ArgumentException("Invalid source helper pause clock.");
@@ -105,7 +111,7 @@ public sealed class SourceObjectsState
                 new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(new SortedDictionary<string,int>(
                     b.ToDictionary(x=>x.Key,x=>x.Value),StringComparer.Ordinal))).ToArray());
         }
-        MachineModel=machineModel;SpaceModel=spaceModel;PauseClockModel=pauseClockModel;PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;InputModel=inputModel;CombatModel=combatModel;Instances=Array.AsReadOnly(copy);
+        FloatMotionModel=floatMotionModel;MachineModel=machineModel;SpaceModel=spaceModel;PauseClockModel=pauseClockModel;PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;InputModel=inputModel;CombatModel=combatModel;Instances=Array.AsReadOnly(copy);
     }
 
     internal void ValidateFrame(int frame,IReadOnlyList<FighterState> fighters)

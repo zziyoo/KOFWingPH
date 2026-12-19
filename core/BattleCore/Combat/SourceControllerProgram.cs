@@ -34,6 +34,8 @@ public sealed class SourceControllerProgram
     public FixedPoint InitialVelocityX { get; }
     public FixedPoint InitialVelocityY { get; }
     public bool InitialVelocitySet { get; }
+    internal bool SourceFloatMotion {get;}
+    private readonly (uint X,uint Y)? _initialSourceVelocity;
     public IReadOnlyDictionary<string,int> InitialVariables { get; }
     /// <summary>Format 1 payloads and sound bindings use ordinary-controller slots, not motion slots.</summary>
     public IReadOnlyList<int> AttackOwners { get; }
@@ -73,7 +75,7 @@ public sealed class SourceControllerProgram
         _totalFrames=totalFrames;_objectProgram=objectProgram;
         _document=document.Clone();
         Only(_document,"format","state","animation","frameStarts","initialMoveType","initialStateType","initialVariables","attackOwners","controllers",
-            "initialPhysics","initialVelocity","landingState","standingFriction","objectLoopTick","animationLoop");
+            "initialPhysics","initialVelocity","landingState","standingFriction","objectLoopTick","animationLoop","sourceFloatMotion","initialSourceVelocity");
         if (_document.GetProperty("format").GetInt32()!=1) throw new ArgumentException("Unsupported source program format.");
         State=_document.GetProperty("state").GetInt32();Animation=_document.GetProperty("animation").GetInt32();
         InitialMoveType=_document.GetProperty("initialMoveType").GetString()!;
@@ -95,6 +97,17 @@ public sealed class SourceControllerProgram
             if (InitialPhysics!="S" || StandingRetention<FixedPoint.Zero || StandingRetention>FixedPoint.One ||
                 StandingStopBelow<FixedPoint.Zero || StandingStopBelow>FixedPoint.FromInt(32768))
                 throw new ArgumentException("Invalid standing source friction.");
+        }
+        if(_document.TryGetProperty("sourceFloatMotion",out var numeric)) {
+            if(!_objectProgram || !numeric.GetBoolean())throw new ArgumentException("Source binary32 is an object-only numeric model.");
+            SourceFloatMotion=true;RequiresObjectSpace=true;
+        }
+        if(_document.TryGetProperty("initialSourceVelocity",out var initialSource)) {
+            Only(initialSource,"x","y");
+            if(!SourceFloatMotion || _document.TryGetProperty("initialVelocity",out _))throw new ArgumentException("Conflicting source velocity representations.");
+            uint x=initialSource.GetProperty("x").GetUInt32(),y=initialSource.GetProperty("y").GetUInt32();
+            SourceFloat32.Bound(x,0x43800000);SourceFloat32.Bound(y,0x43800000);
+            _initialSourceVelocity=(x,y);InitialVelocitySet=true;
         }
         if (_document.TryGetProperty("initialVelocity",out var velocity))
         {
@@ -142,7 +155,7 @@ public sealed class SourceControllerProgram
             if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper"))
                 if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
-            bool spatial=_objectProgram && kind is "posset" or "posadd" or "turn" or "velset" or "veladd";
+            bool spatial=_objectProgram && kind is "posset" or "posadd" or "turn" or "velset" or "veladd" or "velmul";
             if(spatial)RequiresObjectSpace=true;
             int persistent=c.GetProperty("persistent").GetInt32();
             if (persistent is not (0 or 1) && !(kind=="helper" && persistent is >=2 and <=128)) throw new ArgumentException("Unsupported source persistence.");
@@ -155,6 +168,11 @@ public sealed class SourceControllerProgram
                     if(kind=="posset" && p.Name=="x"){
                         if(!CopiesRootX(p.Value))throw new ArgumentException("PosSet X requires the exact same-camera root.pos X copy.");
                         Only(p.Value,"kind","value","args");
+                    } else if (kind is "velset" or "veladd" or "velmul" && SourceFloatMotion) {
+                        Only(p.Value,"kind","value","args");
+                        if(p.Value.GetProperty("kind").GetString()!="float32" || p.Value.GetProperty("args").GetArrayLength()!=0 ||
+                            !uint.TryParse(p.Value.GetProperty("value").GetString(),out uint bits))throw new ArgumentException("Source velocity requires a binary32 operand.");
+                        SourceFloat32.Bound(bits,0x43800000);
                     } else if (kind is "velset" or "veladd" && p.Value.GetProperty("kind").GetString()=="fixed") {
                         Only(p.Value,"kind","value","args");
                         if(p.Value.GetProperty("args").GetArrayLength()!=0 ||
@@ -754,10 +772,10 @@ public sealed class SourceControllerProgram
                 throw new ArgumentException("Object latch needs a zero-initialized slot and one matching edge-conditioned setter per state.");
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "assertspecial") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
+            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
-            foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString()!="fixed")Check(e);
+            foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString() is not ("fixed" or "float32"))Check(e);
         }
         void Check(JsonElement e)
         {
@@ -784,7 +802,8 @@ public sealed class SourceControllerProgram
         Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null)
     {
         var previous=instance.Execution;
-        if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
+        if(instance.StateTicks==0 && _initialSourceVelocity is {} sourceVelocity)space!.WriteSourceVelocity(sourceVelocity.X,sourceVelocity.Y,"velset");
+        else if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
         var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent};
@@ -799,10 +818,14 @@ public sealed class SourceControllerProgram
                 if(transfer is null)throw new InvalidOperationException("Object state transfer needs a closed state corpus.");
                 transfer(c.Kind=="selfstate",Number(c.Values["target"]));break;
             }
-            if(c.Kind is "posset" or "posadd" or "turn" or "velset" or "veladd"){
+            if(c.Kind is "posset" or "posadd" or "turn" or "velset" or "veladd" or "velmul"){
                 if(space is null)throw new InvalidOperationException("Source helper requires an independent position.");
                 int? Axis(string key)=>c.Values.TryGetValue(key,out var expr)?ctx.Eval(expr).Integer:null;
                 if(c.Kind=="turn")space.Turn();else if(c.Kind=="posset")space.Set(c.Values.ContainsKey("x"),Axis("y"));
+                else if(c.Kind is "velset" or "veladd" or "velmul" && SourceFloatMotion) {
+                    uint? Bits(string key)=>c.Values.TryGetValue(key,out var e)?uint.Parse(e.GetProperty("value").GetString()!,CultureInfo.InvariantCulture):null;
+                    space.WriteSourceVelocity(Bits("x"),Bits("y"),c.Kind);
+                }
                 else if(c.Kind is "velset" or "veladd") {
                     FixedPoint? Velocity(string key) => c.Values.TryGetValue(key,out var expr)
                         ? expr.GetProperty("kind").GetString()=="fixed" ? MotionValue(expr) : FixedPoint.FromInt(ctx.Eval(expr).Integer)

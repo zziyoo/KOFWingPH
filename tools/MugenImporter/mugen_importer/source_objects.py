@@ -118,6 +118,7 @@ class ObjectLink:
     local_programs: dict = field(default_factory=dict)
     component_audit: tuple | None = None
     action_sites: dict = field(default_factory=dict)
+    float_states: set = field(default_factory=set)
 
     def site(self,row,key=None):
         file=row["file"]; idx=row["line"]
@@ -332,6 +333,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     reachable_bodies={m for n in direct_bodies for m in
                       (object_states.reachable(n,state_rows) if link.schema_version==2 else {n})}
     link.parsed_bodies.update(reachable_bodies)
+    from .source_float import needs_float
+    for entry in direct_bodies:
+        corpus=object_states.reachable(entry,state_rows)
+        if needs_float([state_rows[n][0] for n in corpus if len(state_rows[n])==1]):link.float_states.update(corpus)
     # A literal target can have both root and object provenance. Never strip an
     # authored root/terminal merely because an object also transitioned to it.
     other_reads={m for states in state_rows.values() for state in states if state["number"] not in reachable_bodies
@@ -482,9 +487,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             if link.schema_version==2 and "combat" not in definition:
                 variants=[definition,*definition.get("states",())]
                 spatial_controls=[i for variant in variants for i in variant['program']['controllers']
-                                  if i['kind'] in ('posset','posadd','turn','velset','veladd')]
+                                  if i['kind'] in ('posset','posadd','turn','velset','veladd','velmul')]
                 site=by_rule.get(definition['id'])
-                needs_motion=any('initialVelocity' in v['program'] or
+                needs_motion=any('initialVelocity' in v['program'] or 'initialSourceVelocity' in v['program'] or
                                  any(e.kind=='symbol' and e.value in ('posysign','velysign','posy')
                                      for ins in v['program']['controllers'] for e in ast_document(ins['condition']).walk())
                                  for v in variants)
@@ -592,6 +597,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
 
 def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link,*,authored_timeline=False,scope_rows=None,latch_scope=None):
     target=obj["number"];header=dict(obj["entries"])
+    float_motion=target in link.float_states
+    if float_motion:expect(link.original.get("sourceInfo",{}).get("mugenversion") in ("1.0","1.1"),obj,"velset","binary32 motion requires a proved source dialect")
     initial_velocity=None
     if link.schema_version==2:
         # The combat shadow changes entries, so derive these from the actual typed row.
@@ -601,7 +608,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             from .object_position import velocity_raw
             parts=split_values(header['velset'])
             expect(len(parts)==2,obj,'velset','expected authored velocity pair')
-            initial_velocity={axis:velocity_raw(raw,obj,'velset') for axis,raw in zip(('x','y'),parts)}
+            from .source_float import bits
+            initial_velocity={axis:(bits(raw,obj,'velset') if float_motion else velocity_raw(raw,obj,'velset')) for axis,raw in zip(('x','y'),parts)}
             expect(authored_timeline or not any(initial_velocity.values()),obj,'velset',
                    'nonzero entry velocity requires an authored object timeline')
             del header["velset"]
@@ -667,10 +675,16 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             raise ObjectGap(c,'type','object hit eligibility and protection require an incoming-contact model')
         if kind=='null' and link.schema_version==2:
             clean(c,set());parsed.append((c,'null',cond(c),None,None));continue
-        if authored_timeline and kind in ('velset','veladd'):
+        if authored_timeline and kind in ('velset','veladd','velmul'):
             from .object_position import velocity_values
             clean(c,{'x','y'})
-            parsed.append((c,kind,cond(c),None,velocity_values(c)))
+            if float_motion:
+                from .source_float import bits
+                fields={key:raw for key,raw in c['entries'] if key in ('x','y')}
+                expect(bool(fields),c,'vel','velocity controller has no authored axes')
+                values={key:Expr('float32',str(bits(raw,c,key))).document() for key,raw in fields.items()}
+            else:values=velocity_values(c)
+            parsed.append((c,kind,cond(c),None,values))
             continue
         if spatial and kind in ("posset","posadd","turn"):
             from .object_position import position_values
@@ -759,14 +773,15 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("posset","posadd","turn","velset","veladd","assertspecial") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        values=value if kind in ("posset","posadd","turn","velset","veladd","velmul","assertspecial") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
                         "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")
     p={"format":1,"state":target,"animation":anim,"frameStarts":starts,
        "initialStateType":header["type"],"initialMoveType":"I","initialVariables":initial,
        "attackOwners":[],"controllers":outputs}
-    if initial_velocity is not None:p['initialVelocity']=initial_velocity
+    if float_motion:p['sourceFloatMotion']=True
+    if initial_velocity is not None:p['initialSourceVelocity' if float_motion else 'initialVelocity']=initial_velocity
     if authored_timeline and not held:p['objectLoopTick']=starts[loop or 0]
     definition={"totalFrames":total,"program":p}
     if sid is not None:definition.update(id=f"object-{sid}-{target}",sourceId=sid)
@@ -820,6 +835,8 @@ def pair(text,row,field):
 def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
     """A source-authorized neutral clock plus one independent static combat phase."""
     target=obj["number"]
+    float_motion=target in link.float_states
+    if float_motion:expect(link.original.get("sourceInfo",{}).get("mugenversion") in ("1.0","1.1"),obj,"velset","binary32 motion requires a proved source dialect")
     header=dict(obj["entries"])
     expect(set(header)<={"type","movetype","physics","anim","ctrl","velset","sprpriority"} and
            header.get("type")=="S" and header.get("physics","N")=="N" and header.get("ctrl","0")=="0",

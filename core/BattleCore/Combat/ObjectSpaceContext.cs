@@ -5,9 +5,11 @@ namespace NewKOF.BattleCore.Combat;
 
 // One admitted instance tick only; never shared across seats, frames or object instances.
 // All writes are made in controller order and copied back only if the instance survives.
-internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, FixedPoint rootX, FixedPoint opponentX, FixedPoint floorY)
+internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, FixedPoint rootX, FixedPoint opponentX, FixedPoint floorY,SourceObjectFloatMotion? floatMotion=null)
 {
     internal SourceObjectSpace Pose {get;private set;}=pose;
+    internal SourceObjectFloatMotion? FloatMotion {get;private set;}=floatMotion;
+    private void Commit(SourceObjectFloatMotion value) {value.Validate();FloatMotion=value;Pose=value.Project();}
     internal Facing Facing {get;private set;}=facing;
     internal bool Turned {get;private set;}
     internal int Sign => Facing==Facing.Right ? 1 : -1;
@@ -18,21 +20,26 @@ internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, 
     }
     internal int SourceY() {
         var n=floorY-Pose.Y;
-        if(n.RawValue%FixedPoint.Scale!=0)throw new InvalidOperationException("Fractional helper coordinate requires a proved numeric conversion.");
+        if(n.RawValue%FixedPoint.Scale!=0 || FloatMotion is {} m && SourceFloat32.Compare(m.Y,SourceFloat32.FromFixed(Pose.Y))!=0)
+            throw new InvalidOperationException("Fractional helper coordinate requires a proved numeric conversion.");
         return n.ToIntTruncated();
     }
-    internal int SourceYSign() => floorY.CompareTo(Pose.Y);
-    internal int SourceVelocityYSign() => FixedPoint.Zero.CompareTo(Pose.VelocityY);
+    internal int SourceYSign() => FloatMotion is {} m?SourceFloat32.Compare(SourceFloat32.FromFixed(floorY),m.Y):floorY.CompareTo(Pose.Y);
+    internal int SourceVelocityYSign() => FloatMotion is {} m?-SourceFloat32.Sign(m.VelocityY):FixedPoint.Zero.CompareTo(Pose.VelocityY);
     internal void Turn() {
         Facing=Facing==Facing.Left?Facing.Right:Facing.Left;
         // Velocity is world-space, so there is no world displacement/flip.
         Turned=true;
     }
     internal void Set(bool copyRootX,int? y) {
+        if(FloatMotion is {} m){Commit(m with {X=copyRootX?SourceFloat32.FromFixed(rootX):m.X,
+            Y=y.HasValue?SourceFloat32.FromFixed(floorY-FixedPoint.FromInt(y.Value)):m.Y});return;}
         // Get(root.pos x) and Set(pos x) use the same camera origin in the same tick for equal-scale actors.
         Pose=Pose with {X=copyRootX?rootX:Pose.X,Y=y.HasValue?floorY-FixedPoint.FromInt(y.Value):Pose.Y};
     }
     internal void WriteVelocity(FixedPoint? sourceX,FixedPoint? sourceY,bool add) {
+        if(FloatMotion.HasValue){WriteSourceVelocity(sourceX.HasValue?SourceFloat32.FromFixed(sourceX.Value):null,
+            sourceY.HasValue?SourceFloat32.FromFixed(sourceY.Value):null,add?"veladd":"velset");return;}
         var x=sourceX*Sign;
         var y=-sourceY;
         Pose=Pose with {
@@ -40,6 +47,24 @@ internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, 
             VelocityY=y.HasValue ? (add ? Pose.VelocityY+y.Value : y.Value) : Pose.VelocityY };
     }
     // No bind, ground, contact or stage physics is inferred. This admitted neutral N program integrates once.
-    internal void AdvanceMotion()=>Pose=Pose with { X=Pose.X+Pose.VelocityX,Y=Pose.Y+Pose.VelocityY };
-    internal void Add(int? x,int? y) => Pose=Pose with { X=Pose.X+FixedPoint.FromInt(x??0)*Sign,Y=Pose.Y-FixedPoint.FromInt(y??0) };
+    internal void WriteSourceVelocity(uint? x,uint? y,string kind)
+    {
+        var m=FloatMotion??throw new InvalidOperationException("Missing authoritative binary32 object state.");
+        uint Apply(uint old,uint value,bool horizontal){
+            if(kind=="velmul")return SourceFloat32.Multiply(old,value);
+            uint world=horizontal?(Sign<0?SourceFloat32.Negate(value):value):SourceFloat32.Negate(value);
+            return kind=="veladd"?SourceFloat32.Add(old,world):world;
+        }
+        Commit(m with {VelocityX=x.HasValue?Apply(m.VelocityX,x.Value,true):m.VelocityX,
+            VelocityY=y.HasValue?Apply(m.VelocityY,y.Value,false):m.VelocityY});
+    }
+    internal void AdvanceMotion(){
+        if(FloatMotion is {} m)Commit(m with {X=SourceFloat32.Add(m.X,m.VelocityX),Y=SourceFloat32.Add(m.Y,m.VelocityY)});
+        else Pose=Pose with { X=Pose.X+Pose.VelocityX,Y=Pose.Y+Pose.VelocityY };
+    }
+    internal void Add(int? x,int? y) {
+        if(FloatMotion is {} m)Commit(m with {X=SourceFloat32.Add(m.X,SourceFloat32.FromFixed(FixedPoint.FromInt(x??0)*Sign)),
+            Y=SourceFloat32.Add(m.Y,SourceFloat32.FromFixed(-FixedPoint.FromInt(y??0)))});
+        else Pose=Pose with { X=Pose.X+FixedPoint.FromInt(x??0)*Sign,Y=Pose.Y-FixedPoint.FromInt(y??0) };
+    }
 }
