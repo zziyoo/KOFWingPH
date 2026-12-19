@@ -22,9 +22,9 @@ public sealed class R19F44C1ObjectHitStatesTests
             attackOwners=Array.Empty<int>(),initialVariables=new Dictionary<string,int>{{"var(0)",0},{"var(1)",0}},controllers}),300);
 
     // Explicit combat + closed local header/state corpus opts in. The root has no such graph.
-    internal static SourceObjectPlan Plan(int owner,bool air=false,bool exit=true,bool terminal=false,int hp=80,int copies=1,int spawnX=0,SourceObjectHitOverride? hitOverride=null,int recoveryState=81,bool transientExit=false,IEnumerable<SourceRootScope>? scopes=null)
+    internal static SourceObjectPlan Plan(int owner,bool air=false,bool exit=true,bool terminal=false,int hp=80,int copies=1,int spawnX=0,SourceObjectHitOverride? hitOverride=null,int recoveryState=81,bool transientExit=false,IEnumerable<SourceRootScope>? scopes=null,bool crouch=false,bool rebirth=false,bool outgoing=false)
     {
-        var entry=Program(80,air?"A":"S","I",C("varadd",N(1),"var(1)",N(1)));
+        var entry=Program(80,air?"A":crouch?"C":"S","I",C("varadd",N(1),"var(1)",N(1)));
         var states=new List<SourceObjectStateEntry>();
         foreach(var (id,type) in new[]{(5000,"S"),(5010,"C"),(5020,"A"),(150,"S"),(152,"C"),(154,"A")}){
             var controls=new List<object>{C("varadd",B("=",S("time"),N(0)),"var(0)",N(id))};
@@ -39,10 +39,11 @@ public sealed class R19F44C1ObjectHitStatesTests
             states.Add(new(Program(recoveryState,air?"A":"S",recoveryMove,recoveryControls.ToArray()),new(air?"A":"S",recoveryMove,"N")));
             if(transientExit)states.Add(new(Program(82,"S","H"),new("S","H","N")));
         }
-        var body=new SourceObjectCombatProfile(hp,[new(0,80,80,[new(-10,10,0,45)],[])],spawnX:spawnX,spawnY:air?15:0);
+        var body=new SourceObjectCombatProfile(hp,[new(0,80,80,[new(-10,10,0,45)],outgoing?[new(28,28,26,26,1,5,damage:7)]:[])],spawnX:spawnX,spawnY:air?15:0);
         var def=new SourceObjectDefinition("receiver",711,entry,combat:body,persistentLifetime:true,
-            header:new(air?"A":"S","I","N"),states:states,hitOverride:hitOverride);
-        return new([def],Enumerable.Range(0,copies).Select(_=>SourceObjectSpawnRule.OnRoundStart(owner,"receiver")),rootScopes:scopes);
+            header:new(air?"A":crouch?"C":"S","I","N"),states:states,hitOverride:hitOverride);
+        return new([def],rebirth?[SourceObjectSpawnRule.OnGlobalTick(owner,"receiver",JsonSerializer.SerializeToElement(B("=",E("numhelper","",N(711)),N(0))))]:
+            Enumerable.Range(0,copies).Select(_=>SourceObjectSpawnRule.OnRoundStart(owner,"receiver")),rootScopes:scopes);
     }
     internal static FighterDefinition Fighter()=>new("f44c-owned",[new("strike",[],InputBits.LightPunch)],[
         new("strike","strike",1,5,12,attacks:[new(28,28,26,26,damage:11,guardDamage:0,hitstunFrames:8,

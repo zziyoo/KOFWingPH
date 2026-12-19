@@ -137,10 +137,11 @@ public sealed partial class BattleSimulation
         _recordTargetAcquisitions=recordTargetAcquisitions;
                 _roster = roster ?? FightRoster.CreateEmpty();
         bool ordinaryTargetDomain=new[]{_roster.Player1,_roster.Player2}.All(f=>f.Moves.All(m=>
-            m.Reversals.Count==0 && m.Throws.Count==0 && m.Projectiles.Count==0 && m.StrikeCapture is null));
+            m.Reversals.Count==0 && m.Throws.Count==0 && m.Projectiles.Count==0 && m.StrikeCapture is null &&
+            m.Attacks.All(a=>a.LaunchVelocityY==FixedPoint.Zero && !a.ForceKnockdown && a.LaunchReaction is null)));
         _manageSourceTargets=manageSourceTargets??(ordinaryTargetDomain && (sourceObjects is null || sourceObjects.HasHitStateBodies));
         if(_manageSourceTargets && !ordinaryTargetDomain)
-            throw new NotSupportedException("Live Target semantics for ReversalDef, throws, projectiles and custom captures require separate adapters.");
+            throw new NotSupportedException("Live Target semantics for ReversalDef, throws, projectiles, launch/knockdown and custom captures require separate adapters.");
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
         _useOriginalPush = _roster.Player1.OriginalPush is not null && _roster.Player2.OriginalPush is not null;
         _wallKnockbackTransfer = _useOriginalPush &&

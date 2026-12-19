@@ -22,7 +22,7 @@ public sealed class R19F44C2TargetRelationsTests
         Assert.Equal(outgoing.Select(r=>r.GetRawText()).Order(),incoming.Select(r=>r.GetRawText()).Order());
         Assert.Equal(outgoing.Length,outgoing.Select(r=>(V(r,"AttackerSeat"),V(r,"AttackerInstanceId"),V(r,"TargetSeat"),V(r,"TargetInstanceId"))).Distinct().Count());
     }
-    internal static SourceObjectPlan Attackers(int seat,bool child=false,bool both=false)
+    internal static SourceObjectPlan Attackers(int seat,bool child=false,bool both=false,bool single=false)
     {
         SourceObjectDefinition Def(string id,int n)=>new(id,711,Program(n,"S","I"),combat:
             new SourceObjectCombatProfile(40,[new(0,n,n,[new(-10,10,0,45)],[
@@ -30,7 +30,7 @@ public sealed class R19F44C2TargetRelationsTests
         var rules=new List<SourceObjectSpawnRule>{SourceObjectSpawnRule.OnRoundStart(seat,"body")};
         if(both)rules.Add(SourceObjectSpawnRule.OnRoundStart(1-seat,"body"));
         else if(child)rules.Add(SourceObjectSpawnRule.OnParentTick("body",1,"child"));
-        else rules.Add(SourceObjectSpawnRule.OnRoundStart(seat,"body"));
+        else if(!single)rules.Add(SourceObjectSpawnRule.OnRoundStart(seat,"body"));
         return new(child?[Def("body",80),Def("child",81)]:[Def("body",80)],rules);
     }
 

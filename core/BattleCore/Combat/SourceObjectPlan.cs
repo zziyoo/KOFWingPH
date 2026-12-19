@@ -45,7 +45,7 @@ public sealed class SourceObjectDefinition
             throw new ArgumentException("A round-owned winner prop requires one inert visible S/I/N state with no motion, loop, variables or controllers.");
         if(header is not null){
             if(combat is not null && (!persistentLifetime || input is not null || phases is not null || combat.Phases.Count!=1 ||
-                combat.Phases[0].SourceState!=program.State || combat.Phases[0].SourceHitDefController.HasValue || combat.Phases[0].SourceNotHitBy is not null))
+                combat.Phases[0].SourceState!=program.State || combat.Phases[0].Attacks.Count!=0 || combat.Phases[0].SourceHitDefController.HasValue || combat.Phases[0].SourceNotHitBy is not null))
                 throw new ArgumentException("Hit-capable objects need an explicit persistent local corpus and one static body phase.");
             Machine=new(new(program,header),states??[],input,persistentLifetime,hitCapable:combat is not null,overrideEntry:hitOverride?.TargetState);
             if(combat is not null && Machine.States.Values.Any(r=>r.Program.Controllers.Any(c=>
