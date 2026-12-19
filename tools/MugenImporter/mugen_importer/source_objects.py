@@ -564,7 +564,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     return link
 
 
-def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link,*,authored_timeline=False):
+def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link,*,authored_timeline=False,scope_rows=None):
     target=obj["number"];header=dict(obj["entries"])
     initial_velocity=None
     if link.schema_version==2:
@@ -600,6 +600,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     starts=[]; total=0
     for d in durations:starts.append(total);total+=d
     initial={};bounds=defaultdict(list);outputs=[];physical=None;face=False
+    if link.schema_version==2:
+        from .object_states import object_invariants,object_value
+        source_version=link.original.get('sourceInfo',{}).get('mugenversion')
+        invariants=object_invariants(scope_rows or [obj],link,source_version)
     parsed=[]
     spatial=(link.schema_version==2 and (authored_timeline or any(c["type"] in ("posset","posadd") for c in obj["controllers"]) or
              any(c["type"]=="turn" for c in obj["controllers"]) and not input_enabled))
@@ -647,9 +651,11 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             face=True;continue
         if kind in ("varset","varadd","parentvarset","parentvaradd"):
             values=dict(c["entries"]);slot,raw,allowed=variable(c,values);clean(c,allowed)
-            from .object_states import variable_operand
-            live=variable_operand(raw,sid,c,link) if kind=="varset" and link.schema_version==2 else None
-            value=live[0] if live else literal(raw,c,"value","dynamic object write needs a proved arithmetic interval")
+            if kind=="varset" and link.schema_version==2:
+                value,value_bounds=object_value(raw,sid,c,link,initial,invariants,source_version)
+            else:
+                value=literal(raw,c,"value","dynamic object write needs a proved arithmetic interval")
+                value_bounds=(value,value)
             if kind=="varset":
                 expr=cond(c)
                 if any(x==Expr("symbol","command") for x in expr.walk()):
@@ -666,7 +672,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                             expect(button is None,c,"trigger","only one authored latch button is supported")
                             button=cmd
                         else:raise ObjectGap(c,"trigger","unsupported physical latch command shape")
-                    expect(button is not None and held==["holdfwd"] and not live and 0<value<=3600,c,"trigger",
+                    expect(button is not None and held==["holdfwd"] and isinstance(value,int) and 0<value<=3600,c,"trigger",
                            "object latch requires exact physical button edge and held forward")
                     initial[slot]=0
                     physical=(button,slot)
@@ -677,9 +683,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                     initial[slot]=0
                 else:
                     t=clock(c,"time")
-                    expect(0<=t<total,c,"trigger","object write is outside authored lifetime")
+                    expect(t>=0 and (authored_timeline or t<total),c,"trigger","object write is outside authored lifetime")
                     if t==0 and value==0:initial[slot]=0
-                bounds[slot].extend(live[1] if live else (value,))
+                bounds[slot].extend(value_bounds)
                 parsed.append((c,kind,expr,slot,value))
                 link.node(f"slot:{sid}:{slot}","object-variable",c,sourceId=sid,slot=slot)
                 link.edge("writes-object-variable",f"object:{target}",f"slot:{sid}:{slot}",c,"value","late-phase")

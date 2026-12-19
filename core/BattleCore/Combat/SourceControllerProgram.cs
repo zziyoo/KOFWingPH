@@ -308,9 +308,6 @@ public sealed class SourceControllerProgram
             }
             if(kind=="command")return "int";
             if(types.Any(t=>t!="int"))throw new ArgumentException("Numeric source operands required.");
-            if(kind=="binary" && op is "/" or "%" && (args[1].GetProperty("kind").GetString()!="number" ||
-                int.Parse(args[1].GetProperty("value").GetString()!,CultureInfo.InvariantCulture) is 0 or -1))
-                throw new ArgumentException("Dynamic or unsafe divisor requires a proved domain.");
             return "int";
         }
         var category=Category(root);
@@ -348,8 +345,17 @@ public sealed class SourceControllerProgram
                     if(min<int.MinValue || max>int.MaxValue)throw new ArgumentException("Power outside int32.");
                     valueRange=((long)min,(long)max);
                 }
-                else if(op=="/")valueRange=(Math.Min(lo/right,hi/right),Math.Max(lo/right,hi/right));
-                else if(op=="%")valueRange=(-Math.Abs(right)+1,Math.Abs(right)-1);
+                else if(op is "/" or "%") {
+                    if(right<=0 && end>=0 || lo==int.MinValue && right<=-1 && end>=-1)
+                        throw new ArgumentException("Divisor may be zero or overflow int32.");
+                    if(op=="/") {
+                        long[] quotients=[lo/right,lo/end,hi/right,hi/end];
+                        valueRange=(quotients.Min(),quotients.Max());
+                    } else {
+                        long limit=Math.Max(Math.Abs(right),Math.Abs(end))-1;
+                        valueRange=(Math.Max(-limit,Math.Min(lo,0)),Math.Min(limit,Math.Max(hi,0)));
+                    }
+                }
                 else valueRange=(int.MinValue,int.MaxValue);
             }
             if(valueRange.Min<int.MinValue || valueRange.Max>int.MaxValue)throw new ArgumentException("Source arithmetic range cannot be proved safe in int32.");

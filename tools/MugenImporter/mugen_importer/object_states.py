@@ -57,7 +57,8 @@ def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
         if n in definitions:continue
         expect(len(rows.get(n,[]))==1,creator,'value','missing/ambiguous object target '+str(n))
         row=rows[n][0]
-        result=lower(sid,row,creator,inputs if n==entry else False,actions,commands,policy,link,authored_timeline=has_transitions)
+        result=lower(sid,row,creator,inputs if n==entry else False,actions,commands,policy,link,
+                     authored_timeline=has_transitions,scope_rows=[rows[m][0] for m in corpus if len(rows[m])==1])
         definitions[n]=result
         todo.extend(sorted(transitions(result[0])-definitions.keys(),reverse=True))
     base,slots,physical=definitions[entry]
@@ -80,11 +81,12 @@ def variable_operand(raw,sid,row,link):
     from .source_global_bank import slot_ref
     from .expressions import Expr
     from .combat_profile import constant
-    try:e=parse_expression(raw)
+    try:e=parse_expression(raw) if isinstance(raw,str) else raw
     except ValueError:return None
     if e.kind!='redirect' or e.args[0] not in (Expr('symbol','root'),Expr('symbol','parent')):return None
     slot=slot_ref(e.args[1])
     expect(slot and slot.startswith('var('),row,'value','unresolved dynamic parent slot')
+    expect(sid in link.creations,row,'value','parent or root variable requires an authored owner')
     owner=link.creations[sid][1]['number']
     feeds=[p for p,(n,_,_,_) in link.creations.items() if n==owner]
     parent=e.args[0].value=='parent'
@@ -271,3 +273,94 @@ def component_receipts(link, linked, root_closed):
                      'incompleteSpriteReferences': missing_sprites,
                      'dependencyClosed': linked and not (blocked_sites or upstream or missing_states or missing_action or missing_sprites)})
     return {'components': rows, 'animations': {str(k): v for k, v in sorted(resources.items())}}
+
+
+def integer_constant(expr, version):
+    """Fold constants only in the source dialect whose promotion and power rules are proved."""
+    from .expressions import evaluate, ExpressionError
+
+    for node in expr.walk():
+        if node.kind == 'assign':
+            raise ExpressionError('object assignment expressions require an explicit controller')
+        if (node.kind == 'binary' and node.value == '**' or node.kind == 'number' and '.' in node.value):
+            if version not in ('1.0', '1.1'):
+                raise ExpressionError('power or float promotion requires a proved source dialect')
+    result = evaluate(expr, {}, modern_power=True)
+    if type(result) is not int:
+        raise ExpressionError('integer object slot requires an integer or boolean expression result')
+    return result
+
+
+def object_invariants(rows, link, version):
+    """Use only source slots whose writes have a finite, instance-wide constant envelope."""
+    from collections import defaultdict
+    from .source_objects import variable
+
+    stable = defaultdict(lambda: [0])
+    unknown = set()
+    for row in rows:
+        for c in row['controllers']:
+            if c['type'] in ('varrandom', 'varrangeset') or (c.get('condition') and any(n.kind == 'assign' for n in cond(c).walk())):
+                return {}
+            if c['type'] not in ('varset', 'varadd'):
+                continue
+            try:
+                slot, raw, _ = variable(c, dict(c['entries']))
+            except ObjectGap:
+                return {}
+            try:
+                if c['type'] != 'varset':
+                    raise ValueError('slot can accumulate')
+                stable[slot].append(integer_constant(parse_expression(raw), version))
+            except ValueError:
+                unknown.add(slot)
+    for body in link.original['states']:
+        if body['number'] not in link.parsed_bodies:
+            continue
+        for c in body['controllers']:
+            if c['type'] not in ('parentvarset', 'parentvaradd'):
+                continue
+            try:
+                slot, _, _ = variable(c, dict(c['entries']))
+            except ObjectGap:
+                return {}
+            unknown.add(slot)
+    return {slot: (min(values), max(values)) for slot, values in stable.items() if slot not in unknown}
+
+
+def object_value(raw, sid, row, link, initial, invariants, version):
+    from .combat_profile import ast_document, constant, lower_expression, runtime_document
+    from .expressions import Expr
+
+    try:
+        expr = parse_expression(raw)
+        dynamic = any(node.kind in ('symbol', 'redirect') or node.kind == 'call' and
+                      node.value not in ('abs', 'floor', 'ceil', 'ifelse', 'cond') for node in expr.walk())
+        if not dynamic:
+            value = integer_constant(expr, version)
+            return value, (value, value)
+
+        def bind(node):
+            if node.kind == 'redirect':
+                operand = variable_operand(node, sid, row, link)
+                expect(operand is not None, row, 'value', 'unproved object variable scope')
+                return operand[0]
+            if node.kind == 'call' and node.value == 'var':
+                bound = lower_expression(node, {}, initial, {})
+                expect(bound.value in invariants, row, 'value', 'object slot lacks a proved writable interval: '+bound.value)
+                return Expr('bounded', '', (bound, *(constant(v) for v in invariants[bound.value])))
+            if node.kind == 'number' and '.' in node.value or node.kind == 'call' and node.value in ('floor', 'ceil', 'fvar'):
+                raise ValueError('dynamic floating-point object values require a proved typed runtime')
+            if node.kind == 'binary' and node.value == '**' and version not in ('1.0', '1.1'):
+                raise ValueError('runtime power requires a proved source dialect')
+            if node.kind in ('assign', 'symbol'):
+                raise ValueError('unproved runtime object value: '+node.value)
+            return Expr(node.kind, node.value, tuple(bind(child) for child in node.args))
+
+        lowered = lower_expression(bind(expr), {}, initial, {})
+        document, bounds = runtime_document(lowered, initial, return_bounds=True)
+        return ast_document(document), bounds
+    except ObjectGap:
+        raise
+    except ValueError as error:
+        raise ObjectGap(row, 'value', str(error)) from error

@@ -129,7 +129,7 @@ def parse_expression(text):
     return result
 
 
-def evaluate(expr, context):
+def evaluate(expr, context, *, modern_power=False):
     context={key.lower():value for key,value in context.items()}
     def bounded(v):
         if isinstance(v,(int,Fraction)):
@@ -157,6 +157,7 @@ def evaluate(expr, context):
             if n.value not in context:raise ExpressionError('unresolved symbol: '+n.value)
             return bounded(context[n.value])
         if n.kind=='unary':
+            if n.value=='-' and n.args[0]==Expr('number','2147483648'):return -(2**31)
             a=visit(n.args[0])
             if isinstance(a,str):raise ExpressionError('numeric unary operand required')
             if n.value=='!':return int(not a)
@@ -204,7 +205,7 @@ def evaluate(expr, context):
             if op=='**':
                 if b.denominator!=1 or abs(b)>16:raise ExpressionError('exponent budget exceeded')
                 value=Fraction(a)**int(b)
-                return bounded(int(value)) if isinstance(a,int) and isinstance(b,int) and a>=0 and b>=0 else source_float(value)
+                return bounded(int(value)) if isinstance(a,int) and isinstance(b,int) and (a>=0 or modern_power) and b>=0 else source_float(value)
             if op=='/' and isinstance(a,int) and isinstance(b,int):return bounded(int(Fraction(a,b)))
             value={'+':lambda:a+b,'-':lambda:a-b,'*':lambda:a*b,'/':lambda:a/b}[op]()
             return bounded(value) if isinstance(a,int) and isinstance(b,int) else source_float(value)

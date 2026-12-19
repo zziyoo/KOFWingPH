@@ -27,7 +27,7 @@ def flight_sprites():
     return bytes(header)
 
 
-def generate(out,*,spatial=False,parent=False,flight=False):
+def generate(out,*,spatial=False,parent=False,flight=False,arithmetic=False):
     fix=ROOT/'tests/fixtures/r19-f9'
     source=(fix/'chain.cns').read_text().replace('[Statedef 181]','''[State -2, add independent observer]
 type=Helper
@@ -72,7 +72,7 @@ y=-3
 type=Turn
 trigger1=p2dist x<0
 [State 901, local change]""")
-    if parent:
+    if parent or arithmetic:
         extra="""[State 0, write exact root]
 type=ParentVarSet
 trigger1=1
@@ -85,6 +85,24 @@ var(7)=1
 type=VarSet
 trigger1=1
 var(3)=parent,var(7)
+"""
+        if arithmetic:
+            extra+="""[State 0, reset denominator source]
+ type=VarSet
+ trigger1=1
+ var(5)=0
+[State 0, change denominator on entry]
+ type=VarSet
+ trigger1=time=0
+ var(5)=3
+[State 0, live branch and integer arithmetic]
+ type=VarSet
+ trigger1=1
+ var(4)=ifelse(var(5)>2,(parent,var(7))**2,11/(var(5)+2))
+[State 0, live root slot inside arithmetic]
+ type=VarSet
+ trigger1=1
+ var(6)=((root,var(7))+3)*2
 """
         for marker in ('[State 901, local change]','[State 907, own return]'):
             source=source.replace(marker,extra+marker)
@@ -144,5 +162,5 @@ LoopStart
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True);p.add_argument('--dotnet',default='dotnet')
-    p.add_argument('--spatial',action='store_true');p.add_argument('--parent',action='store_true');p.add_argument('--flight',action='store_true');a=p.parse_args();generate(a.out,spatial=a.spatial,parent=a.parent,flight=a.flight)
-    subprocess.run([a.dotnet,'run','--project',str(ROOT/'tools/R19F/StateSpaceReplay'),'--',str(a.out),*(['--spatial'] if a.spatial else []),*(['--parent'] if a.parent else []),*(['--flight'] if a.flight else [])],check=True)
+    p.add_argument('--spatial',action='store_true');p.add_argument('--parent',action='store_true');p.add_argument('--flight',action='store_true');p.add_argument('--arithmetic',action='store_true');a=p.parse_args();generate(a.out,spatial=a.spatial,parent=a.parent,flight=a.flight,arithmetic=a.arithmetic)
+    subprocess.run([a.dotnet,'run','--project',str(ROOT/'tools/R19F/StateSpaceReplay'),'--',str(a.out),*(['--spatial'] if a.spatial else []),*(['--parent'] if a.parent else []),*(['--flight'] if a.flight else []),*(['--arithmetic'] if a.arithmetic else [])],check=True)

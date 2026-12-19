@@ -74,7 +74,7 @@ def lower_expression(n,constants,variables,externals):
 RUNTIME_SYMBOLS={'time','animtime','anim','stateno','ctrl','statetype','movetype','movehit',
     'moveguarded','movecontact','movereversed','p2movetype','hitpausetime','random'}
 
-def runtime_document(expr,variables,predicate=False,required_range=None):
+def runtime_document(expr,variables,predicate=False,required_range=None,*,return_bounds=False):
     def command_reference(n):
         """`command = "name"` / `command != "name"` become the dedicated command node."""
         if n.kind!='binary' or n.value not in ('=','!=') or len(n.args)!=2:return None
@@ -108,10 +108,10 @@ def runtime_document(expr,variables,predicate=False,required_range=None):
         if n.kind=='number' and not re.fullmatch(r'-?\d+',n.value):raise ValueError('dynamic float expression requires exact runtime lowering')
         if n.kind=='symbol' and n.value not in RUNTIME_SYMBOLS and n.value not in variables and not re.fullmatch(r'animelemtime\([1-9]\d*\)',n.value):
             raise ValueError('unsupported dynamic source condition: '+n.value)
-        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','rootvar'):
+        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','rootvar','parentvar','bounded'):
             raise ValueError('unsupported dynamic expression node: '+n.kind)
         if n.kind=='call' and n.value not in ('ifelse','cond','abs'):raise ValueError('unsupported dynamic function: '+n.value)
-        if n.kind=='binary' and n.value not in ('+','-','*','/','%','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
+        if n.kind=='binary' and n.value not in ('+','-','*','/','%','**','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
             raise ValueError('unsupported dynamic operator: '+n.value)
         if n.kind=='symbol' and n.value.startswith('fvar('):raise ValueError('dynamic float reads require typed runtime lowering')
     def category(n):
@@ -127,8 +127,6 @@ def runtime_document(expr,variables,predicate=False,required_range=None):
             if types[0]!=types[1]:raise ValueError('incompatible source comparison types')
             return 'int'
         if any(t!='int' for t in types):raise ValueError('numeric source operands required')
-        if n.kind=='binary' and n.value in ('/','%'):
-            if n.args[1].kind!='number' or int(n.args[1].value) in (0,-1):raise ValueError('dynamic or unsafe divisor requires a proved domain')
         return 'int'
     if category(expr)!='int':raise ValueError('numeric source expression required')
     def bounds(n):
@@ -144,11 +142,12 @@ def runtime_document(expr,variables,predicate=False,required_range=None):
             if n.value=='hitpausetime':return (0,600)
             if n.value.startswith('animelemtime('):return (-3600,3600)
             return full
+        if n.kind=='bounded':return (int(n.args[1].value),int(n.args[2].value))
         args=[bounds(a) for a in n.args];op=n.value
         if n.kind=='assign':value=args[1]
         elif n.kind=='command':value=(0,1)
         elif n.kind=='numhelper':value=(0,128)
-        elif n.kind in ('objectvar','objectstate','rootvar'):value=(int(n.args[-2].value),int(n.args[-1].value))
+        elif n.kind in ('objectvar','objectstate','rootvar','parentvar'):value=(int(n.args[-2].value),int(n.args[-1].value))
         elif n.kind=='group' or n.kind=='binary' and op in ('=','!=','<','>','<=','>=','&&','||','^^'):value=(0,1)
         elif n.kind=='unary':
             lo,hi=args[0];value=(0,1) if op=='!' else (-hi,-lo) if op=='-' else (~hi,~lo) if op=='~' else (lo,hi)
@@ -160,15 +159,28 @@ def runtime_document(expr,variables,predicate=False,required_range=None):
             if op=='+':value=(a+c,b+d)
             elif op=='-':value=(a-d,b-c)
             elif op=='*':v=[a*c,a*d,b*c,b*d];value=(min(v),max(v))
-            elif op=='/':v=[int(Fraction(a,c)),int(Fraction(b,c))];value=(min(v),max(v))
-            elif op=='%':value=(-abs(c)+1,abs(c)-1)
+            elif op in ('/','%'):
+                if c<=0<=d or (a==full[0] and c<=-1<=d):
+                    raise ValueError('divisor may be zero or overflow int32')
+                if op=='/':
+                    values=[int(Fraction(x,y)) for x in (a,b) for y in (c,d)]
+                    value=(min(values),max(values))
+                else:
+                    limit=max(abs(c),abs(d))-1
+                    value=(max(-limit,min(a,0)),min(limit,max(b,0)))
+            elif op=='**':
+                if n.args[1].kind!='number' or c!=d or not 0<=c<=30:
+                    raise ValueError('integer power requires a bounded literal exponent')
+                values=[a**c,b**c]
+                if c and c%2==0 and a<=0<=b:values.append(0)
+                value=(min(values),max(values))
             else:value=full
         if value[0]<full[0] or value[1]>full[1]:raise ValueError('source arithmetic range cannot be proved safe in int32')
         return value
     lo,hi=bounds(expr)
     if required_range and not (required_range[0]<=lo<=hi<=required_range[1]):
         raise ValueError('source attack field range cannot be proved inside '+str(required_range))
-    return expr.document()
+    return (expr.document(),(lo,hi)) if return_bounds else expr.document()
 
 def split_values(text):
     result=[];start=depth=0
