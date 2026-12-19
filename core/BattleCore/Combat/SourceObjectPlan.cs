@@ -25,6 +25,8 @@ public sealed class SourceObjectDefinition
     public SourceObjectPhases? Phases {get;}
     public bool Presentation {get;}
     internal SourceObjectMachine? Machine {get;}
+    /// <summary>Explicit local state corpus plus combat body. Never inferred from the root's library.</summary>
+    public bool HasHitStates => Combat is not null && Machine is not null;
     internal IEnumerable<SourceControllerProgram> Programs => Machine is {} m ? m.States.Values.Select(s=>s.Program) : [Program];
 
     internal static bool ValidId(string id) => id is { Length: >0 and <=64 } &&
@@ -41,8 +43,14 @@ public sealed class SourceObjectDefinition
             program.InitialVariables.Count!=0))
             throw new ArgumentException("A round-owned winner prop requires one inert visible S/I/N state with no motion, loop, variables or controllers.");
         if(header is not null){
-            if(combat is not null)throw new ArgumentException("Combat phases cannot stand in for a native object state machine.");
-            Machine=new(new(program,header),states??[],input,persistentLifetime);
+            if(combat is not null && (!persistentLifetime || input is not null || phases is not null || combat.Phases.Count!=1 ||
+                combat.Phases[0].SourceState!=program.State || combat.Phases[0].SourceHitDefController.HasValue || combat.Phases[0].SourceNotHitBy is not null))
+                throw new ArgumentException("Hit-capable objects need an explicit persistent local corpus and one static body phase.");
+            Machine=new(new(program,header),states??[],input,persistentLifetime,hitCapable:combat is not null);
+            if(combat is not null && Machine.States.Values.Any(r=>r.Program.Controllers.Any(c=>
+                c.Kind is not ("null" or "varset" or "varadd" or "changestate" or "selfstate" or "terminal" or "velset" or "veladd" or "turn")) ||
+                r.Program.ParentReads.Count!=0 || r.Program.SourceFloatMotion))
+                throw new ArgumentException("Get-hit local corpus contains an unproved controller or scope.");
         }else{
             if(states is not null)throw new ArgumentException("Additional object states require entry headerAxes.");
             if(combat?.Phases.Any(p=>p.SourceHitDefController.HasValue)==true && (combat.Phases.Count!=1 ||
@@ -52,7 +60,7 @@ public sealed class SourceObjectDefinition
                 throw new ArgumentException("Source contact filter exceeds its owning state's lifetime or identity.");
             program.ValidateObjectLogic(input,actor:combat?.Phases[0]);
         }
-        if(persistentLifetime){if(combat is not null)throw new ArgumentException("Persistent combat phase is not proved.");program.ValidatePersistentTimeline();}
+        if(persistentLifetime){if(combat is not null && Machine is null)throw new ArgumentException("Persistent combat phase is not proved.");program.ValidatePersistentTimeline();}
         PersistentLifetime=persistentLifetime; WinnerUntilRoundEnd=winnerUntilRoundEnd;
         if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
             throw new ArgumentException("Source object combat phase begins beyond its authored lifetime.");
@@ -206,7 +214,7 @@ public sealed partial class SourceObjectPlan
             if(!rule.PauseClock.HasValue && target.Programs.Any(p=>p.RequiresObjectSpace && p.Controllers.Any(c=>c.IgnoreHitPause)))
                 throw new ArgumentException("Helper spatial hitpause overrides need a proved native independent clock.");
             if(target.Presentation && !rule.Space.HasValue)throw new ArgumentException("Visible objects require actual source coordinates on every entry.");
-            if(target.Programs.Any(p=>p.RequiresObjectSpace) && (!rule.Space.HasValue || target.Combat is not null))
+            if(target.Programs.Any(p=>p.RequiresObjectSpace) && !target.HasHitStates && (!rule.Space.HasValue || target.Combat is not null))
                 throw new ArgumentException("Helper spatial controllers require a neutral, located instance on every creation path.");
             if(rule.Space.HasValue && target.Combat is {} cp && (cp.SpawnX!=FixedPoint.Zero || cp.SpawnY!=FixedPoint.Zero))
                 throw new ArgumentException("Ambiguous combat and source birth offsets.");
@@ -381,8 +389,10 @@ public sealed partial class SourceObjectPlan
                 (def.Input is null)!=(item.Input is null) || (def.Combat is null)!=(item.Combat is null) ||
                 (def.Input?.Channels is null)!=(item.Input?.LatchFrames is null) ||
                 item.Input?.LatchFrames is {} stamps && stamps.Keys.Any(slot=>!def.Input!.Tracks(slot) || item.Execution.Variables.GetValueOrDefault(slot)<=0) ||
-                item.Combat is { } body && (body.Health>def.Combat!.MaxHealth || body.Tick>=def.Program.TotalFrames ||
-                    body.CombatState!=def.Combat.Phase(body.Tick).SourceState) ||
+                item.Combat is { } body && (body.Health>def.Combat!.MaxHealth || !def.HasHitStates && (body.Tick>=def.Program.TotalFrames ||
+                    body.CombatState!=def.Combat.Phase(body.Tick).SourceState) || def.HasHitStates && (body.CombatState!=item.StateNumber ||
+                    body.Health==0 && item.GetHit is null)) ||
+                item.GetHit is not null && !def.HasHitStates || def.HasHitStates && item.Execution.MoveType!=current.InitialMoveType ||
                 def.Machine is null && item.Execution.StateType!=current.InitialStateType ||
                 item.Execution.FiredTicks.Count!=current.Controllers.Count ||
                 !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
@@ -436,6 +446,7 @@ public sealed partial class SourceObjectPlan
     }
 
     internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
+    internal bool HasHitStates(SourceObjectInstance item)=>_defs[item.DefinitionId].HasHitStates;
 
     public IReadOnlyList<SourceObjectPose> VisualPoses(BattleState state)
     {
@@ -461,8 +472,9 @@ public sealed partial class SourceObjectPlan
         foreach(var item in domain.Instances) {
             if(item.Combat is not { } body || BodyProfile(item) is not { } profile)continue;
             var phase=profile.Phase(body.Tick);
-            poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,phase.SourceState,phase.Animation,
-                Math.Max(0,body.Tick-phase.FirstTick),item.Facing,body.X,body.Y,body.Health,body.HitstopRemaining,
+            var current=_defs[item.DefinitionId].HasHitStates?_defs[item.DefinitionId].Machine!.States[item.StateNumber].Program:null;
+            poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,current?.State??phase.SourceState,current?.Animation??phase.Animation,
+                current is null?Math.Max(0,body.Tick-phase.FirstTick):Math.Max(0,item.StateTicks-1),item.Facing,body.X,body.Y,body.Health,body.HitstopRemaining,
                 Array.AsReadOnly(SourceObjectCombatProfile.Strikes(item,phase).Select(a=>a.Box).ToArray()),
                 Array.AsReadOnly(phase.Hurtboxes.Select(b=>SourceObjectCombatProfile.Place(b,body.X,body.Y,item.Facing)).ToArray())));
         }
@@ -471,7 +483,8 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
-        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null,bool matchOver=false,IReadOnlyDictionary<int,SourceActionState>? preparedActivations=null,int activationScans=0)
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null,bool matchOver=false,IReadOnlyDictionary<int,SourceActionState>? preparedActivations=null,int activationScans=0,
+        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectGetHit>? incomingHits=null)
     {
         effects??=new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):
@@ -491,8 +504,13 @@ public sealed partial class SourceObjectPlan
             var root=state.Fighter(objectState.OwnerSeat);
             if(next[objectState.OwnerSeat].Health<=0 && executionPhase is null)continue;
             var item=objectState;
+            bool prepared=false;
+            if(preparedActors is not null && preparedActors.TryGetValue(item.InstanceId,out var actor)) {
+                if(actor is null)continue;
+                item=actor;prepared=true;
+            }
             if(resolvedBodies is not null && resolvedBodies.TryGetValue(item.InstanceId,out var resolved)) {
-                if(resolved.Health<=0)continue;
+                if(resolved.Health<=0 && !_defs[item.DefinitionId].HasHitStates)continue;
                 item=item with {Combat=resolved};
             }
             var def=_defs[item.DefinitionId];
@@ -528,7 +546,7 @@ public sealed partial class SourceObjectPlan
                 clock=clock!.Value with {HeldButtons=physical};
                 item=item with {Input=clock};
             }
-            if(executeAllowed) {
+            if(executeAllowed && !prepared) {
                 var space=Context(item);
                 var latched=inputProfile is null?null:new HashSet<string>(StringComparer.Ordinal);
                 var updated=Tick(def,item,sampled,pressed,latched,space);
@@ -544,6 +562,7 @@ public sealed partial class SourceObjectPlan
                 }
                 item=item with {Input=clock,Facing=facing,Space=space?.Pose??item.Space,FloatMotion=space?.FloatMotion??item.FloatMotion,RootBinding=space?.Binding};advanced.Add(item);
             }
+            if(incomingHits is not null && incomingHits.TryGetValue(item.InstanceId,out var incomingHit))item=EnterGetHit(item,incomingHit,state.Frame);
             alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);
         }
         // Persistent global conditions see the committed start-of-tick population, plus

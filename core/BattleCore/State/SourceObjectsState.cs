@@ -26,6 +26,7 @@ public sealed record SourceObjectInstance(int InstanceId, int SourceId, string D
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootBinding? RootBinding {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFlow? Flow {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFloatMotion? FloatMotion {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectGetHit? GetHit {get;init;}
     [JsonIgnore] public SourceObjectSpace? WorldPose => Combat is {} b ? new(b.X,b.Y,b.VelocityX,b.VelocityY) : Space;
 }
 
@@ -86,7 +87,7 @@ public sealed class SourceObjectsState
                 (!seen.TryGetValue(pid,out var parent) || parent.OwnerSeat!=item.OwnerSeat ||
                     parent.RootFighterId!=item.RootFighterId || parent.CreatedFrame>item.CreatedFrame || parent.CreatedFrame==item.CreatedFrame && parent.PauseClock is null))
                 throw new ArgumentException("Invalid source object parent.");
-            if(item.Execution is null || (item.Execution.ActiveHitDef<0 ? item.Execution.MoveId is not null || item.Execution.MoveType!="I" || item.Execution.EvaluatedHitDef.HasValue : item.Combat is null || item.Execution.MoveId!=item.DefinitionId || item.Execution.MoveType!="A" || !item.Execution.EvaluatedHitDef.HasValue) || (item.Flow is null ? item.Execution.StartedFrame!=item.CreatedFrame : item.Execution.StartedFrame<item.CreatedFrame) ||
+            if(item.Execution is null || (item.Execution.ActiveHitDef<0 ? item.Execution.MoveId is not null || item.Execution.MoveType!="I" && !(item.GetHit is not null && item.Flow is not null && item.Execution.MoveType=="H") || item.Execution.EvaluatedHitDef.HasValue : item.Combat is null || item.Execution.MoveId!=item.DefinitionId || item.Execution.MoveType!="A" || !item.Execution.EvaluatedHitDef.HasValue) || (item.Flow is null ? item.Execution.StartedFrame!=item.CreatedFrame : item.Execution.StartedFrame<item.CreatedFrame) ||
                 item.Flow is {} flow && (!machineModel || flow.StateOwnerSeat!=item.OwnerSeat || flow.CompletedTicks<item.StateTicks) ||
                 item.Execution.ContactEpoch!=0 ||
                 item.Execution.TerminalRequested || item.Execution.MotionFiredTicks.Count!=0 ||
@@ -99,8 +100,9 @@ public sealed class SourceObjectsState
             item.Execution.Validate(persistentObject:item.Flow.HasValue);
             if(item.Combat is { } body) {
                 if(!combatModel)throw new ArgumentException("Combat body needs the authored combat snapshot model.");
-                body.Validate();
+                body.Validate(hitCapable:item.Flow is not null);
             }
+            item.GetHit?.Validate(item);
             if(item.Input is {LatchFrames:{} frames} inputState){
                 var ordered=new SortedDictionary<string,int>(StringComparer.Ordinal);
                 foreach(var stamp in frames)ordered.Add(stamp.Key,stamp.Value);
@@ -134,7 +136,7 @@ public sealed class SourceObjectsState
             e.Seat is not (0 or 1) || e.Group<0 || e.Number<0 || e.Channel is < -1 or > 31 || e.Controller is < 0 or >127)))
             throw new ArgumentException("Invalid committed object presentation signal.");
         foreach(var item in Instances)
-            if(item.CreatedFrame>=frame || item.Execution.StartedFrame>=frame || (item.Flow?.CompletedTicks??item.StateTicks)>frame-item.CreatedFrame-(item.PauseClock is null?1:0) || item.Input?.LastLatchFrame>=frame || item.Input?.LatchFrames?.Values.Any(t=>t>=frame)==true ||
+            if(item.GetHit?.AcceptedFrame>=frame || item.CreatedFrame>=frame || item.Execution.StartedFrame>=frame || (item.Flow?.CompletedTicks??item.StateTicks)>frame-item.CreatedFrame-(item.PauseClock is null?1:0) || item.Input?.LastLatchFrame>=frame || item.Input?.LatchFrames?.Values.Any(t=>t>=frame)==true ||
                 item.Combat is { } body && (body.Tick>=frame-item.CreatedFrame-1 || body.IncomingAttackStart>=frame) ||
                 fighters[item.OwnerSeat].Id!=item.RootFighterId)
                 throw new ArgumentException("Source object snapshot is outside the root or battle frame.");

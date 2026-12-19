@@ -122,7 +122,7 @@ public sealed class SourceControllerProgram
             InitialVelocitySet=true;
             if(_objectProgram)RequiresObjectSpace=true;
         }
-        if (InitialMoveType is not ("A" or "I") || InitialStateType is not ("S" or "C" or "A"))
+        if (InitialMoveType is not ("A" or "I") && !(_objectProgram && InitialMoveType=="H") || InitialStateType is not ("S" or "C" or "A"))
             throw new ArgumentException("Unsupported source state properties.");
         var starts=_document.GetProperty("frameStarts").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
         if (starts.Length is <1 or >512 || starts[0]!=0 || starts[^1]>=totalFrames ||
@@ -312,9 +312,10 @@ public sealed class SourceControllerProgram
                 if(value=="winko")UsesObjectWinKO=true;
             }
             bool valid=kind switch {
+                "gethitvar" => _objectProgram && !global && args.Length==0 && value is ("hittime" or "guarded" or "hitshaketime"),
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
-                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover") || global && value is ("alive" or "ishelper" or "gametime") || InitialVariables.ContainsKey(value) ||
+                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover" or "alive") || global && value is ("alive" or "ishelper" or "gametime") || InitialVariables.ContainsKey(value) ||
                     Regex.IsMatch(value,@"^animelemtime\([1-9]\d*\)$",RegexOptions.CultureInvariant) &&
                     int.TryParse(value[13..^1],out int index) && index<=FrameStarts.Count),
                 "unary" => args.Length==1 && value is "!" or "+" or "-" or "~",
@@ -343,7 +344,7 @@ public sealed class SourceControllerProgram
         string Category(JsonElement n) {
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             if(kind=="string")return "string";
-            if(kind=="number")return "int";
+            if(kind is "number" or "gethitvar")return "int";
             if(kind is "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod")return "int";
             if(kind=="symbol")return op is "movetype" or "statetype" or "p2movetype"?"string":"int";
             var args=n.GetProperty("args").EnumerateArray().ToArray();var types=args.Select(Category).ToArray();
@@ -367,6 +368,7 @@ public sealed class SourceControllerProgram
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             if(kind=="number"){long value=int.Parse(op,CultureInfo.InvariantCulture);return(value,value);}
             if(kind=="string")return(0,0);
+            if(kind=="gethitvar")return(op=="hittime"?-1:0,op=="hittime"?3600:op=="hitshaketime"?60:1);
             var operands=n.GetProperty("args");
             if(kind=="objectvar")return(Number(operands[2]),Number(operands[3]));
             if(kind is "rootvar" or "parentvar" or "objectstate" or "bounded")return(Number(operands[1]),Number(operands[2]));
@@ -439,6 +441,7 @@ public sealed class SourceControllerProgram
         private readonly bool _objectLogic;
         private readonly InputBits _physicalPressed;
         internal ObjectSpaceContext? Space {get;init;}
+        internal SourceObjectInstance? HitReceiver {get;init;}
         public Func<int,int>? GlobalCount { get; init; }
         internal bool KnockoutWon { get; init; }
         internal bool TimeWon {get;init;}
@@ -500,7 +503,7 @@ public sealed class SourceControllerProgram
             return key switch {
                 "p2behind" or "p2behindlegacy"=>new(Space!.OpponentBehind(key=="p2behindlegacy")?1:0),"facing"=>new(Space!.Sign),"posy"=>new(Space!.SourceY()),
                 "posysign"=>new(Space!.SourceYSign()),"velysign"=>new(Space!.SourceVelocityYSign()),
-                "matchover"=>new(MatchOver?1:0),"roundstate"=>new(MatchPhase),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new(_fighter.Health>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
+                "matchover"=>new(MatchOver?1:0),"roundstate"=>new(MatchPhase),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new((HitReceiver?.Combat?.Health??_fighter.Health)>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
                 "time"=>new(_tick),"animtime"=>new(_program.AnimationTime(_tick)),"anim"=>new(_program.Animation),"stateno"=>new(_program.State),
                 "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
                 "movehit"=>new(Contact(true)),"moveguarded"=>new(Contact(false)),"movecontact"=>new(Math.Max(Contact(true),Contact(false))),
@@ -515,6 +518,10 @@ public sealed class SourceControllerProgram
         public Value Eval(JsonElement n) {
             string k=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             var a=n.GetProperty("args");
+            if(k=="gethitvar") {
+                var receiver=HitReceiver??throw new InvalidOperationException("GetHitVar requires an explicitly bound receiver corpus.");
+                return new(op switch {"hittime"=>receiver.GetHit?.HitTime??0,"guarded"=>receiver.GetHit?.Guarded==true?1:0,"hitshaketime"=>receiver.GetHit?.ShakeTime??0,_=>throw new InvalidOperationException("Unsupported GetHitVar.")});
+            }
             if(k=="parentvar"){
                 var key=op+"("+Number(a[0]).ToString(CultureInfo.InvariantCulture)+")";
                 return new(CheckBounds((ReadParent??throw new SourceObjectReadException(SourceHitDefFault.MissingObject))(key),Number(a[1]),Number(a[2])));
@@ -801,9 +808,9 @@ public sealed class SourceControllerProgram
 
     internal IEnumerable<int> ObjectTargets()=>Controllers.Where(c=>c.Kind is "selfstate" or "changestate").Select(c=>Number(c.Values["target"]));
 
-    internal void ValidateObjectLogic(SourceObjectInputProfile? input=null,bool machine=false,SourceObjectCombatPhase? actor=null)
+    internal void ValidateObjectLogic(SourceObjectInputProfile? input=null,bool machine=false,SourceObjectCombatPhase? actor=null,bool hitCapable=false)
     {
-        if(State<0 || InitialMoveType!="I" || InitialStateType is not ("S" or "C") && !(machine && InitialStateType=="A") ||
+        if(State<0 || InitialMoveType!="I" && !(hitCapable && InitialMoveType=="H") || InitialStateType is not ("S" or "C") && !(machine && InitialStateType=="A") ||
             InitialPhysics!="N" || HasMotion && !(_objectProgram && MotionControllers.Count==0 && InitialVelocitySet &&
                 (machine || InitialVelocityX==FixedPoint.Zero && InitialVelocityY==FixedPoint.Zero)) || AttackOwners.Count!=0 || _totalFrames is <1 or >3600)
             throw new ArgumentException("Unsupported neutral object header, physics, or lifetime.");
@@ -850,8 +857,8 @@ public sealed class SourceControllerProgram
         void Check(JsonElement e)
         {
             string kind=e.GetProperty("kind").GetString()!, value=e.GetProperty("value").GetString()!;
-            if(kind=="assign" || kind=="command" && input is null || kind=="symbol" &&
-                value is not ("winko" or "wintime" or "roundstate" or "matchover" or "time" or "animtime" or "anim" or "stateno" or "statetype" or "movetype" or "ctrl") &&
+            if((kind=="gethitvar" || kind=="symbol" && value=="alive") && !hitCapable || kind=="assign" || kind=="command" && input is null || kind=="symbol" &&
+                value is not ("winko" or "wintime" or "roundstate" or "matchover" or "alive" or "time" or "animtime" or "anim" or "stateno" or "statetype" or "movetype" or "ctrl") &&
                 !SpaceSymbol(value) && !InitialVariables.ContainsKey(value) && !value.StartsWith("animelemtime(",StringComparison.Ordinal))
                 throw new ArgumentException("Unresolved neutral object expression: "+value);
             foreach(var a in e.GetProperty("args").EnumerateArray())Check(a);
@@ -876,7 +883,7 @@ public sealed class SourceControllerProgram
         else if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){HitReceiver=instance,MoveType=previous.MoveType,Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
         int active=previous.ActiveHitDef;
         var capture=previous.EvaluatedHitDef;
         bool terminal=false;
@@ -938,7 +945,7 @@ public sealed class SourceControllerProgram
                 }
             }
         }
-        return new SourceActionState(active<0?null:instance.DefinitionId,previous.StartedFrame,vars,fired,active,active<0?"I":"A",previous.StateType)
+        return new SourceActionState(active<0?null:instance.DefinitionId,previous.StartedFrame,vars,fired,active,active<0?previous.MoveType:"A",previous.StateType)
             {TerminalRequested=terminal,EvaluatedHitDef=capture};
     }
 
@@ -1008,8 +1015,8 @@ public sealed record SourceActionState
         if(RepeatCounters is not null && (RepeatCounters.Count!=FiredTicks.Count || RepeatCounters.Any(c=>c is <0 or >128)))throw new ArgumentException("Invalid source repeat counters.");
         if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t< -1 || !persistentObject && t>3600) ||
             MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t is < -1 or >3600) ||
-            ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") ||
-            StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I") ||
+            ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") && !(persistentObject && MoveType=="H") ||
+            StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I" && !(persistentObject && MoveType=="H")) ||
             ContactEpoch<0 || ContactEpoch>3600 ||
             Variables.Count>100 || Variables.Any(p=>!Regex.IsMatch(p.Key,@"^(var\(([0-5]?\d)\)|fvar\(([0-3]?\d)\))$",RegexOptions.CultureInvariant) ||
                 p.Key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)p.Value)>16_777_216))

@@ -1,6 +1,7 @@
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.State;
+using NewKOF.BattleCore.Input;
 
 namespace NewKOF.BattleCore.Simulation;
 
@@ -15,19 +16,40 @@ public sealed partial class BattleSimulation
         internal List<TargetAcquisition>? Acquisitions;
         internal readonly SourceObjectContact?[] Outgoing=new SourceObjectContact?[2];
         internal readonly Dictionary<int,SourceActionState> Activated=new();
+        internal readonly Dictionary<int,SourceObjectInstance?> Actors=new();
+        internal readonly Dictionary<int,SourceObjectGetHit> IncomingHits=new();
+        internal FrameInput Input;
         internal int Scans;
         internal readonly int[] RootHitstop=new int[2];
     }
 
-    private ObjectCombatFrame? PrepareObjectCombat(BattleState state,bool superPaused,SourceObjectPlan.GlobalFrame? globals)
+    private ObjectCombatFrame? PrepareObjectCombat(BattleState state,bool superPaused,SourceObjectPlan.GlobalFrame? globals,FrameInput input)
     {
         if(superPaused || _sourceObjects is null || state.SourceObjects is not {CombatModel:true} domain)
             return null;
         if(!domain.Instances.Any(i=>i.Combat is not null))return null;
-        var view=new ObjectCombatFrame(state.Frame);
+        var view=new ObjectCombatFrame(state.Frame){Input=input};
         foreach(var item in domain.Instances) {
             if(item.Combat is not { } body || _sourceObjects.BodyProfile(item) is not { } profile)
                 continue;
+            if(_sourceObjects.HasHitStates(item)) {
+                if(body.HitstopRemaining>0 && item.Execution.MoveType!="H") {
+                    view.Bodies.Add(item.InstanceId,body with {HitstopRemaining=body.HitstopRemaining-1});
+                    view.Actors.Add(item.InstanceId,item);
+                    continue;
+                }
+                var hitActor=_sourceObjects.AdvanceHitActor(item,domain,state.Fighters,_stage,state.Frame,ref view.Scans);
+                view.Actors.Add(item.InstanceId,hitActor);
+                if(hitActor is null)continue;
+                var b=hitActor.Combat!.Value;
+                bool shake=body.HitstopRemaining>0;
+                var hitX=shake?b.X:_stage.ClampX(b.X+b.VelocityX);var hitY=shake?b.Y:b.Y+b.VelocityY;
+                if(hitY<_stage.GroundY)hitY=_stage.GroundY;
+                var moved=b with {HitstopRemaining=Math.Max(0,b.HitstopRemaining-1),X=hitX,Y=hitY,VelocityY=shake?b.VelocityY:hitY==_stage.GroundY && b.VelocityY<=FixedPoint.Zero?FixedPoint.Zero:b.VelocityY-profile.Gravity};
+                hitActor=hitActor with {Combat=moved};view.Actors[item.InstanceId]=hitActor;
+                view.Bodies.Add(item.InstanceId,moved);view.Active.Add(hitActor);
+                continue;
+            }
             if(body.HitstopRemaining>0) {
                 view.Bodies.Add(item.InstanceId,body with {HitstopRemaining=body.HitstopRemaining-1});
                 continue;
@@ -89,7 +111,7 @@ public sealed partial class BattleSimulation
                 !candidates[target].ProtectsAgainstStrike(defender,_roster.UsePlayerRecoveryRules) &&
                 !IsMoveInvulnerable(_roster.Fighter(target),defender,HitImmunity.Strike)) {
                 var hurtboxes=FighterBoxes.GetHurtboxes(defender,_roster.Fighter(target));
-                foreach(var (attack,box) in SourceObjectCombatProfile.Strikes(item,phase)) {
+                foreach(var (attack,box) in _sourceObjects.HasHitStates(item) && item.StateNumber!=phase.SourceState?[]:SourceObjectCombatProfile.Strikes(item,phase)) {
                     ulong bit=SourceObjectCombatProfile.GroupBit(attack.ContactGroup);
                     if((body.HitGroups&bit)!=0 || !HitDetection.CanHitTarget(attack,defender,_roster.UsePlayerRecoveryRules))
                         continue;
@@ -145,17 +167,21 @@ public sealed partial class BattleSimulation
                 bool accepted=false;
                 foreach(var hurt in wounds) {
                     if(!ContactsBox(attack,strike.Box,hurt))continue;
-                    var computedStop=attack.ResolveMeleeHitstop(blocked:false);
-                    var stop=captured?.ApplyStop(computedStop,false)??computedStop;
-                    int damage=Math.Min(live.Health,captured?.Damage??attack.Damage);
+                    bool canReact=_sourceObjects.HasHitStates(item);
+                    var held=DirectionResolver.Resolve(view.Input.ForPlayer(owner),item.Facing);
+                    bool blocked=canReact && held.Back && (attack.Height==AttackHeight.Low?held.Down:attack.Height!=AttackHeight.High || !held.Down);
+                    var computedStop=attack.ResolveMeleeHitstop(blocked);
+                    var stop=captured?.ApplyStop(computedStop,blocked)??computedStop;
+                    int damage=Math.Min(live.Health,blocked?captured?.GuardDamage??attack.GuardDamage:captured?.Damage??attack.Damage);
                     int hp=live.Health-damage;
                     view.Bodies[item.InstanceId]=live with {Health=hp,IncomingAttackStart=defender.MoveStartedFrame,
                         IncomingGroups=mask|bit,HitstopRemaining=Math.Max(live.HitstopRemaining,stop.DefenderFrames)};
-                    view.Receipts.Add(ObjectImpact(item,target,owner,true,false,damage,hp==0,strike.Box,hurt));
+                    view.Receipts.Add(ObjectImpact(item,target,owner,true,blocked,damage,hp==0 && !canReact,strike.Box,hurt));
+                    if(canReact)view.IncomingHits.Add(item.InstanceId,new(view.Frame,blocked?attack.BlockstunFrames:attack.HitstunFrames,blocked,stop.DefenderFrames));
                     if(_recordTargetAcquisitions)
                         (view.Acquisitions??=new()).Add(new(view.Frame,target,0,0,owner,item.InstanceId,item.CreatedFrame,
                             defender.MoveStartedFrame,0,attack.ContactGroup,incoming.SourceProgram is not null?defender.SourceAction?.ContactEpoch??0:0,
-                            incoming.MoveId,false,incoming.SourceProgram is not null && defender.SourceAction?.ActiveHitDef is >=0?defender.SourceAction.ActiveHitDef:null));
+                            incoming.MoveId,blocked,incoming.SourceProgram is not null && defender.SourceAction?.ActiveHitDef is >=0?defender.SourceAction.ActiveHitDef:null));
                     // Save attacker freeze as a post-resolution proposal. Simultaneous scans
                     // must see the same unchanged root state.
                     view.RootHitstop[target]=Math.Max(view.RootHitstop[target],stop.AttackerFrames);

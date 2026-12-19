@@ -9,12 +9,12 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceObjectHeader(string? Type,string? MoveType,string? Physics)
 {
     internal string ResolveType(string previous)=>Type switch {null=>"S","U"=>previous,_=>Type};
-    internal void Validate(SourceControllerProgram p)
+    internal void Validate(SourceControllerProgram p,bool hitCapable=false)
     {
-        if(Type is not (null or "U" or "S" or "C" or "A") || MoveType is not (null or "U" or "I") ||
+        if(Type is not (null or "U" or "S" or "C" or "A") || MoveType is not (null or "U" or "I") && !(hitCapable && MoveType=="H") ||
             Physics is not (null or "U" or "N"))
             throw new ArgumentException("Object header axis is outside the proven neutral state domain.");
-        if(p.InitialStateType!=ResolveType("S") || p.InitialMoveType!="I" || p.InitialPhysics!="N")
+        if(p.InitialStateType!=ResolveType("S") || p.InitialMoveType!=(MoveType=="H"?"H":"I") || p.InitialPhysics!="N")
             throw new ArgumentException("Raw object state header disagrees with program fields.");
     }
 }
@@ -28,15 +28,15 @@ internal sealed class SourceObjectMachine
     public IReadOnlyDictionary<int,SourceObjectStateEntry> States {get;}
     private readonly Dictionary<int,HashSet<string>> _types=new();
     internal SourceObjectMachine(SourceObjectStateEntry entry,IEnumerable<SourceObjectStateEntry> additional,
-        SourceObjectInputProfile? input,bool persistent)
+        SourceObjectInputProfile? input,bool persistent,bool hitCapable=false)
     {
         var rows=additional.Prepend(entry).Take(129).ToArray();
         if(rows.Length>128 || rows.Length>1 && !persistent)
             throw new ArgumentException("Multi-state logic objects require a persistent lifetime and at most 128 states.");
         var states=new Dictionary<int,SourceObjectStateEntry>();
         foreach(var row in rows) {
-            var p=row.Program;row.Header.Validate(p);
-            p.ValidateObjectLogic(input,machine:true);
+            var p=row.Program;row.Header.Validate(p,hitCapable);
+            p.ValidateObjectLogic(input,machine:true,hitCapable:hitCapable);
             if(p.ObjectLoopTick.HasValue && !persistent)
                 throw new ArgumentException("A looping authored AIR clock requires an explicit object lifecycle.");
             if(persistent)p.ValidatePersistentTimeline();
@@ -48,11 +48,15 @@ internal sealed class SourceObjectMachine
         if(input is not null && input.ActiveChannels.Any(binding=>!rows.Any(row=>row.Program.Controllers.Any(c=>c.Kind=="varset" && c.Values.ContainsKey(binding.Slot)))))
             throw new ArgumentException("No reachable object input latch setter.");
         States=new ReadOnlyDictionary<int,SourceObjectStateEntry>(states);
+        if(hitCapable && (entry.Program.InitialMoveType!="I" || new[]{5000,5010,5020,150,152,154}.Any(n=>
+            !states.TryGetValue(n,out var s) || s.Program.InitialMoveType!="H" || s.Program.InitialStateType!=(n is 5020 or 154?"A":n is 5010 or 152?"C":"S"))))
+            throw new ArgumentException("A hit-capable body requires its own complete S/C/A hit and guard state corpus.");
         foreach(var n in states.Keys)_types[n]=new();
         foreach(var row in rows)foreach(var t in row.Program.ObjectTargets())
             if(!states.ContainsKey(t))throw new ArgumentException("Unresolved object state target: "+t);
         // Finite closure on both state ID and entry posture; rejects a forged inherited posture at restore.
         var todo=new Queue<(int id,string type)>();todo.Enqueue((entry.Program.State,entry.Header.ResolveType("S")));
+        if(hitCapable)foreach(var n in new[]{5000,5010,5020,150,152,154})todo.Enqueue((n,states[n].Header.ResolveType("S")));
         while(todo.TryDequeue(out var node)){
             if(!_types[node.id].Add(node.type))continue;
             foreach(var t in states[node.id].Program.ObjectTargets())todo.Enqueue((t,states[t].Header.ResolveType(node.type)));
@@ -97,7 +101,7 @@ public sealed partial class SourceObjectPlan
             }
             var entry=machine.Target(item,self,target.Value);var program=entry.Program;
             item=item with {StateNumber=program.State,StateTicks=0,Execution=new(null,frame,
-                action.Variables,Enumerable.Repeat(-1,program.Controllers.Count).ToArray(),-1,"I",entry.Header.ResolveType(action.StateType))};
+                action.Variables,Enumerable.Repeat(-1,program.Controllers.Count).ToArray(),-1,program.InitialMoveType,entry.Header.ResolveType(action.StateType))};
         }
     }
 }
