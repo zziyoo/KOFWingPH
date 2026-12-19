@@ -1225,7 +1225,7 @@ public sealed partial class BattleSimulation
 
         var outcomes = new CombatSettlement?[2];
         var objectCombat=!roundOutroPending ? PrepareObjectCombat(state,
-            state.SuperPause.IsActive || superPauseRequest?.IsActive==true) : null;
+            state.SuperPause.IsActive || superPauseRequest?.IsActive==true,globalFrame) : null;
         ApplyCombatSettlement(state.Frame, nextFighters, contacts, candidates, outcomes,
             state.PendingThrow is null && !lockActiveThisFrame && !strikeClash?objectCombat:null,frozenThisFrame);
         if(objectCombat is not null)CommitObjectReceipts(objectCombat,outcomes,nextFighters);
@@ -1659,7 +1659,7 @@ public sealed partial class BattleSimulation
                 ? _sourceObjects.CommitPauseEntryGlobals(state,nextFighters,input,_stage,globalFrame,actionCreations,effectFrame)
                 : state.SuperPause.IsActive || nextSuperPause.IsActive
                 ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super,_stage,requestedSuper:!state.SuperPause.IsActive,effects:effectFrame)
-                : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies,global:globalFrame,actionCreations:actionCreations,effects:effectFrame);
+                : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies,preparedActivations:objectCombat?.Activated,activationScans:objectCombat?.Scans??0,global:globalFrame,actionCreations:actionCreations,effects:effectFrame);
         if (nextOutro.SelectorDomain)
             snapshotVersion=BattleState.WinnerSelectorStateVersion;
         else if (nextOutro.WinnerTick.HasValue)

@@ -697,7 +697,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     return link
 
 
-def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link,*,authored_timeline=False,scope_rows=None,latch_scope=None,allow_presentation=True):
+def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link,*,authored_timeline=False,scope_rows=None,latch_scope=None,allow_presentation=True,actor_hit=None):
     target=obj["number"];header=dict(obj["entries"])
     float_motion=target in link.float_states
     if float_motion:expect(link.original.get("sourceInfo",{}).get("mugenversion") in ("1.0","1.1"),obj,"velset","binary32 motion requires a proved source dialect")
@@ -793,6 +793,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         if kind in ("explod","removeexplod") and link.schema_version==2:
             from .source_explods import lower
             parsed.append((c,kind,cond(c),None,lower(c,action_rows,link)))
+            continue
+        if kind=="hitdef" and actor_hit:
+            parsed.append((c,kind,cond(c),None,actor_hit))
             continue
         if kind=="helper":
             site=(c['file'],c['line'])
@@ -914,7 +917,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("posset","posadd","turn","velset","veladd","velmul","assertspecial","explod","removeexplod","bindtoroot","playsnd") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        values=value if kind in ("hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","explod","removeexplod","bindtoroot","playsnd") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
                         "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")
@@ -985,7 +988,7 @@ def pair(text,row,field):
 
 
 def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
-    """A source-authorized neutral clock plus one independent static combat phase."""
+    """One independent combat phase, with an opt-in, ordered actor HitDef capture."""
     target=obj["number"]
     float_motion=target in link.float_states
     if float_motion:expect(link.original.get("sourceInfo",{}).get("mugenversion") in ("1.0","1.1"),obj,"velset","binary32 motion requires a proved source dialect")
@@ -1040,11 +1043,48 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
     shape_at=defaultdict(list)
     for tick,boxes in boxes_at.items():
         for box in boxes:shape_at[tuple(box)].append(tick)
+    # Only the collision descriptor gets structural scalars. When any operand is
+    # dynamic, the body is gated by the executing object's typed activation.
+    from .object_states import object_invariants,object_value
+    version=link.original.get("sourceInfo",{}).get("mugenversion")
+    invariant=object_invariants([obj],link,version)
+    static_hit=deepcopy(hit); capture={}
+    fields=clean(hit,OBJECT_HIT_FIELDS)
+    for field,keys in [('damage',('damage','guarddamage')),('pausetime',('hitpauseattacker','hitpausedefender')),
+                       ('guard.pausetime',('guardpauseattacker','guardpausedefender'))]:
+        raw=fields.get(field,fields.get('pausetime','0,0') if field=='guard.pausetime' else '0,0')
+        try:parts=split_values(raw)
+        except ValueError as e:raise ObjectGap(hit,field,str(e)) from e
+        expect(len(parts)==2,hit,field,'object HitDef requires two proved tuple components')
+        static=[]
+        for key,expr in zip(keys,parts):
+            if re.fullmatch(r'[+-]?\d+',expr.strip()):static.append(expr);continue
+            expect(link.schema_version==2,hit,field,'object activation requires schema v2')
+            # The pre-contact actor pass can only observe its own committed instance
+            # slots and explicitly qualified, pre-CMD global root slots.
+            try:tree=parse_expression(expr)
+            except ValueError as e:raise ObjectGap(hit,field,str(e)) from e
+            expect(all(n.kind!='redirect' or n.args[0]==Expr('symbol','root') for n in tree.walk()),
+                   hit,field,'unproved object-relative redirection in dynamic HitDef')
+            value,(lo,hi)=object_value(expr,sid,hit,link,{k:0 for k in invariant},invariant,version)
+            expect(0<=lo<=hi<=(100000 if field=='damage' else 60),hit,field,'unproved object HitDef range')
+            capture[key]=(value if isinstance(value,Expr) else constant(value)).document()
+            for operand in (value.walk() if isinstance(value,Expr) else ()):
+                if operand.kind=='bounded' and operand.args[0].kind=='symbol':
+                    slot=operand.args[0].value
+                    link.edge('reads-actor-slot',f'object:{target}',f'slot:{sid}:{slot}',hit,field,'object-hitdef-activation')
+            static.append('0')
+        static_hit['entries']=[(k,v) for k,v in static_hit['entries'] if k!=field]+[(field,','.join(static))]
+    if capture:
+        expect(header.get('movetype')=='A',obj,'movetype','dynamic object HitDef requires an explicitly attacking source state')
+        expect(all(c['type'] in ('lifeset','hitdef','varset','varadd','null','destroyself') for c in obj['controllers']),
+               hit,'type','dynamic object pre-contact pass does not admit external writes or side effects')
+        neutral=[c for c in obj['controllers'] if c['type']!='lifeset']
     attacks=[]
     for box,ticks in shape_at.items():
         expect(ticks==list(range(ticks[0],ticks[-1]+1)),hit,"box",
                "noncontiguous authored contact span needs explicit phase provenance")
-        attacks.append(combat_attack_descriptor(hit,box,ticks,policy))
+        attacks.append(combat_attack_descriptor(static_hit,box,ticks,policy))
     # Retain only the proven source lifecycle program in the built-in interpreter.
     # Visual, motion and strike each use the F5 combat state, not fake root actions.
     shadow=deepcopy(obj)
@@ -1052,11 +1092,14 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
     shadow["controllers"]=neutral
     no_collision=deepcopy(action)
     no_collision["collisions"]=[]
-    definition,slots,physical=lower_neutral(sid,shadow,creator,False,{anim:[no_collision]},commands,policy,link,allow_presentation=False)
+    definition,slots,physical=lower_neutral(sid,shadow,creator,False,{anim:[no_collision]},commands,policy,link,allow_presentation=False,actor_hit=capture)
     definition.pop("headerAxes",None)
     definition["combat"]={"maxHealth":health,"spawnX":frac(x),"spawnY":frac(-y),"velocityX":frac(vx),
          "velocityY":frac(-vy),"gravity":frac(0),"phases":[{"firstTick":0,"sourceState":target,"animation":anim,
               "hurtboxes":[rectangle(r) for r in hurtboxes[0]],"attacks":attacks}]}
+    if capture:
+        index=next(i for i,c in enumerate(definition['program']['controllers']) if c['kind']=='hitdef')
+        definition['combat']['phases'][0]['sourceHitDefController']=index
     node=link.node("combat:"+str(target),"object-combat-phase",hit,stateNumber=target,animation=anim)
     link.edge("contains",f"object:{target}",node,hit,"type","independent-combat-phase")
     link.edge("activates-combat-shape",node,link.animation(anim),hit,"trigger1","contact-window")
@@ -1069,9 +1112,11 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
     return definition,slots,physical
 
 
+OBJECT_HIT_FIELDS={"attr","damage","guardflag","hitflag","pausetime","guard.pausetime",
+                   "ground.hittime","guard.hittime","ground.velocity","guard.velocity","getpower","givepower"}
+
 def combat_attack_descriptor(row,box,ticks,policy):
-    hit=clean(row,{"attr","damage","guardflag","hitflag","pausetime","guard.pausetime",
-                   "ground.hittime","guard.hittime","ground.velocity","guard.velocity","getpower","givepower"})
+    hit=clean(row,OBJECT_HIT_FIELDS)
     expect(hit.get("attr","").replace(" ","").upper()=="S,NA" and hit.get("hitflag","MAF").upper()=="MAF",
            row,"attr","unsupported source object HitDef attribute/class")
     flag=hit.get("guardflag","").upper()

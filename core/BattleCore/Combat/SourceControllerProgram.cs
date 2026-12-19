@@ -782,7 +782,7 @@ public sealed class SourceControllerProgram
 
     internal IEnumerable<int> ObjectTargets()=>Controllers.Where(c=>c.Kind is "selfstate" or "changestate").Select(c=>Number(c.Values["target"]));
 
-    internal void ValidateObjectLogic(SourceObjectInputProfile? input=null,bool machine=false)
+    internal void ValidateObjectLogic(SourceObjectInputProfile? input=null,bool machine=false,SourceObjectCombatPhase? actor=null)
     {
         if(State<0 || InitialMoveType!="I" || InitialStateType is not ("S" or "C") && !(machine && InitialStateType=="A") ||
             InitialPhysics!="N" || HasMotion && !(_objectProgram && MotionControllers.Count==0 && InitialVelocitySet &&
@@ -797,8 +797,33 @@ public sealed class SourceControllerProgram
                 (!machine && sets.Length!=1) || sets.Length>1 || sets.Any(c=>!ConjunctiveFreshEdge(c.Condition,edge)))
                 throw new ArgumentException("Object latch needs a zero-initialized slot and one matching edge-conditioned setter per state.");
         }
+        if(actor?.SourceHitDefController is int site) {
+            if(input is not null || site<0 || site>=Controllers.Count || !CapturesHitDef(site) ||
+                Controllers.Count(c=>c.Kind=="hitdef")!=1 || actor.Attacks.Count==0 ||
+                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal") || c.IgnoreHitPause) ||
+                Controllers[site].Values.ContainsKey("disable") || !AtTime(Controllers[site].Condition,actor.Attacks.Min(a=>a.FirstActiveFrame)))
+                throw new ArgumentException("Unclosed independent HitDef activation/active shape association.");
+            foreach(var c in Controllers) {
+                ActorExpr(c.Condition,false);
+                foreach(var e in c.Values.Values)ActorExpr(e,c.Kind=="hitdef");
+            }
+        }
+        static bool AtTime(JsonElement e,int tick) {
+            var a=e.GetProperty("args");
+            return e.GetProperty("kind").GetString()=="binary" && e.GetProperty("value").GetString()=="=" &&
+                a[0].GetProperty("kind").GetString()=="symbol" && a[0].GetProperty("value").GetString()=="time" &&
+                Literal(a[1],out int n) && n==tick;
+        }
+        void ActorExpr(JsonElement e,bool capture) {
+            string k=e.GetProperty("kind").GetString()!,v=e.GetProperty("value").GetString()!;
+            if(k=="symbol" && v!="time" && !InitialVariables.ContainsKey(v) ||
+                k is not ("number" or "symbol" or "bounded" or "call" or "binary" or "unary" or "group")
+                    && !(capture && k=="rootvar"))
+                throw new ArgumentException("Unproved independent attack-actor expression: "+k+"/"+v);
+            foreach(var a in e.GetProperty("args").EnumerateArray())ActorExpr(a,capture);
+        }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "explod" or "removeexplod" or "bindtoroot" or "playsnd") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
+            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "explod" or "removeexplod" or "bindtoroot" or "playsnd") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
             foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString() is not ("fixed" or "float32"))Check(e);
@@ -833,10 +858,19 @@ public sealed class SourceControllerProgram
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
         var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
+        int active=previous.ActiveHitDef;
+        var capture=previous.EvaluatedHitDef;
         bool terminal=false;
         // Spatial controllers share the ordinary source-order list.
         for(int i=0;i<Controllers.Count;i++) {
             var c=Controllers[i];
+            if(c.Kind=="hitdef") {
+                if(!ShouldRun(c,ctx,fired[i],false))continue;
+                fired[i]=instance.StateTicks;active=i;
+                try { capture=Capture(c,ctx,i,instance.StateTicks,0); }
+                catch(SourceObjectReadException fault) { capture=new(i,instance.StateTicks,0,fault.Fault); }
+                continue;
+            }
             if(!ShouldRun(c,ctx,fired[i],false))continue;
             fired[i]=instance.StateTicks;
             if(c.Kind=="assertspecial")foreach(var flag in c.Values.Keys.Where(k=>k!="noautoturn")) {
@@ -885,8 +919,8 @@ public sealed class SourceControllerProgram
                 }
             }
         }
-        return new SourceActionState(null,previous.StartedFrame,vars,fired,-1,"I",previous.StateType)
-            {TerminalRequested=terminal};
+        return new SourceActionState(active<0?null:instance.DefinitionId,previous.StartedFrame,vars,fired,active,active<0?"I":"A",previous.StateType)
+            {TerminalRequested=terminal,EvaluatedHitDef=capture};
     }
 
     private void ExecuteEffect(Controller c,ProgramContext ctx,SourceExplodFrame? effects,SourceExplodOwner owner,

@@ -12,10 +12,12 @@ public sealed partial class BattleSimulation
         internal readonly Dictionary<int,SourceObjectCombatBody> Bodies=new();
         internal readonly List<SourceObjectContact> Receipts=new();
         internal readonly SourceObjectContact?[] Outgoing=new SourceObjectContact?[2];
+        internal readonly Dictionary<int,SourceActionState> Activated=new();
+        internal int Scans;
         internal readonly int[] RootHitstop=new int[2];
     }
 
-    private ObjectCombatFrame? PrepareObjectCombat(BattleState state,bool superPaused)
+    private ObjectCombatFrame? PrepareObjectCombat(BattleState state,bool superPaused,SourceObjectPlan.GlobalFrame? globals)
     {
         if(superPaused || _sourceObjects is null || state.SourceObjects is not {CombatModel:true} domain)
             return null;
@@ -41,7 +43,15 @@ public sealed partial class BattleSimulation
             var next=body with {X=x,Y=y,VelocityY=vy,Tick=tick,CombatState=phase.SourceState,
                 HitGroups=newPhase?0:body.HitGroups};
             view.Bodies.Add(item.InstanceId,next);
-            view.Active.Add(item with {Combat=next});
+            var actor=item with {Combat=next};
+            if(phase.SourceHitDefController.HasValue && tick==phase.Attacks.Min(a=>a.FirstActiveFrame)) {
+                if(actor.StateTicks!=tick)throw new InvalidOperationException("Object attack and local controller clocks diverged.");
+                var executed=_sourceObjects.PrepareActivation(actor,globals?.View??domain,ref view.Scans);
+                view.Activated.Add(actor.InstanceId,executed);
+                if(executed.TerminalRequested)continue;
+                actor=actor with {Execution=executed};
+            }
+            view.Active.Add(actor);
         }
         return view;
     }
@@ -87,7 +97,7 @@ public sealed partial class BattleSimulation
                             MoveStartedFrame=-1,MaxModeRemainingFrames=0};
                         var settled=ResolveAttack(attack,item.DefinitionId,origin,defender,
                             candidates[target].BackHeld,candidates[target].DownHeld,0,0,null,_roster.Fighter(target),
-                            IsAttacking(defender,_roster.Fighter(target)),null) with {
+                            IsAttacking(defender,_roster.Fighter(target)),item.Execution.EvaluatedHitDef) with {
                                 SourceObjectId=item.InstanceId,ForceKnockdown=attack.ForceKnockdown,
                                 ContactBox=new AttackContactBox(owner,item.DefinitionId,box,SourceObjectId:item.InstanceId),
                             };

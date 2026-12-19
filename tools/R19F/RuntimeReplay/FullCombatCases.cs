@@ -12,6 +12,9 @@ internal static class FullCombatCases
     internal static IReadOnlySet<int> Run(string directory,FightRoster roster,SourceObjectPlan plan)
     {
         var immutable=new[]{"fighter.json","binding.json","source-object-plan.json","import-report.json"}.ToDictionary(n=>n,n=>SHA256.HashData(File.ReadAllBytes(Path.Combine(directory,n))));
+        using var raw=JsonDocument.Parse(File.ReadAllText(Path.Combine(directory,"source-object-plan.json")));
+        bool actorCapture=raw.RootElement.GetProperty("definitions").EnumerateArray().Any(d=>d.TryGetProperty("combat",out var body) &&
+            body.GetProperty("phases").EnumerateArray().Any(p=>p.TryGetProperty("sourceHitDefController",out _)));
         var cases=new List<object>();var executed=new HashSet<int>();
         foreach(int seat in new[]{0,1})foreach(string mode in new[]{"normal-hit","reverse-hit","normal-guard","normal-whiff","object-hit","object-guard","object-whiff","dynamic-direct","dynamic-provider","dynamic-guard","dynamic-whiff","cancel-hit","cancel-guard","cancel-whiff"})
             cases.Add(One(seat,mode));
@@ -27,6 +30,7 @@ internal static class FullCombatCases
             var match=new MatchSession(new(),(_,_)=>roster,_=>new BattleState(0,[FighterState.Create(0,1000,-distance,Facing.Right),FighterState.Create(1,1000,distance,Facing.Left)],30),
                 sourceObjectsForRoster:_=>plan);
             match.StartMatch();var replay=new BattleSimulation(roster,sourceObjects:plan);BattleState? restored=null;
+            bool sawActorCapture=false,snapshotAfterCapture=false;
             var moves=new HashSet<string>();var captures=new List<object>();var contacts=new List<SourceObjectContact>();
             var events=new List<BattleEvent>();int exact=0,effects=0;bool cancelled=false,neutralFollowUp=false,attempted=false,sawProvider=false;
             var activationInstances=new HashSet<int>();var objectStates=new HashSet<int>();
@@ -46,6 +50,22 @@ internal static class FullCombatCases
                 if(frame==8)restored=BattleCheckpoint.Read(BattleCheckpoint.Write(after));
                 var actual=after.Fighter(seat);
                 foreach(var item in after.SourceObjects!.Instances.Where(i=>i.OwnerSeat==seat))objectStates.Add(item.StateNumber);
+                if(actorCapture && after.SourceObjects.Instances.SingleOrDefault(i=>i.OwnerSeat==seat && i.SourceId==62) is {} actor &&
+                    actor.Execution.EvaluatedHitDef is {} shot) {
+                    Check(shot.Fault==SourceHitDefFault.None && shot.Tick==2 && shot.Damage==22 && shot.GuardDamage==4 &&
+                        shot.HitPauseAttacker==4 && shot.HitPauseDefender==5 && shot.GuardPauseAttacker==2 && shot.GuardPauseDefender==6 &&
+                        actor.Execution.Variables["var(9)"]==8,"actor's six fields were not captured in source order");
+                    if(match.CurrentRound!.LastCommittedStep!.ObjectContacts.Any(c=>c.InstanceId==actor.InstanceId && !c.Incoming)) {
+                        Check(actor.Combat!.Value.HitstopRemaining==(guard?2:4) &&
+                            after.Fighter(1-seat).HitstopRemainingFrames==(guard?6:5),
+                            "dynamic HitDef hitstop was not applied to actual object and opposing fighter");
+                    }
+                    sawActorCapture=true;
+                    if(!snapshotAfterCapture) {
+                        restored=BattleCheckpoint.Read(BattleCheckpoint.Write(after));
+                        snapshotAfterCapture=true;
+                    }
+                }
                 if(actual.MoveId is {} move)moves.Add(move);
                 if(before.Fighter(seat).MoveId=="LanternPilotState410" && actual.MoveId=="LanternPilotState188") {
                     bool beforeBoundary=before.Fighter(seat).MoveElapsedFrames<roster.Fighter(seat).FindMoveById("LanternPilotState410")!.TotalFrames-1;
@@ -74,6 +94,7 @@ internal static class FullCombatCases
             else Check(lost>0 && events.Count>0,"expected real contact is missing");
             if(guard)Check(events.All(e=>e.Type==BattleEventType.Blocked),"guard case contains an unblocked hit");
             if(mode.StartsWith("object")) {
+                if(actorCapture)Check(sawActorCapture && snapshotAfterCapture && lost==(whiff?0:guard?4:22),"dynamic object failed actual settlement/snapshot");
                 Check(sawProvider,"independent object's variable did not advance");
                 Check(whiff?contacts.Count==0:contacts.Any(c=>!c.Incoming && c.Blocked==guard && c.AttackerSeat==seat),"independent attack object did not settle its own contact");
             }

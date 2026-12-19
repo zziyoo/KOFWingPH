@@ -12,9 +12,11 @@ public sealed class SourceObjectCombatPhase
     public int Animation { get; }
     public IReadOnlyList<FixedRect> Hurtboxes { get; }
     public IReadOnlyList<AttackDefinition> Attacks { get; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? SourceHitDefController { get; }
 
     public SourceObjectCombatPhase(int firstTick,int sourceState,int animation,
-        IReadOnlyList<FixedRect> hurtboxes,IReadOnlyList<AttackDefinition> attacks)
+        IReadOnlyList<FixedRect> hurtboxes,IReadOnlyList<AttackDefinition> attacks,int? sourceHitDefController=null)
     {
         if(firstTick is <0 or >3599 || sourceState<0 || animation<0 || hurtboxes.Count>16 || attacks.Count>16)
             throw new ArgumentException("Object phase exceeds the supported state, tick or box budget.");
@@ -25,6 +27,7 @@ public sealed class SourceObjectCombatPhase
             if(attack is null || attack.DynamicDamage is not null || attack.DynamicGuardDamage is not null ||
                 attack.RetainedHitDef is not null || attack.DamageAfterPriorContact.HasValue)
                 throw new ArgumentException("Object attacks currently require bounded static HitDef damage and native outcome data.");
+        SourceHitDefController=sourceHitDefController;
         FirstTick=firstTick;SourceState=sourceState;Animation=animation;
         Hurtboxes=Array.AsReadOnly(hurtboxes.ToArray());Attacks=Array.AsReadOnly(attacks.ToArray());
     }
@@ -72,6 +75,9 @@ public sealed class SourceObjectCombatProfile
     {
         var body=item.Combat!.Value;
         if(body.Tick<0 || body.Health<=0)yield break;
+        if(phase.SourceHitDefController is int site &&
+            (item.Execution.ActiveHitDef!=site || item.Execution.EvaluatedHitDef is not {Fault:SourceHitDefFault.None}))
+            yield break; // Never expose descriptor placeholders or faulted boxes to gameplay/debug views.
         int phaseTick=body.Tick-phase.FirstTick;
         foreach(var attack in phase.Attacks)
             if(phaseTick>=attack.FirstActiveFrame && phaseTick<=attack.LastActiveFrame)

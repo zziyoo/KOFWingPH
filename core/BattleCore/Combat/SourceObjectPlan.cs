@@ -45,7 +45,9 @@ public sealed class SourceObjectDefinition
             Machine=new(new(program,header),states??[],input,persistentLifetime);
         }else{
             if(states is not null)throw new ArgumentException("Additional object states require entry headerAxes.");
-            program.ValidateObjectLogic(input);
+            if(combat?.Phases.Any(p=>p.SourceHitDefController.HasValue)==true && (combat.Phases.Count!=1 ||
+                combat.Phases[0].SourceState!=program.State))throw new ArgumentException("Dynamic object requires one closed attack state.");
+            program.ValidateObjectLogic(input,actor:combat?.Phases[0]);
         }
         if(persistentLifetime){if(combat is not null)throw new ArgumentException("Persistent combat phase is not proved.");program.ValidatePersistentTimeline();}
         PersistentLifetime=persistentLifetime; WinnerUntilRoundEnd=winnerUntilRoundEnd;
@@ -357,6 +359,16 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Invalid source object state owner, entry or header.");
             if(def.Program.SourceFloatMotion!=item.FloatMotion.HasValue)throw new ArgumentException("Object numeric model missing from checkpoint.");
             var current=def.Machine?.States[item.StateNumber].Program??def.Program;
+            if(item.Combat is {} actualBody && def.Combat?.Phase(actualBody.Tick) is {} cp && cp.SourceHitDefController is int binding) {
+                int activation=cp.Attacks.Min(a=>a.FirstActiveFrame);
+                bool activated=actualBody.Tick>=activation;
+                if(item.Execution.FiredTicks.Count!=current.Controllers.Count ||
+                    item.Execution.FiredTicks[binding]!=(activated?activation:-1) ||
+                    item.Execution.ActiveHitDef!=(activated?binding:-1) ||
+                    item.Execution.EvaluatedHitDef is {} payload && payload.Tick!=activation)
+                    throw new ArgumentException("Object snapshot missing or inconsistent with authored activation.");
+                current.ValidateCapture(item.Execution,actualBody.Tick);
+            } else if(item.Execution.ActiveHitDef>=0)throw new ArgumentException("Static object cannot contain a dynamic capture.");
             if(def.SourceId!=item.SourceId || current.State!=item.StateNumber || !def.IndependentOfAirDuration && item.StateTicks>=def.Program.TotalFrames ||
                 (def.Input is null)!=(item.Input is null) || (def.Combat is null)!=(item.Combat is null) ||
                 (def.Input?.Channels is null)!=(item.Input?.LatchFrames is null) ||
@@ -405,6 +417,16 @@ public sealed partial class SourceObjectPlan
         return accepted;
     }
 
+    // A dynamic actor executes its one ordered, pure object-local controller pass
+    // before collision on its activation tick. External mutable writes, nested
+    // reads and input channels are rejected by the capability contract.
+    internal SourceActionState PrepareActivation(SourceObjectInstance actor,SourceObjectsState visible,ref int scans) {
+        var p=_defs[actor.DefinitionId].Program;
+        if((scans+=p.Controllers.Count)>_controllerBudget)throw new InvalidOperationException("Source object controller budget exceeded.");
+        return p.AdvanceObjectLogic(actor,null,InputBits.None,null,visible,
+            (_,_,_)=>throw new InvalidOperationException("Unproved object attack-actor parent write."),null);
+    }
+
     internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
 
     public IReadOnlyList<SourceObjectPose> VisualPoses(BattleState state)
@@ -441,7 +463,7 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
-        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null,bool matchOver=false)
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null,bool matchOver=false,IReadOnlyDictionary<int,SourceActionState>? preparedActivations=null,int activationScans=0)
     {
         effects??=new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):
@@ -450,7 +472,8 @@ public sealed partial class SourceObjectPlan
         bool roundNotOver=false,roundNotSkip=false;
         var discarded=new HashSet<int>();
         var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
-        int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget-(global?.Scans??0), spawns=0;
+        int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget-(global?.Scans??0)-activationScans, spawns=0;
+        if(budget<0)throw new InvalidOperationException("Source object controller budget exceeded.");
         var survivors=new List<SourceObjectInstance>();
         var alive=new Dictionary<int,int>();var advanced=new List<SourceObjectInstance>();
         // A SuperPause requested by the current root action enters the native source clock next frame.
@@ -602,6 +625,10 @@ public sealed partial class SourceObjectPlan
             if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,latched,space,bank,ParentRead,
                 state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,effects,HelperCount,Signal,MatchPhase(),state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,Assert,matchOver);
             var p=def.Program;
+            if(preparedActivations is not null && preparedActivations.TryGetValue(receiver.InstanceId,out var executed)) {
+                int completed=checked(receiver.StateTicks+1);
+                return executed.TerminalRequested || completed>=p.TotalFrames ? null : receiver with {Execution=executed,StateTicks=completed};
+            }
             if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
             var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead,effects:effects,frame:state.Frame,helperCount:HelperCount,signal:Signal,matchPhase:MatchPhase(),timeWon:state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,knockoutWon:state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,assert:Assert,matchOver:matchOver);
             int age=checked(receiver.StateTicks+1);

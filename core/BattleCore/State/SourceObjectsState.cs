@@ -86,10 +86,10 @@ public sealed class SourceObjectsState
                 (!seen.TryGetValue(pid,out var parent) || parent.OwnerSeat!=item.OwnerSeat ||
                     parent.RootFighterId!=item.RootFighterId || parent.CreatedFrame>item.CreatedFrame || parent.CreatedFrame==item.CreatedFrame && parent.PauseClock is null))
                 throw new ArgumentException("Invalid source object parent.");
-            if(item.Execution is null || item.Execution.MoveId is not null || (item.Flow is null ? item.Execution.StartedFrame!=item.CreatedFrame : item.Execution.StartedFrame<item.CreatedFrame) ||
+            if(item.Execution is null || (item.Execution.ActiveHitDef<0 ? item.Execution.MoveId is not null || item.Execution.MoveType!="I" || item.Execution.EvaluatedHitDef.HasValue : item.Combat is null || item.Execution.MoveId!=item.DefinitionId || item.Execution.MoveType!="A" || !item.Execution.EvaluatedHitDef.HasValue) || (item.Flow is null ? item.Execution.StartedFrame!=item.CreatedFrame : item.Execution.StartedFrame<item.CreatedFrame) ||
                 item.Flow is {} flow && (!machineModel || flow.StateOwnerSeat!=item.OwnerSeat || flow.CompletedTicks<item.StateTicks) ||
-                item.Execution.MoveType!="I" || item.Execution.ActiveHitDef!=-1 || item.Execution.ContactEpoch!=0 ||
-                item.Execution.TerminalRequested || item.Execution.EvaluatedHitDef is not null || item.Execution.MotionFiredTicks.Count!=0 ||
+                item.Execution.ContactEpoch!=0 ||
+                item.Execution.TerminalRequested || item.Execution.MotionFiredTicks.Count!=0 ||
                 item.Execution.FiredTicks.Any(t=>t>=item.StateTicks) ||
                 item.Input is { } input && (!inputModel ||
                     (input.HeldButtons & ~DirectionResolver.AttackButtons)!=0 || input.LastLatchFrame<=item.CreatedFrame || input.LatchFrames is {} stamps &&

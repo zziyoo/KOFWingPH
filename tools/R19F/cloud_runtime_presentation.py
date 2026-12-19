@@ -11,12 +11,13 @@ from windows_object_acceptance import rows,sha,write
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--godot',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    p.add_argument("--object-hitdef",action="store_true")
     a=p.parse_args()
     if not sys.platform.startswith('linux'):p.error('cloud Linux headless probe only')
     out=a.out.resolve()
     if out.is_relative_to(ROOT):p.error('use an evidence directory outside the source checkout')
     out.mkdir(parents=True,exist_ok=False)
-    generated=generate(out/'original',phase_exit=True,full_combat=True)
+    generated=generate(out/'original',phase_exit=True,full_combat=True,object_hitdef=a.object_hitdef)
     leaves=['fighter.json','source-object-plan.json','binding.json','visual/binding.json','visual/manifest.json','visual/atlas-000.png']
     before={leaf:sha(generated/leaf) for leaf in leaves}
     project=out/'project'
@@ -83,7 +84,7 @@ def main():
                 assert all(e['creator']==carried[0]['id'] for e in effects if e['owner']==owner)
             sets=rows(text,'SourceObjectSet');assert sets[-1]['count']=='0'
             cases.append(dict(seat=seat,kind=kind,branch=want,rootFrames=len(root),effectFrames=len(effects),sounds=len(sounds),fadeFrames=4))
-        for kind,loss in [('normal',11),('object',18),('dynamic',16)]:
+        for kind,loss in [('normal',11),('object',22 if a.object_hitdef else 18),('dynamic',16)]:
             text=run(seat,kind);audit=rows(text,'MoveAudit');foe=[r for r in audit if r['fighter']==str(1-seat)]
             expected={'normal':'LanternPilotState410','object':'LanternPilotState181','dynamic':'LanternPilotState188'}[kind]
             assert any(r['fighter']==str(seat) and r['move']==expected for r in audit),(seat,kind,'move was not entered',expected)

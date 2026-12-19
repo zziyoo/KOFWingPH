@@ -268,11 +268,12 @@ public static class SourceObjectPlanLoader
         Fields(body,"maxHealth","spawnX","spawnY","velocityX","velocityY","gravity","phases");
         var phases=new List<SourceObjectCombatPhase>();
         foreach(var phase in Items(body,"phases")) {
-            Fields(phase,"firstTick","sourceState","animation","hurtboxes","attacks");
+            Fields(phase,"firstTick","sourceState","animation","hurtboxes","attacks","sourceHitDefController");
             string path=$"combat.phases[{phases.Count}]";
             phases.Add(new(Int(phase,"firstTick"),Int(phase,"sourceState"),Int(phase,"animation"),
                 Items(phase,"hurtboxes").Select((h,i)=>FighterDataLoader.SourceHurtbox(h,source,$"{path}.hurtboxes[{i}]")).ToArray(),
-                Items(phase,"attacks").Select((h,i)=>FighterDataLoader.SourceAttack(h,source,$"{path}.attacks[{i}]")).ToArray()));
+                Items(phase,"attacks").Select((h,i)=>FighterDataLoader.SourceAttack(h,source,$"{path}.attacks[{i}]")).ToArray(),
+                phase.TryGetProperty("sourceHitDefController",out var site)?site.GetInt32():null));
         }
         NewKOF.BattleCore.Numerics.FixedPoint Rate(string key) =>
             FighterDataLoader.SourceFraction(body.GetProperty(key),source,"combat."+key);

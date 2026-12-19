@@ -96,7 +96,20 @@ Clsn1[0]=4,-68,20,-15
 1800,0,0,0,1''')
     return code,air
 
-def generate(out,*,phase_exit=False,long_outro=False,full_combat=False):
+def object_hitdef_source(source):
+    # Own-scope writes straddle the HitDef on the activation tick. A later
+    # contact, freeze, or restore must not reevaluate the post-write value.
+    where='[State 802, independent attack]'
+    before='[State 802, own initial]\ntype=VarSet\ntrigger1=time=0\nv=9\nvalue=0\n'
+    before+='[State 802, own before attack]\ntype=VarSet\ntrigger1=time=2\nv=9\nvalue=4\n'
+    after='[State 802, own after attack]\ntype=VarSet\ntrigger1=time=2\nv=9\nvalue=8\n'
+    assert source.count(where)==1
+    first,body=source.split(where)
+    return first+before+where+body.replace('damage=18,2','damage=13+var(9)+(root,var(8)),var(9)',1).replace(
+        'pausetime=3,5\nguard.pausetime=1,2','pausetime=var(9),var(9)+1\nguard.pausetime=var(9)/2,var(9)+2',1).replace(
+        '[State 802, initialize provider]',after+'[State 802, initialize provider]',1)
+
+def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hitdef=False):
     out.mkdir(parents=True,exist_ok=False)
     source,cmd=split_original_root_cmd((ROOT/'tests/fixtures/r19-f31/winner.cns').read_text())
     if long_outro and not phase_exit:raise ValueError('extended content requires its explicit phase exit policy')
@@ -108,6 +121,9 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False):
     base=(FIX/'lantern.cns').read_text()+'\n'+cmd
     extra_air=''
     if full_combat:base,extra_air=full_combat_sources(base,runtime)
+    if object_hitdef:
+        if not full_combat:raise ValueError("object activation requires full combat")
+        base=object_hitdef_source(base)
     archive=out/'original-runtime.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
         archive_write(z,'Owned/lantern.def',(FIX/'lantern.def').read_text()+'\nst=winner.cns\n'+('' if full_combat else 'st2=runtime.cns\n')+'sound=owned.snd\n')
@@ -136,4 +152,5 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--phase-exit',action='store_true');p.add_argument('--long-outro',action='store_true');p.add_argument('--full-combat',action='store_true')
-    a=p.parse_args();print(generate(a.out,phase_exit=a.phase_exit,long_outro=a.long_outro,full_combat=a.full_combat))
+    p.add_argument("--object-hitdef",action="store_true")
+    a=p.parse_args();print(generate(a.out,phase_exit=a.phase_exit,long_outro=a.long_outro,full_combat=a.full_combat,object_hitdef=a.object_hitdef))
