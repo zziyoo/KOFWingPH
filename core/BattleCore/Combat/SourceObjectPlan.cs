@@ -19,6 +19,9 @@ public sealed class SourceObjectDefinition
     public SourceObjectInputProfile? Input { get; }
     public SourceObjectCombatProfile? Combat { get; }
     public bool PersistentLifetime { get; }
+    /// <summary>Opt-in, inert victory presentation; round settlement owns removal, not AIR duration.</summary>
+    public bool WinnerUntilRoundEnd { get; }
+    internal bool IndependentOfAirDuration => PersistentLifetime || WinnerUntilRoundEnd;
     public bool Presentation {get;}
     internal SourceObjectMachine? Machine {get;}
     internal IEnumerable<SourceControllerProgram> Programs => Machine is {} m ? m.States.Values.Select(s=>s.Program) : [Program];
@@ -27,10 +30,15 @@ public sealed class SourceObjectDefinition
         id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null,bool persistentLifetime=false,
-        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null,bool presentation=false)
+        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null,bool presentation=false,bool winnerUntilRoundEnd=false)
     {
         if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
         ArgumentNullException.ThrowIfNull(program);
+        if(winnerUntilRoundEnd && (persistentLifetime || input is not null || combat is not null || !presentation ||
+            header != new SourceObjectHeader("S","I","N") || states is not null || program.HasMotion ||
+            program.SourceFloatMotion || program.ObjectLoopTick is not null || program.Controllers.Count!=0 ||
+            program.InitialVariables.Count!=0))
+            throw new ArgumentException("A round-owned winner prop requires one inert visible S/I/N state with no motion, loop, variables or controllers.");
         if(header is not null){
             if(combat is not null)throw new ArgumentException("Combat phases cannot stand in for a native object state machine.");
             Machine=new(new(program,header),states??[],input,persistentLifetime);
@@ -39,7 +47,7 @@ public sealed class SourceObjectDefinition
             program.ValidateObjectLogic(input);
         }
         if(persistentLifetime){if(combat is not null)throw new ArgumentException("Persistent combat phase is not proved.");program.ValidatePersistentTimeline();}
-        PersistentLifetime=persistentLifetime;
+        PersistentLifetime=persistentLifetime; WinnerUntilRoundEnd=winnerUntilRoundEnd;
         if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
             throw new ArgumentException("Source object combat phase begins beyond its authored lifetime.");
         Presentation=presentation;Id=id;SourceId=sourceId;Program=program;Input=input;Combat=combat;
@@ -222,6 +230,7 @@ public sealed partial class SourceObjectPlan
             rules=ordered,routes,maxObjects,controllerBudget,spawnBudget
         };
         if(list.Any(d=>d.PersistentLifetime))config=new {model=config,persistent=list.Where(d=>d.PersistentLifetime).Select(d=>d.Id).Order(StringComparer.Ordinal)};
+        if(list.Any(d=>d.WinnerUntilRoundEnd))config=new {model=config,winnerUntilRoundEnd=list.Where(d=>d.WinnerUntilRoundEnd).Select(d=>d.Id).Order(StringComparer.Ordinal)};
         if(_scopes.Count!=0)config=new {model=config,rootScopes=_scopes.OrderBy(x=>x.Key).Select(x=>x.Value)};
         if(list.Any(d=>d.Presentation))config=new {model=config,presentation=list.Where(d=>d.Presentation).Select(d=>d.Id).Order(StringComparer.Ordinal)};
         if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
@@ -286,7 +295,7 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Invalid source object state owner, entry or header.");
             if(def.Program.SourceFloatMotion!=item.FloatMotion.HasValue)throw new ArgumentException("Object numeric model missing from checkpoint.");
             var current=def.Machine?.States[item.StateNumber].Program??def.Program;
-            if(def.SourceId!=item.SourceId || current.State!=item.StateNumber || !def.PersistentLifetime && item.StateTicks>=def.Program.TotalFrames ||
+            if(def.SourceId!=item.SourceId || current.State!=item.StateNumber || !def.IndependentOfAirDuration && item.StateTicks>=def.Program.TotalFrames ||
                 (def.Input is null)!=(item.Input is null) || (def.Combat is null)!=(item.Combat is null) ||
                 (def.Input?.Channels is null)!=(item.Input?.LatchFrames is null) ||
                 item.Input?.LatchFrames is {} stamps && stamps.Keys.Any(slot=>!def.Input!.Tracks(slot) || item.Execution.Variables.GetValueOrDefault(slot)<=0) ||
@@ -342,8 +351,10 @@ public sealed partial class SourceObjectPlan
             if(item.Combat is not null || !definition.Presentation)continue;
             var pose=item.Space??throw new InvalidOperationException("Visible source object requires its actual world pose.");
             var program=definition.Machine?.States[item.StateNumber].Program??definition.Program;
+            int visualTick=Math.Max(0,item.StateTicks-1);
+            if(definition.WinnerUntilRoundEnd)visualTick=Math.Min(visualTick,program.TotalFrames-1);
             poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,item.StateNumber,program.Animation,
-                Math.Max(0,item.StateTicks-1),item.Facing,pose.X,pose.Y,0,0,[],[]));
+                visualTick,item.Facing,pose.X,pose.Y,0,0,[],[]));
         }
         return poses.OrderBy(p=>p.InstanceId).ToArray();
     }
@@ -512,7 +523,7 @@ public sealed partial class SourceObjectPlan
             if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
             var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead);
             int age=checked(receiver.StateTicks+1);
-            return execution.TerminalRequested || !def.PersistentLifetime && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
+            return execution.TerminalRequested || !def.IndependentOfAirDuration && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
         }
 
         ObjectSpaceContext? Context(SourceObjectInstance item) => item.Space is {} pose ?

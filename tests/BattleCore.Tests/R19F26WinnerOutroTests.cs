@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Data;
@@ -13,7 +14,8 @@ namespace NewKOF.BattleCore.Tests;
 
 public sealed class R19F26WinnerOutroTests
 {
-    static (FightRoster roster,SourceObjectPlan plan) Build(int recovery=6,int tick=2,int duration=10,bool reuse=false)
+    static (FightRoster roster,SourceObjectPlan plan) Build(int recovery=6,int tick=2,int duration=10,bool reuse=false,
+        Action<JsonObject>? edit=null)
     {
         FighterDefinition Fighter(string id)=>new(id,[new CommandDefinition("strike",[],InputBits.LightPunch)],
             [new MoveDefinition("jab","strike",1,1,recovery,attacks:[
@@ -30,6 +32,7 @@ public sealed class R19F26WinnerOutroTests
             string json=JsonSerializer.Serialize(new {schemaVersion=2,fighterId=f.FighterId,
                 definitions=new[]{Definition("victory",71,5,true),Definition("battle",72,200,false)},
                 spawnRules=new object[]{battle,rule},commandRoutes=Array.Empty<object>()});
+            if(edit is not null){var root=JsonNode.Parse(json)!.AsObject();edit(root);json=root.ToJsonString();}
             return new(f,json,"winner authored contract");
         }
         var a=Fighter("first");var b=Fighter("second");
@@ -197,4 +200,135 @@ public sealed class R19F26WinnerOutroTests
         Assert.Throws<ArgumentException>(()=>Build(duration:121));
         Assert.Throws<ArgumentException>(()=>Build(reuse:true));
     }
+    static JsonObject HeldWinner(JsonObject root)
+    {
+        var target=root["definitions"]![0]!.AsObject();
+        target["lifetime"]="WinnerUntilRoundEnd";
+        target["totalFrames"]=3;
+        target["headerAxes"]=JsonNode.Parse("""{"type":"S","moveType":"I","physics":"N"}""");
+        target["program"]!["frameStarts"]=JsonNode.Parse("[0,2]");
+        return target;
+    }
+
+    [Theory]
+    [InlineData(0,2)]
+    [InlineData(1,1)]
+    public void RoundOwnedWinnerPropOutlastsAirAndIsGoneOnExactSettlement(int winner,int targetWins)
+    {
+        var (roster,plan)=Build(edit:j=>HeldWinner(j));
+        var (_,finite)=Build(); // same scenario but the legacy ordinary lifetime
+        var match=Match(roster,plan,winner,targetWins:targetWins);
+        var stock=Match(roster,finite,winner,targetWins:targetWins);
+        var sim=new BattleSimulation(roster,playRoundEndOutro:true,sourceObjects:plan);
+        var ticks=new List<int>();var poses=new List<int>();
+        BattleState? resumed=null;int same=0;
+        while(match.State.IsRoundLive){
+            var before=match.CurrentBattleState!;
+            var input=before.RoundOutro.IsActive ? new FrameInput(before.Frame,InputBits.HeavyKick,InputBits.HeavyPunch) : Input(before.Frame,winner);
+            match.StepExact(1,_=>input);
+            stock.StepExact(1,_=>input);
+            var current=match.CurrentBattleState!;
+            Assert.Equal(stock.State.Phase,match.State.Phase);
+            if(resumed is not null){
+                resumed=sim.Step(resumed,input).State;
+                Assert.Equal(BattleCheckpoint.Write(current),BattleCheckpoint.Write(resumed));same++;
+            }
+            if(current.RoundOutro.WinnerTick is not int tick || tick<3)continue;
+            var item=Assert.Single(current.SourceObjects!.Instances);
+            Assert.Equal(71,item.SourceId);Assert.Equal(winner,item.OwnerSeat);
+            Assert.Equal(tick-2,item.StateTicks);
+            var pose=Assert.Single(plan.VisualPoses(current));
+            Assert.Equal(item.InstanceId,pose.InstanceId);
+            Assert.Equal(item.Space!.Value.X,pose.X);
+            Assert.Equal(item.Space.Value.Y,pose.Y);
+            Assert.Equal(FixedPoint.Zero,item.Space.Value.VelocityX);
+            Assert.Equal(FixedPoint.Zero,item.Space.Value.VelocityY);
+            ticks.Add(tick);poses.Add(pose.AnimationTick);
+            if(tick==7)resumed=BattleCheckpoint.Read(BattleCheckpoint.Write(current));
+        }
+        Assert.Equal(Enumerable.Range(3,8),ticks);
+        Assert.Equal(new[]{0,1,2,2,2,2,2,2},poses);
+        Assert.Equal(4,same);
+        var final=match.CurrentBattleState!;
+        Assert.Equal(stock.CurrentBattleState!.Frame,final.Frame);
+        Assert.Equal(targetWins==1?MatchPhase.MatchFinished:MatchPhase.BetweenRounds,match.State.Phase);
+        Assert.Empty(final.SourceObjects!.Instances);Assert.Empty(plan.VisualPoses(final));
+        match.StepExact(2,f=>Input(f,winner));
+        Assert.Equal(final.Frame,match.CurrentBattleState!.Frame);
+        if(targetWins>1){
+            match.StartNextRound();
+            Assert.Empty(plan.VisualPoses(match.CurrentBattleState!));
+            Assert.Null(match.CurrentBattleState!.SourceObjects);
+        }else Assert.Throws<InvalidOperationException>(match.StartNextRound);
+        match.RestartMatch();
+        Assert.Empty(plan.VisualPoses(match.CurrentBattleState!));
+        Assert.Null(match.CurrentBattleState!.SourceObjects);
+    }
+
+    [Fact]
+    public void RestartCanClearAPropStillBeingPresented()
+    {
+        var (roster,plan)=Build(edit:j=>HeldWinner(j));
+        var match=Match(roster,plan,0);
+        while(match.CurrentBattleState!.RoundOutro.WinnerTick!=8){
+            Assert.True(match.State.IsRoundLive);
+            match.StepExact(1,f=>Input(f,0));
+        }
+        Assert.Single(plan.VisualPoses(match.CurrentBattleState!));
+        match.RestartMatch();
+        Assert.Null(match.CurrentBattleState!.SourceObjects);
+        Assert.Null(match.CurrentBattleState!.RoundOutro.WinnerTick);
+        Assert.Empty(plan.VisualPoses(match.CurrentBattleState!));
+    }
+
+    [Fact]
+    public void RoundOwnedClockAndLegacyPlanFingerprintCannotBeForgedOnRestore()
+    {
+        var (roster,plan)=Build(edit:j=>HeldWinner(j));
+        var (_,finite)=Build();
+        var match=Match(roster,plan,0);
+        while(match.CurrentBattleState!.RoundOutro.WinnerTick!=7)match.StepExact(1,f=>Input(f,0));
+        var live=match.CurrentBattleState!;
+        var s=live.SourceObjects!;var item=Assert.Single(s.Instances);
+        var invalidAge=new SourceObjectsState(s.PlanFingerprint,s.NextInstanceId,
+            [item with {StateTicks=item.StateTicks-1}],s.InputModel,s.CombatModel,s.RootVariables,
+            s.PauseClockModel,s.SpaceModel,s.MachineModel,s.FloatMotionModel);
+        var forged=BattleCheckpoint.Read(BattleCheckpoint.Write(new BattleState(
+            live.Frame,live.Fighters,live.StateVersion,live.Round,roundOutro:live.RoundOutro,sourceObjects:invalidAge)));
+        var authorized=new BattleSimulation(roster,playRoundEndOutro:true,sourceObjects:plan);
+        Assert.Contains("clock",Assert.Throws<ArgumentException>(()=>authorized.Step(forged,Input(forged.Frame,0))).Message);
+        var old=new BattleSimulation(roster,playRoundEndOutro:true,sourceObjects:finite);
+        Assert.Contains("fingerprint",Assert.Throws<ArgumentException>(()=>old.Step(live,Input(live.Frame,0))).Message,StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("ordinary")]
+    [InlineData("mixed")]
+    [InlineData("state-controller")]
+    [InlineData("destroy")]
+    [InlineData("loop")]
+    [InlineData("invisible")]
+    [InlineData("motion")]
+    public void RoundOwnedWinnerPropCannotEnterUnprovedDomains(string bad)
+    {
+        var text=Assert.Throws<ArgumentException>(()=>Build(edit:j=>{
+            var target=HeldWinner(j);
+            var rules=j["spawnRules"]!.AsArray();
+            if(bad=="ordinary"){
+                rules.RemoveAt(1);rules[0]!["targetDefinitionId"]="victory";rules[0]!["phase"]="GlobalTick";
+                rules[0]!["condition"]=JsonNode.Parse("""{"kind":"number","value":"0","args":[]}""");
+                rules[0]!["ignoreHitPause"]=false;
+            }
+            if(bad=="mixed")rules[0]!["targetDefinitionId"]="victory";
+            if(bad=="loop")target["program"]!["objectLoopTick"]=0;
+            if(bad=="destroy")target["program"]!["controllers"]=JsonNode.Parse(
+                """[{"kind":"terminal","condition":{"kind":"number","value":"1","args":[]},"persistent":1,"ignoreHitPause":false,"values":{}}]""");
+            if(bad=="state-controller")target["program"]!["controllers"]=JsonNode.Parse(
+                """[{"kind":"null","condition":{"kind":"number","value":"1","args":[]},"persistent":1,"ignoreHitPause":false,"values":{}}]""");
+            if(bad=="invisible")target["presentation"]=false;
+            if(bad=="motion")target["program"]!["initialVelocity"]=JsonNode.Parse("""{"x":65536,"y":0}""");
+        }));
+        Assert.Contains("round-owned winner",text.Message,StringComparison.OrdinalIgnoreCase);
+    }
+
 }

@@ -13,8 +13,12 @@ public sealed partial class SourceObjectPlan
     private void ValidateWinnerRules(SourceObjectSpawnRule[] ordered)
     {
         var all=ordered.Where(r=>r.Phase==SourceObjectSpawnRule.Timing.WinnerOutro).ToArray();
-        if(all.Length==0)return;
         var ids=all.Select(r=>r.TargetDefinitionId).ToHashSet(StringComparer.Ordinal);
+        var roundOwned=_defs.Values.Where(d=>d.WinnerUntilRoundEnd).Select(d=>d.Id).ToHashSet(StringComparer.Ordinal);
+        if(!roundOwned.IsSubsetOf(ids) || ordered.Any(r=>r.Phase!=SourceObjectSpawnRule.Timing.WinnerOutro &&
+            (roundOwned.Contains(r.TargetDefinitionId) || r.ParentDefinitionId is string parent && roundOwned.Contains(parent))))
+            throw new ArgumentException("A round-owned winner prop requires an exclusive WinnerOutro creation site.");
+        if(all.Length==0)return;
         if(ordered.Any(r=>r.Phase!=SourceObjectSpawnRule.Timing.WinnerOutro &&
             (ids.Contains(r.TargetDefinitionId) || r.ParentDefinitionId is string p && ids.Contains(p))))
             throw new ArgumentException("A winner definition cannot serve a battle or nested creation site.");
@@ -60,6 +64,9 @@ public sealed partial class SourceObjectPlan
             if(victory!=outro.WinnerTick.HasValue || victory && (item.CreatedFrame<=outro.StartFrame ||
                 _rules[item.SpawnSite!.Value].WinnerTick>=outro.WinnerTick))
                 throw new ArgumentException("Source object instance belongs to a different round phase.");
+            if(_defs[item.DefinitionId].WinnerUntilRoundEnd &&
+                item.StateTicks!=outro.WinnerTick!.Value-_rules[item.SpawnSite!.Value].WinnerTick!.Value)
+                throw new ArgumentException("The round-owned winner prop clock disagrees with its winner creation tick.");
         }
     }
 

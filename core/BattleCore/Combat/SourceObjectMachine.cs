@@ -92,7 +92,7 @@ public sealed partial class SourceObjectPlan
             if(action.TerminalRequested)return null;
             if(target is null){
                 int age=checked(item.StateTicks+1);
-                if(!def.PersistentLifetime && age>=p.TotalFrames)return null;
+                if(!def.IndependentOfAirDuration && age>=p.TotalFrames)return null;
                 return item with {Execution=action,StateTicks=age,Flow=item.Flow.Value with {CompletedTicks=life}};
             }
             var entry=machine.Target(item,self,target.Value);var program=entry.Program;

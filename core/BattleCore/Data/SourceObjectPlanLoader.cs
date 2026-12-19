@@ -94,8 +94,12 @@ public static class SourceObjectPlanLoader
                 foreach(var row in raw) {
                     if(version==1)Fields(row,"id","sourceId","totalFrames","program","input","combat");
                     else Fields(row,"id","sourceId","totalFrames","program","input","combat","lifetime","headerAxes","states","presentation");
-                    bool persistent=row.TryGetProperty("lifetime",out var life);
-                    if(persistent && life.GetString()!="Persistent")throw new ArgumentException("Unsupported source object lifetime.");
+                    string? lifetime=null;
+                    if(row.TryGetProperty("lifetime",out var life)) {
+                        lifetime=life.GetString();
+                        if(lifetime is not ("Persistent" or "WinnerUntilRoundEnd"))
+                            throw new ArgumentException("Unsupported source object lifetime.");
+                    }
                     var program=SourceControllerProgram.ParseObject(row.GetProperty("program"),Int(row,"totalFrames"));
                     SourceObjectInputProfile? input=null;
                     if(row.TryGetProperty("input",out var binding)) {
@@ -125,7 +129,8 @@ public static class SourceObjectPlanLoader
                         Fields(x,"totalFrames","program","headerAxes");
                         return new SourceObjectStateEntry(SourceControllerProgram.ParseObject(x.GetProperty("program"),Int(x,"totalFrames")),Header(x.GetProperty("headerAxes")));
                     }).ToArray() : null;
-                    local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat,persistent,entry?.Header,extra,row.TryGetProperty("presentation",out var presentation)&&presentation.GetBoolean()));
+                    local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat,lifetime=="Persistent",entry?.Header,extra,
+                        row.TryGetProperty("presentation",out var presentation)&&presentation.GetBoolean(),lifetime=="WinnerUntilRoundEnd"));
                 }
                 definitions.AddRange(local);
                 foreach(var r in Items(root,"spawnRules")) {

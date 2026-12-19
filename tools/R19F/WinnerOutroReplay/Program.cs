@@ -26,8 +26,11 @@ var winRule=authored.RootElement.GetProperty("spawnRules").EnumerateArray().Sing
 int declaredTick=winRule.GetProperty("winnerTick").GetInt32();
 int duration=winRule.GetProperty("winnerDuration").GetInt32();
 string target=winRule.GetProperty("targetDefinitionId").GetString()!;
-int src=authored.RootElement.GetProperty("definitions").EnumerateArray()
-    .Single(d=>d.GetProperty("id").GetString()==target).GetProperty("sourceId").GetInt32();
+var winDef=authored.RootElement.GetProperty("definitions").EnumerateArray()
+    .Single(d=>d.GetProperty("id").GetString()==target);
+int src=winDef.GetProperty("sourceId").GetInt32();
+bool roundOwned=winDef.TryGetProperty("lifetime",out var life) && life.GetString()=="WinnerUntilRoundEnd";
+int visualLength=winDef.GetProperty("totalFrames").GetInt32();
 var evidence=new List<object>();
 
 foreach(int winner in new[]{0,1}) {
@@ -39,7 +42,8 @@ foreach(int winner in new[]{0,1}) {
         roundEndOutro:true,sourceObjectsForRoster:_=>plan);
     var sim=new BattleSimulation(roster,playRoundEndOutro:true,sourceObjects:plan);
     match.StartMatch();
-    int born=-1,window=-1,poses=0,exact=0;var restored=new List<BattleState>();int terminalFrame=0;
+    int born=-1,window=-1,poses=0,exact=0,pastAir=0;var restored=new List<BattleState>();int terminalFrame=0;
+    var observedAnimationTicks=new List<int>();
     var declaredPos=winRule.GetProperty("space");
     while(match.State.IsRoundLive) {
         var before=match.CurrentBattleState!;
@@ -66,6 +70,8 @@ foreach(int winner in new[]{0,1}) {
             continue;
         }
         Check(state.Fighter(1-winner).Health==0 && state.Fighter(winner).Health==100,"not a real uncontested KO");
+        if(roundOwned && state.RoundOutro.WinnerTick>declaredTick)
+            Check(instances.Count==1,"round-owned prop disappeared before authoritative settlement");
         foreach(var o in instances) {
             Check(o.OwnerSeat==winner && o.SourceId==src && o.Combat is null && o.Input is null,"non-winning or combat object in win phase");
             if(born<0){born=o.CreatedFrame;restored.Add(BattleCheckpoint.Read(bytes));}
@@ -76,6 +82,15 @@ foreach(int winner in new[]{0,1}) {
             Check(pose.X==state.Fighter(winner).PositionX+FixedPoint.FromInt(dx) &&
                   pose.Y==state.Fighter(winner).PositionY-FixedPoint.FromInt(dy),
                   "actual birth pose did not mirror around the winning root");
+            if(roundOwned){
+                Check(o.StateTicks==state.RoundOutro.WinnerTick-declaredTick,"object logic must not clamp with its visual clock");
+                Check(pose.AnimationTick==Math.Min(o.StateTicks-1,visualLength-1),"last authored pose was not held");
+                observedAnimationTicks.Add(pose.AnimationTick);
+                if(o.StateTicks>visualLength){
+                    if(pastAir==0)restored.Add(BattleCheckpoint.Read(bytes));
+                    pastAir++;
+                }
+            }
             poses++;
         }
     }
@@ -87,8 +102,13 @@ foreach(int winner in new[]{0,1}) {
     match.StartNextRound();
     Check(match.State.RoundNumber==2 && match.CurrentBattleState!.Frame==0 &&
           match.CurrentBattleState.SourceObjects is null,"winner objects leaked into the next round");
-    evidence.Add(new {winner,window,born,poses,exactRestoredFrames=exact,terminalFrame,
-        finalCheckpointSha256=Convert.ToHexString(SHA256.HashData(BattleCheckpoint.Write(final)))});
+    string checkpointSha=Convert.ToHexString(SHA256.HashData(BattleCheckpoint.Write(final)));
+    if(roundOwned) {
+        Check(pastAir>0 && poses==duration-declaredTick,"fixture did not exercise held last pose through final live tick");
+        evidence.Add(new {winner,window,born,poses,pastAir,observedAnimationTicks,exactRestoredFrames=exact,terminalFrame,
+            finalCheckpointSha256=checkpointSha});
+    } else evidence.Add(new {winner,window,born,poses,exactRestoredFrames=exact,terminalFrame,
+        finalCheckpointSha256=checkpointSha});
 }
 
 File.WriteAllText(At("winner-outro-core-receipt.json"),JsonSerializer.Serialize(

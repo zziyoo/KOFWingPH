@@ -524,6 +524,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 else:
                     definition,slots,physical=lower_neutral(sid,obj,creator,input_model[sid],action_rows,commands,policy,link)
                 if not proved:continue
+                if link.winner and link.winner.round_end and (creator['file'],creator['line']) in link.winner.rules:
+                    definition['lifetime']=winner_outro.ROUND_END_LIFETIME
             if link.schema_version==2 and "combat" not in definition:
                 variants=[definition,*definition.get("states",())]
                 spatial_controls=[i for variant in variants for i in variant['program']['controllers']

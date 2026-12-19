@@ -6,6 +6,7 @@ from .expressions import ExpressionError, parse_expression
 from .source_objects import clock, expect, literal, pair
 
 MARKER='newkof.winneroutro.v1'
+ROUND_END_LIFETIME='WinnerUntilRoundEnd'
 
 
 def markers(ir):
@@ -26,6 +27,7 @@ class Winner:
     duration:int
     rules:dict
     receipt:dict
+    round_end:bool
 
 
 def prove(link, state_rows, actions, domain):
@@ -34,7 +36,11 @@ def prove(link, state_rows, actions, domain):
     decl=markers_[0]
     expect(link.schema_version==2 and len(markers_)==1 and decl['title']==MARKER,decl,'winnerOutro',
            'requires a single source-authored NewKOF.WinnerOutro.v1 declaration in v2 object domain')
-    state=literal(fields(decl,('entry',))['entry'],decl,'entry')
+    marker=fields(decl,('entry',),('lifetime',))
+    round_end='lifetime' in marker
+    expect(not round_end or marker['lifetime']=='RoundEnd',decl,'lifetime',
+           'unsupported winner lifetime; omit for source DestroySelf or declare RoundEnd')
+    state=literal(marker['entry'],decl,'entry')
     def unique(n,row):
         entries=state_rows.get(n,())
         expect(n>=0 and len(entries)==1,row,'winnerOutro','missing or ambiguous literal winner state')
@@ -67,6 +73,9 @@ def prove(link, state_rows, actions, domain):
     target_numbers=set()
     for c in controls[:-1]:
         d=fields(c,('type','trigger1','id','stateno','pos','postype'),('persistent','keyctrl','helpertype','pausemovetime','supermovetime','name','ownpal'))
+        if round_end:
+            expect(not {'name','ownpal'}.intersection(d),c,'winnerOutro',
+                   'RoundEnd currently proves only an unlabelled default-palette winner child')
         t=clock(c,'time')
         expect(0<=t<duration and d.get('persistent','1') in ('0','1'),c,'trigger1','winner birth outside phase or unsupported persistence')
         sid=literal(d['id'],c,'id');dest=literal(d['stateno'],c,'stateno')
@@ -85,12 +94,19 @@ def prove(link, state_rows, actions, domain):
         expect(len(clips)==1 and clips[0]['loop_start'] is None and clips[0]['frames'] and all(
             frame['time']>0 for frame in clips[0]['frames']),target,'anim','winner body requires a finite nonlooping AIR timeline')
         body_ctrl=target['controllers']
-        expect(len(body_ctrl)==1 and body_ctrl[0]['type']=='destroyself',target,'winnerOutro',
-               'winner body must have only its own literal DestroySelf; no combat, input, nested helper or other writes')
-        destroy=body_ctrl[0];fields(destroy,('type','trigger1'))
-        expiry=clock(destroy,'time')
-        expect(0<=expiry<sum(f['time'] for f in clips[0]['frames']) and t+1+expiry<duration,c,'winnerOutro',
-               'object must reach its own literal DestroySelf before phase exit')
+        if round_end:
+            expect(not body_ctrl,target,'winnerOutro',
+                   'RoundEnd requires a standalone state with no controllers; only authoritative round cleanup ends it')
+            last=clips[0]['frames'][-1]
+            expect(last['group']>=0 and last['image']>=0,target,'anim',
+                   'RoundEnd requires a visible authored final AIR pose to hold')
+        else:
+            expect(len(body_ctrl)==1 and body_ctrl[0]['type']=='destroyself',target,'winnerOutro',
+                   'winner body must have only its own literal DestroySelf; no combat, input, nested helper or other writes')
+            destroy=body_ctrl[0];fields(destroy,('type','trigger1'))
+            expiry=clock(destroy,'time')
+            expect(0<=expiry<sum(f['time'] for f in clips[0]['frames']) and t+1+expiry<duration,c,'winnerOutro',
+                   'object must reach its own literal DestroySelf before phase exit')
         owned_ids.add(sid);target_numbers.add(dest)
         out[c['file'],c['line']]={'phase':'WinnerOutro','winnerTick':t,'winnerDuration':duration,
                                  'space':{'basis':'Parent','x':x,'y':y},'pauseClock':{'pauseMoveTime':0,'superMoveTime':0}}
@@ -114,8 +130,11 @@ def prove(link, state_rows, actions, domain):
         if c['type']=='helper':
             raw=dict(c['entries']).get('id','')
             expect(not re.fullmatch(r'\d{1,9}',raw) or int(raw) not in owned_ids,c,'id','winner object sourceId also used by combat')
-    return Winner(state,duration,out,{'contract':'NewKOF.SettledWinner/v1','declaration':link.site(decl,'entry'),
-        'exit':link.site(exit_,'value'),'sourceState':state,'duration':duration,'nativeMugenParity':False})
+    receipt={'contract':'NewKOF.SettledWinner/v1','declaration':link.site(decl,'entry'),
+             'exit':link.site(exit_,'value'),'sourceState':state,'duration':duration,'nativeMugenParity':False}
+    if round_end:
+        receipt.update(objectLifetime=ROUND_END_LIFETIME,lifetimeDeclaration=link.site(decl,'lifetime'))
+    return Winner(state,duration,out,receipt,round_end)
 
 
 def require_sprites(link, state_rows):
