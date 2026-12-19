@@ -38,6 +38,19 @@ public partial class BattleScene
         }
     }
 
+    private void ApplySourceObjectSounds(in PresentationFrame frame)
+    {
+        foreach(var signal in frame.StateAfter.SourceObjects?.Signals??[]) {
+            if(signal.Frame!=frame.LogicFrame)continue;
+            var source=(signal.Seat==0?_visual1:_visual2)?.SpriteSource;
+            var sound=source?.SoundsFor($"sourceObjectSound_{signal.State}_{signal.Controller}").SingleOrDefault()
+                ??throw new InvalidOperationException("Object PlaySnd requires its exact generated sound binding.");
+            if(signal.Channel>=0)ChannelEffectSound?.Invoke(signal.Seat,sound.Sound,sound.VolumeDb,signal.Channel);
+            else EffectSound?.Invoke(sound.Sound,sound.VolumeDb);
+            if(_objectAudit)GD.Print($"[SourceObjectSound] frame={frame.LogicFrame} owner={signal.Seat} instance={signal.InstanceId} state={signal.State} controller={signal.Controller} channel={signal.Channel}");
+        }
+    }
+
     private static void PrintSourceObjectAudit(in PresentationFrame frame)
     {
         var state=frame.StateAfter;

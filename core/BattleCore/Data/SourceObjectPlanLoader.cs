@@ -142,7 +142,7 @@ public static class SourceObjectPlanLoader
                 var local=new List<SourceObjectDefinition>();
                 foreach(var row in raw) {
                     if(version==1)Fields(row,"id","sourceId","totalFrames","program","input","combat");
-                    else Fields(row,"id","sourceId","totalFrames","program","input","combat","lifetime","headerAxes","states","presentation");
+                    else Fields(row,"id","sourceId","totalFrames","program","input","combat","lifetime","headerAxes","states","presentation","runtimePhases");
                     string? lifetime=null;
                     if(row.TryGetProperty("lifetime",out var life)) {
                         lifetime=life.GetString();
@@ -179,7 +179,8 @@ public static class SourceObjectPlanLoader
                         return new SourceObjectStateEntry(SourceControllerProgram.ParseObject(x.GetProperty("program"),Int(x,"totalFrames")),Header(x.GetProperty("headerAxes")));
                     }).ToArray() : null;
                     local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat,lifetime=="Persistent",entry?.Header,extra,
-                        row.TryGetProperty("presentation",out var presentation)&&presentation.GetBoolean(),lifetime=="WinnerUntilRoundEnd"));
+                        row.TryGetProperty("presentation",out var presentation)&&presentation.GetBoolean(),lifetime=="WinnerUntilRoundEnd",row.TryGetProperty("runtimePhases",out var phaseRows)?phaseRows.EnumerateArray().Aggregate((SourceObjectPhases)0,(mask,v)=>mask|(v.GetString() switch {
+                            "Battle"=>SourceObjectPhases.Battle,"RoundOutro"=>SourceObjectPhases.RoundOutro,"WinnerOutro"=>SourceObjectPhases.WinnerOutro,_=>throw new ArgumentException("Unknown object execution phase.") })):null));
                 }
                 definitions.AddRange(local);
                 foreach(var r in Items(root,"spawnRules")) {

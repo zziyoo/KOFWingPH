@@ -94,7 +94,7 @@ public sealed partial class SourceObjectPlan
         }
     }
 
-    internal SourceObjectsState BeginWinnerDomain(SourceObjectsState? prior) => Finish(prior) ??
+    internal SourceObjectsState BeginWinnerDomain(SourceObjectsState? prior) => (HasPhaseContinuations && prior is not null?PhasePopulation(prior,SourceObjectPhases.WinnerOutro):prior?.Explods is not null?ClearBattleHelpers(prior):Finish(prior)) ??
         new(_fingerprint,1,[],_inputModel,_combatModel,_scopes.Count==0?null:CopyBanks(null),
             _pauseClockModel,_spaceModel,_machineModel,_floatMotionModel);
 
@@ -136,6 +136,11 @@ public sealed partial class SourceObjectPlan
         }
         if(_winnerDurations[0]==0 && _winnerDurations[1]==0)return;
         foreach(var item in s.SourceObjects?.Instances??[]) {
+            if(item.Continuation is {} allowed){
+                if(outro.IsActive && (!allowed.HasFlag(outro.WinnerTick.HasValue?SourceObjectPhases.WinnerOutro:SourceObjectPhases.RoundOutro) || item.CreatedFrame>=outro.StartFrame))
+                    throw new ArgumentException("Source object continuation belongs to a different match phase.");
+                continue;
+            }
             if(_knockoutCarry[item.OwnerSeat]==item.DefinitionId && item.StateNumber!=_defs[item.DefinitionId].Program.State &&
                 (!outro.KnockoutWaitSourceId.HasValue || item.Execution.StartedFrame<=outro.StartFrame))
                 throw new ArgumentException("KO helper release state cannot predate the actual verdict.");

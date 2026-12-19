@@ -22,6 +22,7 @@ public sealed class SourceObjectDefinition
     /// <summary>Opt-in, inert victory presentation; round settlement owns removal, not AIR duration.</summary>
     public bool WinnerUntilRoundEnd { get; }
     internal bool IndependentOfAirDuration => PersistentLifetime || WinnerUntilRoundEnd;
+    public SourceObjectPhases? Phases {get;}
     public bool Presentation {get;}
     internal SourceObjectMachine? Machine {get;}
     internal IEnumerable<SourceControllerProgram> Programs => Machine is {} m ? m.States.Values.Select(s=>s.Program) : [Program];
@@ -30,7 +31,7 @@ public sealed class SourceObjectDefinition
         id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null,bool persistentLifetime=false,
-        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null,bool presentation=false,bool winnerUntilRoundEnd=false)
+        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null,bool presentation=false,bool winnerUntilRoundEnd=false,SourceObjectPhases? phases=null)
     {
         if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
         ArgumentNullException.ThrowIfNull(program);
@@ -50,7 +51,8 @@ public sealed class SourceObjectDefinition
         PersistentLifetime=persistentLifetime; WinnerUntilRoundEnd=winnerUntilRoundEnd;
         if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
             throw new ArgumentException("Source object combat phase begins beyond its authored lifetime.");
-        Presentation=presentation;Id=id;SourceId=sourceId;Program=program;Input=input;Combat=combat;
+        if(phases is {} f && (!f.HasFlag(SourceObjectPhases.Battle) || ((int)f&~7)!=0 || f==SourceObjectPhases.Battle))throw new ArgumentException("Invalid explicit object execution phases.");
+        Phases=phases;Presentation=presentation;Id=id;SourceId=sourceId;Program=program;Input=input;Combat=combat;
     }
 }
 
@@ -228,6 +230,7 @@ public sealed partial class SourceObjectPlan
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
         ValidateKnockoutCarries(winnerWaits??[]);
+        ValidatePhasePrograms();
         var routes=(commandRoutes??Array.Empty<SourceObjectCommandRoute>()).Take(129).ToArray();
         if(routes.Length>128 || routes.Any(r=>r is null ||
             !list.Any(d=>d.SourceId==r.SourceId && d.Input?.Tracks(r.Slot)==true)) ||
@@ -256,6 +259,7 @@ public sealed partial class SourceObjectPlan
         if(HasWinnerRootPresentation)config=new {model=config,winnerRootBranches=
             _winnerRootBranches.SelectMany(seat=>seat.Values.OrderBy(r=>r.Branch,StringComparer.Ordinal))};
         if(_knockoutCarry.Any(s=>s is not null))config=new {model=config,knockoutCarry=_knockoutCarry};
+        if(PhaseModel)config=new {model=config,phases=list.Where(d=>d.Phases.HasValue).Select(d=>new{d.Id,d.Phases})};
         if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
             .Select(d=>new {d.Id,states=d.Machine!.States.OrderBy(x=>x.Key).Select(x=>new {x.Value.Header,x.Value.Program.TotalFrames,program=x.Value.Program.ToJson()})})};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
@@ -298,7 +302,7 @@ public sealed partial class SourceObjectPlan
     internal void ValidateStart(SourceObjectsState? state)
     {
         if(state is null)return;
-        if(state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel || state.FloatMotionModel!=_floatMotionModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if(state.PhaseModel!=PhaseModel || state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel || state.FloatMotionModel!=_floatMotionModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
         if((_scopes.Count==0)!=(state.RootVariables is null) || state.RootVariables is {} banks && Enumerable.Range(0,2)
             .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false))))
             throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
@@ -318,8 +322,21 @@ public sealed partial class SourceObjectPlan
                 effect.IgnoreHitPause!=(V("ignorehitpause")!=0) || (V("bindtime")==-1 ? effect.BindTime!=-1 : effect.BindTime<0 || effect.BindTime>V("bindtime")))
                 throw new ArgumentException("Explod checkpoint does not match its compiled source operands.");
         }
+        foreach(var signal in state.Signals??[]) {
+            var p=_defs.GetValueOrDefault(signal.Definition)?.Programs.FirstOrDefault(p=>p.State==signal.State);
+            if(p is null || signal.Controller>=p.Controllers.Count || p.Controllers[signal.Controller] is not {Kind:"playsnd"} c ||
+                int.Parse(c.Values["group"].GetProperty("value").GetString()!)!=signal.Group || int.Parse(c.Values["number"].GetProperty("value").GetString()!)!=signal.Number ||
+                int.Parse(c.Values["channel"].GetProperty("value").GetString()!)!=signal.Channel)
+                throw new ArgumentException("Object sound checkpoint has no matching source event site.");
+        }
         if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
         foreach(var item in state.Instances) {
+            if(item.RootBinding is {} b) {
+                if(!_defs.TryGetValue(item.DefinitionId,out var boundDef) || !boundDef.Programs.SelectMany(p=>p.Controllers).Any(c=>
+                    c.Kind=="bindtoroot" && int.Parse(c.Values["x"].GetProperty("value").GetString()!)==b.X && int.Parse(c.Values["y"].GetProperty("value").GetString()!)==b.Y &&
+                    int.Parse(c.Values["facing"].GetProperty("value").GetString()!)==b.Facing && (b.Remaining==-1 ? int.Parse(c.Values["time"].GetProperty("value").GetString()!)==-1 : b.Remaining>0 && b.Remaining<=int.Parse(c.Values["time"].GetProperty("value").GetString()!))))
+                    throw new ArgumentException("Object binding checkpoint has no admitted source site.");
+            }
             if(item.SpawnSite is int index) {
                 if(index<0 || index>=_rules.Count)throw new ArgumentException("Unknown helper clock site.");
                 var site=_rules[index];
@@ -332,7 +349,7 @@ public sealed partial class SourceObjectPlan
                         (!ValidBalance(clock.PauseRemaining,allowance.PauseMoveTime) || !ValidBalance(clock.SuperRemaining,allowance.SuperMoveTime)))
                     throw new ArgumentException("Helper clock does not match the authored spawn site.");
             }
-            if(!_defs.TryGetValue(item.DefinitionId,out var def) || (item.Flow is null)!=(def.Machine is null) ||
+            if(!_defs.TryGetValue(item.DefinitionId,out var def) || item.Continuation!=def.Phases || (item.Flow is null)!=(def.Machine is null) ||
                 def.Machine is {} machine && !machine.Valid(item))
                 throw new ArgumentException("Invalid source object state owner, entry or header.");
             if(def.Program.SourceFloatMotion!=item.FloatMotion.HasValue)throw new ArgumentException("Object numeric model missing from checkpoint.");
@@ -356,6 +373,8 @@ public sealed partial class SourceObjectPlan
     // On a global freeze, only explicitly eligible clocks run; ordinary root global scans do not.
     internal SourceObjectsState? AdvancePaused(BattleState state,IReadOnlyList<FighterState> next,
         FrameInput input,SourceObjectPause pause,StageDefinition stage,bool requestedSuper=false,SourceExplodFrame? effects=null) =>
+            state.RoundOutro.IsActive && HasPhaseContinuations ? AdvancePhase(state,next,
+                state.RoundOutro.WinnerTick.HasValue?SourceObjectPhases.WinnerOutro:SourceObjectPhases.RoundOutro,stage,pause) :
             (!_inputModel && !_pauseClockModel && state.SourceObjects?.Explods is null) || state.SourceObjects is null && !(requestedSuper && _pauseClockModel)
             ? state.SourceObjects : Advance(state,next,input,pause,allowSpawns:false,stage:stage,requestedSuper:requestedSuper,effects:effects);
 
@@ -419,10 +438,13 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
-        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null)
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null)
     {
         effects??=new SourceExplodFrame(state.SourceObjects?.Explods,state);
-        var prior=knockoutCarry is null?state.SourceObjects:KeepKnockoutCarry(state.SourceObjects,knockoutCarry);
+        var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):
+            knockoutCarry is null?state.SourceObjects:KeepKnockoutCarry(state.SourceObjects,knockoutCarry);
+        var signals=new List<SourceObjectSignal>();
+        var discarded=new HashSet<int>();
         var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
         int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget-(global?.Scans??0), spawns=0;
         var survivors=new List<SourceObjectInstance>();
@@ -432,7 +454,7 @@ public sealed partial class SourceObjectPlan
         foreach(var objectState in prior?.Instances ?? Array.Empty<SourceObjectInstance>()) {
             if(objectState.ParentInstanceId is int parent && !alive.ContainsKey(parent))continue;
             var root=state.Fighter(objectState.OwnerSeat);
-            if(next[objectState.OwnerSeat].Health<=0)continue;
+            if(next[objectState.OwnerSeat].Health<=0 && executionPhase is null)continue;
             var item=objectState;
             if(resolvedBodies is not null && resolvedBodies.TryGetValue(item.InstanceId,out var resolved)) {
                 if(resolved.Health<=0)continue;
@@ -471,7 +493,7 @@ public sealed partial class SourceObjectPlan
                 var space=Context(item);
                 var latched=inputProfile is null?null:new HashSet<string>(StringComparer.Ordinal);
                 var updated=Tick(def,item,sampled,pressed,latched,space);
-                if(updated is null)continue;
+                if(updated is null){discarded.Add(item.InstanceId);continue;}
                 item=updated;
                 var execution=item.Execution;
                 if(inputProfile is not null)clock=clock!.Value.Commit(inputProfile,execution,latched!,state.Frame);
@@ -481,7 +503,7 @@ public sealed partial class SourceObjectPlan
                     var own=space?.Pose.X??next[item.OwnerSeat].PositionX;var other=next[1-item.OwnerSeat].PositionX;
                     if(own!=other)facing=other>own ? Facing.Right : Facing.Left;
                 }
-                item=item with {Input=clock,Facing=facing,Space=space?.Pose??item.Space,FloatMotion=space?.FloatMotion??item.FloatMotion};advanced.Add(item);
+                item=item with {Input=clock,Facing=facing,Space=space?.Pose??item.Space,FloatMotion=space?.FloatMotion??item.FloatMotion,RootBinding=space?.Binding};advanced.Add(item);
             }
             alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);
         }
@@ -499,7 +521,7 @@ public sealed partial class SourceObjectPlan
         if(winnerFrame is {} winner)foreach(var rule in _winnerRules[winner.Seat]) {
             if(rule.WinnerTick==winner.Tick && rule.WinnerBranch==winner.Branch)Create(rule,winner.Seat,next[winner.Seat],null);
         }
-        if(winnerFrame is null && knockoutCarry is null && (allowSpawns || _pauseClockModel))foreach(var rule in _rules) {
+        if(winnerFrame is null && knockoutCarry is null && executionPhase is null && (allowSpawns || _pauseClockModel))foreach(var rule in _rules) {
             if(rule.Phase is SourceObjectSpawnRule.Timing.RootController or SourceObjectSpawnRule.Timing.WinnerOutro)continue;
             if(rule.OwnerSeat is int seat) {
                 if(!allowSpawns && !(requestedSuper && rule.PauseClock.HasValue))continue;
@@ -510,7 +532,7 @@ public sealed partial class SourceObjectPlan
                     if(state.Fighter(seat).HitstopRemainingFrames>0 && !rule.IgnoreHitPause)continue;
                     if(--budget<0)throw new InvalidOperationException("Source global controller budget exceeded.");
                     var definition=_defs[rule.TargetDefinitionId];
-                    int Count(int id)=>(prior?.CountOwned(seat,id)??0)+(reserved?.GetValueOrDefault((seat,id))??0);
+                    int Count(int id)=>(prior?.CountOwned(seat,id)??0)+(id<=0?reserved?.Where(p=>p.Key.Seat==seat).Sum(p=>p.Value)??0:reserved?.GetValueOrDefault((seat,id))??0);
                     if(definition.Program.GlobalGuard(rule.Condition!.Value,state,seat,Count)) {
                         Create(rule,seat,root,null);
                         reserved??=new();var key=(seat,definition.SourceId);
@@ -541,17 +563,24 @@ public sealed partial class SourceObjectPlan
             var advancedBirth=Tick(def,born,null,InputBits.None,null,space);
             if(advancedBirth is null){(retired??=new()).Add(born.InstanceId);continue;}
             space?.AdvanceMotion();
-            var init=advancedBirth with {PauseClock=grant.Next,Space=space?.Pose??advancedBirth.Space,FloatMotion=space?.FloatMotion??advancedBirth.FloatMotion,Facing=space?.Facing??advancedBirth.Facing};
+            var init=advancedBirth with {PauseClock=grant.Next,Space=space?.Pose??advancedBirth.Space,FloatMotion=space?.FloatMotion??advancedBirth.FloatMotion,RootBinding=space?.Binding,Facing=space?.Facing??advancedBirth.Facing};
             survivors[alive[born.InstanceId]]=init;
             foreach(var site in _rules)if(site.ParentDefinitionId==born.DefinitionId && site.CompletedParentTicks==1)
                 Create(site,born.OwnerSeat,next[born.OwnerSeat],init);
         }
         if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
-        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {Explods=effects.Commit(state.Frame,next,survivors,pause)};
+        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {Explods=effects.Commit(state.Frame,next,survivors,pause),PhaseModel=PhaseModel,Signals=signals.Count==0?null:signals.AsReadOnly()};
 
         SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
         {
+            int MatchPhase()=>state.RoundOutro.IsActive?(state.RoundOutro.WinnerTick.HasValue?4:3):2;
             var bank=banks?[receiver.OwnerSeat];
+            int HelperCount(int id)=>survivors.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id))+
+                (prior?.Instances.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id) && !alive.ContainsKey(i.InstanceId) && !discarded.Contains(i.InstanceId))??0);
+            void Signal(int sourceState,int site,int group,int number,int channel){
+                if(signals.Count>=128)throw new InvalidOperationException("Source object event budget exceeded.");
+                signals.Add(new(state.Frame,receiver.InstanceId,receiver.OwnerSeat,sourceState,site,receiver.DefinitionId,group,number,channel));
+            }
             int ParentRead(string slot){
                 if(receiver.ParentInstanceId is not int id)
                     return bank is not null && bank.TryGetValue(slot,out var rootValue)?rootValue:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
@@ -562,17 +591,17 @@ public sealed partial class SourceObjectPlan
                 return actual.Execution.Variables.TryGetValue(slot,out var value)?value:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
             }
             if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,latched,space,bank,ParentRead,
-                knockoutCarry is not null && state.RoundOutro.KnockoutWaitSourceId.HasValue,effects);
+                state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,effects,HelperCount,Signal,MatchPhase(),state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat);
             var p=def.Program;
             if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead,effects:effects,frame:state.Frame);
+            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead,effects:effects,frame:state.Frame,helperCount:HelperCount,signal:Signal,matchPhase:MatchPhase(),timeWon:state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,knockoutWon:state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat);
             int age=checked(receiver.StateTicks+1);
             return execution.TerminalRequested || !def.IndependentOfAirDuration && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
         }
 
         ObjectSpaceContext? Context(SourceObjectInstance item) => item.Space is {} pose ?
             new(pose,item.Facing,next[item.OwnerSeat].PositionX,next[1-item.OwnerSeat].PositionX,
-                stage?.GroundY??throw new InvalidOperationException("Source helper position requires an authored ground."),item.FloatMotion) : null;
+                stage?.GroundY??throw new InvalidOperationException("Source helper position requires an authored ground."),item.FloatMotion) {Binding=item.RootBinding,RootY=next[item.OwnerSeat].PositionY,RootFacing=next[item.OwnerSeat].Facing} : null;
 
         void WriteParent(SourceObjectInstance item,string slot,int value,bool add)
         {
@@ -632,7 +661,7 @@ public sealed partial class SourceObjectPlan
                     new SourceObjectInputState(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null) {
                         LatchFrames=def.Input.Channels is null?null:new ReadOnlyDictionary<string,int>(new Dictionary<string,int>()) },body,
                 rule.PauseClock is {} a ? new(a.PauseMoveTime,a.SuperMoveTime) : null,
-                (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null){Flow=def.Machine is null?null:new(seat,0),FloatMotion=prog.SourceFloatMotion?SourceObjectFloatMotion.From(bornSpace??throw new InvalidOperationException("Unlocated source motion.")):null};
+                (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null){Continuation=def.Phases,Flow=def.Machine is null?null:new(seat,0),FloatMotion=prog.SourceFloatMotion?SourceObjectFloatMotion.From(bornSpace??throw new InvalidOperationException("Unlocated source motion.")):null};
             alive.Add(generated.InstanceId,survivors.Count);survivors.Add(generated);
             if(generated.PauseClock.HasValue)newborns!.Enqueue(generated);
         }
@@ -654,5 +683,5 @@ public sealed partial class SourceObjectPlan
     }
 
     internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && (state.Explods is null || state.Explods.Instances.Count==0) && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel) {Explods=state.Explods?.Finish()};
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel) {Explods=state.Explods?.Finish(),PhaseModel=state.PhaseModel};
 }

@@ -22,6 +22,8 @@ public sealed record SourceObjectInstance(int InstanceId, int SourceId, string D
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectSpace? Space = null)
 {
     // Combat bodies retain the existing collision-authoritative pose. Never serialize two competing coordinates.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectPhases? Continuation {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootBinding? RootBinding {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFlow? Flow {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFloatMotion? FloatMotion {get;init;}
     [JsonIgnore] public SourceObjectSpace? WorldPose => Combat is {} b ? new(b.X,b.Y,b.VelocityX,b.VelocityY) : Space;
@@ -38,6 +40,8 @@ public readonly record struct SourceHelperClock(int PauseRemaining,int SuperRema
 public sealed class SourceObjectsState
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceExplodsState? Explods {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PhaseModel {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceObjectSignal>? Signals {get;init;}
     public const int MaxSupportedInstances = 128;
     public string PlanFingerprint { get; }
     public int NextInstanceId { get; }
@@ -50,7 +54,7 @@ public sealed class SourceObjectsState
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool SpaceModel {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool MachineModel {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool FloatMotionModel {get;}
-    [JsonIgnore] internal int SnapshotVersion => Explods is not null ? BattleState.SourceExplodsVersion : FloatMotionModel ? BattleState.SourceFloatMotionVersion : MachineModel ? BattleState.SourceObjectMachineVersion : SpaceModel ? BattleState.SourceObjectSpaceStateVersion : PauseClockModel ? BattleState.SourcePauseClockStateVersion : RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
+    [JsonIgnore] internal int SnapshotVersion => PhaseModel ? BattleState.SourceObjectPhasesVersion : Explods is not null ? BattleState.SourceExplodsVersion : FloatMotionModel ? BattleState.SourceFloatMotionVersion : MachineModel ? BattleState.SourceObjectMachineVersion : SpaceModel ? BattleState.SourceObjectSpaceStateVersion : PauseClockModel ? BattleState.SourcePauseClockStateVersion : RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
         InputModel ? BattleState.SourceObjectInputStateVersion : BattleState.SourceObjectsStateVersion;
 
     public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null,bool pauseClockModel=false,bool spaceModel=false,bool machineModel=false,bool floatMotionModel=false)
@@ -118,6 +122,15 @@ public sealed class SourceObjectsState
     internal void ValidateFrame(int frame,IReadOnlyList<FighterState> fighters)
     {
         Explods?.ValidateFrame(frame,fighters);
+        foreach(var i in Instances) {
+            if(i.Continuation is {} phases && (!PhaseModel || !phases.HasFlag(SourceObjectPhases.Battle) || ((int)phases&~7)!=0 ||
+                i.Combat is not null || i.Input is not null || i.ParentInstanceId.HasValue) ||
+                i.RootBinding is {} b && (!PhaseModel || b.Remaining < -1 || b.Facing is < -1 or > 1 || Math.Abs((long)b.X)>1000000 || Math.Abs((long)b.Y)>1000000))
+                throw new ArgumentException("Invalid source object phase or binding checkpoint.");
+        }
+        if(Signals is {} events && (!PhaseModel || events.Count>128 || events.Any(e=>e.Frame!=frame-1 || e.InstanceId<1 || e.InstanceId>=NextInstanceId ||
+            e.Seat is not (0 or 1) || e.Group<0 || e.Number<0 || e.Channel is < -1 or > 31 || e.Controller is < 0 or >127)))
+            throw new ArgumentException("Invalid committed object presentation signal.");
         foreach(var item in Instances)
             if(item.CreatedFrame>=frame || item.Execution.StartedFrame>=frame || (item.Flow?.CompletedTicks??item.StateTicks)>frame-item.CreatedFrame-(item.PauseClock is null?1:0) || item.Input?.LastLatchFrame>=frame || item.Input?.LatchFrames?.Values.Any(t=>t>=frame)==true ||
                 item.Combat is { } body && (body.Tick>=frame-item.CreatedFrame-1 || body.IncomingAttackStart>=frame) ||
@@ -147,5 +160,5 @@ public sealed class SourceObjectsState
     }
 
     internal int CountOwned(int ownerSeat,int sourceId) =>
-        Instances.Count(item=>item.OwnerSeat==ownerSeat && item.SourceId==sourceId);
+        Instances.Count(item=>item.OwnerSeat==ownerSeat && (sourceId<=0 || item.SourceId==sourceId));
 }

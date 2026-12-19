@@ -7,6 +7,10 @@ namespace NewKOF.BattleCore.Combat;
 // All writes are made in controller order and copied back only if the instance survives.
 internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, FixedPoint rootX, FixedPoint opponentX, FixedPoint floorY,SourceObjectFloatMotion? floatMotion=null)
 {
+    internal SourceRootBinding? Binding {get;set;}
+    internal FixedPoint RootY {get;init;}
+    internal Facing RootFacing {get;init;}
+    internal void BindRoot(int time,int x,int y,int facing) {Binding=time==0?null:new(time,x,y,facing);}
     internal SourceObjectSpace Pose {get;private set;}=pose;
     internal SourceObjectFloatMotion? FloatMotion {get;private set;}=floatMotion;
     private void Commit(SourceObjectFloatMotion value) {value.Validate();FloatMotion=value;Pose=value.Project();}
@@ -59,6 +63,14 @@ internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, 
             VelocityY=y.HasValue?Apply(m.VelocityY,y.Value,false):m.VelocityY});
     }
     internal void AdvanceMotion(){
+        if(Binding is {} b && b.Remaining!=0) {
+            int sign=RootFacing==Facing.Right?1:-1;
+            Pose=Pose with {X=rootX+FixedPoint.FromInt(b.X)*sign,Y=RootY-FixedPoint.FromInt(b.Y)};
+            if(FloatMotion is {} boundMotion)Commit(boundMotion with {X=SourceFloat32.FromFixed(Pose.X),Y=SourceFloat32.FromFixed(Pose.Y)});
+            if(b.Facing!=0)Facing=b.Facing==1?RootFacing:RootFacing==Facing.Right?Facing.Left:Facing.Right;
+            Binding=b.Remaining==1?null:b with {Remaining=b.Remaining>1?b.Remaining-1:b.Remaining};
+            return;
+        }
         if(FloatMotion is {} m)Commit(m with {X=SourceFloat32.Add(m.X,m.VelocityX),Y=SourceFloat32.Add(m.Y,m.VelocityY)});
         else Pose=Pose with { X=Pose.X+Pose.VelocityX,Y=Pose.Y+Pose.VelocityY };
     }
@@ -68,3 +80,4 @@ internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, 
         else Pose=Pose with { X=Pose.X+FixedPoint.FromInt(x??0)*Sign,Y=Pose.Y-FixedPoint.FromInt(y??0) };
     }
 }
+

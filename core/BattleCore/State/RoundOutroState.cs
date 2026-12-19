@@ -112,10 +112,10 @@ public sealed record RoundOutroState
     {
         if (WinnerTick is int tick && (!IsActive || WinnerSeat is null || tick<0 ||
                 tick>Combat.SourceObjectSpawnRule.MaxWinnerFrames || tick>=AgeAt(frame) ||
-                stateVersion!=BattleState.SourceExplodsVersion && stateVersion!=(SelectorDomain?BattleState.WinnerSelectorStateVersion:BattleState.WinnerOutroStateVersion)))
+                stateVersion is not (BattleState.SourceExplodsVersion or BattleState.SourceObjectPhasesVersion) && stateVersion!=(SelectorDomain?BattleState.WinnerSelectorStateVersion:BattleState.WinnerOutroStateVersion)))
             throw new InvalidOperationException("Invalid winner presentation checkpoint clock.");
         if(WinnerBranch.HasValue!=(WinnerTick.HasValue&&SelectorDomain) ||
-            SelectorDomain && (!IsActive || WinnerSeat is null || stateVersion is not (BattleState.WinnerSelectorStateVersion or BattleState.SourceExplodsVersion) ||
+            SelectorDomain && (!IsActive || WinnerSeat is null || stateVersion is not (BattleState.WinnerSelectorStateVersion or BattleState.SourceExplodsVersion or BattleState.SourceObjectPhasesVersion) ||
                 SelectorRound is not (>=1 and <=Match.MatchRules.MaxRoundsAllowed)))
             throw new InvalidOperationException("Invalid winner selector checkpoint phase.");
         if(KnockoutWaitSourceId is int helper && (helper<=0 || !IsActive || WinnerTick.HasValue ||

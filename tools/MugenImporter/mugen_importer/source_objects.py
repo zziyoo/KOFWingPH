@@ -126,6 +126,8 @@ class ObjectLink:
     creator_presentation: dict = field(default_factory=dict)
     float_states: set = field(default_factory=set)
     alternate_definitions: dict = field(default_factory=dict)
+    phases: dict = field(default_factory=dict)
+    sounds: dict = field(default_factory=dict)
 
     def all_definitions(self):return [*self.definitions.values(),*self.alternate_definitions.values()]
 
@@ -248,6 +250,10 @@ class ObjectLink:
                 program=moves[rule['rootMoveId']].get('sourceProgram',{})
                 if not any(c['kind']=='helper' and int(c['values']['site']['value'])==rule['controllerSite'] for c in program.get('controllers',())):
                     self.failure(ObjectGap(self.original['states'][0],'helper','action creation has no runtime controller'))
+        for declared in self.phases:
+            matches=[d for d in self.all_definitions() if d['sourceId']==declared]
+            if len(matches)!=1:
+                self.failure(ObjectGap(self.original['states'][0],'runtimePhases','execution phase policy has no unique fully generated object'))
         linked=not (report["gaps"] or self.gaps or len(root_closed)!=len(report["states"]))
         if not linked:
             report["status"]="incomplete"
@@ -261,6 +267,16 @@ class ObjectLink:
             coverage["objectDependencyClosed"]=sorted({n for d in self.all_definitions() for n in object_states.targets(d)})
             coverage["linked"]=sorted(root_closed)
             binding["clips"].update(self.clips)
+            for definition in self.all_definitions():
+                for variant in [definition,*definition.get('states',())]:
+                    program=variant['program']
+                    for index,c in enumerate(program['controllers']):
+                        if c['kind']!='playsnd':continue
+                        group,number,channel=(int(c['values'][key]['value']) for key in ('group','number','channel'))
+                        identity=f'{group},{number}'
+                        sound={'tick':0,'sound':self.sounds[identity],'original':identity}
+                        if channel>=0:sound['channel']=channel
+                        binding.setdefault('moveSounds',{})[f"sourceObjectSound_{program['state']}_{index}"]=[sound]
             report["sourceObjectPlan"]={"schemaVersion":self.schema_version,"fighterId":fighter["fighterId"],
                 "definitions":self.all_definitions(),"spawnRules":[{k:v for k,v in r.items() if not k.startswith("_")} for r in self.rules],
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
@@ -300,6 +316,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     from .helper_presentation import HelperPresentation
     link=ObjectLink(deepcopy(ir),ir,sources,air)
     link.schema_version=domain["schemaVersion"]
+    if link.schema_version==2:
+        from .object_phases import declarations
+        with link.checking("object-phases"):link.phases=declarations(link)
     state_rows=defaultdict(list)
     action_rows=defaultdict(list)
     commands=defaultdict(list)
@@ -415,6 +434,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         from . import source_global_bank as bank
         with link.checking("global-state"):
             bank.collect(link,state_rows.get(-2,[]),normalized)
+            if link.phases:
+                from .object_phases import parent_intervals
+                parent_intervals(link,state_rows)
     if link.winner:
         link.node("settled-winner-event","authored-NewKOF-round-event",winner_outro.markers(link.original)[0])
         link.edge("opens-settled-winner-anchor","settled-winner-event",f"state:{winner}",winner_outro.markers(link.original)[0],"entry","post-KO/settled")
@@ -716,8 +738,12 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         from .object_states import object_invariants,object_value
         source_version=link.original.get('sourceInfo',{}).get('mugenversion')
         invariants=object_invariants(scope_rows or [obj],link,source_version)
+    if sid in link.phases:
+        for source_row in scope_rows or [obj]:
+            for instruction in source_row['controllers']:
+                if instruction['type']=='varset':initial.setdefault(variable(instruction,dict(instruction['entries']))[0],0)
     parsed=[]
-    spatial=(link.schema_version==2 and (authored_timeline or any(c["type"] in ("posset","posadd") for c in obj["controllers"]) or
+    spatial=(link.schema_version==2 and (authored_timeline or any(c["type"] in ("posset","posadd","bindtoroot") for c in obj["controllers"]) or
              any(c["type"]=="turn" for c in obj["controllers"]) and not input_enabled))
     for c in obj["controllers"]:
         kind=c["type"]
@@ -734,6 +760,26 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             link.edge("self-corpus-target" if kind=="selfstate" else "current-corpus-target",
                       f"object:{target}",f"object:{dest}",c,"value","on-condition/own-state-entry")
             parsed.append((c,kind,cond(c),"target",dest));continue
+        if kind=='bindtoroot' and link.schema_version==2:
+            fields=clean(c,{'time','pos','facing'})
+            parts=split_values(fields.get('pos','0,0'))
+            expect(len(parts)==2,c,'pos','BindToRoot needs two literal axes')
+            values={'time':literal(fields.get('time','1'),c,'time'),'x':literal(parts[0],c,'pos'),'y':literal(parts[1],c,'pos'),
+                    'facing':literal(fields.get('facing','0'),c,'facing')}
+            expect(values['time']>=-1 and values['facing'] in (-1,0,1) and abs(values['x'])<=1000000 and abs(values['y'])<=1000000,
+                   c,'bindtoroot','BindToRoot outside proved time/facing/position domain')
+            parsed.append((c,kind,cond(c),None,{key:constant(v).document() for key,v in values.items()}));continue
+        if kind=='playsnd' and link.schema_version==2:
+            fields=clean(c,{'value','channel'})
+            parts=split_values(fields.get('value',''))
+            expect(len(parts)==2,c,'value','object sound requires a literal owned SND identity')
+            group=literal(parts[0].removeprefix('s').removeprefix('S'),c,'value');number=literal(parts[1],c,'value')
+            channel=literal(fields.get('channel','-1'),c,'channel')
+            resource=policy.get('soundResources',{}).get(f'{group},{number}')
+            expect(isinstance(resource,str) and resource.startswith('res://') and resource.endswith('.wav'),c,'value','object sound lacks an authorized owned sound resource')
+            link.sounds[f'{group},{number}']=resource
+            expect(group>=0 and number>=0 and -1<=channel<=31,c,'value','object sound outside bounded identity/channel domain')
+            parsed.append((c,kind,cond(c),None,{key:constant(v).document() for key,v in {'group':group,'number':number,'channel':channel}.items()}));continue
         if kind in ("explod","removeexplod") and link.schema_version==2:
             from .source_explods import lower
             parsed.append((c,kind,cond(c),None,lower(c,action_rows,link)))
@@ -849,7 +895,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             if spatial:
                 from .object_position import position_expr
                 expr=position_expr(expr,link.original.get("sourceInfo",{}),c)
-            admitted={**initial,**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
+            admitted={**initial,**({'winko':0,'wintime':0,'roundstate':0} if sid in link.phases else {}),**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
             # WinKO is otherwise not authorized in the battle expression
             # model. Only the single source-proved retained-helper transition
             # gets the native outcome symbol; no generic timer substitution.
@@ -858,7 +904,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("posset","posadd","turn","velset","veladd","velmul","assertspecial","explod","removeexplod") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        values=value if kind in ("posset","posadd","turn","velset","veladd","velmul","assertspecial","explod","removeexplod","bindtoroot","playsnd") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
                         "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")
@@ -873,6 +919,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     if link.schema_version==2 and not any(c["type"]=="hitdef" for c in obj["controllers"]):
         definition["headerAxes"]=axes
     if held or authored_timeline:definition["lifetime"]="Persistent"
+    if sid in link.phases:
+        expect(definition.get("lifetime")=="Persistent",obj,"runtimePhases","phase objects need explicit source-owned lifetime")
+        definition["runtimePhases"]=link.phases[sid]
     if bindings:definition['input']=input_profile(bindings,policy,face,explicit=explicit_input)
     # Presentation is an explicit definition capability. Neutral objects with authored
     # positive sprite keys use the same runtime visual loader as combat objects.

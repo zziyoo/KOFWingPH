@@ -14,6 +14,7 @@ public sealed record BattleState
 {
     public const int CurrentStateVersion = 30;
     public const int SourceExplodsVersion = 41;
+    public const int SourceObjectPhasesVersion = 42;
     public const int SourceObjectsStateVersion = 31;
     public const int SourceObjectInputStateVersion = 32;
     public const int SourceGlobalsStateVersion = 34;
@@ -119,19 +120,23 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
-        if (stateVersion==SourceExplodsVersion ? sourceObjects?.Explods is null : roundOutro?.SelectorDomain==true ? stateVersion!=WinnerSelectorStateVersion ||
+        if (stateVersion==SourceObjectPhasesVersion ? sourceObjects?.PhaseModel!=true : stateVersion==SourceExplodsVersion ? sourceObjects?.Explods is null : roundOutro?.SelectorDomain==true ? stateVersion!=WinnerSelectorStateVersion ||
                 roundOutro.WinnerTick.HasValue && sourceObjects is null :
             roundOutro?.WinnerTick is not null ? stateVersion!=WinnerOutroStateVersion || sourceObjects is null :
             stateVersion is WinnerOutroStateVersion or WinnerSelectorStateVersion || (sourceObjects is null ? stateVersion is SourceObjectsStateVersion or SourceObjectInputStateVersion or SourceObjectCombatStateVersion or SourceGlobalsStateVersion or SourcePauseClockStateVersion or SourceObjectSpaceStateVersion or SourceObjectMachineVersion or SourceFloatMotionVersion :
             stateVersion != sourceObjects.SnapshotVersion))
             throw new ArgumentException("Source object domain requires its own snapshot version.");
-        if (sourceObjects?.Instances.Count>0 && (round?.IsFinished==true ||
-            roundOutro?.IsActive==true && (roundOutro.WinnerTick is null &&
-                (roundOutro.KnockoutWaitSourceId is not int carry || sourceObjects.Instances.Count!=1 ||
-                    sourceObjects.Instances.Any(o=>o.SourceId!=carry || o.CreatedFrame>=roundOutro.StartFrame)) ||
-                sourceObjects.Instances.Any(o=>o.OwnerSeat!=roundOutro.WinnerSeat || o.Input is not null ||
-                    o.Combat is not null || o.ParentInstanceId is not null))))
-            throw new ArgumentException("Only the eligible winner's neutral objects may live in a winner outro.");
+        if(sourceObjects?.Instances.Count>0) {
+            if(round?.IsFinished==true)throw new ArgumentException("Finished rounds cannot retain source objects.");
+            if(roundOutro?.IsActive==true)foreach(var item in sourceObjects.Instances) {
+                bool phase=item.Continuation?.HasFlag(roundOutro.WinnerTick.HasValue?Combat.SourceObjectPhases.WinnerOutro:Combat.SourceObjectPhases.RoundOutro)==true;
+                bool eligible=phase ? item.CreatedFrame<roundOutro.StartFrame : roundOutro.WinnerTick.HasValue ? item.OwnerSeat==roundOutro.WinnerSeat :
+                    roundOutro.KnockoutWaitSourceId==item.SourceId && item.OwnerSeat==roundOutro.WinnerSeat && item.CreatedFrame<roundOutro.StartFrame &&
+                    sourceObjects.Instances.Count(i=>i.Continuation is null)==1;
+                if(!eligible || item.Input is not null || item.Combat is not null || item.ParentInstanceId is not null)
+                    throw new ArgumentException("Only admitted neutral objects may continue through a round verdict.");
+            }
+        }
         sourceObjects?.ValidateFrame(frame,Fighters);
         SourceObjects=sourceObjects;
         if(stateVersion<30 && Fighters.Any(f=>f.SourceAction is not null))

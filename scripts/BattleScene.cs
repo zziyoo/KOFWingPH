@@ -2288,6 +2288,7 @@ public partial class BattleScene
         for (int i = 0; i < frames.Count; i++)
         {
             var frame = frames[i];
+            ApplySourceObjectSounds(frame);
             if (_objectAudit) PrintSourceObjectAudit(frame);
             if (_trainingMode && _trainingStats is not null)
                 _trainingStats.Observe(frame);

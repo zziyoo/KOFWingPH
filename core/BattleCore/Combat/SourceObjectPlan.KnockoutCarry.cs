@@ -49,7 +49,7 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("KO helper wait requires a literal WinKO state transition and a local DestroySelf; no external effects.");
             _knockoutCarry[seat]=def.Id;
         }
-        if(_defs.Values.Any(d=>d.Programs.Any(p=>p.UsesObjectWinKO) && !_knockoutCarry.Contains(d.Id)))
+        if(_defs.Values.Any(d=>d.Programs.Any(p=>p.UsesObjectWinKO) && !d.Phases.HasValue && !_knockoutCarry.Contains(d.Id)))
             throw new ArgumentException("WinKO is only proved for its exact opted-in KO helper lifecycle.");
     }
 

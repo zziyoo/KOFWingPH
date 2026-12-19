@@ -39,7 +39,7 @@ public sealed partial class SourceObjectPlan
         for(int seat=0;seat<2;seat++){
             if(!_sites.TryGetValue(seat,out var sites) || state.Fighter(seat).Health<=0)continue;
             var reserved=new Dictionary<int,int>();
-            int Count(int id)=>(prior?.CountOwned(seat,id)??0)+reserved.GetValueOrDefault(id);
+            int Count(int id)=>(prior?.CountOwned(seat,id)??0)+(id<=0?reserved.Values.Sum():reserved.GetValueOrDefault(id));
             int Eval(JsonElement node)=>program.GlobalValue(node,state,seat,Count,banks[seat]);
             foreach(var site in sites) {
                 if(state.Fighter(seat).HitstopRemainingFrames>0 && !(site.Write?.IgnoreHitPause??site.Spawn!.IgnoreHitPause))continue;

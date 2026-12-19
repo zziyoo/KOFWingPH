@@ -1,0 +1,74 @@
+; Original general-purpose round observer. Uses the same program before and after a verdict.
+[NewKOF.ObjectPhases.v1]
+id=94
+phases=Battle,RoundOutro,WinnerOutro
+
+[Statedef -2]
+[State -2, initialize owned root slot before any child]
+type=VarSet
+trigger1=1
+var(12)=0
+[State -2, single live observer]
+type=Helper
+triggerall=!ishelper
+triggerall=alive
+trigger1=NumHelper(94)=0
+id=94
+stateno=760
+keyctrl=0
+pausemovetime=0
+supermovetime=0
+pos=0,0
+
+[Statedef 760]
+type=S
+movetype=I
+physics=N
+anim=2230
+[State 760, owned instance variable]
+type=VarSet
+trigger1=time=0
+var(4)=3
+[State 760, bind to the real root]
+type=BindToRoot
+trigger1=1
+time=1
+pos=0,-8
+facing=1
+[State 760, actual verdict enters same object's successor]
+type=ChangeState
+trigger1=roundstate=3
+value=761
+
+[Statedef 761]
+type=S
+movetype=I
+physics=N
+anim=2231
+[State 761, inherited instance writes its exact root]
+type=ParentVarSet
+trigger1=time=0
+v=12
+value=1
+[State 761, add after the write]
+type=ParentVarAdd
+trigger1=time=0
+v=12
+value=2
+[State 761, original retirement effect]
+type=Explod
+trigger1=time=0
+anim=3300
+id=94
+pos=0,-8
+bindtime=-1
+removetime=7
+ownpal=1
+[State 761, controlled original beep]
+type=PlaySnd
+trigger1=time=0
+value=9,0
+channel=3
+[State 761, released by real effect count and inherited variable]
+type=DestroySelf
+trigger1=time>0 && NumExplod(94)=0 && var(4)=3

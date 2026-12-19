@@ -41,11 +41,28 @@ def export(archive, output, sources, provenance, fighter, binding, report):
                 raise ValueError('ambiguous real sprite identity')
             pages.add(sprites[i]['region']['page'])
     if manifest['diagnostics']:raise ValueError('source resource diagnostics remain unresolved')
+    sound_hashes={}
+    owned_sounds=[s for key,rows in binding.get('moveSounds',{}).items() if key.startswith('sourceObjectSound_') for s in rows]
+    if owned_sounds:
+        import io,wave
+        from .action_assets import source_sounds
+        original=source_sounds(archive,definition)
+        for sound in owned_sounds:
+            identity=sound['original'];payload=original.get(identity)
+            if payload is None:raise ValueError('missing exact source object sound '+identity)
+            group,index=identity.split(',');leaf=f'{group}-{index}.wav'
+            if sound['sound']!=f"res://data/characters/{binding['visualId']}/sounds/{leaf}":
+                raise ValueError('object sound resource must match its isolated generated package')
+            with wave.open(io.BytesIO(payload),'rb') as wav:
+                if not wav.getnframes() or wav.getcomptype()!='NONE':raise ValueError('invalid owned PCM object sound')
+            (output/'sounds').mkdir(exist_ok=True);(output/'sounds'/leaf).write_bytes(payload)
+            sound_hashes[identity]=hashlib.sha256(payload).hexdigest()
     files={f'page-{page}':hashlib.sha256((output/f'atlas-{page:03}.png').read_bytes()).hexdigest() for page in sorted(pages)}
     (output/'binding.json').write_text(json.dumps(binding,indent=2))
     receipt={'sourceArchiveSha256':provenance['zipSha256'],'sourceSffSha256':manifest['sources']['sff_sha256'],
              'actions':sorted(required),'resolvedFrameReferences':references,'decodedPages':len(pages),'pageSha256':files,
              'runtimeLoadedPages':0,'runtimeVerified':False}
+    if sound_hashes:receipt['sourceObjectSounds']=sound_hashes
     if selected is not None:
         if manifest['sources']['act_sha256']!=selected.receipt()['actSha256']:
             raise ValueError('decoded atlas ACT fingerprint does not match its selection')

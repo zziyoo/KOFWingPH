@@ -324,7 +324,7 @@ public sealed partial class BattleSimulation
                 (IsMaxActivationScreenFrozen(_roster,state)?SourceObjectPause.MaxActivation:SourceObjectPause.None);
             var pausedObjects=(state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) ? state.SourceObjects :
                 _sourceObjects?.AdvancePaused(state,fighters,input,reasons,_stage)??state.SourceObjects;
-            var frozen = new BattleState(frameAfter, fighters, pausedObjects?.Explods is not null?BattleState.SourceExplodsVersion:state.StateVersion, state.Round,
+            var frozen = new BattleState(frameAfter, fighters, pausedObjects?.PhaseModel==true?BattleState.SourceObjectPhasesVersion:pausedObjects?.Explods is not null?BattleState.SourceExplodsVersion:state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
                 state.ScriptedPause with { IsActive = false }, state.ThrowLock,
                 AdvanceSuperPause(state.SuperPause), state.RoundOutro, pausedObjects);
@@ -1410,7 +1410,7 @@ public sealed partial class BattleSimulation
                 (_training is null || _sourceObjects?.WinnerSelector(winner) is null)
                 ? _sourceObjects?.WinnerDuration(winner,nextOutro.Reason)??0 : 0;
             bool expired=nextOutro.ExpiredAt(state.Frame);
-            bool waitForHelper=_sourceObjects?.StillWaitingForKnockoutHelper(state,nextOutro)==true;
+            bool waitForHelper=_sourceObjects?.StillWaitingForKnockoutHelper(state,nextOutro)==true || _sourceObjects?.WaitingForPhaseObjects(state)==true;
             if (!expired && nextOutro.WinnerTick is int winTick && winTick<winDuration)
             {
                 // The opted-in clock does not advance under an active freeze.
@@ -1602,8 +1602,12 @@ public sealed partial class BattleSimulation
             else if(winnerStep)
                 nextObjects=_sourceObjects!.AdvanceWinnerOutro(state,nextFighters,nextOutro.WinnerSeat!.Value,elapsed,nextOutro.WinnerBranch?.Branch,_stage);
         }
+        else if(nextOutro.IsActive && _sourceObjects?.HasPhaseContinuations==true)
+            nextObjects=_sourceObjects.AdvancePhase(state,nextFighters,SourceObjectPhases.RoundOutro,_stage);
         else if(nextOutro.KnockoutWaitSourceId.HasValue)
             nextObjects=_sourceObjects!.AdvanceKnockoutCarry(state,nextFighters,nextOutro,_stage);
+        else if(!nextRound.IsFinished && (koDetected || roundOutroPending || nextOutro.IsActive) && nextObjects?.Explods is not null)
+            nextObjects=SourceObjectPlan.AdvanceOutroEffects(state,nextFighters);
         else if (nextRound.IsFinished || koDetected || roundOutroPending || nextOutro.IsActive)
             nextObjects = SourceObjectPlan.Finish(nextObjects);
         else if (_sourceObjects is not null)
@@ -1621,6 +1625,7 @@ public sealed partial class BattleSimulation
         else if (nextObjects is not null)
             snapshotVersion = Math.Max(snapshotVersion,nextObjects.SnapshotVersion);
         if(nextObjects?.Explods is not null)snapshotVersion=BattleState.SourceExplodsVersion;
+        if(nextObjects?.PhaseModel==true)snapshotVersion=BattleState.SourceObjectPhasesVersion;
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
                 : projectileStep.Projectiles,
@@ -1951,7 +1956,7 @@ public sealed partial class BattleSimulation
         var reasons=SourceObjectPause.MaxActivation |
             (state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None);
         var pausedObjects=_sourceObjects?.AdvancePaused(state,next,input,reasons,_stage)??state.SourceObjects;
-        var committed = new BattleState(state.Frame + 1, next, pausedObjects?.Explods is not null?BattleState.SourceExplodsVersion:state.StateVersion, state.Round,
+        var committed = new BattleState(state.Frame + 1, next, pausedObjects?.PhaseModel==true?BattleState.SourceObjectPhasesVersion:pausedObjects?.Explods is not null?BattleState.SourceExplodsVersion:state.StateVersion, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
             state.ScriptedPause, state.ThrowLock, AdvanceSuperPause(state.SuperPause), state.RoundOutro, pausedObjects);
         return new BattleStepResult(state.Frame, committed.Frame, input, committed, events: events.AsReadOnly());
