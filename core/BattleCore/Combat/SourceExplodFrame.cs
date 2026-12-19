@@ -31,7 +31,7 @@ public sealed class SourceExplodFrame
         int id=V("id"),target=V("target"),length=V("length"),loop=V("loopstart");
         _enabled = true;
         _live.Add(new(_next++,owner,id,state,site,definition,frame,V("anim"),length,loop,V("removetime"),0,
-            pose.X+FixedPoint.FromInt(V("x"))*(facing==Facing.Right?1:-1),pose.Y-FixedPoint.FromInt(V("y")),V("facing")==1?facing:Flip(facing),target,target==0?owner.HelperId:null,
+            pose.X+FixedPoint.FromInt(V("x"))*(facing==Facing.Right?1:-1),pose.Y-FixedPoint.FromInt(V("y")),V("facing")==1?facing:Flip(facing),facing,V("facing"),target,target==0?owner.HelperId:null,
             V("bindtime"),V("x"),V("y"),V("pausemovetime"),V("supermovetime"),V("ignorehitpause")!=0));
     }
     internal static void ValidateOperands(IReadOnlyDictionary<string,int> values)
@@ -76,9 +76,9 @@ public sealed class SourceExplodFrame
             bool blocked=(pause&SourceObjectPause.MaxActivation)!=0 ||
                 (pause&SourceObjectPause.Super)!=0 ? e.SuperMoveTime>=0 && e.Time>=e.SuperMoveTime :
                 (pause&SourceObjectPause.Scripted)!=0 && e.PauseMoveTime>=0 && e.Time>=e.PauseMoveTime;
-            if ((pause&SourceObjectPause.MaxActivation)!=0 || blocked || hitstop && !e.IgnoreHitPause) continue;
+            bool frozen=(pause&SourceObjectPause.MaxActivation)!=0 || blocked || hitstop && !e.IgnoreHitPause;
             bool birth=e.CreatedFrame==frame;
-            if (birth || e.BindTime!=0) {
+            if (birth || !frozen && e.BindTime!=0) {
                 SourceObjectSpace? basis;
                 Facing direction;
                 if(e.BindTarget==0 && e.BindHelperId.HasValue) {
@@ -89,10 +89,12 @@ public sealed class SourceExplodFrame
                     basis=new(r.PositionX,r.PositionY,0,0);direction=r.Facing;
                 }
                 if(basis is {} p) {
-                    int sign=direction==Facing.Right?1:-1;
+                    if(birth)e=e with {AnchorFacing=direction,Facing=e.FacingFactor==1?direction:Flip(direction)};
+                    int sign=e.AnchorFacing==Facing.Right?1:-1;
                     e=e with {X=p.X+FixedPoint.FromInt(e.OffsetX)*sign,Y=p.Y-FixedPoint.FromInt(e.OffsetY)};
                 }
             }
+            if(frozen){_live[_live.IndexOf(previous)]=e;continue;}
             e=e with {Time=checked(e.Time+1),BindTime=e.BindTime>0?e.BindTime-1:e.BindTime};
             _live[_live.IndexOf(previous)]=e;
         }

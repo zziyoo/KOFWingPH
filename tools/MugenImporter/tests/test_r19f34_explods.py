@@ -40,7 +40,8 @@ class ExplodImportTests(unittest.TestCase):
         self.assertTrue(all(c['finalLinked'] for c in r['objectComponents']['components']))
 
     def test_unsupported_operands_and_resources_revoke_linkage(self):
-        for source,air in [(EFFECT.replace('pos=4,-20','pos=var(4),-20'),AIR),
+        for source,air in [(EFFECT.replace('id=88\n',''),AIR),
+                           (EFFECT.replace('pos=4,-20','pos=var(4),-20'),AIR),
                            (EFFECT.replace('anim=3300','anim=99999'),AIR),
                            (EFFECT.replace('id=88','id=var(4)'),AIR),
                            (EFFECT+'scale=2,2\n',AIR),

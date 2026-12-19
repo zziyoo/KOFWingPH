@@ -10,7 +10,8 @@ HOST=r'''package main
 import "fmt"
 const IErr int32 = -2147483648
 type Char struct {id int32; playerNo int; acttmp int}
-type Explod struct {id,ownerId,supermovetime,pausemovetime,time,bindtime int32; ignorehitpause bool}
+type Animation struct{loopend bool}
+type Explod struct {id,ownerId,supermovetime,pausemovetime,time,bindtime,removetime int32; ignorehitpause bool;anim *Animation}
 type System struct {explods [2][]*Explod;supertime,pausetime int32;players map[int32]*Char}
 var sys=&System{players:map[int32]*Char{}}
 func(s *System)playerID(id int32)*Char{return s.players[id]}
@@ -31,6 +32,10 @@ func main(){
  sys.pausetime=0;sys.players[2]=b;b.acttmp=-1;y.ignorehitpause=false;check(y.pauseStatus())
  y.ignorehitpause=true;check(!y.pauseStatus());y.ignorehitpause=false;delete(sys.players,2);check(!y.pauseStatus())
  b.removeExplod(-1,-1);check(len(sys.explods[0])==0)
+ e:=&Explod{id:8,ownerId:1,removetime:1,bindtime:2,anim:&Animation{}}
+ nativeExpiry(e);check(e.matchId(8,1));nativeTimers(e);check(e.time==1&&e.bindtime==1)
+ nativeExpiry(e);check(!e.matchId(8,1)&&e.anim==nil)
+ e=&Explod{id:9,ownerId:1,removetime:-2,anim:&Animation{loopend:true}};nativeExpiry(e);check(e.anim==nil)
  fmt.Printf("%d/%d exact pinned Explod microcases (controlled host, no game rendering)\n",count,count)
 }
 '''
@@ -46,7 +51,19 @@ def program(repo):
         # A function can be followed by comments before the next function.
         body=source[start:end if end>=0 else None]
         return body[:body.rfind('\n}')+2]+'\n'
-    return HOST+function('func (e *Explod) matchId(')+function('func (e *Explod) pauseStatus(')+function('func (c *Char) removeExplod(')
+    def block(start):
+        opening=source.index('{',start);depth=1;end=opening+1
+        while depth:
+            if source[end]=='{':depth+=1
+            elif source[end]=='}':depth-=1
+            end+=1
+        return source[start:end]
+    expiry=block(source.index('if e.removetime >= 0 && e.time >= e.removetime'))
+    timer=source.index('e.time++',source.index('func (e *Explod) update()'))
+    bind=block(source.index('if e.bindtime > 0',timer))
+    return (HOST+function('func (e *Explod) matchId(')+function('func (e *Explod) pauseStatus(')+function('func (c *Char) removeExplod(')
+            +function('func (e *Explod) flagForRemoval(')+'func nativeExpiry(e *Explod){'+expiry+'}\n'
+            +'func nativeTimers(e *Explod){'+source[timer:timer+len('e.time++')]+';'+bind+'}\n')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('reference',type=Path);p.add_argument('--go',default='go')

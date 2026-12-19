@@ -5,6 +5,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import struct
 import subprocess
 import sys
@@ -12,6 +13,11 @@ import wave
 import zipfile
 from component_acceptance import ROOT,FIX,sff
 from winner_outro_acceptance import split_original_root_cmd
+
+def archive_write(archive,name,payload):
+    info=zipfile.ZipInfo(name,(1980,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+    info.external_attr=0o100600<<16
+    archive.writestr(info,payload)
 
 def snd():
     memory=io.BytesIO()
@@ -22,7 +28,75 @@ def snd():
     struct.pack_into('<II',header,16,1,24)
     return bytes(header)+struct.pack('<IIii',0,len(sample),9,0)+sample
 
-def generate(out,*,phase_exit=False,long_outro=False):
+def full_combat_sources(base,runtime):
+    """Assemble one authored source, before IR/compilation; never touch generated configuration."""
+    chain=(ROOT/'tests/fixtures/r19-f9/chain.cns').read_text()
+    chain=chain.replace('command=a\ntime=1','command=b\ntime=1',1)
+    chain=chain.replace('command=/F+x','command=/F+a').replace('command=x\ntime=1','command=a\ntime=1')
+    chain=chain.replace('[Statedef 181]\ntype=S\nmovetype=I','[Statedef 181]\ntype=S\nmovetype=A')
+    chain=re.sub(r'\[State 181, early recovery control\].*?(?=\[State 181, return control\])','',chain,flags=re.S)
+    root_hit='''[State 181, short original root strike]
+type=HitDef
+trigger1=time=2
+attr=S, NA
+damage=3,1
+guardflag=MA
+hitflag=MAF
+pausetime=1,2
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=6
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+'''
+    chain=chain.replace('[State 181, return control]',root_hit+'[State 181, return control]')
+    effect='''[State 188, authored effect before the dynamic attack]
+type=Explod
+trigger1=time=0
+anim=3300
+id=88
+pos=4,-20
+bindtime=1
+removetime=8
+ownpal=1
+'''
+    chain=chain.replace('[State 188, dynamic attack]',effect+'[State 188, dynamic attack]')
+    chain=chain.replace('trigger1=time=1\nattr=S, NA','trigger1=time=1 && NumExplod(88)=1\nattr=S, NA')
+    chain=chain.replace('7+var(8)+var(7)+(helper(61),var(2)),2','7+var(8)+var(7)+(helper(61),var(2))+NumExplod(88),2')
+    cancel='''[State -1, original contact-confirmed cancel]
+type=ChangeState
+triggerall=statetype=S
+triggerall=stateno=410
+triggerall=var(8)=5
+triggerall=time>=5 && time<=10
+trigger1=movecontact && command="direct"
+value=188
+'''
+    headers=[];positive=[];negative={-1:[], -2:[]}
+    for text in (base,chain,runtime):
+        blocks=list(re.finditer(r'^\[Statedef\s+(-?\d+)\]\s*$',text,re.M|re.I))
+        headers.append(text[:blocks[0].start()])
+        for i,match in enumerate(blocks):
+            block=text[match.start():blocks[i+1].start() if i+1<len(blocks) else len(text)]
+            number=int(match[1])
+            if number<0:negative.setdefault(number,[]).append(block[block.index('\n')+1:])
+            else:positive.append(block)
+    negative[-1].append(cancel)
+    code='\n'.join(headers)+''.join(f'\n[Statedef {n}]\n'+''.join(rows) for n,rows in sorted(negative.items()))+'\n'.join(positive)
+    air=(ROOT/'tests/fixtures/r19-f9/global.air').read_text()
+    air=air.replace('[Begin Action 1801]\n1800,0,0,0,4','''[Begin Action 1801]
+Clsn2Default:1
+Clsn2[0]=-17,-83,17,0
+1800,0,0,0,2
+Clsn1:1
+Clsn1[0]=4,-68,20,-15
+1800,1,0,0,1
+1800,0,0,0,1''')
+    return code,air
+
+def generate(out,*,phase_exit=False,long_outro=False,full_combat=False):
     out.mkdir(parents=True,exist_ok=False)
     source,cmd=split_original_root_cmd((ROOT/'tests/fixtures/r19-f31/winner.cns').read_text())
     if long_outro and not phase_exit:raise ValueError('extended content requires its explicit phase exit policy')
@@ -31,20 +105,27 @@ def generate(out,*,phase_exit=False,long_outro=False):
     if phase_exit:
         runtime='[NewKOF.RoundExit.v1]\nnominalTicks=20\nmaximumTicks=380\nfadeTicks=4\nskipAfterTicks=12\n'+runtime
         runtime=runtime.replace('[State 761, released by real effect count and inherited variable]', '[State 761, defer fade during the source effect]\ntype=AssertSpecial\ntrigger1=time<7\nflag=roundnotover\n[State 761, protect the first effect ticks against skipping]\ntype=AssertSpecial\ntrigger1=time<5\nflag=roundnotskip\n[State 761, released by real effect count and inherited variable]')
+    base=(FIX/'lantern.cns').read_text()+'\n'+cmd
+    extra_air=''
+    if full_combat:base,extra_air=full_combat_sources(base,runtime)
     archive=out/'original-runtime.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
-        z.writestr('Owned/lantern.def',(FIX/'lantern.def').read_text()+'\nst=winner.cns\nst2=runtime.cns\nsound=owned.snd\n')
-        z.writestr('Owned/lantern.cns',(FIX/'lantern.cns').read_text()+'\n'+cmd)
-        z.writestr('Owned/winner.cns',source)
-        z.writestr('Owned/runtime.cns',runtime)
-        z.writestr('Owned/lantern.air','\n'.join((ROOT/p).read_text() for p in
-            ['tests/fixtures/r19-f23/lantern.air','tests/fixtures/r19-f32/winner.air','tests/fixtures/r19-f35/runtime.air']))
-        z.writestr('Owned/lantern.sff',sff());z.writestr('Owned/owned.snd',snd())
+        archive_write(z,'Owned/lantern.def',(FIX/'lantern.def').read_text()+'\nst=winner.cns\n'+('' if full_combat else 'st2=runtime.cns\n')+'sound=owned.snd\n')
+        archive_write(z,'Owned/lantern.cns',base)
+        archive_write(z,'Owned/winner.cns',source)
+        if not full_combat:archive_write(z,'Owned/runtime.cns',runtime)
+        archive_write(z,'Owned/lantern.air','\n'.join((ROOT/p).read_text() for p in
+            ['tests/fixtures/r19-f23/lantern.air','tests/fixtures/r19-f32/winner.air','tests/fixtures/r19-f35/runtime.air'])+'\n'+extra_air)
+        archive_write(z,'Owned/lantern.sff',sff());archive_write(z,'Owned/owned.snd',snd())
     policy=json.loads((FIX/'policy.json').read_text());policy['soundResources']={'9,0':'res://data/characters/owned-runtime/sounds/9-0.wav'}
+    policy['fighter']['continueGroundGuardWhileHeld']=True
     policy_path=out/'policy.json';policy_path.write_text(json.dumps(policy))
     dest=out/'generated'
+    domain=json.loads((FIX/'domain.json').read_text())
+    if full_combat:domain['routeModel']='E3'
+    domain_path=out/'domain.json';domain_path.write_text(json.dumps(domain))
     subprocess.run([sys.executable,'-m','mugen_importer.combat','--archive',str(archive),'--def-file','lantern.def',
-        '--source-domain',str(FIX/'domain.json'),'--policy',str(policy_path),'--fighter-id','LanternPilot',
+        '--source-domain',str(domain_path),'--policy',str(policy_path),'--fighter-id','LanternPilot',
         '--visual-id','owned-runtime','--load-resources','--output',str(dest)],cwd=ROOT,
         env={**os.environ,'PYTHONPATH':str(ROOT/'tools/MugenImporter')},check=True)
     report=json.loads((dest/'import-report.json').read_text())
@@ -54,5 +135,5 @@ def generate(out,*,phase_exit=False,long_outro=False):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--phase-exit',action='store_true');p.add_argument('--long-outro',action='store_true')
-    a=p.parse_args();print(generate(a.out,phase_exit=a.phase_exit,long_outro=a.long_outro))
+    p.add_argument('--phase-exit',action='store_true');p.add_argument('--long-outro',action='store_true');p.add_argument('--full-combat',action='store_true')
+    a=p.parse_args();print(generate(a.out,phase_exit=a.phase_exit,long_outro=a.long_outro,full_combat=a.full_combat))

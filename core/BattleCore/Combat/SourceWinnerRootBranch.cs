@@ -18,11 +18,12 @@ public sealed class SourceWinnerRootBranch
     [JsonIgnore] public string Clip => $"sourceWinnerRoot_{Animation}";
 
     public SourceWinnerRootBranch(int seat,string branch,int sourceState,int animation,int totalFrames,IEnumerable<int> frameStarts,
-        bool terminalHold=false)
+        bool terminalHold=false,bool extended=false)
     {
-        var starts=frameStarts.Take(SourceObjectSpawnRule.MaxWinnerFrames+1).ToArray();
+        int limit=extended?SourceRoundExitPolicy.MaximumContentTicks:SourceObjectSpawnRule.MaxWinnerFrames;
+        var starts=frameStarts.Take(limit+1).ToArray();
         if(seat is not (0 or 1) || !SourceObjectDefinition.ValidId(branch) || sourceState<0 || animation<0 ||
-            totalFrames is <1 or >SourceObjectSpawnRule.MaxWinnerFrames || starts.Length==0 ||
+            totalFrames<1 || totalFrames>limit || starts.Length==0 ||
             starts[0]!=0 || starts[^1]>=totalFrames || starts.Zip(starts.Skip(1)).Any(a=>a.First>=a.Second) ||
             terminalHold && (starts.Length<2 || starts[^1]!=totalFrames-1))
             throw new ArgumentException("Invalid winner root AIR branch, source identity or positive frame timeline.");

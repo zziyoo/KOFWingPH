@@ -40,7 +40,8 @@ def lower(row, actions, link):
     parts=split_values(fields.get('pos','0,0'))
     expect(len(parts)==2,row,'pos','Explod requires two literal source axes')
     values={k:literal(fields.get(k,str(default)),row,k) for k,default in
-            [('id',0),('facing',1),('bindtime',1),('removetime',-2),('pausemovetime',0),('supermovetime',0)]}
+            [('facing',1),('bindtime',1),('removetime',-2),('pausemovetime',0),('supermovetime',0)]}
+    values['id']=literal(fields.get('id'),row,'id','Explod requires an explicit nonnegative owned source ID')
     values.update(anim=animation,length=sum(durations),loopstart=sum(durations[:action['loop_start'] or 0]),
                   x=literal(parts[0],row,'pos'),y=literal(parts[1],row,'pos'),
                   target=0 if fields.get('postype','p1').lower()=='p1' else 2,

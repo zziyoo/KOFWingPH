@@ -63,6 +63,8 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("A winner selector branch requires an explicit winner selector.");
             }
             var roots=_winnerRootBranches[seat];
+            if(roots.Values.Any(r=>r.TotalFrames>(RoundExit?.MaximumTicks??SourceObjectSpawnRule.MaxWinnerFrames)))
+                throw new ArgumentException("Source root AIR exceeds its proved phase budget.");
             if(roots.Count!=0){
                 var selection=_winnerSelectors[seat];
                 if(selection is null || !selection.Branches().SetEquals(roots.Keys) ||

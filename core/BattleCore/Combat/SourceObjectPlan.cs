@@ -321,7 +321,7 @@ public sealed partial class SourceObjectPlan
             int V(string key)=>int.Parse(c.Values[key].GetProperty("value").GetString()!,System.Globalization.CultureInfo.InvariantCulture);
             if(effect.SourceId!=V("id") || effect.Animation!=V("anim") || effect.AnimationLength!=V("length") ||
                 effect.LoopStart!=V("loopstart") || effect.RemoveTime!=V("removetime") || effect.OffsetX!=V("x") || effect.OffsetY!=V("y") ||
-                effect.BindTarget!=V("target") || effect.PauseMoveTime!=V("pausemovetime") || effect.SuperMoveTime!=V("supermovetime") ||
+                effect.FacingFactor!=V("facing") || effect.Facing!=(effect.FacingFactor==1?effect.AnchorFacing:effect.AnchorFacing==Facing.Left?Facing.Right:Facing.Left) || effect.BindTarget!=V("target") || effect.PauseMoveTime!=V("pausemovetime") || effect.SuperMoveTime!=V("supermovetime") ||
                 effect.IgnoreHitPause!=(V("ignorehitpause")!=0) || (V("bindtime")==-1 ? effect.BindTime!=-1 : effect.BindTime<0 || effect.BindTime>V("bindtime")))
                 throw new ArgumentException("Explod checkpoint does not match its compiled source operands.");
         }

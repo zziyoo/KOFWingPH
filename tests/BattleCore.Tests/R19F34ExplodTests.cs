@@ -116,6 +116,27 @@ public sealed class R19F34ExplodTests
     }
 
     [Fact]
+    public void BoundOffsetAndFacingCaptureBirthDirectionRatherThanFollowingLaterTurns()
+    {
+        var f=new SourceExplodFrame(null);Create(f,spec:Spec(lifetime:-1,bind:-1));
+        var roots=Roots();var s=f.Commit(0,roots,[],0)!;
+        roots[0]=roots[0] with{PositionX=10,Facing=Facing.Left};
+        s=new SourceExplodFrame(s).Commit(1,roots,[],0)!;
+        Assert.Equal(FixedPoint.FromInt(14),s.Instances[0].X);Assert.Equal(Facing.Right,s.Instances[0].Facing);
+    }
+
+    [Fact]
+    public void FrozenBirthResolvesSettledTargetPositionAndP2FacingWithoutSpendingTime()
+    {
+        var spec=Spec(lifetime:-1,bind:-1);spec["target"]=2;
+        var f=new SourceExplodFrame(null);Create(f,spec:spec);
+        var roots=Roots();roots[1]=roots[1] with{PositionX=70};
+        var s=f.Commit(0,roots,[],SourceObjectPause.Super)!;var effect=Assert.Single(s.Instances);
+        Assert.Equal(0,effect.Time);Assert.Equal(FixedPoint.FromInt(66),effect.X);Assert.Equal(Facing.Left,effect.Facing);
+        Assert.Equal(-1,effect.BindTime);
+    }
+
+    [Fact]
     public void CreatorRemovalDoesNotRemoveEffectsAndRoundCleanupHasItsOwnReason()
     {
         var f=new SourceExplodFrame(null);Create(f,owner:new(0,0,8),spec:Spec(lifetime:-1,bind:-1));

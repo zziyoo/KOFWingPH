@@ -489,7 +489,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 at=owner['controllers'].index(c)
                 rule.update(phase='RootController',rootMoveId=f'{fighter_id}State{origin}',controllerSite=at,
                             _sourceSite=(c['file'],c['line']),space={'basis':'Parent','x':0,'y':0})
-                rule.setdefault('pauseClock',{'pauseMoveTime':0,'superMoveTime':0})
+                if dict(obj['entries']).get('movetype')!='A':rule.setdefault('pauseClock',{'pauseMoveTime':0,'superMoveTime':0})
                 link.action_sites[c['file'],c['line']]=rule
             elif origin>=0:
                 expect(phase==0,c,"trigger","root object creation requires committed move entry")
@@ -530,7 +530,13 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             header=dict(obj["entries"])
             if header.get("movetype")=="A":
                 expect(not input_model[sid],creator,"keyctrl","a combat body cannot also masquerade as a neutral input helper")
-                definition,slots,physical=lower_combat(sid,obj,creator,action_rows,commands,policy,link)
+                combat_creator=creator
+                if (creator['file'],creator['line']) in link.action_sites:
+                    # The source-ordered root controller already evaluates pos/facing in its live creator pose.
+                    # Combat motion must start from that exact request, without reapplying a static spawn offset.
+                    combat_creator=deepcopy(creator)
+                    combat_creator['entries']=[(k,'0,0' if k=='pos' else v) for k,v in creator['entries']]
+                definition,slots,physical=lower_combat(sid,obj,combat_creator,action_rows,commands,policy,link)
             else:
                 # A creator coordinate and an object's own controller program
                 # are independent proof obligations. Diagnose both, but never

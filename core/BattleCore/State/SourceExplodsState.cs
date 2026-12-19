@@ -13,7 +13,7 @@ public readonly record struct SourceExplodOwner(int Seat, int RootId, int? Helpe
 public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owner, int SourceId,
     int SourceState, int ControllerSite, string? CreatorDefinition, int CreatedFrame,
     int Animation, int AnimationLength, int LoopStart, int RemoveTime, int Time,
-    FixedPoint X, FixedPoint Y, Facing Facing, int BindTarget, int? BindHelperId,
+    FixedPoint X, FixedPoint Y, Facing Facing, Facing AnchorFacing, int FacingFactor, int BindTarget, int? BindHelperId,
     int BindTime, int OffsetX, int OffsetY, int PauseMoveTime, int SuperMoveTime,
     bool IgnoreHitPause)
 {
@@ -42,7 +42,7 @@ public sealed class SourceExplodsState
                 e.SourceState < 0 || e.ControllerSite is < 0 or > 127 || e.CreatedFrame < 0 ||
                 e.Animation < 0 || e.AnimationLength is < 1 or > 3600 || e.LoopStart < 0 || e.LoopStart >= e.AnimationLength ||
                 e.RemoveTime < -2 || e.Time < 0 || e.BindTime < -1 || e.BindTarget is < 0 or > 2 ||
-                e.BindHelperId is <= 0 || e.Facing is not (Facing.Left or Facing.Right) ||
+                e.BindHelperId is <= 0 || e.Facing is not (Facing.Left or Facing.Right) || e.AnchorFacing is not (Facing.Left or Facing.Right) || e.FacingFactor is not (-1 or 1) ||
                 e.OffsetX is < -1000000 or > 1000000 || e.OffsetY is < -1000000 or > 1000000 ||
                 e.PauseMoveTime < -2 || e.SuperMoveTime < -2 ||
                 e.Owner.HelperId.HasValue != (e.CreatorDefinition is not null))

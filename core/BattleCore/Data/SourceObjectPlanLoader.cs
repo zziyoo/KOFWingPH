@@ -123,7 +123,7 @@ public static class SourceObjectPlanLoader
                             _=>throw new ArgumentException("Winner root AIR terminalHold must be a literal boolean.")
                         } : false;
                         winnerRootBranches.Add(new(seat,Text(r,"branch"),Int(r,"sourceState"),Int(r,"animation"),Int(r,"totalFrames"),
-                            Items(r,"frameStarts").Select(f=>f.GetInt32()),terminal));
+                            Items(r,"frameStarts").Select(f=>f.GetInt32()),terminal,roundExit is not null));
                     }
                 }
                 if(root.TryGetProperty("winnerWaitFor",out var wait)){

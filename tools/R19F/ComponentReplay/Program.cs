@@ -61,6 +61,7 @@ void Run(int seat,bool interrupt)
     Check(final.SourceObjects!.Instances.All(o=>o.OwnerSeat!=seat),"object did not finish its authored lifecycle");
     if(interrupt)Check(births.Count==0,"interrupted root created a future object");
     else Check(births.Count==5 && states.SetEquals(new[]{701,702,703}),"source entry or predecessor missing from actual execution");
-    evidence.Add(new {seat,mode=interrupt?"interrupted-before-creation":"complete-both-entries",births=births.Values.Order().ToArray(),executedStates=states.Order().ToArray(),poses,exactRestoredFrames=exact,
-        effectInstances=effectBirths.Count,finalCheckpointSha256=Convert.ToHexString(SHA256.HashData(BattleCheckpoint.Write(final)))});
+    var receipt=new {seat,mode=interrupt?"interrupted-before-creation":"complete-both-entries",births=births.Values.Order().ToArray(),executedStates=states.Order().ToArray(),poses,exactRestoredFrames=exact,
+        finalCheckpointSha256=Convert.ToHexString(SHA256.HashData(BattleCheckpoint.Write(final)))};
+    if(effects)evidence.Add(new {receipt,effectInstances=effectBirths.Count});else evidence.Add(receipt);
 }

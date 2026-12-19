@@ -74,6 +74,14 @@ public sealed partial class R19F31WinnerRootTests
 public sealed class R19F36ExitClockTests
 {
     [Fact]
+    public void ExtendedPositiveAirPreservesItsActualTimelineOnlyWithExplicitPhaseAdmission()
+    {
+        Assert.Throws<ArgumentException>(()=>new SourceWinnerRootBranch(0,"long",700,900,201,[0,200],true));
+        var root=new SourceWinnerRootBranch(0,"long",700,900,201,[0,200],true,extended:true);
+        Assert.Equal(1,root.ElementAt(199));Assert.Equal(2,root.ElementAt(200));
+        Assert.Equal(200,root.ElementStart(2));Assert.Equal(201,root.TotalFrames);
+    }
+    [Fact]
     public void PerTickRoundNotOverAndRoundNotSkipHaveIndependentEffects()
     {
         var policy=new SourceRoundExitPolicy(0,80,3,0);var clock=SourceRoundExitClock.Begin(0,false);

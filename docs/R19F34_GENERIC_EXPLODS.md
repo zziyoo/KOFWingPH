@@ -9,7 +9,7 @@
 
 参考固定 Ikemen GO `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0` 的 [Explod 维护与暂停](https://github.com/ikemen-engine/Ikemen-GO/blob/5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0/src/char.go#L1876-L2155)、[精确创建者选择与立即删除](https://github.com/ikemen-engine/Ikemen-GO/blob/5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0/src/char.go#L7326-L7510)。引用的是固定源码，微测仅执行其函数和受控宿主，不能当作完整参考对局。Elecbyte 旧版与 1.1 的默认 removetime 文档不同，本实现明确采用固定参考的 -2、bindtime=1、效果 ignorehitpause=true；编译产物明写全部参数。
 
-本地验证：新增核心 14 项；与 F31–F33 根/KO 等相关矩阵合计 **46/46**，Python 新专项 **3/3**。原创源码经统一 CLI 生成完整单组件、2 根/3 对象、真实图集；实际 MatchSession 双席完整/打断 **4/4**，恢复 **356/356** 帧，每个完整场景实际创建 2 个根效果和 5 个对象效果。没有补写生成配置。Linux 云端全量、固定参考运行与 Godot 呈现随最终集成复验记录，尚不计作已完成；没有新增 Windows/Vulkan 验收。
+本阶段本地验证：新增核心 13 项；与 F31–F33 根/KO 等相关矩阵合计 **46/46**，Python 新专项 **3/3**。原创源码经统一 CLI 生成完整单组件、2 根/3 对象、真实图集；实际 MatchSession 双席完整/打断 **4/4**，恢复 **356/356** 帧，每个完整场景实际创建 2 个根效果和 5 个对象效果。没有补写生成配置。Linux 云端全量、固定参考运行与 Godot 呈现随最终集成复验记录；没有新增 Windows/Vulkan 验收。
 
 复跑：
 
