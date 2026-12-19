@@ -277,7 +277,7 @@ public sealed class SourceControllerProgram
                 "binary" => args.Length==2 && value is "+" or "-" or "*" or "**" or "/" or "%" or "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^" or "&" or "|" or "^",
                 "group" => args.Length==2 && value is "&&" or "||",
                 "call" => args.Length==3 && value is "ifelse" or "cond" || args.Length==1 && value=="abs",
-                "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value=="press"),
+                "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value is "press" or "pressA" or "pressB" or "pressC" or "pressD" or "holdA" or "holdB" or "holdC" or "holdD"),
                 "rootvar" or "parentvar" => (kind!="parentvar" || _objectProgram && !global) && args.Length==3 && (value is "var" or "fvar") && Literal(args[0],out int rootSlot) && rootSlot>=0 && rootSlot<(value=="var"?60:40) && Limits(args[1],args[2]),
                 "objectvar" => args.Length==4 && (value is "var" or "fvar") && Nonnegative(args[0]) &&
                     Literal(args[1],out int slot) && slot>=0 && slot<(value=="var"?60:40) && Limits(args[2],args[3]),
@@ -308,6 +308,9 @@ public sealed class SourceControllerProgram
             }
             if(kind=="command")return "int";
             if(types.Any(t=>t!="int"))throw new ArgumentException("Numeric source operands required.");
+            if((!_objectProgram || global) && kind=="binary" && op is "/" or "%" &&
+                (!Literal(args[1],out int divisor) || divisor is 0 or -1))
+                throw new ArgumentException("Dynamic or unsafe divisor requires a proved domain.");
             return "int";
         }
         var category=Category(root);
@@ -384,7 +387,8 @@ public sealed class SourceControllerProgram
         private readonly RelativeInput? _objectInput;
         private readonly SourceObjectsState? _objects;
         private readonly int _seat;
-        private readonly bool _objectLogic,_physicalPressed;
+        private readonly bool _objectLogic;
+        private readonly InputBits _physicalPressed;
         internal ObjectSpaceContext? Space {get;init;}
         public Func<int,int>? GlobalCount { get; init; }
         public IReadOnlyDictionary<string,int>? Bank {get;init;}
@@ -400,7 +404,7 @@ public sealed class SourceControllerProgram
         }
         // Neutral object programs share the exact expression evaluator. Their constructor
         // validates a narrower symbol domain (there is no ambient fighter or inherited input).
-        public ProgramContext(SourceControllerProgram program,int tick,Dictionary<string,int> vars,string stateType,RelativeInput? objectInput,bool physicalPressed,
+        public ProgramContext(SourceControllerProgram program,int tick,Dictionary<string,int> vars,string stateType,RelativeInput? objectInput,InputBits physicalPressed,
             SourceObjectsState? objects,int seat)
         {
             _program=program;_tick=tick;_objects=objects;_seat=seat;Vars=vars;MoveType="I";StateType=stateType;
@@ -416,7 +420,12 @@ public sealed class SourceControllerProgram
         /// </summary>
         private bool CommandSatisfied(string name) {
             if(_objectLogic)return _objectInput is { } sampled && name switch {
-                "press"=>_physicalPressed,"holdfwd"=>sampled.Forward,"holdback"=>sampled.Back,
+                "press"=>_physicalPressed!=InputBits.None,
+                "pressA"=>(_physicalPressed&InputBits.LightPunch)!=0,"pressB"=>(_physicalPressed&InputBits.LightKick)!=0,
+                "pressC"=>(_physicalPressed&InputBits.HeavyPunch)!=0,"pressD"=>(_physicalPressed&InputBits.HeavyKick)!=0,
+                "holdA"=>(sampled.Attacks&InputBits.LightPunch)!=0,"holdB"=>(sampled.Attacks&InputBits.LightKick)!=0,
+                "holdC"=>(sampled.Attacks&InputBits.HeavyPunch)!=0,"holdD"=>(sampled.Attacks&InputBits.HeavyKick)!=0,
+                "holdfwd"=>sampled.Forward,"holdback"=>sampled.Back,
                 "holdup"=>sampled.Up,"holddown"=>sampled.Down,
                 _=>throw new InvalidOperationException("Unsupported object command reference: "+name) };
             var directions=_fighter.RecognitionState.Directions;
@@ -705,14 +714,17 @@ public sealed class SourceControllerProgram
             InitialPhysics!="N" || HasMotion && !(_objectProgram && MotionControllers.Count==0 && InitialVelocitySet &&
                 (machine || InitialVelocityX==FixedPoint.Zero && InitialVelocityY==FixedPoint.Zero)) || AttackOwners.Count!=0 || _totalFrames is <1 or >3600)
             throw new ArgumentException("Unsupported neutral object header, physics, or lifetime.");
-        if(input is not null) {
-            var sets=Controllers.Where(c=>c.Kind=="varset" && c.Values.ContainsKey(input.Slot)).ToArray();
-            if(!_objectProgram || !InitialVariables.TryGetValue(input.Slot,out int initial) || initial!=0 ||
-                (!machine && sets.Length!=1) || sets.Length>1 || sets.Any(c=>!ConjunctiveFreshEdge(c.Condition)))
-                throw new ArgumentException("Object latch needs a zero-initialized slot and one edge-conditioned setter.");
+        if(input?.FaceOpponent==true && Controllers.Any(c=>c.Kind=="assertspecial"))
+            throw new ArgumentException("An explicit NoAutoTurn requires the object's independent facing model.");
+        if(input is not null)foreach(var binding in input.ActiveChannels){
+            var sets=Controllers.Where(c=>c.Kind=="varset" && c.Values.ContainsKey(binding.Slot)).ToArray();
+            var edge=input.Channels is null?"press":binding.Edge;
+            if(!_objectProgram || !InitialVariables.TryGetValue(binding.Slot,out int initial) || initial!=0 ||
+                (!machine && sets.Length!=1) || sets.Length>1 || sets.Any(c=>!ConjunctiveFreshEdge(c.Condition,edge)))
+                throw new ArgumentException("Object latch needs a zero-initialized slot and one matching edge-conditioned setter per state.");
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
+            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "assertspecial") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
             foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString()!="fixed")Check(e);
@@ -728,25 +740,24 @@ public sealed class SourceControllerProgram
         }
     }
 
-    private static bool ConjunctiveFreshEdge(JsonElement e)
+    private static bool ConjunctiveFreshEdge(JsonElement e,string edge)
     {
         var kind=e.GetProperty("kind").GetString();var value=e.GetProperty("value").GetString();
-        if(kind=="command")return value=="press";
+        if(kind=="command")return value==edge;
         if(kind is not ("group" or "binary") || value!="&&")return false;
         var args=e.GetProperty("args");
-        return ConjunctiveFreshEdge(args[0])||ConjunctiveFreshEdge(args[1]);
+        return ConjunctiveFreshEdge(args[0],edge)||ConjunctiveFreshEdge(args[1],edge);
     }
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
-        bool physicalPressed,string? trackedSlot,SourceObjectsState? objects,
-        Action<string,int,bool> writeParent,out bool latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null)
+        InputBits physicalPressed,SourceObjectInputProfile? input,SourceObjectsState? objects,
+        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null)
     {
         var previous=instance.Execution;
         if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
         var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent};
-        latched=false;
         bool terminal=false;
         // Spatial controllers share the ordinary source-order list.
         for(int i=0;i<Controllers.Count;i++) {
@@ -776,8 +787,10 @@ public sealed class SourceControllerProgram
             }
             if(c.Kind is "varset" or "varadd") {
                 WriteVariable(c,ctx);
-                if(c.Kind=="varset" && trackedSlot is not null &&
-                    c.Values.ContainsKey(trackedSlot) && ctx.Vars[trackedSlot]>0)latched=true;
+                if(c.Kind=="varset" && input is not null){
+                    string slot=c.Values.Keys.Single();
+                    if(input.Tracks(slot) && ctx.Vars[slot]>0)latched?.Add(slot);
+                }
             }
         }
         return new SourceActionState(null,previous.StartedFrame,vars,fired,-1,"I",previous.StateType)

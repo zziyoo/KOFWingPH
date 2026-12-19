@@ -165,7 +165,7 @@ public sealed partial class SourceObjectPlan
                     throw new ArgumentException("Unresolved or terminal parent creation phase: "+parent);
                 if(accessed.Any(slot=>!def.Program.InitialVariables.ContainsKey(slot)))
                     throw new ArgumentException("Parent variable access requires a declared parent's slot.");
-                if(def.Input is { } input && writes.Contains(input.Slot))
+                if(def.Input is { } input && writes.Any(input.Tracks))
                     throw new ArgumentException("ParentVar cannot modify the parent's tracked physical input latch.");
             } else if(accessed.Length>0 && (!_scopes.TryGetValue(rule.OwnerSeat!.Value,out var scope) || accessed.Any(k=>!scope.Slots.Contains(k))))
                 throw new ArgumentException("Root-lifetime ParentVar bank is not supported; an exact object parent is required.");
@@ -183,7 +183,7 @@ public sealed partial class SourceObjectPlan
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
         var routes=(commandRoutes??Array.Empty<SourceObjectCommandRoute>()).Take(129).ToArray();
         if(routes.Length>128 || routes.Any(r=>r is null ||
-            !list.Any(d=>d.SourceId==r.SourceId && d.Input?.Slot==r.Slot)) ||
+            !list.Any(d=>d.SourceId==r.SourceId && d.Input?.Tracks(r.Slot)==true)) ||
             routes.GroupBy(r=>(r.OwnerSeat,r.CommandId)).Any(g=>g.Count()!=1))
             throw new ArgumentException("Unresolved or duplicate source object input route.");
         _routes=Array.AsReadOnly(routes);_inputModel=list.Any(d=>d.Input is not null);
@@ -261,6 +261,8 @@ public sealed partial class SourceObjectPlan
             var current=def.Machine?.States[item.StateNumber].Program??def.Program;
             if(def.SourceId!=item.SourceId || current.State!=item.StateNumber || !def.PersistentLifetime && item.StateTicks>=def.Program.TotalFrames ||
                 (def.Input is null)!=(item.Input is null) || (def.Combat is null)!=(item.Combat is null) ||
+                (def.Input?.Channels is null)!=(item.Input?.LatchFrames is null) ||
+                item.Input?.LatchFrames is {} stamps && stamps.Keys.Any(slot=>!def.Input!.Tracks(slot) || item.Execution.Variables.GetValueOrDefault(slot)<=0) ||
                 item.Combat is { } body && (body.Health>def.Combat!.MaxHealth || body.Tick>=def.Program.TotalFrames ||
                     body.CombatState!=def.Combat.Phase(body.Tick).SourceState) ||
                 def.Machine is null && item.Execution.StateType!=current.InitialStateType ||
@@ -292,8 +294,8 @@ public sealed partial class SourceObjectPlan
             if(route.OwnerSeat!=seat || committed.ReadUnique(seat,route.SourceId,route.Slot) is not
                 {Kind:SourceObjectReadKind.Found,Value:>0})continue;
             var provider=committed.Instances.Single(i=>i.OwnerSeat==seat && i.SourceId==route.SourceId);
-            if(_defs[provider.DefinitionId].Input?.Slot!=route.Slot ||
-                provider.Input?.LastLatchFrame is not int edge || edge>=state.Frame)continue;
+            if(_defs[provider.DefinitionId].Input?.Tracks(route.Slot)!=true ||
+                provider.Input?.LatchFrame(route.Slot) is not int edge || edge>=state.Frame)continue;
             if(accepted.Any(r=>r.Match.CommandId==route.CommandId))continue;
             var command=fighter.FindCommandById(route.CommandId)!;
             var match=new CommandMatch(route.CommandId,seat,state.Frame,edge,edge,edge,
@@ -358,13 +360,14 @@ public sealed partial class SourceObjectPlan
                 item=item with {PauseClock=grant.Next};
             }
             var clock=item.Input;
-            RelativeInput? sampled=null;bool pressed=false;
+            RelativeInput? sampled=null;InputBits pressed=InputBits.None;
             if(inputProfile is not null) {
                 var raw=input.ForPlayer(item.OwnerSeat);
                 var physical=raw & DirectionResolver.AttackButtons;
                 if(sampleAllowed) {
                     sampled=DirectionResolver.Resolve(raw,item.Facing);
-                    pressed=(physical & inputProfile.Button)!=0 && (clock!.Value.HeldButtons & inputProfile.Button)==0;
+                    pressed=physical & ~clock!.Value.HeldButtons;
+                    if(inputProfile.Channels is null)pressed&=inputProfile.Button;
                 }
                 // Observe held levels even in a suspended clock, but do not issue an edge.
                 clock=clock!.Value with {HeldButtons=physical};
@@ -372,14 +375,12 @@ public sealed partial class SourceObjectPlan
             }
             if(executeAllowed) {
                 var space=Context(item);
-                var updated=Tick(def,item,sampled,pressed,out bool latched,space);
+                var latched=inputProfile is null?null:new HashSet<string>(StringComparer.Ordinal);
+                var updated=Tick(def,item,sampled,pressed,latched,space);
                 if(updated is null)continue;
                 item=updated;
                 var execution=item.Execution;
-                if(inputProfile is not null) {
-                    if(execution.Variables[inputProfile.Slot]<=0)clock=clock!.Value with {LastLatchFrame=null};
-                    else if(latched)clock=clock!.Value with {LastLatchFrame=state.Frame};
-                }
+                if(inputProfile is not null)clock=clock!.Value.Commit(inputProfile,execution,latched!,state.Frame);
                 space?.AdvanceMotion();
                 var facing=space?.Facing??item.Facing;
                 if(inputProfile?.FaceOpponent==true && space?.Turned!=true) {
@@ -434,7 +435,7 @@ public sealed partial class SourceObjectPlan
             var grant=HelperGrant(born.PauseClock!.Value,sourcePause,birth:true);
             if(!grant.MayRun)continue;
             var space=Context(born);
-            var advancedBirth=Tick(def,born,null,false,out _,space);
+            var advancedBirth=Tick(def,born,null,InputBits.None,null,space);
             if(advancedBirth is null){(retired??=new()).Add(born.InstanceId);continue;}
             space?.AdvanceMotion();
             var init=advancedBirth with {PauseClock=grant.Next,Space=space?.Pose??advancedBirth.Space,Facing=space?.Facing??advancedBirth.Facing};
@@ -445,7 +446,7 @@ public sealed partial class SourceObjectPlan
         if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
         return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel);
 
-        SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,bool edge,out bool latched,ObjectSpaceContext? space)
+        SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
         {
             var bank=banks?[receiver.OwnerSeat];
             int ParentRead(string slot){
@@ -457,10 +458,10 @@ public sealed partial class SourceObjectPlan
                     throw new SourceObjectReadException(SourceHitDefFault.ForeignObject);
                 return actual.Execution.Variables.TryGetValue(slot,out var value)?value:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
             }
-            if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,out latched,space,bank,ParentRead);
+            if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,latched,space,bank,ParentRead);
             var p=def.Program;
             if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input?.Slot,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),out latched,space:space,rootBank:bank,readParent:ParentRead);
+            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead);
             int age=checked(receiver.StateTicks+1);
             return execution.TerminalRequested || !def.PersistentLifetime && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
         }
@@ -523,7 +524,8 @@ public sealed partial class SourceObjectPlan
             }
             var generated=new SourceObjectInstance(nextId++,def.SourceId,def.Id,seat,root.Id,parent?.InstanceId,prog.State,
                 state.Frame,0,facing,initial,def.Input is null ? null :
-                    new(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null),body,
+                    new SourceObjectInputState(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null) {
+                        LatchFrames=def.Input.Channels is null?null:new ReadOnlyDictionary<string,int>(new Dictionary<string,int>()) },body,
                 rule.PauseClock is {} a ? new(a.PauseMoveTime,a.SuperMoveTime) : null,
                 (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null){Flow=def.Machine is null?null:new(seat,0)};
             alive.Add(generated.InstanceId,survivors.Count);survivors.Add(generated);

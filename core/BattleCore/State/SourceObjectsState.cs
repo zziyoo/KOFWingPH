@@ -60,7 +60,8 @@ public sealed class SourceObjectsState
         var copy=instances.ToArray();
         var seen=new Dictionary<int,SourceObjectInstance>();
         int last=0;
-        foreach(var item in copy) {
+        for(int index=0;index<copy.Length;index++) {
+            var item=copy[index];
             if(item is null || item.InstanceId<=last || item.InstanceId>=nextInstanceId || item.SourceId<0 ||
                 !SourceObjectDefinition.ValidId(item.DefinitionId) || item.OwnerSeat is not (0 or 1) || item.RootFighterId<0 ||
                 item.StateNumber<0 || item.CreatedFrame<0 || item.StateTicks<0 ||
@@ -79,12 +80,20 @@ public sealed class SourceObjectsState
                 item.Execution.TerminalRequested || item.Execution.EvaluatedHitDef is not null || item.Execution.MotionFiredTicks.Count!=0 ||
                 item.Execution.FiredTicks.Any(t=>t>=item.StateTicks) ||
                 item.Input is { } input && (!inputModel ||
-                    (input.HeldButtons & ~DirectionResolver.AttackButtons)!=0 || input.LastLatchFrame<=item.CreatedFrame))
+                    (input.HeldButtons & ~DirectionResolver.AttackButtons)!=0 || input.LastLatchFrame<=item.CreatedFrame || input.LatchFrames is {} stamps &&
+                    (input.LastLatchFrame.HasValue || stamps.Count>60 || stamps.Any(stamp=>
+                        !SourceControllerProgram.IsSourceVariable(stamp.Key) || stamp.Value<=item.CreatedFrame))))
                 throw new ArgumentException("Invalid source object execution state.");
             item.Execution.Validate(persistentObject:item.Flow.HasValue);
             if(item.Combat is { } body) {
                 if(!combatModel)throw new ArgumentException("Combat body needs the authored combat snapshot model.");
                 body.Validate();
+            }
+            if(item.Input is {LatchFrames:{} frames} inputState){
+                var ordered=new SortedDictionary<string,int>(StringComparer.Ordinal);
+                foreach(var stamp in frames)ordered.Add(stamp.Key,stamp.Value);
+                item=item with {Input=inputState with {LatchFrames=new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(ordered)}};
+                copy[index]=item;
             }
             seen.Add(item.InstanceId,item);last=item.InstanceId;
         }
@@ -102,7 +111,7 @@ public sealed class SourceObjectsState
     internal void ValidateFrame(int frame,IReadOnlyList<FighterState> fighters)
     {
         foreach(var item in Instances)
-            if(item.CreatedFrame>=frame || item.Execution.StartedFrame>=frame || (item.Flow?.CompletedTicks??item.StateTicks)>frame-item.CreatedFrame-(item.PauseClock is null?1:0) || item.Input?.LastLatchFrame>=frame ||
+            if(item.CreatedFrame>=frame || item.Execution.StartedFrame>=frame || (item.Flow?.CompletedTicks??item.StateTicks)>frame-item.CreatedFrame-(item.PauseClock is null?1:0) || item.Input?.LastLatchFrame>=frame || item.Input?.LatchFrames?.Values.Any(t=>t>=frame)==true ||
                 item.Combat is { } body && (body.Tick>=frame-item.CreatedFrame-1 || body.IncomingAttackStart>=frame) ||
                 fighters[item.OwnerSeat].Id!=item.RootFighterId)
                 throw new ArgumentException("Source object snapshot is outside the root or battle frame.");

@@ -105,3 +105,74 @@ def observe(prog, samples):
             if slot>0:slot-=prog['decay']
         out.append(dict(tick=tick,readerInput=root or before>0,before=before,after=slot))
     return out
+
+
+_NATIVE_BUTTONS={'LightPunch':'A','LightKick':'B','HeavyPunch':'C','HeavyKick':'D'}
+
+
+def latch_edge(controller, predicate, commands, policy):
+    from .expressions import Expr
+    from .source_objects import clauses, command_ref, expect, ObjectGap
+
+    button=None
+    held=[]
+    for term in clauses(predicate,'&&'):
+        name=command_ref(term)
+        expect(name is not None and len(commands[name])==1,controller,'trigger','object latch input is not a unique physical CMD')
+        raw=dict(commands[name][0]['entries'])
+        shape=raw.get('command','')
+        if shape=='/$F':
+            held.append('holdfwd')
+        elif policy['buttons'].get(shape) in _NATIVE_BUTTONS and raw.get('time')=='1' and raw.get('buffer.time','1')=='1':
+            expect(button is None,controller,'trigger','each object latch setter requires one physical edge')
+            button=shape
+        else:
+            raise ObjectGap(controller,'trigger','unsupported physical latch command shape')
+    expect(button is not None and held==['holdfwd'],controller,'trigger','object latch requires an exact edge and held forward')
+    return button, Expr('group','&&',(Expr('command','press'+_NATIVE_BUTTONS[policy['buttons'][button]]),Expr('command','holdfwd')))
+
+
+def input_profile(bindings, policy, face, *, explicit=False):
+    rows=[{'button':_NATIVE_BUTTONS[policy['buttons'][button]],'slot':slot} for slot,button in sorted(bindings.items())]
+    return {**({'channels':rows} if explicit else rows[0]),'faceOpponent':face,'sampleDuring':0,'advanceDuring':0}
+
+
+def latch_decay(controller, condition, slot, raw, commands, policy):
+    from .combat_profile import constant
+    from .expressions import Expr, evaluate
+    from .source_objects import clauses, command_ref, expect, ObjectGap
+
+    def held(node):
+        if node.kind in ('group','binary') and node.value in ('&&','||'):
+            return Expr(node.kind,node.value,tuple(held(child) for child in node.args))
+        name=command_ref(node)
+        expect(name is not None and len(commands[name])==1,controller,'trigger','unproved object latch decay condition')
+        fields=dict(commands[name][0]['entries'])
+        shape=fields.get('command','')
+        expect(fields.get('time')=='1' and fields.get('buffer.time','1')=='1' and shape.startswith('/$'),
+               controller,'trigger','latch decay requires unbuffered physical hold')
+        if shape=='/$F':return Expr('command','holdfwd')
+        button=_NATIVE_BUTTONS.get(policy['buttons'].get(shape[2:]))
+        expect(button is not None,controller,'trigger','unmapped physical hold in latch decay')
+        return Expr('command','hold'+button)
+
+    positive=parse_expression(slot+'>0')
+    terms=clauses(condition,'&&')
+    expect(terms.count(positive)==1,controller,'variable','latch decay requires its own positive slot guard')
+    guarded=positive
+    for term in terms:
+        if term!=positive:guarded=Expr('group','&&',(guarded,held(term)))
+    try:
+        value=parse_expression(raw)
+        if value.kind=='call' and value.value in ('ifelse','cond') and len(value.args)==3:
+            delta=[evaluate(branch,{}) for branch in value.args[1:]]
+            result=Expr('call',value.value,(held(value.args[0]),*(constant(step) for step in delta)))
+        else:
+            delta=[evaluate(value,{})]
+            result=constant(delta[0])
+        expect(all(type(step) is int and -3600<=step<0 for step in delta),controller,'value','latch decrement requires finite negative integer branches')
+        return guarded,result,min(delta)
+    except ObjectGap:
+        raise
+    except ValueError as error:
+        raise ObjectGap(controller,'value',str(error)) from error

@@ -45,6 +45,42 @@ if(args.Contains("--flight")){
     Console.WriteLine($"two seats, ordered flight and landing, AIR loop and destruction, {exactFrames} exact restored frames");
     return;
 }
+if(args.Contains("--inputs")){
+    BattleState? restored=null;
+    int exactFrames=0;
+    for(int t=0;t<9;t++){
+        var first=t switch {
+            1 or 6=>InputBits.Right|InputBits.HeavyPunch,
+            3 or 4=>InputBits.Right|InputBits.HeavyKick,
+            _=>InputBits.None };
+        var second=t switch {
+            1=>InputBits.Left|InputBits.HeavyKick,
+            3=>InputBits.Left|InputBits.HeavyKick|InputBits.HeavyPunch,
+            4=>InputBits.Left,
+            6=>InputBits.Left|InputBits.HeavyPunch,
+            _=>InputBits.None };
+        var sample=new FrameInput(s.Frame,first,second);
+        s=sim.Step(s,sample).State;
+        if(restored is not null){
+            restored=sim.Step(restored,sample).State;
+            if(!BattleCheckpoint.Write(s).SequenceEqual(BattleCheckpoint.Write(restored)))throw new Exception("input slots did not restore");
+            exactFrames++;
+        }
+        foreach(int seat in new[]{0,1}){
+            var obj=s.SourceObjects!.Instances.Single(o=>o.OwnerSeat==seat && o.SourceId==71);
+            int hand=t switch {1 or 2 when seat==0=>3,3 when seat==0=>1,3=>2,4 or 5 when seat==1=>1,6 or 7 or 8=>3,_=>0};
+            int foot=t==3?2:t>3 && seat==1?-2:0;
+            var stamps=obj.Input!.Value.LatchFrames!;
+            if(obj.StateNumber!=(t is 3 or 4 or 8?907:901) || obj.Execution.Variables["var(11)"]!=hand ||
+                obj.Execution.Variables["var(12)"]!=foot || stamps.Count!=(hand>0?1:0)+(foot>0?1:0) ||
+                hand>0 && stamps["var(11)"]!=(t<6?(seat==0?1:3):6) || foot>0 && stamps["var(12)"]!=3)
+                throw new Exception($"independent input slots diverged at {seat}/{t}: state {obj.StateNumber}, values {obj.Execution.Variables["var(11)"]}/{obj.Execution.Variables["var(12)"]}");
+        }
+        if(t==3)restored=BattleCheckpoint.Read(BattleCheckpoint.Write(s));
+    }
+    Console.WriteLine($"two seats, distinct physical inputs, cross-state slots and conditional expiry, {exactFrames} exact restored frames");
+    return;
+}
 BattleState? copy=null;var seen=new HashSet<(int,int)>();int replay=0;var ids=new Dictionary<int,int>();
 for(int t=0;t<26;t++){
     var input=new FrameInput(s.Frame,0,0);

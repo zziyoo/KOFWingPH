@@ -45,7 +45,7 @@ internal sealed class SourceObjectMachine
                 throw new ArgumentException("Object states must agree on the instance's initial variable bank.");
             if(!states.TryAdd(p.State,row))throw new ArgumentException("Duplicate source object state.");
         }
-        if(input is not null && !rows.Any(row=>row.Program.Controllers.Any(c=>c.Kind=="varset" && c.Values.ContainsKey(input.Slot))))
+        if(input is not null && input.ActiveChannels.Any(binding=>!rows.Any(row=>row.Program.Controllers.Any(c=>c.Kind=="varset" && c.Values.ContainsKey(binding.Slot)))))
             throw new ArgumentException("No reachable object input latch setter.");
         States=new ReadOnlyDictionary<int,SourceObjectStateEntry>(states);
         foreach(var n in states.Keys)_types[n]=new();
@@ -78,19 +78,17 @@ public sealed partial class SourceObjectPlan
     // unwind the old list immediately and initialize+run the target at time=0 in this same tick.
     // The global instruction bound includes every visited block, including empty ones.
     private static SourceObjectInstance? RunMachine(SourceObjectDefinition def,SourceObjectInstance item,
-        RelativeInput? sampled,bool pressed,SourceObjectsState? visible,Action<string,int,bool> parent,
-        int frame,ref int budget,out bool latched,ObjectSpaceContext? space,IReadOnlyDictionary<string,int>? bank,Func<string,int> readParent)
+        RelativeInput? sampled,InputBits pressed,SourceObjectsState? visible,Action<string,int,bool> parent,
+        int frame,ref int budget,HashSet<string>? latched,ObjectSpaceContext? space,IReadOnlyDictionary<string,int>? bank,Func<string,int> readParent)
     {
-        latched=false;
         var machine=def.Machine!;
         int life=checked(item.Flow!.Value.CompletedTicks+1);
         while(true) {
             var p=machine.States[item.StateNumber].Program;
             if((budget-=Math.Max(1,p.Controllers.Count))<0)throw new InvalidOperationException("Source object state transfer budget exceeded.");
             int? target=null;bool self=false;
-            var action=p.AdvanceObjectLogic(item,sampled,pressed,def.Input?.Slot,visible,parent,out bool edge,
+            var action=p.AdvanceObjectLogic(item,sampled,pressed,def.Input,visible,parent,latched,
                 transfer:(s,t)=>{self=s;target=t;},space:space,rootBank:bank,readParent:readParent);
-            latched|=edge;
             if(action.TerminalRequested)return null;
             if(target is null){
                 int age=checked(item.StateTicks+1);

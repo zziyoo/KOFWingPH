@@ -51,19 +51,31 @@ def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
     has_transitions=len(corpus)>1 or any(entry in c['stateDependencies'] and not dead_in_helper(c)
                                         for c in rows[entry][0]['controllers']
                                         if c['type'] in ('changestate','selfstate'))
+    scope=[rows[m][0] for m in sorted(corpus) if len(rows[m])==1]
+    bindings={}
+    if inputs:
+        from .object_latch import latch_edge
+        from .source_objects import variable
+        from .expressions import Expr
+        for row in scope:
+            for c in row['controllers']:
+                if c['type']!='varset' or not any(x==Expr('symbol','command') for x in cond(c).walk()):continue
+                slot,_,_=variable(c,dict(c['entries']))
+                button,_=latch_edge(c,cond(c),commands,policy)
+                expect(slot not in bindings or bindings[slot]==button,c,'keyctrl','input slot has different physical owners across states')
+                bindings[slot]=button
     todo=[entry]
     while todo:
         n=todo.pop()
         if n in definitions:continue
         expect(len(rows.get(n,[]))==1,creator,'value','missing/ambiguous object target '+str(n))
         row=rows[n][0]
-        result=lower(sid,row,creator,inputs if n==entry else False,actions,commands,policy,link,
-                     authored_timeline=has_transitions,scope_rows=[rows[m][0] for m in corpus if len(rows[m])==1])
+        result=lower(sid,row,creator,inputs,actions,commands,policy,link,
+                     authored_timeline=has_transitions,scope_rows=scope,latch_scope=bindings)
         definitions[n]=result
         todo.extend(sorted(transitions(result[0])-definitions.keys(),reverse=True))
     base,slots,physical=definitions[entry]
     if len(definitions)>1 or transitions(base):
-        expect(not inputs,creator,'keyctrl','cross-state physical input owner not proved')
         expect(all(d.get('lifetime')=='Persistent' for d,_,_ in definitions.values()),creator,'anim',
                'multi-state object requires source-supported persistent local timelines')
         variants=[]
@@ -74,7 +86,7 @@ def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
         base['states']=variants
         # No projection of an entry-only bound over arbitrary subsequent writes.
         slots={}
-    return base,slots,physical
+    return base,slots,bindings if inputs else physical
 
 def variable_operand(raw,sid,row,link):
     """Only a proven bounded live owner-slot read; no captured value replaces the read."""
@@ -238,6 +250,29 @@ def audit_components(link, state_rows, action_rows):
             states.update(group)
             components.remove(group)
         components.append(states)
+    from .object_obligations import effect_reads
+    for component in components:
+        producers=defaultdict(list)
+        readers=[]
+        for state in sorted(component):
+            if len(state_rows.get(state,()))!=1:continue
+            for c in state_rows[state][0]['controllers']:
+                if c['type']=='explod':
+                    raw=dict(c['entries']).get('id','')
+                    if raw.isascii() and raw.isdecimal() and len(raw)<=9:
+                        key=f"effect:{c['file']}:{c['line']}"
+                        link.node(key,'authored-effect-creation',c,sourceId=int(raw),state=state)
+                        link.edge('contains-authored-effect',f'object:{state}',key,c,'id')
+                        producers[int(raw)].append(key)
+                for field,operand,scope,effect in effect_reads(c):readers.append((state,c,field,operand,scope,effect))
+        for state,c,field,operand,scope,effect in readers:
+            candidates=producers.get(effect,()) if scope=='own-instance' else ()
+            if not candidates:
+                key=f"effect-read:{c['file']}:{c['line']}:{field}:{operand}:{effect}"
+                link.node(key,'unresolved-effect-provider',c,sourceId=effect,scope=scope)
+                candidates=[key]
+            for key in candidates:
+                link.edge('observes-owned-effect',f'object:{state}',key,c,field,'source-execution')
     return components, creators, resource_refs
 
 
@@ -358,7 +393,7 @@ def object_value(raw, sid, row, link, initial, invariants, version):
             return Expr(node.kind, node.value, tuple(bind(child) for child in node.args))
 
         lowered = lower_expression(bind(expr), {}, initial, {})
-        document, bounds = runtime_document(lowered, initial, return_bounds=True)
+        document, bounds = runtime_document(lowered, initial, return_bounds=True, wide_integer=True)
         return ast_document(document), bounds
     except ObjectGap:
         raise

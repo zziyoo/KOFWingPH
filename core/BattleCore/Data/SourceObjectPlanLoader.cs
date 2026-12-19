@@ -99,15 +99,25 @@ public static class SourceObjectPlanLoader
                     var program=SourceControllerProgram.ParseObject(row.GetProperty("program"),Int(row,"totalFrames"));
                     SourceObjectInputProfile? input=null;
                     if(row.TryGetProperty("input",out var binding)) {
-                        Fields(binding,"button","slot","faceOpponent","sampleDuring","advanceDuring");
-                        var button=Text(binding,"button") switch {
+                        bool multiple=binding.TryGetProperty("channels",out _);
+                        if(multiple && version!=2)throw new ArgumentException("Multiple object input slots require sidecar v2.");
+                        if(multiple)Fields(binding,"channels","faceOpponent","sampleDuring","advanceDuring");
+                        else Fields(binding,"button","slot","faceOpponent","sampleDuring","advanceDuring");
+                        // Keep clock overrides out of generated sidecars; they belong to creation sites.
+                        if(Int(binding,"sampleDuring")!=0 || Int(binding,"advanceDuring")!=0)
+                            throw new ArgumentException("Nonzero input clock masks require a separate authored policy.");
+                        bool face=binding.GetProperty("faceOpponent").GetBoolean();
+                        if(multiple){
+                            var channels=Items(binding,"channels").Select(channel=>{
+                                Fields(channel,"button","slot");
+                                return new SourceObjectInputChannel(Button(channel),Text(channel,"slot"));
+                            });
+                            input=new(channels,face);
+                        }else input=new(Button(binding),Text(binding,"slot"),face);
+                        static InputBits Button(JsonElement row)=>Text(row,"button") switch {
                             "A"=>InputBits.LightPunch,"B"=>InputBits.LightKick,"C"=>InputBits.HeavyPunch,"D"=>InputBits.HeavyKick,
                             var bad=>throw new ArgumentException($"Unsupported input button: {bad}.")
                         };
-                        // v1 compiler only proves clocks suspended for all pause reasons. Do not silently enable new clocks.
-                        if(Int(binding,"sampleDuring")!=0 || Int(binding,"advanceDuring")!=0)
-                            throw new ArgumentException("Nonzero sampling/advance masks are not part of sidecar v1.");
-                        input=new(button,Text(binding,"slot"),binding.GetProperty("faceOpponent").GetBoolean());
                     }
                     var combat=row.TryGetProperty("combat",out var body) ? ParseCombat(body,doc.SourceName) : null;
                     SourceObjectStateEntry? entry=row.TryGetProperty("headerAxes",out var axes)?new(program,Header(axes)):null;

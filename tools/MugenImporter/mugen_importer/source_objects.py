@@ -525,7 +525,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                     continue
                 parent=by_definition[rule["parentDefinitionId"]]
 
-                expect(slot in parent["program"]["initialVariables"] and parent.get("input",{}).get("slot")!=slot,
+                expect(slot in parent["program"]["initialVariables"] and slot not in link.physical.get(parent['sourceId'],{}),
                        row,"parent","ParentVar requires a declared non-latch parent slot")
                 # Runtime accepts writes, yet a parent write could invalidate a dynamic reader's range.
                 link.slots.pop((parent["sourceId"],slot),None)
@@ -564,7 +564,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     return link
 
 
-def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link,*,authored_timeline=False,scope_rows=None):
+def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link,*,authored_timeline=False,scope_rows=None,latch_scope=None):
     target=obj["number"];header=dict(obj["entries"])
     initial_velocity=None
     if link.schema_version==2:
@@ -599,7 +599,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
            "neutral object cannot suppress authored attack or hurt boxes")
     starts=[]; total=0
     for d in durations:starts.append(total);total+=d
-    initial={};bounds=defaultdict(list);outputs=[];physical=None;face=False
+    from .object_latch import input_profile,latch_decay,latch_edge
+    initial={slot:0 for slot in latch_scope or {}};bounds=defaultdict(list);outputs=[];physical={};face=False
     if link.schema_version==2:
         from .object_states import object_invariants,object_value
         source_version=link.original.get('sourceInfo',{}).get('mugenversion')
@@ -628,6 +629,16 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                        for rule in link.rules) for child_sid,(ct,owner,row,_) in link.creations.items()),
                    c,'helper','nested creator was not lowered at its actual source site')
             continue # emitted once via verified exact parent instance
+        if kind=='assertspecial' and link.schema_version==2:
+            from .object_obligations import flag_semantics
+            fields=clean(c,{'flag','flag2','flag3'})
+            flags={value.lower() for key,value in fields.items() if key in ('flag','flag2','flag3')}
+            expect(flags=={'noautoturn'} and (not input_enabled or authored_timeline),c,'flag',
+                   'unsupported object AssertSpecial semantics: '+', '.join(sorted({flag_semantics(f) for f in flags})))
+            parsed.append((c,kind,cond(c),None,{'noautoturn':constant(1).document()}))
+            continue
+        if kind in ('hitby','nothitby','hitoverride'):
+            raise ObjectGap(c,'type','object hit eligibility and protection require an incoming-contact model')
         if kind=='null' and link.schema_version==2:
             clean(c,set());parsed.append((c,'null',cond(c),None,None));continue
         if authored_timeline and kind in ('velset','veladd'):
@@ -651,32 +662,19 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             face=True;continue
         if kind in ("varset","varadd","parentvarset","parentvaradd"):
             values=dict(c["entries"]);slot,raw,allowed=variable(c,values);clean(c,allowed)
-            if kind=="varset" and link.schema_version==2:
-                value,value_bounds=object_value(raw,sid,c,link,initial,invariants,source_version)
-            else:
-                value=literal(raw,c,"value","dynamic object write needs a proved arithmetic interval")
-                value_bounds=(value,value)
             if kind=="varset":
+                if link.schema_version==2:
+                    value,value_bounds=object_value(raw,sid,c,link,initial,invariants,source_version)
+                else:
+                    value=literal(raw,c,"value","dynamic object write needs a proved arithmetic interval")
+                    value_bounds=(value,value)
                 expr=cond(c)
                 if any(x==Expr("symbol","command") for x in expr.walk()):
-                    expect(input_enabled and physical is None,c,"trigger","unresolved multiple latch writers")
-                    button=None;held=[]
-                    for term in clauses(expr,"&&"):
-                        ref=command_ref(term)
-                        expect(ref is not None and len(commands[ref])==1,c,"trigger","object latch input is not a unique physical CMD")
-                        rawcmd=dict(commands[ref][0]["entries"])
-                        cmd=rawcmd.get("command","")
-                        if cmd=="/$F":
-                            held.append("holdfwd")
-                        elif cmd in policy["buttons"] and rawcmd.get("time")=="1" and rawcmd.get("buffer.time","1")=="1":
-                            expect(button is None,c,"trigger","only one authored latch button is supported")
-                            button=cmd
-                        else:raise ObjectGap(c,"trigger","unsupported physical latch command shape")
-                    expect(button is not None and held==["holdfwd"] and isinstance(value,int) and 0<value<=3600,c,"trigger",
-                           "object latch requires exact physical button edge and held forward")
+                    expect(input_enabled and slot not in physical,c,'trigger','unresolved multiple writers to one physical latch')
+                    button,expr=latch_edge(c,expr,commands,policy)
+                    expect(isinstance(value,int) and 0<value<=3600,c,'value','object latch requires a bounded positive duration')
                     initial[slot]=0
-                    physical=(button,slot)
-                    expr=Expr("group","&&",(Expr("command","press"),Expr("command","holdfwd")))
+                    physical[slot]=button
                 elif link.schema_version==2 and expr==constant(1):
                     # Scoped integer bank of a newly allocated native helper is zero. Preserve
                     # the actual constant write as a controller; never publish it as an early read.
@@ -691,11 +689,17 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                 link.edge("writes-object-variable",f"object:{target}",f"slot:{sid}:{slot}",c,"value","late-phase")
             elif kind=="varadd":
                 expr=cond(c)
-                expect(slot in initial and expr==parse_expression(slot+">0") and value==-1,c,"variable",
-                       "only nonnegative one-tick source decay is proved")
+                if link.schema_version==2 and slot in (latch_scope or physical):
+                    expr,value,minimum=latch_decay(c,expr,slot,raw,commands,policy)
+                    bounds[slot].append(1+minimum)
+                else:
+                    value=literal(raw,c,"value","dynamic object write needs a proved arithmetic interval")
+                    expect(slot in initial and expr==parse_expression(slot+">0") and value==-1,c,"variable",
+                           "only nonnegative one-tick source decay is proved")
                 parsed.append((c,kind,expr,slot,value))
                 link.edge("decays-object-variable",f"object:{target}",f"slot:{sid}:{slot}",c,"value","late-phase")
             else:
+                value=literal(raw,c,"value","dynamic parent write needs a proved arithmetic interval")
                 expr=cond(c)
                 if link.schema_version!=2 or expr!=constant(1):
                     t=clock(c,"time")
@@ -711,8 +715,15 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             link.edge("destroys",node,f"object:{target}",c,phase="late-phase")
         else:
             raise ObjectGap(c,"type","unsupported neutral object controller: "+kind)
-    expect(bool(physical)==input_enabled,creator,"keyctrl","keyctrl requires proven independent source input latch")
+    bindings=latch_scope or physical
+    expect(bool(bindings)==input_enabled,creator,"keyctrl","keyctrl requires proven independent source input latch")
+    explicit_input=authored_timeline or len(bindings)>1
+    expect(link.schema_version==2 or not explicit_input,creator,'keyctrl','multiple input slots require v2')
     for c,kind,expr,slot,value in parsed:
+        if kind=='varset' and slot in bindings:
+            edge=expr.kind=='group' and expr.value=='&&' and expr.args[0].kind=='command' and expr.args[0].value.startswith('press')
+            expect(edge,c,'variable','non-input writer could overwrite a physical latch')
+            if not explicit_input:expr=Expr('group','&&',(Expr('command','press'),expr.args[1]))
         try:
             if spatial:
                 from .object_position import position_expr
@@ -722,7 +733,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("posset","posadd","turn","velset","veladd") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        values=value if kind in ("posset","posadd","turn","velset","veladd","assertspecial") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
                         "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")
@@ -736,12 +747,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     if link.schema_version==2 and not any(c["type"]=="hitdef" for c in obj["controllers"]):
         definition["headerAxes"]=axes
     if held or authored_timeline:definition["lifetime"]="Persistent"
-    if physical:
-        button,slot=physical
-        native_button={"LightPunch":"A","LightKick":"B","HeavyPunch":"C","HeavyKick":"D"}.get(policy["buttons"][button])
-        expect(native_button is not None,creator,"keyctrl","unmapped physical object button")
-        definition["input"]={"button":native_button,"slot":slot,"faceOpponent":face,"sampleDuring":0,"advanceDuring":0}
-    return definition,{slot:(min(0,*values),max(0,*values)) for slot,values in bounds.items() if slot in initial},physical
+    if bindings:definition['input']=input_profile(bindings,policy,face,explicit=explicit_input)
+    return definition,{slot:(min(0,*values),max(0,*values)) for slot,values in bounds.items() if slot in initial},bindings
 
 
 def rewrite_route(c,target,expr,commands,policy,link,fighter_id):
@@ -757,10 +764,10 @@ def rewrite_route(c,target,expr,commands,policy,link,fighter_id):
     expect(ref is not None,c,"entry","dynamic object route selector")
     sid,slot=ref
     physical=link.physical.get(sid)
-    expect(physical is not None and slot.kind=="call" and slot.value=="var" and len(slot.args)==1 and
-           "var("+slot.args[0].value+")"==physical[1],c,"entry","object route requires proved physical input slot")
+    key="var("+slot.args[0].value+")" if slot.kind=="call" and slot.value=="var" and len(slot.args)==1 else None
+    expect(physical is not None and key in physical,c,"entry","object route requires proved physical input slot")
     direct_row=dict(commands[name][0]["entries"])
-    expect(direct_row.get("command")=="/F+"+physical[0] and direct_row.get("time")=="1" and
+    expect(direct_row.get("command")=="/F+"+physical[key] and direct_row.get("time")=="1" and
            direct_row.get("buffer.time","1")=="1",c,"entry","direct CMD differs from the object's physical latch")
     expect(dict(c["entries"]).keys()<={"type","triggerall","trigger1","value"},c,"entry",
            "unmapped route attributes or competing trigger groups")
@@ -770,8 +777,8 @@ def rewrite_route(c,target,expr,commands,policy,link,fighter_id):
     defid=f"state:{target}"
     route=link.node("route:"+str(target),"command-route",c,command=name)
     link.edge("opens-root-entry",route,defid,c,"value","root-selection")
-    link.edge("reads-object-variable",route,f"slot:{sid}:{physical[1]}",c,"trigger1","root-selection/previous-object-commit")
-    link.command_routes.append((sid,physical[1],f"{fighter_id}State{target}"))
+    link.edge("reads-object-variable",route,f"slot:{sid}:{key}",c,"trigger1","root-selection/previous-object-commit")
+    link.command_routes.append((sid,key,f"{fighter_id}State{target}"))
     new_entries=[("type","ChangeState"),("triggerall","statetype=S"),("triggerall","ctrl"),
                  ("trigger1",'command="'+name+'"'),("value",str(target))]
     from .expressions import trigger_expression

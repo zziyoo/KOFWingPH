@@ -27,7 +27,7 @@ def flight_sprites():
     return bytes(header)
 
 
-def generate(out,*,spatial=False,parent=False,flight=False,arithmetic=False):
+def generate(out,*,spatial=False,parent=False,flight=False,arithmetic=False,inputs=False):
     fix=ROOT/'tests/fixtures/r19-f9'
     source=(fix/'chain.cns').read_text().replace('[Statedef 181]','''[State -2, add independent observer]
 type=Helper
@@ -106,6 +106,45 @@ var(3)=parent,var(7)
 """
         for marker in ('[State 901, local change]','[State 907, own return]'):
             source=source.replace(marker,extra+marker)
+    if inputs:
+        source=source.replace('[Statedef -1]', """[Command]
+name="heavy hand"
+command=y
+time=1
+[Command]
+name="heavy foot"
+command=b
+time=1
+[Command]
+name="held foot"
+command=/$b
+time=1
+[Statedef -1]""").replace('stateno=901\npos','stateno=901\nkeyctrl=1\npos')
+        hand="""[State 901, held input keeps its own facing]
+ type=AssertSpecial
+ trigger1=1
+ flag=noautoturn
+[State 901, arm hand]
+ type=VarSet
+ trigger1=command="heavy hand" && command="forward"
+ var(11)=4
+"""
+        foot="""[State 907, arm foot]
+ type=VarSet
+ trigger1=command="heavy foot" && command="forward"
+ var(12)=4
+[State 907, decay foot]
+ type=VarAdd
+ trigger1=var(12)>0 && command="forward"
+ var(12)=ifelse(command="held foot",-2,-4)
+"""
+        hand_decay="""[State 0, decay hand only while holding forward]
+ type=VarAdd
+ trigger1=var(11)>0 && command="forward"
+ var(11)=-1
+"""
+        source=source.replace('[State 901, local change]',hand+hand_decay+'[State 901, local change]')
+        source=source.replace('[State 907, own return]',foot+hand_decay+'[State 907, own return]')
     air=(fix/'global.air').read_text()
     sprite_source=None
     if flight:
@@ -162,5 +201,5 @@ LoopStart
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True);p.add_argument('--dotnet',default='dotnet')
-    p.add_argument('--spatial',action='store_true');p.add_argument('--parent',action='store_true');p.add_argument('--flight',action='store_true');p.add_argument('--arithmetic',action='store_true');a=p.parse_args();generate(a.out,spatial=a.spatial,parent=a.parent,flight=a.flight,arithmetic=a.arithmetic)
-    subprocess.run([a.dotnet,'run','--project',str(ROOT/'tools/R19F/StateSpaceReplay'),'--',str(a.out),*(['--spatial'] if a.spatial else []),*(['--parent'] if a.parent else []),*(['--flight'] if a.flight else []),*(['--arithmetic'] if a.arithmetic else [])],check=True)
+    p.add_argument('--spatial',action='store_true');p.add_argument('--parent',action='store_true');p.add_argument('--flight',action='store_true');p.add_argument('--arithmetic',action='store_true');p.add_argument('--inputs',action='store_true');a=p.parse_args();generate(a.out,spatial=a.spatial,parent=a.parent,flight=a.flight,arithmetic=a.arithmetic,inputs=a.inputs)
+    subprocess.run([a.dotnet,'run','--project',str(ROOT/'tools/R19F/StateSpaceReplay'),'--',str(a.out),*(['--spatial'] if a.spatial else []),*(['--parent'] if a.parent else []),*(['--flight'] if a.flight else []),*(['--arithmetic'] if a.arithmetic else []),*(['--inputs'] if a.inputs else [])],check=True)

@@ -74,7 +74,7 @@ def lower_expression(n,constants,variables,externals):
 RUNTIME_SYMBOLS={'time','animtime','anim','stateno','ctrl','statetype','movetype','movehit',
     'moveguarded','movecontact','movereversed','p2movetype','hitpausetime','random'}
 
-def runtime_document(expr,variables,predicate=False,required_range=None,*,return_bounds=False):
+def runtime_document(expr,variables,predicate=False,required_range=None,*,return_bounds=False,wide_integer=False):
     def command_reference(n):
         """`command = "name"` / `command != "name"` become the dedicated command node."""
         if n.kind!='binary' or n.value not in ('=','!=') or len(n.args)!=2:return None
@@ -113,6 +113,7 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
         if n.kind=='call' and n.value not in ('ifelse','cond','abs'):raise ValueError('unsupported dynamic function: '+n.value)
         if n.kind=='binary' and n.value not in ('+','-','*','/','%','**','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
             raise ValueError('unsupported dynamic operator: '+n.value)
+        if n.kind=='binary' and n.value=='**' and not wide_integer:raise ValueError('dynamic power is outside this source profile')
         if n.kind=='symbol' and n.value.startswith('fvar('):raise ValueError('dynamic float reads require typed runtime lowering')
     def category(n):
         if n.kind=='string':return 'string'
@@ -127,6 +128,8 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
             if types[0]!=types[1]:raise ValueError('incompatible source comparison types')
             return 'int'
         if any(t!='int' for t in types):raise ValueError('numeric source operands required')
+        if not wide_integer and n.kind=='binary' and n.value in ('/','%') and (n.args[1].kind!='number' or int(n.args[1].value) in (0,-1)):
+            raise ValueError('dynamic or unsafe divisor requires a proved domain')
         return 'int'
     if category(expr)!='int':raise ValueError('numeric source expression required')
     def bounds(n):
