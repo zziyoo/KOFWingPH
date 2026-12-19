@@ -170,7 +170,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     ir=build_ir(sources,air)
     from .winner_outro import markers
     from .winner_selector import sections as selector_sections
-    if (markers(ir) or selector_sections(ir)) and not isinstance(domain.get("sourceObjects"),dict):
+    from .winner_root import sections as root_sections
+    if (markers(ir) or selector_sections(ir) or root_sections(ir)) and not isinstance(domain.get("sourceObjects"),dict):
         raise ValueError("NewKOF WinnerOutro source declaration needs the v2 object domain")
     original_ir=ir
     object_link=None

@@ -160,6 +160,9 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
         if 'anim' not in dependencies:raise ValueError('DEF animation dependency missing')
         anim=inputs.pop(dependencies['anim'])
         properties={}
+        cmd_fields=[v for sec in sections if sec.title=='files' for k,v in sec.entries if k=='cmd']
+        if len(cmd_fields)==1 and dependencies.get('cmd') in inputs:
+            properties['commandMember']=dependencies['cmd']
         for key in ('mugenversion','localcoord'):
             values=[v for sec in sections if sec.title=='info' for k,v in sec.entries if k==key]
             if len(values)==1:properties[key]=values[0]

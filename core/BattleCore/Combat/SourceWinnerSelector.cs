@@ -5,7 +5,9 @@ namespace NewKOF.BattleCore.Combat;
 
 /// <summary>Explicit isolated presentation selection, never a combat command or a native global RNG.</summary>
 public sealed record SourceWinnerSelectorRow(string Branch,InputBits Button,bool Edge,
-    int? RandomModulo=null,int? RandomEquals=null);
+    int? RandomModulo=null,int? RandomEquals=null,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? Command=null);
 
 public sealed class SourceWinnerSelector
 {
@@ -16,6 +18,7 @@ public sealed class SourceWinnerSelector
     public string InitialBranch { get; }
     public IReadOnlyList<SourceWinnerSelectorRow> Rows { get; }
     internal InputBits Buttons { get; }
+    internal bool UsesNamedCommands=>Rows.Any(r=>r.Command is not null);
     internal HashSet<string> Branches()=>Rows.Select(r=>r.Branch).Append(InitialBranch).ToHashSet(StringComparer.Ordinal);
 
     public SourceWinnerSelector(int seat,IEnumerable<RoundEndReason> finishKinds,int inputOpenTick,int decisionTick,
@@ -32,6 +35,13 @@ public sealed class SourceWinnerSelector
                 r.RandomModulo.HasValue!=r.RandomEquals.HasValue ||
                 r.RandomModulo is int divisor && (divisor<2 || divisor>1000 || r.RandomEquals!.Value<0 || r.RandomEquals>=divisor)))
             throw new ArgumentException("Invalid winner selector shape, result, clock, input or random domain.");
+        if(steps.Any(r=>r.Command is not null) && (inputOpenTick<1 ||
+            finishes.Length!=1 || finishes[0]!=RoundEndReason.Knockout ||
+            steps.Any(r=>r.Command is {} cmd && (r.Edge || cmd.Length is <1 or >64 ||
+                string.IsNullOrWhiteSpace(cmd) || cmd!=cmd.Trim() || cmd.Any(c=>!char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_' or '.' or ' ')))) ||
+            steps.Where(r=>r.Command is not null).GroupBy(r=>r.Command,StringComparer.Ordinal)
+                .Any(g=>g.Select(r=>r.Button).Distinct().Count()!=1)))
+            throw new ArgumentException("Named winner CMD requires a consistent physical hold after a closed KO prelude.");
         Seat=seat;FinishKinds=Array.AsReadOnly(finishes);InputOpenTick=inputOpenTick;DecisionTick=decisionTick;
         InitialBranch=initialBranch;Rows=Array.AsReadOnly(steps);
         foreach(var r in steps)Buttons|=r.Button;

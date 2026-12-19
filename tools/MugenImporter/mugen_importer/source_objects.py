@@ -264,6 +264,8 @@ class ObjectLink:
                                  for sid,slot,mid in self.command_routes]}
             if self.winner and self.winner.selector:
                 report["sourceObjectPlan"]["winnerSelector"]=self.winner.selector.wire
+            if self.winner and self.winner.roots:
+                report["sourceObjectPlan"]["winnerRootBranches"]=[track for _,_,track in self.winner.roots]
             if self.root_ranges:
                 report["sourceObjectPlan"].update(rootVariableSlots=sorted(self.root_ranges),globalControllers=self.global_controllers)
             active=[{"commandId":k,"condition":v} for k,v in guards.items() if v is not None]
@@ -303,8 +305,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.native_state=start
     from . import winner_outro
     with link.checking("winner-lifecycle"):
-        link.winner=winner_outro.prove(link,state_rows,action_rows,domain)
+        link.winner=winner_outro.prove(link,state_rows,action_rows,domain,policy)
     winner=link.winner.state if link.winner else None
+    winner_states={n for n in state_rows if link.winner and link.winner.accepts_owner(n)}
     input_model={}
     normalized=set()
     for state in link.original["states"]:
@@ -390,7 +393,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                "native initializer cannot be an object state")
     for number,rows in state_rows.items():
         for s in rows:
-            kind="object-state" if number in authored_states else "winner-outro-anchor" if number==winner else "native-lifecycle" if number==start else "global-state" if number<0 else "root-state"
+            kind="object-state" if number in authored_states else "winner-outro-anchor" if number==winner else "winner-root-branch" if number in winner_states else "native-lifecycle" if number==start else "global-state" if number<0 else "root-state"
             link.node(("object:" if kind=="object-state" else "state:")+str(number),kind,s,number=number)
     with link.checking("root-identity"):
         anchor=start if start is not None else -2 if -2 in state_rows else next((n for n in state_rows if n>=0 and n not in authored_states),None)
@@ -410,6 +413,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     if link.winner:
         link.node("settled-winner-event","authored-NewKOF-round-event",winner_outro.markers(link.original)[0])
         link.edge("opens-settled-winner-anchor","settled-winner-event",f"state:{winner}",winner_outro.markers(link.original)[0],"entry","post-KO/settled")
+        for _,row,track in link.winner.roots:
+            anim=track['animation']
+            link.edge("opens-proved-winner-root","settled-winner-event",f"state:{track['sourceState']}",row,"state","post-decision/AIR")
+            link.clips[f'sourceWinnerRoot_{anim}']={'action':anim,'clock':'move','loop':False}
     creation_sites=[]
     for s in link.ir['states']:
         for c in s['controllers']:
@@ -422,8 +429,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             origin=owner["number"]
             obj=unique(state_rows,target,c,"stateno")
             continuous=(origin==-2 and link.schema_version==2)
-            action_site=link.schema_version==2 and origin>=0 and origin not in (start,winner) and origin not in authored_states and (cond(c)!=parse_expression('time=0') or dict(owner['entries']).get('movetype')=='A')
-            if not continuous and not action_site and origin!=winner:
+            action_site=link.schema_version==2 and origin>=0 and origin!=start and origin not in winner_states and origin not in authored_states and (cond(c)!=parse_expression('time=0') or dict(owner['entries']).get('movetype')=='A')
+            if not continuous and not action_site and origin not in winner_states:
                 phase=clock(c,"time")
                 expect(value.get("persistent","1")=="0",c,"persistent","creation must be explicitly once per source state entry")
             key=f"spawn:{origin}:{sid}:{c['line']}";origin_key=("object:" if origin in authored_states else "state:")+str(origin)
@@ -432,7 +439,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             link.edge("creates",key,f"object:{target}",c,"stateno","next-commit")
             link.edge("owned-by",key,"current-root",c,phase="fixed-owner/root")
             rule={"targetDefinitionId":f"object-{sid}-{target}"}
-            if origin==winner:
+            if origin in winner_states:
                 rule.update(link.winner.rules[(c["file"],c["line"])])
             elif continuous:
                 global_objects.global_rule(link,owner,c,target,sid,rule,key)
@@ -626,7 +633,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                    "sourceObjects","v2 requires an actual source GlobalTick or RootController creator" if not link.winner else "no validated v2 creator")
     for s in link.ir["states"]:
         n=s["number"]
-        if n in authored_states or n in (start,winner):continue
+        if n in authored_states or n==start or n in winner_states:continue
         for c in s["controllers"]:
             if (c["file"],c["line"]) in normalized:
                 c.update(type="null",entries=[("type","null"),("trigger1","0")],stateDependencies=[],
@@ -649,7 +656,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         if link.winner:
             with link.checking("winner-resources"):
                 winner_outro.require_sprites(link,state_rows)
-    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"] not in (start,winner)]
+    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start and s["number"] not in winner_states]
     return link
 
 

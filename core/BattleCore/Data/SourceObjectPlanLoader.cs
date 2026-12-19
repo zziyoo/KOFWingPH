@@ -14,6 +14,7 @@ public sealed class IsolatedSourceObjectPlan
     private readonly SourceObjectPlan _plan;
     internal IsolatedSourceObjectPlan(SourceObjectPlan plan, FighterDefinition? p1, FighterDefinition? p2)
         => (_plan,_p1,_p2)=(plan,p1,p2);
+    public bool HasWinnerRootPresentation=>_plan.HasWinnerRootPresentation;
     public SourceObjectPlan ForRoster(FightRoster roster)
     {
         ArgumentNullException.ThrowIfNull(roster);
@@ -36,9 +37,10 @@ public static class SourceObjectPlanLoader
         var routes=new List<SourceObjectCommandRoute>();
         var scopes=new List<SourceRootScope>();
         var winnerSelectors=new List<SourceWinnerSelector>();
+        var winnerRootBranches=new List<SourceWinnerRootBranch>();
         ReadSeat(0,p1); ReadSeat(1,p2);
         try {
-            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors);
+            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches);
             return new(plan,p1?.Fighter,p2?.Fighter);
         } catch (ArgumentException e) {
             throw new ArgumentException($"Object plan {p1?.SourceName} / {p2?.SourceName}: {e.Message}",e);
@@ -57,7 +59,7 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","globalControllers","commandGuards","winnerSelector");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","globalControllers","commandGuards","winnerSelector","winnerRootBranches");
                 if(version is not (1 or 2))throw new ArgumentException("Unsupported schemaVersion.");
                 if(Text(root,"fighterId")!=doc.Fighter.FighterId)throw new ArgumentException("fighterId does not match isolated fighter.");
                 if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase") is "GlobalTick" or "RootController" or "WinnerOutro"))
@@ -82,7 +84,7 @@ public static class SourceObjectPlanLoader
                             _=>throw new ArgumentException("Unknown finish kind.")
                         });
                         var rows=Items(selector,"rows").Select(r=>{
-                            Fields(r,"branch","button","input","randomModulo","randomEquals");
+                            Fields(r,"branch","button","input","randomModulo","randomEquals","command");
                             var button=Text(r,"button") switch {
                                 "A"=>InputBits.LightPunch,"B"=>InputBits.LightKick,
                                 "C"=>InputBits.HeavyPunch,"D"=>InputBits.HeavyKick,
@@ -93,12 +95,22 @@ public static class SourceObjectPlanLoader
                             };
                             return new SourceWinnerSelectorRow(Text(r,"branch"),button,edge,
                                 r.TryGetProperty("randomModulo",out _)?Int(r,"randomModulo"):null,
-                                r.TryGetProperty("randomEquals",out _)?Int(r,"randomEquals"):null);
+                                r.TryGetProperty("randomEquals",out _)?Int(r,"randomEquals"):null,
+                                r.TryGetProperty("command",out _)?Text(r,"command"):null);
                         });
                         winnerSelectors.Add(new(seat,kinds,Int(selector,"inputOpenTick"),Int(selector,"decisionTick"),
                             Text(selector,"initialBranch"),rows));
                     } catch(Exception e) when(e is ArgumentException or InvalidOperationException or KeyNotFoundException or FormatException) {
                         throw new ArgumentException("Invalid winner selector: "+e.Message,e);
+                    }
+                }
+                if(root.TryGetProperty("winnerRootBranches",out _)) {
+                    var body=Items(root,"winnerRootBranches").Take(18).ToArray();
+                    if(body.Length is <1 or >17)throw new ArgumentException("Winner root AIR needs 1..17 explicit branches.");
+                    foreach(var r in body){
+                        Fields(r,"branch","sourceState","animation","totalFrames","frameStarts");
+                        winnerRootBranches.Add(new(seat,Text(r,"branch"),Int(r,"sourceState"),Int(r,"animation"),Int(r,"totalFrames"),
+                            Items(r,"frameStarts").Select(f=>f.GetInt32())));
                     }
                 }
                 var raw=Items(root,"definitions").ToArray();
@@ -193,9 +205,10 @@ public static class SourceObjectPlanLoader
                             rules.Add(SourceObjectSpawnRule.OnRootController(seat,Text(r,"rootMoveId"),Int(r,"controllerSite"),target));
                             break;
                         case "WinnerOutro" when version==2:
-                            SiteFields("phase","targetDefinitionId","winnerTick","winnerDuration","winnerBranch");
+                            SiteFields("phase","targetDefinitionId","winnerTick","winnerDuration","winnerBranch","winnerAnimElem");
                             rules.Add(SourceObjectSpawnRule.OnWinnerOutro(seat,target,Int(r,"winnerTick"),Int(r,"winnerDuration"),
-                                r.TryGetProperty("winnerBranch",out _)?Text(r,"winnerBranch"):null));
+                                r.TryGetProperty("winnerBranch",out _)?Text(r,"winnerBranch"):null,
+                                r.TryGetProperty("winnerAnimElem",out _)?Int(r,"winnerAnimElem"):null));
                             break;
                         case "GlobalTick" when version==2:
                             SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order");

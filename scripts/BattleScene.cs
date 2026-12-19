@@ -330,7 +330,8 @@ public partial class BattleScene : Node2D
             framePresented: _frameBuffer.Enqueue,
             stageFactory: stageFactory,
             trainingRules: trainingRules,
-            roundEndOutro: !UsesResearchReplayArgs(),
+            roundEndOutro: !UsesResearchReplayArgs() ||
+                trainingRules is null && _isolatedObjectPlan?.HasWinnerRootPresentation==true,
             sourceObjectsForRoster: _isolatedObjectPlan is null ? null : _isolatedObjectPlan.ForRoster);
         RebindInput(_match.RoundInputBuffer);
     }
@@ -1523,6 +1524,13 @@ public partial class BattleScene : Node2D
             long perfVisuals = PerfProbe.Begin();
             _visual1?.SetAnimationSet(SetFor(p1));
             _visual2?.SetAnimationSet(SetFor(p2));
+            if(_isolatedObjectPlan?.HasWinnerRootPresentation==true) {
+                var authored=_isolatedObjectPlan.ForRoster(roster);
+                foreach(var root in authored.WinnerRootBranches(0))
+                    (_visual1??throw new InvalidOperationException("Missing P1 winner root visual.")).ValidateWinnerRoot(root);
+                foreach(var root in authored.WinnerRootBranches(1))
+                    (_visual2??throw new InvalidOperationException("Missing P2 winner root visual.")).ValidateWinnerRoot(root);
+            }
             if (_managed) { _visual1?.PreloadBoundTextures(); _visual2?.PreloadBoundTextures(); }
             PerfProbe.End("duel-bind-visual-preload", perfVisuals, $"p1={p1} p2={p2}");
             _visual1?.Reset();
@@ -1730,12 +1738,14 @@ public partial class BattleScene : Node2D
     {
         FighterState p1 = state?.Fighter(0) ?? FighterState.Create(0, 1000, -120, Facing.Right);
         FighterState p2 = state?.Fighter(1) ?? FighterState.Create(1, 1000, 120, Facing.Left);
-        PlaceFighters(p1, p2, state?.Frame ?? 0, MaxActivationScreenFrozen(state));
+        var isolated=state is not null && !TeamActive && _duelRoster is not null
+            ? _isolatedObjectPlan?.ForRoster(_duelRoster) : null;
+        PlaceFighters(p1, p2, state?.Frame ?? 0, MaxActivationScreenFrozen(state),isolated?.WinnerRootPose(state!));
         _fx.Present(state?.Frame ?? 0, new Vector2(_shakeOffset.X, _shakeOffset.Y));
         if (state is not null && !state.Round.IsFinished)
         {
-            if (_sourceObjectVisuals is not null && !TeamActive && _duelRoster is not null)
-                _sourceObjectVisuals.Apply(_isolatedObjectPlan!.ForRoster(_duelRoster), state, _visual1, _visual2,
+            if (_sourceObjectVisuals is not null && isolated is not null)
+                _sourceObjectVisuals.Apply(isolated, state, _visual1, _visual2,
                     new Vector2(_originX+_shakeOffset.X,_groundY+_shakeOffset.Y),_objectAudit);
             _projectileVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
                 new Vector2(_shakeOffset.X, _shakeOffset.Y));
@@ -1766,7 +1776,8 @@ public partial class BattleScene : Node2D
     private bool HoldsMaxActivationPose(FighterState state, int seat) => _activeRoster is { } roster &&
         BattleSimulation.IsMaxActivationFreezeTick(roster.Fighter(seat), state.MoveId, state.MoveElapsedFrames);
 
-    private void PlaceFighters(FighterState p1, FighterState p2, int logicFrame = 0, bool maxPaused = false)
+    private void PlaceFighters(FighterState p1, FighterState p2, int logicFrame = 0, bool maxPaused = false,
+        SourceWinnerRootPose? winnerRoot = null)
     {
         float originX = _originX;
         float groundY = _groundY;
@@ -1783,8 +1794,10 @@ public partial class BattleScene : Node2D
                 groundY - (float)p2.PositionY.ToDouble()) + shake;
 
         // 只读投影：状态 → 动画 → 姿态（不写回任何战斗状态）。
-        _visual1?.Apply(p1, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p1, 0));
-        _visual2?.Apply(p2, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p2, 1));
+        if(winnerRoot is {Seat:0} first)_visual1!.ApplyWinnerRoot(p1,first,logicFrame);
+        else _visual1?.Apply(p1, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p1, 0));
+        if(winnerRoot is {Seat:1} second)_visual2!.ApplyWinnerRoot(p2,second,logicFrame);
+        else _visual2?.Apply(p2, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p2, 1));
     }
 }
 

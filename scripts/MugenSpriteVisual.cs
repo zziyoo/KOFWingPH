@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Godot;
 using NewKOF.BattleCore.Presentation;
+using NewKOF.BattleCore.Combat;
 
 namespace NewKOF;
 
@@ -53,6 +54,38 @@ internal sealed class MugenSpriteVisual
             """
     };
     public bool HasClip(string clip) => _clips.ContainsKey(clip);
+
+    // The explicit isolated root plan must agree with the actual loaded manifest and atlas.
+    // A generic fallback, retime, cropped/looping clip or blank sprite cannot pass as the source pose.
+    internal void ValidateWinnerRoot(SourceWinnerRootBranch branch)
+    {
+        if(!_clips.TryGetValue(branch.Clip,out var mapped) || mapped.Clip.Action!=branch.Animation ||
+            !mapped.Clip.MoveClock || mapped.Clip.StartTick!=0 || mapped.Clip.FirstFrame!=0 ||
+            mapped.Clip.LastFrame is not null || mapped.Clip.Loop || mapped.Clip.FrameSchedule is not null ||
+            mapped.Clip.OffsetX!=0 || mapped.Clip.OffsetY!=0 || mapped.Clip.SilhouetteColor is not null || mapped.Clip.Layer!=0 ||
+            mapped.Action.LoopStart>0 || mapped.Action.Frames.Length!=branch.FrameStarts.Count)
+            throw new InvalidOperationException($"Missing exact winner root AIR binding: {branch.Clip}.");
+
+        int offset=0;
+        for(int i=0;i<mapped.Action.Frames.Length;i++) {
+            var f=mapped.Action.Frames[i];int duration=f.GetProperty("time").GetInt32();
+            if(branch.FrameStarts[i]!=offset || duration<=0 || f.GetProperty("group").GetInt32()<0 ||
+                f.GetProperty("image").GetInt32()<0 || !f.GetProperty("sprite_index").TryGetInt32(out int spriteIndex) ||
+                spriteIndex<0 || spriteIndex>=_sprites.Length)
+                throw new InvalidOperationException($"Unproved winner root AIR element {i+1} in {branch.Clip}.");
+            offset=checked(offset+duration);
+            var sprite=_sprites[spriteIndex];
+            var region=sprite.GetProperty("region");
+            int x=region.GetProperty("x").GetInt32(), y=region.GetProperty("y").GetInt32();
+            int w=region.GetProperty("w").GetInt32(), h=region.GetProperty("h").GetInt32();
+            if(sprite.GetProperty("group").GetInt32()!=f.GetProperty("group").GetInt32() ||
+                sprite.GetProperty("image").GetInt32()!=f.GetProperty("image").GetInt32() ||
+                !TryGetTexture(region.GetProperty("page").GetInt32(),branch.Clip,out var texture) ||
+                x<0 || y<0 || w<=0 || h<=0 || (long)x+w>texture.GetWidth() || (long)y+h>texture.GetHeight())
+                throw new InvalidOperationException($"Missing winner root sprite for {branch.Clip} element {i+1}.");
+        }
+        if(offset!=branch.TotalFrames)throw new InvalidOperationException($"Stale winner root AIR duration in {branch.Clip}.");
+    }
 
     public int ClipDuration(string clip) => _clips.TryGetValue(clip, out var value)
         ? value.Clip.FirstPassFrames(value.Timeline) : 0;

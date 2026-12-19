@@ -10,6 +10,27 @@ public sealed partial class SourceObjectPlan
     private readonly SourceObjectSpawnRule[][] _winnerRules=[[],[]];
     private readonly int[] _winnerDurations=[0,0];
     private readonly SourceWinnerSelector?[] _winnerSelectors=[null,null];
+    private readonly Dictionary<string,SourceWinnerRootBranch>[] _winnerRootBranches=
+        [new(StringComparer.Ordinal),new(StringComparer.Ordinal)];
+
+    public bool HasWinnerRootPresentation=>_winnerRootBranches.Any(r=>r.Count!=0);
+    public IReadOnlyList<SourceWinnerRootBranch> WinnerRootBranches(int seat)=>
+        _winnerRootBranches[seat].Values.OrderBy(r=>r.Branch,StringComparer.Ordinal).ToArray();
+
+    /// <summary>The first root pose is committed by the first branch tick after selection.
+    /// Its one-based element aligns with child-spawn settlement on that same tick.</summary>
+    public SourceWinnerRootPose? WinnerRootPose(BattleState state)
+    {
+        var outro=state.RoundOutro;
+        if(outro.WinnerSeat is not int seat || outro.WinnerBranch is not {} choice ||
+            outro.WinnerTick is not int committed || _winnerSelectors[seat] is not {} selector ||
+            !_winnerRootBranches[seat].TryGetValue(choice.Branch,out var root))return null;
+        int local=committed-selector.DecisionTick-2;
+        if(local<0)return null;
+        ValidateStart(state.SourceObjects);
+        int visual=Math.Min(local,root.TotalFrames-1);
+        return new(root,visual,root.ElementAt(visual),state.Fighter(seat).Facing);
+    }
 
     private void ValidateWinnerRules(SourceObjectSpawnRule[] ordered)
     {
@@ -38,6 +59,24 @@ public sealed partial class SourceObjectPlan
                     throw new ArgumentException("Each winner selector branch needs exactly its authored post-decision creation domain.");
             } else if(local.Any(r=>r.WinnerBranch is not null)) {
                 throw new ArgumentException("A winner selector branch requires an explicit winner selector.");
+            }
+            var roots=_winnerRootBranches[seat];
+            if(roots.Count!=0){
+                var selection=_winnerSelectors[seat];
+                if(selection is null || !selection.Branches().SetEquals(roots.Keys) ||
+                    roots.Values.Select(r=>r.SourceState).Distinct().Count()!=roots.Count ||
+                    roots.Values.GroupBy(r=>r.Animation).Any(g=>g.Any(r=>r.TotalFrames!=g.First().TotalFrames ||
+                        !r.FrameStarts.SequenceEqual(g.First().FrameStarts))))
+                    throw new ArgumentException("Winner root AIR needs one consistent state and timeline for every selected branch.");
+                foreach(var rule in local) {
+                    var root=roots[rule.WinnerBranch!];
+                    int offset=selection.DecisionTick+1;
+                    if(rule.WinnerAnimElem is not int elem || offset+root.TotalFrames>rule.WinnerDuration ||
+                        offset+root.ElementStart(elem)!=rule.WinnerTick)
+                        throw new ArgumentException("Winner root AIR birth must use its actual element and entire finite presentation window.");
+                }
+            }else if(local.Any(r=>r.WinnerAnimElem is not null)){
+                throw new ArgumentException("Winner root AIR element cannot be used without its root profile.");
             }
             if(local.Length==0)continue;
             if(local.Any(r=>r.WinnerDuration!=local[0].WinnerDuration))
@@ -81,6 +120,12 @@ public sealed partial class SourceObjectPlan
             if(outro.WinnerTick is int tick) {
                 if(_winnerSelectors[winner] is {} selector) {
                     if(outro.WinnerBranch is not {} branch)throw new ArgumentException("Missing winner selector checkpoint.");
+                    // Actual KO clears battle freezes and the settled gate waits out own hitstop.
+                    // The admitted branch cannot create new freezes. Do not translate a
+                    // manually restored freeze into native command sample/neutral/BufReset.
+                    if(selector.UsesNamedCommands && tick<=selector.DecisionTick &&
+                        (s.ScriptedPause.IsActive || s.SuperPause.IsActive || s.Fighter(winner).HitstopRemainingFrames>0))
+                        throw new ArgumentException("Named winner CMD requires its proved unfrozen sampler in this checkpoint.");
                     selector.Validate(branch,tick,outro.SelectorRound!.Value,outro.StartFrame);
                 } else if(outro.WinnerBranch.HasValue)throw new ArgumentException("Unexpected winner selector checkpoint.");
             }

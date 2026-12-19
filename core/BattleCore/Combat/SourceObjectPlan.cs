@@ -77,6 +77,7 @@ public sealed class SourceObjectSpawnRule
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? WinnerTick { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? WinnerDuration { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? WinnerBranch { get; private init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? WinnerAnimElem { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? ControllerSite {get;private init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? Condition { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool IgnoreHitPause { get; private init; }
@@ -111,13 +112,15 @@ public sealed class SourceObjectSpawnRule
     public static SourceObjectSpawnRule OnRootController(int seat,string move,int site,string target) =>
         new(Timing.RootController,target,seat,move:!string.IsNullOrWhiteSpace(move)?move:throw new ArgumentException("Missing move.")) {
             ControllerSite=site is >=0 and <128?site:throw new ArgumentException("Invalid creation site.")};
-    public static SourceObjectSpawnRule OnWinnerOutro(int seat,string target,int tick,int duration,string? branch=null)
+    public static SourceObjectSpawnRule OnWinnerOutro(int seat,string target,int tick,int duration,string? branch=null,int? animElem=null)
     {
         if(duration is <1 or >MaxWinnerFrames || tick<0 || tick>=duration)
             throw new ArgumentException("Invalid bounded winner presentation clock.");
         if(branch is not null && !SourceObjectDefinition.ValidId(branch))
             throw new ArgumentException("Invalid winner selector branch identifier.");
-        return new(Timing.WinnerOutro,target,seat){WinnerTick=tick,WinnerDuration=duration,WinnerBranch=branch};
+        if(animElem is not null && (animElem<1 || branch is null))
+            throw new ArgumentException("Winner root AIR element requires a selected branch and a positive index.");
+        return new(Timing.WinnerOutro,target,seat){WinnerTick=tick,WinnerDuration=duration,WinnerBranch=branch,WinnerAnimElem=animElem};
     }
     public static SourceObjectSpawnRule OnGlobalTick(int ownerSeat,string target,JsonElement condition,bool ignoreHitPause=false,int? order=null) =>
         new(Timing.GlobalTick,target,ownerSeat){Condition=condition.Clone(), IgnoreHitPause=ignoreHitPause,Order=order};
@@ -144,7 +147,7 @@ public sealed partial class SourceObjectPlan
     public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
         int maxObjects=64,int controllerBudget=1024,int spawnBudget=64,
         IEnumerable<SourceObjectCommandRoute>? commandRoutes=null,IEnumerable<SourceRootScope>? rootScopes=null,
-        IEnumerable<SourceWinnerSelector>? winnerSelectors=null)
+        IEnumerable<SourceWinnerSelector>? winnerSelectors=null,IEnumerable<SourceWinnerRootBranch>? winnerRootBranches=null)
     {
         if(maxObjects is <1 or >SourceObjectsState.MaxSupportedInstances || controllerBudget is <1 or >16384 ||
             spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
@@ -168,6 +171,10 @@ public sealed partial class SourceObjectPlan
             if(_winnerSelectors[selector.Seat] is not null)
                 throw new ArgumentException("Duplicate winner selector seat.");
             _winnerSelectors[selector.Seat]=selector;
+        }
+        foreach(var root in winnerRootBranches??[]) {
+            if(_winnerRootBranches[root.Seat].Count>=17 || !_winnerRootBranches[root.Seat].TryAdd(root.Branch,root))
+                throw new ArgumentException("Duplicate or oversized winner root AIR corpus.");
         }
         ValidateWinnerRules(ordered);
         _pauseClockModel=ordered.Any(rule=>rule.PauseClock.HasValue);
@@ -243,6 +250,8 @@ public sealed partial class SourceObjectPlan
         if(_scopes.Count!=0)config=new {model=config,rootScopes=_scopes.OrderBy(x=>x.Key).Select(x=>x.Value)};
         if(list.Any(d=>d.Presentation))config=new {model=config,presentation=list.Where(d=>d.Presentation).Select(d=>d.Id).Order(StringComparer.Ordinal)};
         if(_winnerSelectors.Any(s=>s is not null))config=new {model=config,winnerSelectors=_winnerSelectors};
+        if(HasWinnerRootPresentation)config=new {model=config,winnerRootBranches=
+            _winnerRootBranches.SelectMany(seat=>seat.Values.OrderBy(r=>r.Branch,StringComparer.Ordinal))};
         if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
             .Select(d=>new {d.Id,states=d.Machine!.States.OrderBy(x=>x.Key).Select(x=>new {x.Value.Header,x.Value.Program.TotalFrames,program=x.Value.Program.ToJson()})})};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
