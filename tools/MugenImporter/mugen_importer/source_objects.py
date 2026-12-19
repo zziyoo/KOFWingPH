@@ -4,6 +4,10 @@ from contextlib import contextmanager
 from copy import deepcopy
 from fractions import Fraction
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .winner_outro import Winner
 import hashlib
 import re
 
@@ -111,6 +115,7 @@ class ObjectLink:
     root_ranges: dict = field(default_factory=dict)
     global_pending: list = field(default_factory=list)
     move_guards: dict = field(default_factory=dict)
+    winner: "Winner | None" = None
     native_state: int | None = None
     schema_version: int = 1
     source_locations: dict = field(default_factory=dict)
@@ -271,6 +276,8 @@ class ObjectLink:
         report["unresolvedObjectCreators"]=sorted(self.blocked_targets)
         from .object_obligations import inventory
         report["objectProgramInventory"]=inventory(self.original["states"],self.parsed_bodies,self.site)
+        if self.winner:
+            report["winnerOutroLifecycle"]={**self.winner.receipt,"finalLinked":linked}
         components=object_states.component_receipts(self,linked,root_closed)
         if components is not None:report["objectComponents"]=components
         report["objectGraph"]={"schemaVersion":1,"nodes":list(self.nodes.values()),"edges":self.edges,
@@ -292,6 +299,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     for row in link.ir["commands"]:commands[dict(row["entries"]).get("name","").strip('"')].append(row)
     start=domain.get("nativeRoundStartState")
     link.native_state=start
+    from . import winner_outro
+    with link.checking("winner-lifecycle"):
+        link.winner=winner_outro.prove(link,state_rows,action_rows,domain)
+    winner=link.winner.state if link.winner else None
     input_model={}
     normalized=set()
     for state in link.original["states"]:
@@ -370,7 +381,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                "native initializer cannot be an object state")
     for number,rows in state_rows.items():
         for s in rows:
-            kind="object-state" if number in authored_states else "native-lifecycle" if number==start else "global-state" if number<0 else "root-state"
+            kind="object-state" if number in authored_states else "winner-outro-anchor" if number==winner else "native-lifecycle" if number==start else "global-state" if number<0 else "root-state"
             link.node(("object:" if kind=="object-state" else "state:")+str(number),kind,s,number=number)
     with link.checking("root-identity"):
         anchor=start if start is not None else -2 if -2 in state_rows else next((n for n in state_rows if n>=0 and n not in authored_states),None)
@@ -387,6 +398,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         from . import source_global_bank as bank
         with link.checking("global-state"):
             bank.collect(link,state_rows.get(-2,[]),normalized)
+    if link.winner:
+        link.node("settled-winner-event","authored-NewKOF-round-event",winner_outro.markers(link.original)[0])
+        link.edge("opens-settled-winner-anchor","settled-winner-event",f"state:{winner}",winner_outro.markers(link.original)[0],"entry","post-KO/settled")
     creation_sites=[]
     for s in link.ir['states']:
         for c in s['controllers']:
@@ -399,8 +413,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             origin=owner["number"]
             obj=unique(state_rows,target,c,"stateno")
             continuous=(origin==-2 and link.schema_version==2)
-            action_site=link.schema_version==2 and origin>=0 and origin!=start and origin not in authored_states and (cond(c)!=parse_expression('time=0') or dict(owner['entries']).get('movetype')=='A')
-            if not continuous and not action_site:
+            action_site=link.schema_version==2 and origin>=0 and origin not in (start,winner) and origin not in authored_states and (cond(c)!=parse_expression('time=0') or dict(owner['entries']).get('movetype')=='A')
+            if not continuous and not action_site and origin!=winner:
                 phase=clock(c,"time")
                 expect(value.get("persistent","1")=="0",c,"persistent","creation must be explicitly once per source state entry")
             key=f"spawn:{origin}:{sid}:{c['line']}";origin_key=("object:" if origin in authored_states else "state:")+str(origin)
@@ -409,7 +423,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             link.edge("creates",key,f"object:{target}",c,"stateno","next-commit")
             link.edge("owned-by",key,"current-root",c,phase="fixed-owner/root")
             rule={"targetDefinitionId":f"object-{sid}-{target}"}
-            if continuous:
+            if origin==winner:
+                rule.update(link.winner.rules[(c["file"],c["line"])])
+            elif continuous:
                 global_objects.global_rule(link,owner,c,target,sid,rule,key)
                 if link.global_pending:rule["order"]=link.global_order[(c["file"],c["line"])]
             elif origin==start:
@@ -443,7 +459,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             link.rules.append(rule)
             if not action_site:normalized.add((c["file"],c["line"]))
     by_rule = {r["targetDefinitionId"]:r for r in link.rules}
-    link.rules.sort(key=lambda r:{"RoundStart":0,"RootMoveEntry":1,"ParentTick":2,"GlobalTick":3,"RootController":4}[r["phase"]])
+    link.rules.sort(key=lambda r:{"RoundStart":0,"RootMoveEntry":1,"ParentTick":2,"GlobalTick":3,"RootController":4,"WinnerOutro":5}[r["phase"]])
     if start is not None:
         with link.checking("native-lifecycle"):
             initializer=unique(state_rows,start,link.ir["states"][0],"roundStart")
@@ -475,7 +491,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 placement={"pos","postype"} & dict(creator["entries"]).keys()
                 rule=by_rule.get(f"object-{sid}-{target}")
                 proved=not placement
-                if rule is not None and rule['phase']=='RootController':proved=True
+                if rule is not None and rule['phase'] in ('RootController','WinnerOutro'):proved=True
                 elif placement:
                     with link.checking("object-placement",object_state=target):
                         expect(link.schema_version==2,creator,"pos","neutral placement requires v2")
@@ -595,11 +611,11 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         # variable range; never certify a global read using an earlier proof.
         bank.lower_writers(link,normalized)
         with link.checking("global-state"):
-            expect(any(rule["phase"] in ("GlobalTick","RootController") for rule in link.rules),link.ir["states"][0],
-                   "sourceObjects","v2 requires an actual source GlobalTick or RootController creator")
+            expect(any(rule["phase"] in ("GlobalTick","RootController","WinnerOutro") for rule in link.rules),link.ir["states"][0],
+                   "sourceObjects","v2 requires an actual source GlobalTick or RootController creator" if not link.winner else "no validated v2 creator")
     for s in link.ir["states"]:
         n=s["number"]
-        if n in authored_states or n==start:continue
+        if n in authored_states or n in (start,winner):continue
         for c in s["controllers"]:
             if (c["file"],c["line"]) in normalized:
                 c.update(type="null",entries=[("type","null"),("trigger1","0")],stateDependencies=[],
@@ -619,7 +635,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     if link.schema_version==2:
         object_states.standalone_products(link,state_rows,action_rows,commands,policy,lower_neutral)
         link.component_audit=object_states.audit_components(link,state_rows,action_rows)
-    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start]
+        if link.winner:
+            with link.checking("winner-resources"):
+                winner_outro.require_sprites(link,state_rows)
+    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"] not in (start,winner)]
     return link
 
 

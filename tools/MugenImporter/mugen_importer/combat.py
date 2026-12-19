@@ -637,6 +637,7 @@ def apply_archive_gaps(fighter, binding, report, missing):
     report.update(convertedStates=[],installedInFighter=[])
     fighter.update(moves=[],commands=[])
     report.pop('sourceObjectPlan',None)
+    if 'winnerOutroLifecycle' in report:report['winnerOutroLifecycle']['finalLinked']=False
     if 'objectGraph' in report:report['objectGraph']['unresolved'].extend(missing)
     if 'objectComponents' in report:
         for graph in report['objectComponents']['components']:

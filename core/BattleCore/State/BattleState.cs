@@ -18,6 +18,7 @@ public sealed record BattleState
     public const int SourceGlobalsStateVersion = 34;
     public const int SourceObjectMachineVersion = 37;
     public const int SourceFloatMotionVersion = 38;
+    public const int WinnerOutroStateVersion = 39;
     public const int SourceObjectSpaceStateVersion = 36;
     public const int SourcePauseClockStateVersion = 35;
     public const int SourceObjectCombatStateVersion = 33;
@@ -116,11 +117,14 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
-        if (sourceObjects is null ? stateVersion is SourceObjectsStateVersion or SourceObjectInputStateVersion or SourceObjectCombatStateVersion or SourceGlobalsStateVersion or SourcePauseClockStateVersion or SourceObjectSpaceStateVersion or SourceObjectMachineVersion or SourceFloatMotionVersion :
-            stateVersion != sourceObjects.SnapshotVersion)
+        if (roundOutro?.WinnerTick is not null ? stateVersion!=WinnerOutroStateVersion || sourceObjects is null :
+            stateVersion==WinnerOutroStateVersion || (sourceObjects is null ? stateVersion is SourceObjectsStateVersion or SourceObjectInputStateVersion or SourceObjectCombatStateVersion or SourceGlobalsStateVersion or SourcePauseClockStateVersion or SourceObjectSpaceStateVersion or SourceObjectMachineVersion or SourceFloatMotionVersion :
+            stateVersion != sourceObjects.SnapshotVersion))
             throw new ArgumentException("Source object domain requires its own snapshot version.");
-        if ((round?.IsFinished == true || roundOutro?.IsActive == true) && sourceObjects?.Instances.Count>0)
-            throw new ArgumentException("Finished round or outro cannot retain source objects.");
+        if (sourceObjects?.Instances.Count>0 && (round?.IsFinished==true ||
+            roundOutro?.IsActive==true && (roundOutro.WinnerTick is null || sourceObjects.Instances.Any(o=>
+                o.OwnerSeat!=roundOutro.WinnerSeat || o.Input is not null || o.Combat is not null || o.ParentInstanceId is not null))))
+            throw new ArgumentException("Only the eligible winner's neutral objects may live in a winner outro.");
         sourceObjects?.ValidateFrame(frame,Fighters);
         SourceObjects=sourceObjects;
         if(stateVersion<30 && Fighters.Any(f=>f.SourceAction is not null))

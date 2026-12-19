@@ -11,7 +11,7 @@ namespace NewKOF.BattleCore.State;
 /// states were never written in this format. Reject unknown versions and incomplete checkpoints.</summary>
 public static class BattleCheckpoint
 {
-    private const int Format = 1, ObjectFormat = 2, ObjectInputFormat = 3, ObjectCombatFormat=4, ObjectGlobalsFormat=5, ObjectClockFormat=6, ObjectSpaceFormat=7, ObjectMachineFormat=8, SourceFloatFormat=9, SupportedStateVersion = 30;
+    private const int Format = 1, ObjectFormat = 2, ObjectInputFormat = 3, ObjectCombatFormat=4, ObjectGlobalsFormat=5, ObjectClockFormat=6, ObjectSpaceFormat=7, ObjectMachineFormat=8, SourceFloatFormat=9, WinnerOutroFormat=10, SupportedStateVersion = 30;
     private sealed record FighterWire(FighterState State, bool InputFollowUpLatched, FixedPoint FollowUpCarryX,
         int FollowUpCarryTicks, FixedPoint FollowUpCarryRetention)
     {
@@ -58,7 +58,7 @@ public static class BattleCheckpoint
         return options;
     }
 
-    private static int FormatFor(BattleState state) => state.SourceObjects switch {
+    private static int FormatFor(BattleState state) => state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
         not null=>ObjectFormat,_=>Format };
     private static Wire Capture(BattleState s) => new(FormatFor(s), s.StateVersion, s.Frame,
@@ -92,6 +92,7 @@ public static class BattleCheckpoint
         if (!((format == Format && stateVersion == SupportedStateVersion) ||
               (format == ObjectFormat && stateVersion == BattleState.SourceObjectsStateVersion) ||
               (format == ObjectInputFormat && stateVersion == BattleState.SourceObjectInputStateVersion) ||
+              (format == WinnerOutroFormat && stateVersion == BattleState.WinnerOutroStateVersion) ||
               (format == SourceFloatFormat && stateVersion == BattleState.SourceFloatMotionVersion) ||
               (format == ObjectMachineFormat && stateVersion == BattleState.SourceObjectMachineVersion) ||
               (format == ObjectSpaceFormat && stateVersion == BattleState.SourceObjectSpaceStateVersion) ||

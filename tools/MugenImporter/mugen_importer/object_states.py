@@ -346,7 +346,8 @@ def component_receipts(link, linked, root_closed):
                          if (value['site']['file'], value['site']['controllerLine']) not in lowered_sites]
         upstream = sorted({value['ownerState'] for value in sites
                            if value['ownerState'] not in root_closed and (value['ownerState'] not in group or value['ownerState'] not in installed) and value['ownerState'] != -2
-                           and value['ownerState'] != link.native_state})
+                           and value['ownerState'] != link.native_state
+                           and (not link.winner or value['ownerState']!=link.winner.state)})
         missing_states = sorted(group - installed)
         missing_sprites = sorted(n for n in animations if not resources[n]['referencesComplete'])
         rows.append({'states': sorted(group), 'creators': sites, 'animations': sorted(animations),

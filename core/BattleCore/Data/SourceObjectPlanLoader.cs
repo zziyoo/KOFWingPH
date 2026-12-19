@@ -59,8 +59,8 @@ public static class SourceObjectPlanLoader
                 else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","globalControllers","commandGuards");
                 if(version is not (1 or 2))throw new ArgumentException("Unsupported schemaVersion.");
                 if(Text(root,"fighterId")!=doc.Fighter.FighterId)throw new ArgumentException("fighterId does not match isolated fighter.");
-                if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase") is "GlobalTick" or "RootController"))
-                    throw new ArgumentException("Version 2 requires an authored GlobalTick or RootController rule.");
+                if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase") is "GlobalTick" or "RootController" or "WinnerOutro"))
+                    throw new ArgumentException("Version 2 requires an authored GlobalTick, RootController or WinnerOutro rule.");
                 if(version==2 && (root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
                     IEnumerable<JsonElement> Optional(string key)=>root.TryGetProperty(key,out _)?Items(root,key).ToArray():Array.Empty<JsonElement>();
                     var writes=Optional("globalControllers").Select(r=>{
@@ -158,6 +158,10 @@ public static class SourceObjectPlanLoader
                         case "RootController" when version==2:
                             SiteFields("phase","targetDefinitionId","rootMoveId","controllerSite");
                             rules.Add(SourceObjectSpawnRule.OnRootController(seat,Text(r,"rootMoveId"),Int(r,"controllerSite"),target));
+                            break;
+                        case "WinnerOutro" when version==2:
+                            SiteFields("phase","targetDefinitionId","winnerTick","winnerDuration");
+                            rules.Add(SourceObjectSpawnRule.OnWinnerOutro(seat,target,Int(r,"winnerTick"),Int(r,"winnerDuration")));
                             break;
                         case "GlobalTick" when version==2:
                             SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order");

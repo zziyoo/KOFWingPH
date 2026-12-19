@@ -228,9 +228,12 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (state.RoundOutro.WinnerTick.HasValue && (!_playRoundEndOutro || _sourceObjects is null))
+            throw new ArgumentException("Winner presentation checkpoint requires its opted-in plan and round mode.");
         if (state.SourceObjects is not null && _sourceObjects is null)
             throw new ArgumentException("Source object checkpoint needs its authored plan.");
         _sourceObjects?.ValidateStart(state.SourceObjects);
+        _sourceObjects?.ValidateWinnerOutro(state);
         for (int seat = 0; seat < state.Fighters.Count; seat++)
         {
             FighterState fighter = state.Fighters[seat];
@@ -280,7 +283,9 @@ public sealed partial class BattleSimulation
             return new BattleStepResult(state.Frame, frameAfter, input, frozen);
         }
 
-        if (state.ScriptedPause.IsActive)
+        // The existing hard deadline takes precedence even over a restored scripted pause.
+        if (state.ScriptedPause.IsActive &&
+            !(state.RoundOutro.WinnerTick.HasValue && state.RoundOutro.ExpiredAt(state.Frame)))
         {
             var fighters = new FighterState[2];
             for (int seat = 0; seat < fighters.Length; seat++)
@@ -309,7 +314,8 @@ public sealed partial class BattleSimulation
             var reasons = SourceObjectPause.Scripted |
                 (state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None) |
                 (IsMaxActivationScreenFrozen(_roster,state)?SourceObjectPause.MaxActivation:SourceObjectPause.None);
-            var pausedObjects=_sourceObjects?.AdvancePaused(state,fighters,input,reasons,_stage)??state.SourceObjects;
+            var pausedObjects=state.RoundOutro.WinnerTick.HasValue ? state.SourceObjects :
+                _sourceObjects?.AdvancePaused(state,fighters,input,reasons,_stage)??state.SourceObjects;
             var frozen = new BattleState(frameAfter, fighters, state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
                 state.ScriptedPause with { IsActive = false }, state.ThrowLock,
@@ -1383,10 +1389,29 @@ public sealed partial class BattleSimulation
         }
         bool outroActionsStopped = RoundOutroActionsStopped(nextFighters, projectileStep.Projectiles);
         RoundState nextRound;
+        bool winnerStep=false;
         if (nextOutro.IsActive)
         {
             // 演出年龄完全由权威帧号推导：同快照 + 同输入在任何模拟器实例上同时结束。
-            if (outroActionsStopped || nextOutro.ExpiredAt(state.Frame))
+            int winDuration=nextOutro.WinnerSeat is int winner
+                ? _sourceObjects?.WinnerDuration(winner)??0 : 0;
+            bool expired=nextOutro.ExpiredAt(state.Frame);
+            if (!expired && nextOutro.WinnerTick is int winTick && winTick<winDuration)
+            {
+                // The opted-in clock does not advance under an active freeze.
+                winnerStep=!state.SuperPause.IsActive && !frozenThisFrame[nextOutro.WinnerSeat!.Value];
+                if(winnerStep)nextOutro=nextOutro.WithWinnerTick(winTick+1);
+                nextRound=state.Round;
+            }
+            else if (!expired && outroActionsStopped && nextOutro.WinnerTick is null && winDuration>0 &&
+                nextOutro.MaxFrames-nextOutro.AgeAt(state.Frame)>winDuration)
+            {
+                // This is the exact transition at which the original KO outro settled.
+                // Clear battle objects now and begin the winner clock on the next committed tick.
+                nextOutro=nextOutro.WithWinnerTick(0);
+                nextRound=state.Round;
+            }
+            else if (expired || outroActionsStopped || nextOutro.WinnerTick.HasValue)
             {
                 nextRound = RoundState.ForOutcome(nextOutro.Outcome, nextOutro.Reason);
                 nextOutro = RoundOutroState.None;
@@ -1539,7 +1564,13 @@ public sealed partial class BattleSimulation
                 p.DefinitionOwnerFighterId is not null || p.RemainingClashHits is not null || p.ReflectionCount != 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
         var nextObjects = state.SourceObjects;
-        if (nextRound.IsFinished || koDetected || roundOutroPending || nextOutro.IsActive)
+        if (nextOutro.WinnerTick.HasValue) {
+            if (state.RoundOutro.WinnerTick is not int elapsed)
+                nextObjects=_sourceObjects!.BeginWinnerDomain(nextObjects);
+            else if(winnerStep)
+                nextObjects=_sourceObjects!.AdvanceWinnerOutro(state,nextFighters,nextOutro.WinnerSeat!.Value,elapsed,_stage);
+        }
+        else if (nextRound.IsFinished || koDetected || roundOutroPending || nextOutro.IsActive)
             nextObjects = SourceObjectPlan.Finish(nextObjects);
         else if (_sourceObjects is not null)
             nextObjects = !state.SuperPause.IsActive && nextSuperPause.IsActive && globalFrame is not null
@@ -1547,7 +1578,11 @@ public sealed partial class BattleSimulation
                 : state.SuperPause.IsActive || nextSuperPause.IsActive
                 ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super,_stage,requestedSuper:!state.SuperPause.IsActive)
                 : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies,global:globalFrame,actionCreations:actionCreations);
-        if (nextObjects is not null)
+        if (nextOutro.WinnerTick.HasValue)
+            snapshotVersion=BattleState.WinnerOutroStateVersion;
+        else if (state.RoundOutro.WinnerTick.HasValue)
+            snapshotVersion=nextObjects?.SnapshotVersion??BattleState.CurrentStateVersion;
+        else if (nextObjects is not null)
             snapshotVersion = Math.Max(snapshotVersion,nextObjects.SnapshotVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()

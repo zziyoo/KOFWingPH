@@ -57,7 +57,8 @@ public readonly record struct SourceHelperAllowance(int PauseMoveTime,int SuperM
 /// a parent age refers to completed object ticks in the late phase. Dynamic targets are unsupported.</summary>
 public sealed class SourceObjectSpawnRule
 {
-    public enum Timing { RoundStart, RootMoveEntry, ParentTick, GlobalTick, RootController }
+    public enum Timing { RoundStart, RootMoveEntry, ParentTick, GlobalTick, RootController, WinnerOutro }
+    internal const int MaxWinnerFrames=120;
     public Timing Phase { get; }
     public string TargetDefinitionId { get; }
     public int? OwnerSeat { get; }
@@ -65,6 +66,8 @@ public sealed class SourceObjectSpawnRule
     public string? RootMoveId { get; }
     public string? ParentDefinitionId { get; }
     public int? CompletedParentTicks { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? WinnerTick { get; private init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? WinnerDuration { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? ControllerSite {get;private init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? Condition { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool IgnoreHitPause { get; private init; }
@@ -99,6 +102,12 @@ public sealed class SourceObjectSpawnRule
     public static SourceObjectSpawnRule OnRootController(int seat,string move,int site,string target) =>
         new(Timing.RootController,target,seat,move:!string.IsNullOrWhiteSpace(move)?move:throw new ArgumentException("Missing move.")) {
             ControllerSite=site is >=0 and <128?site:throw new ArgumentException("Invalid creation site.")};
+    public static SourceObjectSpawnRule OnWinnerOutro(int seat,string target,int tick,int duration)
+    {
+        if(duration is <1 or >MaxWinnerFrames || tick<0 || tick>=duration)
+            throw new ArgumentException("Invalid bounded winner presentation clock.");
+        return new(Timing.WinnerOutro,target,seat){WinnerTick=tick,WinnerDuration=duration};
+    }
     public static SourceObjectSpawnRule OnGlobalTick(int ownerSeat,string target,JsonElement condition,bool ignoreHitPause=false,int? order=null) =>
         new(Timing.GlobalTick,target,ownerSeat){Condition=condition.Clone(), IgnoreHitPause=ignoreHitPause,Order=order};
     public static SourceObjectSpawnRule OnParentTick(string parent,int completedTicks,string target) =>
@@ -143,6 +152,7 @@ public sealed partial class SourceObjectPlan
             if(sites.Any(x=>x.Order<0)||sites.Select(x=>x.Order).Distinct().Count()!=sites.Length)throw new ArgumentException("Invalid or ambiguous global control order.");
             _sites.Add(scope.Seat,sites);
         }
+        ValidateWinnerRules(ordered);
         _pauseClockModel=ordered.Any(rule=>rule.PauseClock.HasValue);
         _machineModel=list.Any(d=>d.Machine is not null);
         _floatMotionModel=list.Any(d=>d.Programs.Any(p=>p.SourceFloatMotion));
@@ -356,7 +366,7 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
-        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null)
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick)? winnerFrame=null)
     {
         var prior=state.SourceObjects;
         var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
@@ -432,8 +442,11 @@ public sealed partial class SourceObjectPlan
                 ??throw new InvalidOperationException("Unresolved executed source creation site.");
             Create(rule,request.Seat,request.Creator,null);
         }
-        if(allowSpawns || _pauseClockModel)foreach(var rule in _rules) {
-            if(rule.Phase==SourceObjectSpawnRule.Timing.RootController)continue;
+        if(winnerFrame is {} winner)foreach(var rule in _winnerRules[winner.Seat]) {
+            if(rule.WinnerTick==winner.Tick)Create(rule,winner.Seat,next[winner.Seat],null);
+        }
+        if(winnerFrame is null && (allowSpawns || _pauseClockModel))foreach(var rule in _rules) {
+            if(rule.Phase is SourceObjectSpawnRule.Timing.RootController or SourceObjectSpawnRule.Timing.WinnerOutro)continue;
             if(rule.OwnerSeat is int seat) {
                 if(!allowSpawns && !(requestedSuper && rule.PauseClock.HasValue))continue;
                 var root=next[seat];

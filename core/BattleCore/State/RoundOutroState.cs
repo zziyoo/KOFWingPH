@@ -13,12 +13,13 @@ namespace NewKOF.BattleCore.State;
 public sealed record RoundOutroState
 {
     [System.Text.Json.Serialization.JsonConstructor]
-    private RoundOutroState(int startFrame, RoundOutcome outcome, RoundEndReason reason, int maxFrames)
+    private RoundOutroState(int startFrame, RoundOutcome outcome, RoundEndReason reason, int maxFrames,int? winnerTick=null)
     {
         StartFrame = startFrame;
         Outcome = outcome;
         Reason = reason;
         MaxFrames = maxFrames;
+        WinnerTick = winnerTick;
     }
 
     /// <summary>未进入终局演出（默认值）。</summary>
@@ -38,6 +39,15 @@ public sealed record RoundOutroState
     public int MaxFrames { get; }
 
     public bool IsActive => StartFrame >= 0;
+
+    // Separate non-frozen win-phase time. Old snapshots omit this field.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? WinnerTick { get; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal int? WinnerSeat => Outcome switch { RoundOutcome.P1Win => 0, RoundOutcome.P2Win => 1, _ => null };
+
+    internal RoundOutroState WithWinnerTick(int tick) => new(StartFrame,Outcome,Reason,MaxFrames,tick);
 
     /// <summary>演出年龄（当前帧 − KO 成立帧）；未激活为 0。</summary>
     public int AgeAt(int frame) => IsActive ? frame - StartFrame : 0;
@@ -66,6 +76,9 @@ public sealed record RoundOutroState
     /// <summary>校验不变式（BattleState 构造期调用）。</summary>
     public void Validate(int frame, RoundState round, int stateVersion)
     {
+        if (WinnerTick is int tick && (!IsActive || WinnerSeat is null || tick<0 ||
+                tick>Combat.SourceObjectSpawnRule.MaxWinnerFrames || tick>=AgeAt(frame) || stateVersion!=BattleState.WinnerOutroStateVersion))
+            throw new InvalidOperationException("Invalid winner presentation checkpoint clock.");
         if (!IsActive)
             return;
         if (stateVersion < BattleState.RoundOutroStateVersion)
