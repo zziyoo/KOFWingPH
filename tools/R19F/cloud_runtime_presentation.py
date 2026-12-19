@@ -12,12 +12,13 @@ from windows_object_acceptance import rows,sha,write
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--godot',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
     p.add_argument("--object-hitdef",action="store_true")
+    p.add_argument("--root-cmd",action="store_true")
     a=p.parse_args()
     if not sys.platform.startswith('linux'):p.error('cloud Linux headless probe only')
     out=a.out.resolve()
     if out.is_relative_to(ROOT):p.error('use an evidence directory outside the source checkout')
     out.mkdir(parents=True,exist_ok=False)
-    generated=generate(out/'original',phase_exit=True,full_combat=True,object_hitdef=a.object_hitdef)
+    generated=generate(out/'original',phase_exit=True,full_combat=True,object_hitdef=a.object_hitdef,root_cmd=a.root_cmd)
     leaves=['fighter.json','source-object-plan.json','binding.json','visual/binding.json','visual/manifest.json','visual/atlas-000.png']
     before={leaf:sha(generated/leaf) for leaf in leaves}
     project=out/'project'
@@ -43,13 +44,15 @@ def main():
         key=list(menu)
         if kind in ('calibrate','hold','edge'):key.extend([f'24:down:{punch}',f'25:up:{punch}'])
         elif kind=='normal':key.extend([f'28:down:{punch}',f'29:up:{punch}'])
-        elif kind=='object':key.extend([f'28:down:{heavy}',f'29:up:{heavy}'])
+        elif kind.startswith('object'):key.extend([f'28:down:{heavy}',f'29:up:{heavy}'])
         elif kind=='dynamic':key.extend([f'30:down:{kick}',f'31:up:{kick}',f'30:down:{forward}',f'31:up:{forward}'])
+        if kind=='object-focus':
+            focus=('U','Slash')[seat];key.extend([f'29:down:{focus}',f'32:up:{focus}'])
         key.extend(extra)
-        battle=kind in ('normal','object','dynamic')
+        battle=kind in ('normal','object','object-focus','dynamic')
         # --duel is a half-distance. This authored roster has a 60-unit minimum
         # separation; smaller requests silently fall back to the normal 120-unit spawn.
-        distance=40 if kind=='object' else 32
+        distance=40 if kind.startswith('object') else 32
         cmd=[godot,'--headless','--rendering-method','gl_compatibility','--audio-driver','Dummy','--fixed-fps','60','--quit-after','150',
              '--path',str(project),'--log-file',str(log),'--','--frozen-default-bindings','--capture-input-only','--move-audit',
              '--sprite-frame-audit','--sprite-load-audit','--source-object-audit',f'--duel={distance}',
@@ -84,16 +87,16 @@ def main():
                 assert all(e['creator']==carried[0]['id'] for e in effects if e['owner']==owner)
             sets=rows(text,'SourceObjectSet');assert sets[-1]['count']=='0'
             cases.append(dict(seat=seat,kind=kind,branch=want,rootFrames=len(root),effectFrames=len(effects),sounds=len(sounds),fadeFrames=4))
-        for kind,loss in [('normal',11),('object',22 if a.object_hitdef else 18),('dynamic',16)]:
+        for kind,loss in [('normal',11),('object',22 if a.object_hitdef else 18),('dynamic',16)]+([('object-focus',23)] if a.root_cmd else []):
             text=run(seat,kind);audit=rows(text,'MoveAudit');foe=[r for r in audit if r['fighter']==str(1-seat)]
-            expected={'normal':'LanternPilotState410','object':'LanternPilotState181','dynamic':'LanternPilotState188'}[kind]
+            expected={'normal':'LanternPilotState410','object':'LanternPilotState181','object-focus':'LanternPilotState181','dynamic':'LanternPilotState188'}[kind]
             assert any(r['fighter']==str(seat) and r['move']==expected for r in audit),(seat,kind,'move was not entered',expected)
             assert foe and int(foe[0]['health'])-int(foe[-1]['health'])==loss,(seat,kind,foe[-3:])
-            if kind=='object':assert any(r['owner']==str(seat) and r['action']=='1804' and r['visible']=='True' for r in rows(text,'SourceObjectRender'))
+            if kind.startswith('object'):assert any(r['owner']==str(seat) and r['action']=='1804' and r['visible']=='True' for r in rows(text,'SourceObjectRender'))
             if kind=='dynamic':assert any(r['owner']==str(seat) and r['source']=='88' and r['visible']=='True' for r in rows(text,'SourceExplodRender'))
             cases.append(dict(seat=seat,kind=kind,actualLoss=loss))
     assert before=={leaf:sha(generated/leaf) for leaf in leaves},'generated configuration was modified'
     write(out/'headless-runtime-receipt.json',dict(version=version,cases=cases,generatedSha256=before,assemblySha256=sha(assembly/'NewKOF.dll'),screenPixelsVerified=False,windowsVerified=False))
-    print('10/10 Linux Godot Mono headless original combat/phase presentations; unchanged generated configurations; no GPU/Windows claim.')
+    print(f'{len(cases)}/{len(cases)} Linux Godot Mono headless original combat/phase presentations; unchanged generated configurations; no GPU/Windows claim.')
 
 if __name__=='__main__':main()

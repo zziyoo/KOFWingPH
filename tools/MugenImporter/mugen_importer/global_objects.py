@@ -21,8 +21,21 @@ def creator_values(row):
     if 'name' in env:expect(re.fullmatch(r'"[^"\n]{0,128}"',env['name']),row,'name','unmapped dynamic object label')
     return env
 
-def guard_ast(e,link,row,node):
+def guard_ast(e,link,row,node,*,live_policy=None):
     from . import source_global_bank as bank
+    if live_policy is not None:
+        from .source_objects import command_ref
+        from .source_cmd_hold import resolve_hold
+        name=command_ref(e)
+        if name is not None:
+            expect(dict(row['entries']).get('ignorehitpause','0')=='0',row,'ignorehitpause',
+                   'live root CMD provider is not proved in hitpause')
+            button,ref,default=resolve_hold(link,row,name,live_policy,live_unbuffered=True)
+            key='cmd:'+ref['file']+':'+str(ref['controllerLine'])
+            link.nodes[key]={'id':key,'kind':'root-held-command','site':ref,'name':name,'button':button,
+                             'bufferDefaultSite':default}
+            link.edge('reads-live-root-CMD',node,key,row,phase='pre-CMD/same-seat-live-input')
+            return Expr('rootheld',button)
     obj=helper_ref(e)
     if obj:
         sid,ref=obj
@@ -52,7 +65,7 @@ def guard_ast(e,link,row,node):
     if ((e.kind=='unary' and e.value=='!' and len(e.args)==1) or
         (e.kind in ('binary','group') and e.value in ('&&','||') and len(e.args)>=2) or
         (e.kind=='binary' and e.value in ('=','!=','>','>=','<','<=') and len(e.args)==2)):
-        return Expr(e.kind,e.value,tuple(guard_ast(x,link,row,node) for x in e.args))
+        return Expr(e.kind,e.value,tuple(guard_ast(x,link,row,node,live_policy=live_policy) for x in e.args))
     raise ObjectGap(row,'trigger',f'unsupported global runtime expression {e.kind}/{e.value}')
 
 def global_rule(link,owner,ctrl,target,sid,rule,node):

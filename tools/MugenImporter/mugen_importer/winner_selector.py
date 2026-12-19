@@ -1,6 +1,7 @@
 """A source-authored NewKOF selector, not an adapter for native Win/Command/Random."""
 from dataclasses import dataclass
 import re
+from .source_cmd_hold import resolve_hold
 from .source_objects import expect
 
 HEADER='newkof.winnerselector.v1'
@@ -34,39 +35,6 @@ class Selector:
         return {self.wire['initialBranch'],*(row['branch'] for row in self.wire['rows'])}
 
 
-def command(link,row,name,policy):
-    expect(re.fullmatch(r'[A-Za-z0-9_. -]{1,64}',name) is not None and name==name.strip(),
-           row,'command','winner CMD reference requires a literal ASCII name')
-    member=link.original.get('sourceInfo',{}).get('commandMember')
-    expect(member in link.original['sourceFiles'],row,'command','winner CMD requires a unique resolved DEF cmd member')
-    scoped=[r for r in link.original['otherSections'] if r['file']==member]
-    defaults=[r for r in scoped if r['title']=='defaults']
-    remaps=[r for r in scoped if r['title']=='remap']
-    expect(len(defaults)<=1 and len(remaps)<=1,row,'command','winner CMD member has ambiguous Defaults or Remap')
-    if remaps:
-        entries=remaps[0]['entries']
-        expect(len(dict(entries))==len(entries) and all(k==v for k,v in entries),remaps[0],'remap',
-               'winner CMD mapping requires an unambiguous identity Remap')
-    matches=[c for c in link.original['commands'] if c['file']==member and
-             any(k=='name' and v.strip('"')==name for k,v in c['entries'])]
-    expect(len(matches)==1,row,'command','winner CMD reference missing or ambiguous in the DEF cmd member')
-    from .winner_outro import fields
-    definition=matches[0]
-    d=fields(definition,('name','command','time'),('buffer.time',))
-    default_ref=None
-    buffer=d.get('buffer.time')
-    if buffer is None and defaults:
-        data=fields(defaults[0],('command.buffer.time',),('command.time',))
-        buffer=data['command.buffer.time']
-        default_ref=link.site(defaults[0],'command.buffer.time')
-    expected={'LightPunch':'A','LightKick':'B','HeavyPunch':'C','HeavyKick':'D'}
-    match=re.fullmatch(r'/\$([xyab])',d['command'])
-    button=expected.get(policy.get('buttons',{}).get(match[1])) if match else None
-    expect(d['name']=='"'+name+'"' and d['time']==buffer=='1' and button is not None,definition,
-           'command','winner CMD only supports a proven single /$ attack hold with time=buffer.time=1')
-    return button,link.site(definition,'command'),default_ref
-
-
 def prove(link, winner_decl, policy):
     from .winner_outro import fields
     authored=sections(link.original)
@@ -93,7 +61,7 @@ def prove(link, winner_decl, policy):
                    'winner CMD shortcuts require a Knockout-only selector with a closed input prelude')
             name=re.fullmatch(r'"([^"]{1,64})"',d['command'])
             expect(name is not None,r,'command','winner CMD reference must be a quoted literal name')
-            button,ref,buffer_ref=command(link,r,name[1],policy)
+            button,ref,buffer_ref=resolve_hold(link,r,name[1],policy)
             kind='Hold'
         else:
             expect(d['button'] in ('A','B','C','D') and d['input'] in ('Hold','Edge'),r,'input',

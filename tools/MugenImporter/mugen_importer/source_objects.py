@@ -664,7 +664,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     if link.schema_version==2:
         # An independently checked nested ParentVar may have revoked an object
         # variable range; never certify a global read using an earlier proof.
-        bank.lower_writers(link,normalized)
+        bank.lower_writers(link,normalized,policy)
         with link.checking("global-state"):
             expect(any(rule["phase"] in ("GlobalTick","RootController","WinnerOutro") for rule in link.rules),link.ir["states"][0],
                    "sourceObjects","v2 requires an actual source GlobalTick or RootController creator" if not link.winner else "no validated v2 creator")

@@ -15,8 +15,11 @@ internal static class FullCombatCases
         using var raw=JsonDocument.Parse(File.ReadAllText(Path.Combine(directory,"source-object-plan.json")));
         bool actorCapture=raw.RootElement.GetProperty("definitions").EnumerateArray().Any(d=>d.TryGetProperty("combat",out var body) &&
             body.GetProperty("phases").EnumerateArray().Any(p=>p.TryGetProperty("sourceHitDefController",out _)));
+        bool liveHold=raw.RootElement.ToString().Contains("\"rootheld\"",StringComparison.Ordinal);
         var cases=new List<object>();var executed=new HashSet<int>();
         foreach(int seat in new[]{0,1})foreach(string mode in new[]{"normal-hit","reverse-hit","normal-guard","normal-whiff","object-hit","object-guard","object-whiff","dynamic-direct","dynamic-provider","dynamic-guard","dynamic-whiff","cancel-hit","cancel-guard","cancel-whiff"})
+            cases.Add(One(seat,mode));
+        if(liveHold)foreach(int seat in new[]{0,1})foreach(string mode in new[]{"object-focus-hit","object-focus-guard","object-focus-whiff","object-foe-focus-hit"})
             cases.Add(One(seat,mode));
         foreach(var (leaf,hash) in immutable)Check(hash.SequenceEqual(SHA256.HashData(File.ReadAllBytes(Path.Combine(directory,leaf)))),"generated configuration was modified");
         File.WriteAllText(Path.Combine(directory,"full-combat-execution.json"),JsonSerializer.Serialize(new{cases},new JsonSerializerOptions{WriteIndented=true}));
@@ -44,15 +47,28 @@ internal static class FullCombatCases
                     press=forward|InputBits.LightKick;attempted=true;
                 }
                 var foe=guard?forward:InputBits.None;
+                bool focused=mode.StartsWith("object-focus",StringComparison.Ordinal);
+                bool otherFocus=mode=="object-foe-focus-hit";
+                if(frame is >=7 and <=9) {
+                    if(focused)press|=InputBits.LightKick;
+                    if(otherFocus)foe|=InputBits.LightKick;
+                }
                 var input=new FrameInput(frame,seat==0?press:foe,seat==1?press:foe);
                 match.StepExact(1,_=>input);var after=match.CurrentBattleState!;
                 if(restored is not null){restored=replay.Step(restored,input).State;Check(BattleCheckpoint.Write(after).SequenceEqual(BattleCheckpoint.Write(restored)),"full combat checkpoint divergence");exact++;}
                 if(frame==8)restored=BattleCheckpoint.Read(BattleCheckpoint.Write(after));
                 var actual=after.Fighter(seat);
+                if(liveHold && (focused||otherFocus) && frame is >=6 and <=12) {
+                    for(int player=0;player<2;player++) {
+                        if(before.Fighter(player).HitstopRemainingFrames!=0)continue;
+                        int want=(input.ForPlayer(player)&InputBits.LightKick)!=0?6:5;
+                        Check(after.SourceObjects!.RootVariables![player]["var(41)"]==want,"global command sampled stale/wrong seat");
+                    }
+                }
                 foreach(var item in after.SourceObjects!.Instances.Where(i=>i.OwnerSeat==seat))objectStates.Add(item.StateNumber);
                 if(actorCapture && after.SourceObjects.Instances.SingleOrDefault(i=>i.OwnerSeat==seat && i.SourceId==62) is {} actor &&
                     actor.Execution.EvaluatedHitDef is {} shot) {
-                    Check(shot.Fault==SourceHitDefFault.None && shot.Tick==2 && shot.Damage==22 && shot.GuardDamage==4 &&
+                    Check(shot.Fault==SourceHitDefFault.None && shot.Tick==2 && shot.Damage==(focused?23:22) && shot.GuardDamage==4 &&
                         shot.HitPauseAttacker==4 && shot.HitPauseDefender==5 && shot.GuardPauseAttacker==2 && shot.GuardPauseDefender==6 &&
                         actor.Execution.Variables["var(9)"]==8,"actor's six fields were not captured in source order");
                     if(match.CurrentRound!.LastCommittedStep!.ObjectContacts.Any(c=>c.InstanceId==actor.InstanceId && !c.Incoming)) {
@@ -94,7 +110,7 @@ internal static class FullCombatCases
             else Check(lost>0 && events.Count>0,"expected real contact is missing");
             if(guard)Check(events.All(e=>e.Type==BattleEventType.Blocked),"guard case contains an unblocked hit");
             if(mode.StartsWith("object")) {
-                if(actorCapture)Check(sawActorCapture && snapshotAfterCapture && lost==(whiff?0:guard?4:22),"dynamic object failed actual settlement/snapshot");
+                if(actorCapture)Check(sawActorCapture && snapshotAfterCapture && lost==(whiff?0:guard?4:mode.StartsWith("object-focus")?23:22),$"dynamic object failed settlement seat={seat} mode={mode} hpLost={lost} saw={sawActorCapture} contacts={contacts.Count}, moves={string.Join(",",moves)}");
                 Check(sawProvider,"independent object's variable did not advance");
                 Check(whiff?contacts.Count==0:contacts.Any(c=>!c.Incoming && c.Blocked==guard && c.AttackerSeat==seat),"independent attack object did not settle its own contact");
             }

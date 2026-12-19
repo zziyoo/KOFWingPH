@@ -322,6 +322,7 @@ public sealed class SourceControllerProgram
                 "group" => args.Length==2 && value is "&&" or "||",
                 "call" => args.Length==3 && value is "ifelse" or "cond" || args.Length==1 && value=="abs",
                 "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value is "press" or "pressA" or "pressB" or "pressC" or "pressD" or "holdA" or "holdB" or "holdC" or "holdD"),
+                "rootheld" => global && args.Length==0 && value is ("A" or "B" or "C" or "D"),
                 "rootvar" or "parentvar" => (kind!="parentvar" || _objectProgram && !global) && args.Length==3 && (value is "var" or "fvar") && Literal(args[0],out int rootSlot) && rootSlot>=0 && rootSlot<(value=="var"?60:40) && Limits(args[1],args[2]),
                 "objectvar" => args.Length==4 && (value is "var" or "fvar") && Nonnegative(args[0]) &&
                     Literal(args[1],out int slot) && slot>=0 && slot<(value=="var"?60:40) && Limits(args[2],args[3]),
@@ -379,7 +380,7 @@ public sealed class SourceControllerProgram
             else if(kind=="group" || kind=="binary" && op is "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^")valueRange=(0,1);
             else if(kind=="unary")valueRange=op switch {"!"=>(0,1),"-"=>(-a[0].Max,-a[0].Min),"~"=>(~a[0].Max,~a[0].Min),_=>(a[0].Min,a[0].Max)};
             else if(kind=="call")valueRange=op=="abs"?(0,Math.Max(Math.Abs(a[0].Min),Math.Abs(a[0].Max))):(Math.Min(a[1].Min,a[2].Min),Math.Max(a[1].Max,a[2].Max));
-            else if(kind=="command")valueRange=(0,1);
+            else if(kind is "command" or "rootheld")valueRange=(0,1);
             else {
                 long lo=a[0].Min,hi=a[0].Max,right=a[1].Min,end=a[1].Max;
                 if(op=="+")valueRange=(lo+right,hi+end);
@@ -461,6 +462,7 @@ public sealed class SourceControllerProgram
             _program=program;_tick=tick;_objects=objects;_seat=seat;Vars=vars;MoveType="I";StateType=stateType;
             _objectLogic=true;_objectInput=objectInput;_physicalPressed=physicalPressed;
         }
+        public InputBits? GlobalHeld { get; init; }
         public bool ContactCleared { get; set; }
         private int Contact(bool hit) => !ContactCleared && MoveType=="A" && (hit?_fighter.HitConfirmFrame:_fighter.BlockConfirmFrame)>=_fighter.MoveStartedFrame
             && _fighter.LastContactMoveTick is int at ? Math.Max(1,_tick-at+1) : 0;
@@ -523,6 +525,10 @@ public sealed class SourceControllerProgram
             if(k=="number")return new(int.Parse(op,CultureInfo.InvariantCulture));
             if(k=="string")return new(0,op);
             if(k=="symbol")return Symbol(op);
+            if(k=="rootheld") {
+                var mask=op switch{"A"=>InputBits.LightPunch,"B"=>InputBits.LightKick,"C"=>InputBits.HeavyPunch,"D"=>InputBits.HeavyKick,_=>throw new InvalidOperationException("Unknown root hold.")};
+                return new(((GlobalHeld??throw new InvalidOperationException("Missing live global input."))&mask)!=0?1:0);
+            }
             if(k=="command")return new(CommandSatisfied(op)?1:0);
             if(k=="numexplod")return new(Effects?.Count(EffectOwner,Number(a[0]))??_objects?.Explods?.Count(EffectOwner,Number(a[0]))??0);
             if(k=="numhelper")return new(GlobalCount?.Invoke(Number(a[0]))??_objects?.CountOwned(_seat,Number(a[0]))??0);
@@ -561,13 +567,14 @@ public sealed class SourceControllerProgram
     }
     // Global controller guards reuse the same checked AST; action-local time, variables,
     // random, and side-effecting assignments cannot be smuggled into this context.
-    internal void ValidateGlobalGuard(JsonElement e)
+    internal void ValidateGlobalGuard(JsonElement e,bool liveRootHold=false)
     {
         if(ValidateExpression(e,global:true)!="int")throw new ArgumentException("Global guard must be numeric.");
         Check(e);
-        static void Check(JsonElement n) {
+        void Check(JsonElement n) {
             var kind=n.GetProperty("kind").GetString(); var op=n.GetProperty("value").GetString();
             bool ok=kind switch {
+                "rootheld"=>liveRootHold,
                 "number" or "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod" or "bounded"=>true,
                 "symbol"=>op is "alive" or "ishelper" or "gametime",
                 "group"=>true,"unary"=>op is "!" or "+" or "-",
@@ -581,10 +588,10 @@ public sealed class SourceControllerProgram
     {
         return GlobalValue(e,state,seat,count,null)!=0;
     }
-    internal int GlobalValue(JsonElement e,BattleState state,int seat,Func<int,int> count,IReadOnlyDictionary<string,int>? bank)
+    internal int GlobalValue(JsonElement e,BattleState state,int seat,Func<int,int> count,IReadOnlyDictionary<string,int>? bank,InputBits? held=null)
     {
         var ctx=new ProgramContext(this,state.Fighter(seat),state.Fighter(1-seat),state.Frame,
-            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,EffectOwner=new(seat,state.Fighter(seat).Id)};
+            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,EffectOwner=new(seat,state.Fighter(seat).Id)};
         return ctx.Eval(e).Integer;
     }
     private int ElementClock(int tick)=>_animationLength is int length && tick>=length

@@ -73,13 +73,13 @@ def collect(link,rows,normalized):
     link.global_pending=pending
     # Writers are separately declared above, allowing lexical source order to
     # span creator sites. Object read proofs need the complete body inventory.
-def lower_writers(link,normalized):
+def lower_writers(link,normalized,policy):
     for row,order,slot,value in link.global_pending:
         with link.checking('global-controller'):
             expect(slot in link.root_ranges,row,'variable','no proved root variable domain')
             node=link.node(f"global:{row['file']}:{row['line']}",'global-controller',row,order=order)
             link.node('root:'+slot,'root-variable',row,slot=slot,scope='seat/plan')
-            pred=global_objects.guard_ast(cond(row),link,row,node)
+            pred=global_objects.guard_ast(cond(row),link,row,node,live_policy=policy)
             link.global_controllers.append(dict(order=order,kind={'varset':'VarSet','varadd':'VarAdd'}[row['type']],slot=slot,
                 condition=pred.document(),value=value.document(),ignoreHitPause=dict(row['entries']).get('ignorehitpause')=='1'))
             link.edge('contains','state:-2',node,row,phase='pre-CMD')

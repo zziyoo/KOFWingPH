@@ -340,7 +340,7 @@ public sealed partial class BattleSimulation
         Int128 separation = (Int128)state.Fighters[0].PositionX.RawValue - state.Fighters[1].PositionX.RawValue;
         FixedPoint opponentDistance = FixedPoint.FromRaw((long)Int128.Min(Int128.Abs(separation), long.MaxValue));
         var globalFrame=!roundOutroPending && !state.SuperPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state) ?
-            _sourceObjects?.BeginGlobals(state):null;
+            _sourceObjects?.BeginGlobals(state,input):null;
         var candidates = new FighterCandidate[state.Fighters.Count];
         var frozenThisFrame = new bool[candidates.Length];
         SuperPauseState? superPauseRequest = null;

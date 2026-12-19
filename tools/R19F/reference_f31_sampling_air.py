@@ -147,7 +147,7 @@ func f31() {
 }
 '''
 
-def main():
+def main(additional_cases=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("public_probe",type=Path)
     p.add_argument("pinned_checkout",type=Path)
@@ -178,6 +178,10 @@ def main():
     text += HOST+take("input",55,69)+take("input",419,425)+take("input",2023,2085)+take("input",2104,2465)+take("input",3031,3048)
     text += take("char",5588,5593)+take("char",5721,5727)+take("char",6612,6625)+take("char",13861,13947)
     text += take("anim",593,600)+take("system",1887,1902)
+    if additional_cases:
+        name,body=additional_cases
+        assert text.count('    f31()\n')==1
+        text=text.replace('    f31()\n','    f31()\n    '+name+'()\n')+body
     with tempfile.TemporaryDirectory(prefix="newkof-f31-ref-") as td:
         g=Path(td)/"probe.go"
         g.write_text(text,encoding="utf-8")

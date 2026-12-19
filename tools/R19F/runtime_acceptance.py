@@ -109,7 +109,16 @@ def object_hitdef_source(source):
         'pausetime=3,5\nguard.pausetime=1,2','pausetime=var(9),var(9)+1\nguard.pausetime=var(9)/2,var(9)+2',1).replace(
         '[State 802, initialize provider]',after+'[State 802, initialize provider]',1)
 
-def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hitdef=False):
+def root_cmd_source(source):
+    f=ROOT/'tests/fixtures/r19-f40'
+    anchor='[State -2, reset provider observation'
+    assert source.count(anchor)==1
+    actor='damage=13+var(9)+(root,var(8)),var(9)'
+    assert source.count(actor)==1
+    source=source.replace(actor,actor.replace('var(8)','var(41)'))
+    return (f/'focus.cmd').read_text()+source.replace(anchor,(f/'writer.cns').read_text()+anchor)
+
+def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hitdef=False,root_cmd=False):
     out.mkdir(parents=True,exist_ok=False)
     source,cmd=split_original_root_cmd((ROOT/'tests/fixtures/r19-f31/winner.cns').read_text())
     if long_outro and not phase_exit:raise ValueError('extended content requires its explicit phase exit policy')
@@ -124,6 +133,9 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hi
     if object_hitdef:
         if not full_combat:raise ValueError("object activation requires full combat")
         base=object_hitdef_source(base)
+    if root_cmd:
+        if not object_hitdef:raise ValueError('the F40 acceptance fixture requires the F39 live actor')
+        base=root_cmd_source(base)
     archive=out/'original-runtime.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
         archive_write(z,'Owned/lantern.def',(FIX/'lantern.def').read_text()+'\nst=winner.cns\n'+('' if full_combat else 'st2=runtime.cns\n')+'sound=owned.snd\n')
@@ -153,4 +165,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--phase-exit',action='store_true');p.add_argument('--long-outro',action='store_true');p.add_argument('--full-combat',action='store_true')
     p.add_argument("--object-hitdef",action="store_true")
-    a=p.parse_args();print(generate(a.out,phase_exit=a.phase_exit,long_outro=a.long_outro,full_combat=a.full_combat,object_hitdef=a.object_hitdef))
+    p.add_argument("--root-cmd",action="store_true")
+    a=p.parse_args();print(generate(a.out,phase_exit=a.phase_exit,long_outro=a.long_outro,full_combat=a.full_combat,object_hitdef=a.object_hitdef,root_cmd=a.root_cmd))

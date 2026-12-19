@@ -167,7 +167,7 @@ public sealed partial class SourceObjectPlan
         foreach(var scope in rootScopes??[]) {
             if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
             var p=list[0].Program;
-            foreach(var w in scope.Writes){ValidateScopeExpression(scope,p,w.Condition);ValidateScopeExpression(scope,p,w.Value);}
+            foreach(var w in scope.Writes){ValidateScopeExpression(scope,p,w.Condition,liveRootHold:!w.IgnoreHitPause);ValidateScopeExpression(scope,p,w.Value);}
             foreach(var g in scope.Guards)ValidateScopeExpression(scope,p,g.Condition);
             var globals=ordered.Where(r=>r.OwnerSeat==scope.Seat && r.Phase==SourceObjectSpawnRule.Timing.GlobalTick).ToArray();
             if(scope.Writes.Count>0 && globals.Any(r=>r.Order is null))throw new ArgumentException("Ordered global writes require ordered creation sites.");
