@@ -115,13 +115,14 @@ def decode(data):
 
 class SourceInputs(dict):
     """Lossless source members plus separate DEF provenance; metadata is not executable CNS."""
-    def __init__(self,members,*,info,sprite_source=None,external_palette_fields=None):
+    def __init__(self,members,*,info,sprite_source=None,external_palette_fields=None,act_selection=None):
         super().__init__(members);self.source_info=dict(info)
         self.sprite_source=sprite_source
         self.external_palette_fields=external_palette_fields
+        self.act_selection=act_selection
 
 
-def archive_inputs(path, definition=None):
+def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
     """Follow DEF references inside the authorized ZIP, without extracting paths."""
     with zipfile.ZipFile(path) as archive:
         members={}
@@ -166,8 +167,10 @@ def archive_inputs(path, definition=None):
         palette_fields=tuple(sorted({k for section in sections for k,_ in section.entries
             if (section.title=='files' and k.startswith('pal')) or
                (section.title=='info' and k.startswith('pal.'))}))
+        from .act_selection import select_act
+        selected=select_act(archive,members,chosen,sections,act_request,act_occupied) if act_request is not None else None
         return SourceInputs({n:decode(b) for n,b in inputs.items()}, info=properties,
-                            sprite_source=sprite_source,external_palette_fields=palette_fields),decode(anim),missing,{
+                            sprite_source=sprite_source,external_palette_fields=palette_fields,act_selection=selected),decode(anim),missing,{
             'zipSha256':hashlib.sha256(path.read_bytes()).hexdigest(),'definition':chosen.filename,'dependencies':dependencies,
             'definitionSha256':hashlib.sha256(archive.read(chosen)).hexdigest(),
             'memberSha256':{n:hashlib.sha256(b).hexdigest() for n,b in [*inputs.items(),(dependencies['anim'],anim)]}}
@@ -659,6 +662,8 @@ def main():
     p.add_argument('--def-file',help='unique DEF suffix inside archive')
     p.add_argument('--fighter-id',required=True);p.add_argument('--visual-id',required=True)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--act-selection',help='resolved external ACT slot 1..12, or def-default for an authored unoccupied default')
+    p.add_argument('--act-occupied',action='append',type=int,default=[],help='already occupied slots for the same character in the default selection only')
     p.add_argument('--load-resources',action='store_true',help='decode and verify all whole-character resources from the same DEF archive')
     p.add_argument('--emit-source-ir',action='store_true',help='retain inert AST, source locations and all controller dependencies in the private output')
     p.add_argument('--source-domain', type=Path, help='character-level native terminals and entry poses; use the unified capability registry')
@@ -666,9 +671,16 @@ def main():
     if a.output.exists():p.error('output must be new; official configurations are never overwritten')
     if bool(a.archive)==bool(a.source) or (not a.archive and a.air is None):p.error('choose archive or source files plus AIR')
     if a.load_resources and not (a.archive and a.source_domain):p.error('resource closure requires an archive and the unified character domain')
+    if a.act_selection is not None and not a.load_resources:p.error('ACT selection requires the unified archive resource decode')
+    if a.act_occupied and (a.act_selection!='def-default' or any(v<1 or v>12 for v in a.act_occupied)):
+        p.error('ACT occupied slots apply only to def-default and must be 1..12')
     policy=json.loads(decode(a.policy.read_bytes()))
     if a.archive:
-        sources,air,missing,provenance=archive_inputs(a.archive,a.def_file)
+        try:
+            sources,air,missing,provenance=archive_inputs(a.archive,a.def_file,act_request=a.act_selection,act_occupied=a.act_occupied)
+        except ValueError as error:
+            if a.act_selection is None:raise
+            p.error(str(error))
     else:
         sources={str(path):decode(path.read_bytes()) for path in a.source};air=decode(a.air.read_bytes());missing=[]
         provenance={'inputByteSha256':{str(path):hashlib.sha256(path.read_bytes()).hexdigest() for path in [*a.source,a.air]}}

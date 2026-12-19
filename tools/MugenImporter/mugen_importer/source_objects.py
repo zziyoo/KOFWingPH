@@ -344,7 +344,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                         link.creator_presentation[author_site]=meta
                     if 'ownpal' in value:
                         meta['paletteMode']=presentation.palette(c,value['ownpal'])
-                        meta['paletteProof']='embedded-static-sff-v1'
+                        selected=getattr(sources,'act_selection',None)
+                        meta['paletteProof']='selected-static-act-sff-v1' if selected else 'embedded-static-sff-v1'
+                        if selected is not None:
+                            meta['actSlot']=selected.slot
                         link.creator_presentation[author_site]=meta
                 sid=literal(value.get("id"),c,"id","dynamic source ID is unresolved")
                 target=literal(value.get("stateno"),c,"stateno","dynamic object state is unresolved")

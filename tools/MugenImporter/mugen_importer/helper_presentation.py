@@ -39,7 +39,7 @@ class HelperPresentation:
         fields = getattr(self.sources, 'external_palette_fields', None)
         if fields is None:
             return 'ownpal requires proven DEF and embedded SFF palette provenance'
-        if fields:
+        if fields and getattr(self.sources,'act_selection',None) is None:
             return 'ownpal requires external/default palette selection and birth remap proof: ' + ', '.join(fields)
         for c in self.controllers:
             if any(key not in ('name','ownpal') and PALETTE_READ.search(value) for key,value in c['entries']):

@@ -66,7 +66,7 @@ def prove(link, state_rows, actions, domain):
     owned_ids=set()
     target_numbers=set()
     for c in controls[:-1]:
-        d=fields(c,('type','trigger1','id','stateno','pos','postype'),('persistent','keyctrl','helpertype','pausemovetime','supermovetime'))
+        d=fields(c,('type','trigger1','id','stateno','pos','postype'),('persistent','keyctrl','helpertype','pausemovetime','supermovetime','name','ownpal'))
         t=clock(c,'time')
         expect(0<=t<duration and d.get('persistent','1') in ('0','1'),c,'trigger1','winner birth outside phase or unsupported persistence')
         sid=literal(d['id'],c,'id');dest=literal(d['stateno'],c,'stateno')
