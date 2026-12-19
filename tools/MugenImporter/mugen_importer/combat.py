@@ -633,6 +633,9 @@ def apply_archive_gaps(fighter, binding, report, missing):
     fighter.update(moves=[],commands=[])
     report.pop('sourceObjectPlan',None)
     if 'objectGraph' in report:report['objectGraph']['unresolved'].extend(missing)
+    if 'objectComponents' in report:
+        for graph in report['objectComponents']['components']:
+            graph.update(dependencyClosed=False,finalLinked=False,archiveBlocked=True)
     for stage in ('linked','objectDependencyClosed'):
         if stage in report['coverage']:report['coverage'][stage]=[]
     for row in report['states']:

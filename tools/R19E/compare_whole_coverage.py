@@ -20,6 +20,30 @@ def read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
 
+def counts(report):
+    phases=report.get('phaseCoverage',{})
+    components=report.get('objectComponents',{})
+    graphs=components.get('components',[])
+    graph_closed=[graph for graph in graphs if graph['dependencyClosed']]
+    air=list(components.get('animations',{}).values())
+    reference_frames=[f for action in air for f in action['frames'] if not f['blank']]
+    return {'localObjectPrograms':len(phases.get('locallyGenerated',{}).get('object',[])),
+            'closedObjectStates':len({n for graph in graph_closed for n in graph['states']}),
+            'objectGraphs':len(graphs),'closedObjectGraphs':len(graph_closed),
+            'authoredSpriteReferences':len(reference_frames),
+            'resolvedSpriteReferences':sum(frame['spriteIndex'] is not None for frame in reference_frames),
+            'completeAirActions':sum(action['referencesComplete'] for action in air),
+            'finalLinkedObjectStates':len(phases.get('finalLinked',{}).get('object',[])),
+            'finalLinkedRootStates':len(phases.get('finalLinked',{}).get('root',[])),
+            'isolatedConfigurationGenerated':bool(report.get('sourceObjectPlan')),
+            'coreObjectStatesVerified':len(phases.get('coreVerified',{}).get('object',[])),
+            'formalCharacterAccepted':report.get('releaseAccepted',False),
+            'upstreamBlockedObjectStates':len(phases.get('blockedUpstream',{}).get('object',[])),
+            'creatorBlockedGraphStates':len({n for c in graphs if c['unloweredCreationSites'] or
+                                             c['blockedCreatorOwners'] or c.get('archiveBlocked') for n in c['states']}),
+            'independentlyBlockedObjectStates':len({gap['objectState'] for gap in report['gaps'] if 'objectState' in gap})}
+
+
 def compact(report, parsed):
     categories=Counter()
     for gap in report['gaps']:
@@ -32,6 +56,7 @@ def compact(report, parsed):
     cov=report.get('coverage',{'parsed':parsed,'generated':gen,'dependencyClosed':None,
                                'coreVerified':[],'windowsVerified':[]})
     return {'status':report['status'],'coverage':cov,
+            **({'objectCounts':counts(report)} if 'objectComponents' in report else {}),
             **({'phaseCoverage':report['phaseCoverage']} if 'phaseCoverage' in report else {}),
             **({'objectProofs':{
                 'stateProducts':[{'state':v['state'],'kind':v['kind'],'incomingObjectStates':v['incomingObjectStates'],
@@ -57,9 +82,12 @@ def main():
     p.add_argument('--source-domain',type=Path,default=FIX/'domain.json')
     p.add_argument('--continuous-objects',action='store_true',help='opt the unified entry into the v2 source-object domain, preserving the complete DEF and compilation policy')
     p.add_argument('--local-object-products',type=Path,help='fresh private directory for non-playable typed object-state programs (never a fighter/sidecar)')
+    p.add_argument('--full-report',type=Path,help='fresh private path for the unified report with full source-derived diagnostics')
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()
     if a.output.exists():p.error('choose a new report file')
+    if a.full_report and (a.full_report.exists() or a.full_report.resolve()==a.output.resolve()):
+        p.error('choose a separate new private full-report file')
     if bool(a.archive)!=bool(a.def_file):p.error('archive and definition must be specified together')
     policy=read(a.policy or ROOT/'tests/fixtures/generic-import/policy.json')
     if a.archive:
@@ -82,6 +110,11 @@ def main():
         f,b,r=compile_character(sources,air,policy,'CoverageAudit','coverage-audit',source_domain=cap)
         apply_archive_gaps(f,b,r,missing)
         out[tag]=compact(r,parsed)
+        if tag=='registered' and a.full_report:
+            a.full_report.parent.mkdir(parents=True,exist_ok=True)
+            with a.full_report.open('x',encoding='utf-8') as full:
+                json.dump(r,full,ensure_ascii=False,indent=2)
+                full.write('\n')
         if tag=='registered' and a.local_object_products:
             a.local_object_products.mkdir(mode=0o700,parents=True,exist_ok=False)
             for state,v in r.get('localObjectStateProducts',{}).items():

@@ -168,6 +168,24 @@ def standalone_products(link,rows,actions,commands,policy,lower):
             'finalLinked':False,'coreBehaviorVerified':False,'windowsVerified':False}
 
 
+def creator_animation_gate(state, controller, action_rows):
+    """Resolve exact element declarations to AIR evidence while retaining the source clock."""
+    if controller.get('condition') is None:
+        return None
+    expr=cond(controller)
+    if expr.kind!='legacy-animelem' or expr.value!='=' or expr.args[1].value!='0':
+        return None
+    raw=dict(state['entries']).get('anim','')
+    if not raw.isascii() or not raw.isdecimal() or len(raw)>9:return None
+    animation=int(raw)
+    element=int(expr.args[0].value)
+    actions=action_rows[animation]
+    proof={'animation':animation,'element':element,'elementDuration':None}
+    if len(actions)==1 and 1<=element<=len(actions[0]['frames']):
+        proof['elementDuration']=actions[0]['frames'][element-1]['time']
+    return proof
+
+
 def audit_components(link, state_rows, action_rows):
     """Keep authored starts, transfers and resource proofs even when lowering rejects a site."""
     from collections import defaultdict
@@ -206,7 +224,12 @@ def audit_components(link, state_rows, action_rows):
                 scope = 'object' if number in link.parsed_bodies else 'state'
                 link.edge('contains-authored-creation', f'{scope}:{number}', key, controller)
                 link.edge('authored-entry', key, f'object:{target}', controller, 'stateno')
-                creators[target].append({'ownerState': number, 'entryState': target, 'site': site})
+                creator={'ownerState':number,'entryState':target,'site':site,'sourceId':source_id}
+                gate=creator_animation_gate(state,controller,action_rows)
+                if gate is not None:
+                    creator['animationGate']=gate
+                    link.edge('creator-reads-authored-air',key,link.animation(gate['animation']),controller,'trigger1','creation-site')
+                creators[target].append(creator)
             elif (number in link.parsed_bodies and controller['type'] in ('changestate', 'selfstate')
                   and not dead_in_helper(controller)):
                 for target in controller['stateDependencies']:
@@ -226,10 +249,11 @@ def audit_components(link, state_rows, action_rows):
         frames = []
         for index, frame in enumerate(action['frames']):
             key = (frame['group'], frame['image'])
-            blank = key[0] == -1 and key[1] == -1
+            blank = key[0] < 0 or key[1] < 0
             matches = sprites.get(key, ())
             frames.append({'frame': index, 'group': key[0], 'image': key[1], 'duration': frame['time'],
-                           'blank': blank, 'spriteIndex': matches[0] if not blank and len(matches) == 1 else None})
+                           'blank': blank, 'spriteIndex': matches[0] if not blank and len(matches) == 1 else None,
+                           'resolution': 'authored-blank' if blank else 'unique' if len(matches)==1 else 'ambiguous' if matches else 'missing'})
         action_source = link.nodes[link.animation(animation)]['site']
         resource_refs[animation] = {'air': action_source, 'spriteSource': sprite_file,
             'spriteSourceIssue': resource_error, 'frames': frames, 'loopStart': action['loop_start'],
@@ -241,7 +265,9 @@ def audit_components(link, state_rows, action_rows):
         states = {entry}
         pending = [entry]
         while pending:
-            for target in transitions[pending.pop()]:
+            predecessor=pending.pop()
+            children={target for target, sites in creators.items() if any(c['ownerState']==predecessor for c in sites)}
+            for target in transitions[predecessor] | children:
                 if target not in states:
                     states.add(target)
                     pending.append(target)
@@ -273,38 +299,54 @@ def audit_components(link, state_rows, action_rows):
                 candidates=[key]
             for key in candidates:
                 link.edge('observes-owned-effect',f'object:{state}',key,c,field,'source-execution')
-    return components, creators, resource_refs
+    return components, creators, resource_refs, transitions
 
 
 def component_receipts(link, linked, root_closed):
     if link.component_audit is None:
         return None
-    groups, creators, resources = link.component_audit
+    groups, creators, resources, transitions = link.component_audit
     installed = {state for definition in link.definitions.values() for state in targets(definition)}
     lowered_sites = {(node['site']['file'], node['site']['controllerLine']) for node in link.nodes.values()
                      if node['kind'] == 'creation-site' and any(r['targetDefinitionId'] == f"object-{node['sourceId']}-{node['targetState']}"
                                                               for r in link.rules)}
     rows = []
     source_states = {row['number']: row for row in link.original['states'] if row['number'] in link.parsed_bodies}
+    from collections import Counter
+    from .combat_profile import split_values
+    from .object_position import velocity_raw
+    identities=Counter(c['sourceId'] for sites in creators.values() for c in sites if c['sourceId'] is not None)
     for group in sorted(groups, key=min):
-        sites = [site for entry in sorted(group) for site in creators.get(entry, ())]
+        sites = [{**site,'sourceIdSiteCount':identities[site['sourceId']]} for entry in sorted(group) for site in creators.get(entry, ())]
         animations = set()
         missing_action = []
+        motion_gaps=[]
         for state in sorted(group):
-            raw = dict(source_states.get(state, {}).get('entries', ())).get('anim', '')
+            definition=source_states.get(state)
+            header=dict(definition['entries']) if definition else {}
+            raw=header.get('anim','')
+            if definition and header.get('movetype','I')=='I' and header.get('physics','N')=='N' and 'velset' in header:
+                for component in split_values(header['velset']):
+                    try:velocity_raw(component,definition,'velset')
+                    except ObjectGap as error:
+                        motion_gaps.append({'state':state,'site':link.site(definition,'velset'),'reason':str(error)})
+                        break
             animation = int(raw) if raw.isascii() and raw.isdecimal() and len(raw) <= 9 else None
             if animation in resources:animations.add(animation)
             else:missing_action.append(state)
         blocked_sites = [index for index, value in enumerate(sites)
                          if (value['site']['file'], value['site']['controllerLine']) not in lowered_sites]
         upstream = sorted({value['ownerState'] for value in sites
-                           if value['ownerState'] not in root_closed and value['ownerState'] != -2
+                           if value['ownerState'] not in root_closed and (value['ownerState'] not in group or value['ownerState'] not in installed) and value['ownerState'] != -2
                            and value['ownerState'] != link.native_state})
         missing_states = sorted(group - installed)
         missing_sprites = sorted(n for n in animations if not resources[n]['referencesComplete'])
         rows.append({'states': sorted(group), 'creators': sites, 'animations': sorted(animations),
                      'unloweredCreationSites': blocked_sites, 'blockedCreatorOwners': upstream,
                      'incompletePrograms': missing_states, 'missingActions': missing_action,
+                     'transitions':{str(n):sorted(transitions[n]) for n in sorted(group) if transitions[n]},
+                     'motionGaps':motion_gaps,
+                     'finalLinked': linked and not (blocked_sites or upstream or missing_states),
                      'incompleteSpriteReferences': missing_sprites,
                      'dependencyClosed': linked and not (blocked_sites or upstream or missing_states or missing_action or missing_sprites)})
     return {'components': rows, 'animations': {str(k): v for k, v in sorted(resources.items())}}

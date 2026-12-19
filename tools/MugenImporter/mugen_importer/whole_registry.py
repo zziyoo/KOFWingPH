@@ -304,8 +304,11 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     raise SourceGap(c,'dependency','unresolved dynamic target of '+c['type'])
                 target=c['stateDependencies'][0]
                 native=terminals.get(str(target)) if c['type']=='changestate' else None
-                row['dependencies'].append(dict(target=target,adapter=native,line=c['line'],file=c['file']))
-                if native and target in states:
+                shadowing=native is not None and target in states
+                dependency=dict(target=target,adapter=None if shadowing else native,line=c['line'],file=c['file'])
+                row['dependencies'].append(dependency)
+                if shadowing:
+                    dependency['blockedNativeAdapter']=native
                     raise SourceGap(c,'dependency','native adapter would shadow source state '+str(target))
                 if native is None and target not in states:
                     raise SourceGap(c,'dependency','missing source state '+str(target))
