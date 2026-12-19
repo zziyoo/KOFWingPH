@@ -262,6 +262,8 @@ class ObjectLink:
                 "definitions":self.all_definitions(),"spawnRules":[{k:v for k,v in r.items() if not k.startswith("_")} for r in self.rules],
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
                                  for sid,slot,mid in self.command_routes]}
+            if self.winner and self.winner.selector:
+                report["sourceObjectPlan"]["winnerSelector"]=self.winner.selector.wire
             if self.root_ranges:
                 report["sourceObjectPlan"].update(rootVariableSlots=sorted(self.root_ranges),globalControllers=self.global_controllers)
             active=[{"commandId":k,"condition":v} for k,v in guards.items() if v is not None]
@@ -334,8 +336,12 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             if c["type"]!="helper":continue
             target_hint=dict(c["entries"]).get("stateno","")
             with link.checking("creator-identity",int(target_hint) if re.fullmatch(r"\d{1,9}",target_hint) else None):
-                value=global_objects.creator_values(c) if link.schema_version==2 and s["number"]==-2 else clean(c,{"helpertype","id","stateno","keyctrl","pos","postype"} | ({"pausemovetime","supermovetime","facing","name","ownpal"} if link.schema_version==2 else set()),independent_pause=link.schema_version==2)
                 author_site=(c['file'],c['line'])
+                allowed={"helpertype","id","stateno","keyctrl","pos","postype"}
+                if link.schema_version==2:allowed.update({"pausemovetime","supermovetime","facing","name","ownpal"})
+                if link.winner and link.winner.selector and author_site in link.winner.rules:
+                    allowed.add("winnerbranch")
+                value=global_objects.creator_values(c) if link.schema_version==2 and s["number"]==-2 else clean(c,allowed,independent_pause=link.schema_version==2)
                 if presentation:
                     meta={}
                     if 'name' in value:

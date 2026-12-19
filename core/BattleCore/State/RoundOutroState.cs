@@ -1,4 +1,9 @@
+using System.Text.Json.Serialization;
+using NewKOF.BattleCore.Input;
+
 namespace NewKOF.BattleCore.State;
+
+public readonly record struct WinnerBranchState(string Branch,int RandomState,int Draws,InputBits HeldButtons);
 
 /// <summary>
 /// 权威<b>终局演出状态</b>（MVP-E5-r8）：KO 成立后、回合正式结算前的可重放窗口。
@@ -7,19 +12,21 @@ namespace NewKOF.BattleCore.State;
 /// 无论使用哪个 <c>BattleSimulation</c> 实例，都必须在同一逻辑帧结束回合。
 /// 演出年龄由权威帧号与 <see cref="StartFrame"/> 推导，不使用模拟器实例字段。</para>
 ///
-/// <para>不变式：仅当回合仍进行中时可激活；结果只允许 P1Win/P2Win/DoubleKO（KO 类），
+/// <para>不变式：仅当回合仍进行中时可激活；结果只允许 P1Win/P2Win/DoubleKO（另有显式选择器的非平超时），
 /// 原因与结果自洽；<see cref="MaxFrames"/> ≥ 1。</para>
 /// </summary>
 public sealed record RoundOutroState
 {
     [System.Text.Json.Serialization.JsonConstructor]
-    private RoundOutroState(int startFrame, RoundOutcome outcome, RoundEndReason reason, int maxFrames,int? winnerTick=null)
+    private RoundOutroState(int startFrame, RoundOutcome outcome, RoundEndReason reason, int maxFrames,int? winnerTick=null,WinnerBranchState? winnerBranch=null,int? selectorRound=null)
     {
         StartFrame = startFrame;
         Outcome = outcome;
         Reason = reason;
         MaxFrames = maxFrames;
         WinnerTick = winnerTick;
+        WinnerBranch = winnerBranch;
+        SelectorRound = selectorRound;
     }
 
     /// <summary>未进入终局演出（默认值）。</summary>
@@ -47,7 +54,27 @@ public sealed record RoundOutroState
     [System.Text.Json.Serialization.JsonIgnore]
     internal int? WinnerSeat => Outcome switch { RoundOutcome.P1Win => 0, RoundOutcome.P2Win => 1, _ => null };
 
-    internal RoundOutroState WithWinnerTick(int tick) => new(StartFrame,Outcome,Reason,MaxFrames,tick);
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public WinnerBranchState? WinnerBranch { get; }
+
+    // Captured at the authoritative result, before wait/selector entry. Without it a
+    // fresh simulator restoring a later round's pending outcome could start the round-one stream.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public int? SelectorRound { get; }
+
+    [JsonIgnore]
+    internal bool SelectorDomain => SelectorRound.HasValue || WinnerBranch.HasValue || Reason==RoundEndReason.TimeOver;
+
+    internal RoundOutroState WithWinnerTick(int tick,WinnerBranchState? branch=null) =>
+        new(StartFrame,Outcome,Reason,MaxFrames,tick,branch??WinnerBranch,SelectorRound);
+
+    internal RoundOutroState WithSelectorRound(int round)=>
+        new(StartFrame,Outcome,Reason,MaxFrames,WinnerTick,WinnerBranch,round);
+
+    internal static RoundOutroState StartTimeoutWinner(int frame,RoundOutcome outcome,int maxFrames,int round)=>
+        outcome is RoundOutcome.P1Win or RoundOutcome.P2Win && frame>=0 && maxFrames>0
+        ? new(frame,outcome,RoundEndReason.TimeOver,maxFrames,selectorRound:round)
+        : throw new ArgumentException("A settled timeout winner requires an actual unequal result.");
 
     /// <summary>演出年龄（当前帧 − KO 成立帧）；未激活为 0。</summary>
     public int AgeAt(int frame) => IsActive ? frame - StartFrame : 0;
@@ -77,8 +104,13 @@ public sealed record RoundOutroState
     public void Validate(int frame, RoundState round, int stateVersion)
     {
         if (WinnerTick is int tick && (!IsActive || WinnerSeat is null || tick<0 ||
-                tick>Combat.SourceObjectSpawnRule.MaxWinnerFrames || tick>=AgeAt(frame) || stateVersion!=BattleState.WinnerOutroStateVersion))
+                tick>Combat.SourceObjectSpawnRule.MaxWinnerFrames || tick>=AgeAt(frame) ||
+                stateVersion!=(SelectorDomain?BattleState.WinnerSelectorStateVersion:BattleState.WinnerOutroStateVersion)))
             throw new InvalidOperationException("Invalid winner presentation checkpoint clock.");
+        if(WinnerBranch.HasValue!=(WinnerTick.HasValue&&SelectorDomain) ||
+            SelectorDomain && (!IsActive || WinnerSeat is null || stateVersion!=BattleState.WinnerSelectorStateVersion ||
+                SelectorRound is not (>=1 and <=Match.MatchRules.MaxRoundsAllowed)))
+            throw new InvalidOperationException("Invalid winner selector checkpoint phase.");
         if (!IsActive)
             return;
         if (stateVersion < BattleState.RoundOutroStateVersion)

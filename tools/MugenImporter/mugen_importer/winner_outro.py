@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import re
 from .combat_profile import split_values
 from .expressions import ExpressionError, parse_expression
+from . import winner_selector
 from .source_objects import clock, expect, literal, pair
 
 MARKER='newkof.winneroutro.v1'
@@ -28,11 +29,14 @@ class Winner:
     rules:dict
     receipt:dict
     round_end:bool
+    selector:winner_selector.Selector | None
 
 
 def prove(link, state_rows, actions, domain):
     markers_=markers(link.original)
-    if not markers_:return None
+    if not markers_:
+        winner_selector.prove(link,None)  # Do not silently ignore orphan selector declarations.
+        return None
     decl=markers_[0]
     expect(link.schema_version==2 and len(markers_)==1 and decl['title']==MARKER,decl,'winnerOutro',
            'requires a single source-authored NewKOF.WinnerOutro.v1 declaration in v2 object domain')
@@ -40,6 +44,7 @@ def prove(link, state_rows, actions, domain):
     round_end='lifetime' in marker
     expect(not round_end or marker['lifetime']=='RoundEnd',decl,'lifetime',
            'unsupported winner lifetime; omit for source DestroySelf or declare RoundEnd')
+    selector=winner_selector.prove(link,decl)
     state=literal(marker['entry'],decl,'entry')
     def unique(n,row):
         entries=state_rows.get(n,())
@@ -71,8 +76,10 @@ def prove(link, state_rows, actions, domain):
     out={}
     owned_ids=set()
     target_numbers=set()
+    branch_births=[]
     for c in controls[:-1]:
-        d=fields(c,('type','trigger1','id','stateno','pos','postype'),('persistent','keyctrl','helpertype','pausemovetime','supermovetime','name','ownpal'))
+        required=('type','trigger1','id','stateno','pos','postype')+(('winnerbranch',) if selector else ())
+        d=fields(c,required,('persistent','keyctrl','helpertype','pausemovetime','supermovetime','name','ownpal'))
         if round_end:
             expect(not {'name','ownpal'}.intersection(d),c,'winnerOutro',
                    'RoundEnd currently proves only an unlabelled default-palette winner child')
@@ -110,6 +117,14 @@ def prove(link, state_rows, actions, domain):
         owned_ids.add(sid);target_numbers.add(dest)
         out[c['file'],c['line']]={'phase':'WinnerOutro','winnerTick':t,'winnerDuration':duration,
                                  'space':{'basis':'Parent','x':x,'y':y},'pauseClock':{'pauseMoveTime':0,'superMoveTime':0}}
+        if selector:
+            branch=winner_selector.branch(d['winnerbranch'],c,'winnerbranch')
+            expect(t>selector.wire['decisionTick'],c,'trigger1','branched winner birth must occur after the decision tick')
+            out[c['file'],c['line']]['winnerBranch']=branch
+            branch_births.append({'branch':branch,'tick':t,'site':link.site(c,'winnerbranch')})
+    if selector:
+        expect({b['branch'] for b in branch_births}==selector.branches(),decl,'winnerSelector',
+               'winner selector branches and scheduled births must match exactly')
     expect(len(out)<=64,owner,'winnerOutro','winner birth sites exceed the shared runtime generation budget')
     for s,c in all_ctrl:
         if s['number']==state:continue
@@ -134,7 +149,10 @@ def prove(link, state_rows, actions, domain):
              'exit':link.site(exit_,'value'),'sourceState':state,'duration':duration,'nativeMugenParity':False}
     if round_end:
         receipt.update(objectLifetime=ROUND_END_LIFETIME,lifetimeDeclaration=link.site(decl,'lifetime'))
-    return Winner(state,duration,out,receipt,round_end)
+    if selector:
+        receipt.update(selector=selector.wire,selectorDeclaration=selector.declaration,
+                       selectorRows=selector.row_sites,branchBirthSites=branch_births)
+    return Winner(state,duration,out,receipt,round_end,selector)
 
 
 def require_sprites(link, state_rows):

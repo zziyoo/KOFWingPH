@@ -249,7 +249,8 @@ public sealed class MatchSession
             initialState: initialState,
             scheduler: new FixedStepScheduler(_maxStepsPerAdvance),
             simulation: new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
-                playRoundEndOutro: _roundEndOutro, sourceObjects: _sourceObjectsForRoster?.Invoke(roster)),
+                playRoundEndOutro: _roundEndOutro, sourceObjects: _sourceObjectsForRoster?.Invoke(roster),
+                winnerRoundNumber:State.RoundNumber),
             eventsCommitted: OnFrameCommitted);
     }
 

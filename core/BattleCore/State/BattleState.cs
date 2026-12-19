@@ -19,6 +19,7 @@ public sealed record BattleState
     public const int SourceObjectMachineVersion = 37;
     public const int SourceFloatMotionVersion = 38;
     public const int WinnerOutroStateVersion = 39;
+    public const int WinnerSelectorStateVersion = 40;
     public const int SourceObjectSpaceStateVersion = 36;
     public const int SourcePauseClockStateVersion = 35;
     public const int SourceObjectCombatStateVersion = 33;
@@ -117,8 +118,10 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
-        if (roundOutro?.WinnerTick is not null ? stateVersion!=WinnerOutroStateVersion || sourceObjects is null :
-            stateVersion==WinnerOutroStateVersion || (sourceObjects is null ? stateVersion is SourceObjectsStateVersion or SourceObjectInputStateVersion or SourceObjectCombatStateVersion or SourceGlobalsStateVersion or SourcePauseClockStateVersion or SourceObjectSpaceStateVersion or SourceObjectMachineVersion or SourceFloatMotionVersion :
+        if (roundOutro?.SelectorDomain==true ? stateVersion!=WinnerSelectorStateVersion ||
+                roundOutro.WinnerTick.HasValue && sourceObjects is null :
+            roundOutro?.WinnerTick is not null ? stateVersion!=WinnerOutroStateVersion || sourceObjects is null :
+            stateVersion is WinnerOutroStateVersion or WinnerSelectorStateVersion || (sourceObjects is null ? stateVersion is SourceObjectsStateVersion or SourceObjectInputStateVersion or SourceObjectCombatStateVersion or SourceGlobalsStateVersion or SourcePauseClockStateVersion or SourceObjectSpaceStateVersion or SourceObjectMachineVersion or SourceFloatMotionVersion :
             stateVersion != sourceObjects.SnapshotVersion))
             throw new ArgumentException("Source object domain requires its own snapshot version.");
         if (sourceObjects?.Instances.Count>0 && (round?.IsFinished==true ||

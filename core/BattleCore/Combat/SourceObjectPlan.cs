@@ -76,6 +76,7 @@ public sealed class SourceObjectSpawnRule
     public int? CompletedParentTicks { get; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? WinnerTick { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? WinnerDuration { get; private init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? WinnerBranch { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? ControllerSite {get;private init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? Condition { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool IgnoreHitPause { get; private init; }
@@ -110,11 +111,13 @@ public sealed class SourceObjectSpawnRule
     public static SourceObjectSpawnRule OnRootController(int seat,string move,int site,string target) =>
         new(Timing.RootController,target,seat,move:!string.IsNullOrWhiteSpace(move)?move:throw new ArgumentException("Missing move.")) {
             ControllerSite=site is >=0 and <128?site:throw new ArgumentException("Invalid creation site.")};
-    public static SourceObjectSpawnRule OnWinnerOutro(int seat,string target,int tick,int duration)
+    public static SourceObjectSpawnRule OnWinnerOutro(int seat,string target,int tick,int duration,string? branch=null)
     {
         if(duration is <1 or >MaxWinnerFrames || tick<0 || tick>=duration)
             throw new ArgumentException("Invalid bounded winner presentation clock.");
-        return new(Timing.WinnerOutro,target,seat){WinnerTick=tick,WinnerDuration=duration};
+        if(branch is not null && !SourceObjectDefinition.ValidId(branch))
+            throw new ArgumentException("Invalid winner selector branch identifier.");
+        return new(Timing.WinnerOutro,target,seat){WinnerTick=tick,WinnerDuration=duration,WinnerBranch=branch};
     }
     public static SourceObjectSpawnRule OnGlobalTick(int ownerSeat,string target,JsonElement condition,bool ignoreHitPause=false,int? order=null) =>
         new(Timing.GlobalTick,target,ownerSeat){Condition=condition.Clone(), IgnoreHitPause=ignoreHitPause,Order=order};
@@ -140,7 +143,8 @@ public sealed partial class SourceObjectPlan
 
     public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
         int maxObjects=64,int controllerBudget=1024,int spawnBudget=64,
-        IEnumerable<SourceObjectCommandRoute>? commandRoutes=null,IEnumerable<SourceRootScope>? rootScopes=null)
+        IEnumerable<SourceObjectCommandRoute>? commandRoutes=null,IEnumerable<SourceRootScope>? rootScopes=null,
+        IEnumerable<SourceWinnerSelector>? winnerSelectors=null)
     {
         if(maxObjects is <1 or >SourceObjectsState.MaxSupportedInstances || controllerBudget is <1 or >16384 ||
             spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
@@ -159,6 +163,11 @@ public sealed partial class SourceObjectPlan
             var sites=scope.Writes.Select(w=>new GlobalSite(w.Order,w,null)).Concat(globals.Select((r,i)=>new GlobalSite(r.Order??i,null,r))).OrderBy(x=>x.Order).ToArray();
             if(sites.Any(x=>x.Order<0)||sites.Select(x=>x.Order).Distinct().Count()!=sites.Length)throw new ArgumentException("Invalid or ambiguous global control order.");
             _sites.Add(scope.Seat,sites);
+        }
+        foreach(var selector in winnerSelectors??[]) {
+            if(_winnerSelectors[selector.Seat] is not null)
+                throw new ArgumentException("Duplicate winner selector seat.");
+            _winnerSelectors[selector.Seat]=selector;
         }
         ValidateWinnerRules(ordered);
         _pauseClockModel=ordered.Any(rule=>rule.PauseClock.HasValue);
@@ -233,6 +242,7 @@ public sealed partial class SourceObjectPlan
         if(list.Any(d=>d.WinnerUntilRoundEnd))config=new {model=config,winnerUntilRoundEnd=list.Where(d=>d.WinnerUntilRoundEnd).Select(d=>d.Id).Order(StringComparer.Ordinal)};
         if(_scopes.Count!=0)config=new {model=config,rootScopes=_scopes.OrderBy(x=>x.Key).Select(x=>x.Value)};
         if(list.Any(d=>d.Presentation))config=new {model=config,presentation=list.Where(d=>d.Presentation).Select(d=>d.Id).Order(StringComparer.Ordinal)};
+        if(_winnerSelectors.Any(s=>s is not null))config=new {model=config,winnerSelectors=_winnerSelectors};
         if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
             .Select(d=>new {d.Id,states=d.Machine!.States.OrderBy(x=>x.Key).Select(x=>new {x.Value.Header,x.Value.Program.TotalFrames,program=x.Value.Program.ToJson()})})};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
@@ -377,7 +387,7 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
-        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick)? winnerFrame=null)
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null)
     {
         var prior=state.SourceObjects;
         var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
@@ -454,7 +464,7 @@ public sealed partial class SourceObjectPlan
             Create(rule,request.Seat,request.Creator,null);
         }
         if(winnerFrame is {} winner)foreach(var rule in _winnerRules[winner.Seat]) {
-            if(rule.WinnerTick==winner.Tick)Create(rule,winner.Seat,next[winner.Seat],null);
+            if(rule.WinnerTick==winner.Tick && rule.WinnerBranch==winner.Branch)Create(rule,winner.Seat,next[winner.Seat],null);
         }
         if(winnerFrame is null && (allowSpawns || _pauseClockModel))foreach(var rule in _rules) {
             if(rule.Phase is SourceObjectSpawnRule.Timing.RootController or SourceObjectSpawnRule.Timing.WinnerOutro)continue;

@@ -9,6 +9,7 @@ public sealed partial class SourceObjectPlan
 {
     private readonly SourceObjectSpawnRule[][] _winnerRules=[[],[]];
     private readonly int[] _winnerDurations=[0,0];
+    private readonly SourceWinnerSelector?[] _winnerSelectors=[null,null];
 
     private void ValidateWinnerRules(SourceObjectSpawnRule[] ordered)
     {
@@ -18,7 +19,6 @@ public sealed partial class SourceObjectPlan
         if(!roundOwned.IsSubsetOf(ids) || ordered.Any(r=>r.Phase!=SourceObjectSpawnRule.Timing.WinnerOutro &&
             (roundOwned.Contains(r.TargetDefinitionId) || r.ParentDefinitionId is string parent && roundOwned.Contains(parent))))
             throw new ArgumentException("A round-owned winner prop requires an exclusive WinnerOutro creation site.");
-        if(all.Length==0)return;
         if(ordered.Any(r=>r.Phase!=SourceObjectSpawnRule.Timing.WinnerOutro &&
             (ids.Contains(r.TargetDefinitionId) || r.ParentDefinitionId is string p && ids.Contains(p))))
             throw new ArgumentException("A winner definition cannot serve a battle or nested creation site.");
@@ -32,6 +32,13 @@ public sealed partial class SourceObjectPlan
         }
         for(int seat=0;seat<2;seat++) {
             var local=all.Where(r=>r.OwnerSeat==seat).ToArray();
+            if(_winnerSelectors[seat] is {} selector) {
+                if(local.Any(r=>r.WinnerBranch is null || r.WinnerTick<=selector.DecisionTick) ||
+                    !selector.Branches().SetEquals(local.Select(r=>r.WinnerBranch!)))
+                    throw new ArgumentException("Each winner selector branch needs exactly its authored post-decision creation domain.");
+            } else if(local.Any(r=>r.WinnerBranch is not null)) {
+                throw new ArgumentException("A winner selector branch requires an explicit winner selector.");
+            }
             if(local.Length==0)continue;
             if(local.Any(r=>r.WinnerDuration!=local[0].WinnerDuration))
                 throw new ArgumentException("Each winner seat needs one consistent source lifetime.");
@@ -50,19 +57,40 @@ public sealed partial class SourceObjectPlan
         new(_fingerprint,1,[],_inputModel,_combatModel,_scopes.Count==0?null:CopyBanks(null),
             _pauseClockModel,_spaceModel,_machineModel,_floatMotionModel);
 
-    internal int WinnerDuration(int seat)=>_winnerDurations[seat];
+    internal SourceWinnerSelector? WinnerSelector(int seat)=>_winnerSelectors[seat];
+
+    internal int WinnerDuration(int seat,RoundEndReason reason)=>_winnerSelectors[seat] is {} selector ?
+        selector.FinishKinds.Contains(reason)?_winnerDurations[seat]:0 :
+        reason==RoundEndReason.Knockout?_winnerDurations[seat]:0;
 
     internal void ValidateWinnerOutro(BattleState s)
     {
         var outro=s.RoundOutro;
-        if(outro.WinnerTick is int tick && (outro.WinnerSeat is not int winner || WinnerDuration(winner)==0 ||
-            tick>WinnerDuration(winner) || s.Fighter(winner).Health<=0 || s.Fighter(1-winner).Health!=0))
-            throw new ArgumentException("Winner clock does not match the opted-in winner or round result.");
+        if(outro.WinnerTick.HasValue || outro.SelectorDomain) {
+            if(outro.WinnerSeat is not int winner || WinnerDuration(winner,outro.Reason)==0 ||
+                outro.WinnerTick>WinnerDuration(winner,outro.Reason) || s.Fighter(winner).Health<=0)
+                throw new ArgumentException("Winner clock does not match the opted-in winner or round result.");
+            if(outro.SelectorDomain!=(_winnerSelectors[winner] is not null))
+                throw new ArgumentException("Winner selector checkpoint plan does not match the opted-in seat.");
+            var first=s.Fighter(0);var second=s.Fighter(1);
+            if(outro.Reason==RoundEndReason.TimeOver ?
+                s.RoundTimerRemainingFrames!=0 || first.Health<=0 || second.Health<=0 ||
+                    TimeOverResolver.Resolve(first.Health,first.MaxHealth,second.Health,second.MaxHealth)!=outro.Outcome :
+                s.Fighter(1-winner).Health!=0)
+                throw new ArgumentException("Winner presentation does not correspond to the committed finish kind.");
+            if(outro.WinnerTick is int tick) {
+                if(_winnerSelectors[winner] is {} selector) {
+                    if(outro.WinnerBranch is not {} branch)throw new ArgumentException("Missing winner selector checkpoint.");
+                    selector.Validate(branch,tick,outro.SelectorRound!.Value,outro.StartFrame);
+                } else if(outro.WinnerBranch.HasValue)throw new ArgumentException("Unexpected winner selector checkpoint.");
+            }
+        }
         if(_winnerDurations[0]==0 && _winnerDurations[1]==0)return;
         foreach(var item in s.SourceObjects?.Instances??[]) {
             bool victory=item.SpawnSite is int index && _rules[index].Phase==SourceObjectSpawnRule.Timing.WinnerOutro;
             if(victory!=outro.WinnerTick.HasValue || victory && (item.CreatedFrame<=outro.StartFrame ||
-                _rules[item.SpawnSite!.Value].WinnerTick>=outro.WinnerTick))
+                _rules[item.SpawnSite!.Value].WinnerTick>=outro.WinnerTick ||
+                _rules[item.SpawnSite.Value].WinnerBranch!=outro.WinnerBranch?.Branch))
                 throw new ArgumentException("Source object instance belongs to a different round phase.");
             if(_defs[item.DefinitionId].WinnerUntilRoundEnd &&
                 item.StateTicks!=outro.WinnerTick!.Value-_rules[item.SpawnSite!.Value].WinnerTick!.Value)
@@ -71,6 +99,6 @@ public sealed partial class SourceObjectPlan
     }
 
     internal SourceObjectsState AdvanceWinnerOutro(BattleState state,IReadOnlyList<FighterState> next,
-        int seat,int tick,StageDefinition stage) => Advance(state,next,new FrameInput(state.Frame,0,0),
-            allowSpawns:false,stage:stage,winnerFrame:(seat,tick));
+        int seat,int tick,string? branch,StageDefinition stage) => Advance(state,next,new FrameInput(state.Frame,0,0),
+            allowSpawns:false,stage:stage,winnerFrame:(seat,tick,branch));
 }
