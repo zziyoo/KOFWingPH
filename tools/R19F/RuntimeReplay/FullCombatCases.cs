@@ -17,6 +17,9 @@ internal static class FullCombatCases
             body.GetProperty("phases").EnumerateArray().Any(p=>p.TryGetProperty("sourceHitDefController",out _)));
         bool liveHold=raw.RootElement.ToString().Contains("\"rootheld\"",StringComparison.Ordinal);
         bool liveEdge=raw.RootElement.ToString().Contains("\"rootedge\"",StringComparison.Ordinal);
+        bool liveClock=raw.RootElement.ToString().Contains("\"rootclockedge\"",StringComparison.Ordinal);
+        liveEdge |= liveClock;
+        if(liveClock) NewKOF.F42Probe.ClockDuels.Run(directory,roster,plan);
         var cases=new List<object>();var executed=new HashSet<int>();
         foreach(int seat in new[]{0,1})foreach(string mode in new[]{"normal-hit","reverse-hit","normal-guard","normal-whiff","object-hit","object-guard","object-whiff","dynamic-direct","dynamic-provider","dynamic-guard","dynamic-whiff","cancel-hit","cancel-guard","cancel-whiff"})
             cases.Add(One(seat,mode));

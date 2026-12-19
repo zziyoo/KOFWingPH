@@ -482,7 +482,7 @@ public static class FighterDataLoader
             superPause: dto.SuperPause is { } superPause
                 ? new SuperPauseDefinition(
                     RequiredInt(superPause.Time, source, path + ".superPause.time"),
-                    RequiredInt(superPause.Movetime, source, path + ".superPause.movetime"))
+                    RequiredInt(superPause.Movetime, source, path + ".superPause.movetime"),superPause.EndCommandBufferFrames??0)
                 : null,
             invulnerabilityWindows: dto.InvulnerabilityWindows is { } windows
                 ? BuildArray(windows, source, path + ".invulnerabilityWindows", BuildInvulnerabilityWindow)

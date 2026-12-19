@@ -322,6 +322,8 @@ public sealed class SourceControllerProgram
                 "group" => args.Length==2 && value is "&&" or "||",
                 "call" => args.Length==3 && value is "ifelse" or "cond" || args.Length==1 && value=="abs",
                 "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value is "press" or "pressA" or "pressB" or "pressC" or "pressD" or "holdA" or "holdB" or "holdC" or "holdD"),
+                "rootclockedge" => global && args.Length==3 && Literal(args[0],out int span) && span is >=1 and <=7 &&
+                    Literal(args[1],out int flags) && flags is >=1 and <=3 && Literal(args[2],out int gate) && gate is (0 or 1) && value is ("A" or "B" or "C" or "D"),
                 "rootedge" => global && args.Length==1 && Literal(args[0],out int window) && window is >=1 and <=7 && value is ("A" or "B" or "C" or "D"),
                 "rootheld" => global && args.Length==0 && value is ("A" or "B" or "C" or "D"),
                 "rootvar" or "parentvar" => (kind!="parentvar" || _objectProgram && !global) && args.Length==3 && (value is "var" or "fvar") && Literal(args[0],out int rootSlot) && rootSlot>=0 && rootSlot<(value=="var"?60:40) && Limits(args[1],args[2]),
@@ -381,7 +383,7 @@ public sealed class SourceControllerProgram
             else if(kind=="group" || kind=="binary" && op is "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^")valueRange=(0,1);
             else if(kind=="unary")valueRange=op switch {"!"=>(0,1),"-"=>(-a[0].Max,-a[0].Min),"~"=>(~a[0].Max,~a[0].Min),_=>(a[0].Min,a[0].Max)};
             else if(kind=="call")valueRange=op=="abs"?(0,Math.Max(Math.Abs(a[0].Min),Math.Abs(a[0].Max))):(Math.Min(a[1].Min,a[2].Min),Math.Max(a[1].Max,a[2].Max));
-            else if(kind is "command" or "rootheld" or "rootedge")valueRange=(0,1);
+            else if(kind is "command" or "rootheld" or "rootedge" or "rootclockedge")valueRange=(0,1);
             else {
                 long lo=a[0].Min,hi=a[0].Max,right=a[1].Min,end=a[1].Max;
                 if(op=="+")valueRange=(lo+right,hi+end);
@@ -526,10 +528,11 @@ public sealed class SourceControllerProgram
             if(k=="number")return new(int.Parse(op,CultureInfo.InvariantCulture));
             if(k=="string")return new(0,op);
             if(k=="symbol")return Symbol(op);
-            if(k is "rootheld" or "rootedge") {
+            if(k is "rootheld" or "rootedge" or "rootclockedge") {
                 var mask=op switch{"A"=>InputBits.LightPunch,"B"=>InputBits.LightKick,"C"=>InputBits.HeavyPunch,"D"=>InputBits.HeavyKick,_=>throw new InvalidOperationException("Unknown root hold.")};
                 if(GlobalHeld is not {} held)throw new InvalidOperationException("Missing live global input.");
                 if(k=="rootheld")return new((held&mask)!=0?1:0);
+                if(k=="rootclockedge")return new((_fighter.SourceCommandClock??throw new InvalidOperationException("Missing source command clock.")).Query(System.Numerics.BitOperations.TrailingZeroCount((uint)mask>>4),Number(a[0]),Number(a[1]),Number(a[2])));
                 var samples=_fighter.SourceAttackSamples??throw new InvalidOperationException("Missing source edge clock.");
                 uint button=(uint)mask >> 4;
                 // Each bit is a press in that sample if the preceding sample lacked it.
@@ -583,7 +586,7 @@ public sealed class SourceControllerProgram
         void Check(JsonElement n) {
             var kind=n.GetProperty("kind").GetString(); var op=n.GetProperty("value").GetString();
             bool ok=kind switch {
-                "rootheld" or "rootedge"=>liveRootHold,
+                "rootheld" or "rootedge" or "rootclockedge"=>liveRootHold,
                 "number" or "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod" or "bounded"=>true,
                 "symbol"=>op is "alive" or "ishelper" or "gametime",
                 "group"=>true,"unary"=>op is "!" or "+" or "-",

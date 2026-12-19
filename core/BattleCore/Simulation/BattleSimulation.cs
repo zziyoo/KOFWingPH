@@ -85,7 +85,15 @@ public sealed partial class BattleSimulation
             var f=state.Fighter(seat);
             if((_sourceObjects!.BufferedRootSeatMask & (1<<seat))==0)return f;
             uint nibble=((uint)input.ForPlayer(seat)>>4)&15u;
-            return f with {SourceAttackSamples=reset?0u:((f.SourceAttackSamples??0u)<<4)|nibble};
+            uint previous=f.SourceAttackSamples??0u;
+            SourceButtonClock? clock=null;
+            if((_sourceObjects.ClockedRootSeatMask & (1<<seat))!=0){
+                bool end=state.SuperPause.IsActive?
+                    state.SuperPause.Frozen(seat) && state.SuperPause.RemainingFrames<=state.SuperPause.EndCommandBufferFrames:
+                    state.ScriptedPause.IsActive && state.ScriptedPause.BufferSourceCommandsThisTick;
+                clock=reset?default(SourceButtonClock):(f.SourceCommandClock??default).Sample(nibble & ~previous,f.HitstopRemainingFrames>0,end);
+            }
+            return f with {SourceAttackSamples=reset?0u:(previous<<4)|nibble,SourceCommandClock=clock};
         }
         return new(state.Frame,[Sample(0),Sample(1)],state.StateVersion,state.Round,state.Projectiles,state.NextProjectileId,
             state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,state.SourceObjects);
@@ -287,7 +295,7 @@ public sealed partial class BattleSimulation
 
         int frameAfter = state.Frame + 1;
         if((state.SourceAttackSampleMask!=0 || state.SourceObjects!=null) &&
-           state.SourceAttackSampleMask!=(_sourceObjects?.BufferedRootSeatMask??0))
+           (state.SourceAttackSampleMask!=(_sourceObjects?.BufferedRootSeatMask??0) || state.SourceClockMask!=(_sourceObjects?.ClockedRootSeatMask??0)))
             throw new ArgumentException("Source command sample domain does not match the configured plan.");
 
         // 回合终局演出（可选）：KO 成立后锁住双方输入并让当前动作继续完成。
@@ -350,7 +358,7 @@ public sealed partial class BattleSimulation
                 _sourceObjects?.AdvancePaused(state,fighters,input,reasons,_stage)??state.SourceObjects;
             var frozen = new BattleState(frameAfter, fighters, pausedObjects?.PhaseModel==true?BattleState.SourceObjectPhasesVersion:pausedObjects?.Explods is not null?BattleState.SourceExplodsVersion:state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
-                state.ScriptedPause with { IsActive = false }, state.ThrowLock,
+                state.ScriptedPause with { IsActive = false, BufferSourceCommandsThisTick=false }, state.ThrowLock,
                 AdvanceSuperPause(state.SuperPause), state.RoundOutro, pausedObjects);
             return new BattleStepResult(state.Frame, frameAfter, input, frozen);
         }
@@ -655,7 +663,7 @@ public sealed partial class BattleSimulation
                 tick.MoveId is { } superMoveId &&
                 definition.FindMoveById(superMoveId) is { SuperPause: { } superPause } &&
                 (superPauseRequest is null || i < superPauseRequest.Value.Initiator))
-                superPauseRequest = new SuperPauseState(i, superPause.TimeFrames, superPause.MoveTimeFrames);
+                superPauseRequest = new SuperPauseState(i, superPause.TimeFrames, superPause.MoveTimeFrames){EndCommandBufferFrames=superPause.EndCommandBufferFrames};
 
             if (tick.State == FighterLogicState.AirAttack && tick.MoveStartedFrame == state.Frame)
                 airAttackUsed = true;
@@ -2033,7 +2041,7 @@ public sealed partial class BattleSimulation
         int remaining = pause.RemainingFrames - 1;
         if (remaining <= 0)
             return default;
-        return new SuperPauseState(pause.Initiator, remaining, Math.Max(0, pause.MovetimeRemaining - 1));
+        return new SuperPauseState(pause.Initiator, remaining, Math.Max(0, pause.MovetimeRemaining - 1)){EndCommandBufferFrames=pause.EndCommandBufferFrames};
     }
 
     private ScriptedPauseState AdvanceScriptedPause(BattleState state, FighterCandidate[] candidates,

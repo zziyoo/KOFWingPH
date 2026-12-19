@@ -725,6 +725,7 @@ public sealed class InputFollowUpDto
 
 public sealed class SuperPauseDto
 {
+    public int? EndCommandBufferFrames {get;set;}
     [JsonPropertyName("time")]
     public int? Time { get; set; }
 

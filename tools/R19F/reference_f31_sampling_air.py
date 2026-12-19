@@ -147,7 +147,7 @@ func f31() {
 }
 '''
 
-def main(additional_cases=None):
+def main(additional_cases=None,*,state_owner_version=False):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("public_probe",type=Path)
     p.add_argument("pinned_checkout",type=Path)
@@ -171,6 +171,8 @@ def main(additional_cases=None):
         'newframe,loopend bool':'newframe,loopend bool;drawidx int32;spr *int',
         '    fmt.Printf("%d/%d pinned Go referee/branch microcases':'    f31()\n    fmt.Printf("%d/%d pinned Go referee/branch microcases',
     }
+    if state_owner_version:
+        injection['func(c *Char) stWgi() Info{return Info{ikemenver:[2]int{1,0}}}']='func(c *Char) stWgi() Info{if c.info.constants!=nil{return c.info};return Info{ikemenver:[2]int{1,0}}}'
     for old,new in injection.items():
         if text.count(old)!=1:
             raise ValueError(f"pinned original host marker did not match: {old}")

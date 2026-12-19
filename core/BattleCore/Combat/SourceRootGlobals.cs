@@ -28,6 +28,7 @@ public sealed partial class SourceObjectPlan
 {
     private sealed record GlobalSite(int Order,SourceRootWrite? Write,SourceObjectSpawnRule? Spawn);
     internal int BufferedRootSeatMask {get; private set;}
+    internal int ClockedRootSeatMask {get;private set;}
     internal bool UsesBufferedRootCommand => BufferedRootSeatMask!=0;
     private readonly Dictionary<int,SourceRootScope> _scopes=new();
     private readonly Dictionary<int,GlobalSite[]> _sites=new();
@@ -80,8 +81,11 @@ public sealed partial class SourceObjectPlan
         void Walk(JsonElement n){
             if(n.ValueKind==JsonValueKind.Array){foreach(var v in n.EnumerateArray())Walk(v);return;}
             if(n.ValueKind!=JsonValueKind.Object)return;
-            if(n.TryGetProperty("kind",out var k)&&k.GetString()=="rootedge" && global && liveRootHold)
-                BufferedRootSeatMask |= 1<<(scope??throw new ArgumentException("Missing root edge scope.")).Seat;
+            if(n.TryGetProperty("kind",out var k)&&k.GetString() is ("rootedge" or "rootclockedge") && global && liveRootHold){
+                int bit=1<<(scope??throw new ArgumentException("Missing root edge scope.")).Seat;
+                BufferedRootSeatMask |= bit;
+                if(k.GetString()=="rootclockedge")ClockedRootSeatMask |= bit;
+            }
             if(n.TryGetProperty("kind",out k)&&k.GetString()=="rootvar"){
                 var slot=n.GetProperty("value").GetString()+"("+n.GetProperty("args")[0].GetProperty("value").GetString()+")";
                 if(scope is null || !scope.Slots.Contains(slot))throw new ArgumentException("Undeclared root slot: "+slot);

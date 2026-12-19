@@ -184,6 +184,16 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         if not ir['states']:raise ValueError('source object domain needs authored states')
         object_link=prepare(ir,sources,air,{**domain,**cfg},policy,fighter_id)
         ir=object_link.ir
+        # The root reader saw the original selected CMD; the other adapters
+        # can see a redundant, native-true switch as omitted, but not any
+        # non-neutral default that would affect their own routes.
+        if any(n.get('clockFlags') for n in object_link.nodes.values()):
+            member=ir.get('sourceInfo',{}).get('commandMember')
+            for section in ir['otherSections']:
+                if section['file']==member and section['title']=='defaults':
+                    section['entries']=[(k,v) for k,v in section['entries'] if not
+                        (k in ('command.buffer.hitpause','command.buffer.pauseend') and v=='1')]
+
     states=defaultdict(list);routes=defaultdict(list);commands=defaultdict(list);actions=defaultdict(list)
     gaps=list(ir['parseIssues'])
     unknown_globals=list(object_link.gaps) if object_link else []

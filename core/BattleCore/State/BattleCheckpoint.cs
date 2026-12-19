@@ -61,7 +61,7 @@ public static class BattleCheckpoint
     // Buffered CMD is orthogonal to the object/outro domain. Offset retains strict
     // validation of its nested state version; old formats/JSON remain byte-identical.
     private const int SourceEdgeFormatOffset=100;
-    private static int FormatFor(BattleState state) => BaseFormat(state)+state.SourceAttackSampleMask*SourceEdgeFormatOffset;
+    private static int FormatFor(BattleState state) => BaseFormat(state)+state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000;
     private static int BaseFormat(BattleState state) => state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
         state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
@@ -94,6 +94,7 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(int? format, int? stateVersion)
     {
+        if(format is >=1000 and <4000)format%=1000; // Exact masks are verified by recapture on restore.
         if(format is >=101 and <=113 or >=201 and <=213 or >=301 and <=313)format%=SourceEdgeFormatOffset;
         if (!((format == 13 && stateVersion == BattleState.SourceObjectPhasesVersion) ||
               (format == 12 && stateVersion == BattleState.SourceExplodsVersion) ||

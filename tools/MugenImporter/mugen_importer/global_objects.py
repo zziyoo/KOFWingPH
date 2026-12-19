@@ -30,14 +30,16 @@ def guard_ast(e,link,row,node,*,live_policy=None):
         if name is not None:
             expect(dict(row['entries']).get('ignorehitpause','0')=='0',row,'ignorehitpause',
                    'live root CMD provider is not proved in hitpause')
-            kind,button,window,ref,default=resolve_live(link,row,name,live_policy)
+            kind,button,window,ref,default,clock=resolve_live(link,row,name,live_policy)
             key='cmd:'+ref['file']+':'+str(ref['controllerLine'])
             link.nodes[key]={'id':key,'kind':'root-held-command','site':ref,'name':name,'button':button,
                              'bufferDefaultSite':default}
-            if kind=='rootedge':
+            if kind in ('rootedge','rootclockedge'):
                 link.nodes[key].update(kind='root-buffered-edge-command',bufferFrames=window)
                 link.edge('reads-buffered-root-CMD',node,key,row,phase='pre-CMD/same-seat-source-edge-clock')
-                return Expr(kind,button,(constant(window),))
+                if clock:
+                    link.nodes[key].update(clockFlags=clock[0],inputPauseOnHitPause=clock[1],constantMember=link.original['sourceInfo']['sourceCommandConstantMember'])
+                return Expr(kind,button,tuple(constant(v) for v in (window,*(clock or ()))))
             link.edge('reads-live-root-CMD',node,key,row,phase='pre-CMD/same-seat-live-input')
             return Expr(kind,button)
     obj=helper_ref(e)

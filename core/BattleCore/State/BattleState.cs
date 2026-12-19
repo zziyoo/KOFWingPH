@@ -55,6 +55,7 @@ public sealed record BattleState
 
     /// <summary>状态版本号，用于未来快照格式兼容判断。</summary>
     public int StateVersion { get; }
+    internal int SourceClockMask=>(Fighter(0).SourceCommandClock.HasValue?1:0)|(Fighter(1).SourceCommandClock.HasValue?2:0);
     internal int SourceAttackSampleMask => (Fighter(0).SourceAttackSamples.HasValue?1:0)|(Fighter(1).SourceAttackSamples.HasValue?2:0);
 
     /// <summary>
@@ -150,6 +151,8 @@ public sealed record BattleState
         superPause.Validate(Round.IsFinished);
         if (superPause.IsActive && stateVersion < SuperPauseStateVersion)
             throw new ArgumentException("SuperPause requires snapshot version 23.", nameof(stateVersion));
+        if(fighters.Any(f=>f.SourceCommandClock is {} clock && (!clock.Valid || f.SourceAttackSamples is null)))
+            throw new ArgumentException("Malformed source command clock or missing physical edge history.");
         SuperPause = superPause;
         RoundOutro = roundOutro ?? RoundOutroState.None;
         RoundOutro.Validate(frame, Round, stateVersion);
