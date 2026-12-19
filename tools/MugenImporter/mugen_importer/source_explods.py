@@ -1,0 +1,57 @@
+"""Compiled creator-owned Explod operations; no renderer-derived counts or lifetimes."""
+from .combat_profile import constant, split_values
+from .expressions import Expr
+
+FIELDS=frozenset(('anim','id','pos','postype','facing','bindtime','removetime',
+                  'pausemovetime','supermovetime','ownpal'))
+
+
+def query(expr):
+    if expr.kind=='call' and expr.value=='numexplod':
+        if len(expr.args)>1 or expr.args and (expr.args[0].kind!='number' or
+                not expr.args[0].value.lstrip('-').isdigit() or int(expr.args[0].value)<-1):
+            raise ValueError('NumExplod requires one literal ID or an omitted wildcard')
+        return Expr('numexplod','',expr.args or (constant(-1),))
+    if expr.kind=='symbol' and expr.value=='numexplod':return Expr('numexplod','',(constant(-1),))
+    return Expr(expr.kind,expr.value,tuple(query(a) for a in expr.args))
+
+
+def lower(row, actions, link):
+    from .source_objects import clean, expect, literal
+    from .helper_presentation import HelperPresentation
+    from .state200 import collision_boxes
+    kind=row['type']
+    fields=clean(row, FIELDS if kind=='explod' else {'id'}, independent_pause=True)
+    if kind=='removeexplod':
+        value=literal(fields.get('id','-1'),row,'id')
+        expect(value>=-1,row,'id','RemoveExplod ID outside the proven selector domain')
+        return {'id':constant(value).document()}
+    animation=literal(fields.get('anim'),row,'anim','Explod needs a literal owned AIR action')
+    matches=actions.get(animation,())
+    expect(len(matches)==1,row,'anim','Explod AIR is missing or ambiguous')
+    action=matches[0];durations=[f['time'] for f in action['frames']]
+    expect(durations and all(0<t<=3600 for t in durations) and sum(durations)<=3600,
+           row,'anim','Explod requires a bounded positive AIR cycle')
+    expect(not any(collision_boxes(action,1)) and not any(collision_boxes(action,2)),row,'anim',
+           'Explod must not silently discard authored collision boxes')
+    expect(fields.get('postype','p1').lower() in ('p1','p2'),row,'postype',
+           'Explod screen/camera anchoring requires a separate proved coordinate space')
+    HelperPresentation(link.original,link.sources).palette(row,fields.get('ownpal','0'))
+    parts=split_values(fields.get('pos','0,0'))
+    expect(len(parts)==2,row,'pos','Explod requires two literal source axes')
+    values={k:literal(fields.get(k,str(default)),row,k) for k,default in
+            [('facing',1),('bindtime',1),('removetime',-2),('pausemovetime',0),('supermovetime',0)]}
+    values['id']=literal(fields.get('id'),row,'id','Explod requires an explicit nonnegative owned source ID')
+    values.update(anim=animation,length=sum(durations),loopstart=sum(durations[:action['loop_start'] or 0]),
+                  x=literal(parts[0],row,'pos'),y=literal(parts[1],row,'pos'),
+                  target=0 if fields.get('postype','p1').lower()=='p1' else 2,
+                  ignorehitpause=int(fields.get('ignorehitpause','1')))
+    expect(values['id']>=0 and values['facing'] in (-1,1) and values['bindtime']>=-1 and
+           values['removetime']>=-2 and values['pausemovetime']>=-2 and values['supermovetime']>=-2 and
+           all(abs(values[k])<=1000000 for k in ('x','y')),row,'explod','Explod operand outside its proved runtime domain')
+    clip={'action':animation,'clock':'move','loop':True,'layer':0}
+    name=f'sourceExplod_{animation}'
+    expect(name not in link.clips or link.clips[name]==clip,row,'anim','conflicting Explod presentation resource')
+    link.clips[name]=clip
+    link.edge('creates-effect',f'state:{row.get("state", "controller")}',link.animation(animation),row,'anim','ordered-controller/late-effect-update')
+    return {k:constant(v).document() for k,v in values.items()}

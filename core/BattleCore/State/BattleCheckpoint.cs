@@ -1,0 +1,108 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using NewKOF.BattleCore.Commands;
+using NewKOF.BattleCore.Numerics;
+
+namespace NewKOF.BattleCore.State;
+
+/// <summary>Trusted local replay checkpoints; requires the same roster/rules. Historical in-memory
+/// states were never written in this format. Reject unknown versions and incomplete checkpoints.</summary>
+public static class BattleCheckpoint
+{
+    private const int Format = 1, ObjectFormat = 2, ObjectInputFormat = 3, ObjectCombatFormat=4, ObjectGlobalsFormat=5, ObjectClockFormat=6, ObjectSpaceFormat=7, ObjectMachineFormat=8, SourceFloatFormat=9, WinnerOutroFormat=10, WinnerSelectorFormat=11, SupportedStateVersion = 30;
+    private sealed record FighterWire(FighterState State, bool InputFollowUpLatched, FixedPoint FollowUpCarryX,
+        int FollowUpCarryTicks, FixedPoint FollowUpCarryRetention)
+    {
+        public static FighterWire From(FighterState f) => new(f, f.InputFollowUpLatched,
+            f.FollowUpCarryX, f.FollowUpCarryTicks, f.FollowUpCarryRetention);
+        public FighterState Restore() => State with { InputFollowUpLatched = InputFollowUpLatched,
+            FollowUpCarryX = FollowUpCarryX, FollowUpCarryTicks = FollowUpCarryTicks, FollowUpCarryRetention = FollowUpCarryRetention };
+    }
+
+    private sealed record Wire(int Format, int StateVersion, int Frame, FighterWire[] Fighters, RoundState Round,
+        ProjectileState[] Projectiles, int NextProjectileId, int? RoundTimerRemainingFrames, PendingThrow? PendingThrow,
+        ScriptedPauseState ScriptedPause, ThrowLock? ThrowLock, SuperPauseState SuperPause, RoundOutroState RoundOutro,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectsState? SourceObjects);
+
+    private sealed record MatchWire(string CommandId, int PlayerIndex, int RecognizedFrame, int SequenceStartFrame,
+        int SequenceEndFrame, int ButtonFrame, int Priority, int SequenceLength, int ExpiresAtFrame, int[] DirectionFrames);
+    private sealed class Adapter<T, U>(Func<T,U> capture, Func<U,T> restore) : JsonConverter<T>
+    {
+        public override T Read(ref Utf8JsonReader reader, Type t, JsonSerializerOptions options) =>
+            restore(JsonSerializer.Deserialize<U>(ref reader, options) ?? throw new JsonException("Null checkpoint value."));
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+            JsonSerializer.Serialize(writer, capture(value), options);
+    }
+    private static readonly JsonSerializerOptions Options = CreateOptions();
+    private static JsonSerializerOptions CreateOptions()
+    {
+        var resolver = new DefaultJsonTypeInfoResolver();
+        resolver.Modifiers.Add(info => {
+            if (info.Type != typeof(FighterState)) return;
+            // Public init-only storage is authoritative. Convenience views (Combo, Movement, etc.)
+            // would duplicate input, collapse null/default distinctions, or be ignored on read.
+            for (int i = info.Properties.Count - 1; i >= 0; i--)
+                if (info.Properties[i].Set == null) info.Properties.RemoveAt(i);
+        });
+        var options = new JsonSerializerOptions { TypeInfoResolver = resolver, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
+        options.Converters.Add(new Adapter<FixedPoint,long>(v => v.RawValue, FixedPoint.FromRaw));
+        options.Converters.Add(new Adapter<CommandMatch,MatchWire>(
+            m => new(m.CommandId, m.PlayerIndex, m.RecognizedFrame, m.SequenceStartFrame, m.SequenceEndFrame,
+                m.ButtonFrame, m.Priority, m.SequenceLength, m.ExpiresAtFrame, m.DirectionFrames.ToArray()),
+            m => new(m.CommandId, m.PlayerIndex, m.RecognizedFrame, m.SequenceStartFrame, m.SequenceEndFrame,
+                m.ButtonFrame, m.Priority, m.SequenceLength, m.ExpiresAtFrame, m.DirectionFrames)));
+        options.Converters.Add(new Adapter<BufferedResult,BufferedResult.Checkpoint>(b => b.Capture(), BufferedResult.Restore));
+        options.Converters.Add(new Adapter<RecognitionState,RecognitionState.Checkpoint>(r => r.Capture(), RecognitionState.Restore));
+        return options;
+    }
+
+    private static int FormatFor(BattleState state) => state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
+        state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
+        {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
+        not null=>ObjectFormat,_=>Format };
+    private static Wire Capture(BattleState s) => new(FormatFor(s), s.StateVersion, s.Frame,
+        s.Fighters.Select(FighterWire.From).ToArray(), s.Round, s.Projectiles.ToArray(), s.NextProjectileId,
+        s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects);
+
+    public static byte[] Write(BattleState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        CheckVersion(FormatFor(state), state.StateVersion);
+        return JsonSerializer.SerializeToUtf8Bytes(Capture(state), Options);
+    }
+
+    public static BattleState Read(ReadOnlySpan<byte> bytes)
+    {
+        var tree = JsonNode.Parse(bytes) ?? throw new JsonException("Empty battle checkpoint.");
+        CheckVersion((int?)tree["Format"], (int?)tree["StateVersion"]);
+        var c = tree.Deserialize<Wire>(Options) ?? throw new JsonException("Empty battle checkpoint.");
+        var state = new BattleState(c.Frame, c.Fighters.Select(f => f.Restore()).ToArray(), c.StateVersion,
+            c.Round, c.Projectiles, c.NextProjectileId, c.RoundTimerRemainingFrames, c.PendingThrow,
+            c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro, c.SourceObjects);
+        // Do not quietly accept missing snapshot fields (and their implicit defaults). Only used
+        // on explicit restores, never in Step; comparison ignores property ordering.
+        if (!JsonNode.DeepEquals(tree, JsonSerializer.SerializeToNode(Capture(state), Options)))
+            throw new JsonException("Incomplete or inconsistent battle checkpoint.");
+        return state;
+    }
+
+    private static void CheckVersion(int? format, int? stateVersion)
+    {
+        if (!((format == 13 && stateVersion == BattleState.SourceObjectPhasesVersion) ||
+              (format == 12 && stateVersion == BattleState.SourceExplodsVersion) ||
+              (format == Format && stateVersion == SupportedStateVersion) ||
+              (format == ObjectFormat && stateVersion == BattleState.SourceObjectsStateVersion) ||
+              (format == ObjectInputFormat && stateVersion == BattleState.SourceObjectInputStateVersion) ||
+              (format == WinnerOutroFormat && stateVersion == BattleState.WinnerOutroStateVersion) ||
+              (format == WinnerSelectorFormat && stateVersion == BattleState.WinnerSelectorStateVersion) ||
+              (format == SourceFloatFormat && stateVersion == BattleState.SourceFloatMotionVersion) ||
+              (format == ObjectMachineFormat && stateVersion == BattleState.SourceObjectMachineVersion) ||
+              (format == ObjectSpaceFormat && stateVersion == BattleState.SourceObjectSpaceStateVersion) ||
+              (format == ObjectClockFormat && stateVersion == BattleState.SourcePauseClockStateVersion) ||
+              (format == ObjectGlobalsFormat && stateVersion == BattleState.SourceGlobalsStateVersion) ||
+              (format == ObjectCombatFormat && stateVersion == BattleState.SourceObjectCombatStateVersion)))
+            throw new NotSupportedException($"Unsupported battle checkpoint: format {format}, state {stateVersion}.");
+    }
+}

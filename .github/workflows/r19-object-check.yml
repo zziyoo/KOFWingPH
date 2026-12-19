@@ -1,0 +1,69 @@
+name: R19 F34-F38 Linux acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/r19-c-real-action']
+    paths: ['core/**', 'scripts/**', 'tests/**', 'tools/**', '.github/workflows/r19-object-check.yml']
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.419'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.4'
+      - name: Install pinned dependencies and baseline
+        run: |
+          python -m pip install Pillow==12.3.0
+          git worktree add --detach "$RUNNER_TEMP/baseline" c1ffc1a6f6d893e5cddd4c71612003bf39c24e8e
+          git init "$RUNNER_TEMP/reference"
+          git -C "$RUNNER_TEMP/reference" remote add origin https://github.com/ikemen-engine/Ikemen-GO.git
+          git -C "$RUNNER_TEMP/reference" fetch --depth 1 origin 5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0
+          curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_linux_x86_64.zip -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+      - name: Baseline, BattleCore, Python, object and original complete-chain regressions
+        run: python tools/R19F/acceptance_suite.py --baseline "$RUNNER_TEMP/baseline" --out "$RUNNER_TEMP/acceptance"
+      - name: Fixed public semantic probes
+        run: |
+          python tools/R19F/reference_f34_explods.py "$RUNNER_TEMP/reference"
+          python tools/R19F/reference_f33_postko_helper.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
+          python tools/R19F/reference_f33_winner_exit.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
+      - name: Exact Godot SDK build
+        run: dotnet build NewKOF.csproj -c Debug
+      - name: Actual Linux Godot headless presentation
+        run: |
+          GODOT_MONO="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot*_mono_linux.x86_64' | head -1)"
+          test -n "$GODOT_MONO"
+          chmod +x "$GODOT_MONO"
+          python tools/R19F/cloud_runtime_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/runtime-scene"
+          "$GODOT_MONO" --headless --editor --import --path "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/godot-base-import.log" 2>&1
+          "$GODOT_MONO" --headless --editor --import --path "$RUNNER_TEMP/baseline" > "$RUNNER_TEMP/godot-c1-import.log" 2>&1
+          python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/f31-scene"
+          python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --terminal-root --out "$RUNNER_TEMP/f32-scene"
+          python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --wait-helper --out "$RUNNER_TEMP/f33-scene"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r19-f34-f38-evidence
+          path: |
+            ${{ runner.temp }}/acceptance
+            ${{ runner.temp }}/runtime-scene/*/*.log
+            ${{ runner.temp }}/runtime-scene/*.log
+            ${{ runner.temp }}/runtime-scene/*receipt.json
+            ${{ runner.temp }}/f31-scene
+            ${{ runner.temp }}/f32-scene
+            ${{ runner.temp }}/f33-scene
+            ${{ runner.temp }}/godot-base-import.log
+            ${{ runner.temp }}/godot-c1-import.log
+          retention-days: 14

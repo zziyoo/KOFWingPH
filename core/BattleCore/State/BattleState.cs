@@ -12,7 +12,19 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 29;
+    public const int CurrentStateVersion = 30;
+    public const int SourceExplodsVersion = 41;
+    public const int SourceObjectPhasesVersion = 42;
+    public const int SourceObjectsStateVersion = 31;
+    public const int SourceObjectInputStateVersion = 32;
+    public const int SourceGlobalsStateVersion = 34;
+    public const int SourceObjectMachineVersion = 37;
+    public const int SourceFloatMotionVersion = 38;
+    public const int WinnerOutroStateVersion = 39;
+    public const int WinnerSelectorStateVersion = 40;
+    public const int SourceObjectSpaceStateVersion = 36;
+    public const int SourcePauseClockStateVersion = 35;
+    public const int SourceObjectCombatStateVersion = 33;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
@@ -59,6 +71,9 @@ public sealed record BattleState
     /// </summary>
     public int NextProjectileId { get; }
 
+    /// <summary>Optional authoritative neutral object domain. Null means not yet enabled this round.</summary>
+    public SourceObjectsState? SourceObjects { get; }
+
     /// <summary>
     /// 当前回合剩余逻辑帧（阶段 09B，D107）：<b>权威计时器</b>，只由
     /// <c>BattleSimulation.Step</c> 在成功推进一个逻辑帧后递减；
@@ -82,7 +97,8 @@ public sealed record BattleState
         ScriptedPauseState scriptedPause = default,
         ThrowLock? throwLock = null,
         SuperPauseState superPause = default,
-        RoundOutroState? roundOutro = null)
+        RoundOutroState? roundOutro = null,
+        SourceObjectsState? sourceObjects = null)
     {
         if (frame < 0)
             throw new ArgumentOutOfRangeException(nameof(frame), frame, "逻辑帧号不能为负。");
@@ -104,6 +120,27 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
+        if (stateVersion==SourceObjectPhasesVersion ? sourceObjects?.PhaseModel!=true : stateVersion==SourceExplodsVersion ? sourceObjects?.Explods is null : roundOutro?.SelectorDomain==true ? stateVersion!=WinnerSelectorStateVersion ||
+                roundOutro.WinnerTick.HasValue && sourceObjects is null :
+            roundOutro?.WinnerTick is not null ? stateVersion!=WinnerOutroStateVersion || sourceObjects is null :
+            stateVersion is WinnerOutroStateVersion or WinnerSelectorStateVersion || (sourceObjects is null ? stateVersion is SourceObjectsStateVersion or SourceObjectInputStateVersion or SourceObjectCombatStateVersion or SourceGlobalsStateVersion or SourcePauseClockStateVersion or SourceObjectSpaceStateVersion or SourceObjectMachineVersion or SourceFloatMotionVersion :
+            stateVersion != sourceObjects.SnapshotVersion))
+            throw new ArgumentException("Source object domain requires its own snapshot version.");
+        if(sourceObjects?.Instances.Count>0) {
+            if(round?.IsFinished==true)throw new ArgumentException("Finished rounds cannot retain source objects.");
+            if(roundOutro?.IsActive==true)foreach(var item in sourceObjects.Instances) {
+                bool phase=item.Continuation?.HasFlag(roundOutro.WinnerTick.HasValue?Combat.SourceObjectPhases.WinnerOutro:Combat.SourceObjectPhases.RoundOutro)==true;
+                bool eligible=phase ? item.CreatedFrame<roundOutro.StartFrame : roundOutro.WinnerTick.HasValue ? item.OwnerSeat==roundOutro.WinnerSeat :
+                    roundOutro.KnockoutWaitSourceId==item.SourceId && item.OwnerSeat==roundOutro.WinnerSeat && item.CreatedFrame<roundOutro.StartFrame &&
+                    sourceObjects.Instances.Count(i=>i.Continuation is null)==1;
+                if(!eligible || item.Input is not null || item.Combat is not null || item.ParentInstanceId is not null)
+                    throw new ArgumentException("Only admitted neutral objects may continue through a round verdict.");
+            }
+        }
+        sourceObjects?.ValidateFrame(frame,Fighters);
+        SourceObjects=sourceObjects;
+        if(stateVersion<30 && Fighters.Any(f=>f.SourceAction is not null))
+            throw new ArgumentException("Source controller state requires snapshot version 30.",nameof(stateVersion));
         StateVersion = stateVersion;
         Round = round ?? RoundState.InProgress;
         Round.Validate();
@@ -192,7 +229,7 @@ public sealed record BattleState
     /// 状态格式版本 23 加入 SuperPause（E2）；22 = MAX 计时。16 = 招式实例反制确认。15 = 阶段 11（新增 PendingThrow；14 版扩展空中防御状态）。
     /// 13 = 阶段 09B（新增权威回合计时器 RoundTimerRemainingFrames；
     /// 08D 的 12 版新增了 Projectiles 实体集合与 NextProjectileId）。
-    /// 项目尚无序列化快照，无迁移负担，版本号只标记格式边界。
+    /// 早期版本仅有内存快照；BattleCheckpoint 从状态版本 30 起定义显式持久化边界。
     /// <b>默认不启用计时</b>（null），保持旧单回合 API 逐位兼容。
     /// </summary>
     public static BattleState CreateDefault(int stateVersion = CurrentStateVersion) => new(

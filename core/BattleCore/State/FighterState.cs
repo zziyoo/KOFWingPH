@@ -91,8 +91,13 @@ public readonly record struct FighterState(
     bool JumpHyper = false,
     int MaxModeRemainingFrames = 0,
     FixedPoint? ProjectileFormationOriginX = null,
-    int RecoveryProtectionRemainingFrames = 0)
+    int RecoveryProtectionRemainingFrames = 0,
+    int LastHitContactEpoch = 0,
+    FixedPoint SourceVelocityX = default,
+    FixedPoint SourceVelocityY = default,
+    bool SourceVelocitySet = false)
 {
+    public SourceActionState? SourceAction { get; init; }
     /// <summary>Original Terry constants: power gauge maximum 3000 (three 1000-point bars).</summary>
     public const int MaxPower = 3000;
 
@@ -203,6 +208,9 @@ public readonly record struct FighterState(
     /// <summary>校验基础不变式。用于尽早暴露非法初态，而不是让错误无声传播。</summary>
     public void Validate()
     {
+        SourceAction?.Validate();
+        if(SourceAction is { MoveId: not null } source && (!IsInMove || source.MoveId!=MoveId || source.StartedFrame!=MoveStartedFrame))
+            throw new ArgumentException("Source controller snapshot has a different action owner.");
         if ((!IsInMove && (InputFollowUpLatched || FollowUpCarryTicks != 0)) ||
             FollowUpCarryTicks < 0 || (FollowUpCarryTicks == 0 && FollowUpCarryX != FixedPoint.Zero))
             throw new InvalidOperationException("Invalid move-local follow-up snapshot.");
@@ -535,6 +543,9 @@ public readonly record struct FighterState(
             (!IsInMove || contactTick < 0 || contactTick > MoveElapsedFrames ||
              HitConfirmFrame < 0 && BlockConfirmFrame < 0))
             throw new InvalidOperationException($"角色 {Id} 的接触动作 tick {contactTick} 与当前攻击实例不符。");
+        // 接触纪元：只允许非负；负值一律视为非法快照。
+        if (LastHitContactEpoch < 0)
+            throw new InvalidOperationException($"角色 {Id} 的接触纪元非法：{LastHitContactEpoch}（必须 ≥ 0）。");
         if (ReversedStrike is { } reversal && (!IsInMove || reversal.Frame < MoveStartedFrame ||
             reversal.MoveTick < 0 || reversal.MoveTick > MoveElapsedFrames || reversal.Group is < 0 or > 31))
             throw new InvalidOperationException($"角色 {Id} 的被反制记录与当前攻击实例不符。");

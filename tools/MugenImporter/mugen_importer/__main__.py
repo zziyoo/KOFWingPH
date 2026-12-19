@@ -29,13 +29,15 @@ def member(archive, suffix, required=True):
     return archive.read(info)
 
 def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
-        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy'):
+        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy',selected_act=None):
     if not re.fullmatch(r'[a-z0-9_-]+', character):
         raise ValueError('character ID must contain only lowercase ASCII letters, digits, _ or -')
     if atlas_size < 32 or atlas_size > 4096:
         raise ValueError('atlas size must be between 32 and 4096')
-    if palette_policy not in ('legacy', 'character'):
+    if palette_policy not in ('legacy', 'character','source-v1-selected'):
         raise ValueError('unknown SFF palette policy')
+    if (palette_policy=='source-v1-selected')!=(selected_act is not None):
+        raise ValueError('selected SFF palette policy requires resolved DEF ACT provenance')
     if output.exists() and any(output.iterdir()):
         raise ValueError('output directory must be empty to avoid stale generated files')
     output.mkdir(parents=True, exist_ok=True)
@@ -47,9 +49,18 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
         sff_bytes = member(archive, sff_suffix)
         air_bytes = member(archive, air_suffix)
         def_bytes = member(archive, def_suffix)
-        act_bytes = member(archive, act) if act else None
+        if selected_act is not None:
+            act=selected_act.member
+            act_bytes=archive.read(act)
+            if act_bytes!=selected_act.contents:
+                raise ValueError('selected ACT source changed before atlas decode')
+        else:
+            act_bytes = member(archive, act) if act else None
     act_palette = read_act(act_bytes) if act_bytes else None
     sprites = read_sff(sff_bytes)
+    if selected_act is not None:
+        from .act_selection import sff_v1_base_slots
+        bank_ids,recolored=sff_v1_base_slots(sprites)
     character_palette = None
     if palette_policy == 'character' and act_palette is not None:
         first_body = next((s for s in sprites if (s.group, s.image) == (0, 0)), None)
@@ -73,6 +84,10 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
                 image = decode_pcx(sprite.pcx, palette)
                 if not sprite.same_palette:
                     shared_palette = image.palette
+            elif selected_act is not None:
+                native=decode_pcx(sprite.pcx,shared_palette if sprite.same_palette else None)
+                shared_palette=native.palette
+                image=decode_pcx(sprite.pcx,act_palette) if bank_ids[i] in recolored else native
             else:
                 # Sharing follows the preceding independent PCX palette bank. ACT replaces
                 # the character bank, including its first independent 0,0 frame. Independent
@@ -98,6 +113,8 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
                 'options': {'palette': act, 'atlas_size': atlas.size, 'sff_suffix': sff_suffix,
                             'air_suffix': air_suffix, 'def_suffix': def_suffix},
                 'sprites': records, 'actions': actions, 'diagnostics': diagnostics}
+    if selected_act is not None:
+        manifest['paletteSelection']=selected_act.receipt()
     if palette_policy != 'legacy':
         manifest['importer'] = '0.3'
         manifest['options']['palette_policy'] = palette_policy

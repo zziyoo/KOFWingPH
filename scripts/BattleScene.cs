@@ -189,6 +189,7 @@ public partial class BattleScene : Node2D
     public StageRuntime? StageRuntime => _stageRuntime;
     public bool TrainingMode => _trainingMode;
     public Action<string, float>? EffectSound { get; set; }
+    public Action<int, string, float, int>? ChannelEffectSound { get; set; }
     public TrainingDirector? TrainingDirector => _trainingDirector;
     public TrainingRules? TrainingRules => _trainingRules;
     public TrainingStatsTracker? TrainingStats => _trainingStats;
@@ -222,6 +223,8 @@ public partial class BattleScene : Node2D
         AddChild(_projectileVisuals);
         _effectVisuals = new EffectVisualLayer { Name = "EffectVisuals" };
         _effectVisuals.PlaySound = (path, gain) => EffectSound?.Invoke(path, gain);
+        _effectVisuals.PlayChannelSound = (seat, path, gain, channel) =>
+            ChannelEffectSound?.Invoke(seat, path, gain, channel);
         AddChild(_effectVisuals);
         _fx = new CombatFeedbackLayer { Name = "CombatFx" };
         AddChild(_fx);
@@ -242,6 +245,7 @@ public partial class BattleScene : Node2D
         _catalog = LoadFighterCatalog();
         PerfProbe.End("battle-ready-catalog", perfStep);
         (_duelP1Override, _duelP2Override) = LoadDuelOverrides();
+        LoadIsolatedObjectPlans();
         perfStep = PerfProbe.Begin();
         _presentationSets = LoadPresentationSets();
         PerfProbe.End("battle-ready-presentation-sets", perfStep, $"sets={_presentationSets.Count}");
@@ -326,7 +330,9 @@ public partial class BattleScene : Node2D
             framePresented: _frameBuffer.Enqueue,
             stageFactory: stageFactory,
             trainingRules: trainingRules,
-            roundEndOutro: !UsesResearchReplayArgs());
+            roundEndOutro: !UsesResearchReplayArgs() ||
+                trainingRules is null && _isolatedObjectPlan?.HasWinnerRootPresentation==true,
+            sourceObjectsForRoster: _isolatedObjectPlan is null ? null : _isolatedObjectPlan.ForRoster);
         RebindInput(_match.RoundInputBuffer);
     }
 
@@ -1518,6 +1524,13 @@ public partial class BattleScene : Node2D
             long perfVisuals = PerfProbe.Begin();
             _visual1?.SetAnimationSet(SetFor(p1));
             _visual2?.SetAnimationSet(SetFor(p2));
+            if(_isolatedObjectPlan?.HasWinnerRootPresentation==true) {
+                var authored=_isolatedObjectPlan.ForRoster(roster);
+                foreach(var root in authored.WinnerRootBranches(0))
+                    (_visual1??throw new InvalidOperationException("Missing P1 winner root visual.")).ValidateWinnerRoot(root);
+                foreach(var root in authored.WinnerRootBranches(1))
+                    (_visual2??throw new InvalidOperationException("Missing P2 winner root visual.")).ValidateWinnerRoot(root);
+            }
             if (_managed) { _visual1?.PreloadBoundTextures(); _visual2?.PreloadBoundTextures(); }
             PerfProbe.End("duel-bind-visual-preload", perfVisuals, $"p1={p1} p2={p2}");
             _visual1?.Reset();
@@ -1725,10 +1738,15 @@ public partial class BattleScene : Node2D
     {
         FighterState p1 = state?.Fighter(0) ?? FighterState.Create(0, 1000, -120, Facing.Right);
         FighterState p2 = state?.Fighter(1) ?? FighterState.Create(1, 1000, 120, Facing.Left);
-        PlaceFighters(p1, p2, state?.Frame ?? 0, MaxActivationScreenFrozen(state));
+        var isolated=state is not null && !TeamActive && _duelRoster is not null
+            ? _isolatedObjectPlan?.ForRoster(_duelRoster) : null;
+        PlaceFighters(p1, p2, state?.Frame ?? 0, MaxActivationScreenFrozen(state),isolated?.WinnerRootPose(state!));
         _fx.Present(state?.Frame ?? 0, new Vector2(_shakeOffset.X, _shakeOffset.Y));
         if (state is not null && !state.Round.IsFinished)
         {
+            if (_sourceObjectVisuals is not null && isolated is not null)
+                _sourceObjectVisuals.Apply(isolated, state, _visual1, _visual2,
+                    new Vector2(_originX+_shakeOffset.X,_groundY+_shakeOffset.Y),_objectAudit);
             _projectileVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
                 new Vector2(_shakeOffset.X, _shakeOffset.Y));
             _effectVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
@@ -1736,6 +1754,7 @@ public partial class BattleScene : Node2D
         }
         else
         {
+            _sourceObjectVisuals?.Clear();
             _projectileVisuals.Clear();
             _effectVisuals.Clear();
         }
@@ -1757,7 +1776,8 @@ public partial class BattleScene : Node2D
     private bool HoldsMaxActivationPose(FighterState state, int seat) => _activeRoster is { } roster &&
         BattleSimulation.IsMaxActivationFreezeTick(roster.Fighter(seat), state.MoveId, state.MoveElapsedFrames);
 
-    private void PlaceFighters(FighterState p1, FighterState p2, int logicFrame = 0, bool maxPaused = false)
+    private void PlaceFighters(FighterState p1, FighterState p2, int logicFrame = 0, bool maxPaused = false,
+        SourceWinnerRootPose? winnerRoot = null)
     {
         float originX = _originX;
         float groundY = _groundY;
@@ -1774,8 +1794,10 @@ public partial class BattleScene : Node2D
                 groundY - (float)p2.PositionY.ToDouble()) + shake;
 
         // 只读投影：状态 → 动画 → 姿态（不写回任何战斗状态）。
-        _visual1?.Apply(p1, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p1, 0));
-        _visual2?.Apply(p2, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p2, 1));
+        if(winnerRoot is {Seat:0} first)_visual1!.ApplyWinnerRoot(p1,first,logicFrame);
+        else _visual1?.Apply(p1, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p1, 0));
+        if(winnerRoot is {Seat:1} second)_visual2!.ApplyWinnerRoot(p2,second,logicFrame);
+        else _visual2?.Apply(p2, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p2, 1));
     }
 }
 
@@ -2266,6 +2288,9 @@ public partial class BattleScene
         for (int i = 0; i < frames.Count; i++)
         {
             var frame = frames[i];
+            ApplySourceRoundFade(frame);
+            ApplySourceObjectSounds(frame);
+            if (_objectAudit) PrintSourceObjectAudit(frame);
             if (_trainingMode && _trainingStats is not null)
                 _trainingStats.Observe(frame);
             _throwVisual.Observe(frame.StateAfter, frame.Events, _activeRoster);
@@ -2497,6 +2522,10 @@ public partial class BattleScene
                 $"facing={state.Facing} x={state.PositionX.RawValue} y={state.PositionY.RawValue} " +
                 $"vx={state.VelocityX.RawValue} vy={state.VelocityY.RawValue} health={state.Health} " +
                 $"attacks={boxes} hurt={string.Join(";", FighterBoxes.GetHurtboxes(state, definition).Select(Box))}");
+            if(state.SourceAction is {} source)
+                GD.Print($"[SourceProgramAudit] logic={frame.LogicFrame} fighter={i} move={source.MoveId ?? "-"} " +
+                    $"tick={state.MoveElapsedFrames} movetype={source.MoveType} active={source.ActiveHitDef} " +
+                    $"vars={System.Text.Json.JsonSerializer.Serialize(source.Variables)} fired={string.Join(",",source.FiredTicks)}");
             if (roster.UsePlayerRecoveryRules)
                 GD.Print($"[RecoveryAudit] logic={frame.LogicFrame} fighter={i} " +
                     $"airRoll={state.RecoveryAfterHit.AutomaticAirTechTicks} rollActionFrames={roster.AirTechAnimationFramesFor(i)} " +
@@ -2614,6 +2643,7 @@ public partial class BattleScene
     {
         _throwVisual.Reset();
         _projectileVisuals.Clear();
+        _sourceObjectVisuals?.Clear();
         _effectVisuals.Clear();
         _frameBuffer.Clear();
         _groundTravelBefore = _groundTravelAfter = null;

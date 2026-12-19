@@ -1,0 +1,156 @@
+{
+  "format": 2,
+  "fighterId": "OwnedMulti",
+  "sourceFiles": {
+    "tests/fixtures/whole-import/owned.cns": "5113434ce8c603093ad4f9bc006945681346a9ca70ad9c590e2685206592676f"
+  },
+  "sourceDomain": {
+    "schemaVersion": 1,
+    "entryPostures": [
+      "S"
+    ],
+    "nativeTerminals": {
+      "0": "Standing"
+    },
+    "maximumLoopFrames": 60
+  },
+  "capabilities": [
+    "attack",
+    "loop-motion",
+    "finite-nonattack"
+  ],
+  "states": [
+    {
+      "state": 73,
+      "file": "tests/fixtures/whole-import/owned.cns",
+      "line": 59,
+      "capability": "attack",
+      "dependencies": [
+        {
+          "target": 0,
+          "adapter": "Standing",
+          "line": 97,
+          "file": "tests/fixtures/whole-import/owned.cns"
+        }
+      ],
+      "generated": true,
+      "closed": true,
+      "entryCommand": "jab"
+    },
+    {
+      "state": 77,
+      "file": "tests/fixtures/whole-import/owned.cns",
+      "line": 160,
+      "capability": "loop-motion",
+      "dependencies": [
+        {
+          "target": 0,
+          "adapter": "Standing",
+          "line": 172,
+          "file": "tests/fixtures/whole-import/owned.cns"
+        }
+      ],
+      "generated": true,
+      "closed": true,
+      "entryCommand": "run"
+    },
+    {
+      "state": 88,
+      "file": "tests/fixtures/whole-import/owned.cns",
+      "line": 103,
+      "capability": "attack",
+      "dependencies": [
+        {
+          "target": 0,
+          "adapter": "Standing",
+          "line": 154,
+          "file": "tests/fixtures/whole-import/owned.cns"
+        }
+      ],
+      "generated": true,
+      "closed": true,
+      "entryCommand": "double"
+    },
+    {
+      "state": 164,
+      "file": "tests/fixtures/whole-import/owned.cns",
+      "line": 179,
+      "capability": "finite-nonattack",
+      "dependencies": [
+        {
+          "target": 0,
+          "adapter": "Standing",
+          "line": 189,
+          "file": "tests/fixtures/whole-import/owned.cns"
+        }
+      ],
+      "generated": true,
+      "closed": true,
+      "entryCommand": "pose"
+    }
+  ],
+  "coverage": {
+    "parsed": [
+      73,
+      77,
+      88,
+      164
+    ],
+    "generated": [
+      73,
+      77,
+      88,
+      164
+    ],
+    "dependencyClosed": [
+      73,
+      77,
+      88,
+      164
+    ],
+    "coreVerified": [],
+    "windowsVerified": []
+  },
+  "convertedStates": [
+    {
+      "state": 73,
+      "moveId": "OwnedMultiState73"
+    },
+    {
+      "state": 77,
+      "moveId": "OwnedMultiState77"
+    },
+    {
+      "state": 88,
+      "moveId": "OwnedMultiState88"
+    },
+    {
+      "state": 164,
+      "moveId": "OwnedMultiState164"
+    }
+  ],
+  "unroutedStates": [],
+  "installedInFighter": [
+    73,
+    77,
+    88,
+    164
+  ],
+  "gaps": [],
+  "status": "isolated-generated-pending-runtime-validation",
+  "releaseAccepted": false,
+  "sourceDomainSha256": "0af2185ddcbac05a556757f6a1081431e1df28b7d20383dc27bdc62c0d00ae3c",
+  "inputByteSha256": {
+    "tests/fixtures/whole-import/owned.cns": "5113434ce8c603093ad4f9bc006945681346a9ca70ad9c590e2685206592676f",
+    "tests/fixtures/whole-import/owned.air": "be788de0cf4eea9c2daa49c3b77722997c5b8539fe51c079b90bdcbe404f737a"
+  },
+  "policySha256": "c783e23d339e34744c9a888820de381ead7b85945f0a8bb4104c849504d5ee66",
+  "gapSummary": {
+    "occurrences": 0,
+    "independentRootGroups": 0,
+    "repeatedRootOccurrences": 0,
+    "upstreamConsequences": 0,
+    "upstreamGapIndices": [],
+    "roots": []
+  }
+}

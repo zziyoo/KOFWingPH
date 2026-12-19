@@ -43,6 +43,8 @@ public readonly record struct PresentationFrame
     /// <summary>实体移除前采集的位置，按事件身份关联，仅供表现。</summary>
     public IReadOnlyList<EventAnchor> EventAnchors { get; }
 
+    public IReadOnlyList<SourceObjectContact> ObjectContacts { get; }
+
     /// <summary>该帧是否产生了事件。</summary>
     public bool HasEvents => Events.Count > 0;
 
@@ -60,7 +62,8 @@ public readonly record struct PresentationFrame
         BattleState stateBefore,
         BattleState stateAfter,
         IReadOnlyList<BattleEvent>? events = null,
-        IReadOnlyList<EventAnchor>? eventAnchors = null)
+        IReadOnlyList<EventAnchor>? eventAnchors = null,
+        IReadOnlyList<SourceObjectContact>? objectContacts = null)
     {
         ArgumentNullException.ThrowIfNull(stateBefore);
         ArgumentNullException.ThrowIfNull(stateAfter);
@@ -89,6 +92,7 @@ public readonly record struct PresentationFrame
         }
 
         EventAnchors = Array.AsReadOnly((eventAnchors ?? Array.Empty<EventAnchor>()).ToArray());
+        ObjectContacts = objectContacts is { Count: >0 } ? Array.AsReadOnly(objectContacts.ToArray()) : Array.Empty<SourceObjectContact>();
         Scope = scope;
         LogicFrame = logicFrame;
         StateBefore = stateBefore;

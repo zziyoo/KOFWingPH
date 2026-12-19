@@ -1,0 +1,58 @@
+; Original test: alternate trigger groups, clocks and controller order.
+[Command]
+name="strike"
+command=y
+[Statedef -1]
+[State -1, route]
+type=ChangeState
+triggerall=command="strike"
+trigger1=ctrl
+trigger1=statetype=S
+value=819
+[Statedef 819]
+type=S
+movetype=A
+physics=N
+anim=902
+ctrl=0
+velset=0,0
+[State 819, initialize]
+type=VarSet
+trigger1=time=0
+v=1
+value=2
+persistent=0
+[State 819, attack]
+type=HitDef
+triggerall=var(1)=2
+triggerall=!movecontact
+trigger1=time=2
+trigger2=time=3
+attr=S, NA
+damage=37,2
+guardflag=MA
+hitflag=MAF
+pausetime=3,4
+guard.pausetime=2,3
+ground.hittime=15
+guard.hittime=10
+ground.velocity=-2
+guard.velocity=-1
+getpower=20,5
+givepower=9,4
+[State 819, guarded]
+type=VarAdd
+trigger1=moveguarded=1
+v=1
+value=3
+persistent=0
+ignorehitpause=1
+[State 819, inactive]
+type=StateTypeSet
+trigger1=time=5
+movetype=I
+[State 819, finish]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1

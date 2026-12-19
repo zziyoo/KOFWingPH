@@ -1,0 +1,166 @@
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Input;
+using System.Text.Json.Serialization;
+
+namespace NewKOF.BattleCore.State;
+
+public enum SourceObjectReadKind { Missing, Foreign, Ambiguous, Uninitialized, Found }
+
+/// <summary>Only Found carries a value; a real zero is not a failure sentinel.</summary>
+public readonly record struct SourceObjectRead(SourceObjectReadKind Kind, int? Value = null);
+
+/// <summary>Authoritative neutral instance. SourceId is a script selector, not the runtime identity.
+/// RootFighterId identifies the owning root; null ParentInstanceId means the root is the immediate parent.</summary>
+public sealed record SourceObjectInstance(int InstanceId, int SourceId, string DefinitionId,
+    int OwnerSeat, int RootFighterId, int? ParentInstanceId, int StateNumber,
+    int CreatedFrame, int StateTicks, Facing Facing, SourceActionState Execution,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectInputState? Input = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectCombatBody? Combat = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceHelperClock? PauseClock = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? SpawnSite = null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectSpace? Space = null)
+{
+    // Combat bodies retain the existing collision-authoritative pose. Never serialize two competing coordinates.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectPhases? Continuation {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootBinding? RootBinding {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFlow? Flow {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFloatMotion? FloatMotion {get;init;}
+    [JsonIgnore] public SourceObjectSpace? WorldPose => Combat is {} b ? new(b.X,b.Y,b.VelocityX,b.VelocityY) : Space;
+}
+
+public readonly record struct SourceObjectFlow(int StateOwnerSeat,int CompletedTicks);
+public readonly record struct SourceObjectSpace(FixedPoint X,FixedPoint Y,FixedPoint VelocityX,FixedPoint VelocityY);
+
+/// <summary>Balances belong to an instance, not to its definition or to a pause episode.
+/// A source negative stays unchanged (not a large positive sentinel). The owning instance separately records its exact spawn site.</summary>
+public readonly record struct SourceHelperClock(int PauseRemaining,int SuperRemaining);
+
+/// <summary>Immutable state of one round's logic objects. Instance IDs are not reused during a round.</summary>
+public sealed class SourceObjectsState
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceExplodsState? Explods {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PhaseModel {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceObjectSignal>? Signals {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRoundAssertions? Assertions {get;init;}
+    public const int MaxSupportedInstances = 128;
+    public string PlanFingerprint { get; }
+    public int NextInstanceId { get; }
+    public IReadOnlyList<SourceObjectInstance> Instances { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool InputModel { get; }
+
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool CombatModel { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<IReadOnlyDictionary<string,int>>? RootVariables {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PauseClockModel {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool SpaceModel {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool MachineModel {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool FloatMotionModel {get;}
+    [JsonIgnore] internal int SnapshotVersion => PhaseModel ? BattleState.SourceObjectPhasesVersion : Explods is not null ? BattleState.SourceExplodsVersion : FloatMotionModel ? BattleState.SourceFloatMotionVersion : MachineModel ? BattleState.SourceObjectMachineVersion : SpaceModel ? BattleState.SourceObjectSpaceStateVersion : PauseClockModel ? BattleState.SourcePauseClockStateVersion : RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
+        InputModel ? BattleState.SourceObjectInputStateVersion : BattleState.SourceObjectsStateVersion;
+
+    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null,bool pauseClockModel=false,bool spaceModel=false,bool machineModel=false,bool floatMotionModel=false)
+    {
+        ArgumentNullException.ThrowIfNull(instances);
+        if(planFingerprint is not { Length:64 } || !planFingerprint.All(c=>c is >='0' and <='9' or >='A' and <='F'))
+            throw new ArgumentException("Invalid source object plan fingerprint.");
+        if(nextInstanceId<1 || instances.Count>MaxSupportedInstances)
+            throw new ArgumentException("Invalid source object allocator or instance count.");
+        var copy=instances.ToArray();
+        var seen=new Dictionary<int,SourceObjectInstance>();
+        int last=0;
+        for(int index=0;index<copy.Length;index++) {
+            var item=copy[index];
+            if(item is null || item.InstanceId<=last || item.InstanceId>=nextInstanceId || item.SourceId<0 ||
+                !SourceObjectDefinition.ValidId(item.DefinitionId) || item.OwnerSeat is not (0 or 1) || item.RootFighterId<0 ||
+                item.StateNumber<0 || item.CreatedFrame<0 || item.StateTicks<0 ||
+                item.Facing is not (Facing.Left or Facing.Right))
+                throw new ArgumentException("Invalid source object instance or allocation order.");
+            if(item.FloatMotion is {} numeric) {
+                numeric.Validate();
+                if(!floatMotionModel || item.Space!=numeric.Project())throw new ArgumentException("Source motion projection mismatch.");
+            }
+            if(item.Space.HasValue && (!spaceModel || item.Combat.HasValue) || item.SpawnSite.HasValue!=(pauseClockModel||spaceModel) || item.SpawnSite is <0 or >=128 ||
+                item.PauseClock is not null && (!pauseClockModel || item.Combat is not null))
+                throw new ArgumentException("Invalid source helper pause clock.");
+            if(item.ParentInstanceId is int pid &&
+                (!seen.TryGetValue(pid,out var parent) || parent.OwnerSeat!=item.OwnerSeat ||
+                    parent.RootFighterId!=item.RootFighterId || parent.CreatedFrame>item.CreatedFrame || parent.CreatedFrame==item.CreatedFrame && parent.PauseClock is null))
+                throw new ArgumentException("Invalid source object parent.");
+            if(item.Execution is null || item.Execution.MoveId is not null || (item.Flow is null ? item.Execution.StartedFrame!=item.CreatedFrame : item.Execution.StartedFrame<item.CreatedFrame) ||
+                item.Flow is {} flow && (!machineModel || flow.StateOwnerSeat!=item.OwnerSeat || flow.CompletedTicks<item.StateTicks) ||
+                item.Execution.MoveType!="I" || item.Execution.ActiveHitDef!=-1 || item.Execution.ContactEpoch!=0 ||
+                item.Execution.TerminalRequested || item.Execution.EvaluatedHitDef is not null || item.Execution.MotionFiredTicks.Count!=0 ||
+                item.Execution.FiredTicks.Any(t=>t>=item.StateTicks) ||
+                item.Input is { } input && (!inputModel ||
+                    (input.HeldButtons & ~DirectionResolver.AttackButtons)!=0 || input.LastLatchFrame<=item.CreatedFrame || input.LatchFrames is {} stamps &&
+                    (input.LastLatchFrame.HasValue || stamps.Count>60 || stamps.Any(stamp=>
+                        !SourceControllerProgram.IsSourceVariable(stamp.Key) || stamp.Value<=item.CreatedFrame))))
+                throw new ArgumentException("Invalid source object execution state.");
+            item.Execution.Validate(persistentObject:item.Flow.HasValue);
+            if(item.Combat is { } body) {
+                if(!combatModel)throw new ArgumentException("Combat body needs the authored combat snapshot model.");
+                body.Validate();
+            }
+            if(item.Input is {LatchFrames:{} frames} inputState){
+                var ordered=new SortedDictionary<string,int>(StringComparer.Ordinal);
+                foreach(var stamp in frames)ordered.Add(stamp.Key,stamp.Value);
+                item=item with {Input=inputState with {LatchFrames=new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(ordered)}};
+                copy[index]=item;
+            }
+            seen.Add(item.InstanceId,item);last=item.InstanceId;
+        }
+        if(rootVariables is not null) {
+            if(rootVariables.Count!=2 || rootVariables.Any(b=>b is null || b.Count>100 || b.Any(k=>
+                !SourceControllerProgram.IsSourceVariable(k.Key) || SourceControllerProgram.ExactVariable(k.Key,k.Value)!=k.Value)))
+                throw new ArgumentException("Invalid per-seat root variables.");
+            RootVariables=Array.AsReadOnly(rootVariables.Select(b=>(IReadOnlyDictionary<string,int>)
+                new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(new SortedDictionary<string,int>(
+                    b.ToDictionary(x=>x.Key,x=>x.Value),StringComparer.Ordinal))).ToArray());
+        }
+        FloatMotionModel=floatMotionModel;MachineModel=machineModel;SpaceModel=spaceModel;PauseClockModel=pauseClockModel;PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;InputModel=inputModel;CombatModel=combatModel;Instances=Array.AsReadOnly(copy);
+    }
+
+    internal void ValidateFrame(int frame,IReadOnlyList<FighterState> fighters)
+    {
+        Explods?.ValidateFrame(frame,fighters);
+        foreach(var i in Instances) {
+            if(i.Continuation is {} phases && (!PhaseModel || !phases.HasFlag(SourceObjectPhases.Battle) || ((int)phases&~7)!=0 ||
+                i.Combat is not null || i.Input is not null || i.ParentInstanceId.HasValue) ||
+                i.RootBinding is {} b && (!PhaseModel || b.Remaining < -1 || b.Facing is < -1 or > 1 || Math.Abs((long)b.X)>1000000 || Math.Abs((long)b.Y)>1000000))
+                throw new ArgumentException("Invalid source object phase or binding checkpoint.");
+        }
+        if(Assertions is {} flags && (!PhaseModel || flags.Frame!=frame-1))throw new ArgumentException("Invalid source per-tick assertions.");
+        if(Signals is {} events && (!PhaseModel || events.Count>128 || events.Any(e=>e.Frame!=frame-1 || e.InstanceId<1 || e.InstanceId>=NextInstanceId ||
+            e.Seat is not (0 or 1) || e.Group<0 || e.Number<0 || e.Channel is < -1 or > 31 || e.Controller is < 0 or >127)))
+            throw new ArgumentException("Invalid committed object presentation signal.");
+        foreach(var item in Instances)
+            if(item.CreatedFrame>=frame || item.Execution.StartedFrame>=frame || (item.Flow?.CompletedTicks??item.StateTicks)>frame-item.CreatedFrame-(item.PauseClock is null?1:0) || item.Input?.LastLatchFrame>=frame || item.Input?.LatchFrames?.Values.Any(t=>t>=frame)==true ||
+                item.Combat is { } body && (body.Tick>=frame-item.CreatedFrame-1 || body.IncomingAttackStart>=frame) ||
+                fighters[item.OwnerSeat].Id!=item.RootFighterId)
+                throw new ArgumentException("Source object snapshot is outside the root or battle frame.");
+    }
+
+    public SourceObjectRead ReadUnique(int ownerSeat,int sourceId,string variable)
+    {
+        if(ownerSeat is not (0 or 1) || sourceId<0 || !SourceControllerProgram.IsSourceVariable(variable))
+            throw new ArgumentException("Invalid source object lookup.");
+        var kind=FindUnique(ownerSeat,sourceId,out var own);
+        if(own is null)return new(kind);
+        return own.Execution.Variables.TryGetValue(variable,out int value)?new(SourceObjectReadKind.Found,value)
+            :new(SourceObjectReadKind.Uninitialized);
+    }
+    internal SourceObjectReadKind FindUnique(int ownerSeat,int sourceId,out SourceObjectInstance? own)
+    {
+        own=null;bool foreign=false;
+        foreach(var item in Instances) {
+            if(item.SourceId!=sourceId)continue;
+            if(item.OwnerSeat!=ownerSeat){foreign=true;continue;}
+            if(own is not null){own=null;return SourceObjectReadKind.Ambiguous;}
+            own=item;
+        }
+        return own is not null?SourceObjectReadKind.Found:foreign?SourceObjectReadKind.Foreign:SourceObjectReadKind.Missing;
+    }
+
+    internal int CountOwned(int ownerSeat,int sourceId) =>
+        Instances.Count(item=>item.OwnerSeat==ownerSeat && (sourceId<=0 || item.SourceId==sourceId));
+}

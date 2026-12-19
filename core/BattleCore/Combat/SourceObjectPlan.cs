@@ -1,0 +1,696 @@
+using System.Collections.ObjectModel;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using NewKOF.BattleCore.State;
+using NewKOF.BattleCore.Commands;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.Numerics;
+
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>Named scoped definition for a non-attacking logic object, not a root action.</summary>
+public sealed class SourceObjectDefinition
+{
+    public string Id { get; }
+    public int SourceId { get; }
+    public SourceControllerProgram Program { get; }
+    public SourceObjectInputProfile? Input { get; }
+    public SourceObjectCombatProfile? Combat { get; }
+    public bool PersistentLifetime { get; }
+    /// <summary>Opt-in, inert victory presentation; round settlement owns removal, not AIR duration.</summary>
+    public bool WinnerUntilRoundEnd { get; }
+    internal bool IndependentOfAirDuration => PersistentLifetime || WinnerUntilRoundEnd;
+    public SourceObjectPhases? Phases {get;}
+    public bool Presentation {get;}
+    internal SourceObjectMachine? Machine {get;}
+    internal IEnumerable<SourceControllerProgram> Programs => Machine is {} m ? m.States.Values.Select(s=>s.Program) : [Program];
+
+    internal static bool ValidId(string id) => id is { Length: >0 and <=64 } &&
+        id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
+    public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null,bool persistentLifetime=false,
+        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null,bool presentation=false,bool winnerUntilRoundEnd=false,SourceObjectPhases? phases=null)
+    {
+        if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
+        ArgumentNullException.ThrowIfNull(program);
+        if(winnerUntilRoundEnd && (persistentLifetime || input is not null || combat is not null || !presentation ||
+            header != new SourceObjectHeader("S","I","N") || states is not null || program.HasMotion ||
+            program.SourceFloatMotion || program.ObjectLoopTick is not null || program.Controllers.Count!=0 ||
+            program.InitialVariables.Count!=0))
+            throw new ArgumentException("A round-owned winner prop requires one inert visible S/I/N state with no motion, loop, variables or controllers.");
+        if(header is not null){
+            if(combat is not null)throw new ArgumentException("Combat phases cannot stand in for a native object state machine.");
+            Machine=new(new(program,header),states??[],input,persistentLifetime);
+        }else{
+            if(states is not null)throw new ArgumentException("Additional object states require entry headerAxes.");
+            program.ValidateObjectLogic(input);
+        }
+        if(persistentLifetime){if(combat is not null)throw new ArgumentException("Persistent combat phase is not proved.");program.ValidatePersistentTimeline();}
+        PersistentLifetime=persistentLifetime; WinnerUntilRoundEnd=winnerUntilRoundEnd;
+        if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
+            throw new ArgumentException("Source object combat phase begins beyond its authored lifetime.");
+        if(phases is {} f && (!f.HasFlag(SourceObjectPhases.Battle) || ((int)f&~7)!=0 || f==SourceObjectPhases.Battle))throw new ArgumentException("Invalid explicit object execution phases.");
+        Phases=phases;Presentation=presentation;Id=id;SourceId=sourceId;Program=program;Input=input;Combat=combat;
+    }
+}
+
+/// <summary>Raw signed, per-creation-site native Helper allowances. An omitted policy selects legacy behavior.</summary>
+public sealed record SourceActionCreation(int Seat,string MoveId,int Site,FighterState Creator);
+
+public readonly record struct SourceSpawnSpace(int X,int Y,int FacingFactor=1);
+
+public readonly record struct SourceHelperAllowance(int PauseMoveTime,int SuperMoveTime);
+
+/// <summary>Typed, literal-target scheduling. A root move is observed once on committed entry;
+/// a parent age refers to completed object ticks in the late phase. Dynamic targets are unsupported.</summary>
+public sealed class SourceObjectSpawnRule
+{
+    public enum Timing { RoundStart, RootMoveEntry, ParentTick, GlobalTick, RootController, WinnerOutro }
+    internal const int MaxWinnerFrames=120;
+    public Timing Phase { get; }
+    public string TargetDefinitionId { get; }
+    public int? OwnerSeat { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? Order {get;private init;}
+    public string? RootMoveId { get; }
+    public string? ParentDefinitionId { get; }
+    public int? CompletedParentTicks { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? WinnerTick { get; private init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? WinnerDuration { get; private init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? WinnerBranch { get; private init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? WinnerAnimElem { get; private init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? ControllerSite {get;private init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? Condition { get; private init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool IgnoreHitPause { get; private init; }
+
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceHelperAllowance? PauseClock {get;private set;}
+    public SourceObjectSpawnRule WithPauseClock(SourceHelperAllowance allowance)
+    {
+        var result=(SourceObjectSpawnRule)MemberwiseClone();
+        result.PauseClock=allowance;
+        return result;
+    }
+
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceSpawnSpace? Space {get;private set;}
+    public SourceObjectSpawnRule WithSpace(SourceSpawnSpace value)
+    {
+        if(value.X is < -1_000_000 or >1_000_000 || value.Y is < -1_000_000 or >1_000_000 || value.FacingFactor is not (-1 or 1))
+            throw new ArgumentException("Unsupported source helper birth offset or facing.");
+        var result=(SourceObjectSpawnRule)MemberwiseClone(); result.Space=value; return result;
+    }
+
+    private SourceObjectSpawnRule(Timing phase,string target,int? owner=null,string? move=null,string? parent=null,int? tick=null)
+    {
+        if(!SourceObjectDefinition.ValidId(target) || owner is not (null or 0 or 1))
+            throw new ArgumentException("Invalid literal target or owner seat.");
+        Phase=phase;TargetDefinitionId=target;OwnerSeat=owner;RootMoveId=move;
+        ParentDefinitionId=parent;CompletedParentTicks=tick;
+    }
+    public static SourceObjectSpawnRule OnRoundStart(int ownerSeat,string target) => new(Timing.RoundStart,target,ownerSeat);
+    public static SourceObjectSpawnRule OnRootMoveEntry(int ownerSeat,string moveId,string target) =>
+        new(Timing.RootMoveEntry,target,ownerSeat,move:!string.IsNullOrWhiteSpace(moveId) && moveId.Length<=128 ? moveId :
+            throw new ArgumentException("A literal root move is required."));
+    public static SourceObjectSpawnRule OnRootController(int seat,string move,int site,string target) =>
+        new(Timing.RootController,target,seat,move:!string.IsNullOrWhiteSpace(move)?move:throw new ArgumentException("Missing move.")) {
+            ControllerSite=site is >=0 and <128?site:throw new ArgumentException("Invalid creation site.")};
+    public static SourceObjectSpawnRule OnWinnerOutro(int seat,string target,int tick,int duration,string? branch=null,int? animElem=null,bool extended=false)
+    {
+        if(duration<1 || duration>(extended?SourceRoundExitPolicy.MaximumContentTicks:MaxWinnerFrames) || tick<0 || tick>=duration)
+            throw new ArgumentException("Invalid bounded winner presentation clock.");
+        if(branch is not null && !SourceObjectDefinition.ValidId(branch))
+            throw new ArgumentException("Invalid winner selector branch identifier.");
+        if(animElem is not null && (animElem<1 || branch is null))
+            throw new ArgumentException("Winner root AIR element requires a selected branch and a positive index.");
+        return new(Timing.WinnerOutro,target,seat){WinnerTick=tick,WinnerDuration=duration,WinnerBranch=branch,WinnerAnimElem=animElem};
+    }
+    public static SourceObjectSpawnRule OnGlobalTick(int ownerSeat,string target,JsonElement condition,bool ignoreHitPause=false,int? order=null) =>
+        new(Timing.GlobalTick,target,ownerSeat){Condition=condition.Clone(), IgnoreHitPause=ignoreHitPause,Order=order};
+    public static SourceObjectSpawnRule OnParentTick(string parent,int completedTicks,string target) =>
+        new(Timing.ParentTick,target,parent:SourceObjectDefinition.ValidId(parent) ? parent :
+            throw new ArgumentException("A literal parent definition is required."),tick:completedTicks>0 ? completedTicks :
+            throw new ArgumentException("Parent create requires a positive completed age."));
+}
+
+/// <summary>Per-simulation opt-in configuration. This is not a character-to-runtime linker and never grants import closure.</summary>
+public sealed partial class SourceObjectPlan
+{
+    private readonly IReadOnlyDictionary<string,SourceObjectDefinition> _defs;
+    private readonly IReadOnlyList<SourceObjectSpawnRule> _rules;
+    private readonly int _maxObjects,_controllerBudget,_spawnBudget;
+    private readonly string _fingerprint;
+    private readonly bool _inputModel;
+    private readonly bool _combatModel;
+    private readonly bool _pauseClockModel,_spaceModel,_machineModel,_floatMotionModel;
+    private readonly Dictionary<SourceObjectSpawnRule,int> _clockSites=new();
+
+    private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
+    private readonly Dictionary<(int Seat,int State),SourceControllerProgram> _rootEffectPrograms=new();
+
+    public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
+        int maxObjects=64,int controllerBudget=1024,int spawnBudget=64,
+        IEnumerable<SourceObjectCommandRoute>? commandRoutes=null,IEnumerable<SourceRootScope>? rootScopes=null,
+        IEnumerable<SourceWinnerSelector>? winnerSelectors=null,IEnumerable<SourceWinnerRootBranch>? winnerRootBranches=null,
+        IEnumerable<SourceWinnerWaitFor>? winnerWaits=null,SourceRoundExitPolicy? roundExit=null)
+    {
+        if(maxObjects is <1 or >SourceObjectsState.MaxSupportedInstances || controllerBudget is <1 or >16384 ||
+            spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
+            throw new ArgumentException("Source object capacity or execution budget is outside the supported bounds.");
+        var list=definitions.Take(129).ToArray();var ordered=rules.Take(129).ToArray();
+        if(list.Length is <1 or >128 || ordered.Length>128 || list.Any(d=>d is null) || ordered.Any(r=>r is null))
+            throw new ArgumentException("Invalid source object schedule size.");
+        if(roundExit is null && ordered.Any(r=>r.WinnerDuration>SourceObjectSpawnRule.MaxWinnerFrames))throw new ArgumentException("Extended source duration requires a bounded round exit policy.");
+        RoundExit=roundExit;
+        _defs=new ReadOnlyDictionary<string,SourceObjectDefinition>(list.ToDictionary(d=>d.Id,StringComparer.Ordinal));
+        foreach(var scope in rootScopes??[]) {
+            if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
+            var p=list[0].Program;
+            foreach(var w in scope.Writes){ValidateScopeExpression(scope,p,w.Condition);ValidateScopeExpression(scope,p,w.Value);}
+            foreach(var g in scope.Guards)ValidateScopeExpression(scope,p,g.Condition);
+            var globals=ordered.Where(r=>r.OwnerSeat==scope.Seat && r.Phase==SourceObjectSpawnRule.Timing.GlobalTick).ToArray();
+            if(scope.Writes.Count>0 && globals.Any(r=>r.Order is null))throw new ArgumentException("Ordered global writes require ordered creation sites.");
+            var sites=scope.Writes.Select(w=>new GlobalSite(w.Order,w,null)).Concat(globals.Select((r,i)=>new GlobalSite(r.Order??i,null,r))).OrderBy(x=>x.Order).ToArray();
+            if(sites.Any(x=>x.Order<0)||sites.Select(x=>x.Order).Distinct().Count()!=sites.Length)throw new ArgumentException("Invalid or ambiguous global control order.");
+            _sites.Add(scope.Seat,sites);
+        }
+        foreach(var selector in winnerSelectors??[]) {
+            if(_winnerSelectors[selector.Seat] is not null)
+                throw new ArgumentException("Duplicate winner selector seat.");
+            _winnerSelectors[selector.Seat]=selector;
+        }
+        foreach(var root in winnerRootBranches??[]) {
+            if(_winnerRootBranches[root.Seat].Count>=17 || !_winnerRootBranches[root.Seat].TryAdd(root.Branch,root))
+                throw new ArgumentException("Duplicate or oversized winner root AIR corpus.");
+        }
+        ValidateWinnerRules(ordered);
+        _pauseClockModel=ordered.Any(rule=>rule.PauseClock.HasValue);
+        _machineModel=list.Any(d=>d.Machine is not null);
+        _floatMotionModel=list.Any(d=>d.Programs.Any(p=>p.SourceFloatMotion));
+        if(list.Any(d=>d.Programs.Select(p=>p.SourceFloatMotion).Distinct().Count()>1))throw new ArgumentException("A source object corpus must use one numeric model.");
+        _spaceModel=ordered.Any(rule=>rule.Space.HasValue);
+        if(_pauseClockModel || _spaceModel)for(int i=0;i<ordered.Length;i++)_clockSites.TryAdd(ordered[i],i);
+        foreach(var rule in ordered) {
+            if(!_defs.ContainsKey(rule.TargetDefinitionId))
+                throw new ArgumentException("Unresolved literal source object target: "+rule.TargetDefinitionId);
+            var target=_defs[rule.TargetDefinitionId];
+            if(rule.Condition is {} guard)ValidateScopeExpression(_scopes.GetValueOrDefault(rule.OwnerSeat!.Value),target.Program,guard);
+            if(rule.PauseClock.HasValue) {
+                if(target.Combat is not null || target.Input is {} binding && (binding.SampleDuring!=0 || binding.AdvanceDuring!=0))
+                    throw new ArgumentException("Source clock with combat/contact or legacy input pause overrides is not proven.");
+            }
+            if(!rule.PauseClock.HasValue && target.Programs.Any(p=>p.RequiresObjectSpace && p.Controllers.Any(c=>c.IgnoreHitPause)))
+                throw new ArgumentException("Helper spatial hitpause overrides need a proved native independent clock.");
+            if(target.Presentation && !rule.Space.HasValue)throw new ArgumentException("Visible objects require actual source coordinates on every entry.");
+            if(target.Programs.Any(p=>p.RequiresObjectSpace) && (!rule.Space.HasValue || target.Combat is not null))
+                throw new ArgumentException("Helper spatial controllers require a neutral, located instance on every creation path.");
+            if(rule.Space.HasValue && target.Combat is {} cp && (cp.SpawnX!=FixedPoint.Zero || cp.SpawnY!=FixedPoint.Zero))
+                throw new ArgumentException("Ambiguous combat and source birth offsets.");
+            if(rule.Space.HasValue && rule.ParentDefinitionId is {} origin && _defs.TryGetValue(origin,out var parentDef) &&
+                parentDef.Combat is null && ordered.Any(r=>r.TargetDefinitionId==origin && r.Space is null))
+                throw new ArgumentException("P1-relative birth requires a known space at every possible parent creation site.");
+            var writes=target.Programs.SelectMany(p=>p.ParentVariableSlots).Distinct(StringComparer.Ordinal).ToArray();
+            var accessed=writes.Concat(target.Programs.SelectMany(p=>p.ParentReads)).Distinct(StringComparer.Ordinal).ToArray();
+            if(rule.ParentDefinitionId is { } parent) {
+                if(!_defs.TryGetValue(parent,out var def) || !def.PersistentLifetime && rule.CompletedParentTicks>=def.Program.TotalFrames)
+                    throw new ArgumentException("Unresolved or terminal parent creation phase: "+parent);
+                if(accessed.Any(slot=>!def.Program.InitialVariables.ContainsKey(slot)))
+                    throw new ArgumentException("Parent variable access requires a declared parent's slot.");
+                if(def.Input is { } input && writes.Any(input.Tracks))
+                    throw new ArgumentException("ParentVar cannot modify the parent's tracked physical input latch.");
+            } else if(accessed.Length>0 && (!_scopes.TryGetValue(rule.OwnerSeat!.Value,out var scope) || accessed.Any(k=>!scope.Slots.Contains(k))))
+                throw new ArgumentException("Root-lifetime ParentVar bank is not supported; an exact object parent is required.");
+        }
+        // Trace the seat of each reachable child, rather than assuming that identical
+        // selectors in a different fighter's plan authorize its bank reads.
+        for(int seat=0;seat<2;seat++) {
+            var reachable=ordered.Where(r=>r.OwnerSeat==seat).Select(r=>r.TargetDefinitionId).ToHashSet();
+            bool added;do{
+                added=false;foreach(var r in ordered)
+                    if(r.ParentDefinitionId is {} parent && reachable.Contains(parent))added|=reachable.Add(r.TargetDefinitionId);
+            }while(added);
+            foreach(var id in reachable)foreach(var p in _defs[id].Programs)ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);
+        }
+        _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
+        ValidateKnockoutCarries(winnerWaits??[]);
+        ValidatePhasePrograms();
+        var routes=(commandRoutes??Array.Empty<SourceObjectCommandRoute>()).Take(129).ToArray();
+        if(routes.Length>128 || routes.Any(r=>r is null ||
+            !list.Any(d=>d.SourceId==r.SourceId && d.Input?.Tracks(r.Slot)==true)) ||
+            routes.GroupBy(r=>(r.OwnerSeat,r.CommandId)).Any(g=>g.Count()!=1))
+            throw new ArgumentException("Unresolved or duplicate source object input route.");
+        _routes=Array.AsReadOnly(routes);_inputModel=list.Any(d=>d.Input is not null);
+        _combatModel=list.Any(d=>d.Combat is not null);
+        object config = _combatModel ? new {
+            definitions=list.OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new {
+                d.Id,d.SourceId,d.Program.TotalFrames,program=d.Program.ToJson(),d.Input,d.Combat }),
+            rules=ordered,routes,maxObjects,controllerBudget,spawnBudget
+        } : !_inputModel ? new {
+            definitions=list.OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new {
+                d.Id,d.SourceId,d.Program.TotalFrames,program=d.Program.ToJson() }),
+            rules=ordered,maxObjects,controllerBudget,spawnBudget
+        } : new {
+            definitions=list.OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new {
+                d.Id,d.SourceId,d.Program.TotalFrames,program=d.Program.ToJson(),d.Input }),
+            rules=ordered,routes,maxObjects,controllerBudget,spawnBudget
+        };
+        if(list.Any(d=>d.PersistentLifetime))config=new {model=config,persistent=list.Where(d=>d.PersistentLifetime).Select(d=>d.Id).Order(StringComparer.Ordinal)};
+        if(list.Any(d=>d.WinnerUntilRoundEnd))config=new {model=config,winnerUntilRoundEnd=list.Where(d=>d.WinnerUntilRoundEnd).Select(d=>d.Id).Order(StringComparer.Ordinal)};
+        if(_scopes.Count!=0)config=new {model=config,rootScopes=_scopes.OrderBy(x=>x.Key).Select(x=>x.Value)};
+        if(list.Any(d=>d.Presentation))config=new {model=config,presentation=list.Where(d=>d.Presentation).Select(d=>d.Id).Order(StringComparer.Ordinal)};
+        if(_winnerSelectors.Any(s=>s is not null))config=new {model=config,winnerSelectors=_winnerSelectors};
+        if(HasWinnerRootPresentation)config=new {model=config,winnerRootBranches=
+            _winnerRootBranches.SelectMany(seat=>seat.Values.OrderBy(r=>r.Branch,StringComparer.Ordinal))};
+        if(_knockoutCarry.Any(s=>s is not null))config=new {model=config,knockoutCarry=_knockoutCarry};
+        if(RoundExit is not null)config=new {model=config,roundExit=RoundExit};
+        if(PhaseModel)config=new {model=config,phases=list.Where(d=>d.Phases.HasValue).Select(d=>new{d.Id,d.Phases})};
+        if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
+            .Select(d=>new {d.Id,states=d.Machine!.States.OrderBy(x=>x.Key).Select(x=>new {x.Value.Header,x.Value.Program.TotalFrames,program=x.Value.Program.ToJson()})})};
+        _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
+    }
+
+    internal void ValidateRoster(FightRoster roster)
+    {
+        foreach (var rule in _rules)
+            if (rule.RootMoveId is { } move && !roster.Fighter(rule.OwnerSeat!.Value).Moves.Any(m=>m.MoveId==move))
+                throw new ArgumentException("Unresolved root move in source object schedule: "+move);
+
+        foreach(var rule in _rules.Where(r=>r.Phase==SourceObjectSpawnRule.Timing.RootController)) {
+            var program=roster.Fighter(rule.OwnerSeat!.Value).FindMoveById(rule.RootMoveId!)?.SourceProgram;
+            if(program is null || !program.Controllers.Any(c=>c.Kind=="helper" && int.Parse(c.Values["site"].GetProperty("value").GetString()!)==rule.ControllerSite))
+                throw new ArgumentException("Source creation rule has no executing controller.");
+        }
+        for(int seat=0;seat<2;seat++){
+            var scope=_scopes.GetValueOrDefault(seat);
+            var fighter=roster.Fighter(seat);
+            foreach(var move in fighter.Moves)
+                if(move.SourceProgram is {} p){
+                    ValidateScopeExpression(scope,p,p.Document,false);
+                    if(p.Controllers.Any(c=>c.Kind=="explod"))_rootEffectPrograms[(seat,p.State)]=p;
+                }
+            if(scope is null)continue;
+            foreach(var g in scope.Guards)
+                if(!fighter.UseCommandPriority || fighter.FindCommandById(g.CommandId) is null || fighter.FindMoves(g.CommandId).Count!=1)
+                    throw new ArgumentException("Missing or ambiguous guarded CMD route: "+g.CommandId);
+        }
+        foreach(var rule in _routes) {
+            var fighter=roster.Fighter(rule.OwnerSeat);
+            if(!fighter.UseCommandPriority || fighter.FindCommandById(rule.CommandId) is null ||
+                fighter.FindMoves(rule.CommandId).Count==0 ||
+                fighter.FindMoves(rule.CommandId).Any(m=>m.GuardCancel is not null ||
+                    m.AllowedFrom.HasFlag(MoveAllowedStates.Airborne)))
+                throw new ArgumentException("Object route requires a ground command with supported priority/eligibility: "+rule.CommandId);
+        }
+    }
+
+    internal void ValidateStart(SourceObjectsState? state)
+    {
+        if(state is null)return;
+        if(state.PhaseModel!=PhaseModel || state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel || state.FloatMotionModel!=_floatMotionModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if((_scopes.Count==0)!=(state.RootVariables is null) || state.RootVariables is {} banks && Enumerable.Range(0,2)
+            .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false))))
+            throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
+        foreach(var effect in state.Explods?.Instances??[]) {
+            SourceControllerProgram? source=null;
+            if(effect.CreatorDefinition is {} name) {
+                if(!_defs.TryGetValue(name,out var creator) || effect.Owner.HelperId>=state.NextInstanceId)
+                    throw new ArgumentException("Unknown Explod helper creator.");
+                source=creator.Programs.FirstOrDefault(p=>p.State==effect.SourceState);
+            } else _rootEffectPrograms.TryGetValue((effect.Owner.Seat,effect.SourceState),out source);
+            if(source is null || effect.ControllerSite>=source.Controllers.Count || source.Controllers[effect.ControllerSite] is not {Kind:"explod"} c)
+                throw new ArgumentException("Unknown Explod creation site.");
+            int V(string key)=>int.Parse(c.Values[key].GetProperty("value").GetString()!,System.Globalization.CultureInfo.InvariantCulture);
+            if(effect.SourceId!=V("id") || effect.Animation!=V("anim") || effect.AnimationLength!=V("length") ||
+                effect.LoopStart!=V("loopstart") || effect.RemoveTime!=V("removetime") || effect.OffsetX!=V("x") || effect.OffsetY!=V("y") ||
+                effect.FacingFactor!=V("facing") || effect.Facing!=(effect.FacingFactor==1?effect.AnchorFacing:effect.AnchorFacing==Facing.Left?Facing.Right:Facing.Left) || effect.BindTarget!=V("target") || effect.PauseMoveTime!=V("pausemovetime") || effect.SuperMoveTime!=V("supermovetime") ||
+                effect.IgnoreHitPause!=(V("ignorehitpause")!=0) || (V("bindtime")==-1 ? effect.BindTime!=-1 : effect.BindTime<0 || effect.BindTime>V("bindtime")))
+                throw new ArgumentException("Explod checkpoint does not match its compiled source operands.");
+        }
+        foreach(var signal in state.Signals??[]) {
+            var p=_defs.GetValueOrDefault(signal.Definition)?.Programs.FirstOrDefault(p=>p.State==signal.State);
+            if(p is null || signal.Controller>=p.Controllers.Count || p.Controllers[signal.Controller] is not {Kind:"playsnd"} c ||
+                int.Parse(c.Values["group"].GetProperty("value").GetString()!)!=signal.Group || int.Parse(c.Values["number"].GetProperty("value").GetString()!)!=signal.Number ||
+                int.Parse(c.Values["channel"].GetProperty("value").GetString()!)!=signal.Channel)
+                throw new ArgumentException("Object sound checkpoint has no matching source event site.");
+        }
+        if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
+        foreach(var item in state.Instances) {
+            if(item.RootBinding is {} b) {
+                if(!_defs.TryGetValue(item.DefinitionId,out var boundDef) || !boundDef.Programs.SelectMany(p=>p.Controllers).Any(c=>
+                    c.Kind=="bindtoroot" && int.Parse(c.Values["x"].GetProperty("value").GetString()!)==b.X && int.Parse(c.Values["y"].GetProperty("value").GetString()!)==b.Y &&
+                    int.Parse(c.Values["facing"].GetProperty("value").GetString()!)==b.Facing && (b.Remaining==-1 ? int.Parse(c.Values["time"].GetProperty("value").GetString()!)==-1 : b.Remaining>0 && b.Remaining<=int.Parse(c.Values["time"].GetProperty("value").GetString()!))))
+                    throw new ArgumentException("Object binding checkpoint has no admitted source site.");
+            }
+            if(item.SpawnSite is int index) {
+                if(index<0 || index>=_rules.Count)throw new ArgumentException("Unknown helper clock site.");
+                var site=_rules[index];
+                if(site.TargetDefinitionId!=item.DefinitionId || site.OwnerSeat is int seat && seat!=item.OwnerSeat ||
+                    (site.ParentDefinitionId is null)!=(item.ParentInstanceId is null) ||
+                    site.ParentDefinitionId is string p && !state.Instances.Any(i=>i.InstanceId==item.ParentInstanceId && i.DefinitionId==p) ||
+                    (site.Space.HasValue && item.Combat is null)!=item.Space.HasValue ||
+                    site.PauseClock.HasValue!=item.PauseClock.HasValue ||
+                    site.PauseClock is {} allowance && item.PauseClock is {} clock &&
+                        (!ValidBalance(clock.PauseRemaining,allowance.PauseMoveTime) || !ValidBalance(clock.SuperRemaining,allowance.SuperMoveTime)))
+                    throw new ArgumentException("Helper clock does not match the authored spawn site.");
+            }
+            if(!_defs.TryGetValue(item.DefinitionId,out var def) || item.Continuation!=def.Phases || (item.Flow is null)!=(def.Machine is null) ||
+                def.Machine is {} machine && !machine.Valid(item))
+                throw new ArgumentException("Invalid source object state owner, entry or header.");
+            if(def.Program.SourceFloatMotion!=item.FloatMotion.HasValue)throw new ArgumentException("Object numeric model missing from checkpoint.");
+            var current=def.Machine?.States[item.StateNumber].Program??def.Program;
+            if(def.SourceId!=item.SourceId || current.State!=item.StateNumber || !def.IndependentOfAirDuration && item.StateTicks>=def.Program.TotalFrames ||
+                (def.Input is null)!=(item.Input is null) || (def.Combat is null)!=(item.Combat is null) ||
+                (def.Input?.Channels is null)!=(item.Input?.LatchFrames is null) ||
+                item.Input?.LatchFrames is {} stamps && stamps.Keys.Any(slot=>!def.Input!.Tracks(slot) || item.Execution.Variables.GetValueOrDefault(slot)<=0) ||
+                item.Combat is { } body && (body.Health>def.Combat!.MaxHealth || body.Tick>=def.Program.TotalFrames ||
+                    body.CombatState!=def.Combat.Phase(body.Tick).SourceState) ||
+                def.Machine is null && item.Execution.StateType!=current.InitialStateType ||
+                item.Execution.FiredTicks.Count!=current.Controllers.Count ||
+                !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
+                throw new ArgumentException("Object checkpoint does not match authored definition: "+item.DefinitionId);
+        }
+    }
+
+    private static bool ValidBalance(int current,int initial) => initial<0 ? current==initial : current>=0 && current<=initial;
+
+    // The authoritative root phase has finished. Existing objects advance by instance ID.
+    // On a global freeze, only explicitly eligible clocks run; ordinary root global scans do not.
+    internal SourceObjectsState? AdvancePaused(BattleState state,IReadOnlyList<FighterState> next,
+        FrameInput input,SourceObjectPause pause,StageDefinition stage,bool requestedSuper=false,SourceExplodFrame? effects=null) =>
+            state.RoundOutro.IsActive && HasPhaseContinuations ? AdvancePhase(state,next,
+                state.RoundOutro.WinnerTick.HasValue?SourceObjectPhases.WinnerOutro:SourceObjectPhases.RoundOutro,stage,pause) :
+            (!_inputModel && !_pauseClockModel && state.SourceObjects?.Explods is null) || state.SourceObjects is null && !(requestedSuper && _pauseClockModel)
+            ? state.SourceObjects : Advance(state,next,input,pause,allowSpawns:false,stage:stage,requestedSuper:requestedSuper,effects:effects);
+
+    // A newly requested superpause follows the pre-CMD global controller pass.
+    // Commit once. Legacy programs suspend immediately; native-clock programs see the request on the next committed step.
+    internal SourceObjectsState CommitPauseEntryGlobals(BattleState s,IReadOnlyList<FighterState> next,FrameInput input,
+        StageDefinition stage,GlobalFrame global,IReadOnlyList<SourceActionCreation>? actionCreations=null,SourceExplodFrame? effects=null)=>Advance(s,next,input,SourceObjectPause.Super,false,stage,global:global,requestedSuper:true,actionCreations:actionCreations,effects:effects);
+
+    internal IReadOnlyList<BufferedResult> CommandCandidates(BattleState state,int seat,FighterDefinition fighter)
+    {
+        if(state.SourceObjects is not { } committed || _routes.Count==0)return Array.Empty<BufferedResult>();
+        var accepted=new List<BufferedResult>();
+        foreach(var route in _routes) {
+            if(route.OwnerSeat!=seat || committed.ReadUnique(seat,route.SourceId,route.Slot) is not
+                {Kind:SourceObjectReadKind.Found,Value:>0})continue;
+            var provider=committed.Instances.Single(i=>i.OwnerSeat==seat && i.SourceId==route.SourceId);
+            if(_defs[provider.DefinitionId].Input?.Tracks(route.Slot)!=true ||
+                provider.Input?.LatchFrame(route.Slot) is not int edge || edge>=state.Frame)continue;
+            if(accepted.Any(r=>r.Match.CommandId==route.CommandId))continue;
+            var command=fighter.FindCommandById(route.CommandId)!;
+            var match=new CommandMatch(route.CommandId,seat,state.Frame,edge,edge,edge,
+                command.Priority,0,state.Frame,Array.Empty<int>());
+            accepted.Add(BufferedResult.UnscopedRecognition(match,inSuperPause:false,actionBufferFrames:0));
+        }
+        return accepted;
+    }
+
+    internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
+
+    public IReadOnlyList<SourceObjectPose> VisualPoses(BattleState state)
+    {
+        var poses=CombatPoses(state).ToList();
+        foreach(var item in state.SourceObjects?.Instances??[]) {
+            var definition=_defs[item.DefinitionId];
+            if(item.Combat is not null || !definition.Presentation)continue;
+            var pose=item.Space??throw new InvalidOperationException("Visible source object requires its actual world pose.");
+            var program=definition.Machine?.States[item.StateNumber].Program??definition.Program;
+            int visualTick=Math.Max(0,item.StateTicks-1);
+            if(definition.WinnerUntilRoundEnd)visualTick=Math.Min(visualTick,program.TotalFrames-1);
+            poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,item.StateNumber,program.Animation,
+                visualTick,item.Facing,pose.X,pose.Y,0,0,[],[]));
+        }
+        return poses.OrderBy(p=>p.InstanceId).ToArray();
+    }
+    public IReadOnlyList<SourceObjectPose> CombatPoses(BattleState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ValidateStart(state.SourceObjects);
+        if(state.SourceObjects is not {CombatModel:true} domain)return Array.Empty<SourceObjectPose>();
+        var poses=new List<SourceObjectPose>();
+        foreach(var item in domain.Instances) {
+            if(item.Combat is not { } body || BodyProfile(item) is not { } profile)continue;
+            var phase=profile.Phase(body.Tick);
+            poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,phase.SourceState,phase.Animation,
+                Math.Max(0,body.Tick-phase.FirstTick),item.Facing,body.X,body.Y,body.Health,body.HitstopRemaining,
+                Array.AsReadOnly(SourceObjectCombatProfile.Strikes(item,phase).Select(a=>a.Box).ToArray()),
+                Array.AsReadOnly(phase.Hurtboxes.Select(b=>SourceObjectCombatProfile.Place(b,body.X,body.Y,item.Facing)).ToArray())));
+        }
+        return poses.AsReadOnly();
+    }
+
+    internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
+        SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null,bool matchOver=false)
+    {
+        effects??=new SourceExplodFrame(state.SourceObjects?.Explods,state);
+        var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):
+            knockoutCarry is null?state.SourceObjects:KeepKnockoutCarry(state.SourceObjects,knockoutCarry);
+        var signals=new List<SourceObjectSignal>();
+        bool roundNotOver=false,roundNotSkip=false;
+        var discarded=new HashSet<int>();
+        var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
+        int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget-(global?.Scans??0), spawns=0;
+        var survivors=new List<SourceObjectInstance>();
+        var alive=new Dictionary<int,int>();var advanced=new List<SourceObjectInstance>();
+        // A SuperPause requested by the current root action enters the native source clock next frame.
+        var sourcePause=requestedSuper ? pause & ~SourceObjectPause.Super : pause;
+        foreach(var objectState in prior?.Instances ?? Array.Empty<SourceObjectInstance>()) {
+            if(objectState.ParentInstanceId is int parent && !alive.ContainsKey(parent))continue;
+            var root=state.Fighter(objectState.OwnerSeat);
+            if(next[objectState.OwnerSeat].Health<=0 && executionPhase is null)continue;
+            var item=objectState;
+            if(resolvedBodies is not null && resolvedBodies.TryGetValue(item.InstanceId,out var resolved)) {
+                if(resolved.Health<=0)continue;
+                item=item with {Combat=resolved};
+            }
+            var def=_defs[item.DefinitionId];
+            if(executionPhase==SourceObjectPhases.WinnerOutro && item.SpawnSite is int winSite && _rules[winSite].Phase==SourceObjectSpawnRule.Timing.WinnerOutro &&
+                state.RoundOutro.WinnerTick>=WinnerDuration(item.OwnerSeat,state.RoundOutro.Reason)) {
+                alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);continue;
+            }
+            bool hitstop=objectState.Combat?.HitstopRemaining>0 ||
+                objectState.Combat is null && root.HitstopRemainingFrames>0;
+            var blocked=pause | (hitstop ? SourceObjectPause.Hitstop : SourceObjectPause.None);
+            var inputProfile=def.Input;
+            bool sampleAllowed=(blocked & ~(inputProfile?.SampleDuring??SourceObjectPause.None))==0;
+            bool executeAllowed=(blocked & ~(inputProfile?.AdvanceDuring??SourceObjectPause.None))==0;
+            if(item.PauseClock is {} remaining) {
+                // This domain admits only neutral helpers: root hitstop isn't their own hitstop.
+                // No body, physics, animation player, contacts or incoming hitpause can be fabricated.
+                var grant=HelperGrant(remaining,sourcePause,birth:false);
+                sampleAllowed=grant.MaySample;
+                executeAllowed=grant.MayRun;
+                item=item with {PauseClock=grant.Next};
+            }
+            var clock=item.Input;
+            RelativeInput? sampled=null;InputBits pressed=InputBits.None;
+            if(inputProfile is not null) {
+                var raw=input.ForPlayer(item.OwnerSeat);
+                var physical=raw & DirectionResolver.AttackButtons;
+                if(sampleAllowed) {
+                    sampled=DirectionResolver.Resolve(raw,item.Facing);
+                    pressed=physical & ~clock!.Value.HeldButtons;
+                    if(inputProfile.Channels is null)pressed&=inputProfile.Button;
+                }
+                // Observe held levels even in a suspended clock, but do not issue an edge.
+                clock=clock!.Value with {HeldButtons=physical};
+                item=item with {Input=clock};
+            }
+            if(executeAllowed) {
+                var space=Context(item);
+                var latched=inputProfile is null?null:new HashSet<string>(StringComparer.Ordinal);
+                var updated=Tick(def,item,sampled,pressed,latched,space);
+                if(updated is null){discarded.Add(item.InstanceId);continue;}
+                item=updated;
+                var execution=item.Execution;
+                if(inputProfile is not null)clock=clock!.Value.Commit(inputProfile,execution,latched!,state.Frame);
+                space?.AdvanceMotion();
+                var facing=space?.Facing??item.Facing;
+                if(inputProfile?.FaceOpponent==true && space?.Turned!=true) {
+                    var own=space?.Pose.X??next[item.OwnerSeat].PositionX;var other=next[1-item.OwnerSeat].PositionX;
+                    if(own!=other)facing=other>own ? Facing.Right : Facing.Left;
+                }
+                item=item with {Input=clock,Facing=facing,Space=space?.Pose??item.Space,FloatMotion=space?.FloatMotion??item.FloatMotion,RootBinding=space?.Binding};advanced.Add(item);
+            }
+            alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);
+        }
+        // Persistent global conditions see the committed start-of-tick population, plus
+        // reservations by earlier eligible global sites. Retirement becomes visible next tick.
+        Dictionary<(int Seat,int Id),int>? reserved=null;
+        Queue<SourceObjectInstance>? newborns=_pauseClockModel?new():null;
+        if(global is not null)foreach(var seat in _sites.Keys.Order())foreach(var site in _sites[seat])
+            if(site.Spawn is {} r && global.Accepted.Contains(r) && next[seat].Health>0)Create(r,seat,next[seat],null);
+        foreach(var request in actionCreations??[]) {
+            var rule=_rules.SingleOrDefault(r=>r.Phase==SourceObjectSpawnRule.Timing.RootController && r.OwnerSeat==request.Seat && r.RootMoveId==request.MoveId && r.ControllerSite==request.Site)
+                ??throw new InvalidOperationException("Unresolved executed source creation site.");
+            Create(rule,request.Seat,request.Creator,null);
+        }
+        if(winnerFrame is {} winner)foreach(var rule in _winnerRules[winner.Seat]) {
+            if(rule.WinnerTick==winner.Tick && rule.WinnerBranch==winner.Branch)Create(rule,winner.Seat,next[winner.Seat],null);
+        }
+        if(winnerFrame is null && knockoutCarry is null && executionPhase is null && (allowSpawns || _pauseClockModel))foreach(var rule in _rules) {
+            if(rule.Phase is SourceObjectSpawnRule.Timing.RootController or SourceObjectSpawnRule.Timing.WinnerOutro)continue;
+            if(rule.OwnerSeat is int seat) {
+                if(!allowSpawns && !(requestedSuper && rule.PauseClock.HasValue))continue;
+                var root=next[seat];
+                if(root.Health<=0)continue;
+                if(rule.Phase==SourceObjectSpawnRule.Timing.GlobalTick) {
+                    if(global is not null && _sites.ContainsKey(seat))continue;
+                    if(state.Fighter(seat).HitstopRemainingFrames>0 && !rule.IgnoreHitPause)continue;
+                    if(--budget<0)throw new InvalidOperationException("Source global controller budget exceeded.");
+                    var definition=_defs[rule.TargetDefinitionId];
+                    int Count(int id)=>(prior?.CountOwned(seat,id)??0)+(id<=0?reserved?.Where(p=>p.Key.Seat==seat).Sum(p=>p.Value)??0:reserved?.GetValueOrDefault((seat,id))??0);
+                    if(definition.Program.GlobalGuard(rule.Condition!.Value,state,seat,Count)) {
+                        Create(rule,seat,root,null);
+                        reserved??=new();var key=(seat,definition.SourceId);
+                        reserved[key]=reserved.GetValueOrDefault(key)+1;
+                    }
+                    continue;
+                }
+                if(rule.Phase==SourceObjectSpawnRule.Timing.RoundStart ? prior is null :
+                    root.MoveId==rule.RootMoveId && root.MoveStartedFrame==state.Frame)
+                    Create(rule,seat,root,null);
+            } else {
+                foreach(var parent in advanced)
+                    if((allowSpawns || parent.PauseClock.HasValue) && parent.DefinitionId==rule.ParentDefinitionId && (parent.Flow?.CompletedTicks??parent.StateTicks)==rule.CompletedParentTicks)
+                        Create(rule,parent.OwnerSeat,next[parent.OwnerSeat],parent);
+            }
+        }
+        // Native commandUpdate already ran. Newly allocated helpers run their first
+        // neutral row after older instances, without synthesizing an input edge.
+        // Allocate first, then execute in monotone ID order (also for nested births).
+        // Legacy objects retain their prior next-frame activation contract.
+        HashSet<int>? retired=null;
+        while(newborns is not null && newborns.TryDequeue(out var born)) {
+            if(born.ParentInstanceId is int parent && retired?.Contains(parent)==true){retired.Add(born.InstanceId);continue;}
+            var def=_defs[born.DefinitionId];
+            var grant=HelperGrant(born.PauseClock!.Value,sourcePause,birth:true);
+            if(!grant.MayRun)continue;
+            var space=Context(born);
+            var advancedBirth=Tick(def,born,null,InputBits.None,null,space);
+            if(advancedBirth is null){(retired??=new()).Add(born.InstanceId);continue;}
+            space?.AdvanceMotion();
+            var init=advancedBirth with {PauseClock=grant.Next,Space=space?.Pose??advancedBirth.Space,FloatMotion=space?.FloatMotion??advancedBirth.FloatMotion,RootBinding=space?.Binding,Facing=space?.Facing??advancedBirth.Facing};
+            survivors[alive[born.InstanceId]]=init;
+            foreach(var site in _rules)if(site.ParentDefinitionId==born.DefinitionId && site.CompletedParentTicks==1)
+                Create(site,born.OwnerSeat,next[born.OwnerSeat],init);
+        }
+        if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
+        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {Explods=effects.Commit(state.Frame,next,survivors,pause),PhaseModel=PhaseModel,Signals=signals.Count==0?null:signals.AsReadOnly(),Assertions=roundNotOver||roundNotSkip?new(state.Frame,roundNotOver,roundNotSkip):null};
+
+        SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
+        {
+            void Assert(string flag){if(flag=="roundnotover")roundNotOver=true;else if(flag=="roundnotskip")roundNotSkip=true;}
+            int MatchPhase()=>state.RoundOutro.IsActive?(state.RoundOutro.WinnerTick.HasValue?4:3):2;
+            var bank=banks?[receiver.OwnerSeat];
+            int HelperCount(int id)=>survivors.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id))+
+                (prior?.Instances.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id) && !alive.ContainsKey(i.InstanceId) && !discarded.Contains(i.InstanceId))??0);
+            void Signal(int sourceState,int site,int group,int number,int channel){
+                if(signals.Count>=128)throw new InvalidOperationException("Source object event budget exceeded.");
+                signals.Add(new(state.Frame,receiver.InstanceId,receiver.OwnerSeat,sourceState,site,receiver.DefinitionId,group,number,channel));
+            }
+            int ParentRead(string slot){
+                if(receiver.ParentInstanceId is not int id)
+                    return bank is not null && bank.TryGetValue(slot,out var rootValue)?rootValue:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
+                if(!alive.TryGetValue(id,out var index))throw new SourceObjectReadException(SourceHitDefFault.MissingObject);
+                var actual=survivors[index];
+                if(actual.OwnerSeat!=receiver.OwnerSeat || actual.RootFighterId!=receiver.RootFighterId)
+                    throw new SourceObjectReadException(SourceHitDefFault.ForeignObject);
+                return actual.Execution.Variables.TryGetValue(slot,out var value)?value:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
+            }
+            if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,latched,space,bank,ParentRead,
+                state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,effects,HelperCount,Signal,MatchPhase(),state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,Assert,matchOver);
+            var p=def.Program;
+            if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
+            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead,effects:effects,frame:state.Frame,helperCount:HelperCount,signal:Signal,matchPhase:MatchPhase(),timeWon:state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,knockoutWon:state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,assert:Assert,matchOver:matchOver);
+            int age=checked(receiver.StateTicks+1);
+            return execution.TerminalRequested || !def.IndependentOfAirDuration && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
+        }
+
+        ObjectSpaceContext? Context(SourceObjectInstance item) => item.Space is {} pose ?
+            new(pose,item.Facing,next[item.OwnerSeat].PositionX,next[1-item.OwnerSeat].PositionX,
+                stage?.GroundY??throw new InvalidOperationException("Source helper position requires an authored ground."),item.FloatMotion) {Binding=item.RootBinding,RootY=next[item.OwnerSeat].PositionY,RootFacing=next[item.OwnerSeat].Facing} : null;
+
+        void WriteParent(SourceObjectInstance item,string slot,int value,bool add)
+        {
+            if(item.ParentInstanceId is null && banks is not null && _scopes.TryGetValue(item.OwnerSeat,out var scope) && scope.Slots.Contains(slot)){
+                WriteBank(banks[item.OwnerSeat],slot,value,add);return;
+            }
+            if(item.ParentInstanceId is not int pid || !alive.TryGetValue(pid,out int position))
+                throw new InvalidOperationException("Source ParentVar requires a live exact parent.");
+            var parentItem=survivors[position];
+            if(!parentItem.Execution.Variables.TryGetValue(slot,out int old))
+                throw new InvalidOperationException("Source ParentVar requires an initialized exact slot.");
+            var bank=new Dictionary<string,int>(parentItem.Execution.Variables,StringComparer.Ordinal) {
+                [slot]=SourceControllerProgram.ExactVariable(slot,add?checked(old+value):value)
+            };
+            var oldAction=parentItem.Execution;
+            var current=new SourceActionState(null,oldAction.StartedFrame,bank,oldAction.FiredTicks,-1,oldAction.MoveType,oldAction.StateType);
+            survivors[position]=parentItem with {Execution=current};
+        }
+
+        void Create(SourceObjectSpawnRule rule,int seat,FighterState root,SourceObjectInstance? parent)
+        {
+            if(survivors.Count>=_maxObjects)throw new InvalidOperationException("Source object capacity exceeded.");
+            if(++spawns>_spawnBudget)throw new InvalidOperationException("Source object spawn budget exceeded.");
+            if(nextId==int.MaxValue)throw new InvalidOperationException("Source object allocator exhausted.");
+            var def=_defs[rule.TargetDefinitionId];var prog=def.Program;
+            var initial=new SourceActionState(null,state.Frame,prog.InitialVariables,
+                Enumerable.Repeat(-1,prog.Controllers.Count).ToArray(),-1,"I",prog.InitialStateType);
+            // A GlobalTick site is evaluated from the committed pre-CMD root. Allocation is deferred
+            // for determinism, but its explicit P1 birth offset must not see the later movement or
+            // post-settlement turn. Keep legacy (no space) plans' original spawn behavior.
+            var creatorRoot=rule.Phase==SourceObjectSpawnRule.Timing.GlobalTick && rule.Space.HasValue ? state.Fighter(seat) : root;
+            var facing=parent?.Facing??creatorRoot.Facing;
+            // P1 is the actual creator. Store world coordinates immediately; there is no ongoing follow.
+            var creator=parent is not null && alive.TryGetValue(parent.InstanceId,out int pi) ? survivors[pi] : parent;
+            SourceObjectSpace? bornSpace=null;
+            if(rule.Space is {} birth) {
+                SourceObjectSpace basis=creator is null ? new(creatorRoot.PositionX,creatorRoot.PositionY,0,0) :
+                    creator.WorldPose??throw new InvalidOperationException("Unlocated helper birth parent.");
+                int sign=facing==Facing.Right?1:-1;
+                bornSpace=new(basis.X+FixedPoint.FromInt(birth.X)*sign,basis.Y-FixedPoint.FromInt(birth.Y),0,0);
+                if(birth.FacingFactor<0)facing=facing==Facing.Right?Facing.Left:Facing.Right;
+            }
+            if(prog.SourceFloatMotion)bornSpace=SourceObjectFloatMotion.From(bornSpace??throw new InvalidOperationException("Missing source birth coordinates.")).Project();
+            SourceObjectCombatBody? body=null;
+            if(def.Combat is { } combat) {
+                if(stage is null)throw new InvalidOperationException("Combat object requires the authored stage bounds.");
+                // Use the parent's actually settled position, not an earlier kickoff position.
+                var origin=creator?.WorldPose;
+                var sign=facing==Facing.Right?1:-1;
+                FixedPoint x=stage.ClampX(bornSpace?.X??((origin?.X??root.PositionX)+combat.SpawnX*sign));
+                FixedPoint originY=bornSpace?.Y??((origin?.Y??root.PositionY)+combat.SpawnY);
+                FixedPoint y=originY<stage.GroundY?stage.GroundY:originY;
+                body=new(x,y,combat.VelocityX*sign,combat.VelocityY,combat.MaxHealth,CombatState:combat.Phases[0].SourceState);
+            }
+            var generated=new SourceObjectInstance(nextId++,def.SourceId,def.Id,seat,root.Id,parent?.InstanceId,prog.State,
+                state.Frame,0,facing,initial,def.Input is null ? null :
+                    new SourceObjectInputState(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null) {
+                        LatchFrames=def.Input.Channels is null?null:new ReadOnlyDictionary<string,int>(new Dictionary<string,int>()) },body,
+                rule.PauseClock is {} a ? new(a.PauseMoveTime,a.SuperMoveTime) : null,
+                (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null){Continuation=def.Phases,Flow=def.Machine is null?null:new(seat,0),FloatMotion=prog.SourceFloatMotion?SourceObjectFloatMotion.From(bornSpace??throw new InvalidOperationException("Unlocated source motion.")):null};
+            alive.Add(generated.InstanceId,survivors.Count);survivors.Add(generated);
+            if(generated.PauseClock.HasValue)newborns!.Enqueue(generated);
+        }
+    }
+
+    // The active native source global chooses Super first. Check the PRE-debit balance
+    // (one unit grants that tick); positive alone decrements. No refill on pause enter/exit.
+    // MAX is a distinct engine freeze; it does not run the source clock or spend a balance.
+    // Birth bypasses the state gate once (unbound cmd at initialization), but never samples.
+    private static (bool MayRun,bool MaySample,SourceHelperClock Next) HelperGrant(
+        SourceHelperClock c,SourceObjectPause reasons,bool birth)
+    {
+        if((reasons&SourceObjectPause.MaxActivation)!=0)return(false,false,c);
+        bool super=(reasons&SourceObjectPause.Super)!=0,normal=!super && (reasons&SourceObjectPause.Scripted)!=0;
+        int balance=super?c.SuperRemaining:normal?c.PauseRemaining:-1;
+        bool allowed=balance!=0;
+        if(balance>0)c=super ? c with {SuperRemaining=balance-1} : c with {PauseRemaining=balance-1};
+        return(birth||allowed,!birth&&allowed,c);
+    }
+
+    internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && state.Signals is null && state.Assertions is null && (state.Explods is null || state.Explods.Instances.Count==0) && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel) {Explods=state.Explods?.Finish(),PhaseModel=state.PhaseModel};
+}

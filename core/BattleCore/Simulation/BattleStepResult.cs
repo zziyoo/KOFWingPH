@@ -2,7 +2,7 @@ namespace NewKOF.BattleCore.Simulation;
 
 /// <summary>The precise world-space attack box that resolved a hit or guard this step.</summary>
 public readonly record struct AttackContactBox(
-    int AttackerSeat, string MoveId, Combat.FixedRect Box, int? ProjectileId = null, bool Blocked = false);
+    int AttackerSeat, string MoveId, Combat.FixedRect Box, int? ProjectileId = null, bool Blocked = false, int? SourceObjectId = null);
 
 /// <summary>
 /// 单次 <c>Step()</c> 的结果。不可变。
@@ -40,6 +40,7 @@ public sealed record BattleStepResult
 
     /// <summary>Read-only overlay metadata. Never stored in BattleState or replay inputs.</summary>
     public IReadOnlyList<AttackContactBox> ContactBoxes { get; }
+    public IReadOnlyList<SourceObjectContact> ObjectContacts { get; }
 
     public BattleStepResult(
         int frameBefore,
@@ -49,11 +50,13 @@ public sealed record BattleStepResult
         IReadOnlyList<Combat.AttackContact>? contacts = null,
         IReadOnlyList<BattleEvent>? events = null,
         IReadOnlyList<EventAnchor>? eventAnchors = null,
-        IReadOnlyList<AttackContactBox>? contactBoxes = null)
+        IReadOnlyList<AttackContactBox>? contactBoxes = null,
+        IReadOnlyList<SourceObjectContact>? objectContacts = null)
     {
         ContactBoxes = contactBoxes is { Count: > 0 }
             ? Array.AsReadOnly(contactBoxes.ToArray())
             : Array.Empty<AttackContactBox>();
+        ObjectContacts = objectContacts is {Count:>0} ? Array.AsReadOnly(objectContacts.ToArray()) : Array.Empty<SourceObjectContact>();
         EventAnchors = Array.AsReadOnly((eventAnchors ?? Array.Empty<EventAnchor>()).ToArray());
         FrameBefore = frameBefore;
         FrameAfter = frameAfter;

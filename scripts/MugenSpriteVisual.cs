@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Godot;
 using NewKOF.BattleCore.Presentation;
+using NewKOF.BattleCore.Combat;
 
 namespace NewKOF;
 
@@ -54,6 +55,40 @@ internal sealed class MugenSpriteVisual
     };
     public bool HasClip(string clip) => _clips.ContainsKey(clip);
 
+    // The explicit isolated root plan must agree with the actual loaded manifest and atlas.
+    // A generic fallback, retime, cropped/looping clip or blank sprite cannot pass as the source pose.
+    internal void ValidateWinnerRoot(SourceWinnerRootBranch branch)
+    {
+        if(!_clips.TryGetValue(branch.Clip,out var mapped) || mapped.Clip.Action!=branch.Animation ||
+            !mapped.Clip.MoveClock || mapped.Clip.StartTick!=0 || mapped.Clip.FirstFrame!=0 ||
+            mapped.Clip.LastFrame is not null || mapped.Clip.Loop || mapped.Clip.FrameSchedule is not null ||
+            mapped.Clip.OffsetX!=0 || mapped.Clip.OffsetY!=0 || mapped.Clip.SilhouetteColor is not null || mapped.Clip.Layer!=0 ||
+            mapped.Action.LoopStart>0 || mapped.Action.Frames.Length!=branch.FrameStarts.Count)
+            throw new InvalidOperationException($"Missing exact winner root AIR binding: {branch.Clip}.");
+
+        int offset=0;
+        for(int i=0;i<mapped.Action.Frames.Length;i++) {
+            var f=mapped.Action.Frames[i];int duration=f.GetProperty("time").GetInt32();
+            bool terminal=branch.TerminalHold && i==mapped.Action.Frames.Length-1;
+            if(branch.FrameStarts[i]!=offset || (terminal?duration!=-1:duration<=0) || f.GetProperty("group").GetInt32()<0 ||
+                f.GetProperty("image").GetInt32()<0 || !f.GetProperty("sprite_index").TryGetInt32(out int spriteIndex) ||
+                spriteIndex<0 || spriteIndex>=_sprites.Length)
+                throw new InvalidOperationException($"Unproved winner root AIR element {i+1} in {branch.Clip}.");
+            // The actual manifest keeps -1; only the minimum validated span counts its first visible tick.
+            offset=checked(offset+(terminal?1:duration));
+            var sprite=_sprites[spriteIndex];
+            var region=sprite.GetProperty("region");
+            int x=region.GetProperty("x").GetInt32(), y=region.GetProperty("y").GetInt32();
+            int w=region.GetProperty("w").GetInt32(), h=region.GetProperty("h").GetInt32();
+            if(sprite.GetProperty("group").GetInt32()!=f.GetProperty("group").GetInt32() ||
+                sprite.GetProperty("image").GetInt32()!=f.GetProperty("image").GetInt32() ||
+                !TryGetTexture(region.GetProperty("page").GetInt32(),branch.Clip,out var texture) ||
+                x<0 || y<0 || w<=0 || h<=0 || (long)x+w>texture.GetWidth() || (long)y+h>texture.GetHeight())
+                throw new InvalidOperationException($"Missing winner root sprite for {branch.Clip} element {i+1}.");
+        }
+        if(offset!=branch.TotalFrames)throw new InvalidOperationException($"Stale winner root AIR duration in {branch.Clip}.");
+    }
+
     public int ClipDuration(string clip) => _clips.TryGetValue(clip, out var value)
         ? value.Clip.FirstPassFrames(value.Timeline) : 0;
 
@@ -87,7 +122,8 @@ internal sealed class MugenSpriteVisual
         int tick = (int)Math.Min(int.MaxValue, (long)Math.Max(0, elapsed) + mapped.Clip.StartTick);
         int index = mapped.Clip.FrameAt(mapped.Timeline, tick, mapped.Action.Frames.Length);
         JsonElement frame = mapped.Action.Frames[index];
-        return $"clip={clip} action={mapped.Clip.Action} tick={tick} frame={index} sprite={frame.GetProperty("group").GetInt32()},{frame.GetProperty("image").GetInt32()} sprite_index={frame.GetProperty("sprite_index")} duration={frame.GetProperty("time").GetInt32()}";
+        return $"clip={clip} action={mapped.Clip.Action} tick={tick} frame={index} sprite={frame.GetProperty("group").GetInt32()},{frame.GetProperty("image").GetInt32()} sprite_index={frame.GetProperty("sprite_index")} duration={frame.GetProperty("time").GetInt32()}" +
+            (mapped.Clip.Layer != 0 ? $" layer={_sprite.ZIndex}" : "");
     }
 
     private MugenSpriteVisual(Node2D root, string directory, float scale,
@@ -419,7 +455,7 @@ internal sealed class MugenSpriteVisual
         _textures.Add(page, texture);
         PerfProbe.End("atlas-texture-load", loadStart, $"path={_directory}atlas-{page:000}.png clip={clip}");
         if (OS.GetCmdlineUserArgs().Contains("--sprite-load-audit"))
-            GD.Print($"[SpriteLoadAudit] clip={clip} page={page} milliseconds={System.Diagnostics.Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds:F3}");
+            GD.Print($"[SpriteLoadAudit] clip={clip} page={page} path={_directory}atlas-{page:000}.png milliseconds={System.Diagnostics.Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds:F3}");
         return true;
     }
 
@@ -513,6 +549,7 @@ internal sealed class MugenSpriteVisual
                 axisY = axisY.Rotated(angle);
             }
             _sprite.Transform = new Transform2D(axisX, axisY, origin);
+            _sprite.ZIndex = mapped.Clip.Layer;
             _flashMaterial?.SetShaderParameter("silhouette", mapped.Clip.SilhouetteColor is string color
                 ? Color.FromHtml(color) : Colors.Transparent);
             _sprite.Visible = true;

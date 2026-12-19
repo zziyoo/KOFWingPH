@@ -37,6 +37,7 @@ public sealed class MatchSession
     private readonly Func<FightRoster, StageDefinition>? _stageFactory;
     private readonly TrainingRules? _trainingRules;
     private readonly bool _roundEndOutro;
+    private readonly Func<FightRoster,SourceObjectPlan?>? _sourceObjectsForRoster;
 
     private BattleSession? _roundSession;
     private IReadOnlyList<MatchEvent> _lastEvents = Array.Empty<MatchEvent>();
@@ -71,7 +72,8 @@ public sealed class MatchSession
         Action<PresentationFrame>? framePresented = null,
         Func<FightRoster, StageDefinition>? stageFactory = null,
         TrainingRules? trainingRules = null,
-        bool roundEndOutro = false)
+        bool roundEndOutro = false,
+        Func<FightRoster,SourceObjectPlan?>? sourceObjectsForRoster = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(rosterFactory);
@@ -89,6 +91,7 @@ public sealed class MatchSession
         trainingRules?.Validate();
         _trainingRules = trainingRules;
         _roundEndOutro = roundEndOutro;
+        _sourceObjectsForRoster = sourceObjectsForRoster;
         State = MatchState.NotStarted(rules);
         State.Validate();
     }
@@ -246,7 +249,8 @@ public sealed class MatchSession
             initialState: initialState,
             scheduler: new FixedStepScheduler(_maxStepsPerAdvance),
             simulation: new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
-                playRoundEndOutro: _roundEndOutro),
+                playRoundEndOutro: _roundEndOutro, sourceObjects: _sourceObjectsForRoster?.Invoke(roster),
+                winnerRoundNumber:State.RoundNumber,sourceMatch:new(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds)),
             eventsCommitted: OnFrameCommitted);
     }
 
@@ -310,7 +314,8 @@ public sealed class MatchSession
         try
         {
             _framePresented?.Invoke(new PresentationFrame(
-                roundNumber, stateBefore.Frame, stateBefore, current, events, _roundSession.LastCommittedStep?.EventAnchors));
+                roundNumber, stateBefore.Frame, stateBefore, current, events, _roundSession.LastCommittedStep?.EventAnchors,
+                _roundSession.LastCommittedStep?.ObjectContacts));
 
             if (_eventsCommitted is not null)
                 for (int i = 0; i < wrapped.Length; i++)

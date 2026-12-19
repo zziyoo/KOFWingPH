@@ -306,6 +306,14 @@ public static class FighterDataLoader
 
     // ── 顶层构造 ────────────────────────────────────────────────────
 
+    // Explicit object sidecars use the same strict DTOs and physical units as fighter attacks.
+    internal static FixedRect SourceHurtbox(JsonElement e,string s,string path) =>
+        BuildHurtbox(e.Deserialize<HurtboxDto>(Options) ?? throw Fail(s,path,"Missing hurtbox."),s,path);
+    internal static FixedPoint SourceFraction(JsonElement e,string s,string path) =>
+        Fraction(e.Deserialize<FractionDto>(Options),s,path);
+    internal static AttackDefinition SourceAttack(JsonElement e,string s,string path) =>
+        BuildAttack(e.Deserialize<AttackDto>(Options) ?? throw Fail(s,path,"Missing attack."),s,path);
+
     private static FixedRect BuildHurtbox(HurtboxDto dto, string source, string path) => Guard(
         () => new FixedRect(
             Fraction(dto.MinX, source, path + ".minX"), Fraction(dto.MaxX, source, path + ".maxX"),
@@ -413,6 +421,8 @@ public static class FighterDataLoader
     private static MoveDefinition BuildMove(MoveDto dto, string source, string path, int schema) => Guard(
         () => new MoveDefinition(
             moveId: RequiredString(dto.MoveId, source, path + ".moveId"),
+            sourceProgram: dto.SourceProgram is {} program ? SourceControllerProgram.Parse(program,dto.Attacks?.Count??0,
+                (dto.StartupFrames??0)+(dto.ActiveFrames??0)+(dto.RecoveryFrames??0)) : null,
             commandId: RequiredString(dto.CommandId, source, path + ".commandId"),
             startupFrames: RequiredInt(dto.StartupFrames, source, path + ".startupFrames"),
             activeFrames: RequiredInt(dto.ActiveFrames, source, path + ".activeFrames"),
@@ -484,7 +494,7 @@ public static class FighterDataLoader
                 ? new MoveContactTransition(
                     RequiredString(transition.TargetMoveId, source, path + ".contactTransition.targetMoveId"),
                     transition.EarliestTick ?? 0,
-                    transition.LatestTick ?? int.MaxValue, transition.WhiffTick, transition.RequiresHit, transition.RetainContactDivisor)
+                    transition.LatestTick ?? int.MaxValue, transition.WhiffTick, transition.RequiresHit, transition.RetainContactDivisor, transition.OrderedSourceRoute)
                 : null,
             strikeCapture: dto.StrikeCapture is { } bind ? new StrikeCaptureProfile(bind.FirstHitTick,
                 Fraction(bind.AirOffsetX, source, path + ".strikeCapture.airOffsetX"),
@@ -652,7 +662,9 @@ public static class FighterDataLoader
             maximumInputAge: dto.MaximumInputAge,
             retainBufferedMotionHelper: dto.RetainBufferedMotionHelper,
             maximumContactAge: dto.MaximumContactAge,
-            requiresReversalConfirm: dto.RequiresReversalConfirm),
+            requiresReversalConfirm: dto.RequiresReversalConfirm,
+            maximumBodyDistance: dto.MaximumBodyDistance is {} max ? Fraction(max,source,path+".maximumBodyDistance") : null,
+            orderedSourceRoute: dto.OrderedSourceRoute),
         source, path);
 
     private static ReservedCancelDefinition BuildReservedCancel(ReservedCancelDto dto, string source, string path) => Guard(

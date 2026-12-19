@@ -1,0 +1,55 @@
+; Original project test data, freely usable with this repository.
+[Command]
+name="jab"
+command=x
+time=8
+[Statedef -1]
+[State -1, entry]
+type=ChangeState
+triggerall=command="jab"
+triggerall=statetype=S
+trigger1=ctrl
+value=73
+[Statedef 73]
+type=S
+movetype=A
+physics=N
+anim=901
+ctrl=0
+velset=0,0
+[State 73, initialize]
+type=VarSet
+trigger1=time=0
+var(0)=1
+persistent=0
+[State 73, attack]
+type=HitDef
+triggerall=var(0)=1
+trigger1=AnimElem=2
+attr=S, NA
+damage=20+9,3
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=8
+ground.velocity=-3
+guard.velocity=-2
+getpower=30,10
+givepower=12,8
+[State 73, confirmed]
+type=VarAdd
+trigger1=movehit=1
+var(0)=1
+persistent=0
+ignorehitpause=1
+[State 73, inactive]
+type=StateTypeSet
+trigger1=AnimElem=3
+movetype=I
+[State 73, end]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1

@@ -18,7 +18,7 @@ public readonly record struct PressRecord(int Frame, InputBits Bits, bool Consum
 /// <see cref="Consumed"/> 表示该结果已被招式系统取走（每条结果最多消费一次，D60）。
 /// 相等包括可改变后续选招的时钟。启用 CMD 候选时，同一识别帧可有多个互斥候选。
 /// </summary>
-public readonly struct BufferedResult
+public readonly partial struct BufferedResult
 {
     public BufferedResult(CommandMatch match, bool consumed)
         : this(match, consumed, null, 0, 0, 0, InputBits.None)
@@ -242,7 +242,7 @@ public readonly record struct ChargePending(bool HasPending, int AmountHeld, int
 /// <para><b>结构化相等</b>：重写了 <c>Equals</c>——两个内容相同的状态相等，
 /// 因此携带识别状态的 <c>FighterState</c> 在跨实例确定性比较中仍然成立。</para>
 /// </summary>
-public sealed class RecognitionState
+public sealed partial class RecognitionState
 {
     private readonly record struct HeldGroundDirections(bool Forward, bool Down, bool Frozen)
     {
@@ -735,6 +735,27 @@ public sealed class RecognitionState
             Empty.Buffer, ConsumedEndFrames, ChargePendings, Last, ReservationDirections,
             PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections, KeyboardEdges);
     }
+
+    // Object alternatives exist only inside the normal eligibility/priority decision;
+    // they are not physically recognized commands, and must never enter the committed queue.
+    internal RecognitionState WithStepObjectCandidates(IReadOnlyList<BufferedResult> choices) =>
+        choices.Count==0 ? this : ReplaceStepBuffer(Array.AsReadOnly(Buffer.Concat(choices).ToArray()));
+
+    internal RecognitionState WithoutStepObjectCandidates(IReadOnlyList<BufferedResult> choices) =>
+        choices.Count==0 ? this : ReplaceStepBuffer(Array.AsReadOnly(Buffer.Where(r=>
+            !choices.Any(c=>ReferenceEquals(c.Match,r.Match))).ToArray()));
+
+    // Eligibility is a view over recognition, never an input edge, stored buffer or snapshot.
+    private Func<string,bool>? _stepCommandGate;
+    internal bool CanUseThisStep(string id)=>_stepCommandGate?.Invoke(id)??true;
+    internal IEnumerable<BufferedResult> CandidatesThisStep=>_stepCommandGate is null ? Buffer : Buffer.Where(r=>CanUseThisStep(r.Match.CommandId));
+    internal RecognitionState WithStepGate(Func<string,bool>? gate){
+        if(gate is null && _stepCommandGate is null)return this;
+        var view=ReplaceStepBuffer(Buffer);view._stepCommandGate=gate;return view;
+    }
+    private RecognitionState ReplaceStepBuffer(IReadOnlyList<BufferedResult> buffer) =>
+        new(LastObservedFrame,HeldAttacks,Directions,Presses,buffer,ConsumedEndFrames,
+            ChargePendings,Last,ReservationDirections,PhysicalDirections,KeyboardDirections,ResolvedPhysicalDirections,KeyboardEdges);
 
     /// <summary>丢弃全部识别结果缓冲（回合终局演出期间禁止再启动新招式）。</summary>
     internal RecognitionState WithoutBufferedResults() => new(LastObservedFrame, HeldAttacks, Directions, Presses,

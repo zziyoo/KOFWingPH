@@ -1,0 +1,464 @@
+[
+  {
+    "label": "r19-generate-fixture",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "mugen_importer.combat",
+      "--source",
+      "tests/fixtures/generic-import/sample.cns",
+      "--air",
+      "tests/fixtures/generic-import/sample.air",
+      "--policy",
+      "tests/fixtures/generic-import/policy.json",
+      "--fighter-id",
+      "ImportedFixture",
+      "--visual-id",
+      "imported-fixture",
+      "--output",
+      "tests/fixtures/generic-import/generated"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r19-a",
+    "exit": 0,
+    "seconds": 0.328,
+    "logSha256": "6ba86beee01f9dc3aeca8baf11456797de26e674688c618ef934be6807ec3170"
+  },
+  {
+    "label": "r19-python",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/MugenImporter/tests",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r19-a",
+    "exit": 0,
+    "seconds": 71.203,
+    "logSha256": "89b59d1d591a93f56f0bb9e1a17b6c137a9aa53a0c6efee1f682a3d131153e0f"
+  },
+  {
+    "label": "f-python-tools-MugenImporter-tests",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/MugenImporter/tests",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 0,
+    "seconds": 71.516,
+    "logSha256": "81c9df4ded0f3b8dc4d4d7393f0cc5594710e38ae358299d0b1b06900659c19b"
+  },
+  {
+    "label": "f-python-tools-R18B",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/R18B",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 0,
+    "seconds": 1.937,
+    "logSha256": "3db6f3eb37dba854fc1e794dd9dcaaa933d324a33fb112b52044d81335a8b5e8"
+  },
+  {
+    "label": "f-python-tools-R18C",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/R18C",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 0,
+    "seconds": 3.0,
+    "logSha256": "fb745eadb0082cdb699cd653be41d891338d141a0c16d940da08013382563331"
+  },
+  {
+    "label": "f-python-tools-R18D",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/R18D",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 0,
+    "seconds": 0.86,
+    "logSha256": "a69912a7a073c67a2279a706f231eb0f543d356712db01e94f07b2f1c3a8e795"
+  },
+  {
+    "label": "f-python-tools-R18F",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/R18F",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 0,
+    "seconds": 0.5,
+    "logSha256": "782742fbb2c675311dc0af2814e8085c45e1d376c30959c23f1b5e1928298a00"
+  },
+  {
+    "label": "f-python-tools-R17",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/R17",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 0,
+    "seconds": 0.547,
+    "logSha256": "1713fdb4dc3f5d7d22accaf1409446b81e92927e5747a49556601503ee68c4fa"
+  },
+  {
+    "label": "f-python-tools-Stage31Validation",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/Stage31Validation",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 1,
+    "seconds": 4.86,
+    "logSha256": "872043209eba8549cd02a5c77acd0622dcbcd8bab2b2d7580b7581711e1e59f6"
+  },
+  {
+    "label": "r19-validator",
+    "command": [
+      "dotnet",
+      "run",
+      "--project",
+      "tools/CharacterImportValidator",
+      "-c",
+      "Release",
+      "--",
+      "tests/fixtures/generic-import/generated"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r19-a",
+    "exit": 0,
+    "seconds": 16.266,
+    "logSha256": "fe4ba9e2027c89e73a20a487ee0fe5c71b36ebf18a1a0527e12ca7b74406cf2b"
+  },
+  {
+    "label": "f-python-tools-Stage32Validation",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/Stage32Validation",
+      "-p",
+      "test_*.py",
+      "-v"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 0,
+    "seconds": 8.156,
+    "logSha256": "f3d3c14891c90d7d8cdb1afe7d150c746fac43dada9d8e4a9babc9274cb7b243"
+  },
+  {
+    "label": "f-package-check-tests",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools",
+      "-p",
+      "test_check_windows_package.py",
+      "-v"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 0,
+    "seconds": 0.312,
+    "logSha256": "673fe5d4f113bbf28bc4b1d2b4cdea7bcb28010922da3d479e0aab8af889edd2"
+  },
+  {
+    "label": "f-final-core",
+    "command": [
+      "dotnet",
+      "test",
+      "tests/BattleCore.Tests/BattleCore.Tests.csproj",
+      "-c",
+      "Release",
+      "--logger",
+      "trx;LogFileName=r18f-delivery.trx",
+      "--results-directory",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18-closeout\\core"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 0,
+    "seconds": 133.625,
+    "logSha256": "5336e99095ead1b9fcefb8b57556bbf0fc4dec22a640cda7f2411582a7867400"
+  },
+  {
+    "label": "r19-core",
+    "command": [
+      "dotnet",
+      "test",
+      "tests/BattleCore.Tests/BattleCore.Tests.csproj",
+      "-c",
+      "Release",
+      "--logger",
+      "trx;LogFileName=r19-full.trx",
+      "--results-directory",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18-closeout\\r19-core"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r19-a",
+    "exit": 0,
+    "seconds": 100.265,
+    "logSha256": "6c49ba53ceb85c0bc67bda220be081d48115a45b94e7dac06b01428de40ac769"
+  },
+  {
+    "label": "f-vulkan-426",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "tools/R18F/windows_426_acceptance.py",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\windows-r18f-candidate\\NewKOF.exe",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18-closeout\\vulkan-426",
+      "--export"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-f",
+    "exit": 0,
+    "seconds": 294.297,
+    "logSha256": "b4500043f00ba786368fa23e05d864eb7d22c39da1a7c7e215ce35af8933449b"
+  },
+  {
+    "label": "behavior-r2r",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "tools/R18P2/verify_behavior.py",
+      "--base",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18p2-arms\\baseline\\NewKOF.exe",
+      "--candidate",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18p2-arms\\r2r\\NewKOF.exe",
+      "--out",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18-closeout\\behavior-r2r"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-p2",
+    "exit": 0,
+    "seconds": 118.656,
+    "logSha256": "9429b147b0f3cc6010ebe41269e24b0bb65f4dd833779027ed9bb2745a92f162"
+  },
+  {
+    "label": "behavior-compact",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "tools/R18P2/verify_behavior.py",
+      "--base",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18p2-arms\\baseline\\NewKOF.exe",
+      "--candidate",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18p2-arms\\compact\\NewKOF.exe",
+      "--out",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18-closeout\\behavior-compact"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-p2",
+    "exit": 0,
+    "seconds": 120.954,
+    "logSha256": "9429b147b0f3cc6010ebe41269e24b0bb65f4dd833779027ed9bb2745a92f162"
+  },
+  {
+    "label": "behavior-combined",
+    "command": [
+      "python",
+      "-X",
+      "utf8",
+      "tools/R18P2/verify_behavior.py",
+      "--base",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18p2-arms\\compact\\NewKOF.exe",
+      "--candidate",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18p2-arms\\compact-r2r\\NewKOF.exe",
+      "--out",
+      "C:\\Users\\32360\\Desktop\\NewKOF\\build\\r18-closeout\\behavior-combined"
+    ],
+    "workingDirectory": "C:\\Users\\32360\\Desktop\\NewKOF\\build\\isolated\\r18-p2",
+    "exit": 0,
+    "seconds": 119.734,
+    "logSha256": "9429b147b0f3cc6010ebe41269e24b0bb65f4dd833779027ed9bb2745a92f162"
+  },
+  {
+    "label": "r18f-final",
+    "artifact": "core/r18f-delivery.trx",
+    "counters": {
+      "total": "4249",
+      "executed": "4249",
+      "passed": "4249",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "sha256": "d11ed47dd4c8fe2ade457e23707593b804f0c6eb5153ad8975cc6e16ac9324a5"
+  },
+  {
+    "label": "r19-final",
+    "artifact": "r19-core/r19-delivery.trx",
+    "counters": {
+      "total": "4138",
+      "executed": "4138",
+      "passed": "4138",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "sha256": "bc468c608f8552897bb2e5734df18b32fdc1e58c289f2522d01fd44d3d2c7a69"
+  },
+  {
+    "label": "generic-runtime-final",
+    "artifact": "r19-core/generic-advanced-final.trx",
+    "counters": {
+      "total": "7",
+      "executed": "7",
+      "passed": "7",
+      "failed": "0",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "sha256": "de0f6a4d06dbecf4690e0fa2e5063fedc7d94bc46a3040c8706dd723954f6086"
+  },
+  {
+    "label": "generic-runtime-first-failure",
+    "artifact": "r19-core/generic-advanced.trx",
+    "counters": {
+      "total": "7",
+      "executed": "7",
+      "passed": "5",
+      "failed": "2",
+      "error": "0",
+      "timeout": "0",
+      "aborted": "0",
+      "inconclusive": "0",
+      "passedButRunAborted": "0",
+      "notRunnable": "0",
+      "notExecuted": "0",
+      "disconnected": "0",
+      "warning": "0",
+      "completed": "0",
+      "inProgress": "0",
+      "pending": "0"
+    },
+    "sha256": "ba9f050a541a390684d76df8824b086d5cf550cc28e1c54a1377351a19bbd2a4"
+  },
+  {
+    "label": "stage31_reference_rerun",
+    "exit": 0,
+    "tests": 8,
+    "sha256": "cd0c3f7e77e8615ab2f8400ea67f57ef9ae48ad0d5057f42e7bc20ad5fbbe2b2"
+  },
+  {
+    "label": "generic_combat_final",
+    "exit": 0,
+    "tests": 25,
+    "sha256": "b6018832c532c93758812d66fe4418a35e775f82f7afd900d123fb9cb364c8cc"
+  },
+  {
+    "label": "performance_tools",
+    "exit": 0,
+    "tests": 20,
+    "sha256": "210c55a8e058dc5d7666a3d8d849e69c1e1aa31ed9ce7b48b412dcb1c230f8ca"
+  }
+]

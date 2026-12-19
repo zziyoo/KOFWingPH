@@ -38,7 +38,7 @@ public sealed class MoveDefinition
 /// <param name="commandId">触发的指令 ID；必须存在于同角色的指令表中。</param>
 /// <param name="startupFrames">启动阶段帧数（≥ 1）。</param>
 /// <param name="activeFrames">生效阶段帧数（≥ 1；本阶段不执行判定）。</param>
-/// <param name="recoveryFrames">收招阶段帧数（≥ 1）。</param>
+/// <param name="recoveryFrames">收招阶段帧数（通常 ≥ 1；源攻击最后一帧仍可接触时为 0）。</param>
 /// <param name="allowedFrom">允许发动的待机状态集合，不能为 <see cref="MoveAllowedStates.None"/>。</param>
 /// <param name="attacks">攻击判定数据（阶段 06A，D76）；null/空 = 不带攻击框的招式
 /// （识别与状态机时间线照常，只是永不产生命中）。</param>
@@ -99,8 +99,11 @@ public MoveDefinition(
     bool excludeFromActionBuffer = false,
     string? displayName = null,
     int? actionBufferFrames = null,
-    int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null, StrikeCaptureProfile? strikeCapture = null, int? controlReturnsAt = null)
+    int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null, StrikeCaptureProfile? strikeCapture = null, int? controlReturnsAt = null,
+    SourceControllerProgram? sourceProgram = null)
     {
+        if(sourceProgram?.IsObjectProgram==true)throw new ArgumentException("Object source cannot run as a root move.");
+        SourceProgram=sourceProgram;
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
         if (string.IsNullOrWhiteSpace(commandId))
@@ -113,13 +116,24 @@ public MoveDefinition(
         if (activeFrames < 1 && !recoveryOnly)
             throw new ArgumentOutOfRangeException(nameof(activeFrames), activeFrames,
                 "生效阶段帧数必须 ≥ 1。");
-        if (recoveryFrames < 1)
+        // A source attack can end on an actual Clsn1/HitDef tick.
+        // Do not append one artificial frame to its AIR/controller timeline.
+        bool endsOnSourceContact = sourceProgram?.InitialMoveType == "A" &&
+            ((allowedFrom & MoveAllowedStates.Airborne) == 0 || sourceProgram.UsesAirPhysics) &&
+            activeFrames > 0 &&
+            attacks?.Any(a => a is not null && a.LastActiveFrame >= activeFrames - 1) == true &&
+            (throws?.Count ?? 0) == 0 && (projectiles?.Count ?? 0) == 0;
+        if (recoveryFrames < 0 || (recoveryFrames == 0 && !endsOnSourceContact))
             throw new ArgumentOutOfRangeException(nameof(recoveryFrames), recoveryFrames,
-                "收招阶段帧数必须 ≥ 1。");
+                "收招阶段帧数必须 ≥ 1，除非源攻击最后一帧仍有判定。");
         if (allowedFrom == MoveAllowedStates.None ||
             (allowedFrom & ~(MoveAllowedStates.GroundIdle | MoveAllowedStates.Airborne)) != 0)
             throw new ArgumentException(
                 $"允许发动状态只能是 Standing/Crouching 的组合，收到 {allowedFrom}。", nameof(allowedFrom));
+
+        if (sourceProgram?.UsesAirPhysics == true &&
+            (allowedFrom != MoveAllowedStates.Airborne || airMotion is not null))
+            throw new ArgumentException("Source air physics requires airborne entry and owns the full trajectory.",nameof(sourceProgram));
 
         if (minimumStartDistance < FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(minimumStartDistance), "最小发动距离不能为负。");
@@ -203,7 +217,8 @@ public MoveDefinition(
         PowerCostInMaxMode = powerCostInMaxMode;
         ClearsMaxMode = clearsMaxMode;
         RequiresMaxMode = requiresMaxMode;
-        if (isFollowUp && contactTransition is not null)
+        if (isFollowUp && contactTransition is not null &&
+            !(sourceProgram is not null && contactTransition.OrderedSourceRoute))
             throw new ArgumentException("后续招式不能再声明接触分支。", nameof(contactTransition));
         // R9：MAX 超必杀保留 AC/BD 原始组合入口，同时在 MAX 期间复用普通超必杀的
         // 单键指令（原版 State -1 的 `command = "弱..."` + `var(40) > 0` 分支）。
@@ -318,6 +333,15 @@ public MoveDefinition(
         if (resets.Any(t => t < 0 || t >= moveLength) || resets.Distinct().Count() != resets.Length)
             throw new ArgumentException("Contact reset ticks must be unique and inside the move.", nameof(contactResetTicks));
         ContactResetTicks = Array.AsReadOnly(resets.Order().ToArray());
+        if (SourceProgram is { } authored) {
+            if(authored.AttackOwners.Count!=attackCopy.Length)
+                throw new ArgumentException("Every attack in a source program needs its authored controller.");
+            for(int i=0;i<attackCopy.Length;i++)
+                if(authored.CapturesHitDef(authored.AttackOwners[i]) &&
+                    (attackCopy[i].RetainedHitDef is not null || attackCopy[i].DynamicDamage is not null ||
+                     attackCopy[i].DynamicGuardDamage is not null))
+                    throw new ArgumentException("Cannot combine authored HitDef capture with legacy retained/dynamic damage.");
+        }
         Attacks = Array.AsReadOnly(attackCopy);
         MoveReversal[] reversalCopy = (reversals ?? Array.Empty<MoveReversal>()).OrderBy(reversal => reversal.FirstFrame).ToArray();
         for (int i = 0; i < reversalCopy.Length; i++)
@@ -390,7 +414,7 @@ public MoveDefinition(
     /// <summary>生效阶段帧数（≥ 1；本阶段不执行判定）。</summary>
     public int ActiveFrames { get; }
 
-    /// <summary>收招阶段帧数（≥ 1）。</summary>
+    /// <summary>收招阶段帧数（通常 ≥ 1；源攻击最后一帧仍可接触时为 0）。</summary>
     public int RecoveryFrames { get; }
 
     /// <summary>允许发动的待机状态集合。</summary>
@@ -537,5 +561,6 @@ public MoveDefinition(
     public IReadOnlyList<ProjectileDefinition> Projectiles { get; }
 
     /// <summary>招式总帧数（诊断用）。</summary>
+    public SourceControllerProgram? SourceProgram { get; }
     public int TotalFrames => StartupFrames + ActiveFrames + RecoveryFrames;
 }

@@ -1,0 +1,32 @@
+; Original NewKOF (not MUGEN) event declaration. No native victory-state inference.
+[NewKOF.WinnerOutro.v1]
+entry = 731
+
+[Statedef 731]
+type=S
+movetype=I
+physics=N
+[State 731, create from the settled winner's actual pose]
+type=Helper
+trigger1=time=2
+persistent=0
+id=83
+stateno=732
+pos=11,-9
+postype=p1
+pausemovetime=0
+supermovetime=0
+[State 731, hand back to the round manager]
+type=ChangeState
+trigger1=time=10
+value=0
+ctrl=1
+
+[Statedef 732]
+type=S
+movetype=I
+physics=N
+anim=2216
+[State 732, authored lifetime]
+type=DestroySelf
+trigger1=time=3

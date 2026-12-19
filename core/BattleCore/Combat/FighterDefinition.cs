@@ -297,6 +297,9 @@ public sealed class FighterDefinition
                     throw new ArgumentException(
                         $"角色 {fighterId} 的招式 {move.MoveId} 接触分支指向了无效招式 {transition.TargetMoveId}。",
                         nameof(moves));
+                if (transition.OrderedSourceRoute && (move.SourceProgram is null ||
+                    !moveCopy.Any(m=>m.MoveId==transition.TargetMoveId && m.SourceProgram is not null)))
+                    throw new ArgumentException("Ordered contact routes require real source bodies.",nameof(moves));
                 if (transition.WhiffTick.HasValue)
                 {
                     var followUp = moveCopy.First(m => m.MoveId == transition.TargetMoveId);
@@ -318,6 +321,10 @@ public sealed class FighterDefinition
                     throw new ArgumentException(
                         $"角色 {fighterId} 的招式 {move.MoveId} 取消了不存在的招式 " +
                         $"{cancel.TargetMoveId}。", nameof(moves));
+                if (cancel.OrderedSourceRoute && (move.SourceProgram is null ||
+                    moveCopy.First(m=>m.MoveId==cancel.TargetMoveId).SourceProgram is null ||
+                    cancel.MaximumBodyDistance.HasValue && groundBodyWidths is null))
+                    throw new ArgumentException("Ordered source cancel needs real source bodies and measured body widths.", nameof(moves));
                 if (cancel.RetainBufferedMotionHelper && !useCommandPriority)
                     throw new ArgumentException("Retaining a motion helper requires priority-based command selection.", nameof(moves));
             }

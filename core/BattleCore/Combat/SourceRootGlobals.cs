@@ -1,0 +1,87 @@
+using System.Text.Json;
+using NewKOF.BattleCore.State;
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>Typed -2 bank writes. Slot declarations authorize storage, not a starting value.</summary>
+public sealed record SourceRootWrite(int Order,bool Add,string Slot,JsonElement Condition,JsonElement Value,bool IgnoreHitPause=false);
+public sealed record SourceCommandGuard(string CommandId,JsonElement Condition);
+public sealed class SourceRootScope
+{
+    public int Seat {get;}
+    public IReadOnlyList<string> Slots {get;}
+    public IReadOnlyList<SourceRootWrite> Writes {get;}
+    public IReadOnlyList<SourceCommandGuard> Guards {get;}
+    public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards)
+    {
+        if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
+        Seat=seat;Slots=Array.AsReadOnly(slots.Take(101).Order(StringComparer.Ordinal).ToArray());
+        Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone()}).OrderBy(w=>w.Order).ToArray());
+        Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
+        if(Slots.Count>100 || Slots.Any(s=>!SourceControllerProgram.IsSourceVariable(s)) || Slots.Distinct().Count()!=Slots.Count ||
+           Writes.Count>128 || Writes.Any(w=>w.Order<0 || !Slots.Contains(w.Slot)) || Guards.Count>128 ||
+           Guards.Any(g=>string.IsNullOrWhiteSpace(g.CommandId)) || Guards.Select(g=>g.CommandId).Distinct().Count()!=Guards.Count)
+            throw new ArgumentException("Duplicate, invalid, or undeclared root control.");
+    }
+}
+public sealed partial class SourceObjectPlan
+{
+    private sealed record GlobalSite(int Order,SourceRootWrite? Write,SourceObjectSpawnRule? Spawn);
+    private readonly Dictionary<int,SourceRootScope> _scopes=new();
+    private readonly Dictionary<int,GlobalSite[]> _sites=new();
+    internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int Scans);
+    internal GlobalFrame? BeginGlobals(BattleState state)
+    {
+        if(_scopes.Count==0)return null;
+        var prior=state.SourceObjects;
+        var banks=CopyBanks(prior);
+        var yes=new HashSet<SourceObjectSpawnRule>();int scans=0;
+        var program=_defs.First().Value.Program;
+        for(int seat=0;seat<2;seat++){
+            if(!_sites.TryGetValue(seat,out var sites) || state.Fighter(seat).Health<=0)continue;
+            var reserved=new Dictionary<int,int>();
+            int Count(int id)=>(prior?.CountOwned(seat,id)??0)+(id<=0?reserved.Values.Sum():reserved.GetValueOrDefault(id));
+            int Eval(JsonElement node)=>program.GlobalValue(node,state,seat,Count,banks[seat]);
+            foreach(var site in sites) {
+                if(state.Fighter(seat).HitstopRemainingFrames>0 && !(site.Write?.IgnoreHitPause??site.Spawn!.IgnoreHitPause))continue;
+                if(++scans>_controllerBudget)throw new InvalidOperationException("Source global controller budget exceeded.");
+                if(site.Write is {} w) {
+                    if(Eval(w.Condition)!=0) WriteBank(banks[seat],w.Slot,Eval(w.Value),w.Add);
+                } else {
+                    var r=site.Spawn!;if(Eval(r.Condition!.Value)==0)continue;
+                    int id=_defs[r.TargetDefinitionId].SourceId;yes.Add(r);reserved[id]=reserved.GetValueOrDefault(id)+1;
+                }
+            }
+        }
+        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans);
+    }
+    private static Dictionary<string,int>[] CopyBanks(SourceObjectsState? domain)=>Enumerable.Range(0,2).Select(seat=>
+        domain?.RootVariables is {} banks ? new Dictionary<string,int>(banks[seat],StringComparer.Ordinal):new(StringComparer.Ordinal)).ToArray();
+    private static void WriteBank(Dictionary<string,int> bank,string slot,int value,bool add){
+        if(add && !bank.ContainsKey(slot))throw new InvalidOperationException("Uninitialized root Add: "+slot);
+        bank[slot]=SourceControllerProgram.ExactVariable(slot,add?checked(bank[slot]+value):value);
+    }
+    internal Func<string,bool>? CommandGate(BattleState state,int seat,GlobalFrame? frame){
+        if(!_scopes.TryGetValue(seat,out var scope) || scope.Guards.Count==0)return null;
+        var committed=frame?.View??state.SourceObjects;
+        var program=_defs.First().Value.Program;
+        return id=>{
+            var guard=scope.Guards.FirstOrDefault(g=>g.CommandId==id);
+            if(guard is null)return true;
+            try{return program.GlobalValue(guard.Condition,state,seat,n=>committed?.CountOwned(seat,n)??0,committed?.RootVariables?[seat])!=0;}
+            catch(SourceObjectReadException){return false;} // unknown operand rejects this candidate, never zero
+        };
+    }
+    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true){
+        if(global)program.ValidateGlobalGuard(e);
+        Walk(e);
+        void Walk(JsonElement n){
+            if(n.ValueKind==JsonValueKind.Array){foreach(var v in n.EnumerateArray())Walk(v);return;}
+            if(n.ValueKind!=JsonValueKind.Object)return;
+            if(n.TryGetProperty("kind",out var k)&&k.GetString()=="rootvar"){
+                var slot=n.GetProperty("value").GetString()+"("+n.GetProperty("args")[0].GetProperty("value").GetString()+")";
+                if(scope is null || !scope.Slots.Contains(slot))throw new ArgumentException("Undeclared root slot: "+slot);
+            }
+            foreach(var p in n.EnumerateObject())Walk(p.Value);
+        }
+    }
+}

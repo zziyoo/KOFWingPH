@@ -1,0 +1,81 @@
+; Original NewKOF winner branch selector. This is not an adapter for MUGEN Win.
+[NewKOF.WinnerOutro.v1]
+entry=731
+lifetime=RoundEnd
+
+[NewKOF.WinnerSelector.v1]
+finishKinds=Knockout,TimeOver
+inputOpenTick=0
+decisionTick=2
+initialBranch=fallback
+
+[NewKOF.WinnerSelector.Row.v1]
+branch=left
+button=A
+input=Hold
+randomModulo=4
+randomEquals=0
+
+[NewKOF.WinnerSelector.Row.v1]
+branch=right
+button=B
+input=Edge
+
+[Statedef 731]
+type=S
+movetype=I
+physics=N
+[State 731, default locked branch]
+type=Helper
+trigger1=time=3
+persistent=0
+id=83
+stateno=732
+pos=11,-9
+postype=p1
+winnerBranch=fallback
+pausemovetime=0
+supermovetime=0
+[State 731, held or idle conditional branch]
+type=Helper
+trigger1=time=3
+persistent=0
+id=84
+stateno=733
+pos=-13,-7
+postype=p1
+winnerBranch=left
+pausemovetime=0
+supermovetime=0
+[State 731, rising-edge branch]
+type=Helper
+trigger1=time=3
+persistent=0
+id=85
+stateno=734
+pos=17,-5
+postype=p1
+winnerBranch=right
+pausemovetime=0
+supermovetime=0
+[State 731, finish the winner phase]
+type=ChangeState
+trigger1=time=10
+value=0
+ctrl=1
+
+[Statedef 732]
+type=S
+movetype=I
+physics=N
+anim=2216
+[Statedef 733]
+type=S
+movetype=I
+physics=N
+anim=2217
+[Statedef 734]
+type=S
+movetype=I
+physics=N
+anim=2218
