@@ -46,9 +46,12 @@ def main():
         elif kind=='dynamic':key.extend([f'30:down:{kick}',f'31:up:{kick}',f'30:down:{forward}',f'31:up:{forward}'])
         key.extend(extra)
         battle=kind in ('normal','object','dynamic')
+        # --duel is a half-distance. This authored roster has a 60-unit minimum
+        # separation; smaller requests silently fall back to the normal 120-unit spawn.
+        distance=40 if kind=='object' else 32
         cmd=[godot,'--headless','--rendering-method','gl_compatibility','--audio-driver','Dummy','--fixed-fps','60','--quit-after','150',
              '--path',str(project),'--log-file',str(log),'--','--frozen-default-bindings','--capture-input-only','--move-audit',
-             '--sprite-frame-audit','--sprite-load-audit','--source-object-audit',f'--duel={40 if kind=="object" else 24 if battle else 32}',
+             '--sprite-frame-audit','--sprite-load-audit','--source-object-audit',f'--duel={distance}',
              f'--hp={1000 if battle else 4}',f'--shot={folder/"unused.png"}','--shotframes=9999']
         for owner in (1,2):cmd += [f'--p{owner}-fighter-file={generated/"fighter.json"}',f'--p{owner}-object-plan={generated/"source-object-plan.json"}',f'--p{owner}-visual=owned-runtime']
         cmd += ['--renderkey='+v for v in key]
@@ -57,6 +60,8 @@ def main():
         errors=[s for s in text.splitlines() if s.startswith(('ERROR:','SCRIPT ERROR:')) or 'fallback=geometry' in s or 'geometric fallback' in s]
         assert not errors,errors
         assert rows(text,'SpriteLoadAudit') and rows(text,'SpriteRenderAudit'),'authored sprites were not actually loaded/applied'
+        opening={int(row['fighter']):int(row['x']) for row in rows(text,'MoveAudit') if row['logic']=='0'}
+        assert opening=={0:-distance*65536,1:distance*65536},(kind,'unexpected initial world positions',opening)
         return text
     for seat in (0,1):
         calibration=run(seat,'calibrate');roots=rows(calibration,'SourceWinnerRootRender');assert roots,'missing calibration root pose'
@@ -80,6 +85,8 @@ def main():
             cases.append(dict(seat=seat,kind=kind,branch=want,rootFrames=len(root),effectFrames=len(effects),sounds=len(sounds),fadeFrames=4))
         for kind,loss in [('normal',11),('object',18),('dynamic',16)]:
             text=run(seat,kind);audit=rows(text,'MoveAudit');foe=[r for r in audit if r['fighter']==str(1-seat)]
+            expected={'normal':'LanternPilotState410','object':'LanternPilotState181','dynamic':'LanternPilotState188'}[kind]
+            assert any(r['fighter']==str(seat) and r['move']==expected for r in audit),(seat,kind,'move was not entered',expected)
             assert foe and int(foe[0]['health'])-int(foe[-1]['health'])==loss,(seat,kind,foe[-3:])
             if kind=='object':assert any(r['owner']==str(seat) and r['action']=='1804' and r['visible']=='True' for r in rows(text,'SourceObjectRender'))
             if kind=='dynamic':assert any(r['owner']==str(seat) and r['source']=='88' and r['visible']=='True' for r in rows(text,'SourceExplodRender'))
