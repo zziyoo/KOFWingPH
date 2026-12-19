@@ -12,6 +12,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
     a=p.parse_args();root=a.root.resolve();os.chdir(root)
     sys.path.insert(0,str(root/'tools/MugenImporter'));sys.path.insert(0,str(root/'tools/MugenImporter/tests'))
+    os.environ['PYTHONPATH']=str(root/'tools/MugenImporter')
     suite=unittest.defaultTestLoader.discover(str(root/'tools/MugenImporter/tests'))
     log=io.StringIO()
     with contextlib.redirect_stdout(log),contextlib.redirect_stderr(log):

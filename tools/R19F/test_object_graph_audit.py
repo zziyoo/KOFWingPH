@@ -3,11 +3,19 @@ import unittest
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'tools/MugenImporter'))
 sys.path.insert(0,str(ROOT/'tools/MugenImporter/tests'))
 from test_r19f23_component_closure import FIX,compile_owned
-from object_graph_audit import audit,public_markdown
+from object_graph_audit import audit,public_markdown,redirect_scope
 
 class GraphAuditTests(unittest.TestCase):
+    def test_parameter_tuples_are_not_reported_as_source_redirections(self):
+        node=lambda k,v:{'kind':'redirect','args':[{'kind':k,'value':v},{}]}
+        for kind,value in [('number','0'),('symbol','S'),('symbol','s6002'),('unary','-')]:
+            self.assertIsNone(redirect_scope(node(kind,value)))
+        self.assertEqual('root',redirect_scope(node('symbol','root')))
+        self.assertEqual('helper',redirect_scope(node('call','helper')))
+
     def test_all_component_dependencies_are_reported_without_source_text(self):
         source=(FIX/'lantern.cns').read_text().replace('; Original LanternPilot component.', '; PRIVATE-SOURCE-SENTINEL')
         _,_,report=compile_owned(source)

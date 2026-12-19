@@ -32,11 +32,11 @@
 | 未支持控制器 | nothitby、sprpriority、statetypeset、targetstate |
 | 具备受限实现的表达式家族 | animelemtime、fvar、ifelse、var |
 | 源符号（仍需各自上下文证明） | alive、animtime、back、enemy、hard、high、hit、low、ma、mafp、movecontact、moveguarded、movehit、movereversed、movetype、noshadow、numtarget、p2movetype、p2statetype、root、roundstate、s1、s2、s6002、s6012、sca、sp、stateno、statetype、target、time、unguardable、vel x |
-| 仍需证明的函数/重定向 | floor、fvar、ishelper；-、0、4、S、enemy、floor、root、s1、s2、target |
+| 仍需证明的函数/重定向 | floor、fvar、ishelper；enemy、root、target |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | 1000、1010 / 5700、5710 |
 | 创建入口 | 1000→1020 (ID 1000, 已转换位点=False)、1010→1020 (ID 1010, 已转换位点=False) |
-| 全局/输入 | 源槽 fvar(0)、fvar(10)、fvar(11)、fvar(12)、fvar(13)、fvar(15)、fvar(16)、fvar(7)、fvar(8)、var(1)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(10)、root.fvar(11)、root.fvar(12)、root.fvar(13)、root.fvar(15)、root.fvar(16)、root.fvar(7)、root.fvar(8)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 -、0、4、S、enemy、floor、root、s1、s2、target；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 fvar(0)、fvar(10)、fvar(11)、fvar(12)、fvar(13)、fvar(15)、fvar(16)、fvar(7)、fvar(8)、var(1)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(10)、root.fvar(11)、root.fvar(12)、root.fvar(13)、root.fvar(15)、root.fvar(16)、root.fvar(7)、root.fvar(8)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 enemy、root、target；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 1020；缺 AIR 无；精灵引用不完整 AIR 无；声音=False，调色=True |
 | 战斗关键 | hitdef、nothitby、targetstate、变量/输入/全局来源闭合 |
 | 表现关键 | assertspecial、sprpriority |
@@ -52,11 +52,11 @@
 | 未支持控制器 | nothitby、projectile |
 | 具备受限实现的表达式家族 | fvar、ifelse、var |
 | 源符号（仍需各自上下文证明） | back、frontedgedist、hard、high、hit、low、ma、maf、noshadow、p1、root、s1、s2、s6002、s6012、sca、sp、time、vel x、vel y |
-| 仍需证明的函数/重定向 | floor、fvar、ishelper、numprojid；-、0、1、20、4、S、floor、root、s1、s2、vel x |
+| 仍需证明的函数/重定向 | floor、fvar、ishelper、numprojid；root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | 1050、1060 / 无 |
 | 创建入口 | 1050→1070 (ID 1000, 已转换位点=False)、1060→1070 (ID 1010, 已转换位点=False) |
-| 全局/输入 | 源槽 fvar(0)、fvar(7)、fvar(8)、var(1)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(7)、root.fvar(8)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 -、0、1、20、4、S、floor、root、s1、s2、vel x；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 fvar(0)、fvar(7)、fvar(8)、var(1)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(7)、root.fvar(8)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 1070、9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=False，调色=True |
 | 战斗关键 | nothitby、projectile、变量/输入/全局来源闭合 |
 | 表现关键 | assertspecial、explod |
@@ -72,11 +72,11 @@
 | 未支持控制器 | attackdist、envcolor、nothitby、statetypeset、targetstate |
 | 具备受限实现的表达式家族 | animelemtime、fvar、ifelse、var |
 | 源符号（仍需各自上下文证明） | alive、anim、animtime、enemy、high、hit、hp、m、mafp、movecontact、moveguarded、movehit、movereversed、movetype、noshadow、numtarget、p2bodydist y、p2movetype、p2statetype、root、roundstate、s1、s2、s6005、s6012、sca、stateno、statetype、target、unguardable、up、vel x |
-| 仍需证明的函数/重定向 | floor、fvar；-、0、4、A、enemy、floor、root、s1、s2、target |
+| 仍需证明的函数/重定向 | floor、fvar；enemy、root、target |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | 3000、3010 / 5700 |
 | 创建入口 | 3000→3020 (ID 3000, 已转换位点=False)、3010→3020 (ID 3000, 已转换位点=False) |
-| 全局/输入 | 源槽 fvar(0)、fvar(10)、fvar(11)、fvar(12)、fvar(13)、fvar(7)、fvar(8)、var(10)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(10)、root.fvar(11)、root.fvar(12)、root.fvar(13)、root.fvar(7)、root.fvar(8)、root.var(10)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 -、0、4、A、enemy、floor、root、s1、s2、target；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 fvar(0)、fvar(10)、fvar(11)、fvar(12)、fvar(13)、fvar(7)、fvar(8)、var(10)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(10)、root.fvar(11)、root.fvar(12)、root.fvar(13)、root.fvar(7)、root.fvar(8)、root.var(10)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 enemy、root、target；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 无；缺 AIR 3020；精灵引用不完整 AIR 无；声音=False，调色=True |
 | 战斗关键 | hitdef、nothitby、targetstate、变量/输入/全局来源闭合 |
 | 表现关键 | assertspecial、envcolor |
@@ -92,11 +92,11 @@
 | 未支持控制器 | envcolor、nothitby、statetypeset |
 | 具备受限实现的表达式家族 | animelemtime、fvar、ifelse、var |
 | 源符号（仍需各自上下文证明） | anim、animtime、back、diagup、enemy、hard、high、hit、hp、m、mafp、movecontact、moveguarded、movehit、movereversed、noshadow、p2bodydist y、p2statetype、root、roundstate、s1、s2、s6005、s6012、sca、unguardable、up、vel x |
-| 仍需证明的函数/重定向 | floor、fvar、ishelper；-、0、4、A、enemy、floor、root、s1、s2 |
+| 仍需证明的函数/重定向 | floor、fvar、ishelper；enemy、root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | 3050 / 无 |
 | 创建入口 | 3050→3060 (ID 3000, 已转换位点=False)、3050→3060 (ID 3000, 已转换位点=False)、3050→3060 (ID 3002, 已转换位点=False)、3050→3060 (ID 3001, 已转换位点=False)、3050→3060 (ID 3001, 已转换位点=False) |
-| 全局/输入 | 源槽 fvar(0)、fvar(11)、fvar(13)、fvar(7)、fvar(8)、var(10)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(11)、root.fvar(13)、root.fvar(7)、root.fvar(8)、root.var(10)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 -、0、4、A、enemy、floor、root、s1、s2；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 fvar(0)、fvar(11)、fvar(13)、fvar(7)、fvar(8)、var(10)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(11)、root.fvar(13)、root.fvar(7)、root.fvar(8)、root.var(10)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 enemy、root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 无；缺 AIR 3060；精灵引用不完整 AIR 无；声音=False，调色=True |
 | 战斗关键 | hitdef、nothitby、变量/输入/全局来源闭合 |
 | 表现关键 | assertspecial、envcolor |
@@ -112,11 +112,11 @@
 | 未支持控制器 | attackdist、envcolor、nothitby、statetypeset |
 | 具备受限实现的表达式家族 | animelemtime、fvar、ifelse、var |
 | 源符号（仍需各自上下文证明） | anim、animtime、back、enemy、hard、high、hit、hp、m、mafp、movecontact、moveguarded、movehit、movereversed、noshadow、p2bodydist y、p2movetype、p2statetype、root、roundstate、s1、s2、s6005、s6012、sca、unguardable、vel x |
-| 仍需证明的函数/重定向 | floor、fvar；-、0、4、A、enemy、floor、root、s1、s2 |
+| 仍需证明的函数/重定向 | floor、fvar；enemy、root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | 3102、3306 / 无 |
 | 创建入口 | 3102→3120 (ID 3000, 已转换位点=False)、3306→3120 (ID 3000, 已转换位点=False) |
-| 全局/输入 | 源槽 fvar(0)、fvar(11)、fvar(12)、fvar(13)、fvar(7)、fvar(8)、var(10)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(11)、root.fvar(12)、root.fvar(13)、root.fvar(7)、root.fvar(8)、root.var(10)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 -、0、4、A、enemy、floor、root、s1、s2；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 fvar(0)、fvar(11)、fvar(12)、fvar(13)、fvar(7)、fvar(8)、var(10)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(11)、root.fvar(12)、root.fvar(13)、root.fvar(7)、root.fvar(8)、root.var(10)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 enemy、root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 无；缺 AIR 3120；精灵引用不完整 AIR 无；声音=False，调色=True |
 | 战斗关键 | hitdef、nothitby、变量/输入/全局来源闭合 |
 | 表现关键 | assertspecial、envcolor |
@@ -132,11 +132,11 @@
 | 未支持控制器 | attackdist、envcolor、nothitby、statetypeset |
 | 具备受限实现的表达式家族 | animelemtime、fvar、ifelse、var |
 | 源符号（仍需各自上下文证明） | anim、animtime、back、enemy、hard、high、hit、hp、m、mafp、movecontact、moveguarded、movehit、movereversed、noshadow、p2bodydist y、p2movetype、p2statetype、root、roundstate、s1、s2、s6005、s6012、sca、unguardable、vel x |
-| 仍需证明的函数/重定向 | floor、fvar；-、0、4、A、enemy、floor、root、s1、s2 |
+| 仍需证明的函数/重定向 | floor、fvar；enemy、root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | 3152、3356 / 无 |
 | 创建入口 | 3152→3160 (ID 3000, 已转换位点=False)、3152→3160 (ID 3000, 已转换位点=False)、3152→3160 (ID 3000, 已转换位点=False)、3152→3160 (ID 3000, 已转换位点=False)、3152→3160 (ID 3000, 已转换位点=False)、3356→3160 (ID 3000, 已转换位点=False)、3356→3160 (ID 3000, 已转换位点=False)、3356→3160 (ID 3000, 已转换位点=False)、3356→3160 (ID 3000, 已转换位点=False)、3356→3160 (ID 3000, 已转换位点=False) |
-| 全局/输入 | 源槽 fvar(0)、fvar(11)、fvar(12)、fvar(13)、fvar(7)、fvar(8)、var(10)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(11)、root.fvar(12)、root.fvar(13)、root.fvar(7)、root.fvar(8)、root.var(10)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 -、0、4、A、enemy、floor、root、s1、s2；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 fvar(0)、fvar(11)、fvar(12)、fvar(13)、fvar(7)、fvar(8)、var(10)、var(12)、var(13)、var(21)、var(40)、var(6)；父/根槽 root.fvar(0)、root.fvar(11)、root.fvar(12)、root.fvar(13)、root.fvar(7)、root.fvar(8)、root.var(10)、root.var(12)、root.var(13)、root.var(21)、root.var(40)、root.var(6)；外部 Helper 无；重定向 enemy、root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 无；缺 AIR 3160；精灵引用不完整 AIR 无；声音=False，调色=True |
 | 战斗关键 | hitdef、nothitby、变量/输入/全局来源闭合 |
 | 表现关键 | assertspecial、envcolor |
@@ -152,17 +152,17 @@
 | 未支持控制器 | envcolor |
 | 具备受限实现的表达式家族 | numexplod |
 | 源符号（仍需各自上下文证明） | left、right、teamside、time |
-| 仍需证明的函数/重定向 | 无；-、40 |
+| 仍需证明的函数/重定向 | 无；无 |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | -2 / 无 |
 | 创建入口 | -2→6500 (ID 6500, 已转换位点=False) |
-| 全局/输入 | 源槽 无；父/根槽 无；外部 Helper 无；重定向 -、40；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 无；父/根槽 无；外部 Helper 无；重定向 无；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=False，调色=True |
-| 战斗关键 | 变量/输入/全局来源闭合 |
+| 战斗关键 | 无 |
 | 表现关键 | envcolor、explod |
 | 仅特定演出使用 | 无 |
 | 预计公共能力 | 创建者调色板观察、动态映射与出生资源归属、效果速度/缩放/透明/层次/屏幕坐标的逐字段语义 |
-| 对其他战斗动作复用 | 高：攻击、受击或动态数据链 |
+| 对其他战斗动作复用 | 中：通用实例、动画与呈现生命周期 |
 
 ## 图 9：状态 6510、40000
 
@@ -172,11 +172,11 @@
 | 未支持控制器 | envcolor、nothitby |
 | 具备受限实现的表达式家族 | animelemtime、fvar、ifelse、numexplod、numhelper、var |
 | 源符号（仍需各自上下文证明） | alive、anim、authorname、back、enemy、hitover、invisible、left、life、lifemax、movetype、nobardisplay、normal、noshadow、p2、p2bodydist x、p2movetype、p2name、p2stateno、pos y、right、root、s6、s8、stateno、statetype、teamside、time、vel y |
-| 仍需证明的函数/重定向 | enemynear、fvar；-、0、20、50、enemy、enemynear、ifelse、root、s6、s8 |
+| 仍需证明的函数/重定向 | enemynear、fvar；enemy、enemynear、root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | -2 / 无 |
 | 创建入口 | 40000→6510 (ID 6510, 已转换位点=False)、-2→40000 (ID 40000, 已转换位点=True) |
-| 全局/输入 | 源槽 fvar(2)、var(11)、var(37)、var(57)、var(58)、var(59)、var(9)；父/根槽 root.var(11)、root.var(37)、root.var(57)、root.var(59)、root.var(9)；外部 Helper 无；重定向 -、0、20、50、enemy、enemynear、ifelse、root、s6、s8；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 fvar(2)、var(11)、var(37)、var(57)、var(58)、var(59)、var(9)；父/根槽 root.var(11)、root.var(37)、root.var(57)、root.var(59)、root.var(9)；外部 Helper 无；重定向 enemy、enemynear、root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=True，调色=True |
 | 战斗关键 | nothitby、变量/输入/全局来源闭合 |
 | 表现关键 | assertspecial、envcolor、explod、playsnd、removeexplod |
@@ -192,17 +192,17 @@
 | 未支持控制器 | 无 |
 | 具备受限实现的表达式家族 | ifelse |
 | 源符号（仍需各自上下文证明） | back、globalnoshadow、nobg、nofg、s9、time |
-| 仍需证明的函数/重定向 | 无；0、s9 |
+| 仍需证明的函数/重定向 | 无；无 |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | 3000、3010、3100、3110、3200、3300 / 无 |
 | 创建入口 | 3000→7000 (ID 7000, 已转换位点=False)、3010→7000 (ID 7000, 已转换位点=False)、3100→7000 (ID 7000, 已转换位点=False)、3110→7000 (ID 7000, 已转换位点=False)、3200→7000 (ID 7000, 已转换位点=False)、3300→7000 (ID 7000, 已转换位点=False) |
-| 全局/输入 | 源槽 无；父/根槽 无；外部 Helper 无；重定向 0、s9；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 无；父/根槽 无；外部 Helper 无；重定向 无；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=True，调色=True |
-| 战斗关键 | 变量/输入/全局来源闭合 |
+| 战斗关键 | 无 |
 | 表现关键 | assertspecial、explod、playsnd |
 | 仅特定演出使用 | 无 |
 | 预计公共能力 | 创建者调色板观察、动态映射与出生资源归属、效果速度/缩放/透明/层次/屏幕坐标的逐字段语义、真实根状态准入、有序副作用与后继状态闭合、逐旗标的战斗/场景作用域与复位 |
-| 对其他战斗动作复用 | 高：攻击、受击或动态数据链 |
+| 对其他战斗动作复用 | 中：通用实例、动画与呈现生命周期 |
 
 ## 图 11：状态 7010
 
@@ -212,17 +212,17 @@
 | 未支持控制器 | 无 |
 | 具备受限实现的表达式家族 | ifelse |
 | 源符号（仍需各自上下文证明） | back、globalnoshadow、nobg、nofg、s9、time |
-| 仍需证明的函数/重定向 | 无；0、s9 |
+| 仍需证明的函数/重定向 | 无；无 |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | 3050、3150、3250、3350 / 无 |
 | 创建入口 | 3050→7010 (ID 7010, 已转换位点=False)、3150→7010 (ID 7000, 已转换位点=False)、3250→7010 (ID 7000, 已转换位点=False)、3350→7010 (ID 7000, 已转换位点=False) |
-| 全局/输入 | 源槽 无；父/根槽 无；外部 Helper 无；重定向 0、s9；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 无；父/根槽 无；外部 Helper 无；重定向 无；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=True，调色=True |
-| 战斗关键 | 变量/输入/全局来源闭合 |
+| 战斗关键 | 无 |
 | 表现关键 | assertspecial、explod、playsnd |
 | 仅特定演出使用 | 无 |
 | 预计公共能力 | 创建者调色板观察、动态映射与出生资源归属、效果速度/缩放/透明/层次/屏幕坐标的逐字段语义、真实根状态准入、有序副作用与后继状态闭合、逐旗标的战斗/场景作用域与复位 |
-| 对其他战斗动作复用 | 高：攻击、受击或动态数据链 |
+| 对其他战斗动作复用 | 中：通用实例、动画与呈现生命周期 |
 
 ## 图 12：状态 7500
 
@@ -232,11 +232,11 @@
 | 未支持控制器 | modifyexplod |
 | 具备受限实现的表达式家族 | numexplod、var |
 | 源符号（仍需各自上下文证明） | left、power、right、root、teamside |
-| 仍需证明的函数/重定向 | 无；-、/、0、106、15、25、90、98、root |
+| 仍需证明的函数/重定向 | 无；root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | -2 / 无 |
 | 创建入口 | -2→7500 (ID 7500, 已转换位点=False) |
-| 全局/输入 | 源槽 var(1)、var(37)、var(40)；父/根槽 root.var(37)、root.var(40)；外部 Helper 无；重定向 -、/、0、106、15、25、90、98、root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 var(1)、var(37)、var(40)；父/根槽 root.var(37)、root.var(40)；外部 Helper 无；重定向 root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=False，调色=True |
 | 战斗关键 | 变量/输入/全局来源闭合 |
 | 表现关键 | explod、modifyexplod、removeexplod |
@@ -252,11 +252,11 @@
 | 未支持控制器 | modifyexplod |
 | 具备受限实现的表达式家族 | fvar、numexplod、var |
 | 源符号（仍需各自上下文证明） | left、right、root、teamside、time |
-| 仍需证明的函数/重定向 | fvar；-、/、0、15、24、root |
+| 仍需证明的函数/重定向 | fvar；root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | -2 / 无 |
 | 创建入口 | -2→7510 (ID 7510, 已转换位点=False) |
-| 全局/输入 | 源槽 fvar(1)、fvar(9)、var(37)、var(40)；父/根槽 root.fvar(9)、root.var(37)、root.var(40)；外部 Helper 无；重定向 -、/、0、15、24、root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 fvar(1)、fvar(9)、var(37)、var(40)；父/根槽 root.fvar(9)、root.var(37)、root.var(40)；外部 Helper 无；重定向 root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=False，调色=True |
 | 战斗关键 | 变量/输入/全局来源闭合 |
 | 表现关键 | explod、modifyexplod、removeexplod |
@@ -272,11 +272,11 @@
 | 未支持控制器 | modifyexplod |
 | 具备受限实现的表达式家族 | numexplod、var |
 | 源符号（仍需各自上下文证明） | left、right、root、teamside |
-| 仍需证明的函数/重定向 | 无；-、/、0、10、17、41、69、root |
+| 仍需证明的函数/重定向 | 无；root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | -2 / 无 |
 | 创建入口 | -2→7530 (ID 7530, 已转换位点=False) |
-| 全局/输入 | 源槽 var(1)、var(37)、var(40)；父/根槽 root.var(37)、root.var(40)；外部 Helper 无；重定向 -、/、0、10、17、41、69、root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 var(1)、var(37)、var(40)；父/根槽 root.var(37)、root.var(40)；外部 Helper 无；重定向 root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=False，调色=True |
 | 战斗关键 | 变量/输入/全局来源闭合 |
 | 表现关键 | explod、modifyexplod、removeexplod |
@@ -292,11 +292,11 @@
 | 未支持控制器 | modifyexplod |
 | 具备受限实现的表达式家族 | ifelse、numexplod、var |
 | 源符号（仍需各自上下文证明） | left、root、s8、teamside、time |
-| 仍需证明的函数/重定向 | 无；/、24、297、root、s8 |
+| 仍需证明的函数/重定向 | 无；root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | -2 / 无 |
 | 创建入口 | -2→7540 (ID 7540, 已转换位点=False) |
-| 全局/输入 | 源槽 var(1)、var(2)、var(37)、var(40)；父/根槽 root.var(37)、root.var(40)；外部 Helper 无；重定向 /、24、297、root、s8；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 var(1)、var(2)、var(37)、var(40)；父/根槽 root.var(37)、root.var(40)；外部 Helper 无；重定向 root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=True，调色=True |
 | 战斗关键 | 变量/输入/全局来源闭合 |
 | 表现关键 | explod、modifyexplod、playsnd、removeexplod |
@@ -312,11 +312,11 @@
 | 未支持控制器 | ctrlset、nothitby |
 | 具备受限实现的表达式家族 | numexplod、var |
 | 源符号（仍需各自上下文证明） | command、invisible、ishelper、left、noshadow、p2dist x、palno、pos x、root、roundstate、s14、sca、teamside、time |
-| 仍需证明的函数/重定向 | helper；15、274、helper、root、s14 |
+| 仍需证明的函数/重定向 | helper；helper、root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | -2 / 0 |
 | 创建入口 | -2→7600 (ID 7600, 已转换位点=False) |
-| 全局/输入 | 源槽 var(1)、var(10)、var(2)、var(3)、var(4)、var(9)；父/根槽 root.var(10)、root.var(9)；外部 Helper 40000；重定向 15、274、helper、root、s14；命令观察 7；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 var(1)、var(10)、var(2)、var(3)、var(4)、var(9)；父/根槽 root.var(10)、root.var(9)；外部 Helper 40000；重定向 helper、root；命令观察 7；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=True，调色=True |
 | 战斗关键 | nothitby、变量/输入/全局来源闭合 |
 | 表现关键 | assertspecial、explod、playsnd、removeexplod |
@@ -332,11 +332,11 @@
 | 未支持控制器 | envcolor |
 | 具备受限实现的表达式家族 | numexplod、var |
 | 源符号（仍需各自上下文证明） | globalnoshadow、invisible、left、life、lifemax、movecontact、nobardisplay、nobg、nofg、noshadow、parent、root、s15、s7、stateno、time、winko |
-| 仍需证明的函数/重定向 | 无；0、8、parent、root、s15、s7 |
+| 仍需证明的函数/重定向 | 无；parent、root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | -2 / 无 |
 | 创建入口 | -2→8100 (ID 8100, 已转换位点=False) |
-| 全局/输入 | 源槽 var(1)、var(2)；父/根槽 无；外部 Helper 无；重定向 0、8、parent、root、s15、s7；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 var(1)、var(2)；父/根槽 无；外部 Helper 无；重定向 parent、root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 无；精灵引用不完整 AIR 9999；声音=True，调色=True |
 | 战斗关键 | 变量/输入/全局来源闭合 |
 | 表现关键 | assertspecial、envcolor、explod、playsnd |
@@ -352,11 +352,11 @@
 | 未支持控制器 | varrandom |
 | 具备受限实现的表达式家族 | fvar、ifelse、var |
 | 源符号（仍需各自上下文证明） | alive、anim、drawgame、enemy、life、lose、numenemy、parent、roundstate、simul、stateno、teammode、teamside、time、win |
-| 仍需证明的函数/重定向 | enemy、floor、fvar；0、enemy、ifelse、parent |
+| 仍需证明的函数/重定向 | enemy、floor、fvar；enemy、parent |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | -2 / 无 |
 | 创建入口 | -2→9900 (ID 9900, 已转换位点=False) |
-| 全局/输入 | 源槽 fvar(30)、fvar(31)、fvar(32)、fvar(33)、fvar(34)、fvar(35)、fvar(36)、fvar(37)、fvar(38)、fvar(39)、var(1)、var(10)、var(11)、var(12)、var(13)、var(14)、var(15)、var(16)、var(2)、var(20)、var(21)、var(22)、var(3)、var(30)、var(31)、var(33)、var(4)、var(41)、var(42)、var(43)、var(44)、var(5)、var(6)、var(7)、var(8)、var(9)；父/根槽 parent.fvar(30)、parent.fvar(31)、parent.fvar(32)、parent.fvar(33)、parent.fvar(34)、parent.fvar(35)、parent.fvar(36)、parent.fvar(37)、parent.fvar(38)、parent.fvar(39)；外部 Helper 无；重定向 0、enemy、ifelse、parent；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 fvar(30)、fvar(31)、fvar(32)、fvar(33)、fvar(34)、fvar(35)、fvar(36)、fvar(37)、fvar(38)、fvar(39)、var(1)、var(10)、var(11)、var(12)、var(13)、var(14)、var(15)、var(16)、var(2)、var(20)、var(21)、var(22)、var(3)、var(30)、var(31)、var(33)、var(4)、var(41)、var(42)、var(43)、var(44)、var(5)、var(6)、var(7)、var(8)、var(9)；父/根槽 parent.fvar(30)、parent.fvar(31)、parent.fvar(32)、parent.fvar(33)、parent.fvar(34)、parent.fvar(35)、parent.fvar(36)、parent.fvar(37)、parent.fvar(38)、parent.fvar(39)；外部 Helper 无；重定向 enemy、parent；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 9999；缺 AIR 9901、9902；精灵引用不完整 AIR 9999；声音=False，调色=True |
 | 战斗关键 | 变量/输入/全局来源闭合 |
 | 表现关键 | explod、removeexplod |
@@ -432,11 +432,11 @@
 | 未支持控制器 | nothitby |
 | 具备受限实现的表达式家族 | ifelse、var |
 | 源符号（仍需各自上下文证明） | facing、inguarddist、invisible、ishelper、noshadow、root、roundstate、sca |
-| 仍需证明的函数/重定向 | ishelper；*、root |
+| 仍需证明的函数/重定向 | ishelper；root |
 | 本图局部程序 / 完整图 / 最终链接 | 无 / False / False |
 | 未闭合前驱 / 后继 | -1 / 0 |
 | 创建入口 | -1→30250 (ID 30250, 已转换位点=False)、-1→30250 (ID 30251, 已转换位点=False) |
-| 全局/输入 | 源槽 var(1)；父/根槽 无；外部 Helper 无；重定向 *、root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
+| 全局/输入 | 源槽 var(1)；父/根槽 无；外部 Helper 无；重定向 root；命令观察 0；全局控制器库存 441（全语料共享依赖，非本图已通过数） |
 | 表现资源 | AIR 0；缺 AIR 无；精灵引用不完整 AIR 无；声音=False，调色=False |
 | 战斗关键 | nothitby、变量/输入/全局来源闭合 |
 | 表现关键 | assertspecial |

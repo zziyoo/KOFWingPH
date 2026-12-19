@@ -48,6 +48,7 @@ jobs:
           chmod +x "$GODOT_MONO"
           python tools/R19F/cloud_runtime_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/runtime-scene"
           "$GODOT_MONO" --headless --editor --import --path "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/godot-base-import.log" 2>&1
+          "$GODOT_MONO" --headless --editor --import --path "$RUNNER_TEMP/baseline" > "$RUNNER_TEMP/godot-c1-import.log" 2>&1
           python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/f31-scene"
           python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --terminal-root --out "$RUNNER_TEMP/f32-scene"
           python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --wait-helper --out "$RUNNER_TEMP/f33-scene"
@@ -63,4 +64,6 @@ jobs:
             ${{ runner.temp }}/f31-scene
             ${{ runner.temp }}/f32-scene
             ${{ runner.temp }}/f33-scene
+            ${{ runner.temp }}/godot-base-import.log
+            ${{ runner.temp }}/godot-c1-import.log
           retention-days: 14

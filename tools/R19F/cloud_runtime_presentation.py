@@ -77,13 +77,13 @@ def main():
                 assert carried and len({o['id'] for o in carried})==1 and any(o['programState']=='761' for o in carried)
                 assert all(e['creator']==carried[0]['id'] for e in effects if e['owner']==owner)
             sets=rows(text,'SourceObjectSet');assert sets[-1]['count']=='0'
-            cases.append(dict(seat,kind,branch=want,rootFrames=len(root),effectFrames=len(effects),sounds=len(sounds),fadeFrames=4))
+            cases.append(dict(seat=seat,kind=kind,branch=want,rootFrames=len(root),effectFrames=len(effects),sounds=len(sounds),fadeFrames=4))
         for kind,loss in [('normal',11),('object',18),('dynamic',16)]:
             text=run(seat,kind);audit=rows(text,'MoveAudit');foe=[r for r in audit if r['fighter']==str(1-seat)]
             assert foe and int(foe[0]['health'])-int(foe[-1]['health'])==loss,(seat,kind,foe[-3:])
             if kind=='object':assert any(r['owner']==str(seat) and r['action']=='1804' and r['visible']=='True' for r in rows(text,'SourceObjectRender'))
             if kind=='dynamic':assert any(r['owner']==str(seat) and r['source']=='88' and r['visible']=='True' for r in rows(text,'SourceExplodRender'))
-            cases.append(dict(seat,kind,actualLoss=loss))
+            cases.append(dict(seat=seat,kind=kind,actualLoss=loss))
     assert before=={leaf:sha(generated/leaf) for leaf in leaves},'generated configuration was modified'
     write(out/'headless-runtime-receipt.json',dict(version=version,cases=cases,generatedSha256=before,assemblySha256=sha(assembly/'NewKOF.dll'),screenPixelsVerified=False,windowsVerified=False))
     print('10/10 Linux Godot Mono headless original combat/phase presentations; unchanged generated configurations; no GPU/Windows claim.')

@@ -48,6 +48,17 @@ def walk(node):
     if 'kind' in node:yield node
     for a in node.get('args',()):yield from walk(a)
 
+def redirect_scope(node):
+    # The expression IR also uses comma nodes for ordinary parameter tuples.
+    # Only a real source scope belongs in the redirection dependency inventory.
+    left=node.get('args',[{}])[0]
+    value=left.get('value')
+    if left.get('kind')=='symbol' and value in ('root','parent','enemy','enemynear','p2','partner','target'):
+        return value
+    if left.get('kind')=='call' and value in ('helper','playerid','target','enemynear','partner'):
+        return value
+    return None
+
 def audit(sources,air,report):
     ir=build_ir(sources,air);states={s['number']:s for s in ir['states']}
     installed=set(report.get('coverage',{}).get('objectGenerated',()))
@@ -66,7 +77,9 @@ def audit(sources,air,report):
                         if n['value'] in ('var','fvar') and n.get('args') and n['args'][0].get('kind')=='number':slots.add(n['value']+'('+n['args'][0]['value']+')')
                     elif n['kind']=='symbol':symbols[n['value']]+=1
                     elif n['kind']=='redirect':
-                        redirect=n.get('args',[{}])[0].get('value','dynamic');redirects.add(redirect)
+                        redirect=redirect_scope(n)
+                        if redirect is None:continue
+                        redirects.add(redirect)
                         operand=n.get('args',[{},{}])[1]
                         if redirect in ('root','parent') and operand.get('kind')=='call' and operand.get('value') in ('var','fvar') and operand.get('args'):
                             root_slots.add(redirect+'.'+operand['value']+'('+operand['args'][0].get('value','dynamic')+')')
