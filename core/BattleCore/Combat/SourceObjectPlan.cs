@@ -46,6 +46,8 @@ public sealed class SourceObjectDefinition
 }
 
 /// <summary>Raw signed, per-creation-site native Helper allowances. An omitted policy selects legacy behavior.</summary>
+public sealed record SourceActionCreation(int Seat,string MoveId,int Site,FighterState Creator);
+
 public readonly record struct SourceSpawnSpace(int X,int Y,int FacingFactor=1);
 
 public readonly record struct SourceHelperAllowance(int PauseMoveTime,int SuperMoveTime);
@@ -54,7 +56,7 @@ public readonly record struct SourceHelperAllowance(int PauseMoveTime,int SuperM
 /// a parent age refers to completed object ticks in the late phase. Dynamic targets are unsupported.</summary>
 public sealed class SourceObjectSpawnRule
 {
-    public enum Timing { RoundStart, RootMoveEntry, ParentTick, GlobalTick }
+    public enum Timing { RoundStart, RootMoveEntry, ParentTick, GlobalTick, RootController }
     public Timing Phase { get; }
     public string TargetDefinitionId { get; }
     public int? OwnerSeat { get; }
@@ -62,6 +64,7 @@ public sealed class SourceObjectSpawnRule
     public string? RootMoveId { get; }
     public string? ParentDefinitionId { get; }
     public int? CompletedParentTicks { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? ControllerSite {get;private init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? Condition { get; private init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool IgnoreHitPause { get; private init; }
 
@@ -92,6 +95,9 @@ public sealed class SourceObjectSpawnRule
     public static SourceObjectSpawnRule OnRootMoveEntry(int ownerSeat,string moveId,string target) =>
         new(Timing.RootMoveEntry,target,ownerSeat,move:!string.IsNullOrWhiteSpace(moveId) && moveId.Length<=128 ? moveId :
             throw new ArgumentException("A literal root move is required."));
+    public static SourceObjectSpawnRule OnRootController(int seat,string move,int site,string target) =>
+        new(Timing.RootController,target,seat,move:!string.IsNullOrWhiteSpace(move)?move:throw new ArgumentException("Missing move.")) {
+            ControllerSite=site is >=0 and <128?site:throw new ArgumentException("Invalid creation site.")};
     public static SourceObjectSpawnRule OnGlobalTick(int ownerSeat,string target,JsonElement condition,bool ignoreHitPause=false,int? order=null) =>
         new(Timing.GlobalTick,target,ownerSeat){Condition=condition.Clone(), IgnoreHitPause=ignoreHitPause,Order=order};
     public static SourceObjectSpawnRule OnParentTick(string parent,int completedTicks,string target) =>
@@ -214,6 +220,11 @@ public sealed partial class SourceObjectPlan
             if (rule.RootMoveId is { } move && !roster.Fighter(rule.OwnerSeat!.Value).Moves.Any(m=>m.MoveId==move))
                 throw new ArgumentException("Unresolved root move in source object schedule: "+move);
 
+        foreach(var rule in _rules.Where(r=>r.Phase==SourceObjectSpawnRule.Timing.RootController)) {
+            var program=roster.Fighter(rule.OwnerSeat!.Value).FindMoveById(rule.RootMoveId!)?.SourceProgram;
+            if(program is null || !program.Controllers.Any(c=>c.Kind=="helper" && int.Parse(c.Values["site"].GetProperty("value").GetString()!)==rule.ControllerSite))
+                throw new ArgumentException("Source creation rule has no executing controller.");
+        }
         for(int seat=0;seat<2;seat++){
             var scope=_scopes.GetValueOrDefault(seat);
             var fighter=roster.Fighter(seat);
@@ -284,7 +295,7 @@ public sealed partial class SourceObjectPlan
     // A newly requested superpause follows the pre-CMD global controller pass.
     // Commit once. Legacy programs suspend immediately; native-clock programs see the request on the next committed step.
     internal SourceObjectsState CommitPauseEntryGlobals(BattleState s,IReadOnlyList<FighterState> next,FrameInput input,
-        StageDefinition stage,GlobalFrame global)=>Advance(s,next,input,SourceObjectPause.Super,false,stage,global:global,requestedSuper:true);
+        StageDefinition stage,GlobalFrame global,IReadOnlyList<SourceActionCreation>? actionCreations=null)=>Advance(s,next,input,SourceObjectPause.Super,false,stage,global:global,requestedSuper:true,actionCreations:actionCreations);
 
     internal IReadOnlyList<BufferedResult> CommandCandidates(BattleState state,int seat,FighterDefinition fighter)
     {
@@ -326,7 +337,7 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
-        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false)
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null)
     {
         var prior=state.SourceObjects;
         var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
@@ -397,7 +408,13 @@ public sealed partial class SourceObjectPlan
         Queue<SourceObjectInstance>? newborns=_pauseClockModel?new():null;
         if(global is not null)foreach(var seat in _sites.Keys.Order())foreach(var site in _sites[seat])
             if(site.Spawn is {} r && global.Accepted.Contains(r) && next[seat].Health>0)Create(r,seat,next[seat],null);
+        foreach(var request in actionCreations??[]) {
+            var rule=_rules.SingleOrDefault(r=>r.Phase==SourceObjectSpawnRule.Timing.RootController && r.OwnerSeat==request.Seat && r.RootMoveId==request.MoveId && r.ControllerSite==request.Site)
+                ??throw new InvalidOperationException("Unresolved executed source creation site.");
+            Create(rule,request.Seat,request.Creator,null);
+        }
         if(allowSpawns || _pauseClockModel)foreach(var rule in _rules) {
+            if(rule.Phase==SourceObjectSpawnRule.Timing.RootController)continue;
             if(rule.OwnerSeat is int seat) {
                 if(!allowSpawns && !(requestedSuper && rule.PauseClock.HasValue))continue;
                 var root=next[seat];

@@ -155,9 +155,10 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
         cycle_frames = len(cycle)
         starts = []
         at = 0
-        for duration in cycle:
+        for duration in times:
             starts.append(at)
             at += duration
+        animation_length=at
         budget = at
         declared = profile.get('maximumFrames')
         if ordered is not None and declared is None:
@@ -185,8 +186,14 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
             condition = runtime_document(lower_expression(ast_document(c['condition']), constants, variables, externals),
                 variables, predicate=True)
             persistent = int(Fraction(row.get('persistent', '1')))
-            if persistent not in (0, 1):
+            if persistent not in (0, 1) and not (kind=="helper" and 2<=persistent<=128):
                 raise ValueError('unsupported source persistence')
+            if kind=='helper' and 'objectCreationLowerer' in profile:
+                allowed={'helpertype','id','stateno','keyctrl','pos','postype','facing','pausemovetime','supermovetime'}
+                if set(row)-common-allowed:raise ValueError('unmapped action Helper fields')
+                values=profile['objectCreationLowerer'](c,variables)
+                controllers.append(dict(kind=kind,condition=condition,persistent=persistent,ignoreHitPause=row.get('ignorehitpause','0')=='1',values=values))
+                continue
             if kind in MOTION_KINDS or kind == 'assertspecial':
                 allowed_fields = {'x', 'y'} if kind in MOTION_KINDS else {'flag','flag2','flag3'}
                 extra = set(row) - common - allowed_fields
@@ -275,7 +282,8 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
             move['faceOpponentOnStart'] = bool(int(Fraction(header['facep2'])))
         program = {'format': 1, 'state': entry_state, 'animation': action_id, 'frameStarts': starts,
             'initialMoveType': 'I', 'initialStateType': header['type'], 'initialVariables': variables,
-            'attackOwners': [], 'controllers': controllers}
+            'attackOwners': [], 'controllers': controllers,
+            'animationLoop':{'firstTick':sum(times[:loop_start]),'length':animation_length}}
         if physics != 'N':
             program['initialPhysics'] = physics
         if physics=='S' and 'sourceStandFriction' in policy:

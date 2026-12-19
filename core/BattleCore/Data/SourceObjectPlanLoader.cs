@@ -155,6 +155,10 @@ public static class SourceObjectPlanLoader
                             if(!doc.Fighter.Moves.Any(m=>m.MoveId==move))throw new ArgumentException($"Unresolved local root move: {move}.");
                             rules.Add(SourceObjectSpawnRule.OnRootMoveEntry(seat,move,target));
                             break;
+                        case "RootController" when version==2:
+                            SiteFields("phase","targetDefinitionId","rootMoveId","controllerSite");
+                            rules.Add(SourceObjectSpawnRule.OnRootController(seat,Text(r,"rootMoveId"),Int(r,"controllerSite"),target));
+                            break;
                         case "GlobalTick" when version==2:
                             SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order");
                             rules.Add(SourceObjectSpawnRule.OnGlobalTick(seat,target,r.GetProperty("condition"),r.GetProperty("ignoreHitPause").GetBoolean(),r.TryGetProperty("order",out var order)?order.GetInt32():null));

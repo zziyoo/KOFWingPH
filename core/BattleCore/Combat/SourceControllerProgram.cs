@@ -64,6 +64,7 @@ public sealed class SourceControllerProgram
     internal IReadOnlyCollection<string> ParentReads=>_parentReads;
     internal bool RequiresObjectSpace {get;private set;}
     internal int? ObjectLoopTick {get;}
+    private readonly int? _animationLoopStart,_animationLength;
     private static bool SpaceSymbol(string? name)=>name is "p2behind" or "p2behindlegacy" or "facing" or "posy" or "posysign" or "velysign";
     private static bool CopiesRootX(JsonElement value)=>value.ValueKind==JsonValueKind.Object && value.TryGetProperty("kind",out var k) &&
         k.GetString()=="rootpos" && value.GetProperty("value").GetString()=="x" && value.GetProperty("args").GetArrayLength()==0;
@@ -72,7 +73,7 @@ public sealed class SourceControllerProgram
         _totalFrames=totalFrames;_objectProgram=objectProgram;
         _document=document.Clone();
         Only(_document,"format","state","animation","frameStarts","initialMoveType","initialStateType","initialVariables","attackOwners","controllers",
-            "initialPhysics","initialVelocity","landingState","standingFriction","objectLoopTick");
+            "initialPhysics","initialVelocity","landingState","standingFriction","objectLoopTick","animationLoop");
         if (_document.GetProperty("format").GetInt32()!=1) throw new ArgumentException("Unsupported source program format.");
         State=_document.GetProperty("state").GetInt32();Animation=_document.GetProperty("animation").GetInt32();
         InitialMoveType=_document.GetProperty("initialMoveType").GetString()!;
@@ -111,6 +112,12 @@ public sealed class SourceControllerProgram
         if (starts.Length is <1 or >512 || starts[0]!=0 || starts[^1]>=totalFrames ||
             starts.Zip(starts.Skip(1)).Any(p=>p.First>=p.Second)) throw new ArgumentException("Invalid source animation clocks.");
         FrameStarts=Array.AsReadOnly(starts);
+        if(_document.TryGetProperty("animationLoop",out var animationLoop)) {
+            Only(animationLoop,"firstTick","length");
+            int first=animationLoop.GetProperty("firstTick").GetInt32(),length=animationLoop.GetProperty("length").GetInt32();
+            if(_objectProgram || !starts.Contains(first) || length<=starts[^1] || length>totalFrames)throw new ArgumentException("Invalid source animation loop.");
+            _animationLoopStart=first;_animationLength=length;
+        }
         if (_document.TryGetProperty("objectLoopTick", out var loop)) {
             if (!_objectProgram || !loop.TryGetInt32(out var tick) || !starts.Contains(tick))
                 throw new ArgumentException("Object AIR loop must start on an authored element.");
@@ -132,13 +139,13 @@ public sealed class SourceControllerProgram
         foreach(var c in _document.GetProperty("controllers").EnumerateArray()) {
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
-            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal"))
+            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper"))
                 if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
             bool spatial=_objectProgram && kind is "posset" or "posadd" or "turn" or "velset" or "veladd";
             if(spatial)RequiresObjectSpace=true;
             int persistent=c.GetProperty("persistent").GetInt32();
-            if (persistent is not (0 or 1)) throw new ArgumentException("Unsupported source persistence.");
+            if (persistent is not (0 or 1) && !(kind=="helper" && persistent is >=2 and <=128)) throw new ArgumentException("Unsupported source persistence.");
             JsonElement condition=c.GetProperty("condition");
             if(ValidateExpression(condition)!="int")throw new ArgumentException("Source condition must be numeric.");
             var values=new Dictionary<string,JsonElement>(StringComparer.Ordinal);
@@ -168,7 +175,8 @@ public sealed class SourceControllerProgram
                     values.Add(p.Name,p.Value);
                     continue;
                 }
-                bool allowed=kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
+                bool allowed=kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
+                    : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
                     : kind=="hitdef" ? p.Name=="disable" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn"
@@ -181,6 +189,9 @@ public sealed class SourceControllerProgram
                         throw new ArgumentException("Unsupported state type value.");
                 } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");
             }
+            if(kind=="helper" && (!values.ContainsKey("site") || !values.ContainsKey("x") || !values.ContainsKey("y") || !values.ContainsKey("facing") ||
+                !Literal(values["site"],out int site) || site is <0 or >127 || !Literal(values["facing"],out int face) || face is not (-1 or 1)))
+                throw new ArgumentException("Action Helper requires a literal creation site, facing and bounded offsets.");
             if(kind is "selfstate" or "changestate" && !values.ContainsKey("target")) throw new ArgumentException("Object state target requires a nonnegative literal.");
             if(kind=="assertspecial" && (!values.TryGetValue("noautoturn",out var flag) ||
                 flag.GetProperty("kind").GetString()!="number" || flag.GetProperty("value").GetString()!="1"))
@@ -440,7 +451,7 @@ public sealed class SourceControllerProgram
         }
         public Value Symbol(string key) {
             if(Vars.TryGetValue(key,out int v))return new(v);
-            if(key.StartsWith("animelemtime(",StringComparison.Ordinal))return new(_tick-_program.FrameStarts[int.Parse(key[13..^1],CultureInfo.InvariantCulture)-1]);
+            if(key.StartsWith("animelemtime(",StringComparison.Ordinal))return new(_program.ElementClock(_tick)-_program.FrameStarts[int.Parse(key[13..^1],CultureInfo.InvariantCulture)-1]);
             return key switch {
                 "p2behind" or "p2behindlegacy"=>new(Space!.OpponentBehind(key=="p2behindlegacy")?1:0),"facing"=>new(Space!.Sign),"posy"=>new(Space!.SourceY()),
                 "posysign"=>new(Space!.SourceYSign()),"velysign"=>new(Space!.SourceVelocityYSign()),
@@ -535,8 +546,11 @@ public sealed class SourceControllerProgram
             new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank};
         return ctx.Eval(e).Integer;
     }
+    private int ElementClock(int tick)=>_animationLength is int length && tick>=length
+        ? _animationLoopStart!.Value+(tick-length)%(length-_animationLoopStart.Value):tick;
     internal int AnimationTime(int stateTick)
     {
+        if(_animationLength is int length)return ElementClock(stateTick)-length;
         if (ObjectLoopTick is not int first || stateTick<=_totalFrames) return stateTick-_totalFrames;
         int span=_totalFrames-first;
         return (stateTick-_totalFrames-1)%span+1-span;
@@ -569,7 +583,7 @@ public sealed class SourceControllerProgram
         Advance(fighter,target,frozen,out dx,out dy,out _);
 
     public FighterState Advance(FighterState fighter,FighterState target,bool frozen,out FixedPoint dx,out FixedPoint dy,
-        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0)
+        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0,Action<SourceActionCreation>? create=null)
     {
         var previous=fighter.SourceAction;
         bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
@@ -580,6 +594,8 @@ public sealed class SourceControllerProgram
         var vars=new Dictionary<string,int>(previous?.Variables ?? InitialVariables,StringComparer.Ordinal);
         foreach(var p in InitialVariables)vars.TryAdd(p.Key,p.Value);
         var fired=entered?Enumerable.Repeat(-1,Controllers.Count).ToArray():previous!.FiredTicks.ToArray();
+        var repeats=Controllers.Any(c=>c.Persistent>1)?(entered?new int[Controllers.Count]:previous!.RepeatCounters?.ToArray()??throw new ArgumentException("Missing action repeat counters.")):null;
+        if(repeats is not null && repeats.Length!=Controllers.Count)throw new ArgumentException("Repeat counter shape mismatch.");
         var motionFired=entered?Enumerable.Repeat(-1,MotionControllers.Count).ToArray():previous!.MotionFiredTicks.ToArray();
         bool setHeader=entered && InitialVelocitySet;
         FixedPoint vx=setHeader?InitialVelocityX:fighter.SourceVelocityX,vy=setHeader?InitialVelocityY:fighter.SourceVelocityY;
@@ -646,9 +662,23 @@ public sealed class SourceControllerProgram
                 }
                 continue;
             }
-            if(!ShouldRun(c,ctx,fired[i],frozen))continue;
+            if(repeats is not null && c.Persistent>1) {
+                if(frozen && !c.IgnoreHitPause)continue;
+                if(repeats[i]>0 && --repeats[i]>0)continue;
+                if(!ctx.Eval(c.Condition).Truth)continue;
+                repeats[i]=c.Persistent;
+            } else if(!ShouldRun(c,ctx,fired[i],frozen))continue;
             fired[i]=tick;
-            if(c.Kind=="movehitreset") { epoch++;ctx.ContactCleared=true; }
+            if(c.Kind=="helper") {
+                if(create is null)throw new InvalidOperationException("Action creation requires its linked source object plan.");
+                int x=CheckBounds(ctx.Eval(c.Values["x"]).Integer,-1_000_000,1_000_000),y=CheckBounds(ctx.Eval(c.Values["y"]).Integer,-1_000_000,1_000_000);
+                int sign=fighter.Facing==Facing.Right?1:-1;
+                var pose=fighter with {PositionX=fighter.PositionX+dx*sign+FixedPoint.FromInt(x)*sign,
+                    PositionY=fighter.PositionY-dy-FixedPoint.FromInt(y),
+                    Facing=Number(c.Values["facing"])==1?fighter.Facing:fighter.Facing==Facing.Right?Facing.Left:Facing.Right};
+                create(new(ownerSeat,fighter.MoveId!,Number(c.Values["site"]),pose));
+            }
+            else if(c.Kind=="movehitreset") { epoch++;ctx.ContactCleared=true; }
             else if(c.Kind=="assertspecial")noAutoTurn=true;
             else if(c.Kind=="terminal") { terminal=true;break; }
             else if(c.Kind is "varset" or "varadd") {
@@ -675,7 +705,7 @@ public sealed class SourceControllerProgram
         var advanced=fighter with {
             SourceVelocityX=vx,SourceVelocityY=vy,SourceVelocitySet=vset,
             SourceAction=new SourceActionState(fighter.MoveId,fighter.MoveStartedFrame,vars,fired,
-                active,ctx.MoveType,ctx.StateType,epoch,motionFired) { TerminalRequested=terminal,EvaluatedHitDef=capture } };
+                active,ctx.MoveType,ctx.StateType,epoch,motionFired) { TerminalRequested=terminal,EvaluatedHitDef=capture,RepeatCounters=repeats is null?null:Array.AsReadOnly(repeats) } };
         return ctx.ContactCleared
             ? advanced with { HitConfirmFrame=-1, BlockConfirmFrame=-1, LastContactMoveTick=null }
             : advanced;
@@ -812,6 +842,7 @@ public sealed record SourceActionState
     public int StartedFrame { get; }
     public IReadOnlyDictionary<string,int> Variables { get; }
     public IReadOnlyList<int> FiredTicks { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<int>? RepeatCounters {get;init;}
     public int ActiveHitDef { get; init; }
     public string MoveType { get; init; }
     public string StateType { get; }
@@ -838,17 +869,20 @@ public sealed record SourceActionState
     }
     public bool Equals(SourceActionState? other) => other is not null && MoveId==other.MoveId &&
         StartedFrame==other.StartedFrame && ActiveHitDef==other.ActiveHitDef && MoveType==other.MoveType && StateType==other.StateType &&
+        (RepeatCounters is null ? other.RepeatCounters is null : other.RepeatCounters is not null && RepeatCounters.SequenceEqual(other.RepeatCounters)) &&
         ContactEpoch==other.ContactEpoch && TerminalRequested==other.TerminalRequested && EvaluatedHitDef==other.EvaluatedHitDef && MotionFiredTicks.SequenceEqual(other.MotionFiredTicks) &&
         Variables.OrderBy(p=>p.Key,StringComparer.Ordinal).SequenceEqual(other.Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)) && FiredTicks.SequenceEqual(other.FiredTicks);
     public override int GetHashCode() {
         var hash=new HashCode();hash.Add(MoveId);hash.Add(StartedFrame);hash.Add(ActiveHitDef);hash.Add(MoveType);hash.Add(StateType);
         hash.Add(ContactEpoch);hash.Add(TerminalRequested);hash.Add(EvaluatedHitDef);
         foreach(var p in Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)){hash.Add(p.Key);hash.Add(p.Value);}
+        if(RepeatCounters is not null)foreach(int counter in RepeatCounters)hash.Add(counter);
         foreach(int tick in FiredTicks)hash.Add(tick);
         foreach(int tick in MotionFiredTicks)hash.Add(tick);
         return hash.ToHashCode();
     }
     public void Validate(bool persistentObject=false) {
+        if(RepeatCounters is not null && (RepeatCounters.Count!=FiredTicks.Count || RepeatCounters.Any(c=>c is <0 or >128)))throw new ArgumentException("Invalid source repeat counters.");
         if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t< -1 || !persistentObject && t>3600) ||
             MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t is < -1 or >3600) ||
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") ||

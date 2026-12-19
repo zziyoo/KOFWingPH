@@ -363,7 +363,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             if c['condition'] is None:raise ValueError('body controller has an unparsed condition')
             condition=lower_expression(ast_document(c['condition']),constants,variables,externals)
             persistent=integer(row.get('persistent','1'));pause=integer(row.get('ignorehitpause','0'))
-            if persistent not in (0,1) or pause not in (0,1):raise ValueError('unmapped persistent/ignorehitpause semantics')
+            if (persistent not in (0,1) and not (kind=='helper' and 2<=persistent<=128)) or pause not in (0,1):raise ValueError('unmapped persistent/ignorehitpause semantics')
             common={'type','persistent','ignorehitpause',*[k for k in row if k.startswith('trigger')]};values={};allowed=set()
             if kind in ('varset','varadd'):
                 keys=[k for k in row if re.fullmatch(r'(?:var|fvar)\(\d+\)',k)]
@@ -375,16 +375,19 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                     family='var' if 'v' in row else 'fvar';key=f'{family}({integer(row.get("v",row.get("fv")))})';value=row['value'];allowed={'v','fv','value'}
                 if key not in variables:raise ValueError('source write target must be declared mutable: '+key)
                 values={key:runtime_document(lower(value),variables)}
+            elif kind=='helper' and 'objectCreationLowerer' in profile:
+                allowed={'helpertype','id','stateno','keyctrl','pos','postype','facing','pausemovetime','supermovetime'}
+                values=profile['objectCreationLowerer'](c,variables)
             elif kind=='statetypeset':
                 allowed={'movetype','statetype'}
                 for key in allowed & set(row):
                     value=row[key].upper()
                     if value not in (('A','I') if key=='movetype' else ('A',) if air_attack else ('S','C')):raise ValueError('unsupported dynamic state property')
                     values[key]=Expr('string',value).document()
-            elif kind in MOTION_KINDS and air_attack:
+            elif kind in MOTION_KINDS:
                 allowed={'x','y'}
                 if pause:raise ValueError('paused aerial motion needs an explicit freeze-time policy')
-                values=motion_values(kind,row,number,airborne=True)
+                values=motion_values(kind,row,number,airborne=air_attack)
             elif kind=='assertspecial':
                 allowed={'flag','flag2','flag3'}
                 values=assert_special_values(row)

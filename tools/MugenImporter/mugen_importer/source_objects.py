@@ -72,7 +72,7 @@ def clean(row, allowed, *, independent_pause=False):
     extra=set(keys)-set(allowed)-{"type","persistent","ignorehitpause"}
     expect(not extra,row,"controller","unmapped object controller fields: "+str(sorted(extra)))
     v=dict(row["entries"])
-    expect(v.get("persistent","1") in ("0","1") and v.get("ignorehitpause","0") in (("0","1") if independent_pause else ("0",)),
+    expect((v.get("persistent","1") in ("0","1") or row["type"]=="helper" and re.fullmatch(r"\d{1,3}",v.get("persistent","1")) and 2<=int(v["persistent"])<=128) and v.get("ignorehitpause","0") in (("0","1") if independent_pause else ("0",)),
            row,"pause","unmapped source object persistence/pause")
     return v
 
@@ -117,6 +117,7 @@ class ObjectLink:
     clips: dict = field(default_factory=dict)
     local_programs: dict = field(default_factory=dict)
     component_audit: tuple | None = None
+    action_sites: dict = field(default_factory=dict)
 
     def site(self,row,key=None):
         file=row["file"]; idx=row["line"]
@@ -215,7 +216,7 @@ class ObjectLink:
         root_closed=set(coverage["dependencyClosed"])
         moves={m["moveId"]:m for m in fighter["moves"]}
         for r in self.rules:
-            if r["phase"]=="RootMoveEntry" and r["rootMoveId"] not in moves:
+            if r["phase"] in ("RootMoveEntry","RootController") and r["rootMoveId"] not in moves:
                 # A failed root closes no dependent sound, movement or object rule.
                 if not self.gaps and not report["gaps"]:
                     raise ValueError("object creation gate generated no root move")
@@ -229,6 +230,11 @@ class ObjectLink:
                     problem=ObjectGap(self.original["states"][0],"command","shared command routes disagree on root-level guard")
                     self.failure(problem,"root-route");report["gaps"].append(self.gaps[-1])
                 guards[cid]=guard
+        for rule in self.rules:
+            if rule['phase']=='RootController' and rule['rootMoveId'] in moves:
+                program=moves[rule['rootMoveId']].get('sourceProgram',{})
+                if not any(c['kind']=='helper' and int(c['values']['site']['value'])==rule['controllerSite'] for c in program.get('controllers',())):
+                    self.failure(ObjectGap(self.original['states'][0],'helper','action creation has no runtime controller'))
         linked=not (report["gaps"] or self.gaps or len(root_closed)!=len(report["states"]))
         if not linked:
             report["status"]="incomplete"
@@ -243,7 +249,7 @@ class ObjectLink:
             coverage["linked"]=sorted(root_closed)
             binding["clips"].update(self.clips)
             report["sourceObjectPlan"]={"schemaVersion":self.schema_version,"fighterId":fighter["fighterId"],
-                "definitions":list(self.definitions.values()),"spawnRules":self.rules,
+                "definitions":list(self.definitions.values()),"spawnRules":[{k:v for k,v in r.items() if not k.startswith("_")} for r in self.rules],
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
                                  for sid,slot,mid in self.command_routes]}
             if self.root_ranges:
@@ -309,11 +315,14 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             if c["type"]!="helper":continue
             target_hint=dict(c["entries"]).get("stateno","")
             with link.checking("creator-identity",int(target_hint) if re.fullmatch(r"\d{1,9}",target_hint) else None):
-                value=global_objects.creator_values(c) if link.schema_version==2 and s["number"]==-2 else clean(c,{"helpertype","id","stateno","keyctrl","pos","postype"} | ({"pausemovetime","supermovetime"} if link.schema_version==2 else set()))
+                value=global_objects.creator_values(c) if link.schema_version==2 and s["number"]==-2 else clean(c,{"helpertype","id","stateno","keyctrl","pos","postype"} | ({"pausemovetime","supermovetime","facing"} if link.schema_version==2 else set()),independent_pause=link.schema_version==2)
                 sid=literal(value.get("id"),c,"id","dynamic source ID is unresolved")
                 target=literal(value.get("stateno"),c,"stateno","dynamic object state is unresolved")
                 expect(sid>=0 and target>=0,c,"id","negative object identity/state")
-                expect(len(claims[sid])==1,c,"id","ambiguous multiple creators for source ID "+str(sid))
+                expect(len(claims[sid])==1 or link.schema_version==2 and all(
+                    dict(site['entries']).get('stateno')==value.get('stateno') and
+                    dict(site['entries']).get('keyctrl','0')==value.get('keyctrl','0') for site in claims[sid]),
+                    c,"id","ambiguous multiple creators with different entry bodies or input scopes require an explicit shared corpus")
                 expect(value.get("helpertype","normal").lower()=="normal" and value.get("keyctrl","0") in ("0","1"),
                        c,"helpertype","unsupported object creation/input type")
                 link.creations[sid]=(target,s,c,value)
@@ -351,15 +360,24 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         from . import source_global_bank as bank
         with link.checking("global-state"):
             bank.collect(link,state_rows.get(-2,[]),normalized)
-    for sid,(target,owner,c,value) in link.creations.items():
+    creation_sites=[]
+    for s in link.ir['states']:
+        for c in s['controllers']:
+            if c['type']=='helper':
+                sid_raw=dict(c['entries']).get('id','')
+                if re.fullmatch(r'\d{1,9}',sid_raw) and int(sid_raw) in link.creations:
+                    sid=int(sid_raw)
+                    creation_sites.append((sid,(link.creations[sid][0],s,c,dict(c['entries']))))
+    for sid,(target,owner,c,value) in creation_sites:
         with link.checking("creator-phase",target):
             origin=owner["number"]
             obj=unique(state_rows,target,c,"stateno")
             continuous=(origin==-2 and link.schema_version==2)
-            if not continuous:
+            action_site=link.schema_version==2 and origin>=0 and origin!=start and origin not in authored_states and (cond(c)!=parse_expression('time=0') or dict(owner['entries']).get('movetype')=='A')
+            if not continuous and not action_site:
                 phase=clock(c,"time")
                 expect(value.get("persistent","1")=="0",c,"persistent","creation must be explicitly once per source state entry")
-            key=f"spawn:{origin}:{sid}";origin_key=("object:" if origin in authored_states else "state:")+str(origin)
+            key=f"spawn:{origin}:{sid}:{c['line']}";origin_key=("object:" if origin in authored_states else "state:")+str(origin)
             link.node(key,"creation-site",c,sourceId=sid,targetState=target)
             link.edge("contains",origin_key,key,c,phase="late-phase")
             link.edge("creates",key,f"object:{target}",c,"stateno","next-commit")
@@ -377,6 +395,13 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 rule.update(phase="ParentTick",parentDefinitionId=f"object-{parent_ids[0]}-{origin}",
                             completedParentTicks=phase+1)
                 link.edge("inherits-exact-parent-instance",key,f"object:{origin}",c,phase="late-phase")
+            elif action_site:
+                expect(value.get('postype','p1').lower()=='p1',c,'postype','action birth requires the actual creator basis')
+                at=owner['controllers'].index(c)
+                rule.update(phase='RootController',rootMoveId=f'{fighter_id}State{origin}',controllerSite=at,
+                            _sourceSite=(c['file'],c['line']),space={'basis':'Parent','x':0,'y':0})
+                rule.setdefault('pauseClock',{'pauseMoveTime':0,'superMoveTime':0})
+                link.action_sites[c['file'],c['line']]=rule
             elif origin>=0:
                 expect(phase==0,c,"trigger","root object creation requires committed move entry")
                 rule.update(phase="RootMoveEntry",rootMoveId=f"{fighter_id}State{origin}")
@@ -390,9 +415,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                     rule['pauseClock']=pause
                     link.nodes[key]['pauseClock']=pause.copy()
             link.rules.append(rule)
-            normalized.add((c["file"],c["line"]))
+            if not action_site:normalized.add((c["file"],c["line"]))
     by_rule = {r["targetDefinitionId"]:r for r in link.rules}
-    link.rules.sort(key=lambda r:{"RoundStart":0,"RootMoveEntry":1,"ParentTick":2,"GlobalTick":3}[r["phase"]])
+    link.rules.sort(key=lambda r:{"RoundStart":0,"RootMoveEntry":1,"ParentTick":2,"GlobalTick":3,"RootController":4}[r["phase"]])
     if start is not None:
         with link.checking("native-lifecycle"):
             initializer=unique(state_rows,start,link.ir["states"][0],"roundStart")
@@ -424,7 +449,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 placement={"pos","postype"} & dict(creator["entries"]).keys()
                 rule=by_rule.get(f"object-{sid}-{target}")
                 proved=not placement
-                if placement:
+                if rule is not None and rule['phase']=='RootController':proved=True
+                elif placement:
                     with link.checking("object-placement",object_state=target):
                         expect(link.schema_version==2,creator,"pos","neutral placement requires v2")
                         raw=dict(creator["entries"])
@@ -445,7 +471,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                                    'source birth pose could change after this scheduled creation site')
                         space={"basis":"Parent","x":x,"y":y}
                         if rule is not None:rule["space"]=space
-                        node=link.nodes.get(f"spawn:{owner['number']}:{sid}")
+                        node=next((n for n in link.nodes.values() if n["kind"]=="creation-site" and n["site"]["file"]==creator["file"] and n["site"]["controllerLine"]==creator["line"]),None)
                         if node is not None:node["space"]=space
                         proved=True
                 if link.schema_version==2:

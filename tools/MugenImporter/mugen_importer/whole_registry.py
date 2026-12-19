@@ -299,6 +299,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             capability,=compatible
             row['capability']=capability.name
             for c in state['controllers']:
+                if c['type']=='helper' and object_link and (c['file'],c['line']) in object_link.action_sites:continue
                 if c['type'] not in ('changestate','selfstate','targetstate','helper'):continue
                 if len(c['stateDependencies'])!=1:
                     raise SourceGap(c,'dependency','unresolved dynamic target of '+c['type'])
@@ -340,7 +341,10 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             _body_inputs(state,commands)
             profile={'entryCommand':name,'entryContext':{'command':name,'ctrl':1,'statetype':posture},
                      'stableContext':{},'initialVariables':_variables(state,object_link is not None,object_link.root_ranges if object_link else ()),'terminalStates':terminals}
-            if object_link:profile.update(objectOperandResolver=object_link.resolve_operand,rootObjectSlots=set(object_link.root_ranges))
+            if object_link:
+                from .action_objects import lower as lower_action_object
+                profile.update(objectOperandResolver=object_link.resolve_operand,rootObjectSlots=set(object_link.root_ranges),
+                               objectCreationLowerer=lambda c,v:lower_action_object(object_link,n,c,v))
             if 'maximumLoopFrames' in domain:profile['maximumFrames']=domain['maximumLoopFrames']
             f,b,report=capability.lower(ir,air,policy,profile,n,fighter_id,visual_id,
                 **({'ordered':native_order} if ordered else {}))
