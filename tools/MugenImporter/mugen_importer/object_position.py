@@ -1,5 +1,6 @@
 """Only source-unit, camera-safe, flat-ground position expressions for scoped objects."""
-from .expressions import Expr,parse_expression
+from .expressions import Expr,evaluate,parse_expression
+import re
 from .source_objects import ObjectGap,expect,literal
 
 def position_values(c,kind):
@@ -19,10 +20,34 @@ def position_values(c,kind):
             out[key]=Expr('number',str(n)).document()
     return out
 
+def velocity_raw(raw, row, field):
+    expect(isinstance(raw, str) and re.fullmatch(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)", raw),
+           row, field, 'object velocity requires a literal source component')
+    try:
+        value = evaluate(parse_expression(raw), {})
+    except ValueError as error:
+        raise ObjectGap(row, field, str(error)) from error
+    scaled = value * 65536
+    expect(abs(value) <= 256 and scaled == int(scaled), row, field,
+           'source velocity is outside the exact neutral fixed-point motion domain')
+    return int(scaled)
+
+
+def velocity_values(row):
+    fields = {key: value for key, value in row['entries'] if key in ('x', 'y')}
+    expect(fields, row, 'vel', 'velocity controller has no authored axes')
+    return {key: Expr('fixed', str(velocity_raw(value, row, key))).document() for key, value in fields.items()}
+
+
 def position_expr(e,info,row):
     if e==parse_expression('p2dist x<0'):
         version=info.get('mugenversion')
         expect(version in ('1.0','1.1'),row,'trigger','spatial P2Dist comparison needs a proved native version')
         return Expr('symbol','p2behind')
+    if e.kind == 'binary' and e.value in ('=', '!=', '<', '<=', '>', '>='):
+        for axis, symbol in (('pos y', 'posysign'), ('vel y', 'velysign')):
+            signed = Expr('symbol', axis)
+            if signed in e.args and Expr('number', '0') in e.args:
+                return Expr('binary', e.value, tuple(Expr('symbol', symbol) if a == signed else a for a in e.args))
     if e==Expr('symbol','pos y'):return Expr('symbol','posy')
     return Expr(e.kind,e.value,tuple(position_expr(a,info,row) for a in e.args))

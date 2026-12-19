@@ -12,6 +12,39 @@ var d=new SourceObjectPlanDocument(f,raw,"owned");
 var p=SourceObjectPlanLoader.Load(d,d)!.ForRoster(r);
 var sim=new BattleSimulation(r,sourceObjects:p);
 var s=BattleState.CreateDefault();
+if(args.Contains("--flight")){
+    BattleState? restored=null;
+    var airborne=new[]{4.5,5.0,4.5,3.0,0.5,-3.0};
+    var objectIds=new Dictionary<int,int>();
+    int exactFrames=0;
+    for(int t=0;t<13;t++){
+        var sample=new FrameInput(s.Frame,0,0);
+        s=sim.Step(s,sample).State;
+        if(restored is not null){
+            restored=sim.Step(restored,sample).State;
+            if(!BattleCheckpoint.Write(s).SequenceEqual(BattleCheckpoint.Write(restored)))throw new Exception("flight restore diverged");
+            exactFrames++;
+        }
+        foreach(int seat in new[]{0,1}){
+            var live=s.SourceObjects!.Instances.Where(i=>i.OwnerSeat==seat && i.SourceId==71).ToArray();
+            if(t==11){if(live.Length!=0)throw new Exception("source destroy did not retire object");continue;}
+            var obj=live.Single();
+            var pose=obj.Space!.Value;
+            double sign=seat==0?1:-1;
+            if(t==0)objectIds.Add(seat,obj.InstanceId);
+            if(t==12){if(obj.InstanceId==objectIds[seat])throw new Exception("authored creator did not run again");continue;}
+            if(obj.InstanceId!=objectIds[seat])throw new Exception("state change replaced the object");
+            if(t<6 && (obj.StateNumber!=901 || obj.Execution.StateType!="A" || pose.Y.ToDouble()!=airborne[t] ||
+                (pose.X-s.Fighter(seat).PositionX).ToDouble()!=sign*1.5*(t+1)))throw new Exception($"air trajectory at {seat}/{t}: {pose}");
+            if(t>=6 && (obj.StateNumber!=907 || obj.Execution.StateType!="S" || pose.Y.RawValue!=0 ||
+                pose.VelocityX.RawValue!=0 || pose.VelocityY.RawValue!=0 ||
+                (pose.X-s.Fighter(seat).PositionX).ToDouble()!=sign*9))throw new Exception($"same-tick landing at {seat}/{t}: {pose}");
+        }
+        if(t==3)restored=BattleCheckpoint.Read(BattleCheckpoint.Write(s));
+    }
+    Console.WriteLine($"two seats, ordered flight and landing, AIR loop and destruction, {exactFrames} exact restored frames");
+    return;
+}
 BattleState? copy=null;var seen=new HashSet<(int,int)>();int replay=0;var ids=new Dictionary<int,int>();
 for(int t=0;t<26;t++){
     var input=new FrameInput(s.Frame,0,0);

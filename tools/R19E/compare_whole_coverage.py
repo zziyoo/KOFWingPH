@@ -45,6 +45,7 @@ def compact(report, parsed):
                 'independentFailures':[{key:gap[key] for key in ('objectState','stage','file','line','fieldLine','field','reason') if key in gap}
                                        for gap in report['gaps'] if 'objectState' in gap],
             }} if 'objectGraph' in report else {}),
+            **({'objectComponents':report['objectComponents']} if 'objectComponents' in report else {}),
             'installedInFighter':gen,'explicitGapCount':len(report['gaps']),
             'gapOccurrencesByLayer':dict(sorted(categories.items())),
             'notes':'Legacy did not certify dependency closure.' if legacy else 'Generation and linkage are not runtime receipts.'}

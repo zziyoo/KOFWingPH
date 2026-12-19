@@ -44,5 +44,10 @@ y=0
         self.assertIn(922,r['phaseCoverage']['locallyGenerated']['object'])
         self.assertNotIn(922,r['phaseCoverage']['dependencyClosed']['object'])
         self.assertFalse(f['moves']);self.assertNotIn('sourceObjectPlan',r)
+        component, = [row for row in r['objectComponents']['components'] if 922 in row['states']]
+        self.assertEqual([921, 922], component['states'])
+        self.assertEqual([921, 922], component['incompletePrograms'])
+        self.assertEqual([0], component['unloweredCreationSites'])
+        self.assertFalse(component['dependencyClosed'])
         _,_,r=compile_owned(src+'\n[State 922, material presentation obligation]\ntype=Explod\ntrigger1=1\nanim=1803\n')
         self.assertNotIn('922',r['localObjectStateProducts'])

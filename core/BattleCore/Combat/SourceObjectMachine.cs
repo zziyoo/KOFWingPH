@@ -11,7 +11,7 @@ public sealed record SourceObjectHeader(string? Type,string? MoveType,string? Ph
     internal string ResolveType(string previous)=>Type switch {null=>"S","U"=>previous,_=>Type};
     internal void Validate(SourceControllerProgram p)
     {
-        if(Type is not (null or "U" or "S" or "C") || MoveType is not (null or "U" or "I") ||
+        if(Type is not (null or "U" or "S" or "C" or "A") || MoveType is not (null or "U" or "I") ||
             Physics is not (null or "U" or "N"))
             throw new ArgumentException("Object header axis is outside the proven neutral state domain.");
         if(p.InitialStateType!=ResolveType("S") || p.InitialMoveType!="I" || p.InitialPhysics!="N")
@@ -37,6 +37,8 @@ internal sealed class SourceObjectMachine
         foreach(var row in rows) {
             var p=row.Program;row.Header.Validate(p);
             p.ValidateObjectLogic(input,machine:true);
+            if(p.ObjectLoopTick.HasValue && !persistent)
+                throw new ArgumentException("A looping authored AIR clock requires an explicit object lifecycle.");
             if(persistent)p.ValidatePersistentTimeline();
             if(!p.InitialVariables.OrderBy(x=>x.Key,StringComparer.Ordinal).SequenceEqual(
                 entry.Program.InitialVariables.OrderBy(x=>x.Key,StringComparer.Ordinal)))

@@ -115,8 +115,9 @@ def decode(data):
 
 class SourceInputs(dict):
     """Lossless source members plus separate DEF provenance; metadata is not executable CNS."""
-    def __init__(self,members,*,info):
+    def __init__(self,members,*,info,sprite_source=None):
         super().__init__(members);self.source_info=dict(info)
+        self.sprite_source=sprite_source
 
 
 def archive_inputs(path, definition=None):
@@ -133,12 +134,12 @@ def archive_inputs(path, definition=None):
         candidates=[v for k,v in members.items() if k.endswith(definition.lower() if definition else '.def')]
         if len(candidates)!=1:raise ValueError('choose one unambiguous DEF with --def-file')
         chosen=candidates[0];parent=PurePosixPath(chosen.filename.replace('\\','/')).parent
-        dependencies={};inputs={};missing=[]
+        dependencies={};inputs={};missing=[];sprite_source=None
         sections=read_sections(decode(archive.read(chosen)))
         for section in sections:
             if section.title!='files':continue
             for key,value in section.entries:
-                if key not in ('cns','cmd','anim','stcommon') and not re.fullmatch(r'st\d*',key):continue
+                if key not in ('cns','cmd','anim','stcommon','sprite') and not re.fullmatch(r'st\d*',key):continue
                 name=parent/PurePosixPath(value.strip('"').replace('\\','/'))
                 if '..' in name.parts or name.is_absolute():raise ValueError('unsafe DEF reference')
                 item=members.get(str(name).lower())
@@ -147,7 +148,12 @@ def archive_inputs(path, definition=None):
                                     'expression':value,'reason':'missing DEF dependency in authorized archive'})
                     continue
                 if item.file_size>128*1024*1024:raise ValueError('DEF member exceeds size limit')
-                body=archive.read(item);dependencies[key]=item.filename
+                body=archive.read(item)
+                if key=='sprite':
+                    if sprite_source is None:sprite_source=(item.filename,body)
+                    else:sprite_source=('',b'') # Ambiguous DEF source; never choose one silently.
+                    continue
+                dependencies[key]=item.filename
                 inputs[item.filename]=body
         if 'anim' not in dependencies:raise ValueError('DEF animation dependency missing')
         anim=inputs.pop(dependencies['anim'])
@@ -156,7 +162,7 @@ def archive_inputs(path, definition=None):
             values=[v for sec in sections if sec.title=='info' for k,v in sec.entries if k==key]
             if len(values)==1:properties[key]=values[0]
             elif values:properties[key]='ambiguous'
-        return SourceInputs({n:decode(b) for n,b in inputs.items()}, info=properties),decode(anim),missing,{
+        return SourceInputs({n:decode(b) for n,b in inputs.items()}, info=properties,sprite_source=sprite_source),decode(anim),missing,{
             'zipSha256':hashlib.sha256(path.read_bytes()).hexdigest(),'definition':chosen.filename,
             'definitionSha256':hashlib.sha256(archive.read(chosen)).hexdigest(),
             'memberSha256':{n:hashlib.sha256(b).hexdigest() for n,b in [*inputs.items(),(dependencies['anim'],anim)]}}

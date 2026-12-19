@@ -21,6 +21,8 @@ internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, 
         if(n.RawValue%FixedPoint.Scale!=0)throw new InvalidOperationException("Fractional helper coordinate requires a proved numeric conversion.");
         return n.ToIntTruncated();
     }
+    internal int SourceYSign() => floorY.CompareTo(Pose.Y);
+    internal int SourceVelocityYSign() => FixedPoint.Zero.CompareTo(Pose.VelocityY);
     internal void Turn() {
         Facing=Facing==Facing.Left?Facing.Right:Facing.Left;
         // Velocity is world-space, so there is no world displacement/flip.
@@ -30,9 +32,13 @@ internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, 
         // Get(root.pos x) and Set(pos x) use the same camera origin in the same tick for equal-scale actors.
         Pose=Pose with {X=copyRootX?rootX:Pose.X,Y=y.HasValue?floorY-FixedPoint.FromInt(y.Value):Pose.Y};
     }
-    internal void SetVelocity(int? sourceX,int? sourceY)=>Pose=Pose with {
-        VelocityX=sourceX.HasValue?FixedPoint.FromInt(sourceX.Value)*Sign:Pose.VelocityX,
-        VelocityY=sourceY.HasValue?-FixedPoint.FromInt(sourceY.Value):Pose.VelocityY };
+    internal void WriteVelocity(FixedPoint? sourceX,FixedPoint? sourceY,bool add) {
+        var x=sourceX*Sign;
+        var y=-sourceY;
+        Pose=Pose with {
+            VelocityX=x.HasValue ? (add ? Pose.VelocityX+x.Value : x.Value) : Pose.VelocityX,
+            VelocityY=y.HasValue ? (add ? Pose.VelocityY+y.Value : y.Value) : Pose.VelocityY };
+    }
     // No bind, ground, contact or stage physics is inferred. This admitted neutral N program integrates once.
     internal void AdvanceMotion()=>Pose=Pose with { X=Pose.X+Pose.VelocityX,Y=Pose.Y+Pose.VelocityY };
     internal void Add(int? x,int? y) => Pose=Pose with { X=Pose.X+FixedPoint.FromInt(x??0)*Sign,Y=Pose.Y-FixedPoint.FromInt(y??0) };

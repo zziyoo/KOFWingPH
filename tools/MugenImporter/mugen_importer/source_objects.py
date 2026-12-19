@@ -116,6 +116,7 @@ class ObjectLink:
     source_locations: dict = field(default_factory=dict)
     clips: dict = field(default_factory=dict)
     local_programs: dict = field(default_factory=dict)
+    component_audit: tuple | None = None
 
     def site(self,row,key=None):
         file=row["file"]; idx=row["line"]
@@ -228,7 +229,8 @@ class ObjectLink:
                     problem=ObjectGap(self.original["states"][0],"command","shared command routes disagree on root-level guard")
                     self.failure(problem,"root-route");report["gaps"].append(self.gaps[-1])
                 guards[cid]=guard
-        if report["gaps"] or self.gaps or len(root_closed)!=len(report["states"]):
+        linked=not (report["gaps"] or self.gaps or len(root_closed)!=len(report["states"]))
+        if not linked:
             report["status"]="incomplete"
             coverage.update(objectDependencyClosed=[],linked=[])
             report.update(convertedStates=[],installedInFighter=[],unroutedStates=list(coverage["parsed"]))
@@ -258,6 +260,8 @@ class ObjectLink:
         report["unresolvedObjectCreators"]=sorted(self.blocked_targets)
         from .object_obligations import inventory
         report["objectProgramInventory"]=inventory(self.original["states"],self.parsed_bodies,self.site)
+        components=object_states.component_receipts(self,linked,root_closed)
+        if components is not None:report["objectComponents"]=components
         report["objectGraph"]={"schemaVersion":1,"nodes":list(self.nodes.values()),"edges":self.edges,
             "unresolved":list(report["gaps"]),"nativeLifecycleStates":[self.native_state] if self.native_state is not None else [],
             "headerAxes":{str(s["number"]):s["headerAxes"] for s in self.original["states"]
@@ -452,12 +456,17 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             if link.schema_version==2 and "combat" not in definition:
                 variants=[definition,*definition.get("states",())]
                 spatial_controls=[i for variant in variants for i in variant['program']['controllers']
-                                  if i['kind'] in ('posset','posadd','turn')]
+                                  if i['kind'] in ('posset','posadd','turn','velset','veladd')]
                 site=by_rule.get(definition['id'])
-                if spatial_controls and site is not None:
+                needs_motion=any('initialVelocity' in v['program'] or
+                                 any(e.kind=='symbol' and e.value in ('posysign','velysign','posy')
+                                     for ins in v['program']['controllers'] for e in ast_document(ins['condition']).walk())
+                                 for v in variants)
+                if (spatial_controls or needs_motion) and site is not None:
                     # Source's omitted P1 + 0,0 placement, not the old live root-follow surrogate.
                     site.setdefault('space',{'basis':'Parent','x':0,'y':0})
-                    if any(i['ignoreHitPause'] for i in spatial_controls):
+                    if (needs_motion and any(i['kind'] in ('velset','veladd') for i in spatial_controls)
+                            or any(i['ignoreHitPause'] for i in spatial_controls)):
                         site.setdefault('pauseClock',{'pauseMoveTime':0,'superMoveTime':0})
             link.definitions[sid]=definition
             for slot,bounds in slots.items():link.slots[sid,slot]=bounds
@@ -550,22 +559,29 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                         link.edge("opens-root-entry",node,f"state:{target}",c,"value","root-selection")
     if link.schema_version==2:
         object_states.standalone_products(link,state_rows,action_rows,commands,policy,lower_neutral)
+        link.component_audit=object_states.audit_components(link,state_rows,action_rows)
     link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start]
     return link
 
 
-def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link):
+def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link,*,authored_timeline=False):
     target=obj["number"];header=dict(obj["entries"])
+    initial_velocity=None
     if link.schema_version==2:
         # The combat shadow changes entries, so derive these from the actual typed row.
         from .object_states import wire_axes
         axes=wire_axes(obj)
         if "velset" in header:
-            expect(pair(header["velset"],obj,"velset")==(0,0),obj,"velset","unproved independent object entry velocity")
+            from .object_position import velocity_raw
+            parts=split_values(header['velset'])
+            expect(len(parts)==2,obj,'velset','expected authored velocity pair')
+            initial_velocity={axis:velocity_raw(raw,obj,'velset') for axis,raw in zip(('x','y'),parts)}
+            expect(authored_timeline or not any(initial_velocity.values()),obj,'velset',
+                   'nonzero entry velocity requires an authored object timeline')
             del header["velset"]
         for key,wire,default in [('type','type','S'),('movetype','moveType','I'),('physics','physics','N')]:
             header[key]=axes[wire] if axes[wire] not in (None,'U') else default
-    expect(set(header)<={"type","movetype","physics","anim","ctrl"} and header.get("type") in ("S","C")
+    expect(set(header)<={"type","movetype","physics","anim","ctrl"} and header.get("type") in (("S","C","A") if authored_timeline else ("S","C"))
            and header.get("movetype")=="I" and header.get("physics","N")=="N" and header.get("ctrl","0")=="0",
            obj,"statedef","unsupported neutral header or object combat requires adapter")
     anim=literal(header.get("anim"),obj,"anim")
@@ -573,9 +589,11 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     expect(len(rows)==1,obj,"anim","missing or duplicated object AIR action")
     a=rows[0]
     durations=[f["time"] for f in a["frames"]]
+    loop=a['loop_start']
+    authored_timeline=authored_timeline or (link.schema_version==2 and loop is not None)
     held=bool(link.schema_version==2 and durations and durations[-1]==-1)
     if held:durations=durations[:-1]+[1] # end frame is held, not an expiry tick
-    expect(a["loop_start"] is None and durations and all(0<t<=3600 for t in durations)
+    expect((loop is None or not held and 0<=loop<len(durations)) and durations and all(0<t<=3600 for t in durations)
            and sum(durations)<=3600,obj,"anim","object lifetime requires finite authored AIR")
     expect(not any(collision_boxes(a,1)) and not any(collision_boxes(a,2)),obj,"anim",
            "neutral object cannot suppress authored attack or hurt boxes")
@@ -583,7 +601,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     for d in durations:starts.append(total);total+=d
     initial={};bounds=defaultdict(list);outputs=[];physical=None;face=False
     parsed=[]
-    spatial=(link.schema_version==2 and (any(c["type"] in ("posset","posadd") for c in obj["controllers"]) or
+    spatial=(link.schema_version==2 and (authored_timeline or any(c["type"] in ("posset","posadd") for c in obj["controllers"]) or
              any(c["type"]=="turn" for c in obj["controllers"]) and not input_enabled))
     for c in obj["controllers"]:
         kind=c["type"]
@@ -608,6 +626,11 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             continue # emitted once via verified exact parent instance
         if kind=='null' and link.schema_version==2:
             clean(c,set());parsed.append((c,'null',cond(c),None,None));continue
+        if authored_timeline and kind in ('velset','veladd'):
+            from .object_position import velocity_values
+            clean(c,{'x','y'})
+            parsed.append((c,kind,cond(c),None,velocity_values(c)))
+            continue
         if spatial and kind in ("posset","posadd","turn"):
             from .object_position import position_values
             fields=clean(c,set() if kind=="turn" else {"x","y"},independent_pause=True)
@@ -674,8 +697,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                 parsed.append((c,kind,expr,slot,value))
         elif kind=="destroyself":
             clean(c,set())
-            t=clock(c,"time")
-            expect(0<=t<=total-1,c,"trigger","object destroy is outside authored lifetime")
+            if not authored_timeline:
+                t=clock(c,"time")
+                expect(0<=t<=total-1,c,"trigger","object destroy is outside authored lifetime")
             parsed.append((c,"terminal",cond(c),None,None))
             node=link.node(f"destroy:{target}:{c['line']}","destruction-site",c)
             link.edge("destroys",node,f"object:{target}",c,phase="late-phase")
@@ -687,25 +711,25 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             if spatial:
                 from .object_position import position_expr
                 expr=position_expr(expr,link.original.get("sourceInfo",{}),c)
-            admitted={**initial,**({'facing':0,'posy':0,'p2behind':0} if spatial else {})}
+            admitted={**initial,**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
             lowered=runtime_document(lower_expression(expr,{},initial,{}),admitted,predicate=True)
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("posset","posadd","turn") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        values=value if kind in ("posset","posadd","turn","velset","veladd") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
                         "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")
     p={"format":1,"state":target,"animation":anim,"frameStarts":starts,
        "initialStateType":header["type"],"initialMoveType":"I","initialVariables":initial,
        "attackOwners":[],"controllers":outputs}
-    if link.schema_version==2 and "velset" in dict(obj["entries"]):
-        p["initialVelocity"]={"x":0,"y":0} # only proved explicit zero; not inherited velocity
+    if initial_velocity is not None:p['initialVelocity']=initial_velocity
+    if authored_timeline and not held:p['objectLoopTick']=starts[loop or 0]
     definition={"totalFrames":total,"program":p}
     if sid is not None:definition.update(id=f"object-{sid}-{target}",sourceId=sid)
     if link.schema_version==2 and not any(c["type"]=="hitdef" for c in obj["controllers"]):
         definition["headerAxes"]=axes
-    if held:definition["lifetime"]="Persistent"
+    if held or authored_timeline:definition["lifetime"]="Persistent"
     if physical:
         button,slot=physical
         native_button={"LightPunch":"A","LightKick":"B","HeavyPunch":"C","HeavyKick":"D"}.get(policy["buttons"][button])

@@ -26,7 +26,7 @@ def reachable(entry,rows):
 def wire_axes(row):
     raw=state_header_axes(row['entries'])
     out={}
-    for key,wire,default,proven in [('type','type','S','SC'),('movetype','moveType','I','I'),('physics','physics','N','N')]:
+    for key,wire,default,proven in [('type','type','S','SCA'),('movetype','moveType','I','I'),('physics','physics','N','N')]:
         axis=raw[key]
         expect(axis['origin']!='unknown',row,key,'invalid or ambiguous object header '+key)
         val=axis['value']
@@ -47,13 +47,17 @@ def transitions(definition):
 def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
     """Every reachable state belongs to this object's verified source corpus. Never call a native root exit."""
     definitions={}
+    corpus=reachable(entry,rows)
+    has_transitions=len(corpus)>1 or any(entry in c['stateDependencies'] and not dead_in_helper(c)
+                                        for c in rows[entry][0]['controllers']
+                                        if c['type'] in ('changestate','selfstate'))
     todo=[entry]
     while todo:
         n=todo.pop()
         if n in definitions:continue
         expect(len(rows.get(n,[]))==1,creator,'value','missing/ambiguous object target '+str(n))
         row=rows[n][0]
-        result=lower(sid,row,creator,inputs if n==entry else False,actions,commands,policy,link)
+        result=lower(sid,row,creator,inputs if n==entry else False,actions,commands,policy,link,authored_timeline=has_transitions)
         definitions[n]=result
         todo.extend(sorted(transitions(result[0])-definitions.keys(),reverse=True))
     base,slots,physical=definitions[entry]
@@ -148,3 +152,122 @@ def standalone_products(link,rows,actions,commands,policy,lower):
             'site':link.site(row),'incomingObjectStates':sorted(incoming[n]),'resource':link.animation(prog['animation']),
             'requirements':['owning instance and entry transitions','source animation binding','owning-object lifetime'],
             'finalLinked':False,'coreBehaviorVerified':False,'windowsVerified':False}
+
+
+def audit_components(link, state_rows, action_rows):
+    """Keep authored starts, transfers and resource proofs even when lowering rejects a site."""
+    from collections import defaultdict
+    from hashlib import sha256
+    from .sff import read_sff
+
+    sprites = defaultdict(list)
+    sprite_source = getattr(link.sources, 'sprite_source', None)
+    sprite_file = None
+    resource_error = 'no DEF sprite source supplied'
+    if sprite_source is not None:
+        name, body = sprite_source
+        try:
+            for index, sprite in enumerate(read_sff(body)):
+                sprites[sprite.group, sprite.image].append(index)
+            sprite_file = {'file': name, 'sha256': sha256(body).hexdigest()}
+            resource_error = None
+        except ValueError as error:
+            resource_error = str(error)
+
+    resource_refs = {}
+    transitions = defaultdict(set)
+    creators = defaultdict(list)
+    for state in link.original['states']:
+        number = state['number']
+        for controller in state['controllers']:
+            if controller['type'] == 'helper':
+                raw = dict(controller['entries']).get('stateno', '')
+                target = int(raw) if raw.isascii() and raw.isdecimal() and len(raw) <= 9 else None
+                if target not in link.parsed_bodies:
+                    continue
+                site = link.site(controller, 'stateno')
+                key = f"authored-spawn:{controller['file']}:{controller['line']}"
+                source_id = dict(controller['entries']).get('id')
+                link.node(key, 'authored-creation-site', controller, targetState=target, sourceId=source_id)
+                scope = 'object' if number in link.parsed_bodies else 'state'
+                link.edge('contains-authored-creation', f'{scope}:{number}', key, controller)
+                link.edge('authored-entry', key, f'object:{target}', controller, 'stateno')
+                creators[target].append({'ownerState': number, 'entryState': target, 'site': site})
+            elif (number in link.parsed_bodies and controller['type'] in ('changestate', 'selfstate')
+                  and not dead_in_helper(controller)):
+                for target in controller['stateDependencies']:
+                    transitions[number].add(target)
+                    link.edge('authored-object-transition', f'object:{number}', f'object:{target}', controller, 'value')
+
+    for state in sorted(link.parsed_bodies):
+        if len(state_rows[state]) != 1:
+            continue
+        raw_animation = dict(state_rows[state][0]['entries']).get('anim', '')
+        if not raw_animation.isascii() or not raw_animation.isdecimal() or len(raw_animation) > 9:
+            continue
+        animation = int(raw_animation)
+        if animation in resource_refs or len(action_rows[animation]) != 1:
+            continue
+        action = action_rows[animation][0]
+        frames = []
+        for index, frame in enumerate(action['frames']):
+            key = (frame['group'], frame['image'])
+            blank = key[0] == -1 and key[1] == -1
+            matches = sprites.get(key, ())
+            frames.append({'frame': index, 'group': key[0], 'image': key[1], 'duration': frame['time'],
+                           'blank': blank, 'spriteIndex': matches[0] if not blank and len(matches) == 1 else None})
+        action_source = link.nodes[link.animation(animation)]['site']
+        resource_refs[animation] = {'air': action_source, 'spriteSource': sprite_file,
+            'spriteSourceIssue': resource_error, 'frames': frames, 'loopStart': action['loop_start'],
+            'referencesComplete': bool(frames) and all(f['blank'] or f['spriteIndex'] is not None for f in frames)}
+
+    # Group entries that share any reachable state, including a common downstream state.
+    components = []
+    for entry in sorted(creators):
+        states = {entry}
+        pending = [entry]
+        while pending:
+            for target in transitions[pending.pop()]:
+                if target not in states:
+                    states.add(target)
+                    pending.append(target)
+        overlapping = [group for group in components if group & states]
+        for group in overlapping:
+            states.update(group)
+            components.remove(group)
+        components.append(states)
+    return components, creators, resource_refs
+
+
+def component_receipts(link, linked, root_closed):
+    if link.component_audit is None:
+        return None
+    groups, creators, resources = link.component_audit
+    installed = {state for definition in link.definitions.values() for state in targets(definition)}
+    lowered_sites = {(node['site']['file'], node['site']['controllerLine']) for node in link.nodes.values()
+                     if node['kind'] == 'creation-site' and any(r['targetDefinitionId'] == f"object-{node['sourceId']}-{node['targetState']}"
+                                                              for r in link.rules)}
+    rows = []
+    source_states = {row['number']: row for row in link.original['states'] if row['number'] in link.parsed_bodies}
+    for group in sorted(groups, key=min):
+        sites = [site for entry in sorted(group) for site in creators.get(entry, ())]
+        animations = set()
+        missing_action = []
+        for state in sorted(group):
+            raw = dict(source_states.get(state, {}).get('entries', ())).get('anim', '')
+            animation = int(raw) if raw.isascii() and raw.isdecimal() and len(raw) <= 9 else None
+            if animation in resources:animations.add(animation)
+            else:missing_action.append(state)
+        blocked_sites = [index for index, value in enumerate(sites)
+                         if (value['site']['file'], value['site']['controllerLine']) not in lowered_sites]
+        upstream = sorted({value['ownerState'] for value in sites
+                           if value['ownerState'] not in root_closed and value['ownerState'] != -2
+                           and value['ownerState'] != link.native_state})
+        missing_states = sorted(group - installed)
+        missing_sprites = sorted(n for n in animations if not resources[n]['referencesComplete'])
+        rows.append({'states': sorted(group), 'creators': sites, 'animations': sorted(animations),
+                     'unloweredCreationSites': blocked_sites, 'blockedCreatorOwners': upstream,
+                     'incompletePrograms': missing_states, 'missingActions': missing_action,
+                     'incompleteSpriteReferences': missing_sprites,
+                     'dependencyClosed': linked and not (blocked_sites or upstream or missing_states or missing_action or missing_sprites)})
+    return {'components': rows, 'animations': {str(k): v for k, v in sorted(resources.items())}}
