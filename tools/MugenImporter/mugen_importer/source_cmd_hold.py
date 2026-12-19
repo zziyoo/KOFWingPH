@@ -1,4 +1,4 @@
-"""Link a unique source button hold. Live and post-KO readers have different clock proofs."""
+"""Link unique named button commands. Live edge, live hold and post-KO hold use separate proofs."""
 import re
 from .source_objects import expect
 
@@ -10,7 +10,7 @@ def exact_fields(row,required,optional):
     return data
 
 
-def resolve_hold(link,row,name,policy,*,live_unbuffered=False):
+def _resolve(link,row,name,policy,*,live=False):
     expect(re.fullmatch(r'[A-Za-z0-9_. -]{1,64}',name) is not None and name==name.strip(),
            row,'command','source CMD reference requires a literal ASCII name')
     member=link.original.get('sourceInfo',{}).get('commandMember')
@@ -28,11 +28,11 @@ def resolve_hold(link,row,name,policy,*,live_unbuffered=False):
     expect(len(matches)==1,row,'command','source CMD reference missing or ambiguous in the DEF cmd member')
     definition=matches[0]
     required=('name','command','time')
-    if live_unbuffered:required+=('buffer.hitpause','buffer.pauseend')
+    if live:required+=('buffer.hitpause','buffer.pauseend')
     d=exact_fields(definition,required,('buffer.time',))
-    if live_unbuffered:
+    if live:
         expect(d['buffer.hitpause']==d['buffer.pauseend']=='0',definition,'command',
-               'live root hold requires explicit buffer.hitpause=0 and buffer.pauseend=0')
+               'live root command requires explicit buffer.hitpause=0 and buffer.pauseend=0')
     default_ref=None
     buffer=d.get('buffer.time')
     if buffer is None and defaults:
@@ -40,8 +40,23 @@ def resolve_hold(link,row,name,policy,*,live_unbuffered=False):
         buffer=data['command.buffer.time']
         default_ref=link.site(defaults[0],'command.buffer.time')
     expected={'LightPunch':'A','LightKick':'B','HeavyPunch':'C','HeavyKick':'D'}
+    ref=link.site(definition,'command')
+    if live and re.fullmatch('[xyab]',d['command']):
+        button=expected.get(policy.get('buttons',{}).get(d['command']))
+        expect(d['name']=='"'+name+'"' and d['time']=='1' and button is not None and
+               isinstance(buffer,str) and re.fullmatch('[1-7]',buffer),definition,'command',
+               'root press requires an exact mapped attack, time=1 and buffer.time 1..7 on the proved sample clock')
+        return 'rootedge',button,int(buffer),ref,default_ref
     match=re.fullmatch(r'/\$([xyab])',d['command'])
     button=expected.get(policy.get('buttons',{}).get(match[1])) if match else None
     expect(d['name']=='"'+name+'"' and d['time']==buffer=='1' and button is not None,definition,
-           'command','source CMD only supports a proven single /$ attack hold with time=buffer.time=1')
-    return button,link.site(definition,'command'),default_ref
+           'command',('live root CMD requires a single /$ attack hold at time=buffer.time=1 or a bare mapped press at time=1, buffer.time=1..7'
+                      if live else 'winner CMD requires a single /$ attack hold with time=buffer.time=1'))
+    return 'rootheld',button,1,ref,default_ref
+
+def resolve_live(link,row,name,policy):
+    return _resolve(link,row,name,policy,live=True)
+
+def resolve_hold(link,row,name,policy):
+    _,button,_,ref,default=_resolve(link,row,name,policy)
+    return button,ref,default

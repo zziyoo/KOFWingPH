@@ -55,6 +55,7 @@ public sealed record BattleState
 
     /// <summary>状态版本号，用于未来快照格式兼容判断。</summary>
     public int StateVersion { get; }
+    internal int SourceAttackSampleMask => (Fighter(0).SourceAttackSamples.HasValue?1:0)|(Fighter(1).SourceAttackSamples.HasValue?2:0);
 
     /// <summary>
     /// 权威回合状态（阶段 07A，D89）。不可变；进行中为 <see cref="RoundState.InProgress"/>。

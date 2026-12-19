@@ -16,10 +16,11 @@ internal static class FullCombatCases
         bool actorCapture=raw.RootElement.GetProperty("definitions").EnumerateArray().Any(d=>d.TryGetProperty("combat",out var body) &&
             body.GetProperty("phases").EnumerateArray().Any(p=>p.TryGetProperty("sourceHitDefController",out _)));
         bool liveHold=raw.RootElement.ToString().Contains("\"rootheld\"",StringComparison.Ordinal);
+        bool liveEdge=raw.RootElement.ToString().Contains("\"rootedge\"",StringComparison.Ordinal);
         var cases=new List<object>();var executed=new HashSet<int>();
         foreach(int seat in new[]{0,1})foreach(string mode in new[]{"normal-hit","reverse-hit","normal-guard","normal-whiff","object-hit","object-guard","object-whiff","dynamic-direct","dynamic-provider","dynamic-guard","dynamic-whiff","cancel-hit","cancel-guard","cancel-whiff"})
             cases.Add(One(seat,mode));
-        if(liveHold)foreach(int seat in new[]{0,1})foreach(string mode in new[]{"object-focus-hit","object-focus-guard","object-focus-whiff","object-foe-focus-hit"})
+        if(liveHold || liveEdge)foreach(int seat in new[]{0,1})foreach(string mode in new[]{"object-focus-hit","object-focus-guard","object-focus-whiff","object-foe-focus-hit"})
             cases.Add(One(seat,mode));
         foreach(var (leaf,hash) in immutable)Check(hash.SequenceEqual(SHA256.HashData(File.ReadAllBytes(Path.Combine(directory,leaf)))),"generated configuration was modified");
         File.WriteAllText(Path.Combine(directory,"full-combat-execution.json"),JsonSerializer.Serialize(new{cases},new JsonSerializerOptions{WriteIndented=true}));
@@ -49,7 +50,7 @@ internal static class FullCombatCases
                 var foe=guard?forward:InputBits.None;
                 bool focused=mode.StartsWith("object-focus",StringComparison.Ordinal);
                 bool otherFocus=mode=="object-foe-focus-hit";
-                if(frame is >=7 and <=9) {
+                if(frame>=7 && frame<=(liveEdge?7:9)) {
                     if(focused)press|=InputBits.LightKick;
                     if(otherFocus)foe|=InputBits.LightKick;
                 }
@@ -58,17 +59,18 @@ internal static class FullCombatCases
                 if(restored is not null){restored=replay.Step(restored,input).State;Check(BattleCheckpoint.Write(after).SequenceEqual(BattleCheckpoint.Write(restored)),"full combat checkpoint divergence");exact++;}
                 if(frame==8)restored=BattleCheckpoint.Read(BattleCheckpoint.Write(after));
                 var actual=after.Fighter(seat);
-                if(liveHold && (focused||otherFocus) && frame is >=6 and <=12) {
+                if((liveHold || liveEdge) && (focused||otherFocus) && frame is >=6 and <=12) {
                     for(int player=0;player<2;player++) {
                         if(before.Fighter(player).HitstopRemainingFrames!=0)continue;
-                        int want=(input.ForPlayer(player)&InputBits.LightKick)!=0?6:5;
+                        bool asserted=liveEdge?(frame is >=7 and <=9) && player==(focused?seat:1-seat):(input.ForPlayer(player)&InputBits.LightKick)!=0;
+                        int want=asserted?6:5;
                         Check(after.SourceObjects!.RootVariables![player]["var(41)"]==want,"global command sampled stale/wrong seat");
                     }
                 }
                 foreach(var item in after.SourceObjects!.Instances.Where(i=>i.OwnerSeat==seat))objectStates.Add(item.StateNumber);
                 if(actorCapture && after.SourceObjects.Instances.SingleOrDefault(i=>i.OwnerSeat==seat && i.SourceId==62) is {} actor &&
                     actor.Execution.EvaluatedHitDef is {} shot) {
-                    Check(shot.Fault==SourceHitDefFault.None && shot.Tick==2 && shot.Damage==(focused?23:22) && shot.GuardDamage==4 &&
+                    Check(shot.Fault==SourceHitDefFault.None && shot.Tick==2 && shot.Damage==(focused || liveEdge && mode=="dynamic-provider"?23:22) && shot.GuardDamage==4 &&
                         shot.HitPauseAttacker==4 && shot.HitPauseDefender==5 && shot.GuardPauseAttacker==2 && shot.GuardPauseDefender==6 &&
                         actor.Execution.Variables["var(9)"]==8,"actor's six fields were not captured in source order");
                     if(match.CurrentRound!.LastCommittedStep!.ObjectContacts.Any(c=>c.InstanceId==actor.InstanceId && !c.Incoming)) {

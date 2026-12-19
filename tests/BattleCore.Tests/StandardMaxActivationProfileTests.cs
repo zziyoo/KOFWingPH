@@ -115,7 +115,7 @@ public sealed class StandardMaxActivationProfileTests
             () => FighterDataLoader.Load(document.ToJsonString())).Message);
     }
 
-    private static FighterDefinition Load(string fighter, string activation, int schema, int? frames = null) =>
+    internal static FighterDefinition Load(string fighter, string activation, int schema, int? frames = null) =>
         FighterDataLoader.Load(Document(fighter, activation, schema, frames).ToJsonString(), fighter);
 
     private static JsonObject Document(string fighter, string activation, int schema, int? frames = null)

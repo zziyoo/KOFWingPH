@@ -69,12 +69,13 @@ def main():
                                       ('f35',[],'RuntimeReplay',[]),('f36',['--phase-exit','--long-outro'],'RuntimeReplay',[]),
                                       ('f38',['--phase-exit','--full-combat'],'RuntimeReplay',['--full-combat']),
                                       ('f39',['--phase-exit','--full-combat','--object-hitdef'],'RuntimeReplay',['--full-combat']),
-                                      ('f40',['--phase-exit','--full-combat','--object-hitdef','--root-cmd'],'RuntimeReplay',['--full-combat'])]:
+                                      ('f40',['--phase-exit','--full-combat','--object-hitdef','--root-cmd'],'RuntimeReplay',['--full-combat']),
+                                      ('f41',['--phase-exit','--full-combat','--object-hitdef','--root-edge'],'RuntimeReplay',['--full-combat'])]:
         folder=out/label;script='component_acceptance.py' if label=='f34' else 'runtime_acceptance.py'
         run(ROOT,[sys.executable,'tools/R19F/'+script,*flags,'--out',str(folder)],out/(label+'-generate.log'))
         run(ROOT,['dotnet','run','--project','tools/R19F/'+project,'-c','Release','--',str(folder/'generated'),*extra],out/(label+'-core.log'))
     result={'counts':counts,'sameCoreFailures':True,'samePythonFailures':True,'samePythonSkips':True,'regressions':regressions,
-            'f27ReceiptEqual':True,'f10OutcomeEqual':True,'objectsPassed':True,'newFullConfiguration':'f40/generated','staticFullConfiguration':'f38/generated'}
+            'f27ReceiptEqual':True,'f10OutcomeEqual':True,'objectsPassed':True,'newFullConfiguration':'f41/generated','staticFullConfiguration':'f38/generated'}
     (out/'acceptance-summary.json').write_text(json.dumps(result,indent=2),encoding='utf-8');print(json.dumps(result,indent=2))
 
 if __name__=='__main__':main()

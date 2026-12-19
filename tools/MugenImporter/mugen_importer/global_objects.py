@@ -25,17 +25,21 @@ def guard_ast(e,link,row,node,*,live_policy=None):
     from . import source_global_bank as bank
     if live_policy is not None:
         from .source_objects import command_ref
-        from .source_cmd_hold import resolve_hold
+        from .source_cmd_hold import resolve_live
         name=command_ref(e)
         if name is not None:
             expect(dict(row['entries']).get('ignorehitpause','0')=='0',row,'ignorehitpause',
                    'live root CMD provider is not proved in hitpause')
-            button,ref,default=resolve_hold(link,row,name,live_policy,live_unbuffered=True)
+            kind,button,window,ref,default=resolve_live(link,row,name,live_policy)
             key='cmd:'+ref['file']+':'+str(ref['controllerLine'])
             link.nodes[key]={'id':key,'kind':'root-held-command','site':ref,'name':name,'button':button,
                              'bufferDefaultSite':default}
+            if kind=='rootedge':
+                link.nodes[key].update(kind='root-buffered-edge-command',bufferFrames=window)
+                link.edge('reads-buffered-root-CMD',node,key,row,phase='pre-CMD/same-seat-source-edge-clock')
+                return Expr(kind,button,(constant(window),))
             link.edge('reads-live-root-CMD',node,key,row,phase='pre-CMD/same-seat-live-input')
-            return Expr('rootheld',button)
+            return Expr(kind,button)
     obj=helper_ref(e)
     if obj:
         sid,ref=obj

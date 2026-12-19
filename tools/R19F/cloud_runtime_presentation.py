@@ -12,13 +12,14 @@ from windows_object_acceptance import rows,sha,write
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--godot',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
     p.add_argument("--object-hitdef",action="store_true")
+    p.add_argument("--root-edge",action="store_true")
     p.add_argument("--root-cmd",action="store_true")
     a=p.parse_args()
     if not sys.platform.startswith('linux'):p.error('cloud Linux headless probe only')
     out=a.out.resolve()
     if out.is_relative_to(ROOT):p.error('use an evidence directory outside the source checkout')
     out.mkdir(parents=True,exist_ok=False)
-    generated=generate(out/'original',phase_exit=True,full_combat=True,object_hitdef=a.object_hitdef,root_cmd=a.root_cmd)
+    generated=generate(out/'original',phase_exit=True,full_combat=True,object_hitdef=a.object_hitdef,root_cmd=a.root_cmd,root_edge=a.root_edge)
     leaves=['fighter.json','source-object-plan.json','binding.json','visual/binding.json','visual/manifest.json','visual/atlas-000.png']
     before={leaf:sha(generated/leaf) for leaf in leaves}
     project=out/'project'
@@ -47,7 +48,7 @@ def main():
         elif kind.startswith('object'):key.extend([f'28:down:{heavy}',f'29:up:{heavy}'])
         elif kind=='dynamic':key.extend([f'30:down:{kick}',f'31:up:{kick}',f'30:down:{forward}',f'31:up:{forward}'])
         if kind=='object-focus':
-            focus=('U','Slash')[seat];key.extend([f'29:down:{focus}',f'32:up:{focus}'])
+            focus=('U','Slash')[seat];key.extend([f'29:down:{focus}',f'{30 if a.root_edge else 32}:up:{focus}'])
         key.extend(extra)
         battle=kind in ('normal','object','object-focus','dynamic')
         # --duel is a half-distance. This authored roster has a 60-unit minimum
@@ -87,7 +88,7 @@ def main():
                 assert all(e['creator']==carried[0]['id'] for e in effects if e['owner']==owner)
             sets=rows(text,'SourceObjectSet');assert sets[-1]['count']=='0'
             cases.append(dict(seat=seat,kind=kind,branch=want,rootFrames=len(root),effectFrames=len(effects),sounds=len(sounds),fadeFrames=4))
-        for kind,loss in [('normal',11),('object',22 if a.object_hitdef else 18),('dynamic',16)]+([('object-focus',23)] if a.root_cmd else []):
+        for kind,loss in [('normal',11),('object',22 if a.object_hitdef else 18),('dynamic',16)]+([('object-focus',23)] if a.root_cmd or a.root_edge else []):
             text=run(seat,kind);audit=rows(text,'MoveAudit');foe=[r for r in audit if r['fighter']==str(1-seat)]
             expected={'normal':'LanternPilotState410','object':'LanternPilotState181','object-focus':'LanternPilotState181','dynamic':'LanternPilotState188'}[kind]
             assert any(r['fighter']==str(seat) and r['move']==expected for r in audit),(seat,kind,'move was not entered',expected)

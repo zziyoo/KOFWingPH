@@ -62,6 +62,7 @@ public sealed partial class BattleSimulation
     internal BattleStepResult SampleOpeningInput(BattleState state, FrameInput input)
     {
         if (input.Frame != state.Frame) throw new ArgumentException("Opening input frame mismatch.");
+        if (_sourceObjects?.UsesBufferedRootCommand==true) state=SampleSourceRootCommands(state,input,false);
         var fighters = new FighterState[2];
         for (int seat = 0; seat < 2; seat++)
         {
@@ -77,6 +78,17 @@ public sealed partial class BattleSimulation
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
             state.ScriptedPause, state.ThrowLock, state.SuperPause, state.RoundOutro, state.SourceObjects);
         return new(state.Frame, next.Frame, input, next);
+    }
+    private BattleState SampleSourceRootCommands(BattleState state,FrameInput input,bool reset)
+    {
+        FighterState Sample(int seat) {
+            var f=state.Fighter(seat);
+            if((_sourceObjects!.BufferedRootSeatMask & (1<<seat))==0)return f;
+            uint nibble=((uint)input.ForPlayer(seat)>>4)&15u;
+            return f with {SourceAttackSamples=reset?0u:((f.SourceAttackSamples??0u)<<4)|nibble};
+        }
+        return new(state.Frame,[Sample(0),Sample(1)],state.StateVersion,state.Round,state.Projectiles,state.NextProjectileId,
+            state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,state.SourceObjects);
     }
     private readonly FightRoster _roster;
     private readonly StageDefinition _stage;
@@ -274,6 +286,9 @@ public sealed partial class BattleSimulation
         }
 
         int frameAfter = state.Frame + 1;
+        if((state.SourceAttackSampleMask!=0 || state.SourceObjects!=null) &&
+           state.SourceAttackSampleMask!=(_sourceObjects?.BufferedRootSeatMask??0))
+            throw new ArgumentException("Source command sample domain does not match the configured plan.");
 
         // 回合终局演出（可选）：KO 成立后锁住双方输入并让当前动作继续完成。
         // 演出状态本身属于 BattleState.RoundOutro（权威快照），模拟器实例不保存计时。
@@ -296,6 +311,10 @@ public sealed partial class BattleSimulation
             return new BattleStepResult(state.Frame, frameAfter, input, frozen);
         }
 
+        // Collect source input even under stops; -2 readers still follow their own
+        // execution eligibility. Do not borrow action matches or their consumed flags.
+        if(_sourceObjects?.UsesBufferedRootCommand==true)
+            state=SampleSourceRootCommands(state,input,roundOutroPending);
         // The existing hard deadline takes precedence even over a restored scripted pause.
         if (state.ScriptedPause.IsActive &&
             !(state.RoundOutro.SourceExit is not null ? SourceExitForced(state) : (state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) && state.RoundOutro.ExpiredAt(state.Frame)))

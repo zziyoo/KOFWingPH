@@ -98,6 +98,10 @@ public readonly record struct FighterState(
     bool SourceVelocitySet = false)
 {
     public SourceActionState? SourceAction { get; init; }
+    // F41 only: eight raw local attack samples, one nibble per simulation tick.
+    // Independent of recognizer candidates, consumption, facing and action buffer settings.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public uint? SourceAttackSamples { get; init; }
     /// <summary>Original Terry constants: power gauge maximum 3000 (three 1000-point bars).</summary>
     public const int MaxPower = 3000;
 
