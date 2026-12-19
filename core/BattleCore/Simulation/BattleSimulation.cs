@@ -1396,7 +1396,7 @@ public sealed partial class BattleSimulation
             nextOutro = RoundOutroState.Start(state.Frame, decided.Outcome, MaxRoundOutroFrames);
             if(_training is null && decided.WinnerFighterId is int won && _sourceObjects?.WinnerSelector(won) is not null &&
                 _sourceObjects.WinnerDuration(won,decided.Reason)>0)
-                nextOutro=nextOutro.WithSelectorRound(_winnerRoundNumber);
+                nextOutro=nextOutro.WithSelectorRound(_winnerRoundNumber).WithKnockoutWait(_sourceObjects.KnockoutWaitSourceId(won));
         }
         bool outroActionsStopped = RoundOutroActionsStopped(nextFighters, projectileStep.Projectiles);
         RoundState nextRound;
@@ -1409,6 +1409,7 @@ public sealed partial class BattleSimulation
                 (_training is null || _sourceObjects?.WinnerSelector(winner) is null)
                 ? _sourceObjects?.WinnerDuration(winner,nextOutro.Reason)??0 : 0;
             bool expired=nextOutro.ExpiredAt(state.Frame);
+            bool waitForHelper=_sourceObjects?.StillWaitingForKnockoutHelper(state,nextOutro)==true;
             if (!expired && nextOutro.WinnerTick is int winTick && winTick<winDuration)
             {
                 // The opted-in clock does not advance under an active freeze.
@@ -1422,7 +1423,7 @@ public sealed partial class BattleSimulation
                 }
                 nextRound=state.Round;
             }
-            else if (!expired && outroActionsStopped && nextOutro.WinnerTick is null && winDuration>0 &&
+            else if (!expired && outroActionsStopped && !waitForHelper && nextOutro.WinnerTick is null && winDuration>0 &&
                 nextOutro.MaxFrames-nextOutro.AgeAt(state.Frame)>winDuration)
             {
                 // This is the exact transition at which the original KO outro settled.
@@ -1432,7 +1433,7 @@ public sealed partial class BattleSimulation
                 nextOutro=nextOutro.WithWinnerTick(0,branch);
                 nextRound=state.Round;
             }
-            else if (expired || outroActionsStopped || nextOutro.WinnerTick.HasValue)
+            else if (expired || outroActionsStopped && !waitForHelper || nextOutro.WinnerTick.HasValue)
             {
                 nextRound = RoundState.ForOutcome(nextOutro.Outcome, nextOutro.Reason);
                 finishByTimeOver=nextOutro.Reason==RoundEndReason.TimeOver;
@@ -1600,6 +1601,8 @@ public sealed partial class BattleSimulation
             else if(winnerStep)
                 nextObjects=_sourceObjects!.AdvanceWinnerOutro(state,nextFighters,nextOutro.WinnerSeat!.Value,elapsed,nextOutro.WinnerBranch?.Branch,_stage);
         }
+        else if(nextOutro.KnockoutWaitSourceId.HasValue)
+            nextObjects=_sourceObjects!.AdvanceKnockoutCarry(state,nextFighters,nextOutro,_stage);
         else if (nextRound.IsFinished || koDetected || roundOutroPending || nextOutro.IsActive)
             nextObjects = SourceObjectPlan.Finish(nextObjects);
         else if (_sourceObjects is not null)

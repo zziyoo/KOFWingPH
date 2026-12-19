@@ -47,6 +47,7 @@ public sealed class SourceControllerProgram
     // interleaves them in source order (negative entries are complemented motion slots).
     private readonly int[] _schedule;
     internal JsonElement Document=>_document;
+    internal bool UsesObjectWinKO { get; private set; }
     public string ToJson() => _document.GetRawText();
     private static readonly Regex Variable = new(@"^(?:var\((?:[0-5]?\d)\)|fvar\((?:[0-3]?\d)\))$",RegexOptions.CultureInvariant);
     internal static bool IsSourceVariable(string key) => key is not null && Variable.IsMatch(key);
@@ -295,11 +296,14 @@ public sealed class SourceControllerProgram
             Only(n,"kind","value","args");
             string kind=n.GetProperty("kind").GetString()!,value=n.GetProperty("value").GetString()!;
             var args=n.GetProperty("args").EnumerateArray().ToArray();
-            if(_objectProgram && !global && kind=="symbol" && SpaceSymbol(value))RequiresObjectSpace=true;
+            if(_objectProgram && !global && kind=="symbol") {
+                if(SpaceSymbol(value))RequiresObjectSpace=true;
+                if(value=="winko")UsesObjectWinKO=true;
+            }
             bool valid=kind switch {
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
-                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && SpaceSymbol(value) || global && value is ("alive" or "ishelper" or "gametime") || InitialVariables.ContainsKey(value) ||
+                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value=="winko") || global && value is ("alive" or "ishelper" or "gametime") || InitialVariables.ContainsKey(value) ||
                     Regex.IsMatch(value,@"^animelemtime\([1-9]\d*\)$",RegexOptions.CultureInvariant) &&
                     int.TryParse(value[13..^1],out int index) && index<=FrameStarts.Count),
                 "unary" => args.Length==1 && value is "!" or "+" or "-" or "~",
@@ -353,7 +357,7 @@ public sealed class SourceControllerProgram
             if(kind=="numhelper")return(0,SourceObjectsState.MaxSupportedInstances);
             if(kind=="symbol")return op switch {
                 "time"=>(0,_totalFrames),"animtime"=>(-_totalFrames,0),"anim"=>(Animation,Animation),"stateno"=>(State,State),
-                "p2behind" or "p2behindlegacy"=>(0,1),"facing"=>(-1,1),"ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
+                "p2behind" or "p2behindlegacy" or "winko"=>(0,1),"facing"=>(-1,1),"ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
                 "hitpausetime"=>(0,AttackDefinition.MaxHitstopFrames),
                 _ when op.StartsWith("animelemtime(",StringComparison.Ordinal)=>(-_totalFrames,_totalFrames),
                 _=>(int.MinValue,int.MaxValue) };
@@ -420,6 +424,7 @@ public sealed class SourceControllerProgram
         private readonly InputBits _physicalPressed;
         internal ObjectSpaceContext? Space {get;init;}
         public Func<int,int>? GlobalCount { get; init; }
+        internal bool KnockoutWon { get; init; }
         public IReadOnlyDictionary<string,int>? Bank {get;init;}
         internal Func<string,int>? ReadParent {get;init;}
         public readonly Dictionary<string,int> Vars;
@@ -473,7 +478,7 @@ public sealed class SourceControllerProgram
             return key switch {
                 "p2behind" or "p2behindlegacy"=>new(Space!.OpponentBehind(key=="p2behindlegacy")?1:0),"facing"=>new(Space!.Sign),"posy"=>new(Space!.SourceY()),
                 "posysign"=>new(Space!.SourceYSign()),"velysign"=>new(Space!.SourceVelocityYSign()),
-                "alive"=>new(_fighter.Health>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
+                "winko"=>new(KnockoutWon?1:0),"alive"=>new(_fighter.Health>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
                 "time"=>new(_tick),"animtime"=>new(_program.AnimationTime(_tick)),"anim"=>new(_program.Animation),"stateno"=>new(_program.State),
                 "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
                 "movehit"=>new(Contact(true)),"moveguarded"=>new(Contact(false)),"movecontact"=>new(Math.Max(Contact(true),Contact(false))),
@@ -781,7 +786,7 @@ public sealed class SourceControllerProgram
         {
             string kind=e.GetProperty("kind").GetString()!, value=e.GetProperty("value").GetString()!;
             if(kind=="assign" || kind=="command" && input is null || kind=="symbol" &&
-                value is not ("time" or "animtime" or "anim" or "stateno" or "statetype" or "movetype" or "ctrl") &&
+                value is not ("winko" or "time" or "animtime" or "anim" or "stateno" or "statetype" or "movetype" or "ctrl") &&
                 !SpaceSymbol(value) && !InitialVariables.ContainsKey(value) && !value.StartsWith("animelemtime(",StringComparison.Ordinal))
                 throw new ArgumentException("Unresolved neutral object expression: "+value);
             foreach(var a in e.GetProperty("args").EnumerateArray())Check(a);
@@ -799,14 +804,14 @@ public sealed class SourceControllerProgram
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
         InputBits physicalPressed,SourceObjectInputProfile? input,SourceObjectsState? objects,
-        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null)
+        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false)
     {
         var previous=instance.Execution;
         if(instance.StateTicks==0 && _initialSourceVelocity is {} sourceVelocity)space!.WriteSourceVelocity(sourceVelocity.X,sourceVelocity.Y,"velset");
         else if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent};
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon};
         bool terminal=false;
         // Spatial controllers share the ordinary source-order list.
         for(int i=0;i<Controllers.Count;i++) {

@@ -113,6 +113,8 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Winner clock does not match the opted-in winner or round result.");
             if(outro.SelectorDomain!=(_winnerSelectors[winner] is not null))
                 throw new ArgumentException("Winner selector checkpoint plan does not match the opted-in seat.");
+            if(outro.WinnerTick is null && outro.KnockoutWaitSourceId!=KnockoutWaitSourceId(winner))
+                throw new ArgumentException("KO helper wait checkpoint differs from its exact admitted source and owner.");
             var first=s.Fighter(0);var second=s.Fighter(1);
             if(outro.Reason==RoundEndReason.TimeOver ?
                 s.RoundTimerRemainingFrames!=0 || first.Health<=0 || second.Health<=0 ||
@@ -134,6 +136,13 @@ public sealed partial class SourceObjectPlan
         }
         if(_winnerDurations[0]==0 && _winnerDurations[1]==0)return;
         foreach(var item in s.SourceObjects?.Instances??[]) {
+            if(_knockoutCarry[item.OwnerSeat]==item.DefinitionId && item.StateNumber!=_defs[item.DefinitionId].Program.State &&
+                (!outro.KnockoutWaitSourceId.HasValue || item.Execution.StartedFrame<=outro.StartFrame))
+                throw new ArgumentException("KO helper release state cannot predate the actual verdict.");
+            if(outro.KnockoutWaitSourceId.HasValue) {
+                if(!IsOwnedCarry(item,outro))throw new ArgumentException("Unproved KO helper survived the round verdict.");
+                continue;
+            }
             bool victory=item.SpawnSite is int index && _rules[index].Phase==SourceObjectSpawnRule.Timing.WinnerOutro;
             if(victory!=outro.WinnerTick.HasValue || victory && (item.CreatedFrame<=outro.StartFrame ||
                 _rules[item.SpawnSite!.Value].WinnerTick>=outro.WinnerTick ||

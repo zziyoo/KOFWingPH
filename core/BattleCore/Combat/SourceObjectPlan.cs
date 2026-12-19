@@ -147,7 +147,8 @@ public sealed partial class SourceObjectPlan
     public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
         int maxObjects=64,int controllerBudget=1024,int spawnBudget=64,
         IEnumerable<SourceObjectCommandRoute>? commandRoutes=null,IEnumerable<SourceRootScope>? rootScopes=null,
-        IEnumerable<SourceWinnerSelector>? winnerSelectors=null,IEnumerable<SourceWinnerRootBranch>? winnerRootBranches=null)
+        IEnumerable<SourceWinnerSelector>? winnerSelectors=null,IEnumerable<SourceWinnerRootBranch>? winnerRootBranches=null,
+        IEnumerable<SourceWinnerWaitFor>? winnerWaits=null)
     {
         if(maxObjects is <1 or >SourceObjectsState.MaxSupportedInstances || controllerBudget is <1 or >16384 ||
             spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
@@ -225,6 +226,7 @@ public sealed partial class SourceObjectPlan
             foreach(var id in reachable)foreach(var p in _defs[id].Programs)ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
+        ValidateKnockoutCarries(winnerWaits??[]);
         var routes=(commandRoutes??Array.Empty<SourceObjectCommandRoute>()).Take(129).ToArray();
         if(routes.Length>128 || routes.Any(r=>r is null ||
             !list.Any(d=>d.SourceId==r.SourceId && d.Input?.Tracks(r.Slot)==true)) ||
@@ -252,6 +254,7 @@ public sealed partial class SourceObjectPlan
         if(_winnerSelectors.Any(s=>s is not null))config=new {model=config,winnerSelectors=_winnerSelectors};
         if(HasWinnerRootPresentation)config=new {model=config,winnerRootBranches=
             _winnerRootBranches.SelectMany(seat=>seat.Values.OrderBy(r=>r.Branch,StringComparer.Ordinal))};
+        if(_knockoutCarry.Any(s=>s is not null))config=new {model=config,knockoutCarry=_knockoutCarry};
         if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
             .Select(d=>new {d.Id,states=d.Machine!.States.OrderBy(x=>x.Key).Select(x=>new {x.Value.Header,x.Value.Program.TotalFrames,program=x.Value.Program.ToJson()})})};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
@@ -396,9 +399,9 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
-        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null)
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null)
     {
-        var prior=state.SourceObjects;
+        var prior=knockoutCarry is null?state.SourceObjects:KeepKnockoutCarry(state.SourceObjects,knockoutCarry);
         var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
         int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget-(global?.Scans??0), spawns=0;
         var survivors=new List<SourceObjectInstance>();
@@ -475,7 +478,7 @@ public sealed partial class SourceObjectPlan
         if(winnerFrame is {} winner)foreach(var rule in _winnerRules[winner.Seat]) {
             if(rule.WinnerTick==winner.Tick && rule.WinnerBranch==winner.Branch)Create(rule,winner.Seat,next[winner.Seat],null);
         }
-        if(winnerFrame is null && (allowSpawns || _pauseClockModel))foreach(var rule in _rules) {
+        if(winnerFrame is null && knockoutCarry is null && (allowSpawns || _pauseClockModel))foreach(var rule in _rules) {
             if(rule.Phase is SourceObjectSpawnRule.Timing.RootController or SourceObjectSpawnRule.Timing.WinnerOutro)continue;
             if(rule.OwnerSeat is int seat) {
                 if(!allowSpawns && !(requestedSuper && rule.PauseClock.HasValue))continue;
@@ -537,7 +540,8 @@ public sealed partial class SourceObjectPlan
                     throw new SourceObjectReadException(SourceHitDefFault.ForeignObject);
                 return actual.Execution.Variables.TryGetValue(slot,out var value)?value:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
             }
-            if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,latched,space,bank,ParentRead);
+            if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,latched,space,bank,ParentRead,
+                knockoutCarry is not null && state.RoundOutro.KnockoutWaitSourceId.HasValue);
             var p=def.Program;
             if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
             var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead);

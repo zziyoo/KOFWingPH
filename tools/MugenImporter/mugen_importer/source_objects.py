@@ -264,6 +264,8 @@ class ObjectLink:
                                  for sid,slot,mid in self.command_routes]}
             if self.winner and self.winner.selector:
                 report["sourceObjectPlan"]["winnerSelector"]=self.winner.selector.wire
+            if self.winner and self.winner.wait:
+                report["sourceObjectPlan"]["winnerWaitFor"]={"sourceId":self.winner.wait.source_id}
             if self.winner and self.winner.roots:
                 report["sourceObjectPlan"]["winnerRootBranches"]=[track for _,_,track in self.winner.roots]
             if self.root_ranges:
@@ -701,7 +703,12 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     starts=[]; total=0
     for d in durations:starts.append(total);total+=d
     from .object_latch import input_profile,latch_decay,latch_edge
-    initial={slot:0 for slot in latch_scope or {}};bounds=defaultdict(list);outputs=[];physical={};face=False
+    wait=link.winner.wait if link.winner and link.winner.wait else None
+    if wait and (sid!=wait.source_id or target not in wait.states):wait=None
+    # Verified owned source slots start at zero on allocation. The actual
+    # authored writes run normally; ChangeState keeps the existing same bank.
+    declared=list(latch_scope or {})+(sorted(wait.slots) if wait else [])
+    initial={slot:0 for slot in declared};bounds=defaultdict(list);outputs=[];physical={};face=False
     if link.schema_version==2:
         from .object_states import object_invariants,object_value
         source_version=link.original.get('sourceInfo',{}).get('mugenversion')
@@ -836,7 +843,11 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                 from .object_position import position_expr
                 expr=position_expr(expr,link.original.get("sourceInfo",{}),c)
             admitted={**initial,**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
-            lowered=runtime_document(lower_expression(expr,{},initial,{}),admitted,predicate=True)
+            # WinKO is otherwise not authorized in the battle expression
+            # model. Only the single source-proved retained-helper transition
+            # gets the native outcome symbol; no generic timer substitution.
+            lowered=cond(c).document() if wait and (c['file'],c['line'])==wait.transition_site else runtime_document(
+                lower_expression(expr,{},initial,{}),admitted,predicate=True)
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")

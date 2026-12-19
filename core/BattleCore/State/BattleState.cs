@@ -125,8 +125,11 @@ public sealed record BattleState
             stateVersion != sourceObjects.SnapshotVersion))
             throw new ArgumentException("Source object domain requires its own snapshot version.");
         if (sourceObjects?.Instances.Count>0 && (round?.IsFinished==true ||
-            roundOutro?.IsActive==true && (roundOutro.WinnerTick is null || sourceObjects.Instances.Any(o=>
-                o.OwnerSeat!=roundOutro.WinnerSeat || o.Input is not null || o.Combat is not null || o.ParentInstanceId is not null))))
+            roundOutro?.IsActive==true && (roundOutro.WinnerTick is null &&
+                (roundOutro.KnockoutWaitSourceId is not int carry || sourceObjects.Instances.Count!=1 ||
+                    sourceObjects.Instances.Any(o=>o.SourceId!=carry || o.CreatedFrame>=roundOutro.StartFrame)) ||
+                sourceObjects.Instances.Any(o=>o.OwnerSeat!=roundOutro.WinnerSeat || o.Input is not null ||
+                    o.Combat is not null || o.ParentInstanceId is not null))))
             throw new ArgumentException("Only the eligible winner's neutral objects may live in a winner outro.");
         sourceObjects?.ValidateFrame(frame,Fighters);
         SourceObjects=sourceObjects;

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import re
 from .combat_profile import split_values
 from .expressions import ExpressionError, parse_expression
-from . import winner_selector,winner_root
+from . import winner_selector,winner_root,winner_wait
 from .source_objects import clock, expect, literal, pair
 
 MARKER='newkof.winneroutro.v1'
@@ -31,6 +31,7 @@ class Winner:
     round_end:bool
     selector:winner_selector.Selector | None
     roots:list
+    wait:winner_wait.Wait | None
 
     def accepts_owner(self,n):
         return n==self.state or any(n==track['sourceState'] for _,_,track in self.roots)
@@ -46,11 +47,12 @@ def prove(link, state_rows, actions, domain, policy):
     decl=markers_[0]
     expect(link.schema_version==2 and len(markers_)==1 and decl['title']==MARKER,decl,'winnerOutro',
            'requires a single source-authored NewKOF.WinnerOutro.v1 declaration in v2 object domain')
-    marker=fields(decl,('entry',),('lifetime',))
+    marker=fields(decl,('entry',),('lifetime','waitforhelper'))
     round_end='lifetime' in marker
     expect(not round_end or marker['lifetime']=='RoundEnd',decl,'lifetime',
            'unsupported winner lifetime; omit for source DestroySelf or declare RoundEnd')
     selector=winner_selector.prove(link,decl,policy)
+    wait=winner_wait.prove(link,decl,selector,marker['waitforhelper'],state_rows,actions,domain) if 'waitforhelper' in marker else None
     state=literal(marker['entry'],decl,'entry')
     def unique(n,row):
         entries=state_rows.get(n,())
@@ -173,7 +175,9 @@ def prove(link, state_rows, actions, domain, policy):
     if roots:
         receipt['rootBranches']=[{**track,'declaration':link.site(row,'state'),'source':link.site(owner,'anim')}
                                  for owner,row,track in roots]
-    return Winner(state,duration,out,receipt,round_end,selector,roots)
+    if wait:
+        receipt['waitForHelper']=wait.receipt
+    return Winner(state,duration,out,receipt,round_end,selector,roots,wait)
 
 
 def require_sprites(link, state_rows):

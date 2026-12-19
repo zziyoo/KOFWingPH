@@ -21,6 +21,7 @@ using var bind=JsonDocument.Parse(File.ReadAllText(PathOf("visual/binding.json")
 using var manifest=JsonDocument.Parse(File.ReadAllText(PathOf("visual/manifest.json")));
 var raw=json.RootElement;
 var selector=raw.GetProperty("winnerSelector");
+int? carryId=raw.TryGetProperty("winnerWaitFor",out var waitFor)?waitFor.GetProperty("sourceId").GetInt32():null;
 int gate=selector.GetProperty("inputOpenTick").GetInt32(),decision=selector.GetProperty("decisionTick").GetInt32();
 var known=raw.GetProperty("definitions").EnumerateArray().ToDictionary(d=>d.GetProperty("id").GetString()!);
 var births=raw.GetProperty("spawnRules").EnumerateArray().Where(s=>s.GetProperty("phase").GetString()=="WinnerOutro")
@@ -43,9 +44,12 @@ foreach(string scenario in new[]{"hold","edge","idle"}){
     var restored=new List<BattleState>();
     var poseSamples=new List<(int Frame,int AirTick,int Element,int Sprite,int X)>();
     int start=-1,born=-1,settle=-1,exact=0;string? selected=null;
+    int discardedLoser=-1,retired=-1,carryFirst=-1,carrySwitch=-1,carryLastTick=-1;
+    SourceObjectInstance? original=null;
+    var carryStates=new List<(int Frame,int State,int Tick,int InstanceId,int CreatedFrame)>();
     while(match.State.IsRoundLive){
         var before=match.CurrentBattleState!;
-        InputBits press=!reason&&before.Frame==0?InputBits.LightPunch:0;
+        InputBits press=!reason&&before.Frame==(carryId.HasValue?6:0)?InputBits.LightPunch:0;
         if(before.RoundOutro.WinnerTick is int tick && tick<=decision)
             press=scenario switch {"hold"=>InputBits.LightPunch,
                 "edge"=>tick==decision?InputBits.LightPunch|InputBits.LightKick:0,_=>0};
@@ -65,6 +69,36 @@ foreach(string scenario in new[]{"hold","edge","idle"}){
             after.RoundOutro.WinnerTick==decision+1)restored.Add(BattleCheckpoint.Read(bytes));
         var alive=after.SourceObjects?.Instances??[];
         if(after.RoundOutro.WinnerTick is 0)start=after.Frame;
+        if(carryId is int help) {
+            var actual=alive.Where(x=>x.SourceId==help).ToArray();
+            if(after.RoundOutro.KnockoutWaitSourceId.HasValue){
+                Check(after.RoundOutro.KnockoutWaitSourceId==help && original is not null && (after.RoundOutro.Outcome==(winner==0?RoundOutcome.P1Win:RoundOutcome.P2Win)),
+                    "genuine committed KO did not retain the exact prespawned helper and winner");
+                if(!before.RoundOutro.IsActive){
+                    var inherited=before.SourceObjects!.Instances.Single(x=>x.SourceId==help && x.OwnerSeat!=winner);
+                    discardedLoser=inherited.InstanceId;carryFirst=after.Frame;
+                    Check(actual.Length==1 && actual[0].StateNumber==original!.StateNumber && actual[0].StateTicks>=original.StateTicks,
+                        "KO was read before the verdict was committed, or prior state was reset");
+                    restored.Add(BattleCheckpoint.Read(bytes));
+                }
+                if(actual.Length==0){Check(retired<0,"helper reappeared or held the settled gate after committed absence");retired=after.Frame;}
+                else {
+                    var keep=actual.Single();
+                    Check(original is not null && keep.InstanceId==original.InstanceId && keep.CreatedFrame==original.CreatedFrame &&
+                        keep.OwnerSeat==winner && keep.InstanceId!=discardedLoser &&
+                        keep.Execution.Variables.SequenceEqual(original.Execution.Variables),"KO changed identity or own variable bank");
+                    if(keep.StateNumber!=original!.StateNumber){
+                        if(carrySwitch<0){carrySwitch=after.Frame;restored.Add(BattleCheckpoint.Read(bytes));}
+                        carryLastTick=keep.StateTicks;
+                    }
+                    carryStates.Add((after.Frame,keep.StateNumber,keep.StateTicks,keep.InstanceId,keep.CreatedFrame));
+                }
+            } else if(after.RoundOutro.WinnerTick is 0) {
+                Check(retired>0 && start==retired+1 && actual.Length==0,"winner selector did not observe committed helper absence exactly once");
+            } else if(!after.RoundOutro.IsActive && !after.Round.IsFinished){
+                original=actual.SingleOrDefault(x=>x.OwnerSeat==winner);
+            } else Check(actual.Length==0,"helper leaked into winner animation or ended round");
+        }
         if(after.RoundOutro.WinnerTick is not int local || local<decision+2) {
             Check(pose is null && !alive.Any(x=>ids.Contains(x.SourceId)),"winner AIR/body appeared before branch start or after settlement");
             continue;
@@ -123,8 +157,14 @@ foreach(string scenario in new[]{"hold","edge","idle"}){
     match.StartNextRound();
     Check(plan.WinnerRootPose(match.CurrentBattleState!) is null && match.CurrentBattleState!.SourceObjects is null,
         "presentation leaked into the next round");
-    receipts.Add(new {winner,reason=reason?"TimeOver":"Knockout",scenario,selected,gate,decision,start,born,settle,exact,
-        poseSamples=poseSamples.Select(p=>new {p.Frame,p.AirTick,p.Element,p.Sprite,p.X}).ToArray()});
+    var poseRows=poseSamples.Select(p=>new {p.Frame,p.AirTick,p.Element,p.Sprite,p.X}).ToArray();
+    if(carryId is int own){
+        Check(retired>carrySwitch && carrySwitch==carryFirst+1 && carryLastTick>8 && settle==start+13 &&
+            events.Count(x=>x==BattleEventType.RoundEnded)==1,"the real helper lifecycle was not observed before explicit source exit");
+        receipts.Add(new {winner,reason="Knockout",scenario,selected,gate,decision,start,born,settle,exact,poseSamples=poseRows,
+            carry=new {sourceId=own,carryFirst,carrySwitch,carryLastTick,retired,discardedLoser,
+                samples=carryStates.Select(z=>new {z.Frame,z.State,z.Tick,z.InstanceId,z.CreatedFrame}).ToArray()}});
+    }else receipts.Add(new {winner,reason=reason?"TimeOver":"Knockout",scenario,selected,gate,decision,start,born,settle,exact,poseSamples=poseRows});
 }
 File.WriteAllText(PathOf("winner-root-core-receipt.json"),JsonSerializer.Serialize(new {
     cases=receipts,atlasSha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(PathOf("visual/atlas-000.png"))))

@@ -18,7 +18,7 @@ public readonly record struct WinnerBranchState(string Branch,int RandomState,in
 public sealed record RoundOutroState
 {
     [System.Text.Json.Serialization.JsonConstructor]
-    private RoundOutroState(int startFrame, RoundOutcome outcome, RoundEndReason reason, int maxFrames,int? winnerTick=null,WinnerBranchState? winnerBranch=null,int? selectorRound=null)
+    private RoundOutroState(int startFrame, RoundOutcome outcome, RoundEndReason reason, int maxFrames,int? winnerTick=null,WinnerBranchState? winnerBranch=null,int? selectorRound=null,int? knockoutWaitSourceId=null)
     {
         StartFrame = startFrame;
         Outcome = outcome;
@@ -27,6 +27,7 @@ public sealed record RoundOutroState
         WinnerTick = winnerTick;
         WinnerBranch = winnerBranch;
         SelectorRound = selectorRound;
+        KnockoutWaitSourceId = knockoutWaitSourceId;
     }
 
     /// <summary>未进入终局演出（默认值）。</summary>
@@ -62,6 +63,9 @@ public sealed record RoundOutroState
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public int? SelectorRound { get; }
 
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public int? KnockoutWaitSourceId { get; }
+
     [JsonIgnore]
     internal bool SelectorDomain => SelectorRound.HasValue || WinnerBranch.HasValue || Reason==RoundEndReason.TimeOver;
 
@@ -69,7 +73,10 @@ public sealed record RoundOutroState
         new(StartFrame,Outcome,Reason,MaxFrames,tick,branch??WinnerBranch,SelectorRound);
 
     internal RoundOutroState WithSelectorRound(int round)=>
-        new(StartFrame,Outcome,Reason,MaxFrames,WinnerTick,WinnerBranch,round);
+        new(StartFrame,Outcome,Reason,MaxFrames,WinnerTick,WinnerBranch,round,KnockoutWaitSourceId);
+
+    internal RoundOutroState WithKnockoutWait(int? sourceId)=>
+        new(StartFrame,Outcome,Reason,MaxFrames,WinnerTick,WinnerBranch,SelectorRound,sourceId);
 
     internal static RoundOutroState StartTimeoutWinner(int frame,RoundOutcome outcome,int maxFrames,int round)=>
         outcome is RoundOutcome.P1Win or RoundOutcome.P2Win && frame>=0 && maxFrames>0
@@ -111,6 +118,9 @@ public sealed record RoundOutroState
             SelectorDomain && (!IsActive || WinnerSeat is null || stateVersion!=BattleState.WinnerSelectorStateVersion ||
                 SelectorRound is not (>=1 and <=Match.MatchRules.MaxRoundsAllowed)))
             throw new InvalidOperationException("Invalid winner selector checkpoint phase.");
+        if(KnockoutWaitSourceId is int helper && (helper<=0 || !IsActive || WinnerTick.HasValue ||
+                !SelectorDomain || Reason!=RoundEndReason.Knockout || WinnerSeat is null))
+            throw new InvalidOperationException("Invalid KO helper wait checkpoint.");
         if (!IsActive)
             return;
         if (stateVersion < BattleState.RoundOutroStateVersion)
