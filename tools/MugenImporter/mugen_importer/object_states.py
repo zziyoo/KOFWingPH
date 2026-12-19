@@ -210,9 +210,10 @@ def audit_components(link, state_rows, action_rows):
     resource_refs = {}
     transitions = defaultdict(set)
     creators = defaultdict(list)
+    palette_flow = None
     for state in link.original['states']:
         number = state['number']
-        for controller in state['controllers']:
+        for ordinal,controller in enumerate(state['controllers']):
             if controller['type'] == 'helper':
                 raw = dict(controller['entries']).get('stateno', '')
                 target = int(raw) if raw.isascii() and raw.isdecimal() and len(raw) <= 9 else None
@@ -229,6 +230,11 @@ def audit_components(link, state_rows, action_rows):
                 metadata=link.creator_presentation.get((controller['file'],controller['line']))
                 if metadata:
                     creator['presentationMetadata']=metadata.copy()
+                if 'ownpal' in dict(controller['entries']):
+                    if palette_flow is None:
+                        from .palette_flow import PaletteFlow
+                        palette_flow = PaletteFlow(link.original,link.site)
+                    creator['paletteAudit']=palette_flow.describe(state,controller,ordinal,target)
                 gate=creator_animation_gate(state,controller,action_rows)
                 if gate is not None:
                     creator['animationGate']=gate
