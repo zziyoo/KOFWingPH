@@ -24,7 +24,8 @@ public static class BattleCheckpoint
     private sealed record Wire(int Format, int StateVersion, int Frame, FighterWire[] Fighters, RoundState Round,
         ProjectileState[] Projectiles, int NextProjectileId, int? RoundTimerRemainingFrames, PendingThrow? PendingThrow,
         ScriptedPauseState ScriptedPause, ThrowLock? ThrowLock, SuperPauseState SuperPause, RoundOutroState RoundOutro,
-        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectsState? SourceObjects);
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectsState? SourceObjects,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] TargetAcquisitionState? TargetAcquisitions);
 
     private sealed record MatchWire(string CommandId, int PlayerIndex, int RecognizedFrame, int SequenceStartFrame,
         int SequenceEndFrame, int ButtonFrame, int Priority, int SequenceLength, int ExpiresAtFrame, int[] DirectionFrames);
@@ -61,18 +62,21 @@ public static class BattleCheckpoint
     // Buffered CMD is orthogonal to the object/outro domain. Offset retains strict
     // validation of its nested state version; old formats/JSON remain byte-identical.
     private const int SourceEdgeFormatOffset=100;
-    private static int FormatFor(BattleState state) => BaseFormat(state)+state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000;
+    private const int AcquisitionFormatOffset = 10000;
+    private static int FormatFor(BattleState state) => BaseFormat(state)+state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000+
+        (state.TargetAcquisitions is null ? 0 : AcquisitionFormatOffset);
     private static int BaseFormat(BattleState state) => state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
         state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
         not null=>ObjectFormat,_=>Format };
     private static Wire Capture(BattleState s) => new(FormatFor(s), s.StateVersion, s.Frame,
         s.Fighters.Select(FighterWire.From).ToArray(), s.Round, s.Projectiles.ToArray(), s.NextProjectileId,
-        s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects);
+            s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects, s.TargetAcquisitions);
 
     public static byte[] Write(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        state.TargetAcquisitions?.Validate(state.Frame);
         CheckVersion(FormatFor(state), state.StateVersion);
         return JsonSerializer.SerializeToUtf8Bytes(Capture(state), Options);
     }
@@ -84,7 +88,8 @@ public static class BattleCheckpoint
         var c = tree.Deserialize<Wire>(Options) ?? throw new JsonException("Empty battle checkpoint.");
         var state = new BattleState(c.Frame, c.Fighters.Select(f => f.Restore()).ToArray(), c.StateVersion,
             c.Round, c.Projectiles, c.NextProjectileId, c.RoundTimerRemainingFrames, c.PendingThrow,
-            c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro, c.SourceObjects);
+            c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro, c.SourceObjects) { TargetAcquisitions = c.TargetAcquisitions };
+        state.TargetAcquisitions?.Validate(state.Frame);
         // Do not quietly accept missing snapshot fields (and their implicit defaults). Only used
         // on explicit restores, never in Step; comparison ignores property ordering.
         if (!JsonNode.DeepEquals(tree, JsonSerializer.SerializeToNode(Capture(state), Options)))
@@ -94,6 +99,7 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(int? format, int? stateVersion)
     {
+        if(format is >=10001 and <=13313)format-=AcquisitionFormatOffset;
         if(format is >=1000 and <4000)format%=1000; // Exact masks are verified by recapture on restore.
         if(format is >=101 and <=113 or >=201 and <=213 or >=301 and <=313)format%=SourceEdgeFormatOffset;
         if (!((format == 13 && stateVersion == BattleState.SourceObjectPhasesVersion) ||

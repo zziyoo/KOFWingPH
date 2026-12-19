@@ -41,6 +41,8 @@ public sealed record BattleStepResult
     /// <summary>Read-only overlay metadata. Never stored in BattleState or replay inputs.</summary>
     public IReadOnlyList<AttackContactBox> ContactBoxes { get; }
     public IReadOnlyList<SourceObjectContact> ObjectContacts { get; }
+    /// <summary>New accepted-contact facts this step, never a live Target collection.</summary>
+    public IReadOnlyList<State.TargetAcquisition> TargetAcquisitions { get; }
 
     public BattleStepResult(
         int frameBefore,
@@ -51,8 +53,11 @@ public sealed record BattleStepResult
         IReadOnlyList<BattleEvent>? events = null,
         IReadOnlyList<EventAnchor>? eventAnchors = null,
         IReadOnlyList<AttackContactBox>? contactBoxes = null,
-        IReadOnlyList<SourceObjectContact>? objectContacts = null)
+        IReadOnlyList<SourceObjectContact>? objectContacts = null,
+        IReadOnlyList<State.TargetAcquisition>? targetAcquisitions = null)
     {
+        TargetAcquisitions = targetAcquisitions is { Count: > 0 }
+            ? Array.AsReadOnly(targetAcquisitions.ToArray()) : Array.Empty<State.TargetAcquisition>();
         ContactBoxes = contactBoxes is { Count: > 0 }
             ? Array.AsReadOnly(contactBoxes.ToArray())
             : Array.Empty<AttackContactBox>();

@@ -12,6 +12,8 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
+    /// <summary>Experimental historical facts only. No active Target lifetime is exposed.</summary>
+    public TargetAcquisitionState? TargetAcquisitions { get; init; }
     public const int CurrentStateVersion = 30;
     public const int SourceExplodsVersion = 41;
     public const int SourceObjectPhasesVersion = 42;

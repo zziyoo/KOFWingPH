@@ -6,11 +6,13 @@ namespace NewKOF.BattleCore.Simulation;
 
 public sealed partial class BattleSimulation
 {
-    private sealed class ObjectCombatFrame
+    private sealed class ObjectCombatFrame(int frame)
     {
+        internal readonly int Frame=frame;
         internal readonly List<SourceObjectInstance> Active=new();
         internal readonly Dictionary<int,SourceObjectCombatBody> Bodies=new();
         internal readonly List<SourceObjectContact> Receipts=new();
+        internal List<TargetAcquisition>? Acquisitions;
         internal readonly SourceObjectContact?[] Outgoing=new SourceObjectContact?[2];
         internal readonly Dictionary<int,SourceActionState> Activated=new();
         internal int Scans;
@@ -22,7 +24,7 @@ public sealed partial class BattleSimulation
         if(superPaused || _sourceObjects is null || state.SourceObjects is not {CombatModel:true} domain)
             return null;
         if(!domain.Instances.Any(i=>i.Combat is not null))return null;
-        var view=new ObjectCombatFrame();
+        var view=new ObjectCombatFrame(state.Frame);
         foreach(var item in domain.Instances) {
             if(item.Combat is not { } body || _sourceObjects.BodyProfile(item) is not { } profile)
                 continue;
@@ -103,6 +105,11 @@ public sealed partial class BattleSimulation
                             };
                         settled=settled with {ContactBox=settled.ContactBox!.Value with {Blocked=settled.Blocked}};
                         outcomes[target]=settled;
+                        if(_recordTargetAcquisitions)
+                            (view.Acquisitions??=new()).Add(new(view.Frame,
+                                owner,item.InstanceId,item.CreatedFrame,target,0,0,item.CreatedFrame,phase.FirstTick,
+                                attack.ContactGroup,item.Execution.ContactEpoch,item.DefinitionId,settled.Blocked,
+                                phase.SourceHitDefController));
                         view.Outgoing[target]=ObjectImpact(item,owner,target,false,settled.Blocked,0,false,box,hurt);
                         var live=view.Bodies[item.InstanceId];
                         view.Bodies[item.InstanceId]=live with {HitGroups=live.HitGroups|bit,
@@ -145,6 +152,10 @@ public sealed partial class BattleSimulation
                     view.Bodies[item.InstanceId]=live with {Health=hp,IncomingAttackStart=defender.MoveStartedFrame,
                         IncomingGroups=mask|bit,HitstopRemaining=Math.Max(live.HitstopRemaining,stop.DefenderFrames)};
                     view.Receipts.Add(ObjectImpact(item,target,owner,true,false,damage,hp==0,strike.Box,hurt));
+                    if(_recordTargetAcquisitions)
+                        (view.Acquisitions??=new()).Add(new(view.Frame,target,0,0,owner,item.InstanceId,item.CreatedFrame,
+                            defender.MoveStartedFrame,0,attack.ContactGroup,incoming.SourceProgram is not null?defender.SourceAction?.ContactEpoch??0:0,
+                            incoming.MoveId,false,incoming.SourceProgram is not null && defender.SourceAction?.ActiveHitDef is >=0?defender.SourceAction.ActiveHitDef:null));
                     // Save attacker freeze as a post-resolution proposal. Simultaneous scans
                     // must see the same unchanged root state.
                     view.RootHitstop[target]=Math.Max(view.RootHitstop[target],stop.AttackerFrames);

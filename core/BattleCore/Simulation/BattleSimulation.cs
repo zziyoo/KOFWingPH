@@ -104,6 +104,7 @@ public sealed partial class BattleSimulation
     private readonly bool _hasScriptedPause;
     private readonly bool _hasSourcePrograms;
     private readonly SourceObjectPlan? _sourceObjects;
+    private readonly bool _recordTargetAcquisitions;
     // 原版推挤是双方交互规则：只有两名角色都显式配置时才整场启用，
     // 混用配置保持既有 D73/D94，且与 P1/P2 座位无关（对称谓词）。
     private readonly bool _useOriginalPush;
@@ -127,8 +128,9 @@ public sealed partial class BattleSimulation
     /// <param name="training">可选训练规则；null 保持所有历史战斗路径逐位不变。</param>
     public BattleSimulation(FightRoster? roster = null, StageDefinition? stage = null,
         TrainingRules? training = null, bool playRoundEndOutro = false, SourceObjectPlan? sourceObjects = null,
-        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null)
+        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false)
     {
+        _recordTargetAcquisitions=recordTargetAcquisitions;
         _roster = roster ?? FightRoster.CreateEmpty();
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
         _useOriginalPush = _roster.Player1.OriginalPush is not null && _roster.Player2.OriginalPush is not null;
@@ -255,6 +257,25 @@ public sealed partial class BattleSimulation
     /// <exception cref="InvalidOperationException">输入帧号与状态帧号不匹配；
     /// 或角色状态携带了未配置的招式（配置与状态不匹配，立即失败而非静默修正）。</exception>
     public BattleStepResult Step(BattleState state, FrameInput input)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if(!_recordTargetAcquisitions) {
+            if(state.TargetAcquisitions is not null)
+                throw new ArgumentException("Acquisition checkpoint requires its experimental recording mode.");
+            return StepCore(state,input);
+        }
+        if(state.TargetAcquisitions is null && state.Frame != 0)
+            throw new ArgumentException("Acquisition recording must begin with a fresh round or its complete checkpoint.");
+        state.TargetAcquisitions?.Validate(state.Frame);
+        var step=StepCore(state,input);
+        var archive=(state.TargetAcquisitions??new TargetAcquisitionState([])).Append(step.TargetAcquisitions);
+        archive.Validate(step.State.Frame);
+        var committed=step.State with {TargetAcquisitions=archive};
+        return new(step.FrameBefore,step.FrameAfter,step.Input,committed,step.Contacts,step.Events,
+            step.EventAnchors,step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions);
+    }
+
+    private BattleStepResult StepCore(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
         if ((state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) &&
@@ -1730,7 +1751,7 @@ public sealed partial class BattleSimulation
             if (stepEvent.ContactBox is { } hit)
                 (contactBoxes ??= new()).Add(hit);
         return new BattleStepResult(state.Frame, frameAfter, input, nextState, contacts, events, anchors, contactBoxes,
-            objectCombat?.Receipts);
+            objectCombat?.Receipts, _recordTargetAcquisitions ? CaptureRootAcquisitions(state,outcomes,objectCombat) : null);
     }
 
     private const int AirAttackLandingFrames = 5;
@@ -3902,6 +3923,9 @@ public sealed partial class BattleSimulation
             {
                 ForceKnockdown = attack.ForceKnockdown,
                 ContactEpoch = history.Epoch,
+                AcquisitionContactGroup = attack.ContactGroup,
+                AcquisitionHitDefController = move.SourceProgram is not null && attackerState.SourceAction?.ActiveHitDef is >=0
+                    ? attackerState.SourceAction.ActiveHitDef : null,
                 CanAutoAirTech = _roster.UsePlayerRecoveryRules && settlement.AirHit &&
                     !(settlement.Launch && attack.ForceKnockdown) &&
                     !defenderState.IsInAirTech && PlayerHitRecovery.IsOrdinaryNormal(attackerDefinition, move),
@@ -4361,7 +4385,9 @@ public sealed partial class BattleSimulation
         AttackContactBox? ContactBox = null,
         bool CanAutoAirTech = false,
         bool ForceKnockdown = false,
-        int? SourceObjectId = null);
+        int? SourceObjectId = null,
+        int AcquisitionContactGroup = 0,
+        int? AcquisitionHitDefController = null);
 
     /// <summary>
     /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置
