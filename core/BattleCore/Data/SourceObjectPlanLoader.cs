@@ -59,8 +59,8 @@ public static class SourceObjectPlanLoader
                 else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","globalControllers","commandGuards");
                 if(version is not (1 or 2))throw new ArgumentException("Unsupported schemaVersion.");
                 if(Text(root,"fighterId")!=doc.Fighter.FighterId)throw new ArgumentException("fighterId does not match isolated fighter.");
-                if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase")=="GlobalTick"))
-                    throw new ArgumentException("Version 2 requires an authored continuous global rule; version-only upgrades are not semantic evidence.");
+                if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase") is "GlobalTick" or "RootController"))
+                    throw new ArgumentException("Version 2 requires an authored GlobalTick or RootController rule.");
                 if(version==2 && (root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
                     IEnumerable<JsonElement> Optional(string key)=>root.TryGetProperty(key,out _)?Items(root,key).ToArray():Array.Empty<JsonElement>();
                     var writes=Optional("globalControllers").Select(r=>{
@@ -93,7 +93,7 @@ public static class SourceObjectPlanLoader
                 var local=new List<SourceObjectDefinition>();
                 foreach(var row in raw) {
                     if(version==1)Fields(row,"id","sourceId","totalFrames","program","input","combat");
-                    else Fields(row,"id","sourceId","totalFrames","program","input","combat","lifetime","headerAxes","states");
+                    else Fields(row,"id","sourceId","totalFrames","program","input","combat","lifetime","headerAxes","states","presentation");
                     bool persistent=row.TryGetProperty("lifetime",out var life);
                     if(persistent && life.GetString()!="Persistent")throw new ArgumentException("Unsupported source object lifetime.");
                     var program=SourceControllerProgram.ParseObject(row.GetProperty("program"),Int(row,"totalFrames"));
@@ -125,7 +125,7 @@ public static class SourceObjectPlanLoader
                         Fields(x,"totalFrames","program","headerAxes");
                         return new SourceObjectStateEntry(SourceControllerProgram.ParseObject(x.GetProperty("program"),Int(x,"totalFrames")),Header(x.GetProperty("headerAxes")));
                     }).ToArray() : null;
-                    local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat,persistent,entry?.Header,extra));
+                    local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat,persistent,entry?.Header,extra,row.TryGetProperty("presentation",out var presentation)&&presentation.GetBoolean()));
                 }
                 definitions.AddRange(local);
                 foreach(var r in Items(root,"spawnRules")) {

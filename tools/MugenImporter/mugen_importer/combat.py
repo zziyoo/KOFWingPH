@@ -163,7 +163,7 @@ def archive_inputs(path, definition=None):
             if len(values)==1:properties[key]=values[0]
             elif values:properties[key]='ambiguous'
         return SourceInputs({n:decode(b) for n,b in inputs.items()}, info=properties,sprite_source=sprite_source),decode(anim),missing,{
-            'zipSha256':hashlib.sha256(path.read_bytes()).hexdigest(),'definition':chosen.filename,
+            'zipSha256':hashlib.sha256(path.read_bytes()).hexdigest(),'definition':chosen.filename,'dependencies':dependencies,
             'definitionSha256':hashlib.sha256(archive.read(chosen)).hexdigest(),
             'memberSha256':{n:hashlib.sha256(b).hexdigest() for n,b in [*inputs.items(),(dependencies['anim'],anim)]}}
 
@@ -653,11 +653,13 @@ def main():
     p.add_argument('--def-file',help='unique DEF suffix inside archive')
     p.add_argument('--fighter-id',required=True);p.add_argument('--visual-id',required=True)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--load-resources',action='store_true',help='decode and verify all whole-character resources from the same DEF archive')
     p.add_argument('--emit-source-ir',action='store_true',help='retain inert AST, source locations and all controller dependencies in the private output')
     p.add_argument('--source-domain', type=Path, help='character-level native terminals and entry poses; use the unified capability registry')
     a=p.parse_args()
     if a.output.exists():p.error('output must be new; official configurations are never overwritten')
     if bool(a.archive)==bool(a.source) or (not a.archive and a.air is None):p.error('choose archive or source files plus AIR')
+    if a.load_resources and not (a.archive and a.source_domain):p.error('resource closure requires an archive and the unified character domain')
     policy=json.loads(decode(a.policy.read_bytes()))
     if a.archive:
         sources,air,missing,provenance=archive_inputs(a.archive,a.def_file)
@@ -673,6 +675,11 @@ def main():
     from .source_ir import build_ir, summarize_gaps
     r['gapSummary']=summarize_gaps(r['gaps'])
     a.output.mkdir(parents=True)
+    if a.load_resources:
+        from .component_assets import export
+        try:export(a.archive,a.output/'visual',sources,provenance,f,b,r)
+        except (ValueError,KeyError) as error:
+            apply_archive_gaps(f,b,r,[{'file':'resources','line':None,'field':'resourceClosure','reason':str(error)}])
     for name,value in [('fighter.json',f),('binding.json',b),('import-report.json',r)]:
         (a.output/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     if 'sourceObjectPlan' in r:

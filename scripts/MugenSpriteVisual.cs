@@ -420,7 +420,7 @@ internal sealed class MugenSpriteVisual
         _textures.Add(page, texture);
         PerfProbe.End("atlas-texture-load", loadStart, $"path={_directory}atlas-{page:000}.png clip={clip}");
         if (OS.GetCmdlineUserArgs().Contains("--sprite-load-audit"))
-            GD.Print($"[SpriteLoadAudit] clip={clip} page={page} milliseconds={System.Diagnostics.Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds:F3}");
+            GD.Print($"[SpriteLoadAudit] clip={clip} page={page} path={_directory}atlas-{page:000}.png milliseconds={System.Diagnostics.Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds:F3}");
         return true;
     }
 

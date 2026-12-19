@@ -84,6 +84,7 @@ def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
                    rows[n][0],'variable','cross-state object bank declaration needs exact shared slots')
             if n!=entry:variants.append({k:d[k] for k in ('program','totalFrames','headerAxes')})
         base['states']=variants
+        if any(d.get('presentation') for d,_,_ in definitions.values()):base['presentation']=True
         # No projection of an entry-only bound over arbitrary subsequent writes.
         slots={}
     return base,slots,bindings if inputs else physical
@@ -144,7 +145,7 @@ def standalone_products(link,rows,actions,commands,policy,lower):
                 if c['type'] in ('changestate','selfstate') and not dead_in_helper(c):
                     for dest in c['stateDependencies']:
                         if dest>=0:incoming[dest].add(n)
-    installed={n for d in link.definitions.values() for n in targets(d)}
+    installed={n for d in link.all_definitions() for n in targets(d)}
     for n in sorted(link.parsed_bodies-installed):
         if len(rows[n])!=1 or not incoming[n]:continue
         row=rows[n][0]
@@ -306,7 +307,7 @@ def component_receipts(link, linked, root_closed):
     if link.component_audit is None:
         return None
     groups, creators, resources, transitions = link.component_audit
-    installed = {state for definition in link.definitions.values() for state in targets(definition)}
+    installed = {state for definition in link.all_definitions() for state in targets(definition)}
     lowered_sites = {(node['site']['file'], node['site']['controllerLine']) for node in link.nodes.values()
                      if node['kind'] == 'creation-site' and any(r['targetDefinitionId'] == f"object-{node['sourceId']}-{node['targetState']}"
                                                               for r in link.rules)}
@@ -327,7 +328,11 @@ def component_receipts(link, linked, root_closed):
             raw=header.get('anim','')
             if definition and header.get('movetype','I')=='I' and header.get('physics','N')=='N' and 'velset' in header:
                 for component in split_values(header['velset']):
-                    try:velocity_raw(component,definition,'velset')
+                    try:
+                        if state in link.float_states:
+                            from .source_float import bits
+                            bits(component,definition,'velset')
+                        else:velocity_raw(component,definition,'velset')
                     except ObjectGap as error:
                         motion_gaps.append({'state':state,'site':link.site(definition,'velset'),'reason':str(error)})
                         break
@@ -346,7 +351,7 @@ def component_receipts(link, linked, root_closed):
                      'incompletePrograms': missing_states, 'missingActions': missing_action,
                      'transitions':{str(n):sorted(transitions[n]) for n in sorted(group) if transitions[n]},
                      'motionGaps':motion_gaps,
-                     'finalLinked': linked and not (blocked_sites or upstream or missing_states),
+                     'finalLinked': linked and not (blocked_sites or upstream or missing_states or missing_action or missing_sprites),
                      'incompleteSpriteReferences': missing_sprites,
                      'dependencyClosed': linked and not (blocked_sites or upstream or missing_states or missing_action or missing_sprites)})
     return {'components': rows, 'animations': {str(k): v for k, v in sorted(resources.items())}}

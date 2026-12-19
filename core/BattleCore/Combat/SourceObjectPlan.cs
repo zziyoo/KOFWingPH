@@ -19,6 +19,7 @@ public sealed class SourceObjectDefinition
     public SourceObjectInputProfile? Input { get; }
     public SourceObjectCombatProfile? Combat { get; }
     public bool PersistentLifetime { get; }
+    public bool Presentation {get;}
     internal SourceObjectMachine? Machine {get;}
     internal IEnumerable<SourceControllerProgram> Programs => Machine is {} m ? m.States.Values.Select(s=>s.Program) : [Program];
 
@@ -26,7 +27,7 @@ public sealed class SourceObjectDefinition
         id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null,bool persistentLifetime=false,
-        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null)
+        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null,bool presentation=false)
     {
         if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
         ArgumentNullException.ThrowIfNull(program);
@@ -41,7 +42,7 @@ public sealed class SourceObjectDefinition
         PersistentLifetime=persistentLifetime;
         if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
             throw new ArgumentException("Source object combat phase begins beyond its authored lifetime.");
-        Id=id;SourceId=sourceId;Program=program;Input=input;Combat=combat;
+        Presentation=presentation;Id=id;SourceId=sourceId;Program=program;Input=input;Combat=combat;
     }
 }
 
@@ -159,6 +160,7 @@ public sealed partial class SourceObjectPlan
             }
             if(!rule.PauseClock.HasValue && target.Programs.Any(p=>p.RequiresObjectSpace && p.Controllers.Any(c=>c.IgnoreHitPause)))
                 throw new ArgumentException("Helper spatial hitpause overrides need a proved native independent clock.");
+            if(target.Presentation && !rule.Space.HasValue)throw new ArgumentException("Visible objects require actual source coordinates on every entry.");
             if(target.Programs.Any(p=>p.RequiresObjectSpace) && (!rule.Space.HasValue || target.Combat is not null))
                 throw new ArgumentException("Helper spatial controllers require a neutral, located instance on every creation path.");
             if(rule.Space.HasValue && target.Combat is {} cp && (cp.SpawnX!=FixedPoint.Zero || cp.SpawnY!=FixedPoint.Zero))
@@ -211,6 +213,7 @@ public sealed partial class SourceObjectPlan
         };
         if(list.Any(d=>d.PersistentLifetime))config=new {model=config,persistent=list.Where(d=>d.PersistentLifetime).Select(d=>d.Id).Order(StringComparer.Ordinal)};
         if(_scopes.Count!=0)config=new {model=config,rootScopes=_scopes.OrderBy(x=>x.Key).Select(x=>x.Value)};
+        if(list.Any(d=>d.Presentation))config=new {model=config,presentation=list.Where(d=>d.Presentation).Select(d=>d.Id).Order(StringComparer.Ordinal)};
         if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
             .Select(d=>new {d.Id,states=d.Machine!.States.OrderBy(x=>x.Key).Select(x=>new {x.Value.Header,x.Value.Program.TotalFrames,program=x.Value.Program.ToJson()})})};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
@@ -321,6 +324,19 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
 
+    public IReadOnlyList<SourceObjectPose> VisualPoses(BattleState state)
+    {
+        var poses=CombatPoses(state).ToList();
+        foreach(var item in state.SourceObjects?.Instances??[]) {
+            var definition=_defs[item.DefinitionId];
+            if(item.Combat is not null || !definition.Presentation)continue;
+            var pose=item.Space??throw new InvalidOperationException("Visible source object requires its actual world pose.");
+            var program=definition.Machine?.States[item.StateNumber].Program??definition.Program;
+            poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,item.StateNumber,program.Animation,
+                Math.Max(0,item.StateTicks-1),item.Facing,pose.X,pose.Y,0,0,[],[]));
+        }
+        return poses.OrderBy(p=>p.InstanceId).ToArray();
+    }
     public IReadOnlyList<SourceObjectPose> CombatPoses(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -531,6 +547,7 @@ public sealed partial class SourceObjectPlan
                 bornSpace=new(basis.X+FixedPoint.FromInt(birth.X)*sign,basis.Y-FixedPoint.FromInt(birth.Y),0,0);
                 if(birth.FacingFactor<0)facing=facing==Facing.Right?Facing.Left:Facing.Right;
             }
+            if(prog.SourceFloatMotion)bornSpace=SourceObjectFloatMotion.From(bornSpace??throw new InvalidOperationException("Missing source birth coordinates.")).Project();
             SourceObjectCombatBody? body=null;
             if(def.Combat is { } combat) {
                 if(stage is null)throw new InvalidOperationException("Combat object requires the authored stage bounds.");

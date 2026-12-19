@@ -11,7 +11,7 @@ internal sealed partial class SourceObjectVisualLayer : Node2D
     private readonly Dictionary<int,Entry> _entries=new();
     public void Apply(SourceObjectPlan plan,BattleState state,FighterVisual? p1,FighterVisual? p2,Vector2 origin,bool audit)
     {
-        var poses=plan.CombatPoses(state);
+        var poses=plan.VisualPoses(state);
         foreach(int id in _entries.Keys.Where(id=>!poses.Any(p=>p.InstanceId==id)).ToArray())Remove(id);
         foreach(var p in poses) {
             string clip=$"sourceObject_{p.Animation}";

@@ -1,0 +1,90 @@
+{
+  "buttons": {
+    "x": "LightPunch",
+    "y": "HeavyPunch",
+    "a": "LightKick",
+    "b": "HeavyKick"
+  },
+  "fighter": {
+    "movement": {
+      "walkForwardSpeed": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "walkBackwardSpeed": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "preJumpFrames": {
+        "numerator": 3,
+        "denominator": 1
+      },
+      "shortHopInitialVelocity": {
+        "numerator": 4,
+        "denominator": 1
+      },
+      "highJumpInitialVelocity": {
+        "numerator": 6,
+        "denominator": 1
+      },
+      "jumpGravity": {
+        "numerator": 1,
+        "denominator": 2
+      },
+      "horizontalJumpSpeed": {
+        "numerator": 2,
+        "denominator": 1
+      }
+    }
+  },
+  "attack": {
+    "groundKnockbackFriction": {
+      "numerator": 1,
+      "denominator": 1
+    },
+    "launchVelocityX": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "launchVelocityY": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "knockdownFrames": 0,
+    "wakeupFrames": 0,
+    "hitstopFrames": 0
+  },
+  "binding": {
+    "schemaVersion": 2,
+    "scale": 1,
+    "fallback": null,
+    "clips": {
+      "idle": {
+        "action": 9000,
+        "clock": "phase",
+        "loop": true
+      },
+      "guard": {
+        "action": 9001,
+        "clock": "phase",
+        "loop": true
+      },
+      "hurt": {
+        "action": 9002,
+        "clock": "phase",
+        "loop": true
+      },
+      "walk": {
+        "action": 9003,
+        "clock": "phase",
+        "loop": true
+      }
+    },
+    "states": {
+      "Standing": "idle",
+      "Blockstun": "guard",
+      "Hitstun": "hurt",
+      "Walking": "walk"
+    }
+  }
+}
