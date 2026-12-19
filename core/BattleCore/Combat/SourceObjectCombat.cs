@@ -3,6 +3,29 @@ using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
+public sealed class SourceNotHitBy
+{
+    public int Start { get; }
+    public int Duration { get; }
+    public string Postures { get; }
+    public IReadOnlyList<string> Classes { get; }
+    public SourceNotHitBy(int start,int duration,string postures,IEnumerable<string> classes)
+    {
+        var values=classes.Take(4).ToArray();
+        if(start is <0 or >=3600 || duration is <1 or >3600 || start+duration>3600 ||
+            string.IsNullOrEmpty(postures) || postures.Any(p=>!"SCA".Contains(p)) ||
+            postures.Distinct().Count()!=postures.Length || values.Any(v=>v is not ("NA" or "SA" or "HA")) ||
+            values.Distinct().Count()!=values.Length)throw new ArgumentException("Invalid bounded source NotHitBy slot.");
+        Start=start;Duration=duration;Postures=postures;Classes=Array.AsReadOnly(values);
+    }
+    internal bool Excludes(int tick,string? livePosture,string? attr)
+    {
+        if(tick<Start || tick>=Start+Duration)return false;
+        if(livePosture is not ("S" or "C" or "A") || attr is null)
+            throw new InvalidOperationException("Missing actual source attack posture or HitDef identity.");
+        return Postures.Contains(livePosture,StringComparison.Ordinal) || Classes.Contains(attr[2..]);
+    }
+}
 /// <summary>One authored substate. FirstTick is the object's own absolute motion clock;
 /// attack windows are relative to FirstTick, with time/facing never taken from a root move.</summary>
 public sealed class SourceObjectCombatPhase
@@ -15,8 +38,10 @@ public sealed class SourceObjectCombatPhase
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? SourceHitDefController { get; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceNotHitBy? SourceNotHitBy { get; }
     public SourceObjectCombatPhase(int firstTick,int sourceState,int animation,
-        IReadOnlyList<FixedRect> hurtboxes,IReadOnlyList<AttackDefinition> attacks,int? sourceHitDefController=null)
+        IReadOnlyList<FixedRect> hurtboxes,IReadOnlyList<AttackDefinition> attacks,int? sourceHitDefController=null,SourceNotHitBy? sourceNotHitBy=null)
     {
         if(firstTick is <0 or >3599 || sourceState<0 || animation<0 || hurtboxes.Count>16 || attacks.Count>16)
             throw new ArgumentException("Object phase exceeds the supported state, tick or box budget.");
@@ -27,7 +52,7 @@ public sealed class SourceObjectCombatPhase
             if(attack is null || attack.DynamicDamage is not null || attack.DynamicGuardDamage is not null ||
                 attack.RetainedHitDef is not null || attack.DamageAfterPriorContact.HasValue)
                 throw new ArgumentException("Object attacks currently require bounded static HitDef damage and native outcome data.");
-        SourceHitDefController=sourceHitDefController;
+        SourceHitDefController=sourceHitDefController;SourceNotHitBy=sourceNotHitBy;
         FirstTick=firstTick;SourceState=sourceState;Animation=animation;
         Hurtboxes=Array.AsReadOnly(hurtboxes.ToArray());Attacks=Array.AsReadOnly(attacks.ToArray());
     }
@@ -54,6 +79,8 @@ public sealed class SourceObjectCombatProfile
             spawnX < -4096 || spawnX >4096 || spawnY <0 || spawnY>2048 ||
             velocityX < -256 || velocityX>256 || velocityY< -256 || velocityY>256 || gravity<0 || gravity>32)
             throw new ArgumentException("Invalid source object body, motion, or ordered combat phases.");
+        if(phases.Count!=1 && phases.Any(p=>p.SourceNotHitBy!=null))
+            throw new ArgumentException("Source NotHitBy currently needs a single bounded object state.");
         MaxHealth=maxHealth;Phases=Array.AsReadOnly(phases.ToArray());SpawnX=spawnX;SpawnY=spawnY;
         VelocityX=velocityX;VelocityY=velocityY;Gravity=gravity;
     }

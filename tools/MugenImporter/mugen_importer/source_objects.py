@@ -1012,7 +1012,7 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
            and all(r[0]!=r[2] and r[1]!=r[3] for r in hurtboxes[0]),obj,"anim",
            "varying/degenerate combat hurtboxes need explicit source phases")
     acts=[];neutral=[]
-    health=None;hit=None;retirement=None
+    health=None;hit=None;retirement=None;protection=None
     for c in obj["controllers"]:
         kind=c["type"]
         if kind=="lifeset":
@@ -1021,6 +1021,25 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
                    c,"value","combat object's start health needs one time-zero setter before attack")
             health=literal(row.get("value"),c,"value")
             expect(1<=health<=100000,c,"value","object health exceeds supported bounds")
+        elif kind=="nothitby":
+            row=clean(c,{"value","time"})
+            expect(protection is None and link.schema_version==2 and
+                   link.original.get('sourceInfo',{}).get('mugenversion') in ('1.0','1.1'),
+                   c,'type','one owned slot-0 NotHitBy in a bounded MUGEN 1.x battle state required')
+            # One literal local-time activation. Default time is one. No refresh, per-box,
+            # player redirection, external state, ignorehitpause, or competing slot writes.
+            start=clock(c,'time')
+            duration=literal(row.get('time','1'),c,'time')
+            attrs=[a.strip().upper() for a in row.get('value','').split(',')]
+            poses=attrs[0];classes=attrs[1:]
+            expect(poses and all(x in 'SCA' for x in poses) and len(set(poses))==len(poses)
+                   and all(x in ('NA','SA','HA') for x in classes) and len(classes)==len(set(classes)),
+                   c,'value','unsupported or ambiguous NotHitBy attributes')
+            expect(0<=start and 1<=duration<=3600,c,'time','only a positive finite source window is proved')
+            protection=dict(start=start,duration=duration,postures=''.join(x for x in 'SCA' if x in poses),
+                            classes=sorted(classes))
+            slot=link.node(f'object-slot:{target}:0','object-negative-hit-slot',c,ownerState=target,window=protection)
+            link.edge('qualifies-incoming-contact',f'object:{target}',slot,c,'value','local-pre-contact')
         elif kind=="hitdef":
             expect(hit is None and health is not None,c,"type","only one independently authored object HitDef supported")
             hit=c; acts.append(c)
@@ -1031,6 +1050,8 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
     expect(health is not None and hit is not None,obj,"statedef","combat object has no authored health or HitDef")
     total=sum(f["time"] for f in action["frames"])
     expect(retirement==total-1,obj,"anim","combat object termination must match authored last AIR tick")
+    if protection:
+        expect(protection['start']+protection['duration']<=total,obj,'time','NotHitBy interval outlives its proved object state')
     activation=clock(hit,"time")
     elapsed=0
     boxes_at={}
@@ -1077,9 +1098,9 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
         static_hit['entries']=[(k,v) for k,v in static_hit['entries'] if k!=field]+[(field,','.join(static))]
     if capture:
         expect(header.get('movetype')=='A',obj,'movetype','dynamic object HitDef requires an explicitly attacking source state')
-        expect(all(c['type'] in ('lifeset','hitdef','varset','varadd','null','destroyself') for c in obj['controllers']),
+        expect(all(c['type'] in ('lifeset','hitdef','varset','varadd','null','destroyself','nothitby') for c in obj['controllers']),
                hit,'type','dynamic object pre-contact pass does not admit external writes or side effects')
-        neutral=[c for c in obj['controllers'] if c['type']!='lifeset']
+        neutral=[c for c in obj['controllers'] if c['type'] not in ('lifeset','nothitby')]
     attacks=[]
     for box,ticks in shape_at.items():
         expect(ticks==list(range(ticks[0],ticks[-1]+1)),hit,"box",
@@ -1097,6 +1118,7 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
     definition["combat"]={"maxHealth":health,"spawnX":frac(x),"spawnY":frac(-y),"velocityX":frac(vx),
          "velocityY":frac(-vy),"gravity":frac(0),"phases":[{"firstTick":0,"sourceState":target,"animation":anim,
               "hurtboxes":[rectangle(r) for r in hurtboxes[0]],"attacks":attacks}]}
+    if protection:definition['combat']['phases'][0]['sourceNotHitBy']=protection
     if capture:
         index=next(i for i,c in enumerate(definition['program']['controllers']) if c['kind']=='hitdef')
         definition['combat']['phases'][0]['sourceHitDefController']=index

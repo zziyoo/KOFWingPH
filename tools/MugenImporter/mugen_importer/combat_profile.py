@@ -553,6 +553,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                         hitstunFrames=hit,blockstunFrames=block,groundKnockback=frac(-velocities[0]),blockKnockback=frac(-back),
                         groundHitReaction=('Light' if row.get('animtype','Light').lower()=='light' else 'Heavy')+('Low' if row.get('ground.type','High').lower()=='low' else ''),groundGuardOnly='A' not in guard,rejectsLyingTargets=True,contactGroup=contact_groups[index],
                         hitstopByOutcome={'hit':dict(zip(('attackerFrames','defenderFrames'),pause)),'block':dict(zip(('attackerFrames','defenderFrames'),blockpause))})
+                    if profile.get('emitSourceHitAttr'):a['sourceHitAttr']=','.join(x.upper() for x in attr)
                     for source,prefix in [('getpower','getPower'),('givepower','givePower')]:
                         if source not in row:raise ValueError('missing explicit source power rule: '+source)
                         power=[integer(v) for v in split_values(row[source])]

@@ -121,6 +121,10 @@ public sealed partial class BattleSimulation
             var wounds=phase.Hurtboxes.Select(h=>SourceObjectCombatProfile.Place(h,body.X,body.Y,item.Facing)).ToArray();
             foreach(var strike in strikes) {
                 var attack=incoming.Attacks[strike.AttackIndex];
+                // Before contact ledgers, damage, freeze and receipts; a denied overlap does
+                // not consume the contact group or erase the attacker's box.
+                if(phase.SourceNotHitBy?.Excludes(body.Tick-phase.FirstTick,defender.SourceAction?.StateType,attack.SourceHitAttr)==true)
+                    continue;
                 var captured=incoming.SourceProgram is null?null:defender.SourceAction?.EvaluatedHitDef;
                 // Source captures are already integers. The legacy per-target character damage
                 // model has no object armor/transform contract and is intentionally not lowered.

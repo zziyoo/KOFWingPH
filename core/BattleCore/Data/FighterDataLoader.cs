@@ -617,7 +617,7 @@ public static class FighterDataLoader
             forceKnockdown: dto.ForceKnockdown,
             groundLaunchSpeedY: dto.GroundLaunchSpeedY is { } lift ? Fraction(lift, source, path + ".groundLaunchSpeedY") : null,
             maxModeImpactSpeedBonus: dto.MaxModeImpactSpeedBonus is { } bonus
-                ? Fraction(bonus, source, path + ".maxModeImpactSpeedBonus") : FixedPoint.Zero),
+                ? Fraction(bonus, source, path + ".maxModeImpactSpeedBonus") : FixedPoint.Zero, sourceHitAttr:dto.SourceHitAttr),
         source, path);
 
     private static DynamicAttackDamage? BuildDynamicDamage(DynamicAttackDamageDto? damage, string source, string path) =>

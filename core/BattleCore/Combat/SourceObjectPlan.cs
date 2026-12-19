@@ -47,6 +47,9 @@ public sealed class SourceObjectDefinition
             if(states is not null)throw new ArgumentException("Additional object states require entry headerAxes.");
             if(combat?.Phases.Any(p=>p.SourceHitDefController.HasValue)==true && (combat.Phases.Count!=1 ||
                 combat.Phases[0].SourceState!=program.State))throw new ArgumentException("Dynamic object requires one closed attack state.");
+            if(combat?.Phases[0].SourceNotHitBy is {} filter &&
+                (combat.Phases[0].SourceState!=program.State || filter.Start+filter.Duration>program.TotalFrames))
+                throw new ArgumentException("Source contact filter exceeds its owning state's lifetime or identity.");
             program.ValidateObjectLogic(input,actor:combat?.Phases[0]);
         }
         if(persistentLifetime){if(combat is not null)throw new ArgumentException("Persistent combat phase is not proved.");program.ValidatePersistentTimeline();}
@@ -272,6 +275,11 @@ public sealed partial class SourceObjectPlan
 
     internal void ValidateRoster(FightRoster roster)
     {
+        if(_defs.Values.Any(d=>d.Combat?.Phases.Any(p=>p.SourceNotHitBy!=null)==true))
+            foreach(var fighter in new[]{roster.Player1,roster.Player2})
+                foreach(var move in fighter.Moves)
+                    if(move.Attacks.Any(a=>a.SourceHitAttr is null || move.SourceProgram is null))
+                        throw new ArgumentException("A source contact filter needs a sourced HitDef and a live posture on every incoming root melee.");
         foreach (var rule in _rules)
             if (rule.RootMoveId is { } move && !roster.Fighter(rule.OwnerSeat!.Value).Moves.Any(m=>m.MoveId==move))
                 throw new ArgumentException("Unresolved root move in source object schedule: "+move);

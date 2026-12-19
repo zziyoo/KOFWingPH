@@ -11,6 +11,7 @@ from windows_object_acceptance import rows,sha,write
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--godot',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    p.add_argument("--object-filter",action="store_true")
     p.add_argument("--object-hitdef",action="store_true")
     p.add_argument("--root-edge",action="store_true")
     p.add_argument("--root-clock",action="store_true")
@@ -20,7 +21,7 @@ def main():
     out=a.out.resolve()
     if out.is_relative_to(ROOT):p.error('use an evidence directory outside the source checkout')
     out.mkdir(parents=True,exist_ok=False)
-    generated=generate(out/'original',phase_exit=True,full_combat=True,object_hitdef=a.object_hitdef,root_cmd=a.root_cmd,root_edge=a.root_edge,root_clock=a.root_clock)
+    generated=generate(out/'original',phase_exit=True,full_combat=True,object_hitdef=a.object_hitdef,root_cmd=a.root_cmd,root_edge=a.root_edge,root_clock=a.root_clock,object_filter=a.object_filter)
     leaves=['fighter.json','source-object-plan.json','binding.json','visual/binding.json','visual/manifest.json','visual/atlas-000.png']
     before={leaf:sha(generated/leaf) for leaf in leaves}
     project=out/'project'
@@ -51,7 +52,7 @@ def main():
         if kind=='object-focus':
             focus=('U','Slash')[seat];key.extend([f'29:down:{focus}',f'{30 if a.root_edge or a.root_clock else 32}:up:{focus}'])
         key.extend(extra)
-        battle=kind in ('normal','object','object-focus','dynamic')
+        battle=kind.startswith('object') or kind in ('normal','dynamic')
         # --duel is a half-distance. This authored roster has a 60-unit minimum
         # separation; smaller requests silently fall back to the normal 120-unit spawn.
         distance=40 if kind.startswith('object') else 32
@@ -97,6 +98,18 @@ def main():
             if kind.startswith('object'):assert any(r['owner']==str(seat) and r['action']=='1804' and r['visible']=='True' for r in rows(text,'SourceObjectRender'))
             if kind=='dynamic':assert any(r['owner']==str(seat) and r['source']=='88' and r['visible']=='True' for r in rows(text,'SourceExplodRender'))
             cases.append(dict(seat=seat,kind=kind,actualLoss=loss))
+        if a.object_filter:
+            # Same source action and opposing light punch; one tick changes whether the last
+            # active hitbox is still overlapping when the object's fourth local tick expires.
+            foe=('J','Comma')[1-seat]
+            for name,at,damages in [('object-filter-denied',25,[]),('object-filter-expires',26,[11])]:
+                text=run(seat,name,[f'{at}:down:{foe}',f'{at+1}:up:{foe}'])
+                contacts=rows(text,'SourceObjectContact')
+                incoming=[int(c['damage']) for c in contacts if c['incoming']=='True' and int(c['attacker'])==1-seat]
+                outgoing=[int(c['damage']) for c in contacts if c['incoming']=='False' and int(c['attacker'])==seat]
+                assert incoming==damages and outgoing==[22],(seat,name,contacts)
+                assert any(r['fighter']==str(1-seat) and r['move']=='LanternPilotState410' for r in rows(text,'MoveAudit'))
+                cases.append(dict(seat=seat,kind=name,incoming=incoming,outgoing=outgoing))
     assert before=={leaf:sha(generated/leaf) for leaf in leaves},'generated configuration was modified'
     write(out/'headless-runtime-receipt.json',dict(version=version,cases=cases,generatedSha256=before,assemblySha256=sha(assembly/'NewKOF.dll'),screenPixelsVerified=False,windowsVerified=False))
     print(f'{len(cases)}/{len(cases)} Linux Godot Mono headless original combat/phase presentations; unchanged generated configurations; no GPU/Windows claim.')

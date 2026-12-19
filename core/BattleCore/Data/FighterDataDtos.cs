@@ -836,6 +836,8 @@ public sealed class MovePositionStepDto
 
 public sealed class AttackDto
 {
+    [JsonPropertyName("sourceHitAttr")]
+    public string? SourceHitAttr { get; set; }
     [JsonPropertyName("universalFollowUp")]
     public bool UniversalFollowUp { get; set; }
 
