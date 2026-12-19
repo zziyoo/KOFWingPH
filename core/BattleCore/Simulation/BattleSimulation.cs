@@ -105,6 +105,7 @@ public sealed partial class BattleSimulation
     private readonly bool _hasSourcePrograms;
     private readonly SourceObjectPlan? _sourceObjects;
     private readonly bool _recordTargetAcquisitions;
+    private readonly bool _manageSourceTargets;
     // 原版推挤是双方交互规则：只有两名角色都显式配置时才整场启用，
     // 混用配置保持既有 D73/D94，且与 P1/P2 座位无关（对称谓词）。
     private readonly bool _useOriginalPush;
@@ -128,9 +129,10 @@ public sealed partial class BattleSimulation
     /// <param name="training">可选训练规则；null 保持所有历史战斗路径逐位不变。</param>
     public BattleSimulation(FightRoster? roster = null, StageDefinition? stage = null,
         TrainingRules? training = null, bool playRoundEndOutro = false, SourceObjectPlan? sourceObjects = null,
-        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false)
+        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false,bool? manageSourceTargets=null)
     {
         _recordTargetAcquisitions=recordTargetAcquisitions;
+        _manageSourceTargets=manageSourceTargets??(sourceObjects is null || sourceObjects.HasHitStateBodies);
         _roster = roster ?? FightRoster.CreateEmpty();
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
         _useOriginalPush = _roster.Player1.OriginalPush is not null && _roster.Player2.OriginalPush is not null;
@@ -259,15 +261,17 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        SourceTargetRelations.Validate(state);
+        if(!_manageSourceTargets && state.SourceTargets is not null)throw new ArgumentException("Target checkpoint requires its live relationship mode.");
         if(!_recordTargetAcquisitions) {
             if(state.TargetAcquisitions is not null)
                 throw new ArgumentException("Acquisition checkpoint requires its experimental recording mode.");
-            return StepCore(state,input);
+            return FinishTargetEnvelope(state,StepCore(state,input));
         }
         if(state.TargetAcquisitions is null && state.Frame != 0)
             throw new ArgumentException("Acquisition recording must begin with a fresh round or its complete checkpoint.");
         state.TargetAcquisitions?.Validate(state.Frame);
-        var step=StepCore(state,input);
+        var step=FinishTargetEnvelope(state,StepCore(state,input));
         var archive=(state.TargetAcquisitions??new TargetAcquisitionState([])).Append(step.TargetAcquisitions);
         archive.Validate(step.State.Frame);
         var committed=step.State with {TargetAcquisitions=archive};
@@ -1272,6 +1276,7 @@ public sealed partial class BattleSimulation
             ApplyStrikeClash(nextFighters, _roster);
 
         var outcomes = new CombatSettlement?[2];
+        var targetActionRoots=TracksTargets(state)?nextFighters.ToArray():Array.Empty<FighterState>();
         var objectCombat=!roundOutroPending ? PrepareObjectCombat(state,
             state.SuperPause.IsActive || superPauseRequest?.IsActive==true,globalFrame,input) : null;
         ApplyCombatSettlement(state.Frame, nextFighters, contacts, candidates, outcomes,
@@ -1728,6 +1733,7 @@ public sealed partial class BattleSimulation
             nextRound.IsFinished ? null : throwLock,
             nextSuperPause,
             nextOutro.IsActive ? nextOutro : null, nextObjects);
+        nextState=CommitTargetPhases(state,nextState,targetActionRoots,outcomes,objectCombat);
 
         var clashEvents = events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();
         var clashPositions = projectileStep.Events.Where(e => e.Type == BattleEventType.ProjectileClash).ToArray();

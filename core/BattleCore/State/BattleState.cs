@@ -14,6 +14,9 @@ public sealed record BattleState
 {
     /// <summary>Experimental historical facts only. No active Target lifetime is exposed.</summary>
     public TargetAcquisitionState? TargetAcquisitions { get; init; }
+    /// <summary>Retained ordinary target relations. Null denotes a legacy snapshot without this domain.</summary>
+    public IReadOnlyList<SourceTargetRelation>? SourceTargets {get;init;}
+    public IReadOnlyList<SourceTargetRelation>? SourceTargetedBy {get;init;}
     public const int CurrentStateVersion = 30;
     public const int SourceExplodsVersion = 41;
     public const int SourceObjectPhasesVersion = 42;

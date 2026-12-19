@@ -154,6 +154,7 @@ public sealed partial class SourceObjectPlan
     private readonly string _fingerprint;
     private readonly bool _inputModel;
     private readonly bool _combatModel;
+    internal bool HasHitStateBodies=>_defs.Values.Any(d=>d.HasHitStates);
     private readonly bool _pauseClockModel,_spaceModel,_machineModel,_floatMotionModel;
     private readonly Dictionary<SourceObjectSpawnRule,int> _clockSites=new();
 
