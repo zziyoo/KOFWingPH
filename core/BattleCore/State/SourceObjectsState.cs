@@ -42,6 +42,7 @@ public sealed class SourceObjectsState
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceExplodsState? Explods {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PhaseModel {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceObjectSignal>? Signals {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRoundAssertions? Assertions {get;init;}
     public const int MaxSupportedInstances = 128;
     public string PlanFingerprint { get; }
     public int NextInstanceId { get; }
@@ -128,6 +129,7 @@ public sealed class SourceObjectsState
                 i.RootBinding is {} b && (!PhaseModel || b.Remaining < -1 || b.Facing is < -1 or > 1 || Math.Abs((long)b.X)>1000000 || Math.Abs((long)b.Y)>1000000))
                 throw new ArgumentException("Invalid source object phase or binding checkpoint.");
         }
+        if(Assertions is {} flags && (!PhaseModel || flags.Frame!=frame-1))throw new ArgumentException("Invalid source per-tick assertions.");
         if(Signals is {} events && (!PhaseModel || events.Count>128 || events.Any(e=>e.Frame!=frame-1 || e.InstanceId<1 || e.InstanceId>=NextInstanceId ||
             e.Seat is not (0 or 1) || e.Group<0 || e.Number<0 || e.Channel is < -1 or > 31 || e.Controller is < 0 or >127)))
             throw new ArgumentException("Invalid committed object presentation signal.");

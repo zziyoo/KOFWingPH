@@ -14,6 +14,7 @@ public sealed class IsolatedSourceObjectPlan
     private readonly SourceObjectPlan _plan;
     internal IsolatedSourceObjectPlan(SourceObjectPlan plan, FighterDefinition? p1, FighterDefinition? p2)
         => (_plan,_p1,_p2)=(plan,p1,p2);
+    public SourceRoundExitPolicy? RoundExit=>_plan.RoundExit;
     public bool HasWinnerRootPresentation=>_plan.HasWinnerRootPresentation;
     public SourceObjectPlan ForRoster(FightRoster roster)
     {
@@ -39,9 +40,10 @@ public static class SourceObjectPlanLoader
         var winnerSelectors=new List<SourceWinnerSelector>();
         var winnerRootBranches=new List<SourceWinnerRootBranch>();
         var winnerWaits=new List<SourceWinnerWaitFor>();
+        SourceRoundExitPolicy? roundExit=null;
         ReadSeat(0,p1); ReadSeat(1,p2);
         try {
-            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits);
+            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit);
             return new(plan,p1?.Fighter,p2?.Fighter);
         } catch (ArgumentException e) {
             throw new ArgumentException($"Object plan {p1?.SourceName} / {p2?.SourceName}: {e.Message}",e);
@@ -60,7 +62,13 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","roundExit");
+                if(root.TryGetProperty("roundExit",out var exitPolicyRow)) {
+                    Fields(exitPolicyRow,"nominalTicks","maximumTicks","fadeTicks","skipAfterTicks");
+                    var candidate=new SourceRoundExitPolicy(Int(exitPolicyRow,"nominalTicks"),Int(exitPolicyRow,"maximumTicks"),Int(exitPolicyRow,"fadeTicks"),Int(exitPolicyRow,"skipAfterTicks"));
+                    if(roundExit is not null && roundExit!=candidate)throw new ArgumentException("Both seats must agree on the match phase exit policy.");
+                    roundExit=candidate;
+                }
                 if(version is not (1 or 2))throw new ArgumentException("Unsupported schemaVersion.");
                 if(Text(root,"fighterId")!=doc.Fighter.FighterId)throw new ArgumentException("fighterId does not match isolated fighter.");
                 if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase") is "GlobalTick" or "RootController" or "WinnerOutro"))
@@ -218,7 +226,7 @@ public static class SourceObjectPlanLoader
                             SiteFields("phase","targetDefinitionId","winnerTick","winnerDuration","winnerBranch","winnerAnimElem");
                             rules.Add(SourceObjectSpawnRule.OnWinnerOutro(seat,target,Int(r,"winnerTick"),Int(r,"winnerDuration"),
                                 r.TryGetProperty("winnerBranch",out _)?Text(r,"winnerBranch"):null,
-                                r.TryGetProperty("winnerAnimElem",out _)?Int(r,"winnerAnimElem"):null));
+                                r.TryGetProperty("winnerAnimElem",out _)?Int(r,"winnerAnimElem"):null,roundExit is not null));
                             break;
                         case "GlobalTick" when version==2:
                             SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order");

@@ -95,6 +95,9 @@ public sealed partial class BattleSimulation
     // 仅正式玩家对局启用；历史配置与测试缺省 false，D89 立即冻结语义不变。
     private readonly bool _playRoundEndOutro;
     private readonly int _winnerRoundNumber;
+    private readonly SourceMatchContext _sourceMatch;
+    private bool SourceExitForced(BattleState s)=>s.RoundOutro.SourceExit is {} c && _sourceObjects?.RoundExit is {} p &&
+        (s.Frame-c.LastProgressFrame>=SourceRoundExitPolicy.StallTicks || c.ActiveTicks>=p.MaximumTicks);
     private const int MaxRoundOutroFrames = 240;
 
     /// <param name="roster">双方角色配置；null 表示空配置（双方无指令无招式，
@@ -104,7 +107,7 @@ public sealed partial class BattleSimulation
     /// <param name="training">可选训练规则；null 保持所有历史战斗路径逐位不变。</param>
     public BattleSimulation(FightRoster? roster = null, StageDefinition? stage = null,
         TrainingRules? training = null, bool playRoundEndOutro = false, SourceObjectPlan? sourceObjects = null,
-        int winnerRoundNumber = 1)
+        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null)
     {
         _roster = roster ?? FightRoster.CreateEmpty();
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
@@ -123,6 +126,7 @@ public sealed partial class BattleSimulation
         if(winnerRoundNumber is <1 or >Match.MatchRules.MaxRoundsAllowed)
             throw new ArgumentOutOfRangeException(nameof(winnerRoundNumber));
         _winnerRoundNumber=winnerRoundNumber;
+        _sourceMatch=sourceMatch??new(winnerRoundNumber,0,0,2,Math.Max(5,winnerRoundNumber));_sourceMatch.Validate();
         _sourceObjects?.ValidateRoster(_roster);
     }
 
@@ -240,6 +244,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Source object checkpoint needs its authored plan.");
         _sourceObjects?.ValidateStart(state.SourceObjects);
         _sourceObjects?.ValidateWinnerOutro(state);
+        if(state.RoundOutro.SourceExit is {} sourceExit && (!_playRoundEndOutro || _training is not null || _sourceObjects?.RoundExit is null || sourceExit.MatchOver!=_sourceMatch.WillEnd(state.RoundOutro.Outcome)))
+            throw new ArgumentException("Source round exit checkpoint does not match its match rules and verdict.");
         for (int seat = 0; seat < state.Fighters.Count; seat++)
         {
             FighterState fighter = state.Fighters[seat];
@@ -292,8 +298,7 @@ public sealed partial class BattleSimulation
 
         // The existing hard deadline takes precedence even over a restored scripted pause.
         if (state.ScriptedPause.IsActive &&
-            !((state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) &&
-                state.RoundOutro.ExpiredAt(state.Frame)))
+            !(state.RoundOutro.SourceExit is not null ? SourceExitForced(state) : (state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) && state.RoundOutro.ExpiredAt(state.Frame)))
         {
             var fighters = new FighterState[2];
             for (int seat = 0; seat < fighters.Length; seat++)
@@ -322,7 +327,7 @@ public sealed partial class BattleSimulation
             var reasons = SourceObjectPause.Scripted |
                 (state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None) |
                 (IsMaxActivationScreenFrozen(_roster,state)?SourceObjectPause.MaxActivation:SourceObjectPause.None);
-            var pausedObjects=(state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) ? state.SourceObjects :
+            var pausedObjects=state.RoundOutro.SourceExit is not null ? _sourceObjects!.AdvancePaused(state,fighters,input,reasons,_stage) : (state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) ? state.SourceObjects :
                 _sourceObjects?.AdvancePaused(state,fighters,input,reasons,_stage)??state.SourceObjects;
             var frozen = new BattleState(frameAfter, fighters, pausedObjects?.PhaseModel==true?BattleState.SourceObjectPhasesVersion:pausedObjects?.Explods is not null?BattleState.SourceExplodsVersion:state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
@@ -1399,6 +1404,17 @@ public sealed partial class BattleSimulation
                 _sourceObjects.WinnerDuration(won,decided.Reason)>0)
                 nextOutro=nextOutro.WithSelectorRound(_winnerRoundNumber).WithKnockoutWait(_sourceObjects.KnockoutWaitSourceId(won));
         }
+        if(nextOutro.IsActive && nextOutro.SourceExit is null && _training is null && _sourceObjects?.RoundExit is not null)
+            nextOutro=nextOutro.WithSourceExit(SourceRoundExitClock.Begin(nextOutro.StartFrame,_sourceMatch.WillEnd(nextOutro.Outcome)));
+        bool sourceProgress=!state.ScriptedPause.IsActive && !state.SuperPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state);
+        SourceObjectsState? phaseObjects=null;
+        if(state.RoundOutro.SourceExit is not null && _sourceObjects is not null) {
+            if(state.RoundOutro.WinnerTick is int phaseTick && phaseTick<_sourceObjects.WinnerDuration(state.RoundOutro.WinnerSeat!.Value,state.RoundOutro.Reason) &&
+                sourceProgress && !frozenThisFrame[state.RoundOutro.WinnerSeat.Value])
+                phaseObjects=_sourceObjects.AdvanceWinnerOutro(state,nextFighters,state.RoundOutro.WinnerSeat.Value,phaseTick,state.RoundOutro.WinnerBranch?.Branch,_stage);
+            else phaseObjects=_sourceObjects.AdvancePhase(state,nextFighters,state.RoundOutro.WinnerTick.HasValue?SourceObjectPhases.WinnerOutro:SourceObjectPhases.RoundOutro,_stage,
+                state.SuperPause.IsActive?SourceObjectPause.Super:state.ScriptedPause.IsActive?SourceObjectPause.Scripted:SourceObjectPause.None);
+        }
         bool outroActionsStopped = RoundOutroActionsStopped(nextFighters, projectileStep.Projectiles);
         RoundState nextRound;
         bool winnerStep=false;
@@ -1409,8 +1425,29 @@ public sealed partial class BattleSimulation
             int winDuration=nextOutro.WinnerSeat is int winner &&
                 (_training is null || _sourceObjects?.WinnerSelector(winner) is null)
                 ? _sourceObjects?.WinnerDuration(winner,nextOutro.Reason)??0 : 0;
-            bool expired=nextOutro.ExpiredAt(state.Frame);
+            bool expired=nextOutro.SourceExit is not null?SourceExitForced(state):nextOutro.ExpiredAt(state.Frame);
             bool waitForHelper=_sourceObjects?.StillWaitingForKnockoutHelper(state,nextOutro)==true || _sourceObjects?.WaitingForPhaseObjects(state)==true;
+            if(nextOutro.SourceExit is {} exitClock && _sourceObjects?.RoundExit is {} exitPolicy) {
+                if(!expired && nextOutro.WinnerTick is int sourceTick && sourceTick<winDuration) {
+                    winnerStep=sourceProgress && !frozenThisFrame[nextOutro.WinnerSeat!.Value];
+                    if(winnerStep){
+                        var branch=nextOutro.WinnerBranch;
+                        if(branch is {} oldBranch)branch=_sourceObjects.WinnerSelector(nextOutro.WinnerSeat!.Value)!.Advance(oldBranch,sourceTick,winnerPhaseInput.ForPlayer(nextOutro.WinnerSeat.Value));
+                        nextOutro=nextOutro.WithWinnerTick(sourceTick+1,branch);
+                    }
+                } else if(!expired && outroActionsStopped && !waitForHelper && nextOutro.WinnerTick is null && winDuration>0) {
+                    var branch=nextOutro.SelectorRound is int round?_sourceObjects.WinnerSelector(nextOutro.WinnerSeat!.Value)!.Begin(round,nextOutro.StartFrame):(WinnerBranchState?)null;
+                    nextOutro=nextOutro.WithWinnerTick(0,branch);
+                }
+                bool contentReady=outroActionsStopped && !waitForHelper && (winDuration==0 || nextOutro.WinnerTick>=winDuration);
+                bool skip=((winnerPhaseInput.Player1|winnerPhaseInput.Player2)&InputBits.Taunt)!=0;
+                var decision=exitClock.Advance(state.Frame,sourceProgress && state.Frame>nextOutro.StartFrame,contentReady,phaseObjects?.Assertions,skip,exitPolicy);
+                if(decision.Finished) {
+                    nextRound=RoundState.ForOutcome(nextOutro.Outcome,nextOutro.Reason);
+                    finishByTimeOver=nextOutro.Reason is RoundEndReason.TimeOver or RoundEndReason.TimeOverDraw;
+                    nextOutro=RoundOutroState.None;
+                } else {nextOutro=nextOutro.WithSourceExit(decision.Clock);nextRound=state.Round;}
+            } else {
             if (!expired && nextOutro.WinnerTick is int winTick && winTick<winDuration)
             {
                 // The opted-in clock does not advance under an active freeze.
@@ -1444,6 +1481,7 @@ public sealed partial class BattleSimulation
             {
                 nextRound = state.Round;
             }
+            }
         }
         else
         {
@@ -1474,10 +1512,12 @@ public sealed partial class BattleSimulation
                     p1.Health, p1.MaxHealth, p2.Health, p2.MaxHealth);
                 var verdict=RoundState.ForOutcome(timeOutcome,timeOutcome==RoundOutcome.Draw
                     ?RoundEndReason.TimeOverDraw:RoundEndReason.TimeOver);
-                if(_playRoundEndOutro && _training is null && verdict.WinnerFighterId is int winner &&
-                    _sourceObjects?.WinnerDuration(winner,RoundEndReason.TimeOver)>0) {
+                if(_playRoundEndOutro && _training is null && (_sourceObjects?.RoundExit is not null || verdict.WinnerFighterId is int timeoutWinner && _sourceObjects?.WinnerDuration(timeoutWinner,RoundEndReason.TimeOver)>0)) {
                     // Actual clock reaches zero after combat settlement; never a test-owned verdict or a fake KO.
-                    nextOutro=RoundOutroState.StartTimeoutWinner(state.Frame,timeOutcome,MaxRoundOutroFrames,_winnerRoundNumber);
+                    nextOutro=verdict.WinnerFighterId is int timeoutSeat && _sourceObjects!.WinnerDuration(timeoutSeat,RoundEndReason.TimeOver)>0 ?
+                        RoundOutroState.StartTimeoutWinner(state.Frame,timeOutcome,MaxRoundOutroFrames,_winnerRoundNumber):
+                        RoundOutroState.StartVerdict(state.Frame,timeOutcome,verdict.Reason,MaxRoundOutroFrames);
+                    if(_sourceObjects?.RoundExit is not null)nextOutro=nextOutro.WithSourceExit(SourceRoundExitClock.Begin(state.Frame,_sourceMatch.WillEnd(timeOutcome)));
                     openedTimeoutOutro=true;
                 } else {
                     nextRound=verdict;
@@ -1596,7 +1636,11 @@ public sealed partial class BattleSimulation
                 p.DefinitionOwnerFighterId is not null || p.RemainingClashHits is not null || p.ReflectionCount != 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
         var nextObjects = state.SourceObjects;
-        if (nextOutro.WinnerTick.HasValue) {
+        if(phaseObjects is not null) {
+            nextObjects=nextRound.IsFinished?SourceObjectPlan.Finish(phaseObjects):state.RoundOutro.WinnerTick is null && nextOutro.WinnerTick.HasValue?
+                _sourceObjects!.BeginWinnerDomain(phaseObjects):phaseObjects;
+        }
+        else if (nextOutro.WinnerTick.HasValue) {
             if (state.RoundOutro.WinnerTick is not int elapsed)
                 nextObjects=_sourceObjects!.BeginWinnerDomain(nextObjects);
             else if(winnerStep)

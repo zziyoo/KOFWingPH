@@ -80,4 +80,3 @@ internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, 
         else Pose=Pose with { X=Pose.X+FixedPoint.FromInt(x??0)*Sign,Y=Pose.Y-FixedPoint.FromInt(y??0) };
     }
 }
-

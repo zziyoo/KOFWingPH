@@ -107,6 +107,16 @@ public sealed partial class SourceObjectPlan
     internal void ValidateWinnerOutro(BattleState s)
     {
         var outro=s.RoundOutro;
+        if(outro.SourceExit is {} exit) {
+            if(RoundExit is null)throw new ArgumentException("Source round exit checkpoint needs its authored exit policy.");
+            exit.Validate(s.Frame,outro.StartFrame,RoundExit);
+            var left=s.Fighter(0);var right=s.Fighter(1);
+            bool timeout=outro.Reason is RoundEndReason.TimeOver or RoundEndReason.TimeOverDraw;
+            if(timeout ? s.RoundTimerRemainingFrames!=0 || left.Health<=0 || right.Health<=0 ||
+                TimeOverResolver.Resolve(left.Health,left.MaxHealth,right.Health,right.MaxHealth)!=outro.Outcome :
+                RoundState.FromFinalHealth(RoundState.InProgress,left.Health,right.Health).Outcome!=outro.Outcome)
+                throw new ArgumentException("Source phase exit has no matching committed health/timer verdict.");
+        }
         if(outro.WinnerTick.HasValue || outro.SelectorDomain) {
             if(outro.WinnerSeat is not int winner || WinnerDuration(winner,outro.Reason)==0 ||
                 outro.WinnerTick>WinnerDuration(winner,outro.Reason) || s.Fighter(winner).Health<=0)
@@ -161,5 +171,5 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectsState AdvanceWinnerOutro(BattleState state,IReadOnlyList<FighterState> next,
         int seat,int tick,string? branch,StageDefinition stage) => Advance(state,next,new FrameInput(state.Frame,0,0),
-            allowSpawns:false,stage:stage,winnerFrame:(seat,tick,branch));
+            allowSpawns:false,stage:stage,winnerFrame:(seat,tick,branch),matchOver:state.RoundOutro.SourceExit?.MatchOver??false);
 }

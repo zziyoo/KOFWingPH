@@ -200,7 +200,7 @@ public sealed class SourceControllerProgram
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
-                    : kind=="hitdef" ? p.Name=="disable" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn"
+                    : kind=="hitdef" ? p.Name=="disable" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
                 string category=ValidateExpression(p.Value);
@@ -224,8 +224,7 @@ public sealed class SourceControllerProgram
                 !Literal(values["site"],out int site) || site is <0 or >127 || !Literal(values["facing"],out int face) || face is not (-1 or 1)))
                 throw new ArgumentException("Action Helper requires a literal creation site, facing and bounded offsets.");
             if(kind is "selfstate" or "changestate" && !values.ContainsKey("target")) throw new ArgumentException("Object state target requires a nonnegative literal.");
-            if(kind=="assertspecial" && (!values.TryGetValue("noautoturn",out var flag) ||
-                flag.GetProperty("kind").GetString()!="number" || flag.GetProperty("value").GetString()!="1"))
+            if(kind=="assertspecial" && (values.Count==0 || values.Values.Any(flag=>flag.GetProperty("kind").GetString()!="number" || flag.GetProperty("value").GetString()!="1")))
                 throw new ArgumentException("Invalid supported AssertSpecial flag.");
             if(UsesAirPhysics && (kind=="terminal" || (MotionKinds.Contains(kind) && c.GetProperty("ignoreHitPause").GetBoolean())))
                 throw new ArgumentException("Air source physics exits at native landing and does not move during hitstop.");
@@ -315,7 +314,7 @@ public sealed class SourceControllerProgram
             bool valid=kind switch {
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
-                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate") || global && value is ("alive" or "ishelper" or "gametime") || InitialVariables.ContainsKey(value) ||
+                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover") || global && value is ("alive" or "ishelper" or "gametime") || InitialVariables.ContainsKey(value) ||
                     Regex.IsMatch(value,@"^animelemtime\([1-9]\d*\)$",RegexOptions.CultureInvariant) &&
                     int.TryParse(value[13..^1],out int index) && index<=FrameStarts.Count),
                 "unary" => args.Length==1 && value is "!" or "+" or "-" or "~",
@@ -370,7 +369,7 @@ public sealed class SourceControllerProgram
             if(kind is "numhelper" or "numexplod")return(0,SourceObjectsState.MaxSupportedInstances);
             if(kind=="symbol")return op switch {
                 "time"=>(0,_totalFrames),"animtime"=>(-_totalFrames,0),"anim"=>(Animation,Animation),"stateno"=>(State,State),
-                "roundstate"=>(0,4),"p2behind" or "p2behindlegacy" or "winko" or "wintime"=>(0,1),"facing"=>(-1,1),"ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
+                "roundstate"=>(0,4),"p2behind" or "p2behindlegacy" or "winko" or "wintime" or "matchover"=>(0,1),"facing"=>(-1,1),"ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
                 "hitpausetime"=>(0,AttackDefinition.MaxHitstopFrames),
                 _ when op.StartsWith("animelemtime(",StringComparison.Ordinal)=>(-_totalFrames,_totalFrames),
                 _=>(int.MinValue,int.MaxValue) };
@@ -439,6 +438,7 @@ public sealed class SourceControllerProgram
         public Func<int,int>? GlobalCount { get; init; }
         internal bool KnockoutWon { get; init; }
         internal bool TimeWon {get;init;}
+        internal bool MatchOver {get;init;}
         internal int MatchPhase {get;init;}=2;
         internal SourceExplodFrame? Effects {get;init;}
         internal SourceExplodOwner EffectOwner {get;init;}
@@ -495,7 +495,7 @@ public sealed class SourceControllerProgram
             return key switch {
                 "p2behind" or "p2behindlegacy"=>new(Space!.OpponentBehind(key=="p2behindlegacy")?1:0),"facing"=>new(Space!.Sign),"posy"=>new(Space!.SourceY()),
                 "posysign"=>new(Space!.SourceYSign()),"velysign"=>new(Space!.SourceVelocityYSign()),
-                "roundstate"=>new(MatchPhase),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new(_fighter.Health>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
+                "matchover"=>new(MatchOver?1:0),"roundstate"=>new(MatchPhase),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new(_fighter.Health>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
                 "time"=>new(_tick),"animtime"=>new(_program.AnimationTime(_tick)),"anim"=>new(_program.Animation),"stateno"=>new(_program.State),
                 "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
                 "movehit"=>new(Contact(true)),"moveguarded"=>new(Contact(false)),"movecontact"=>new(Math.Max(Contact(true),Contact(false))),
@@ -807,7 +807,7 @@ public sealed class SourceControllerProgram
         {
             string kind=e.GetProperty("kind").GetString()!, value=e.GetProperty("value").GetString()!;
             if(kind=="assign" || kind=="command" && input is null || kind=="symbol" &&
-                value is not ("winko" or "wintime" or "roundstate" or "time" or "animtime" or "anim" or "stateno" or "statetype" or "movetype" or "ctrl") &&
+                value is not ("winko" or "wintime" or "roundstate" or "matchover" or "time" or "animtime" or "anim" or "stateno" or "statetype" or "movetype" or "ctrl") &&
                 !SpaceSymbol(value) && !InitialVariables.ContainsKey(value) && !value.StartsWith("animelemtime(",StringComparison.Ordinal))
                 throw new ArgumentException("Unresolved neutral object expression: "+value);
             foreach(var a in e.GetProperty("args").EnumerateArray())Check(a);
@@ -825,20 +825,23 @@ public sealed class SourceControllerProgram
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
         InputBits physicalPressed,SourceObjectInputProfile? input,SourceObjectsState? objects,
-        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false,SourceExplodFrame? effects=null,int frame=-1,Func<int,int>? helperCount=null,Action<int,int,int,int,int>? signal=null,int matchPhase=2,bool timeWon=false)
+        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false,SourceExplodFrame? effects=null,int frame=-1,Func<int,int>? helperCount=null,Action<int,int,int,int,int>? signal=null,int matchPhase=2,bool timeWon=false,Action<string>? assert=null,bool matchOver=false)
     {
         var previous=instance.Execution;
         if(instance.StateTicks==0 && _initialSourceVelocity is {} sourceVelocity)space!.WriteSourceVelocity(sourceVelocity.X,sourceVelocity.Y,"velset");
         else if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchPhase=matchPhase,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
         bool terminal=false;
         // Spatial controllers share the ordinary source-order list.
         for(int i=0;i<Controllers.Count;i++) {
             var c=Controllers[i];
             if(!ShouldRun(c,ctx,fired[i],false))continue;
             fired[i]=instance.StateTicks;
+            if(c.Kind=="assertspecial")foreach(var flag in c.Values.Keys.Where(k=>k!="noautoturn")) {
+                if(assert is null)throw new InvalidOperationException("Round assertion needs a source phase sink.");assert(flag);
+            }
             if(c.Kind=="bindtoroot") {
                 if(space is null)throw new InvalidOperationException("BindToRoot needs independent helper coordinates.");
                 space.BindRoot(Number(c.Values["time"]),Number(c.Values["x"]),Number(c.Values["y"]),Number(c.Values["facing"]));

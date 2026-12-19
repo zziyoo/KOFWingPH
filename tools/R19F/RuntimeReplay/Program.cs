@@ -27,7 +27,7 @@ void Run(int winner)
     match.StartMatch();var simulation=new BattleSimulation(roster,playRoundEndOutro:true,sourceObjects:plan);
     BattleState? restored=null;var beforeIds=new Dictionary<int,int>();var effectIds=new HashSet<int>();
     int verdict=-1,release=-1,retired=-1,admitted=-1,exact=0,signals=0;
-    for(int frame=0;match.State.IsRoundLive && frame<270;frame++) {
+    for(int frame=0;match.State.IsRoundLive && frame<500;frame++) {
         var before=match.CurrentBattleState!;
         var press=frame==6?InputBits.LightPunch:InputBits.None;
         var input=new FrameInput(frame,winner==0?press:0,winner==1?press:0);

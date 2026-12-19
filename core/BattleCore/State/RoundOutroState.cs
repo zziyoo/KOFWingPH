@@ -18,7 +18,7 @@ public readonly record struct WinnerBranchState(string Branch,int RandomState,in
 public sealed record RoundOutroState
 {
     [System.Text.Json.Serialization.JsonConstructor]
-    private RoundOutroState(int startFrame, RoundOutcome outcome, RoundEndReason reason, int maxFrames,int? winnerTick=null,WinnerBranchState? winnerBranch=null,int? selectorRound=null,int? knockoutWaitSourceId=null)
+    private RoundOutroState(int startFrame, RoundOutcome outcome, RoundEndReason reason, int maxFrames,int? winnerTick=null,WinnerBranchState? winnerBranch=null,int? selectorRound=null,int? knockoutWaitSourceId=null,Combat.SourceRoundExitClock? sourceExit=null)
     {
         StartFrame = startFrame;
         Outcome = outcome;
@@ -28,6 +28,7 @@ public sealed record RoundOutroState
         WinnerBranch = winnerBranch;
         SelectorRound = selectorRound;
         KnockoutWaitSourceId = knockoutWaitSourceId;
+        SourceExit=sourceExit;
     }
 
     /// <summary>未进入终局演出（默认值）。</summary>
@@ -65,18 +66,21 @@ public sealed record RoundOutroState
 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public int? KnockoutWaitSourceId { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public Combat.SourceRoundExitClock? SourceExit {get;}
+    internal RoundOutroState WithSourceExit(Combat.SourceRoundExitClock value)=>new(StartFrame,Outcome,Reason,MaxFrames,WinnerTick,WinnerBranch,SelectorRound,KnockoutWaitSourceId,value);
+    internal static RoundOutroState StartVerdict(int frame,RoundOutcome outcome,RoundEndReason reason,int maxFrames)=>new(frame,outcome,reason,maxFrames);
 
     [JsonIgnore]
-    internal bool SelectorDomain => SelectorRound.HasValue || WinnerBranch.HasValue || Reason==RoundEndReason.TimeOver;
+    internal bool SelectorDomain => SelectorRound.HasValue || WinnerBranch.HasValue || Reason==RoundEndReason.TimeOver && SourceExit is null;
 
     internal RoundOutroState WithWinnerTick(int tick,WinnerBranchState? branch=null) =>
-        new(StartFrame,Outcome,Reason,MaxFrames,tick,branch??WinnerBranch,SelectorRound);
+        new(StartFrame,Outcome,Reason,MaxFrames,tick,branch??WinnerBranch,SelectorRound,sourceExit:SourceExit);
 
     internal RoundOutroState WithSelectorRound(int round)=>
-        new(StartFrame,Outcome,Reason,MaxFrames,WinnerTick,WinnerBranch,round,KnockoutWaitSourceId);
+        new(StartFrame,Outcome,Reason,MaxFrames,WinnerTick,WinnerBranch,round,KnockoutWaitSourceId,SourceExit);
 
     internal RoundOutroState WithKnockoutWait(int? sourceId)=>
-        new(StartFrame,Outcome,Reason,MaxFrames,WinnerTick,WinnerBranch,SelectorRound,sourceId);
+        new(StartFrame,Outcome,Reason,MaxFrames,WinnerTick,WinnerBranch,SelectorRound,sourceId,SourceExit);
 
     internal static RoundOutroState StartTimeoutWinner(int frame,RoundOutcome outcome,int maxFrames,int round)=>
         outcome is RoundOutcome.P1Win or RoundOutcome.P2Win && frame>=0 && maxFrames>0
@@ -111,7 +115,7 @@ public sealed record RoundOutroState
     public void Validate(int frame, RoundState round, int stateVersion)
     {
         if (WinnerTick is int tick && (!IsActive || WinnerSeat is null || tick<0 ||
-                tick>Combat.SourceObjectSpawnRule.MaxWinnerFrames || tick>=AgeAt(frame) ||
+                tick>(SourceExit is not null?Combat.SourceRoundExitPolicy.MaximumContentTicks:Combat.SourceObjectSpawnRule.MaxWinnerFrames) || tick>=AgeAt(frame) ||
                 stateVersion is not (BattleState.SourceExplodsVersion or BattleState.SourceObjectPhasesVersion) && stateVersion!=(SelectorDomain?BattleState.WinnerSelectorStateVersion:BattleState.WinnerOutroStateVersion)))
             throw new InvalidOperationException("Invalid winner presentation checkpoint clock.");
         if(WinnerBranch.HasValue!=(WinnerTick.HasValue&&SelectorDomain) ||
@@ -121,6 +125,10 @@ public sealed record RoundOutroState
         if(KnockoutWaitSourceId is int helper && (helper<=0 || !IsActive || WinnerTick.HasValue ||
                 !SelectorDomain || Reason!=RoundEndReason.Knockout || WinnerSeat is null))
             throw new InvalidOperationException("Invalid KO helper wait checkpoint.");
+        if(SourceExit is {} clock){
+            if(!IsActive || stateVersion!=BattleState.SourceObjectPhasesVersion)throw new ArgumentException("Source exit requires its opted-in round phase model.");
+            clock.Validate(frame,StartFrame);
+        }
         if (!IsActive)
             return;
         if (stateVersion < BattleState.RoundOutroStateVersion)
@@ -133,7 +141,7 @@ public sealed record RoundOutroState
                 $"终局演出起点 {StartFrame} 不能晚于当前帧 {frame}。");
         if (MaxFrames < 1)
             throw new InvalidOperationException("终局演出时长必须 ≥ 1。");
-        if (Outcome is not (RoundOutcome.P1Win or RoundOutcome.P2Win or RoundOutcome.DoubleKO))
+        if (Outcome is not (RoundOutcome.P1Win or RoundOutcome.P2Win or RoundOutcome.DoubleKO) && !(Outcome==RoundOutcome.Draw && SourceExit is not null))
             throw new InvalidOperationException($"终局演出结果非法：{Outcome}。");
         RoundState.ValidateOutcomeReasonPair(Outcome, Reason);
     }

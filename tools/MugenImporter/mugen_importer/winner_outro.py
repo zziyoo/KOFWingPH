@@ -74,7 +74,7 @@ def prove(link, state_rows, actions, domain, policy):
     expect(end>=0 and domain['nativeTerminals'].get(str(end))=='Standing' and end not in state_rows and
            exit_data['ctrl']=='1',exit_,'value','requires an unshadowed native Standing handoff, not a source action')
     duration=clock(exit_,'time')
-    expect(1<=duration<=120,exit_,'trigger1','winner duration outside 1..120 logic ticks')
+    expect(1<=duration<=(link.round_exit['maximumTicks'] if link.round_exit else 120),exit_,'trigger1','winner duration exceeds its proved finite phase policy')
     roots=winner_root.prove(link,decl,selector,state_rows,actions,domain,duration,state,round_end)
     stage_states={state,*(track['sourceState'] for _,_,track in roots)}
     coordinate=link.original.get('sourceInfo',{}).get('localcoord','320')

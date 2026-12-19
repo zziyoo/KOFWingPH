@@ -10,6 +10,7 @@ public partial class BattleScene
     private IsolatedSourceObjectPlan? _isolatedObjectPlan;
     private bool _objectAudit;
     private SourceObjectVisualLayer? _sourceObjectVisuals;
+    private ColorRect? _sourceRoundFade;
 
     private void LoadIsolatedObjectPlans()
     {
@@ -19,6 +20,11 @@ public partial class BattleScene
             _sourceObjectVisuals=new SourceObjectVisualLayer {Name="IsolatedSourceObjects"};
             AddChild(_sourceObjectVisuals);
             MoveChild(_sourceObjectVisuals,_projectileVisuals.GetIndex());
+            if(_isolatedObjectPlan.RoundExit is not null){
+                var layer=new CanvasLayer{Name="SourceRoundFade",Layer=80};AddChild(layer);
+                _sourceRoundFade=new ColorRect{Name="Fade",Color=Colors.Transparent,MouseFilter=Control.MouseFilterEnum.Ignore};
+                layer.AddChild(_sourceRoundFade);
+            }
         }
         _objectAudit=_isolatedObjectPlan is not null && args.Contains("--source-object-audit",StringComparer.Ordinal);
 
@@ -36,6 +42,15 @@ public partial class BattleScene
                 throw new ArgumentException($"{prefix}: unreadable or oversized object plan: {path}.");
             return new(isolated.Definition,file.GetAsText(),path);
         }
+    }
+
+    private void ApplySourceRoundFade(in PresentationFrame frame)
+    {
+        if(_sourceRoundFade is null || _isolatedObjectPlan?.RoundExit is not {} policy)return;
+        var clock=frame.StateAfter.RoundOutro.SourceExit;
+        float alpha=clock?.FadeTick is int tick?Math.Clamp((tick+1f)/policy.FadeTicks,0,1):0;
+        _sourceRoundFade.Size=GetViewportRect().Size;_sourceRoundFade.Color=new Color(0,0,0,alpha);
+        if(_objectAudit && clock is not null)GD.Print($"[SourceRoundExit] frame={frame.StateAfter.Frame} active={clock.ActiveTicks} fade={clock.FadeTick?.ToString()??"-"} alpha={alpha} matchOver={clock.MatchOver} cause={clock.Cause?.ToString()??"-"}");
     }
 
     private void ApplySourceObjectSounds(in PresentationFrame frame)

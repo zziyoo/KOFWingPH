@@ -128,6 +128,7 @@ class ObjectLink:
     alternate_definitions: dict = field(default_factory=dict)
     phases: dict = field(default_factory=dict)
     sounds: dict = field(default_factory=dict)
+    round_exit: dict | None = None
 
     def all_definitions(self):return [*self.definitions.values(),*self.alternate_definitions.values()]
 
@@ -281,6 +282,7 @@ class ObjectLink:
                 "definitions":self.all_definitions(),"spawnRules":[{k:v for k,v in r.items() if not k.startswith("_")} for r in self.rules],
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
                                  for sid,slot,mid in self.command_routes]}
+            if self.round_exit:report["sourceObjectPlan"]["roundExit"]=self.round_exit
             if self.winner and self.winner.selector:
                 report["sourceObjectPlan"]["winnerSelector"]=self.winner.selector.wire
             if self.winner and self.winner.wait:
@@ -319,6 +321,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     if link.schema_version==2:
         from .object_phases import declarations
         with link.checking("object-phases"):link.phases=declarations(link)
+        from .source_round_exit import declaration
+        with link.checking("round-exit"):link.round_exit=declaration(link)
     state_rows=defaultdict(list)
     action_rows=defaultdict(list)
     commands=defaultdict(list)
@@ -794,9 +798,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             from .object_obligations import flag_semantics
             fields=clean(c,{'flag','flag2','flag3'})
             flags={value.lower() for key,value in fields.items() if key in ('flag','flag2','flag3')}
-            expect(flags=={'noautoturn'} and (not input_enabled or authored_timeline),c,'flag',
+            expect((flags=={'noautoturn'} and (not input_enabled or authored_timeline)) or (sid in link.phases and link.round_exit and flags and flags<= {'roundnotover','roundnotskip'}),c,'flag',
                    'unsupported object AssertSpecial semantics: '+', '.join(sorted({flag_semantics(f) for f in flags})))
-            parsed.append((c,kind,cond(c),None,{'noautoturn':constant(1).document()}))
+            parsed.append((c,kind,cond(c),None,{flag:constant(1).document() for flag in sorted(flags)}))
             continue
         if kind in ('hitby','nothitby','hitoverride'):
             raise ObjectGap(c,'type','object hit eligibility and protection require an incoming-contact model')
@@ -895,7 +899,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             if spatial:
                 from .object_position import position_expr
                 expr=position_expr(expr,link.original.get("sourceInfo",{}),c)
-            admitted={**initial,**({'winko':0,'wintime':0,'roundstate':0} if sid in link.phases else {}),**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
+            admitted={**initial,**({'winko':0,'wintime':0,'roundstate':0,**({'matchover':0} if link.round_exit else {})} if sid in link.phases else {}),**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
             # WinKO is otherwise not authorized in the battle expression
             # model. Only the single source-proved retained-helper transition
             # gets the native outcome symbol; no generic timer substitution.
