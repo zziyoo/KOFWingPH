@@ -103,12 +103,13 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
             return Expr('unary','!',(node,)) if negated else node
         if n.args:return Expr(n.kind,n.value,tuple(rewrite(a) for a in n.args))
         return n
-    expr=rewrite(expr)
+    from .source_explods import query
+    expr=query(rewrite(expr))
     for n in expr.walk():
         if n.kind=='number' and not re.fullmatch(r'-?\d+',n.value):raise ValueError('dynamic float expression requires exact runtime lowering')
         if n.kind=='symbol' and n.value not in RUNTIME_SYMBOLS and n.value not in variables and not re.fullmatch(r'animelemtime\([1-9]\d*\)',n.value):
             raise ValueError('unsupported dynamic source condition: '+n.value)
-        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','rootvar','parentvar','bounded'):
+        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','numexplod','rootvar','parentvar','bounded'):
             raise ValueError('unsupported dynamic expression node: '+n.kind)
         if n.kind=='call' and n.value not in ('ifelse','cond','abs'):raise ValueError('unsupported dynamic function: '+n.value)
         if n.kind=='binary' and n.value not in ('+','-','*','/','%','**','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
@@ -149,7 +150,7 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
         args=[bounds(a) for a in n.args];op=n.value
         if n.kind=='assign':value=args[1]
         elif n.kind=='command':value=(0,1)
-        elif n.kind=='numhelper':value=(0,128)
+        elif n.kind in ('numhelper','numexplod'):value=(0,128)
         elif n.kind in ('objectvar','objectstate','rootvar','parentvar'):value=(int(n.args[-2].value),int(n.args[-1].value))
         elif n.kind=='group' or n.kind=='binary' and op in ('=','!=','<','>','<=','>=','&&','||','^^'):value=(0,1)
         elif n.kind=='unary':
@@ -375,6 +376,10 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                     family='var' if 'v' in row else 'fvar';key=f'{family}({integer(row.get("v",row.get("fv")))})';value=row['value'];allowed={'v','fv','value'}
                 if key not in variables:raise ValueError('source write target must be declared mutable: '+key)
                 values={key:runtime_document(lower(value),variables)}
+            elif kind in ('explod','removeexplod') and 'effectLowerer' in profile:
+                from .source_explods import FIELDS
+                allowed=FIELDS if kind=='explod' else {'id'}
+                values=profile['effectLowerer'](c)
             elif kind=='helper' and 'objectCreationLowerer' in profile:
                 from .helper_presentation import ACTION_FIELDS
                 allowed=ACTION_FIELDS

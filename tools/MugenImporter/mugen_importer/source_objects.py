@@ -206,6 +206,9 @@ class ObjectLink:
             self.edge(edge,key,dst,controller,field,"hitdef-activation/previous-object-commit")
             self.edge("contains",f"state:{state}",key,controller,field,"hitdef-activation")
             return out
+        if expr.kind=="call" and expr.value=="numexplod" or expr.kind=="symbol" and expr.value=="numexplod":
+            from .source_explods import query
+            return query(expr)
         if expr.kind=="call" and expr.value=="numhelper":
             expect(len(expr.args)==1 and expr.args[0].kind=="number",controller,field,"dynamic object count target")
             sid=literal(expr.args[0].value,controller,field)
@@ -550,7 +553,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                                  any(e.kind=='symbol' and e.value in ('posysign','velysign','posy')
                                      for ins in v['program']['controllers'] for e in ast_document(ins['condition']).walk())
                                  for v in variants)
-                if (spatial_controls or needs_motion or definition.get('presentation')) and site is not None:
+                if (spatial_controls or needs_motion or definition.get('presentation') or any(i['kind']=='explod' for v in variants for i in v['program']['controllers'])) and site is not None:
                     # Source's omitted P1 + 0,0 placement, not the old live root-follow surrogate.
                     site.setdefault('space',{'basis':'Parent','x':0,'y':0})
                     if (needs_motion and any(i['kind'] in ('velset','veladd') for i in spatial_controls)
@@ -731,6 +734,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             link.edge("self-corpus-target" if kind=="selfstate" else "current-corpus-target",
                       f"object:{target}",f"object:{dest}",c,"value","on-condition/own-state-entry")
             parsed.append((c,kind,cond(c),"target",dest));continue
+        if kind in ("explod","removeexplod") and link.schema_version==2:
+            from .source_explods import lower
+            parsed.append((c,kind,cond(c),None,lower(c,action_rows,link)))
+            continue
         if kind=="helper":
             site=(c['file'],c['line'])
             expect(any((row['file'],row['line'])==site and any(rule['targetDefinitionId']==f'object-{child_sid}-{ct}'
@@ -851,7 +858,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("posset","posadd","turn","velset","veladd","velmul","assertspecial") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        values=value if kind in ("posset","posadd","turn","velset","veladd","velmul","assertspecial","explod","removeexplod") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
                         "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")

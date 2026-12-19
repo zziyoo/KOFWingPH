@@ -79,7 +79,7 @@ public sealed partial class SourceObjectPlan
     // The global instruction bound includes every visited block, including empty ones.
     private static SourceObjectInstance? RunMachine(SourceObjectDefinition def,SourceObjectInstance item,
         RelativeInput? sampled,InputBits pressed,SourceObjectsState? visible,Action<string,int,bool> parent,
-        int frame,ref int budget,HashSet<string>? latched,ObjectSpaceContext? space,IReadOnlyDictionary<string,int>? bank,Func<string,int> readParent,bool knockoutWon)
+        int frame,ref int budget,HashSet<string>? latched,ObjectSpaceContext? space,IReadOnlyDictionary<string,int>? bank,Func<string,int> readParent,bool knockoutWon,SourceExplodFrame? effects=null)
     {
         var machine=def.Machine!;
         int life=checked(item.Flow!.Value.CompletedTicks+1);
@@ -88,7 +88,7 @@ public sealed partial class SourceObjectPlan
             if((budget-=Math.Max(1,p.Controllers.Count))<0)throw new InvalidOperationException("Source object state transfer budget exceeded.");
             int? target=null;bool self=false;
             var action=p.AdvanceObjectLogic(item,sampled,pressed,def.Input,visible,parent,latched,
-                transfer:(s,t)=>{self=s;target=t;},space:space,rootBank:bank,readParent:readParent,knockoutWon:knockoutWon);
+                transfer:(s,t)=>{self=s;target=t;},space:space,rootBank:bank,readParent:readParent,knockoutWon:knockoutWon,effects:effects,frame:frame);
             if(action.TerminalRequested)return null;
             if(target is null){
                 int age=checked(item.StateTicks+1);

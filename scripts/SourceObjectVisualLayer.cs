@@ -9,6 +9,7 @@ internal sealed partial class SourceObjectVisualLayer : Node2D
 {
     private sealed record Entry(Node2D Root,MugenSpriteVisual Sprite);
     private readonly Dictionary<int,Entry> _entries=new();
+    private readonly Dictionary<int,Entry> _explods=new();
     public void Apply(SourceObjectPlan plan,BattleState state,FighterVisual? p1,FighterVisual? p2,Vector2 origin,bool audit)
     {
         var poses=plan.VisualPoses(state);
@@ -30,10 +31,30 @@ internal sealed partial class SourceObjectVisualLayer : Node2D
                     $"x={p.X.RawValue} y={p.Y.RawValue} hp={p.Health} stop={p.HitstopRemaining} active={p.AttackBoxes.Count} hurt={p.HurtBoxes.Count} " +
                     $"visible={sprite.VisibleWorldRect.HasValue} {sprite.Describe(clip,p.AnimationTick,0,false,null,"")}");
         }
+        var effects=state.SourceObjects?.Explods?.Instances??[];
+        foreach(int id in _explods.Keys.Where(id=>!effects.Any(e=>e.InstanceId==id)).ToArray()) {
+            var root=_explods[id].Root;root.Hide();root.QueueFree();_explods.Remove(id);
+        }
+        foreach(var e in effects) {
+            string clip=$"sourceExplod_{e.Animation}";
+            if(!_explods.TryGetValue(e.InstanceId,out var entry)) {
+                var source=(e.Owner.Seat==0?p1:p2)?.SpriteSource;
+                if(source is null || !source.HasClip(clip))throw new InvalidOperationException($"Explod requires authored clip {clip}.");
+                var root=new Node2D {Name=$"SourceExplod{e.InstanceId}"};AddChild(root);
+                _explods.Add(e.InstanceId,entry=new(root,source.CreateCompanion(root)));
+            }
+            entry.Root.Position=origin+new Vector2((float)e.X.ToDouble(),-(float)e.Y.ToDouble());
+            if(!entry.Sprite.Apply(clip,e.AnimationTick,0,false,e.Facing==Facing.Left))
+                throw new InvalidOperationException($"Explod {e.InstanceId} has no authored frame.");
+            if(audit)GD.Print($"[SourceExplodRender] frame={state.Frame} id={e.InstanceId} owner={e.Owner.Seat} creator={e.Owner.HelperId?.ToString()??"root"} source={e.SourceId} action={e.Animation} tick={e.AnimationTick} age={e.Time} visible={entry.Sprite.VisibleWorldRect.HasValue}");
+        }
     }
     private void Remove(int id)
     {
         var root=_entries[id].Root;root.Hide();root.QueueFree();_entries.Remove(id);
     }
-    public void Clear() { foreach(int id in _entries.Keys.ToArray())Remove(id); }
+    public void Clear() {
+        foreach(int id in _entries.Keys.ToArray())Remove(id);
+        foreach(var e in _explods.Values){e.Root.Hide();e.Root.QueueFree();}_explods.Clear();
+    }
 }

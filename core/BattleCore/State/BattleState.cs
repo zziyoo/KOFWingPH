@@ -13,6 +13,7 @@ namespace NewKOF.BattleCore.State;
 public sealed record BattleState
 {
     public const int CurrentStateVersion = 30;
+    public const int SourceExplodsVersion = 41;
     public const int SourceObjectsStateVersion = 31;
     public const int SourceObjectInputStateVersion = 32;
     public const int SourceGlobalsStateVersion = 34;
@@ -118,7 +119,7 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
-        if (roundOutro?.SelectorDomain==true ? stateVersion!=WinnerSelectorStateVersion ||
+        if (stateVersion==SourceExplodsVersion ? sourceObjects?.Explods is null : roundOutro?.SelectorDomain==true ? stateVersion!=WinnerSelectorStateVersion ||
                 roundOutro.WinnerTick.HasValue && sourceObjects is null :
             roundOutro?.WinnerTick is not null ? stateVersion!=WinnerOutroStateVersion || sourceObjects is null :
             stateVersion is WinnerOutroStateVersion or WinnerSelectorStateVersion || (sourceObjects is null ? stateVersion is SourceObjectsStateVersion or SourceObjectInputStateVersion or SourceObjectCombatStateVersion or SourceGlobalsStateVersion or SourcePauseClockStateVersion or SourceObjectSpaceStateVersion or SourceObjectMachineVersion or SourceFloatMotionVersion :

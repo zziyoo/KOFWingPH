@@ -37,6 +37,7 @@ public readonly record struct SourceHelperClock(int PauseRemaining,int SuperRema
 /// <summary>Immutable state of one round's logic objects. Instance IDs are not reused during a round.</summary>
 public sealed class SourceObjectsState
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceExplodsState? Explods {get;init;}
     public const int MaxSupportedInstances = 128;
     public string PlanFingerprint { get; }
     public int NextInstanceId { get; }
@@ -49,7 +50,7 @@ public sealed class SourceObjectsState
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool SpaceModel {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool MachineModel {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool FloatMotionModel {get;}
-    [JsonIgnore] internal int SnapshotVersion => FloatMotionModel ? BattleState.SourceFloatMotionVersion : MachineModel ? BattleState.SourceObjectMachineVersion : SpaceModel ? BattleState.SourceObjectSpaceStateVersion : PauseClockModel ? BattleState.SourcePauseClockStateVersion : RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
+    [JsonIgnore] internal int SnapshotVersion => Explods is not null ? BattleState.SourceExplodsVersion : FloatMotionModel ? BattleState.SourceFloatMotionVersion : MachineModel ? BattleState.SourceObjectMachineVersion : SpaceModel ? BattleState.SourceObjectSpaceStateVersion : PauseClockModel ? BattleState.SourcePauseClockStateVersion : RootVariables is not null ? BattleState.SourceGlobalsStateVersion : CombatModel ? BattleState.SourceObjectCombatStateVersion :
         InputModel ? BattleState.SourceObjectInputStateVersion : BattleState.SourceObjectsStateVersion;
 
     public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null,bool pauseClockModel=false,bool spaceModel=false,bool machineModel=false,bool floatMotionModel=false)
@@ -116,6 +117,7 @@ public sealed class SourceObjectsState
 
     internal void ValidateFrame(int frame,IReadOnlyList<FighterState> fighters)
     {
+        Explods?.ValidateFrame(frame,fighters);
         foreach(var item in Instances)
             if(item.CreatedFrame>=frame || item.Execution.StartedFrame>=frame || (item.Flow?.CompletedTicks??item.StateTicks)>frame-item.CreatedFrame-(item.PauseClock is null?1:0) || item.Input?.LastLatchFrame>=frame || item.Input?.LatchFrames?.Values.Any(t=>t>=frame)==true ||
                 item.Combat is { } body && (body.Tick>=frame-item.CreatedFrame-1 || body.IncomingAttackStart>=frame) ||

@@ -353,7 +353,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                      'stableContext':{},'initialVariables':_variables(state,object_link is not None,object_link.root_ranges if object_link else ()),'terminalStates':terminals}
             if object_link:
                 from .action_objects import lower as lower_action_object
-                profile.update(objectOperandResolver=object_link.resolve_operand,rootObjectSlots=set(object_link.root_ranges),
+                from .source_explods import lower as lower_effect
+                profile.update(effectLowerer=lambda c:lower_effect(c,actions,object_link),objectOperandResolver=object_link.resolve_operand,rootObjectSlots=set(object_link.root_ranges),
                                objectCreationLowerer=lambda c,v:lower_action_object(object_link,n,c,v))
             if 'maximumLoopFrames' in domain:profile['maximumFrames']=domain['maximumLoopFrames']
             f,b,report=capability.lower(ir,air,policy,profile,n,fighter_id,visual_id,

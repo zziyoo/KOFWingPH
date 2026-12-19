@@ -143,6 +143,7 @@ public sealed partial class SourceObjectPlan
     private readonly Dictionary<SourceObjectSpawnRule,int> _clockSites=new();
 
     private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
+    private readonly Dictionary<(int Seat,int State),SourceControllerProgram> _rootEffectPrograms=new();
 
     public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
         int maxObjects=64,int controllerBudget=1024,int spawnBudget=64,
@@ -275,7 +276,10 @@ public sealed partial class SourceObjectPlan
             var scope=_scopes.GetValueOrDefault(seat);
             var fighter=roster.Fighter(seat);
             foreach(var move in fighter.Moves)
-                if(move.SourceProgram is {} p)ValidateScopeExpression(scope,p,p.Document,false);
+                if(move.SourceProgram is {} p){
+                    ValidateScopeExpression(scope,p,p.Document,false);
+                    if(p.Controllers.Any(c=>c.Kind=="explod"))_rootEffectPrograms[(seat,p.State)]=p;
+                }
             if(scope is null)continue;
             foreach(var g in scope.Guards)
                 if(!fighter.UseCommandPriority || fighter.FindCommandById(g.CommandId) is null || fighter.FindMoves(g.CommandId).Count!=1)
@@ -298,6 +302,22 @@ public sealed partial class SourceObjectPlan
         if((_scopes.Count==0)!=(state.RootVariables is null) || state.RootVariables is {} banks && Enumerable.Range(0,2)
             .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false))))
             throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
+        foreach(var effect in state.Explods?.Instances??[]) {
+            SourceControllerProgram? source=null;
+            if(effect.CreatorDefinition is {} name) {
+                if(!_defs.TryGetValue(name,out var creator) || effect.Owner.HelperId>=state.NextInstanceId)
+                    throw new ArgumentException("Unknown Explod helper creator.");
+                source=creator.Programs.FirstOrDefault(p=>p.State==effect.SourceState);
+            } else _rootEffectPrograms.TryGetValue((effect.Owner.Seat,effect.SourceState),out source);
+            if(source is null || effect.ControllerSite>=source.Controllers.Count || source.Controllers[effect.ControllerSite] is not {Kind:"explod"} c)
+                throw new ArgumentException("Unknown Explod creation site.");
+            int V(string key)=>int.Parse(c.Values[key].GetProperty("value").GetString()!,System.Globalization.CultureInfo.InvariantCulture);
+            if(effect.SourceId!=V("id") || effect.Animation!=V("anim") || effect.AnimationLength!=V("length") ||
+                effect.LoopStart!=V("loopstart") || effect.RemoveTime!=V("removetime") || effect.OffsetX!=V("x") || effect.OffsetY!=V("y") ||
+                effect.BindTarget!=V("target") || effect.PauseMoveTime!=V("pausemovetime") || effect.SuperMoveTime!=V("supermovetime") ||
+                effect.IgnoreHitPause!=(V("ignorehitpause")!=0) || (V("bindtime")==-1 ? effect.BindTime!=-1 : effect.BindTime<0 || effect.BindTime>V("bindtime")))
+                throw new ArgumentException("Explod checkpoint does not match its compiled source operands.");
+        }
         if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
         foreach(var item in state.Instances) {
             if(item.SpawnSite is int index) {
@@ -335,14 +355,14 @@ public sealed partial class SourceObjectPlan
     // The authoritative root phase has finished. Existing objects advance by instance ID.
     // On a global freeze, only explicitly eligible clocks run; ordinary root global scans do not.
     internal SourceObjectsState? AdvancePaused(BattleState state,IReadOnlyList<FighterState> next,
-        FrameInput input,SourceObjectPause pause,StageDefinition stage,bool requestedSuper=false) =>
-            (!_inputModel && !_pauseClockModel) || state.SourceObjects is null && !(requestedSuper && _pauseClockModel)
-            ? state.SourceObjects : Advance(state,next,input,pause,allowSpawns:false,stage:stage,requestedSuper:requestedSuper);
+        FrameInput input,SourceObjectPause pause,StageDefinition stage,bool requestedSuper=false,SourceExplodFrame? effects=null) =>
+            (!_inputModel && !_pauseClockModel && state.SourceObjects?.Explods is null) || state.SourceObjects is null && !(requestedSuper && _pauseClockModel)
+            ? state.SourceObjects : Advance(state,next,input,pause,allowSpawns:false,stage:stage,requestedSuper:requestedSuper,effects:effects);
 
     // A newly requested superpause follows the pre-CMD global controller pass.
     // Commit once. Legacy programs suspend immediately; native-clock programs see the request on the next committed step.
     internal SourceObjectsState CommitPauseEntryGlobals(BattleState s,IReadOnlyList<FighterState> next,FrameInput input,
-        StageDefinition stage,GlobalFrame global,IReadOnlyList<SourceActionCreation>? actionCreations=null)=>Advance(s,next,input,SourceObjectPause.Super,false,stage,global:global,requestedSuper:true,actionCreations:actionCreations);
+        StageDefinition stage,GlobalFrame global,IReadOnlyList<SourceActionCreation>? actionCreations=null,SourceExplodFrame? effects=null)=>Advance(s,next,input,SourceObjectPause.Super,false,stage,global:global,requestedSuper:true,actionCreations:actionCreations,effects:effects);
 
     internal IReadOnlyList<BufferedResult> CommandCandidates(BattleState state,int seat,FighterDefinition fighter)
     {
@@ -399,8 +419,9 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
-        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null)
+        IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null)
     {
+        effects??=new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var prior=knockoutCarry is null?state.SourceObjects:KeepKnockoutCarry(state.SourceObjects,knockoutCarry);
         var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
         int nextId=prior?.NextInstanceId ?? 1, budget=_controllerBudget-(global?.Scans??0), spawns=0;
@@ -526,7 +547,7 @@ public sealed partial class SourceObjectPlan
                 Create(site,born.OwnerSeat,next[born.OwnerSeat],init);
         }
         if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
-        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel);
+        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {Explods=effects.Commit(state.Frame,next,survivors,pause)};
 
         SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
         {
@@ -541,10 +562,10 @@ public sealed partial class SourceObjectPlan
                 return actual.Execution.Variables.TryGetValue(slot,out var value)?value:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
             }
             if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,latched,space,bank,ParentRead,
-                knockoutCarry is not null && state.RoundOutro.KnockoutWaitSourceId.HasValue);
+                knockoutCarry is not null && state.RoundOutro.KnockoutWaitSourceId.HasValue,effects);
             var p=def.Program;
             if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead);
+            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead,effects:effects,frame:state.Frame);
             int age=checked(receiver.StateTicks+1);
             return execution.TerminalRequested || !def.IndependentOfAirDuration && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
         }
@@ -632,6 +653,6 @@ public sealed partial class SourceObjectPlan
         return(birth||allowed,!birth&&allowed,c);
     }
 
-    internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel);
+    internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && (state.Explods is null || state.Explods.Instances.Count==0) && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel) {Explods=state.Explods?.Finish()};
 }

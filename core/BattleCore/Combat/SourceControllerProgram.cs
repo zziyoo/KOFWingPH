@@ -55,6 +55,8 @@ public sealed class SourceControllerProgram
         "time","animtime","anim","stateno","ctrl","movetype","statetype","movehit","moveguarded",
         "movecontact","movereversed","p2movetype","hitpausetime","random" };
 
+    internal static readonly HashSet<string> ExplodFields = new(StringComparer.Ordinal) {"id","anim","length","loopstart","x","y","facing","target","bindtime","removetime","pausemovetime","supermovetime","ignorehitpause"};
+
     private static readonly HashSet<string> MotionKinds = new(StringComparer.Ordinal) {
         "velset","veladd","velmul","posadd","posset" };
 
@@ -153,11 +155,11 @@ public sealed class SourceControllerProgram
         foreach(var c in _document.GetProperty("controllers").EnumerateArray()) {
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
-            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper"))
+            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod"))
                 if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
             bool spatial=_objectProgram && kind is "posset" or "posadd" or "turn" or "velset" or "veladd" or "velmul";
-            if(spatial)RequiresObjectSpace=true;
+            if(spatial || _objectProgram && kind=="explod")RequiresObjectSpace=true;
             int persistent=c.GetProperty("persistent").GetInt32();
             if (persistent is not (0 or 1) && !(kind=="helper" && persistent is >=2 and <=128)) throw new ArgumentException("Unsupported source persistence.");
             JsonElement condition=c.GetProperty("condition");
@@ -194,7 +196,7 @@ public sealed class SourceControllerProgram
                     values.Add(p.Name,p.Value);
                     continue;
                 }
-                bool allowed=kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
+                bool allowed=kind=="explod" ? ExplodFields.Contains(p.Name) : kind=="removeexplod" ? p.Name=="id" : kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
@@ -208,6 +210,11 @@ public sealed class SourceControllerProgram
                         throw new ArgumentException("Unsupported state type value.");
                 } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");
             }
+            if(kind=="explod" && (!ExplodFields.SetEquals(values.Keys) || values.Any(v=>!Literal(v.Value,out _))))
+                throw new ArgumentException("Explod requires all compiled literal operands and AIR metadata.");
+            if(kind=="explod")SourceExplodFrame.ValidateOperands(values.ToDictionary(p=>p.Key,p=>Number(p.Value)));
+            if(kind=="removeexplod" && (!values.TryGetValue("id",out var removeId) || !Literal(removeId,out int rid) || rid < -1))
+                throw new ArgumentException("RemoveExplod requires a literal ID or wildcard -1.");
             if(kind=="helper" && (!values.ContainsKey("site") || !values.ContainsKey("x") || !values.ContainsKey("y") || !values.ContainsKey("facing") ||
                 !Literal(values["site"],out int site) || site is <0 or >127 || !Literal(values["facing"],out int face) || face is not (-1 or 1)))
                 throw new ArgumentException("Action Helper requires a literal creation site, facing and bounded offsets.");
@@ -315,6 +322,7 @@ public sealed class SourceControllerProgram
                 "objectvar" => args.Length==4 && (value is "var" or "fvar") && Nonnegative(args[0]) &&
                     Literal(args[1],out int slot) && slot>=0 && slot<(value=="var"?60:40) && Limits(args[2],args[3]),
                 "objectstate" => args.Length==3 && value=="" && Nonnegative(args[0]) && Limits(args[1],args[2]),
+                "numexplod" => args.Length==1 && value=="" && Literal(args[0],out int eid) && eid>=-1,
                 "numhelper" => args.Length==1 && value=="" && Nonnegative(args[0]),
                 "bounded" => args.Length==3 && value=="" && Limits(args[1],args[2]),
                 "assign" => args.Length==2 && args[0].GetProperty("kind").GetString()=="symbol" && InitialVariables.ContainsKey(args[0].GetProperty("value").GetString()!),
@@ -328,7 +336,7 @@ public sealed class SourceControllerProgram
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             if(kind=="string")return "string";
             if(kind=="number")return "int";
-            if(kind is "rootvar" or "objectvar" or "objectstate" or "numhelper")return "int";
+            if(kind is "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod")return "int";
             if(kind=="symbol")return op is "movetype" or "statetype" or "p2movetype"?"string":"int";
             var args=n.GetProperty("args").EnumerateArray().ToArray();var types=args.Select(Category).ToArray();
             if(kind=="call" && op is "ifelse" or "cond") {
@@ -354,7 +362,7 @@ public sealed class SourceControllerProgram
             var operands=n.GetProperty("args");
             if(kind=="objectvar")return(Number(operands[2]),Number(operands[3]));
             if(kind is "rootvar" or "parentvar" or "objectstate" or "bounded")return(Number(operands[1]),Number(operands[2]));
-            if(kind=="numhelper")return(0,SourceObjectsState.MaxSupportedInstances);
+            if(kind is "numhelper" or "numexplod")return(0,SourceObjectsState.MaxSupportedInstances);
             if(kind=="symbol")return op switch {
                 "time"=>(0,_totalFrames),"animtime"=>(-_totalFrames,0),"anim"=>(Animation,Animation),"stateno"=>(State,State),
                 "p2behind" or "p2behindlegacy" or "winko"=>(0,1),"facing"=>(-1,1),"ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
@@ -425,6 +433,8 @@ public sealed class SourceControllerProgram
         internal ObjectSpaceContext? Space {get;init;}
         public Func<int,int>? GlobalCount { get; init; }
         internal bool KnockoutWon { get; init; }
+        internal SourceExplodFrame? Effects {get;init;}
+        internal SourceExplodOwner EffectOwner {get;init;}
         public IReadOnlyDictionary<string,int>? Bank {get;init;}
         internal Func<string,int>? ReadParent {get;init;}
         public readonly Dictionary<string,int> Vars;
@@ -507,6 +517,7 @@ public sealed class SourceControllerProgram
             if(k=="string")return new(0,op);
             if(k=="symbol")return Symbol(op);
             if(k=="command")return new(CommandSatisfied(op)?1:0);
+            if(k=="numexplod")return new(Effects?.Count(EffectOwner,Number(a[0]))??_objects?.Explods?.Count(EffectOwner,Number(a[0]))??0);
             if(k=="numhelper")return new(GlobalCount?.Invoke(Number(a[0]))??_objects?.CountOwned(_seat,Number(a[0]))??0);
             if(k is "objectvar" or "objectstate") {
                 SourceObjectInstance? instance=null;
@@ -550,7 +561,7 @@ public sealed class SourceControllerProgram
         static void Check(JsonElement n) {
             var kind=n.GetProperty("kind").GetString(); var op=n.GetProperty("value").GetString();
             bool ok=kind switch {
-                "number" or "rootvar" or "objectvar" or "objectstate" or "numhelper" or "bounded"=>true,
+                "number" or "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod" or "bounded"=>true,
                 "symbol"=>op is "alive" or "ishelper" or "gametime",
                 "group"=>true,"unary"=>op is "!" or "+" or "-",
                 "binary"=>op is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||" or "+" or "-" or "*" or "**",
@@ -566,7 +577,7 @@ public sealed class SourceControllerProgram
     internal int GlobalValue(JsonElement e,BattleState state,int seat,Func<int,int> count,IReadOnlyDictionary<string,int>? bank)
     {
         var ctx=new ProgramContext(this,state.Fighter(seat),state.Fighter(1-seat),state.Frame,
-            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank};
+            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,EffectOwner=new(seat,state.Fighter(seat).Id)};
         return ctx.Eval(e).Integer;
     }
     private int ElementClock(int tick)=>_animationLength is int length && tick>=length
@@ -606,7 +617,7 @@ public sealed class SourceControllerProgram
         Advance(fighter,target,frozen,out dx,out dy,out _);
 
     public FighterState Advance(FighterState fighter,FighterState target,bool frozen,out FixedPoint dx,out FixedPoint dy,
-        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0,Action<SourceActionCreation>? create=null)
+        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0,Action<SourceActionCreation>? create=null,SourceExplodFrame? effects=null,int frame=-1)
     {
         var previous=fighter.SourceAction;
         bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
@@ -637,7 +648,7 @@ public sealed class SourceControllerProgram
         EvaluatedSourceHitDef? capture=entered?null:previous!.EvaluatedHitDef;
         int tick=fighter.MoveElapsedFrames;
         var ctx=new ProgramContext(this,fighter,target,tick,vars,entered?InitialMoveType:previous!.MoveType,
-            entered?InitialStateType:previous!.StateType,objects,ownerSeat);
+            entered?InitialStateType:previous!.StateType,objects,ownerSeat) {Effects=effects,EffectOwner=new(ownerSeat,fighter.Id)};
         foreach(int slot in _schedule) {
             if(slot<0) {
                 int m=~slot;var instr=MotionControllers[m];
@@ -692,7 +703,10 @@ public sealed class SourceControllerProgram
                 repeats[i]=c.Persistent;
             } else if(!ShouldRun(c,ctx,fired[i],frozen))continue;
             fired[i]=tick;
-            if(c.Kind=="helper") {
+            if(c.Kind is "explod" or "removeexplod") {
+                ExecuteEffect(c,ctx,effects,new(ownerSeat,fighter.Id),null,i,frame,new(fighter.PositionX,fighter.PositionY,0,0),fighter.Facing);
+            }
+            else if(c.Kind=="helper") {
                 if(create is null)throw new InvalidOperationException("Action creation requires its linked source object plan.");
                 int x=CheckBounds(ctx.Eval(c.Values["x"]).Integer,-1_000_000,1_000_000),y=CheckBounds(ctx.Eval(c.Values["y"]).Integer,-1_000_000,1_000_000);
                 int sign=fighter.Facing==Facing.Right?1:-1;
@@ -777,7 +791,7 @@ public sealed class SourceControllerProgram
                 throw new ArgumentException("Object latch needs a zero-initialized slot and one matching edge-conditioned setter per state.");
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
+            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "explod" or "removeexplod") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
             foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString() is not ("fixed" or "float32"))Check(e);
@@ -804,20 +818,22 @@ public sealed class SourceControllerProgram
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
         InputBits physicalPressed,SourceObjectInputProfile? input,SourceObjectsState? objects,
-        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false)
+        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false,SourceExplodFrame? effects=null,int frame=-1)
     {
         var previous=instance.Execution;
         if(instance.StateTicks==0 && _initialSourceVelocity is {} sourceVelocity)space!.WriteSourceVelocity(sourceVelocity.X,sourceVelocity.Y,"velset");
         else if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon};
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
         bool terminal=false;
         // Spatial controllers share the ordinary source-order list.
         for(int i=0;i<Controllers.Count;i++) {
             var c=Controllers[i];
             if(!ShouldRun(c,ctx,fired[i],false))continue;
             fired[i]=instance.StateTicks;
+            if(c.Kind is "explod" or "removeexplod")
+                ExecuteEffect(c,ctx,effects,new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId),instance.DefinitionId,i,frame,space?.Pose??(c.Kind=="removeexplod"?default:throw new InvalidOperationException("Explod creator needs independent space.")),space?.Facing??instance.Facing);
             if(c.Kind=="terminal"){terminal=true;break;}
             if(c.Kind is "selfstate" or "changestate"){
                 if(transfer is null)throw new InvalidOperationException("Object state transfer needs a closed state corpus.");
@@ -853,6 +869,14 @@ public sealed class SourceControllerProgram
         }
         return new SourceActionState(null,previous.StartedFrame,vars,fired,-1,"I",previous.StateType)
             {TerminalRequested=terminal};
+    }
+
+    private void ExecuteEffect(Controller c,ProgramContext ctx,SourceExplodFrame? effects,SourceExplodOwner owner,
+        string? definition,int site,int frame,SourceObjectSpace pose,Facing facing)
+    {
+        if(effects is null || frame<0)throw new InvalidOperationException("Source effect requires its linked frame transaction.");
+        if(c.Kind=="removeexplod")effects.Remove(owner,ctx.Eval(c.Values["id"]).Integer);
+        else effects.Create(owner,definition,State,site,frame,c.Values.ToDictionary(p=>p.Key,p=>ctx.Eval(p.Value).Integer),pose,facing);
     }
 
     private readonly int _totalFrames;

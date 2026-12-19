@@ -7,7 +7,8 @@ using NewKOF.BattleCore.Match;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-if(args.Length!=1)throw new ArgumentException("Pass the generated original component directory.");
+bool effects=args.Length==2 && args[1]=="--effects";
+if(args.Length!=1 && !effects)throw new ArgumentException("Pass the generated original component directory.");
 string At(string name)=>Path.Combine(args[0],name);
 var f=FighterDataLoader.LoadDocument(File.ReadAllText(At("fighter.json")),"LanternPilot original").Definition;
 var roster=new FightRoster(f,f);var doc=new SourceObjectPlanDocument(f,File.ReadAllText(At("source-object-plan.json")),"original full graph");
@@ -26,6 +27,7 @@ void Run(int seat,bool interrupt)
         FighterState.Create(0,1000,-distance,Facing.Right),FighterState.Create(1,1000,distance,Facing.Left)],30),sourceObjectsForRoster:isolated.ForRoster);
     match.StartMatch();var replay=new BattleSimulation(roster,sourceObjects:plan);
     BattleState? restored=null;var states=new HashSet<int>();var births=new Dictionary<int,int>();int exact=0,poses=0;
+    var effectBirths=new Dictionary<int,SourceExplodOwner>();
     for(int frame=0;frame<96;frame++){
         var own=frame switch{2 or 60=>InputBits.LightPunch,30 when !interrupt=>InputBits.HeavyPunch,_=>InputBits.None};
         if(interrupt && frame!=2)own=0;
@@ -34,6 +36,11 @@ void Run(int seat,bool interrupt)
         match.StepExact(1,_=>input);var state=match.CurrentBattleState!;
         if(restored is not null){restored=replay.Step(restored,input).State;Check(BattleCheckpoint.Write(state).SequenceEqual(BattleCheckpoint.Write(restored)),"component checkpoint diverged");exact++;}
         if(frame==6)restored=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+        foreach(var e in state.SourceObjects?.Explods?.Instances??[]) {
+            if(e.Owner.Seat!=seat)continue;
+            effectBirths.TryAdd(e.InstanceId,e.Owner);
+            Check(e.SourceId==88 && e.Animation==3300 && e.AnimationTick>=0 && e.AnimationTick<4,"effect lost its owned source animation");
+        }
         var items=state.SourceObjects!.Instances.Where(o=>o.OwnerSeat==seat).ToArray();
         int ordinal=0;
         foreach(var item in items){
@@ -49,9 +56,11 @@ void Run(int seat,bool interrupt)
         if(interrupt && frame>=4)Check(state.Fighter(seat).Health==987,"source action was not actually interrupted by the opponent strike");
     }
     var final=match.CurrentBattleState!;
+    if(effects){Check(final.SourceObjects?.Explods?.Instances.Count is null or 0,"effect leaked after finite lifecycle");
+        if(!interrupt)Check(effectBirths.Count==7 && effectBirths.Values.Count(o=>o.HelperId.HasValue)==5,"actual root/helper Explod creation chain missing");}
     Check(final.SourceObjects!.Instances.All(o=>o.OwnerSeat!=seat),"object did not finish its authored lifecycle");
     if(interrupt)Check(births.Count==0,"interrupted root created a future object");
     else Check(births.Count==5 && states.SetEquals(new[]{701,702,703}),"source entry or predecessor missing from actual execution");
     evidence.Add(new {seat,mode=interrupt?"interrupted-before-creation":"complete-both-entries",births=births.Values.Order().ToArray(),executedStates=states.Order().ToArray(),poses,exactRestoredFrames=exact,
-        finalCheckpointSha256=Convert.ToHexString(SHA256.HashData(BattleCheckpoint.Write(final)))});
+        effectInstances=effectBirths.Count,finalCheckpointSha256=Convert.ToHexString(SHA256.HashData(BattleCheckpoint.Write(final)))});
 }

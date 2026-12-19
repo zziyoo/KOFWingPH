@@ -324,7 +324,7 @@ public sealed partial class BattleSimulation
                 (IsMaxActivationScreenFrozen(_roster,state)?SourceObjectPause.MaxActivation:SourceObjectPause.None);
             var pausedObjects=(state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) ? state.SourceObjects :
                 _sourceObjects?.AdvancePaused(state,fighters,input,reasons,_stage)??state.SourceObjects;
-            var frozen = new BattleState(frameAfter, fighters, state.StateVersion, state.Round,
+            var frozen = new BattleState(frameAfter, fighters, pausedObjects?.Explods is not null?BattleState.SourceExplodsVersion:state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
                 state.ScriptedPause with { IsActive = false }, state.ThrowLock,
                 AdvanceSuperPause(state.SuperPause), state.RoundOutro, pausedObjects);
@@ -1038,8 +1038,9 @@ public sealed partial class BattleSimulation
 
         // Source displacements must enter the same wall/push pass as native displacement.
         // Both seats' committed input, identity and elapsed time are visible before either runs.
+        var effectFrame=_sourceObjects is null?null:new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var actionCreations=_sourceObjects is null?null:new List<SourceActionCreation>();
-        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations) : null;
+        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame) : null;
 
         // ── 第 3 阶段：场地边界（D70）——双方候选统一钳制（含空中）。
         // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
@@ -1607,10 +1608,10 @@ public sealed partial class BattleSimulation
             nextObjects = SourceObjectPlan.Finish(nextObjects);
         else if (_sourceObjects is not null)
             nextObjects = !state.SuperPause.IsActive && nextSuperPause.IsActive && globalFrame is not null
-                ? _sourceObjects.CommitPauseEntryGlobals(state,nextFighters,input,_stage,globalFrame,actionCreations)
+                ? _sourceObjects.CommitPauseEntryGlobals(state,nextFighters,input,_stage,globalFrame,actionCreations,effectFrame)
                 : state.SuperPause.IsActive || nextSuperPause.IsActive
-                ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super,_stage,requestedSuper:!state.SuperPause.IsActive)
-                : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies,global:globalFrame,actionCreations:actionCreations);
+                ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super,_stage,requestedSuper:!state.SuperPause.IsActive,effects:effectFrame)
+                : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies,global:globalFrame,actionCreations:actionCreations,effects:effectFrame);
         if (nextOutro.SelectorDomain)
             snapshotVersion=BattleState.WinnerSelectorStateVersion;
         else if (nextOutro.WinnerTick.HasValue)
@@ -1619,6 +1620,7 @@ public sealed partial class BattleSimulation
             snapshotVersion=nextObjects?.SnapshotVersion??BattleState.CurrentStateVersion;
         else if (nextObjects is not null)
             snapshotVersion = Math.Max(snapshotVersion,nextObjects.SnapshotVersion);
+        if(nextObjects?.Explods is not null)snapshotVersion=BattleState.SourceExplodsVersion;
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
                 : projectileStep.Projectiles,
@@ -1673,7 +1675,7 @@ public sealed partial class BattleSimulation
         SourceVelocityX=FixedPoint.Zero,SourceVelocityY=FixedPoint.Zero,SourceVelocitySet=false
     };
 
-    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain,List<SourceActionCreation>? actionCreations)
+    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain,List<SourceActionCreation>? actionCreations,SourceExplodFrame? effects)
     {
         var views=new FighterState[candidates.Length];
         for(int i=0;i<views.Length;i++) {
@@ -1693,12 +1695,12 @@ public sealed partial class BattleSimulation
                 // The outgoing animation boundary may write shared variables; it is not a second
                 // movement tick and its terminal request does not belong to the incoming move.
                 var boundary=boundaryProgram.Advance(before with { MoveElapsedFrames=old.TotalFrames },target,false,out _,out _,out _,
-                    sourceDomain,i,actionCreations is null?null:actionCreations.Add);
+                    sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame);
                 fighter=fighter with { SourceAction=boundary.SourceAction,SourceVelocityX=boundary.SourceVelocityX,
                     SourceVelocityY=boundary.SourceVelocityY,SourceVelocitySet=boundary.SourceVelocitySet };
             }
             if(fighter.IsInMove && definition.FindMoveById(fighter.MoveId!)?.SourceProgram is {} program) {
-                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn,sourceDomain,i,actionCreations is null?null:actionCreations.Add);
+                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn,sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame);
                 ref var c=ref candidates[i];
                 c.SourceNoAutoTurn=noAutoTurn;
                 Int128 motionX=(Int128)dx.RawValue*(c.Facing==Facing.Right ? 1 : -1);
@@ -1949,7 +1951,7 @@ public sealed partial class BattleSimulation
         var reasons=SourceObjectPause.MaxActivation |
             (state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None);
         var pausedObjects=_sourceObjects?.AdvancePaused(state,next,input,reasons,_stage)??state.SourceObjects;
-        var committed = new BattleState(state.Frame + 1, next, state.StateVersion, state.Round,
+        var committed = new BattleState(state.Frame + 1, next, pausedObjects?.Explods is not null?BattleState.SourceExplodsVersion:state.StateVersion, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
             state.ScriptedPause, state.ThrowLock, AdvanceSuperPause(state.SuperPause), state.RoundOutro, pausedObjects);
         return new BattleStepResult(state.Frame, committed.Frame, input, committed, events: events.AsReadOnly());

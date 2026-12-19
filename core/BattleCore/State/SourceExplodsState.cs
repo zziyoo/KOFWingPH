@@ -1,0 +1,73 @@
+using System.Text.Json.Serialization;
+using NewKOF.BattleCore.Numerics;
+
+namespace NewKOF.BattleCore.State;
+
+public enum SourceExplodExit { Explicit, AnimationEnd, Lifetime, RoundEnd }
+public sealed record SourceExplodRemoval(int InstanceId, SourceExplodExit Reason);
+
+/// <summary>Creator identity is exact: a helper's effects do not become its root's effects.</summary>
+public readonly record struct SourceExplodOwner(int Seat, int RootId, int? HelperId = null);
+
+/// <summary>Source AIR length and loop boundary are compiled data, independent of a visual node.</summary>
+public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owner, int SourceId,
+    int SourceState, int ControllerSite, string? CreatorDefinition, int CreatedFrame,
+    int Animation, int AnimationLength, int LoopStart, int RemoveTime, int Time,
+    FixedPoint X, FixedPoint Y, Facing Facing, int BindTarget, int? BindHelperId,
+    int BindTime, int OffsetX, int OffsetY, int PauseMoveTime, int SuperMoveTime,
+    bool IgnoreHitPause)
+{
+    [JsonIgnore] public int AnimationTick => Time == 0 ? 0 :
+        Time - 1 < AnimationLength ? Time - 1 : LoopStart + (Time - 1 - LoopStart) % (AnimationLength - LoopStart);
+}
+
+/// <summary>Immutable round domain. A null domain leaves all historical checkpoints unchanged.</summary>
+public sealed class SourceExplodsState
+{
+    public const int Capacity = 128;
+    public int NextInstanceId { get; }
+    public IReadOnlyList<SourceExplodInstance> Instances { get; }
+    public IReadOnlyList<SourceExplodRemoval> Removals { get; }
+
+    [JsonConstructor]
+    public SourceExplodsState(int nextInstanceId, IReadOnlyList<SourceExplodInstance> instances,
+        IReadOnlyList<SourceExplodRemoval> removals)
+    {
+        if (nextInstanceId < 1 || instances.Count > Capacity || removals.Count > Capacity * 2)
+            throw new ArgumentException("Invalid Explod domain capacity or allocator.");
+        int last = 0;
+        foreach (var e in instances) {
+            if (e.InstanceId <= last || e.InstanceId >= nextInstanceId || e.SourceId < 0 ||
+                e.Owner.Seat is not (0 or 1) || e.Owner.RootId < 0 || e.Owner.HelperId is <= 0 ||
+                e.SourceState < 0 || e.ControllerSite is < 0 or > 127 || e.CreatedFrame < 0 ||
+                e.Animation < 0 || e.AnimationLength is < 1 or > 3600 || e.LoopStart < 0 || e.LoopStart >= e.AnimationLength ||
+                e.RemoveTime < -2 || e.Time < 0 || e.BindTime < -1 || e.BindTarget is < 0 or > 2 ||
+                e.BindHelperId is <= 0 || e.Facing is not (Facing.Left or Facing.Right) ||
+                e.OffsetX is < -1000000 or > 1000000 || e.OffsetY is < -1000000 or > 1000000 ||
+                e.PauseMoveTime < -2 || e.SuperMoveTime < -2 ||
+                e.Owner.HelperId.HasValue != (e.CreatorDefinition is not null))
+                throw new ArgumentException("Invalid Explod instance or source provenance.");
+            last = e.InstanceId;
+        }
+        if (removals.Any(r => r.InstanceId < 1 || r.InstanceId >= nextInstanceId || !Enum.IsDefined(r.Reason)) ||
+            removals.Select(r => r.InstanceId).Distinct().Count() != removals.Count ||
+            removals.Any(r => instances.Any(e => e.InstanceId == r.InstanceId)))
+            throw new ArgumentException("Invalid Explod removal receipt.");
+        NextInstanceId = nextInstanceId;
+        Instances = Array.AsReadOnly(instances.ToArray());
+        Removals = Array.AsReadOnly(removals.ToArray());
+    }
+
+    public int Count(SourceExplodOwner owner, int sourceId = -1) =>
+        Instances.Count(e => e.Owner == owner && (sourceId < 0 || e.SourceId == sourceId));
+
+    internal void ValidateFrame(int frame, IReadOnlyList<FighterState> fighters)
+    {
+        foreach (var e in Instances)
+            if (e.CreatedFrame >= frame || e.Time > frame - e.CreatedFrame || fighters[e.Owner.Seat].Id != e.Owner.RootId)
+                throw new ArgumentException("Explod checkpoint exceeds its creator or logical clock.");
+    }
+
+    internal SourceExplodsState Finish() => new(NextInstanceId, [],
+        Instances.Select(e => new SourceExplodRemoval(e.InstanceId, SourceExplodExit.RoundEnd)).ToArray());
+}

@@ -58,7 +58,7 @@ public static class BattleCheckpoint
         return options;
     }
 
-    private static int FormatFor(BattleState state) => state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
+    private static int FormatFor(BattleState state) => state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
         state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
         not null=>ObjectFormat,_=>Format };
@@ -90,7 +90,8 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(int? format, int? stateVersion)
     {
-        if (!((format == Format && stateVersion == SupportedStateVersion) ||
+        if (!((format == 12 && stateVersion == BattleState.SourceExplodsVersion) ||
+              (format == Format && stateVersion == SupportedStateVersion) ||
               (format == ObjectFormat && stateVersion == BattleState.SourceObjectsStateVersion) ||
               (format == ObjectInputFormat && stateVersion == BattleState.SourceObjectInputStateVersion) ||
               (format == WinnerOutroFormat && stateVersion == BattleState.WinnerOutroStateVersion) ||
