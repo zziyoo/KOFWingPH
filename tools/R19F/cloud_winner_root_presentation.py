@@ -1,4 +1,4 @@
-"""Exercise the exact F31 isolated duel presentation on Linux Godot Mono headless.
+"""Exercise the exact F31/F32 isolated duel presentation on Linux Godot Mono headless.
 
 The receipt proves resource load, sprite application, authored AIR element order
 and retirement, not GPU pixels or a Windows build. Run from a scratch checkout
@@ -22,6 +22,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--godot',type=Path,required=True)
     parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--terminal-root',action='store_true',help='compare a source -1 root and a finite control root')
     args=parser.parse_args()
     if not sys.platform.startswith('linux'):
         parser.error('Linux cloud headless probe only')
@@ -39,7 +40,8 @@ def main():
     assert version.startswith('4.7.2.stable.mono.'),version
     assembly=ROOT/'.godot/mono/temp/bin/Debug/NewKOF.dll'
     assert assembly.is_file(), 'build NewKOF.csproj in Debug before the probe'
-    generated=generate(out/'original',root_animation=True)
+    generated=(generate(out/'original',terminal_root=True) if args.terminal_root else
+               generate(out/'original',root_animation=True))
     vid='r19f6-f31'+uuid.uuid4().hex[:10]
     mini=out/'tiny-art-import';mini.mkdir()
     (mini/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Owned F31 Preview"\n')
@@ -86,7 +88,13 @@ def main():
                 want_action='3117' if mode=='hold' else '3118'
                 assert not errors,errors
                 assert len(root)==9 and all(r['seat']==str(seat) and r['branch']==expected and r['action']==want_action for r in root)
-                assert [int(z['tick']) for z in root]==[0,1,2,3,4,4,4,4,4]
+                terminal=args.terminal_root and mode=='hold'
+                assert [int(z['tick']) for z in root]==(list(range(9)) if terminal else [0,1,2,3,4,4,4,4,4])
+                if terminal:
+                    last=root[2:]
+                    assert all(z['element']=='2' and z['duration']=='-1' and z['terminal']=='True' for z in last)
+                    assert len({z['sprite_index'] for z in last})==1 and last[0]['sprite_index']!=root[0]['sprite_index']
+                    assert [int(z['elemTime']) for z in last]==list(range(7))
                 assert len(props)==7 and all(r['owner']==str(seat) and r['visible']=='True' for r in props)
                 assert props[0]['stateFrame']==root[2]['logic'] and root[2]['element']=='2'
                 assert any(d['count']=='0' and int(d['frame'])==int(root[-1]['logic'])+1 for d in sets)
@@ -94,6 +102,8 @@ def main():
                 cases.append(dict(seat=seat,scenario=mode,branch=expected,sourceState=root[0]['sourceState'],
                     sourceAction=want_action,rootSamples=len(root),objects=len(props),
                     firstRoot=int(root[0]['logic']),firstChild=int(props[0]['stateFrame'])))
+                if args.terminal_root:
+                    cases[-1].update(terminal=terminal,elementElapsed=[int(z['elemTime']) for z in root[2:]] if terminal else [])
     finally:
         owned.cleanup()
     write(out/'headless-presentation-receipt.json',dict(version=version,atlas=sha(assets/'atlas-000.png'),

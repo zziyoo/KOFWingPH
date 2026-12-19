@@ -1,4 +1,4 @@
-"""Verified finite root animation and literal AnimElem from an isolated winner branch."""
+"""Verified root AIR and literal AnimElem from an isolated winner branch."""
 from collections import Counter
 from .source_objects import expect,literal,cond
 from .state200 import collision_boxes
@@ -48,20 +48,30 @@ def prove(link,decl,selector,state_rows,actions,domain,duration,anchor,round_end
                'winner root requires a unique source AIR action per branch')
         clip=clips[0];frames=clip['frames']
         expect(clip['loop_start'] is None and bool(frames) and all(
-            f['time']>0 and f['group']>=0 and f['image']>=0 for f in frames) and
+            f['group']>=0 and f['image']>=0 for f in frames) and
             not any(collision_boxes(clip,1)) and not any(collision_boxes(clip,2)),owner,'anim',
-            'winner root needs visible, neutral, finite nonlooping source AIR')
+            'winner root needs visible, neutral source AIR with no authored LoopStart')
+        times=[f['time'] for f in frames]
+        held=times[-1]==-1
+        expect((len(times)>1 and all(t>0 for t in times[:-1])) if held else all(t>0 for t in times),
+               owner,'anim','winner root AIR needs positive durations with at most one terminal -1 after a positive prefix')
         expect(all(sprite_counts[(f['group'],f['image'])]==1 for f in frames),owner,'sprite',
                'winner root source sprite missing or ambiguous')
         starts=[];total=0
-        for f in frames:
-            starts.append(total);total+=f['time']
+        # An indefinite terminal element contributes its first addressable
+        # sample, not an invented expiry. The separately authored Time exit
+        # owns cleanup; every preceding element retains its actual duration.
+        extent=times[:-1]+[1] if held else times
+        for time in extent:
+            starts.append(total);total+=time
         expect(selector.wire['decisionTick']+1+total<=duration,owner,'anim',
-               'entire winner root AIR must fit after the decision in the authored phase')
+               'entire finite root pose or first terminal sample must fit after the decision and before phase exit')
         expect(bool(owner['controllers']) and all(c['type']=='helper' for c in owner['controllers']),
                owner,'winnerRoot','winner root supports only literal AIR-spawned Helper controllers')
         names.add(key);owners.add(n);animations.add(animation)
-        result.append((owner,row,{'branch':key,'sourceState':n,'animation':animation,'totalFrames':total,'frameStarts':starts}))
+        track={'branch':key,'sourceState':n,'animation':animation,'totalFrames':total,'frameStarts':starts}
+        if held:track['terminalHold']=True
+        result.append((owner,row,track))
     expect(names==selector.branches(),decl,'winnerRoot','winner root branches and selector branches must match exactly')
     return result
 

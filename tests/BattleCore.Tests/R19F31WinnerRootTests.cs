@@ -12,7 +12,7 @@ using Xunit;
 
 namespace NewKOF.BattleCore.Tests;
 
-public sealed class R19F31WinnerRootTests
+public sealed partial class R19F31WinnerRootTests
 {
     private static (FightRoster,SourceObjectPlan) Load(Action<JsonObject>? edit=null)
     {

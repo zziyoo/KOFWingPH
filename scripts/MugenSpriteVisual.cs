@@ -69,11 +69,13 @@ internal sealed class MugenSpriteVisual
         int offset=0;
         for(int i=0;i<mapped.Action.Frames.Length;i++) {
             var f=mapped.Action.Frames[i];int duration=f.GetProperty("time").GetInt32();
-            if(branch.FrameStarts[i]!=offset || duration<=0 || f.GetProperty("group").GetInt32()<0 ||
+            bool terminal=branch.TerminalHold && i==mapped.Action.Frames.Length-1;
+            if(branch.FrameStarts[i]!=offset || (terminal?duration!=-1:duration<=0) || f.GetProperty("group").GetInt32()<0 ||
                 f.GetProperty("image").GetInt32()<0 || !f.GetProperty("sprite_index").TryGetInt32(out int spriteIndex) ||
                 spriteIndex<0 || spriteIndex>=_sprites.Length)
                 throw new InvalidOperationException($"Unproved winner root AIR element {i+1} in {branch.Clip}.");
-            offset=checked(offset+duration);
+            // The actual manifest keeps -1; only the minimum validated span counts its first visible tick.
+            offset=checked(offset+(terminal?1:duration));
             var sprite=_sprites[spriteIndex];
             var region=sprite.GetProperty("region");
             int x=region.GetProperty("x").GetInt32(), y=region.GetProperty("y").GetInt32();

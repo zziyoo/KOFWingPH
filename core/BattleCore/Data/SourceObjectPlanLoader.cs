@@ -108,9 +108,13 @@ public static class SourceObjectPlanLoader
                     var body=Items(root,"winnerRootBranches").Take(18).ToArray();
                     if(body.Length is <1 or >17)throw new ArgumentException("Winner root AIR needs 1..17 explicit branches.");
                     foreach(var r in body){
-                        Fields(r,"branch","sourceState","animation","totalFrames","frameStarts");
+                        Fields(r,"branch","sourceState","animation","totalFrames","frameStarts","terminalHold");
+                        bool terminal=r.TryGetProperty("terminalHold",out var value) ? value.ValueKind switch {
+                            JsonValueKind.True=>true, JsonValueKind.False=>false,
+                            _=>throw new ArgumentException("Winner root AIR terminalHold must be a literal boolean.")
+                        } : false;
                         winnerRootBranches.Add(new(seat,Text(r,"branch"),Int(r,"sourceState"),Int(r,"animation"),Int(r,"totalFrames"),
-                            Items(r,"frameStarts").Select(f=>f.GetInt32())));
+                            Items(r,"frameStarts").Select(f=>f.GetInt32()),terminal));
                     }
                 }
                 var raw=Items(root,"definitions").ToArray();

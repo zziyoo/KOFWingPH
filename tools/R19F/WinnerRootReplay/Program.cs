@@ -88,10 +88,15 @@ foreach(string scenario in new[]{"hold","edge","idle"}){
         for(int n=0;n<frames.Length;n++){
             Check(p.Profile.FrameStarts[n]==at,"bound source AIR intervals disagree with the sidecar");
             if(at<=p.AnimationTick)element=n+1;
-            at+=frames[n].GetProperty("time").GetInt32();
+            int time=frames[n].GetProperty("time").GetInt32();
+            bool terminal=p.Profile.TerminalHold && n==frames.Length-1;
+            Check(terminal?time==-1:time>0,"source terminal hold does not match actual AIR duration");
+            at+=terminal?1:time;
         }
         Check(at==p.Profile.TotalFrames && element==p.AnimElem &&
-            p.AnimationTick==Math.Min(local-decision-2,at-1),"authoritative root pose did not traverse real frame starts");
+            p.AnimationTick==(p.Profile.TerminalHold?local-decision-2:Math.Min(local-decision-2,at-1)) &&
+            p.ElementElapsed==p.AnimationTick-p.Profile.FrameStarts[element-1],
+            "authoritative root pose did not traverse real frame starts, or stopped the terminal clock");
         var air=frames[element-1];int sprite=air.GetProperty("sprite_index").GetInt32();
         Check(sprites[sprite].GetProperty("image").GetInt32()==air.GetProperty("image").GetInt32(),"bound atlas source mismatch");
         poseSamples.Add((after.Frame,p.AnimationTick,element,sprite,air.GetProperty("x").GetInt32()));

@@ -28,8 +28,10 @@ public sealed partial class SourceObjectPlan
         int local=committed-selector.DecisionTick-2;
         if(local<0)return null;
         ValidateStart(state.SourceObjects);
-        int visual=Math.Min(local,root.TotalFrames-1);
-        return new(root,visual,root.ElementAt(visual),state.Fighter(seat).Facing);
+        // AIR -1 is a terminal sprite, not a stopped animation clock. The
+        // existing finite F31 contract keeps its legacy clamped projection.
+        int animationTick=root.TerminalHold?local:Math.Min(local,root.TotalFrames-1);
+        return new(root,animationTick,root.ElementAt(animationTick),state.Fighter(seat).Facing);
     }
 
     private void ValidateWinnerRules(SourceObjectSpawnRule[] ordered)
@@ -66,14 +68,14 @@ public sealed partial class SourceObjectPlan
                 if(selection is null || !selection.Branches().SetEquals(roots.Keys) ||
                     roots.Values.Select(r=>r.SourceState).Distinct().Count()!=roots.Count ||
                     roots.Values.GroupBy(r=>r.Animation).Any(g=>g.Any(r=>r.TotalFrames!=g.First().TotalFrames ||
-                        !r.FrameStarts.SequenceEqual(g.First().FrameStarts))))
+                        r.TerminalHold!=g.First().TerminalHold || !r.FrameStarts.SequenceEqual(g.First().FrameStarts))))
                     throw new ArgumentException("Winner root AIR needs one consistent state and timeline for every selected branch.");
                 foreach(var rule in local) {
                     var root=roots[rule.WinnerBranch!];
                     int offset=selection.DecisionTick+1;
                     if(rule.WinnerAnimElem is not int elem || offset+root.TotalFrames>rule.WinnerDuration ||
                         offset+root.ElementStart(elem)!=rule.WinnerTick)
-                        throw new ArgumentException("Winner root AIR birth must use its actual element and entire finite presentation window.");
+                        throw new ArgumentException("Winner root AIR birth must use its actual element and complete minimum presentation window.");
                 }
             }else if(local.Any(r=>r.WinnerAnimElem is not null)){
                 throw new ArgumentException("Winner root AIR element cannot be used without its root profile.");

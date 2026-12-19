@@ -355,7 +355,8 @@ public sealed class FighterVisual
         _sprite.SetMaxBlink(_heldMaxBlink);
         if(SpriteAuditCost.Enabled())
             SpriteAuditCost.Print($"[SourceWinnerRootRender] logic={logicFrame} seat={pose.Seat} branch={pose.Branch} sourceState={pose.SourceState} element={pose.AnimElem} " +
-                _sprite.Describe(pose.Clip,pose.AnimationTick,0,false,null,""));
+                _sprite.Describe(pose.Clip,pose.AnimationTick,0,false,null,"") +
+                (pose.Profile.TerminalHold?$" terminal=True elemTime={pose.ElementElapsed}":""));
     }
 
     private static FighterState BurstPose(FighterState state) =>
