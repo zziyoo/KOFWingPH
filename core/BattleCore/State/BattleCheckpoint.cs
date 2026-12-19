@@ -27,7 +27,8 @@ public static class BattleCheckpoint
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectsState? SourceObjects,
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] TargetAcquisitionState? TargetAcquisitions,
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<SourceTargetRelation>? SourceTargets,
-        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<SourceTargetRelation>? SourceTargetedBy);
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<SourceTargetRelation>? SourceTargetedBy,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? SourceTargetRoundSerial);
 
     private sealed record MatchWire(string CommandId, int PlayerIndex, int RecognizedFrame, int SequenceStartFrame,
         int SequenceEndFrame, int ButtonFrame, int Priority, int SequenceLength, int ExpiresAtFrame, int[] DirectionFrames);
@@ -66,14 +67,14 @@ public static class BattleCheckpoint
     private const int SourceEdgeFormatOffset=100;
     private const int AcquisitionFormatOffset = 10000;
     private static int FormatFor(BattleState state) => BaseFormat(state)+state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000+
-        (state.TargetAcquisitions is null ? 0 : AcquisitionFormatOffset)+(state.SourceTargets is null?0:20000);
+        (state.TargetAcquisitions is null ? 0 : AcquisitionFormatOffset)+(state.SourceTargets is null?0:20000)+(state.SourceTargetRoundSerial is null?0:40000);
     private static int BaseFormat(BattleState state) => state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
         state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
         not null=>ObjectFormat,_=>Format };
     private static Wire Capture(BattleState s) => new(FormatFor(s), s.StateVersion, s.Frame,
         s.Fighters.Select(FighterWire.From).ToArray(), s.Round, s.Projectiles.ToArray(), s.NextProjectileId,
-            s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects, s.TargetAcquisitions,s.SourceTargets,s.SourceTargetedBy);
+            s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects, s.TargetAcquisitions,s.SourceTargets,s.SourceTargetedBy,s.SourceTargetRoundSerial);
 
     public static byte[] Write(BattleState state)
     {
@@ -93,7 +94,7 @@ public static class BattleCheckpoint
             c.Round, c.Projectiles, c.NextProjectileId, c.RoundTimerRemainingFrames, c.PendingThrow,
             c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro, c.SourceObjects) { TargetAcquisitions = c.TargetAcquisitions,
                 SourceTargets=c.SourceTargets is null?null:Array.AsReadOnly(c.SourceTargets.ToArray()),
-                SourceTargetedBy=c.SourceTargetedBy is null?null:Array.AsReadOnly(c.SourceTargetedBy.ToArray()) };
+                SourceTargetedBy=c.SourceTargetedBy is null?null:Array.AsReadOnly(c.SourceTargetedBy.ToArray()),SourceTargetRoundSerial=c.SourceTargetRoundSerial };
         state.TargetAcquisitions?.Validate(state.Frame);
         SourceTargetRelations.Validate(state);
         // Do not quietly accept missing snapshot fields (and their implicit defaults). Only used
@@ -105,6 +106,7 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(int? format, int? stateVersion)
     {
+        if(format is >=40001 and <=73313)format-=40000;
         if(format is >=20001 and <=33313)format-=20000;
         if(format is >=10001 and <=13313)format-=AcquisitionFormatOffset;
         if(format is >=1000 and <4000)format%=1000; // Exact masks are verified by recapture on restore.

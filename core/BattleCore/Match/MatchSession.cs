@@ -40,6 +40,7 @@ public sealed class MatchSession
     private readonly Func<FightRoster,SourceObjectPlan?>? _sourceObjectsForRoster;
 
     private BattleSession? _roundSession;
+    private int _targetRoundSerial;
     private IReadOnlyList<MatchEvent> _lastEvents = Array.Empty<MatchEvent>();
 
     /// <summary>
@@ -240,6 +241,11 @@ public sealed class MatchSession
 
         FightRoster roster = _rosterFactory(State.P1FighterId, State.P2FighterId);
         BattleState initialState = _initialStateFactory(Rules);
+        var simulation=new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
+            playRoundEndOutro: _roundEndOutro, sourceObjects: _sourceObjectsForRoster?.Invoke(roster),
+            winnerRoundNumber:State.RoundNumber,sourceMatch:new(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds));
+        _targetRoundSerial=checked(_targetRoundSerial+1);
+        if(simulation.ManagesSourceTargets)initialState=initialState with {SourceTargetRoundSerial=_targetRoundSerial};
 
         // 每回合全新输入缓冲：旧按住状态、边沿闩锁、方向历史、消费标记一并清除（D106）。
         RoundInputBuffer = new InputBuffer();
@@ -248,9 +254,7 @@ public sealed class MatchSession
         _roundSession = new BattleSession(
             initialState: initialState,
             scheduler: new FixedStepScheduler(_maxStepsPerAdvance),
-            simulation: new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
-                playRoundEndOutro: _roundEndOutro, sourceObjects: _sourceObjectsForRoster?.Invoke(roster),
-                winnerRoundNumber:State.RoundNumber,sourceMatch:new(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds)),
+            simulation: simulation,
             eventsCommitted: OnFrameCommitted);
     }
 

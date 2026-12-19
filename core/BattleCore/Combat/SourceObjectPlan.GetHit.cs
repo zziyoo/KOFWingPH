@@ -31,12 +31,14 @@ public sealed partial class SourceObjectPlan
             VelocityY=p.VelocityY,Tick=result.StateTicks-1,CombatState=result.StateNumber}};
     }
 
-    internal SourceObjectInstance EnterGetHit(SourceObjectInstance receiver,SourceObjectGetHit hit,int frame)
+    internal SourceObjectInstance EnterGetHit(SourceObjectInstance receiver,SourceObjectHitResponse response,int frame)
     {
+        var hit=response.Data;
         var def=_defs[receiver.DefinitionId];
         if(!def.HasHitStates)throw new InvalidOperationException("No receiver-owned get-hit corpus.");
+        if(response.KeepState)return receiver with {GetHit=hit with {HitTime=receiver.GetHit?.HitTime??-1,Guarded=receiver.GetHit?.Guarded??false}};
         string type=receiver.Execution.StateType;
-        int state=hit.Guarded?(type=="A"?154:type=="C"?152:150):(type=="A"?5020:type=="C"?5010:5000);
+        int state=response.OverrideState??(hit.Guarded?(type=="A"?154:type=="C"?152:150):(type=="A"?5020:type=="C"?5010:5000));
         var target=def.Machine!.Target(receiver,true,state);
         return receiver with {StateNumber=state,StateTicks=0,GetHit=hit,
             Combat=receiver.Combat!.Value with {CombatState=state},

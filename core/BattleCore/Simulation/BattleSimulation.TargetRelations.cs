@@ -6,6 +6,7 @@ namespace NewKOF.BattleCore.Simulation;
 public sealed partial class BattleSimulation
 {
     private bool TracksTargets(BattleState s)=>_manageSourceTargets && (s.Frame==0 || s.SourceTargets is not null);
+    internal bool ManagesSourceTargets=>_manageSourceTargets;
     private static bool HoldsOrdinaryTarget(SourceTargetEntity receiver)=>receiver.Object is {} obj
         ? obj.Execution.MoveType=="H" && obj.StateNumber!=5150
         : receiver.Fighter!.Value.LogicState is FighterLogicState.Hitstun or FighterLogicState.Blockstun or
@@ -16,8 +17,9 @@ public sealed partial class BattleSimulation
     private BattleStepResult FinishTargetEnvelope(BattleState before,BattleStepResult step)
     {
         if(!TracksTargets(before) || step.State.SourceTargets is not null)return step;
-        var rows=(before.SourceTargets??[]).Where(r=>!Disappeared(before,step.State,r.Attacker) && !Disappeared(before,step.State,r.Target));
-        var state=InstallTargets(step.State,rows);
+        var scoped=step.State with {SourceTargetRoundSerial=before.SourceTargetRoundSerial??1};
+        var rows=(before.SourceTargets??[]).Where(r=>!Disappeared(before,scoped,r.Attacker) && !Disappeared(before,scoped,r.Target));
+        var state=InstallTargets(scoped,rows);
         return new(step.FrameBefore,step.FrameAfter,step.Input,state,step.Contacts,step.Events,step.EventAnchors,
             step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions);
     }
@@ -33,6 +35,7 @@ public sealed partial class BattleSimulation
         CombatSettlement?[] accepted,ObjectCombatFrame? objects)
     {
         if(!TracksTargets(before))return after;
+        after=after with {SourceTargetRoundSerial=before.SourceTargetRoundSerial??1};
         var rows=new List<SourceTargetRelation>();
         foreach(var relation in before.SourceTargets??[]) {
             // prepare reads committed receiver state. Missing IDs remain retained raw data,
@@ -51,13 +54,13 @@ public sealed partial class BattleSimulation
         for(int seat=0;seat<2;seat++) {
             if(accepted[seat] is not {} contact)continue;
             var attacker=contact.SourceObjectId is int id
-                ? SourceTargetIdentity.Object(objects!.Active.Single(i=>i.InstanceId==id))
+                ? SourceTargetIdentity.Object(objects!.Active.Single(i=>i.InstanceId==id),before.SourceTargetRoundSerial??1)
                 : SourceTargetIdentity.Root(before,1-seat);
             Add(attacker,SourceTargetIdentity.Root(before,seat));
         }
-        foreach(var id in objects?.IncomingHits.Keys??Enumerable.Empty<int>()) {
+        foreach(var id in objects?.IncomingHits.Where(p=>p.Value.OverrideState is null).Select(p=>p.Key)??Enumerable.Empty<int>()) {
             var receiver=objects!.Active.Single(i=>i.InstanceId==id);
-            Add(SourceTargetIdentity.Root(before,1-receiver.OwnerSeat),SourceTargetIdentity.Object(receiver));
+            Add(SourceTargetIdentity.Root(before,1-receiver.OwnerSeat),SourceTargetIdentity.Object(receiver,before.SourceTargetRoundSerial??1));
         }
         return InstallTargets(after,rows);
 

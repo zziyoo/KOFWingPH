@@ -200,9 +200,11 @@ public sealed class SourceControllerProgram
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
-                    : kind=="hitdef" ? p.Name=="disable" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip"
+                    : kind=="hitdef" ? p.Name is "disable" or "keepstate" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
+                if(kind=="hitdef" && p.Name=="keepstate" && (!Literal(p.Value,out int keep) || keep is not (0 or 1)))
+                    throw new ArgumentException("KeepState requires an explicitly proved literal zero or one.");
                 string category=ValidateExpression(p.Value);
                 if(kind=="statetypeset") {
                     if(category!="string" || p.Value.GetProperty("kind").GetString()!="string" ||
@@ -252,6 +254,8 @@ public sealed class SourceControllerProgram
     }
 
     internal bool CapturesHitDef(int controller) => _activationCapture[controller];
+    internal bool KeepsReceiverState(SourceActionState? active)=>active?.ActiveHitDef is >=0 &&
+        active.ActiveHitDef<Controllers.Count && Controllers[active.ActiveHitDef].Values.TryGetValue("keepstate",out var value) && Number(value)==1;
     internal IReadOnlyList<string> ParentVariableSlots => Controllers.Where(c=>c.Kind is "parentvarset" or "parentvaradd")
         .SelectMany(c=>c.Values.Keys).Distinct(StringComparer.Ordinal).ToArray();
     internal bool IsSourceAttackLive(SourceActionState? active,int index)

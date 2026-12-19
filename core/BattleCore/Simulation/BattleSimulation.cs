@@ -77,7 +77,8 @@ public sealed partial class BattleSimulation
         var next = new BattleState(checked(state.Frame + 1), fighters, state.StateVersion, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
             state.ScriptedPause, state.ThrowLock, state.SuperPause, state.RoundOutro, state.SourceObjects);
-        return new(state.Frame, next.Frame, input, next);
+        next=next with {TargetAcquisitions=state.TargetAcquisitions};
+        return FinishTargetEnvelope(state,new(state.Frame, next.Frame, input, next));
     }
     private BattleState SampleSourceRootCommands(BattleState state,FrameInput input,bool reset)
     {
@@ -95,8 +96,10 @@ public sealed partial class BattleSimulation
             }
             return f with {SourceAttackSamples=reset?0u:(previous<<4)|nibble,SourceCommandClock=clock};
         }
-        return new(state.Frame,[Sample(0),Sample(1)],state.StateVersion,state.Round,state.Projectiles,state.NextProjectileId,
-            state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,state.SourceObjects);
+        return new BattleState(state.Frame,[Sample(0),Sample(1)],state.StateVersion,state.Round,state.Projectiles,state.NextProjectileId,
+            state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,state.SourceObjects) {
+                TargetAcquisitions=state.TargetAcquisitions,SourceTargets=state.SourceTargets,SourceTargetedBy=state.SourceTargetedBy,
+                SourceTargetRoundSerial=state.SourceTargetRoundSerial};
     }
     private readonly FightRoster _roster;
     private readonly StageDefinition _stage;
@@ -132,8 +135,12 @@ public sealed partial class BattleSimulation
         int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false,bool? manageSourceTargets=null)
     {
         _recordTargetAcquisitions=recordTargetAcquisitions;
-        _manageSourceTargets=manageSourceTargets??(sourceObjects is null || sourceObjects.HasHitStateBodies);
-        _roster = roster ?? FightRoster.CreateEmpty();
+                _roster = roster ?? FightRoster.CreateEmpty();
+        bool ordinaryTargetDomain=new[]{_roster.Player1,_roster.Player2}.All(f=>f.Moves.All(m=>
+            m.Reversals.Count==0 && m.Throws.Count==0 && m.Projectiles.Count==0 && m.StrikeCapture is null));
+        _manageSourceTargets=manageSourceTargets??(ordinaryTargetDomain && (sourceObjects is null || sourceObjects.HasHitStateBodies));
+        if(_manageSourceTargets && !ordinaryTargetDomain)
+            throw new NotSupportedException("Live Target semantics for ReversalDef, throws, projectiles and custom captures require separate adapters.");
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
         _useOriginalPush = _roster.Player1.OriginalPush is not null && _roster.Player2.OriginalPush is not null;
         _wallKnockbackTransfer = _useOriginalPush &&
@@ -3919,6 +3926,7 @@ public sealed partial class BattleSimulation
             uint group=ContactHistory.Mask(attack.ContactGroup);
             if (!history.Allows(group))
                 continue;
+            if(move.SourceProgram?.KeepsReceiverState(attackerState.SourceAction)==true)throw new NotSupportedException("Root receiver KeepState is outside the local object response contract.");
             FighterDefinition attackerDefinition = _roster.Fighter(1 - defender);
             CombatSettlement settlement = ResolveAttack(attack, moveId, attackerState, defenderState,
                 backHeld, downHeld, history.Groups, group, attackerDefinition.DamageRules,

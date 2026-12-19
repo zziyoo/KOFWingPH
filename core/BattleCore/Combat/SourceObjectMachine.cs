@@ -28,7 +28,7 @@ internal sealed class SourceObjectMachine
     public IReadOnlyDictionary<int,SourceObjectStateEntry> States {get;}
     private readonly Dictionary<int,HashSet<string>> _types=new();
     internal SourceObjectMachine(SourceObjectStateEntry entry,IEnumerable<SourceObjectStateEntry> additional,
-        SourceObjectInputProfile? input,bool persistent,bool hitCapable=false)
+        SourceObjectInputProfile? input,bool persistent,bool hitCapable=false,int? overrideEntry=null)
     {
         var rows=additional.Prepend(entry).Take(129).ToArray();
         if(rows.Length>128 || rows.Length>1 && !persistent)
@@ -57,6 +57,11 @@ internal sealed class SourceObjectMachine
         // Finite closure on both state ID and entry posture; rejects a forged inherited posture at restore.
         var todo=new Queue<(int id,string type)>();todo.Enqueue((entry.Program.State,entry.Header.ResolveType("S")));
         if(hitCapable)foreach(var n in new[]{5000,5010,5020,150,152,154})todo.Enqueue((n,states[n].Header.ResolveType("S")));
+        if(overrideEntry is int ov) {
+            if(!hitCapable || !states.TryGetValue(ov,out var row) || row.Program.InitialMoveType!="H")
+                throw new ArgumentException("Selected HitOverride needs its own closed H state entry.");
+            todo.Enqueue((ov,row.Header.ResolveType("S")));
+        }
         while(todo.TryDequeue(out var node)){
             if(!_types[node.id].Add(node.type))continue;
             foreach(var t in states[node.id].Program.ObjectTargets())todo.Enqueue((t,states[t].Header.ResolveType(node.type)));

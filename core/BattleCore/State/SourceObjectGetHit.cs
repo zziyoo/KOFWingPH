@@ -6,7 +6,7 @@ public sealed record SourceObjectGetHit(int AcceptedFrame,int HitTime,bool Guard
     internal void Validate(SourceObjectInstance item)
     {
         if(item.Combat is null || item.Flow is null || AcceptedFrame<item.CreatedFrame ||
-            HitTime is < -1 or >3600 || ShakeTime is <0 or >60 || item.Execution.StartedFrame<AcceptedFrame)
+            HitTime is < -1 or >3600 || ShakeTime is <0 or >60)
             throw new ArgumentException("Invalid receiver-owned get-hit state.");
     }
 }

@@ -27,13 +27,14 @@ public sealed class SourceObjectDefinition
     internal SourceObjectMachine? Machine {get;}
     /// <summary>Explicit local state corpus plus combat body. Never inferred from the root's library.</summary>
     public bool HasHitStates => Combat is not null && Machine is not null;
+    public SourceObjectHitOverride? HitOverride {get;}
     internal IEnumerable<SourceControllerProgram> Programs => Machine is {} m ? m.States.Values.Select(s=>s.Program) : [Program];
 
     internal static bool ValidId(string id) => id is { Length: >0 and <=64 } &&
         id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null,bool persistentLifetime=false,
-        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null,bool presentation=false,bool winnerUntilRoundEnd=false,SourceObjectPhases? phases=null)
+        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null,bool presentation=false,bool winnerUntilRoundEnd=false,SourceObjectPhases? phases=null,SourceObjectHitOverride? hitOverride=null)
     {
         if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
         ArgumentNullException.ThrowIfNull(program);
@@ -46,7 +47,7 @@ public sealed class SourceObjectDefinition
             if(combat is not null && (!persistentLifetime || input is not null || phases is not null || combat.Phases.Count!=1 ||
                 combat.Phases[0].SourceState!=program.State || combat.Phases[0].SourceHitDefController.HasValue || combat.Phases[0].SourceNotHitBy is not null))
                 throw new ArgumentException("Hit-capable objects need an explicit persistent local corpus and one static body phase.");
-            Machine=new(new(program,header),states??[],input,persistentLifetime,hitCapable:combat is not null);
+            Machine=new(new(program,header),states??[],input,persistentLifetime,hitCapable:combat is not null,overrideEntry:hitOverride?.TargetState);
             if(combat is not null && Machine.States.Values.Any(r=>r.Program.Controllers.Any(c=>
                 c.Kind is not ("null" or "varset" or "varadd" or "changestate" or "selfstate" or "terminal" or "velset" or "veladd" or "turn")) ||
                 r.Program.ParentReads.Count!=0 || r.Program.SourceFloatMotion))
@@ -65,7 +66,10 @@ public sealed class SourceObjectDefinition
         if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
             throw new ArgumentException("Source object combat phase begins beyond its authored lifetime.");
         if(phases is {} f && (!f.HasFlag(SourceObjectPhases.Battle) || ((int)f&~7)!=0 || f==SourceObjectPhases.Battle))throw new ArgumentException("Invalid explicit object execution phases.");
-        Phases=phases;Presentation=presentation;Id=id;SourceId=sourceId;Program=program;Input=input;Combat=combat;
+        if(hitOverride is {} ov && (combat is null || Machine is null || ov.Slot!=0 || ov.Time!=-1 || ov.Postures!="SCA" ||
+            ov.Classes!="NA,SA,HA" || ov.ForceAir || ov.ForceGuard || ov.KeepState))
+            throw new ArgumentException("Unproved HitOverride option: only an explicit permanent all-melee local slot is supported.");
+        HitOverride=hitOverride;Phases=phases;Presentation=presentation;Id=id;SourceId=sourceId;Program=program;Input=input;Combat=combat;
     }
 }
 
@@ -279,11 +283,15 @@ public sealed partial class SourceObjectPlan
         if(PhaseModel)config=new {model=config,phases=list.Where(d=>d.Phases.HasValue).Select(d=>new{d.Id,d.Phases})};
         if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
             .Select(d=>new {d.Id,states=d.Machine!.States.OrderBy(x=>x.Key).Select(x=>new {x.Value.Header,x.Value.Program.TotalFrames,program=x.Value.Program.ToJson()})})};
+        if(list.Any(d=>d.HitOverride is not null))config=new {model=config,hitOverrides=list.Where(d=>d.HitOverride is not null).OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new{d.Id,d.HitOverride})};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
 
     internal void ValidateRoster(FightRoster roster)
     {
+        if(_defs.Values.Any(d=>d.HitOverride is not null) && new[]{roster.Player1,roster.Player2}.Any(f=>
+            f.Moves.Any(m=>m.Attacks.Count>0 && (m.SourceProgram is null || m.Attacks.Any(a=>a.SourceHitAttr is null)))))
+            throw new ArgumentException("HitOverride matching requires actual source posture and explicit incoming HitDef attributes.");
         if(_defs.Values.Any(d=>d.Combat?.Phases.Any(p=>p.SourceNotHitBy!=null)==true))
             foreach(var fighter in new[]{roster.Player1,roster.Player2})
                 foreach(var move in fighter.Moves)
@@ -448,6 +456,8 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
     internal bool HasHitStates(SourceObjectInstance item)=>_defs[item.DefinitionId].HasHitStates;
+    internal SourceObjectHitOverride? HitOverride(SourceObjectInstance item)=>_defs[item.DefinitionId].HitOverride;
+    internal bool KeepsReceiverState(SourceObjectInstance item)=>_defs[item.DefinitionId].Program.KeepsReceiverState(item.Execution);
 
     public IReadOnlyList<SourceObjectPose> VisualPoses(BattleState state)
     {
@@ -485,7 +495,7 @@ public sealed partial class SourceObjectPlan
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
         IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null,bool matchOver=false,IReadOnlyDictionary<int,SourceActionState>? preparedActivations=null,int activationScans=0,
-        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectGetHit>? incomingHits=null)
+        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectHitResponse>? incomingHits=null)
     {
         effects??=new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):

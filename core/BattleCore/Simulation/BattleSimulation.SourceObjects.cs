@@ -17,7 +17,7 @@ public sealed partial class BattleSimulation
         internal readonly SourceObjectContact?[] Outgoing=new SourceObjectContact?[2];
         internal readonly Dictionary<int,SourceActionState> Activated=new();
         internal readonly Dictionary<int,SourceObjectInstance?> Actors=new();
-        internal readonly Dictionary<int,SourceObjectGetHit> IncomingHits=new();
+        internal readonly Dictionary<int,SourceObjectHitResponse> IncomingHits=new();
         internal FrameInput Input;
         internal int Scans;
         internal readonly int[] RootHitstop=new int[2];
@@ -126,6 +126,7 @@ public sealed partial class BattleSimulation
                                 ContactBox=new AttackContactBox(owner,item.DefinitionId,box,SourceObjectId:item.InstanceId),
                             };
                         settled=settled with {ContactBox=settled.ContactBox!.Value with {Blocked=settled.Blocked}};
+                        if(_sourceObjects.KeepsReceiverState(item))throw new NotSupportedException("Object-to-root KeepState needs a separately proved root response adapter.");
                         outcomes[target]=settled;
                         if(_recordTargetAcquisitions)
                             (view.Acquisitions??=new()).Add(new(view.Frame,
@@ -161,24 +162,33 @@ public sealed partial class BattleSimulation
                     attack.RejectsFallingTargets && body.Y>_stage.GroundY && body.VelocityY<FixedPoint.Zero)
                     continue;
                 var live=view.Bodies[item.InstanceId];
-                ulong mask=live.IncomingAttackStart==defender.MoveStartedFrame?live.IncomingGroups:0;
+                int epoch=incoming.SourceProgram is null?0:defender.SourceAction?.ContactEpoch??0;
+                ulong mask=live.IncomingAttackStart==defender.MoveStartedFrame && live.IncomingContactEpoch==epoch?live.IncomingGroups:0;
                 ulong bit=SourceObjectCombatProfile.GroupBit(attack.ContactGroup);
                 if((mask&bit)!=0)continue;
                 bool accepted=false;
                 foreach(var hurt in wounds) {
                     if(!ContactsBox(attack,strike.Box,hurt))continue;
                     bool canReact=_sourceObjects.HasHitStates(item);
+                    if(_manageSourceTargets && !canReact)throw new NotSupportedException("An acquired object target needs its own get-hit lifecycle; legacy body receipts are not live Targets.");
+                    if(canReact && (attack.ForceKnockdown || attack.LaunchVelocityY!=FixedPoint.Zero || attack.LaunchVelocityX!=FixedPoint.Zero ||
+                        attack.GroundKnockback!=FixedPoint.Zero || attack.BlockKnockback!=FixedPoint.Zero || attack.LaunchReaction is not null))
+                        throw new NotSupportedException("Object get-hit knockback/launch/knockdown requires an explicitly bound physical state graph.");
+                    bool keep=incoming.SourceProgram?.KeepsReceiverState(defender.SourceAction)==true;
+                    var hitOverride=_sourceObjects.HitOverride(item);
+                    if(keep && (!canReact || hitOverride is not null))throw new NotSupportedException("KeepState needs a local receiver corpus and cannot be combined with unproved HitOverride semantics.");
+                    if(hitOverride is not null && (defender.SourceAction?.StateType is not ("S" or "C" or "A") || attack.SourceHitAttr is null))throw new NotSupportedException("HitOverride lacks an actual source attribute/posture.");
                     var held=DirectionResolver.Resolve(view.Input.ForPlayer(owner),item.Facing);
-                    bool blocked=canReact && held.Back && (attack.Height==AttackHeight.Low?held.Down:attack.Height!=AttackHeight.High || !held.Down);
+                    bool blocked=canReact && hitOverride is null && held.Back && (attack.Height==AttackHeight.Low?held.Down:attack.Height!=AttackHeight.High || !held.Down);
                     var computedStop=attack.ResolveMeleeHitstop(blocked);
                     var stop=captured?.ApplyStop(computedStop,blocked)??computedStop;
                     int damage=Math.Min(live.Health,blocked?captured?.GuardDamage??attack.GuardDamage:captured?.Damage??attack.Damage);
                     int hp=live.Health-damage;
                     view.Bodies[item.InstanceId]=live with {Health=hp,IncomingAttackStart=defender.MoveStartedFrame,
-                        IncomingGroups=mask|bit,HitstopRemaining=Math.Max(live.HitstopRemaining,stop.DefenderFrames)};
+                        IncomingGroups=mask|bit,IncomingContactEpoch=epoch,HitstopRemaining=Math.Max(live.HitstopRemaining,stop.DefenderFrames)};
                     view.Receipts.Add(ObjectImpact(item,target,owner,true,blocked,damage,hp==0 && !canReact,strike.Box,hurt));
-                    if(canReact)view.IncomingHits.Add(item.InstanceId,new(view.Frame,blocked?attack.BlockstunFrames:attack.HitstunFrames,blocked,stop.DefenderFrames));
-                    if(_recordTargetAcquisitions)
+                    if(canReact)view.IncomingHits.Add(item.InstanceId,new(new(view.Frame,blocked?attack.BlockstunFrames:attack.HitstunFrames,blocked,stop.DefenderFrames),keep,hitOverride?.TargetState));
+                    if(_recordTargetAcquisitions && hitOverride is null)
                         (view.Acquisitions??=new()).Add(new(view.Frame,target,0,0,owner,item.InstanceId,item.CreatedFrame,
                             defender.MoveStartedFrame,0,attack.ContactGroup,incoming.SourceProgram is not null?defender.SourceAction?.ContactEpoch??0:0,
                             incoming.MoveId,blocked,incoming.SourceProgram is not null && defender.SourceAction?.ActiveHitDef is >=0?defender.SourceAction.ActiveHitDef:null));
