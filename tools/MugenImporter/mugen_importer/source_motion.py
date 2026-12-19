@@ -155,7 +155,11 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
         cycle_frames = len(cycle)
         starts = []
         at = 0
-        for duration in times:
+        # F21's controller-clock contract is opt-in for genuine mid-action
+        # creators. Keep frozen legacy source-motion programs/clock unchanged.
+        creation_clock = 'objectCreationLowerer' in profile and any(
+            c['type'] == 'helper' for c in state['controllers'])
+        for duration in (times if creation_clock else cycle):
             starts.append(at)
             at += duration
         animation_length=at
@@ -282,8 +286,9 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
             move['faceOpponentOnStart'] = bool(int(Fraction(header['facep2'])))
         program = {'format': 1, 'state': entry_state, 'animation': action_id, 'frameStarts': starts,
             'initialMoveType': 'I', 'initialStateType': header['type'], 'initialVariables': variables,
-            'attackOwners': [], 'controllers': controllers,
-            'animationLoop':{'firstTick':sum(times[:loop_start]),'length':animation_length}}
+            'attackOwners': [], 'controllers': controllers}
+        if creation_clock:
+            program['animationLoop'] = {'firstTick': sum(times[:loop_start]), 'length': animation_length}
         if physics != 'N':
             program['initialPhysics'] = physics
         if physics=='S' and 'sourceStandFriction' in policy:

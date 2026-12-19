@@ -312,6 +312,11 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     dependency['blockedNativeAdapter']=native
                     raise SourceGap(c,'dependency','native adapter would shadow source state '+str(target))
                 if native is None and target not in states:
+                    # Object bodies are removed from the root-state namespace.
+                    # A rejected Helper creator is an upstream error, not a
+                    # missing source definition. Keep the same closure veto.
+                    if c['type']=='helper' and object_link and target in object_link.parsed_bodies:
+                        raise SourceGap(c, 'dependency', f'authored object state {target} exists but its creation site did not lower; see objectGraph.unresolved')
                     raise SourceGap(c,'dependency','missing source state '+str(target))
             native_order=None
             if ordered:

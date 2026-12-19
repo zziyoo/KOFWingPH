@@ -24,11 +24,56 @@ def counts(report):
     phases=report.get('phaseCoverage',{})
     components=report.get('objectComponents',{})
     graphs=components.get('components',[])
+    for role in ('root', 'object'):
+        closed = set(phases.get('dependencyClosed', {}).get(role, ()))
+        linked = set(phases.get('finalLinked', {}).get(role, ()))
+        if not linked <= closed:
+            raise ValueError(f'linked {role} is not dependency closed')
+        for field in ('coreVerified', 'windowsVerified'):
+            if not set(phases.get(field, {}).get(role, ())) <= linked:
+                raise ValueError(f'{field} {role} lacks final linkage')
+    linked_objects = set(phases.get('finalLinked', {}).get('object', ()))
+    for graph in graphs:
+        if graph['finalLinked'] and (not graph['dependencyClosed'] or
+                not set(graph['states']) <= linked_objects or
+                any(graph.get(k) for k in ('archiveBlocked', 'unloweredCreationSites',
+                    'blockedCreatorOwners', 'incompletePrograms', 'missingActions', 'motionGaps',
+                    'incompleteSpriteReferences'))):
+            raise ValueError('incomplete object graph cannot be final linked')
     graph_closed=[graph for graph in graphs if graph['dependencyClosed']]
-    air=list(components.get('animations',{}).values())
+    animations=components.get('animations', {})
+    # Indexed source references are not decoded pages, and neither operation
+    # proves that an engine rendered a frame. Read only the separate receipt.
+    receipt = report.get('resourceDelivery')
+    delivered = 0
+    if receipt is not None:
+        if report.get('gaps') or not report.get('sourceObjectPlan') or not receipt.get('sourceSffSha256'):
+            raise ValueError('resource receipt without a closed source plan')
+        if not report.get('zipSha256') or receipt.get('sourceArchiveSha256') != report['zipSha256']:
+            raise ValueError('resource receipt belongs to a different or unknown source archive')
+        pages=receipt['decodedPages']
+        if type(pages) is not int or pages < 0 or len(receipt['pageSha256']) != pages:
+            raise ValueError('incomplete decoded atlas receipt')
+        covered=set(receipt['actions'])
+        for graph in graphs:
+            if graph['finalLinked']:
+                if not set(graph['animations']) <= covered:
+                    raise ValueError('incomplete decoded action coverage')
+                if any(not f['blank'] for a in graph['animations'] for f in animations[str(a)]['frames']):
+                    if not pages:
+                        raise ValueError('visible object frames lack a decoded atlas')
+                    delivered += 1
+    air=list(animations.values())
     reference_frames=[f for action in air for f in action['frames'] if not f['blank']]
-    return {'localObjectPrograms':len(phases.get('locallyGenerated',{}).get('object',[])),
+    state_counts={field:{role:len(phases[field][role]) for role in ('root','object')}
+                  for field in ('parsed','localSemantics','locallyGenerated','dependencyClosed',
+                                'finalLinked','coreVerified','windowsVerified','blockedUpstream')}
+    return {'stateCounts':state_counts,
+            'localObjectPrograms':len(phases.get('locallyGenerated',{}).get('object',[])),
             'closedObjectStates':len({n for graph in graph_closed for n in graph['states']}),
+            'resourceDeliveredGraphs':delivered,
+            'decodedAtlasPages':receipt['decodedPages'] if receipt is not None else None,
+            'runtimeLoadedAtlasPages':receipt.get('runtimeLoadedPages') if receipt and receipt.get('runtimeVerified') else None,
             'objectGraphs':len(graphs),'closedObjectGraphs':len(graph_closed),
             'authoredSpriteReferences':len(reference_frames),
             'resolvedSpriteReferences':sum(frame['spriteIndex'] is not None for frame in reference_frames),
@@ -78,6 +123,8 @@ def compact(report, parsed):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--count-report', type=Path,
+                   help='summarize a unified import-report.json, including separate source/link/decode receipts')
     p.add_argument('--archive',type=Path);p.add_argument('--def-file');p.add_argument('--policy',type=Path)
     p.add_argument('--source-domain',type=Path,default=FIX/'domain.json')
     p.add_argument('--continuous-objects',action='store_true',help='opt the unified entry into the v2 source-object domain, preserving the complete DEF and compilation policy')
@@ -86,6 +133,18 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()
     if a.output.exists():p.error('choose a new report file')
+    if a.count_report:
+        if a.archive or a.def_file or a.policy or a.continuous_objects or a.local_object_products or a.full_report:
+            p.error('--count-report consumes an existing report, not import inputs')
+        report = read(a.count_report)
+        if 'phaseCoverage' not in report or 'objectComponents' not in report:
+            p.error('--count-report requires a unified source-object report')
+        summary = counts(report)
+        a.output.parent.mkdir(parents=True, exist_ok=True)
+        with a.output.open('x', encoding='utf-8') as out:
+            json.dump(summary, out, indent=2)
+            out.write('\n')
+        return
     if a.full_report and (a.full_report.exists() or a.full_report.resolve()==a.output.resolve()):
         p.error('choose a separate new private full-report file')
     if bool(a.archive)!=bool(a.def_file):p.error('archive and definition must be specified together')
