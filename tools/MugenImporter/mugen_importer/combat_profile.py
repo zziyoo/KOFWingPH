@@ -376,7 +376,8 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 if key not in variables:raise ValueError('source write target must be declared mutable: '+key)
                 values={key:runtime_document(lower(value),variables)}
             elif kind=='helper' and 'objectCreationLowerer' in profile:
-                allowed={'helpertype','id','stateno','keyctrl','pos','postype','facing','pausemovetime','supermovetime'}
+                from .helper_presentation import ACTION_FIELDS
+                allowed=ACTION_FIELDS
                 values=profile['objectCreationLowerer'](c,variables)
             elif kind=='statetypeset':
                 allowed={'movetype','statetype'}

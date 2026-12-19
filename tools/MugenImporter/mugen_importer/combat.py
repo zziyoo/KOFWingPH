@@ -115,9 +115,10 @@ def decode(data):
 
 class SourceInputs(dict):
     """Lossless source members plus separate DEF provenance; metadata is not executable CNS."""
-    def __init__(self,members,*,info,sprite_source=None):
+    def __init__(self,members,*,info,sprite_source=None,external_palette_fields=None):
         super().__init__(members);self.source_info=dict(info)
         self.sprite_source=sprite_source
+        self.external_palette_fields=external_palette_fields
 
 
 def archive_inputs(path, definition=None):
@@ -162,7 +163,11 @@ def archive_inputs(path, definition=None):
             values=[v for sec in sections if sec.title=='info' for k,v in sec.entries if k==key]
             if len(values)==1:properties[key]=values[0]
             elif values:properties[key]='ambiguous'
-        return SourceInputs({n:decode(b) for n,b in inputs.items()}, info=properties,sprite_source=sprite_source),decode(anim),missing,{
+        palette_fields=tuple(sorted({k for section in sections for k,_ in section.entries
+            if (section.title=='files' and k.startswith('pal')) or
+               (section.title=='info' and k.startswith('pal.'))}))
+        return SourceInputs({n:decode(b) for n,b in inputs.items()}, info=properties,
+                            sprite_source=sprite_source,external_palette_fields=palette_fields),decode(anim),missing,{
             'zipSha256':hashlib.sha256(path.read_bytes()).hexdigest(),'definition':chosen.filename,'dependencies':dependencies,
             'definitionSha256':hashlib.sha256(archive.read(chosen)).hexdigest(),
             'memberSha256':{n:hashlib.sha256(b).hexdigest() for n,b in [*inputs.items(),(dependencies['anim'],anim)]}}

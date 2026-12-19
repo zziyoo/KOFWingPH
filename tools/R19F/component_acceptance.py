@@ -1,7 +1,7 @@
 """Build the original LanternPilot source archive and use the unified whole-character CLI.
 All authored behavior lives in the fixture CNS/AIR. No output plan is patched.
 """
-import argparse,hashlib,json,struct,subprocess,sys,zipfile
+import argparse,hashlib,json,re,struct,subprocess,sys,zipfile
 from pathlib import Path
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[2]
@@ -29,12 +29,19 @@ def sff():
     return bytes(result)
 
 
-def generate(out,visual_id='lantern-pilot-component'):
+def generate(out,visual_id='lantern-pilot-component',*,static_creator_presentation=False):
     out.mkdir(parents=True,exist_ok=False)
     archive=out/'lantern-pilot-owned.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
         for path in sorted(FIX.glob('*')):
-            if path.suffix in ('.def','.cns','.air'):z.write(path,'LanternPilot/'+path.name)
+            if static_creator_presentation and path.name=='lantern.cns':
+                code=path.read_text()
+                labels=iter(('Launch lantern','Second lantern','Reverse lantern'))
+                code,n=re.subn(r'^id=76$',lambda _: f'name="{next(labels)}"\nownpal=1\nid=76',code,flags=re.MULTILINE)
+                assert n==3
+                z.writestr('LanternPilot/'+path.name,code)
+            elif path.suffix in ('.def','.cns','.air'):
+                z.write(path,'LanternPilot/'+path.name)
         z.writestr('LanternPilot/lantern.sff',sff())
     generated=out/'generated'
     env=__import__('os').environ.copy();env['PYTHONPATH']=str(ROOT/'tools/MugenImporter')
@@ -51,4 +58,5 @@ def generate(out,visual_id='lantern-pilot-component'):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
-    a=p.parse_args();print(generate(a.out))
+    p.add_argument('--static-creator-presentation',action='store_true',help='author distinct Helper labels with independent embedded palettes before import')
+    a=p.parse_args();print(generate(a.out,static_creator_presentation=a.static_creator_presentation))

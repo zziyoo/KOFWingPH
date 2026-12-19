@@ -118,6 +118,7 @@ class ObjectLink:
     local_programs: dict = field(default_factory=dict)
     component_audit: tuple | None = None
     action_sites: dict = field(default_factory=dict)
+    creator_presentation: dict = field(default_factory=dict)
     float_states: set = field(default_factory=set)
     alternate_definitions: dict = field(default_factory=dict)
 
@@ -280,6 +281,7 @@ class ObjectLink:
 
 def prepare(ir, sources, air, domain, policy, fighter_id):
     from . import global_objects
+    from .helper_presentation import HelperPresentation
     link=ObjectLink(deepcopy(ir),ir,sources,air)
     link.schema_version=domain["schemaVersion"]
     state_rows=defaultdict(list)
@@ -313,13 +315,26 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 value=dict(controller["entries"]).get("id","")
                 if re.fullmatch(r"\d{1,9}",value):
                     claims[int(value)].append(controller)
+    admitted_sites={}
+    presentation=HelperPresentation(link.original,sources) if link.schema_version==2 else None
     # Inventory every literal creation, even when the eventual body cannot lower.
     for s in link.ir["states"]:
         for c in s["controllers"]:
             if c["type"]!="helper":continue
             target_hint=dict(c["entries"]).get("stateno","")
             with link.checking("creator-identity",int(target_hint) if re.fullmatch(r"\d{1,9}",target_hint) else None):
-                value=global_objects.creator_values(c) if link.schema_version==2 and s["number"]==-2 else clean(c,{"helpertype","id","stateno","keyctrl","pos","postype"} | ({"pausemovetime","supermovetime","facing"} if link.schema_version==2 else set()),independent_pause=link.schema_version==2)
+                value=global_objects.creator_values(c) if link.schema_version==2 and s["number"]==-2 else clean(c,{"helpertype","id","stateno","keyctrl","pos","postype"} | ({"pausemovetime","supermovetime","facing","name","ownpal"} if link.schema_version==2 else set()),independent_pause=link.schema_version==2)
+                author_site=(c['file'],c['line'])
+                if presentation:
+                    meta={}
+                    if 'name' in value:
+                        meta['sourceName']=presentation.label(c,value['name'])
+                    if meta:
+                        link.creator_presentation[author_site]=meta
+                    if 'ownpal' in value:
+                        meta['paletteMode']=presentation.palette(c,value['ownpal'])
+                        meta['paletteProof']='embedded-static-sff-v1'
+                        link.creator_presentation[author_site]=meta
                 sid=literal(value.get("id"),c,"id","dynamic source ID is unresolved")
                 target=literal(value.get("stateno"),c,"stateno","dynamic object state is unresolved")
                 expect(sid>=0 and target>=0,c,"id","negative object identity/state")
@@ -333,6 +348,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                        c,"helpertype","unsupported object creation/input type")
                 link.creations[sid]=(target,s,c,value)
                 input_model[sid]=value.get("keyctrl")=="1"
+                admitted_sites[author_site]=(sid,target,value)
     from . import object_states
     direct_bodies=set(link.parsed_bodies)
     reachable_bodies={m for n in direct_bodies for m in
@@ -374,11 +390,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     creation_sites=[]
     for s in link.ir['states']:
         for c in s['controllers']:
-            if c['type']=='helper':
-                sid_raw=dict(c['entries']).get('id','')
-                if re.fullmatch(r'\d{1,9}',sid_raw) and int(sid_raw) in link.creations:
-                    sid=int(sid_raw)
-                    creation_sites.append((sid,(literal(dict(c['entries']).get('stateno'),c,'stateno'),s,c,dict(c['entries']))))
+            site=(c['file'],c['line'])
+            if c['type']=='helper' and site in admitted_sites:
+                sid,target,value=admitted_sites[site]
+                creation_sites.append((sid,(target,s,c,value)))
     for sid,(target,owner,c,value) in creation_sites:
         with link.checking("creator-phase",target):
             origin=owner["number"]

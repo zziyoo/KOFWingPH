@@ -193,8 +193,8 @@ def compile_motion_profile(ir, air, policy, profile, entry_state, fighter_id, vi
             if persistent not in (0, 1) and not (kind=="helper" and 2<=persistent<=128):
                 raise ValueError('unsupported source persistence')
             if kind=='helper' and 'objectCreationLowerer' in profile:
-                allowed={'helpertype','id','stateno','keyctrl','pos','postype','facing','pausemovetime','supermovetime'}
-                if set(row)-common-allowed:raise ValueError('unmapped action Helper fields')
+                from .helper_presentation import ACTION_FIELDS
+                if set(row)-common-ACTION_FIELDS:raise ValueError('unmapped action Helper fields')
                 values=profile['objectCreationLowerer'](c,variables)
                 controllers.append(dict(kind=kind,condition=condition,persistent=persistent,ignoreHitPause=row.get('ignorehitpause','0')=='1',values=values))
                 continue

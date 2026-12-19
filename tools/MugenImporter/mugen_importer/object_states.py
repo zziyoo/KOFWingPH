@@ -226,6 +226,9 @@ def audit_components(link, state_rows, action_rows):
                 link.edge('contains-authored-creation', f'{scope}:{number}', key, controller)
                 link.edge('authored-entry', key, f'object:{target}', controller, 'stateno')
                 creator={'ownerState':number,'entryState':target,'site':site,'sourceId':source_id}
+                metadata=link.creator_presentation.get((controller['file'],controller['line']))
+                if metadata:
+                    creator['presentationMetadata']=metadata.copy()
                 gate=creator_animation_gate(state,controller,action_rows)
                 if gate is not None:
                     creator['animationGate']=gate
