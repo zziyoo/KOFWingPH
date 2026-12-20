@@ -186,15 +186,9 @@ public static class AnimationResolver
     /// </summary>
     public static CommandDirection? ResolveWalkDirection(FighterState before, FighterState after)
     {
-        if (after.LogicState != FighterLogicState.Standing || after.PositionY != FixedPoint.Zero ||
-            before.LogicState.IsAirborneLike())
+        if (!after.Movement.HasStandingWalkIntent(before.LogicState,after.LogicState,after.PositionY))
             return null;
-
-        bool forward = after.Movement.ForwardHeld;
-        bool back = after.Movement.BackHeld;
-        if (forward == back)
-            return null;
-        return forward ? CommandDirection.Forward : CommandDirection.Back;
+        return after.Movement.ForwardHeld ? CommandDirection.Forward : CommandDirection.Back;
     }
 
     /// <summary>

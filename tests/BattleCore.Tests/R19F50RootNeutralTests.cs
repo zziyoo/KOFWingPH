@@ -13,6 +13,7 @@ public sealed class R19F50RootNeutralTests
 {
     private static readonly Lazy<SourceObjectPlanDocument> Product = new(()=>Build(""));
     private static readonly Lazy<SourceObjectPlanDocument> CancelProduct = new(()=>Build("cancel"));
+    private static readonly Lazy<SourceObjectPlanDocument> PushProduct = new(()=>Build("push"));
     private static SourceObjectPlanDocument Build(string variant) {
         string root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
         string output=Path.Combine(root,"build/validation/f50",Guid.NewGuid().ToString("N"));
@@ -127,6 +128,100 @@ public sealed class R19F50RootNeutralTests
             }
             if(t==18)Assert.Equal(9902,s.Fighter(seat).SourceNeutral!.Animation);
         }
+    }
+
+    [Theory] [InlineData(0,false)] [InlineData(1,false)]
+    [InlineData(0,true)] [InlineData(1,true)]
+    public void NativeWalkingAtWorldInteriorOrWallDoesNotConsumeSourceNeutral(int seat,bool atWall)
+    {
+        var doc=Product.Value;var roster=new FightRoster(doc.Fighter,doc.Fighter);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:SourceObjectPlanLoader.Load(doc,doc)!.ForRoster(roster));
+        var s=new BattleState(0,[FighterState.Create(0,1000,atWall&&seat==0?-640:-160,Facing.Right),
+            FighterState.Create(1,1000,atWall&&seat==1?640:160,Facing.Left)],BattleState.CurrentStateVersion);
+        s=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat)).State;
+        var initial=s.Fighter(seat);Assert.NotNull(initial.SourceNeutral);
+        var outward=seat==0?InputBits.Left:InputBits.Right;
+        var inward=seat==0?InputBits.Right:InputBits.Left;
+        var input=R19F44C1ObjectHitStatesTests.Input(s,seat,atWall?outward:inward);
+        var move=sim.Step(s,input);
+        Assert.Equal(BattleCheckpoint.Write(move.State),BattleCheckpoint.Write(sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),input).State));
+        s=move.State;var walking=s.Fighter(seat);
+        Assert.Equal(FighterLogicState.Standing,walking.LogicState);
+        Assert.Equal(atWall?NewKOF.BattleCore.Commands.CommandDirection.Back:NewKOF.BattleCore.Commands.CommandDirection.Forward,
+            NewKOF.BattleCore.Presentation.AnimationResolver.ResolveWalkDirection(initial,walking));
+        if(atWall)Assert.Equal(initial.PositionX,walking.PositionX);
+        else Assert.NotEqual(initial.PositionX,walking.PositionX);
+        Assert.Null(walking.SourceNeutral);
+        var native=FighterBoxes.GetHurtboxes(walking,doc.Fighter);
+        Assert.Equal(FighterBoxes.GetHurtboxes(walking,FightRoster.CreateEmpty().Player1).ToArray(),native.ToArray());
+        if(!atWall) {
+            var back=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat,outward)).State;
+            Assert.NotEqual(walking.PositionX,back.Fighter(seat).PositionX);
+            Assert.Equal(NewKOF.BattleCore.Commands.CommandDirection.Back,
+                NewKOF.BattleCore.Presentation.AnimationResolver.ResolveWalkDirection(walking,back.Fighter(seat)));
+            Assert.Null(back.Fighter(seat).SourceNeutral);s=back;
+        }
+        var idle=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat)).State;
+        var returned=idle.Fighter(seat).SourceNeutral;
+        Assert.NotNull(returned);Assert.Equal(1,returned.Ticks);
+        Assert.Equal(s.Frame,returned.EntryFrame);Assert.Equal(9901,returned.Animation);
+    }
+
+    [Theory] [InlineData(0,false)] [InlineData(1,false)]
+    [InlineData(0,true)] [InlineData(1,true)]
+    public void OriginalPushUsesSameTickAuthoredClsn2OrNativeWalk(int seat,bool walk)
+    {
+        var doc=PushProduct.Value;Assert.NotNull(doc.Fighter.OriginalPush);
+        var roster=new FightRoster(doc.Fighter,doc.Fighter);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:SourceObjectPlanLoader.Load(doc,doc)!.ForRoster(roster));
+        var s=new BattleState(0,[FighterState.Create(0,1000,-12,Facing.Right),
+            FighterState.Create(1,1000,12,Facing.Left)],BattleState.CurrentStateVersion);
+        s=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat)).State;
+        Assert.Equal(24,(s.Fighter(1).PositionX-s.Fighter(0).PositionX).ToDouble());
+        Assert.Equal(9901,s.Fighter(seat).SourceNeutral!.Animation);
+        var input=R19F44C1ObjectHitStatesTests.Input(s,seat,walk?(seat==0?InputBits.Right:InputBits.Left):InputBits.None);
+        var next=sim.Step(s,input);
+        Assert.Equal(BattleCheckpoint.Write(next.State),BattleCheckpoint.Write(sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),input).State));
+        Assert.Equal(9902,next.State.Fighter(1-seat).SourceNeutral!.Animation);
+        if(walk)Assert.Null(next.State.Fighter(seat).SourceNeutral);
+        else Assert.Equal(9902,next.State.Fighter(seat).SourceNeutral!.Animation);
+        Assert.Equal(40,(next.State.Fighter(1).PositionX-next.State.Fighter(0).PositionX).ToDouble());
+    }
+
+    [Theory] [InlineData(0)] [InlineData(1)]
+    public void CrouchJumpAndLandingFollowTheNativePathBeforeReenteringNeutral(int seat)
+    {
+        var doc=Product.Value;var roster=new FightRoster(doc.Fighter,doc.Fighter);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:SourceObjectPlanLoader.Load(doc,doc)!.ForRoster(roster));
+        var s=new BattleState(0,[FighterState.Create(0,1000,-160,Facing.Right),
+            FighterState.Create(1,1000,160,Facing.Left)],BattleState.CurrentStateVersion);
+        void Step(InputBits input=InputBits.None)
+        {
+            var i=R19F44C1ObjectHitStatesTests.Input(s,seat,input);
+            var observed=sim.Step(s,i);
+            Assert.Equal(BattleCheckpoint.Write(observed.State),
+                BattleCheckpoint.Write(sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),i).State));
+            s=observed.State;
+        }
+        Step();Assert.NotNull(s.Fighter(seat).SourceNeutral);
+        Step(InputBits.Down);Assert.Equal(FighterLogicState.Crouching,s.Fighter(seat).LogicState);
+        Assert.Null(s.Fighter(seat).SourceNeutral);
+        Step(InputBits.Up);Assert.Equal(FighterLogicState.PreJump,s.Fighter(seat).LogicState);
+        Assert.Null(s.Fighter(seat).SourceNeutral);
+        bool wasAirborne=false,landed=false;
+        for(int i=0;i<90;i++) {
+            var frame=s.Frame;
+            Step();
+            var f=s.Fighter(seat);
+            if(f.PositionY>NewKOF.BattleCore.Numerics.FixedPoint.Zero)wasAirborne=true;
+            if(f.SourceNeutral is {} idle) {
+                Assert.True(wasAirborne);
+                Assert.Equal(9901,idle.Animation);Assert.Equal(1,idle.Ticks);
+                Assert.Equal(frame,idle.EntryFrame);
+                landed=true;break;
+            }
+        }
+        Assert.True(landed);
     }
 
     [Fact]

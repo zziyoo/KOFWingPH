@@ -27,3 +27,13 @@ class RootNeutralUnifiedTests(unittest.TestCase):
                 self.assertIn(anchor,json.dumps(r['gaps']).lower())
                 self.assertFalse(config['moves'])
                 self.assertNotIn('sourceNeutral',config)
+
+    def test_automatic_entry_route_stays_closed_with_precise_diagnostic(self):
+        with tempfile.TemporaryDirectory() as d:
+            out=generate(Path(d)/'case','automatic-route')
+            report=json.loads((out/'import-report.json').read_text())
+            self.assertTrue(any(item['field']=='entry' and 'ordered proof' in item['reason']
+                                for item in report['gaps']),report['gaps'])
+            cfg=json.loads((out/'fighter.json').read_text())
+            self.assertFalse(cfg['moves'])
+            self.assertNotIn('sourceNeutral',cfg)

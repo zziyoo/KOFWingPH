@@ -1162,7 +1162,7 @@ public sealed partial class BattleSimulation
         bool bothGroundAtFrameStart =
             !state.Fighters[0].IsAirborne && !state.Fighters[1].IsAirborne;
         if (_useOriginalPush)
-            ApplyOriginalPush(state, candidates);
+            ApplyOriginalPush(state, candidates, sourceTicks);
         else
             ApplySeparation(candidates, bothGroundAtFrameStart,
                 state.Fighters[0].PositionX, state.Fighters[1].PositionX, frozenThisFrame);
@@ -1871,6 +1871,15 @@ public sealed partial class BattleSimulation
                 if(c.LogicState!=FighterLogicState.Standing || c.MoveId is not null)
                     fighter=fighter with {SourceNeutral=null};
                 else if(neutralEligible && !frozen[i]) {
+                    // Native walking is still Standing; use committed directional
+                    // intent, not displacement (which may come from push or clamp).
+                    if(c.MovementInput.HasStandingWalkIntent(before.LogicState,c.LogicState,c.PositionY) ||
+                        c.CrouchReturnTicks>0 || c.PositionY!=FixedPoint.Zero || c.VelocityX!=FixedPoint.Zero ||
+                        before.LogicState.IsAirborneLike()) {
+                        fighter=fighter with {SourceNeutral=null};
+                        result[i]=fighter;targets?.Roots(result);
+                        continue;
+                    }
                     // -2 and native/CMD phase already ran. On an authored exit,
                     // re-enter the actual standing program with the last owned AIR,
                     // not the synthetic visual standing clip. Startup/native returns
@@ -4469,7 +4478,7 @@ public sealed partial class BattleSimulation
     /// 奇数定点余数给右侧角色（镜像一致）。位置完全相同的平局按 P1 朝向决定左右，
     /// 与 P1 座位绑定但镜像对称。</para>
     /// </summary>
-    private void ApplyOriginalPush(BattleState state, Span<FighterCandidate> candidates)
+    private void ApplyOriginalPush(BattleState state, Span<FighterCandidate> candidates, FighterState[]? sourceTicks)
     {
         // 原版投技状态关闭 PlayerPush（State 5605 等）；NewKOF 的待决投技同样把双方绑定，
         // 本帧不进行玩家推挤。
@@ -4502,10 +4511,19 @@ public sealed partial class BattleSimulation
 
         // Clsn2：双方都必须有受击框且实际接触（原版 !ASF_sizepushonly 的
         // !getter.clsnCheck(c, 2, 2, false) 条件）。
+        // Overlay only the neutral program's already-committed result. In
+        // particular a present tick with a null neutral means native geometry.
+        FighterState Preview(int seat, in FighterCandidate c)
+        {
+            var start = state.Fighters[seat];
+            if (sourceTicks is not null && start.SourceNeutral != sourceTicks[seat].SourceNeutral)
+                start = start with { SourceNeutral = sourceTicks[seat].SourceNeutral };
+            return OriginalPushPreview(start, c);
+        }
         IReadOnlyList<FixedRect> firstHurt = FighterBoxes.GetHurtboxes(
-            OriginalPushPreview(state.Fighters[0], candidates[0]), firstDefinition, state.Fighters[0].LogicState);
+            Preview(0, candidates[0]), firstDefinition, state.Fighters[0].LogicState);
         IReadOnlyList<FixedRect> secondHurt = FighterBoxes.GetHurtboxes(
-            OriginalPushPreview(state.Fighters[1], candidates[1]), secondDefinition, state.Fighters[1].LogicState);
+            Preview(1, candidates[1]), secondDefinition, state.Fighters[1].LogicState);
         if (firstHurt.Count == 0 || secondHurt.Count == 0 ||
             !firstHurt.Any(a => secondHurt.Any(b => a.IntersectsOrTouches(b))))
             return;

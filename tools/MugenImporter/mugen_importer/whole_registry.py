@@ -308,8 +308,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         from .root_neutral import lower as lower_neutral, air_data
         source=states.get(neutral_state,[])
         try:
-            if len(source)!=1 or routes.get(neutral_state):
-                raise SourceGap(source[0] if source else ir['states'][0],'statedef','source neutral requires one real state with no selectable command')
+            if len(source)!=1:
+                raise SourceGap(source[0] if source else {'file':'source-domain','line':None},'statedef',
+                                'source neutral requires one unambiguous authored state')
+            if routes.get(neutral_state):
+                raise SourceGap(routes[neutral_state][0],'entry',
+                                'source neutral explicit -1 entry routes need an ordered proof, including automatic routes')
             source_neutral,neutral_air,neutral_excluded=lower_neutral(source[0],actions,policy,ir.get('sourceInfo',{}))
             air_data(source[0],actions,neutral_air)  # local proof before lowering dependent moves
         except (SourceGap,ValueError) as e:
