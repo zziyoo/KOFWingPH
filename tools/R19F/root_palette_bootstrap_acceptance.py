@@ -195,10 +195,13 @@ var(31)=1
                     if config and not dynamic:
                         selector="94" if selected==1 else "94,0"
                         if case=="input-preintro-config-index":selector="94,1"
+                        value=f"Helper({selector}), Var(4)"
+                        if case=="input-preintro-config-capture-native-list":
+                            value="HitDefAttr = A, NP, SP"
                         text+=f"""[State 705, capture the actual own earlier configuration actor]
 type=VarSet
 trigger1=1
-var(6)=Helper({selector}), Var(4)
+var(6)={value}
 """
                     deadline=11 if case=="input-too-long" else 3
                     ready=f"Time={deadline}"

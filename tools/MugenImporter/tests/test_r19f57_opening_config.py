@@ -25,7 +25,8 @@ class SourceOpeningConfigTests(unittest.TestCase):
 
     def test_unproved_config_never_publishes_a_character(self):
         for suffix,word in (("reverse","before"),("missing","configuration creator"),
-                            ("index","index"),("unsupported","varrandom"),("visible","presentation")):
+                            ("index","index"),("unsupported","varrandom"),("visible","presentation"),
+                            ("capture-native-list","capture expression")):
             with self.subTest(variant=suffix), tempfile.TemporaryDirectory() as tmp:
                 out=generate(Path(tmp)/"case","input-preintro-config-"+suffix)
                 self.assertTrue((out/"import-report.json").is_file(),"unified import did not produce an opening configuration report")

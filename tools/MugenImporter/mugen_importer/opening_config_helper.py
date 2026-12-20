@@ -2,8 +2,8 @@
 from dataclasses import dataclass
 
 from .combat_profile import constant
-from .expressions import Expr, parse_expression
-from .source_objects import clauses, clean, cond, expect, literal, variable
+from .expressions import Expr, ExpressionError, parse_expression
+from .source_objects import ObjectGap, clauses, clean, cond, expect, literal, variable
 
 
 @dataclass(frozen=True)
@@ -70,7 +70,10 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
 
 
 def redirect(raw,proof,row):
-    e=parse_expression(raw) if isinstance(raw,str) else raw
+    try:
+        e=parse_expression(raw) if isinstance(raw,str) else raw
+    except ExpressionError as error:
+        raise ObjectGap(row,"value","unparsed source opening capture expression: "+str(error)) from error
     if e.kind!="redirect" or len(e.args)!=2 or (e.args[0].kind,e.args[0].value)!=("call","helper"):
         return None
     selector,reference=e.args
