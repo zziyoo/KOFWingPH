@@ -403,6 +403,11 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             elif kind=='assertspecial':
                 allowed={'flag','flag2','flag3'}
                 values=assert_special_values(row)
+            elif kind=='targetdrop':
+                if pause:raise ValueError('paused TargetDrop requires its source phase proof')
+                allowed={'excludeid','keepone'}
+                from .source_targets import drop_values
+                values=drop_values({k:v for k,v in row.items() if k not in common})
             elif kind=='hitdef':
                 if pause:raise ValueError('paused HitDef requires an explicit freeze-time contact policy')
                 allowed={'attr','damage','getpower','givepower','animtype','air.animtype','guardflag','hitflag','priority','pausetime','guard.pausetime','sparkno','guard.sparkno','sparkxy','hitsound','guardsound','ground.type','ground.slidetime','ground.hittime','guard.hittime','ground.velocity','guard.velocity','airguard.velocity','ground.cornerpush.veloff','air.cornerpush.veloff','air.type','air.velocity','air.hittime','fall.yvelocity','yaccel','id'}

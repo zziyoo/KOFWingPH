@@ -1,5 +1,5 @@
 """Literal, read-only live Target operands. No offline opponent substitution."""
-from .expressions import Expr, evaluate
+from .expressions import Expr, evaluate, parse_expression
 
 
 def integer(node):
@@ -30,3 +30,15 @@ def query(node):
             raise ValueError('Target property has no admitted source reader')
         return Expr('targetread', prop.value.replace(' ', ''), (target_id, index))
     return node
+
+
+def drop_values(fields):
+    if set(fields)-{'excludeid', 'keepone'}:
+        raise ValueError('unproved TargetDrop selector or redirection')
+    result = {name: integer(parse_expression(fields.get(name, default)))
+              for name, default in [('excludeid', '-1'), ('keepone', '1')]}
+    if result['keepone'].value not in ('0', '1'):
+        raise ValueError('TargetDrop keepone requires literal zero or one')
+    if int(result['excludeid'].value) >= 0 and result['keepone'].value == '1':
+        raise ValueError('TargetDrop random keepone selection is not admitted')
+    return {name: node.document() for name, node in result.items()}

@@ -30,3 +30,11 @@ class TargetExpressionTests(unittest.TestCase):
                      'Target,Var(0)', 'Target,NumTarget']:
             with self.subTest(text=text), self.assertRaises(ValueError):
                 runtime_document(self.lower(text), {})
+
+    def test_targetdrop_default_and_keep_all_matching_have_literal_contract(self):
+        from mugen_importer.source_targets import drop_values
+        self.assertEqual({'excludeid': '-1', 'keepone': '1'}, {k:v['value'] for k,v in drop_values({}).items()})
+        self.assertEqual({'excludeid': '9', 'keepone': '0'}, {k:v['value'] for k,v in drop_values({'excludeid':'9','keepone':'0'}).items()})
+        for fields in [{'excludeid':'9'}, {'excludeid':'9','keepone':'1'}, {'keepone':'2'},
+                       {'excludeid':'var(0)'}, {'redirectid':'3'}, {'keepone':'random'}]:
+            with self.subTest(fields=fields), self.assertRaises(ValueError):drop_values(fields)

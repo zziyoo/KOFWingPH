@@ -26,6 +26,16 @@ public sealed class SourceTargetFrame
     internal SourceTargetIdentity Owner(int seat,int instance=0)=>SourceTargetRelations.Identity(_view,seat,instance);
     internal SourceTargetIdentity Owner(SourceObjectInstance instance)=>SourceTargetIdentity.Object(instance,_view.SourceTargetRoundSerial??1);
     internal int Count(SourceTargetIdentity owner,int id)=>SourceTargetRelations.Count(_view,owner,id);
+    internal void Drop(SourceTargetIdentity owner,int excludeId,bool keepOne)
+    {
+        if(excludeId>=0 && keepOne)throw new NotSupportedException("TargetDrop positive excludeid with keepone needs the native random stream.");
+        var retained=Rows.Where(r=>r.Attacker!=owner || excludeId>=0 &&
+            SourceTargetRelations.Resolve(_view,r.Target) is not null && r.HitId==excludeId);
+        var rows=SourceTargetRelations.Forward(retained.GroupBy(r=>r.Attacker).SelectMany(g=>g.OrderBy(r=>r.SelectionOrder)
+            .Select((r,i)=>r with {SelectionOrder=i})));
+        _view=_view with {SourceTargets=rows,SourceTargetedBy=SourceTargetRelations.Reverse(rows)};
+        SourceTargetRelations.Validate(_view);
+    }
     internal (int Number,string? Text) Read(SourceTargetIdentity owner,int id,int index,string property)
     {
         var entity=SourceTargetRelations.Select(_view,owner,id,index)??throw new SourceTargetReadException(SourceTargetFault.MissingEntity,"no safely resolvable selected entity");

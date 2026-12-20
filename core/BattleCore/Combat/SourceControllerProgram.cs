@@ -159,9 +159,10 @@ public sealed class SourceControllerProgram
         foreach(var c in _document.GetProperty("controllers").EnumerateArray()) {
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
-            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod"))
+            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop"))
                 if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn" or "bindtoroot"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
+            if(kind=="targetdrop")UsesTargetConsumers=true;
             bool spatial=_objectProgram && kind is "posset" or "posadd" or "turn" or "velset" or "veladd" or "velmul";
             if(spatial || _objectProgram && kind is "explod" or "bindtoroot")RequiresObjectSpace=true;
             int persistent=c.GetProperty("persistent").GetInt32();
@@ -200,13 +201,14 @@ public sealed class SourceControllerProgram
                     values.Add(p.Name,p.Value);
                     continue;
                 }
-                bool allowed=_objectProgram && kind=="bindtoroot" ? p.Name is "time" or "x" or "y" or "facing" : _objectProgram && kind=="playsnd" ? p.Name is "group" or "number" or "channel" : kind=="explod" ? ExplodFields.Contains(p.Name) : kind=="removeexplod" ? p.Name=="id" : kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
+                bool allowed=kind=="targetdrop" ? p.Name is "excludeid" or "keepone" : _objectProgram && kind=="bindtoroot" ? p.Name is "time" or "x" or "y" or "facing" : _objectProgram && kind=="playsnd" ? p.Name is "group" or "number" or "channel" : kind=="explod" ? ExplodFields.Contains(p.Name) : kind=="removeexplod" ? p.Name=="id" : kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
                     : kind=="hitdef" ? p.Name is "disable" or "keepstate" or "id" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
+                if(kind=="targetdrop" && (!Literal(p.Value,out int parameter) || p.Name=="keepone" && parameter is not (0 or 1)))throw new ArgumentException("TargetDrop requires literal excludeid/keepone.");
                 if(kind=="hitdef" && p.Name=="id" && !Nonnegative(p.Value))throw new ArgumentException("HitDef target selection ID requires a nonnegative literal.");
                 if(kind=="hitdef" && p.Name=="keepstate" && (!Literal(p.Value,out int keep) || keep is not (0 or 1)))
                     throw new ArgumentException("KeepState requires an explicitly proved literal zero or one.");
@@ -217,6 +219,8 @@ public sealed class SourceControllerProgram
                         throw new ArgumentException("Unsupported state type value.");
                 } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");
             }
+            if(kind=="targetdrop" && (values.TryGetValue("excludeid",out var excluded)?Number(excluded):-1)>=0 &&
+                (!values.TryGetValue("keepone",out var keepOne) || Number(keepOne)==1))throw new ArgumentException("TargetDrop random keepone selection is not admitted.");
             if(kind=="explod" && (!ExplodFields.SetEquals(values.Keys) || values.Any(v=>!Literal(v.Value,out _))))
                 throw new ArgumentException("Explod requires all compiled literal operands and AIR metadata.");
             if(kind=="bindtoroot" && (values.Count!=4 || values.Values.Any(v=>!Literal(v,out _)) || Number(values["time"]) < -1 ||
@@ -771,6 +775,7 @@ public sealed class SourceControllerProgram
                     Facing=Number(c.Values["facing"])==1?fighter.Facing:fighter.Facing==Facing.Right?Facing.Left:Facing.Right};
                 create(new(ownerSeat,fighter.MoveId!,Number(c.Values["site"]),pose));
             }
+            else if(c.Kind=="targetdrop")ExecuteTargetDrop(c,ctx);
             else if(c.Kind=="movehitreset") { epoch++;ctx.ContactCleared=true; }
             else if(c.Kind=="assertspecial")noAutoTurn=true;
             else if(c.Kind=="terminal") { terminal=true;break; }
@@ -818,6 +823,13 @@ public sealed class SourceControllerProgram
         return new(controller,tick,epoch,SourceHitDefFault.None,damage,guardDamage,attacker,defender,guardAttacker,guardDefender);
     }
 
+    private static void ExecuteTargetDrop(Controller c,ProgramContext ctx)
+    {
+        var frame=ctx.Targets??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"TargetDrop phase is unbound");
+        var owner=ctx.TargetOwner??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"TargetDrop owner is unbound");
+        frame.Drop(owner,c.Values.TryGetValue("excludeid",out var id)?Number(id):-1,
+            !c.Values.TryGetValue("keepone",out var keep) || Number(keep)==1);
+    }
     private static bool ShouldRun(Controller c,ProgramContext ctx,int fired,bool frozen) =>
         (!frozen || c.IgnoreHitPause) && (c.Persistent!=0 || fired<0) && ctx.Eval(c.Condition).Truth;
 
@@ -849,7 +861,7 @@ public sealed class SourceControllerProgram
         if(actor?.SourceHitDefController is int site) {
             if(input is not null || site<0 || site>=Controllers.Count || !CapturesHitDef(site) ||
                 Controllers.Count(c=>c.Kind=="hitdef")!=1 || actor.Attacks.Count==0 ||
-                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal") || c.IgnoreHitPause) ||
+                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal" or "targetdrop") || c.IgnoreHitPause) ||
                 Controllers[site].Values.ContainsKey("disable") || !AtTime(Controllers[site].Condition,actor.Attacks.Min(a=>a.FirstActiveFrame)))
                 throw new ArgumentException("Unclosed independent HitDef activation/active shape association.");
             foreach(var c in Controllers) {
@@ -872,7 +884,7 @@ public sealed class SourceControllerProgram
             foreach(var a in e.GetProperty("args").EnumerateArray())ActorExpr(a,capture);
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "explod" or "removeexplod" or "bindtoroot" or "playsnd") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
+            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
             foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString() is not ("fixed" or "float32"))Check(e);
@@ -935,6 +947,7 @@ public sealed class SourceControllerProgram
             }
             if(c.Kind is "explod" or "removeexplod")
                 ExecuteEffect(c,ctx,effects,new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId),instance.DefinitionId,i,frame,space?.Pose??(c.Kind=="removeexplod"?default:throw new InvalidOperationException("Explod creator needs independent space.")),space?.Facing??instance.Facing);
+            if(c.Kind=="targetdrop")ExecuteTargetDrop(c,ctx);
             if(c.Kind=="terminal"){terminal=true;break;}
             if(c.Kind is "selfstate" or "changestate"){
                 if(transfer is null)throw new InvalidOperationException("Object state transfer needs a closed state corpus.");

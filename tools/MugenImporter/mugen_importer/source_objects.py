@@ -797,6 +797,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             from .source_explods import lower
             parsed.append((c,kind,cond(c),None,lower(c,action_rows,link)))
             continue
+        if kind=='targetdrop' and link.schema_version==2:
+            from .source_targets import drop_values
+            fields=clean(c,{'excludeid','keepone'})
+            parsed.append((c,kind,cond(c),None,drop_values({k:v for k,v in fields.items() if k not in ('persistent','ignorehitpause')})));continue
         if kind=="hitdef" and actor_hit:
             parsed.append((c,kind,cond(c),None,actor_hit))
             continue
@@ -920,7 +924,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","explod","removeexplod","bindtoroot","playsnd") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        values=value if kind in ("hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","explod","removeexplod","bindtoroot","playsnd","targetdrop") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
                         "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")
