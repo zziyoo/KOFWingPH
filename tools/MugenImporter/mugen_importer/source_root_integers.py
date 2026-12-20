@@ -38,6 +38,17 @@ def declare(link, domain, rows):
                 if not(k.startswith('trigger') or ctl['type']=='changeanim' and k=='value'):continue
                 try:used.update(slot_ref(n) for n in parse_expression(v).walk())
                 except ExpressionError:continue # the source trigger gate owns invalid expressions
+    # A selected direct configuration Helper can supply an actual root
+    # reference through ParentVarSet. Its complete body is proved separately
+    # by the opening linker before any runtime plan can be published.
+    configuration=link.creations.get(domain.get('rootOpeningConfigHelper'))
+    if configuration is not None and configuration[1]['number']==-2:
+        for body in rows.get(configuration[0],[]):
+            for ctl in body['controllers']:
+                if ctl['type']=='parentvarset':
+                    try:slot,_,_=variable(ctl,dict(ctl['entries']))
+                    except ObjectGap:continue
+                    used.add(slot)
     expect(all(f'var({n})' in used for n in selected),anchor,'rootIntegerSlots',
            'unproved chosen slot has no authored root controller reference')
     link.native_integers={'slots':sorted(selected),'persistFrom':min(int(raw),60)}

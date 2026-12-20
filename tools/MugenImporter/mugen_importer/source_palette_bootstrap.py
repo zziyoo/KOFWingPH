@@ -116,6 +116,8 @@ def declare(link,domain,rows,sources):
     else:
         expect((palette.slot,None) in branches,body,'PalNo','selected ACT needs exactly one authentic parent mode writer')
     expect(mode is not None,body,'variable','opening palette helper has no authored parent mode writer')
+    parent_slots=config.parent_slots if config else {}
+    expect(mode not in parent_slots,body,'variable','configuration cannot write the opening parent mode slot')
     index=int(mode[4:-1])
     expect(index in link.native_integers['slots'],body,'variable','opening helper target is not an admitted native root integer')
     creator_terms=tuple(clauses(cond(creator),'&&'))
@@ -138,11 +140,16 @@ def declare(link,domain,rows,sources):
             expect(live in set(clauses(cond(c),'&&')),c,'RoundState',
                    'non-bootstrap global controls need an authored live-only RoundState=2 gate')
             if c['type'] in ('varset','varadd'):
-                expect(variable(c,dict(c['entries']))[0]!=mode,c,'variable','root boot slot has an unrelated global writer')
+                slot=variable(c,dict(c['entries']))[0]
+                expect(slot!=mode,c,'variable','root boot slot has an unrelated global writer')
+                expect(slot not in parent_slots,c,'variable','configuration parent slot has a competing root writer')
     for state in [r for n in link.parsed_bodies if n!=target for r in rows[n]]:
         for c in state['controllers']:
             if c['type'] in ('parentvarset','parentvaradd'):
-                expect(variable(c,dict(c['entries']))[0]!=mode,c,'variable','root boot slot may have an unrelated helper writer')
+                slot=variable(c,dict(c['entries']))[0]
+                expect(slot!=mode,c,'variable','root boot slot may have an unrelated helper writer')
+                expect(config and state['number']==config.target or slot not in parent_slots,c,'variable',
+                       'configuration parent slot has a competing helper writer')
     link.palette_bootstrap={'sourceId':sid,'selectedAct':palette.slot,'modeSlot':index,
                             'actSha256':palette.receipt()['actSha256']}
     if input_window:

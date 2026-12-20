@@ -7,7 +7,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed partial class SourceObjectPlan
 {
     private sealed record OpeningConfig(SourceObjectSpawnRule Rule,int SourceId,string? CaptureSlot,string ReadSlot,
-        SourceControllerProgram.Controller? Capture);
+        SourceControllerProgram.Controller? Capture,IReadOnlySet<string> ParentSlots);
 
     private OpeningConfig? BindOpeningConfig(int seat,SourcePaletteBootstrap meta,SourceObjectSpawnRule readerRule,
         SourceObjectDefinition reader,OpeningRetirement? retirement)
@@ -47,6 +47,7 @@ public sealed partial class SourceObjectPlan
             throw new ArgumentException("Opening configuration reader needs its true initialized own actor and integer slot.");
         string key="var("+SourcePaletteBootstrap.Op(index)+")";
         var written=new HashSet<string>(StringComparer.Ordinal);
+        var parent=new HashSet<string>(StringComparer.Ordinal);
         var values=new List<int>{0};
         bool initialized=false;
         foreach(var c in p.Controllers){
@@ -56,12 +57,21 @@ public sealed partial class SourceObjectPlan
                 SourcePaletteBootstrap.Args(c.Condition) is [var a,var b] &&
                 SourcePaletteBootstrap.Scalar(a,"time") && SourcePaletteBootstrap.Kind(b)=="number" &&
                 int.TryParse(SourcePaletteBootstrap.Op(b),out int at) && at is >=0 and <=3600;
-            if(c.Kind!="varset" || c.Persistent!=1 || c.IgnoreHitPause || c.Values.Count!=1 || !(unconditional||exact||after))
+            if(c.Kind is not ("varset" or "parentvarset") || c.Persistent!=1 || c.IgnoreHitPause ||
+               c.Values.Count!=1 || !(unconditional||exact||after))
                 throw new ArgumentException("Unproved opening configuration controller or numeric cadence.");
             var (slot,val)=c.Values.Single();
-            if(!OpeningIntegerSlot(slot) || p.InitialVariables.GetValueOrDefault(slot,-1)!=0 || SourcePaletteBootstrap.Kind(val)!="number" ||
+            if(!OpeningIntegerSlot(slot) || SourcePaletteBootstrap.Kind(val)!="number" ||
                !int.TryParse(SourcePaletteBootstrap.Op(val),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int number))
-                throw new ArgumentException("Opening configuration writer requires an actual local integer slot and literal value.");
+                throw new ArgumentException("Opening configuration writer requires an actual canonical integer slot and literal value.");
+            if(c.Kind=="parentvarset") {
+                string mode=SourceRootIntegerBank.Key(meta.ModeSlot);
+                if(!unconditional || slot==mode || _scopes[seat].NativeIntegers?.Keys.Contains(slot)!=true || !parent.Add(slot))
+                    throw new ArgumentException("Opening configuration requires an unconditional unique native parent write outside the mode slot.");
+                continue;
+            }
+            if(p.InitialVariables.GetValueOrDefault(slot,-1)!=0)
+                throw new ArgumentException("Opening configuration local writer requires its own initialized slot.");
             written.Add(slot);
             if(slot!=key)continue;
             values.Add(number);
@@ -70,7 +80,7 @@ public sealed partial class SourceObjectPlan
         if(!initialized || !written.SetEquals(p.InitialVariables.Keys) || !SourcePaletteBootstrap.Literal(lo,values.Min()) ||
            !SourcePaletteBootstrap.Literal(hi,values.Max()))
             throw new ArgumentException("Opening configuration read range must match its actual initialized writer values.");
-        return new(rule,id,capture,key,retirement is null?read:null);
+        return new(rule,id,capture,key,retirement is null?read:null,parent);
     }
 
     private static bool OpeningIntegerSlot(string slot) => slot.Length is 6 or 7 &&

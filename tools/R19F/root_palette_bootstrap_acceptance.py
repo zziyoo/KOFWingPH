@@ -35,7 +35,8 @@ def generate(out: Path, case="one"):
     opening_input=case.startswith("input-")
     config=case.startswith("input-preintro-config")
     dynamic=case.startswith("input-preintro-config-exit")
-    selected=2 if case in ("two","no-writer","reset-two","input-cool","input-preintro-cool","input-preintro-config-cool","input-preintro-config-exit-cool") else 1
+    parent_writes=case.startswith("input-preintro-config-parent")
+    selected=2 if case in ("two","no-writer","reset-two","input-cool","input-preintro-cool","input-preintro-config-cool","input-preintro-config-exit-cool","input-preintro-config-parent-cool") else 1
     archive=out/"owned.zip"
     with zipfile.ZipFile(base/"original.zip") as old, zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED) as new:
         for key in old.namelist():
@@ -273,6 +274,22 @@ type=VarSet
 trigger1=Time>=2
 var(4)={last}
 """
+                    if parent_writes:
+                        am,pm=(41,43) if selected==1 else (52,54)
+                        transient=31 if case=="input-preintro-config-parent-mode-owner" else 28
+                        condition="Time=2" if case=="input-preintro-config-parent-conditional" else "1"
+                        text+=f"""[State 706, actual native parent scratch slot]
+type=ParentVarSet
+trigger1={condition}
+var({transient})={am}
+[State 706, actual native persistent root slot]
+type=ParentVarSet
+trigger1=1
+var(33)={pm}
+"""
+                        if case=="input-preintro-config-parent-competing":
+                            text=text.replace("[State -2, an independent configuration owner]",
+                                "[State -2, conflicting live parent write]\ntype=VarSet\ntrigger1=RoundState=2\nvar(28)=19\n[State -2, an independent configuration owner]")
                     if case=="input-preintro-config-unsupported":
                         text+="[State 706, unproved behavior]\ntype=VarRandom\ntrigger1=1\nv=4\nrange=0,30\n"
                 if case=="input-constants-body":
@@ -291,6 +308,8 @@ var(4)={last}
     domain["rootPaletteBootstrap"]=77
     if config:domain["rootOpeningConfigHelper"]=94
     if dynamic:domain["rootOpeningRetirement"]=True
+    if parent_writes and case!="input-preintro-config-parent-non-native":
+        domain["rootIntegerSlots"]=[31,33] if case=="input-preintro-config-parent-mode-owner" else [28,31,33]
     domain_path=out/"domain.json";domain_path.write_text(json.dumps(domain))
     target=out/"generated"
     fighter_id="ReturnPilotReplacement" if case=="input-preintro-replacement" else "ReturnPilot"

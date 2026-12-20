@@ -516,4 +516,41 @@ public sealed class R19F55OpeningInputTests
         Assert.Equal(59,sim.Step(state,FrameInput.Empty(schedule.TotalTicks)).State.RoundTimerRemainingFrames);
     }
 
+    [Theory][InlineData(0)][InlineData(1)]
+    public void OpeningConfigWritesActualSameSeatParentAcrossNativeRoundReset(int flip)
+    {
+        var warm=Generate("input-preintro-config-parent");
+        var cool=Generate("input-preintro-config-parent-cool");
+        var (roster,plan,_)=flip==0?Build(warm,cool):Build(cool,warm);
+        var m=new MatchSession(new MatchRules(roundTimeSeconds:1),(_,_)=>roster,initialStateFactory:_=>Start(),
+            sourceObjectsForRoster:r=>plan.ForRoster(r));
+        m.StartMatch();
+        var first=m.CurrentRound!;
+        first.Scheduler.Pause();
+        m.PrimeSourceOpeningInputs([FrameInput.Empty(0)],
+            [FrameInput.Empty(1),FrameInput.Empty(2),FrameInput.Empty(3)]);
+        int Get(BattleSession b,int seat,int slot)=>b.CurrentState.SourceObjects!.RootVariables![seat][$"var({slot})"];
+        for(int seat=0;seat<2;seat++){
+            Assert.Equal(seat==flip?41:52,Get(first,seat,28));
+            Assert.Equal(seat==flip?43:54,Get(first,seat,33));
+            var cfg=Assert.Single(first.CurrentState.SourceObjects!.Instances,i=>i.OwnerSeat==seat&&i.SourceId==94);
+            Assert.DoesNotContain("var(28)",cfg.Execution.Variables.Keys);
+            Assert.DoesNotContain("var(33)",cfg.Execution.Variables.Keys);
+        }
+        first.Scheduler.Resume();m.StepExact(60);m.StartNextRound();
+        var second=m.CurrentRound!;
+        for(int seat=0;seat<2;seat++){
+            Assert.Equal(0,Get(second,seat,28));
+            Assert.Equal(seat==flip?43:54,Get(second,seat,33));
+        }
+        second.Scheduler.Pause();
+        m.PrimeSourceOpeningInputs([], [FrameInput.Empty(0)]);
+        for(int seat=0;seat<2;seat++){
+            Assert.Equal(seat==flip?41:52,Get(second,seat,28));
+            Assert.Equal(seat==flip?43:54,Get(second,seat,33));
+        }
+        var checkpoint=BattleCheckpoint.Write(second.CurrentState);
+        Assert.Equal(checkpoint,BattleCheckpoint.Write(BattleCheckpoint.Read(checkpoint)));
+    }
+
 }

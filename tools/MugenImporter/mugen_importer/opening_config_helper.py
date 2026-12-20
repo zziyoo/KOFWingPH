@@ -12,6 +12,7 @@ class ConfigProvider:
     target: int
     creator: dict
     slots: dict
+    parent_slots: dict
 
 
 def prove(link, source_id, palette_target, owner, palette_creator, rows):
@@ -38,14 +39,25 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
     expect(axis.get("type","S")=="S" and axis.get("movetype","I")=="I" and axis.get("physics","N")=="N"
            and axis.get("ctrl")=="0" and set(axis)<={"type","movetype","physics","anim","ctrl","sprpriority"},
            body,"statedef","opening configuration requires a control-locked idle own state")
-    amounts={}; ready=set()
+    amounts={}; ready=set(); parent={}
+    native={f'var({n})' for n in link.native_integers['slots']}
     for row in body['controllers']:
-        expect(row['type']=='varset',row,"type","unsupported opening configuration controller: "+row['type'])
+        expect(row['type'] in ('varset','parentvarset'),row,"type","unsupported opening configuration controller: "+row['type'])
         slot,raw,keys=variable(row,dict(row['entries']))
         entries=clean(row,keys)
         expect(entries.get('persistent','1')=='1',row,"persistent","opening configuration needs its ordinary source cadence")
         value=literal(raw,row,"value","configuration slot value is not a proved source literal")
         pred=cond(row)
+        if row['type']=='parentvarset':
+            expect(slot in native,row,'variable','opening configuration parent write requires an explicit native root slot')
+            expect(pred==constant(1),row,'trigger','opening configuration parent write must be unconditional')
+            expect(slot not in parent,row,'variable','opening configuration parent slot has competing writers')
+            parent[slot]=(min(0,value),max(0,value))
+            owner_slot=link.node('root:'+slot,'root-variable',row,slot=slot,scope='seat/native-root')
+            writer=link.node(f"opening-config-parent:{row['file']}:{row['line']}",'configuration-parent-writer',row,slot=slot)
+            link.edge('contains',f'object:{target}',writer,row,phase='configuration-helper/source-order')
+            link.edge('writes-opening-native-parent',writer,owner_slot,row,'value','actual-root/after-owner-controller')
+            continue
         expect(pred==constant(1) or pred.kind=="binary" and pred.value in ("=",">=") and
                pred.args[0]==Expr("symbol","time") and pred.args[1].kind=="number" and
                0<=literal(pred.args[1].value,row,"trigger")<=3600,
@@ -54,7 +66,7 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
         if pred==constant(1) or pred==parse_expression("Time=0"):ready.add(slot)
     # Do not infer a full initialized provider from a parsed Statedef.
     expect(bool(ready),body,"variable","configuration has no actual birth initialization")
-    return ConfigProvider(source_id,target,creator,{slot:(min(amounts[slot]),max(amounts[slot])) for slot in ready})
+    return ConfigProvider(source_id,target,creator,{slot:(min(amounts[slot]),max(amounts[slot])) for slot in ready},parent)
 
 
 def redirect(raw,proof,row):

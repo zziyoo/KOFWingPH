@@ -183,11 +183,13 @@ public sealed partial class SourceObjectPlan
                !_automaticPrograms[seat]!.Program.NeutralExpressions.All(e=>SourcePaletteBootstrap.FitsModeDomain(e,meta.ModeSlot,largest)))
                 throw new ArgumentException("Opening mode operands do not admit the actually authored parent value range.");
             bool LiveOnly(JsonElement e)=>SourcePaletteBootstrap.Terms(e).Any(t=>SourcePaletteBootstrap.Eq(t,"roundstate",2));
-            if(scope.Writes.Any(w=>w.Slot==slot || !LiveOnly(w.Condition)) ||
+            if(scope.Writes.Any(w=>w.Slot==slot || config?.ParentSlots.Contains(w.Slot)==true || !LiveOnly(w.Condition)) ||
                _rules.Any(r=>r.OwnerSeat==seat && r.Phase==SourceObjectSpawnRule.Timing.GlobalTick && !ReferenceEquals(r,rule) &&
                    !ReferenceEquals(r,config?.Rule) && !LiveOnly(r.Condition!.Value)) ||
-               _rules.Any(r=>!ReferenceEquals(r,rule) && r.OwnerSeat==seat && _defs[r.TargetDefinitionId].Programs.Any(p=>
-                   p.Controllers.Any(c=>c.Kind is "parentvarset" or "parentvaradd" && c.Values.ContainsKey(slot)))))
+               _rules.Any(r=>!ReferenceEquals(r,rule) && !ReferenceEquals(r,config?.Rule) && r.OwnerSeat==seat &&
+                   _defs[r.TargetDefinitionId].Programs.Any(p=>p.Controllers.Any(c=>
+                       (c.Kind is "parentvarset" or "parentvaradd") &&
+                       c.Values.Keys.Any(k=>k==slot || config?.ParentSlots.Contains(k)==true)))))
                 throw new ArgumentException("Opening palette needs live-only unrelated controls and no competing parent mode writer.");
             _openingProviders.Add(seat,new(rule,meta,selectedModes,inputWindow,config,retirement));
         }

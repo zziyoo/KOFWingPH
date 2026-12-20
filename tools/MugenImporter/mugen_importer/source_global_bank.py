@@ -37,6 +37,7 @@ def read(e,link,row,field,node,phase):
 
 def collect(link,rows,normalized):
     native={f"var({n})":(0,0) for n in (link.native_integers or {}).get("slots",())}
+    if link.opening_config is not None:native.update(link.opening_config.parent_slots)
     if link.palette_value_range is not None:
         name,values=link.palette_value_range;native[name]=values
     if not rows:
