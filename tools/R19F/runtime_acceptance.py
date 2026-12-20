@@ -119,7 +119,7 @@ def root_cmd_source(source,*,edge=False,clock=False):
     cmd=(ROOT/'tests/fixtures/r19-f42/clock.cmd' if clock else ROOT/'tests/fixtures/r19-f41/edge.cmd' if edge else f/'focus.cmd').read_text()
     return cmd+source.replace(anchor,(f/'writer.cns').read_text()+anchor)
 
-def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hitdef=False,root_cmd=False,root_edge=False,root_clock=False,object_filter=False,filter_control=False):
+def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hitdef=False,root_cmd=False,root_edge=False,root_clock=False,object_filter=False,filter_control=False,actor_filter=None):
     out.mkdir(parents=True,exist_ok=False)
     source,cmd=split_original_root_cmd((ROOT/'tests/fixtures/r19-f31/winner.cns').read_text())
     if long_outro and not phase_exit:raise ValueError('extended content requires its explicit phase exit policy')
@@ -138,8 +138,9 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hi
         if sum((root_cmd,root_edge,root_clock))>1: raise ValueError("choose one source CMD fixture")
         if not object_hitdef:raise ValueError('the F40 acceptance fixture requires the F39 live actor')
         base=root_cmd_source(base,edge=root_edge,clock=root_clock)
-    if object_filter or filter_control:
-        if not object_hitdef or object_filter and filter_control:raise ValueError('use one F43 authored contact variant')
+    if object_filter or filter_control or actor_filter:
+        if not object_hitdef or sum(bool(x) for x in (object_filter,filter_control,actor_filter))!=1:
+            raise ValueError('use one authored contact variant')
         site='[State 411, actual root strike]'
         assert base.count(site)==1
         pre,post=base.split(site)
@@ -149,6 +150,30 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hi
         site='[State 802, independent attack]'
         assert base.count(site)==1
         base=base.replace(site,'[State 802, owned contact filter]\ntype=NotHitBy\ntrigger1=time=0\nvalue=C,NA\ntime=4\n'+site)
+    if actor_filter:
+        variants={
+            "refresh":("Time<=3","C,NA",""),
+            "posture":("Time<=3","S",""),
+            "always":("1","C,NA",""),
+            "bad-duration":("Time<=3","C,NA","time=2\n"),
+            "bad-class":("Time<=3","C,AT",""),
+            "bad-stop":("Time<=3","C,NA","ignorehitpause=1\n"),
+            "bad-root-read":("Time<=3","C,NA",""),
+            "bad-local-call":("Time<=3","C,NA",""),
+            "bad-target":("Time<=3","C,NA",""),
+        }
+        condition,attribute,extra=variants[actor_filter]
+        site='[State 802, independent attack]'
+        assert base.count(site)==1
+        base=base.replace(site,f'[State 802, controller-refreshed own negative slot]\ntype=NotHitBy\n'
+                              f'trigger1={condition}\nvalue={attribute}\n{extra}'+site)
+        value={"bad-root-read":"(Root,Var(41))","bad-local-call":"Abs(Var(9))"}.get(actor_filter)
+        if value:
+            base=base.replace(site,f'[State 802, value outside the pure early pass]\ntype=VarSet\ntrigger1=1\nv=10\nvalue={value}\n'+site)
+        if actor_filter=="bad-target":
+            at='[State 411, actual action exit]'
+            assert base.count(at)==1
+            base=base.replace(at,'[State 411, owned target cleanup]\ntype=TargetDrop\ntrigger1=Time=3\nexcludeid=-1\nkeepone=0\n'+at)
     archive=out/'original-runtime.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
         if root_clock:archive_write(z,'Owned/input.cns','[Constants]\ninput.pauseonhitpause=1\n')
@@ -179,9 +204,10 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--phase-exit',action='store_true');p.add_argument('--long-outro',action='store_true');p.add_argument('--full-combat',action='store_true')
     p.add_argument("--filter-control",action="store_true")
+    p.add_argument("--actor-filter",choices=("refresh","posture","always","bad-duration","bad-class","bad-stop","bad-root-read","bad-local-call","bad-target"))
     p.add_argument("--object-filter",action="store_true")
     p.add_argument("--object-hitdef",action="store_true")
     p.add_argument("--root-clock",action="store_true")
     p.add_argument("--root-cmd",action="store_true")
     p.add_argument("--root-edge",action="store_true")
-    a=p.parse_args();print(generate(a.out,phase_exit=a.phase_exit,long_outro=a.long_outro,full_combat=a.full_combat,object_hitdef=a.object_hitdef,root_cmd=a.root_cmd,root_edge=a.root_edge,root_clock=a.root_clock,object_filter=a.object_filter,filter_control=a.filter_control))
+    a=p.parse_args();print(generate(a.out,phase_exit=a.phase_exit,long_outro=a.long_outro,full_combat=a.full_combat,object_hitdef=a.object_hitdef,root_cmd=a.root_cmd,root_edge=a.root_edge,root_clock=a.root_clock,object_filter=a.object_filter,filter_control=a.filter_control,actor_filter=a.actor_filter))

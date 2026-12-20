@@ -251,6 +251,29 @@ class ObjectLink:
         coverage=report["coverage"]
         root_closed=set(coverage["dependencyClosed"])
         moves={m["moveId"]:m for m in fighter["moves"]}
+        definitions=self.all_definitions()
+        owned_filter=next((d for d in definitions if d.get("combat") and
+                           any(c["kind"]=="nothitby" for c in d["program"]["controllers"])),None)
+        if owned_filter:
+            def reads_targets(value):
+                if isinstance(value,dict):
+                    return value.get("kind") in ("targetdrop","targetstate","targetbind","numtarget","targetread") or any(
+                        reads_targets(v) for v in value.values())
+                return isinstance(value,list) and any(reads_targets(e) for e in value)
+            def zero(value):
+                return value in (0,"0") or (isinstance(value,dict) and value.get("numerator")==0 and
+                                            isinstance(value.get("denominator"),int) and value["denominator"]>0)
+            def out_of_scope(move):
+                return (any(move.get(k) for k in ("throws","projectiles","reversals","strikeCapture")) or
+                        any(not zero(a.get("launchVelocityY",0)) or a.get("forceKnockdown") or a.get("launchReaction")
+                            for a in move.get("attacks",())) or reads_targets(move.get("sourceProgram",{})))
+            if self.hit_state_objects or any(out_of_scope(m) for m in moves.values()) or reads_targets(definitions):
+                state=next(s for s in self.original["states"] if s["number"]==owned_filter["program"]["state"])
+                writer=next(c for c in state["controllers"] if c["type"]=="nothitby")
+                self.failure(ObjectGap(writer,"type","own pre-contact NotHitBy requires a melee-only roster without live Targets"),
+                             "object-contact-scope")
+                self.gaps[-1]["objectState"]=state["number"]
+                report["gaps"].append(self.gaps[-1])
         for r in self.rules:
             if r["phase"] in ("RootMoveEntry","RootController") and r["rootMoveId"] not in moves:
                 # A failed root closes no dependent sound, movement or object rule.
@@ -805,7 +828,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     return link
 
 
-def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link,*,authored_timeline=False,scope_rows=None,latch_scope=None,allow_presentation=True,actor_hit=None):
+def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link,*,authored_timeline=False,scope_rows=None,latch_scope=None,allow_presentation=True,actor_hit=None,actor_own_filter=None):
     target=obj["number"];header=dict(obj["entries"])
     float_motion=target in link.float_states
     if float_motion:expect(link.original.get("sourceInfo",{}).get("mugenversion") in ("1.0","1.1"),obj,"velset","binary32 motion requires a proved source dialect")
@@ -950,6 +973,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                    'unsupported object AssertSpecial semantics: '+', '.join(sorted({flag_semantics(f) for f in flags})))
             parsed.append((c,kind,cond(c),None,{flag:constant(1).document() for flag in sorted(flags)}))
             continue
+        if kind=="nothitby" and actor_own_filter and (c["file"],c["line"])==actor_own_filter[0]:
+            _,predicate,values=actor_own_filter
+            parsed.append((c,kind,predicate,None,values))
+            continue
         if kind=="nothitby" and link.schema_version==2 and allow_presentation:
             from .own_hit_eligibility import prove as own_hit_proof
             from .global_objects import creator_clock
@@ -1089,6 +1116,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
         values=value if kind in ("hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","nothitby","explod","removeexplod","bindtoroot","playsnd","targetdrop") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        if actor_own_filter is not None:
+            from .own_hit_eligibility import verify_contact_program_row
+            verify_contact_program_row(c,kind,lowered,values,initial)
         if link.target_bind_runtime:
             from .source_target_bind import prove_state_reads
             try:prove_state_reads(lowered,values)
@@ -1192,7 +1222,8 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
            and all(r[0]!=r[2] and r[1]!=r[3] for r in hurtboxes[0]),obj,"anim",
            "varying/degenerate combat hurtboxes need explicit source phases")
     acts=[];neutral=[]
-    health=None;hit=None;retirement=None;protection=None
+    health=None;hit=None;retirement=None;protection=None;own_filter=None
+    total=sum(f["time"] for f in action["frames"])
     for c in obj["controllers"]:
         kind=c["type"]
         if kind=="lifeset":
@@ -1202,6 +1233,20 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
             health=literal(row.get("value"),c,"value")
             expect(1<=health<=100000,c,"value","object health exceeds supported bounds")
         elif kind=="nothitby":
+            from .own_hit_eligibility import prove as prove_own_filter,repeated_contact_clock
+            expect(own_filter is None,c,"type","only one own or legacy NotHitBy slot writer is supported")
+            if link.schema_version==2 and repeated_contact_clock(cond(c)):
+                births=[r for r in link.rules if r["targetDefinitionId"]==f"object-{sid}-{target}"]
+                expect(births and all(r["phase"] in ("RoundStart","RootMoveEntry","RootController","GlobalTick") and
+                                     "parentDefinitionId" not in r and "pauseClock" not in r for r in births),c,"type",
+                       "the own pre-contact slot needs a direct combat creation without an independent pause clock")
+                expect(protection is None and not link.transfer_runtime and not link.target_bind_runtime and
+                       all(row["type"] in ("null","varset","varadd","lifeset","hitdef","destroyself","nothitby") for row in obj["controllers"]),
+                       c,"type","the own pre-contact slot requires one pure, untransferred object controller program")
+                predicate,filter_values=prove_own_filter(link,c,target,configuration=False,creator=creator,contact_total=total)
+                own_filter=((c["file"],c["line"]),predicate,filter_values)
+                neutral.append(c)
+                continue
             row=clean(c,{"value","time"})
             expect(protection is None and link.schema_version==2 and
                    link.original.get('sourceInfo',{}).get('mugenversion') in ('1.0','1.1'),
@@ -1228,7 +1273,6 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
             retirement=clock(c,"time");neutral.append(c)
         else:neutral.append(c)
     expect(health is not None and hit is not None,obj,"statedef","combat object has no authored health or HitDef")
-    total=sum(f["time"] for f in action["frames"])
     expect(retirement==total-1,obj,"anim","combat object termination must match authored last AIR tick")
     if protection:
         expect(protection['start']+protection['duration']<=total,obj,'time','NotHitBy interval outlives its proved object state')
@@ -1284,7 +1328,8 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
         expect(header.get('movetype')=='A',obj,'movetype','dynamic object HitDef requires an explicitly attacking source state')
         expect(all(c['type'] in ('lifeset','hitdef','varset','varadd','null','destroyself','nothitby','targetdrop') for c in obj['controllers']),
                hit,'type','dynamic object pre-contact pass does not admit external writes or side effects')
-        neutral=[c for c in obj['controllers'] if c['type'] not in ('lifeset','nothitby')]
+        neutral=[c for c in obj['controllers'] if c['type']!='lifeset' and
+                 (c['type']!='nothitby' or own_filter and (c["file"],c["line"])==own_filter[0])]
     attacks=[]
     for box,ticks in shape_at.items():
         expect(ticks==list(range(ticks[0],ticks[-1]+1)),hit,"box",
@@ -1297,7 +1342,8 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
     shadow["controllers"]=neutral
     no_collision=deepcopy(action)
     no_collision["collisions"]=[]
-    definition,slots,physical=lower_neutral(sid,shadow,creator,False,{anim:[no_collision]},commands,policy,link,allow_presentation=False,actor_hit=capture)
+    definition,slots,physical=lower_neutral(sid,shadow,creator,False,{anim:[no_collision]},commands,policy,link,
+                                           allow_presentation=False,actor_hit=capture,actor_own_filter=own_filter)
     definition.pop("headerAxes",None)
     definition["combat"]={"maxHealth":health,"spawnX":frac(x),"spawnY":frac(-y),"velocityX":frac(vx),
          "velocityY":frac(-vy),"gravity":frac(0),"phases":[{"firstTick":0,"sourceState":target,"animation":anim,

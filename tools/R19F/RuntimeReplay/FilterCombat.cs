@@ -8,7 +8,16 @@ internal static class FilterCombat
     // Only physical input, initial fighter placement, and (for one pair) explicit global freeze.
     // Never install an artificial overlap, source instance, qualification result or contact.
     public static void Run(string path,FightRoster roster,SourceObjectPlan plan) {
-        bool filtered=File.ReadAllText(Path.Combine(path,"source-object-plan.json")).Contains("\"sourceNotHitBy\"",StringComparison.Ordinal);
+        using var document=JsonDocument.Parse(File.ReadAllText(Path.Combine(path,"source-object-plan.json")));
+        var definition=document.RootElement.GetProperty("definitions").EnumerateArray()
+            .Single(row=>row.GetProperty("sourceId").GetInt32()==62);
+        bool staticWindow=definition.GetProperty("combat").GetProperty("phases")[0].TryGetProperty("sourceNotHitBy",out _);
+        var refreshed=definition.GetProperty("program").GetProperty("controllers").EnumerateArray()
+            .Where(row=>row.GetProperty("kind").GetString()=="nothitby").ToArray();
+        Check(refreshed.Length<=1 && (!staticWindow || refreshed.Length==0),"competing source contact filters");
+        bool always=refreshed.Length==1 && refreshed[0].GetProperty("condition").GetProperty("kind").GetString()=="number";
+        bool posture=refreshed.Length==1 && refreshed[0].GetProperty("values").GetProperty("stateMask").GetProperty("value").GetString()=="1";
+        bool filtered=staticWindow || refreshed.Length!=0;
         var receipts=new List<object>();
         foreach(int seat in new[]{0,1})foreach(string kind in new[]{"normal-denied","normal-late","special-allowed","frozen-late","far-whiff"}){
             bool freeze=kind=="frozen-late",far=kind=="far-whiff",special=kind=="special-allowed";
@@ -35,13 +44,15 @@ internal static class FilterCombat
                 if(twin!=null){var clone=sim.Step(twin,input);twin=clone.State;Check(BattleCheckpoint.Write(s).SequenceEqual(BattleCheckpoint.Write(twin))&&result.ObjectContacts.SequenceEqual(clone.ObjectContacts),"resume mismatch");exact++;}
                 if(f==8)twin=BattleCheckpoint.Read(BattleCheckpoint.Write(s));
             }
-            int when=far || filtered&&kind=="normal-denied"?-1:special?7:filtered?11:tap==3?7:8;
+            int when=far || filtered && (!special && (kind=="normal-denied" || always) || special && posture)
+                ?-1:special?7:filtered?11:tap==3?7:8;
             if(freeze&&when>=8)when+=3;
             Check(incoming.Count==(when<0?0:1) && (when<0 || incoming[0]==(when,special?13:11)),
                 $"seat={seat} {kind} filter={filtered} expected={when} got={string.Join("/",incoming)}");
             Check(ids.Count==1 && !s.SourceObjects!.Instances.Any(i=>i.SourceId==62) && exact==39,"instance cleanup or replay horizon");
             Check(far?outgoing.Count==0:outgoing.SequenceEqual(new[]{22}),"outgoing/whiff qualification leaked");
-            receipts.Add(new{seat,kind,filtered,when,damage=incoming.Sum(x=>x.Item2),outgoing,exact,freeze});
+            receipts.Add(new{seat,kind,filtered,staticWindow,refreshed=refreshed.Length==1,posture,always,when,
+                damage=incoming.Sum(x=>x.Item2),outgoing,exact,freeze});
         }
         File.WriteAllText(Path.Combine(path,"contact-qualification.json"),JsonSerializer.Serialize(receipts));
         Console.WriteLine($"{receipts.Count}/{receipts.Count} same-source qualification duels; filtered={filtered}.");

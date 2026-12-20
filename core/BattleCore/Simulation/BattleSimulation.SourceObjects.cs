@@ -81,7 +81,8 @@ public sealed partial class BattleSimulation
                 HitGroups=newPhase?0:body.HitGroups};
             view.Bodies.Add(item.InstanceId,next);
             var actor=item with {Combat=next};
-            if(phase.SourceHitDefController.HasValue && tick==phase.Attacks.Min(a=>a.FirstActiveFrame)) {
+            if(_sourceObjects.NeedsOwnPreContactPass(actor) ||
+               phase.SourceHitDefController.HasValue && tick==phase.Attacks.Min(a=>a.FirstActiveFrame)) {
                 if(actor.StateTicks!=tick)throw new InvalidOperationException("Object attack and local controller clocks diverged.");
                 var executed=_sourceObjects.PrepareActivation(actor,globals?.View??domain,ref view.Scans,targets);
                 view.Activated.Add(actor.InstanceId,executed);
@@ -167,11 +168,13 @@ public sealed partial class BattleSimulation
             if(strikes.Count==0)continue;
             var wounds=_sourceObjects.CombatHurtboxes(item,phase);
             if(wounds.Count==0)continue;
+            var ownFilter=_sourceObjects.PreparedOwnHitFilter(item);
             foreach(var strike in strikes) {
                 var attack=incoming.Attacks[strike.AttackIndex];
                 // Before contact ledgers, damage, freeze and receipts; a denied overlap does
                 // not consume the contact group or erase the attacker's box.
-                if(phase.SourceNotHitBy?.Excludes(body.Tick-phase.FirstTick,defender.SourceAction?.StateType,attack.SourceHitAttr)==true)
+                if(phase.SourceNotHitBy?.Excludes(body.Tick-phase.FirstTick,defender.SourceAction?.StateType,attack.SourceHitAttr)==true ||
+                   ownFilter?.Excludes(defender.SourceAction?.StateType,attack.SourceHitAttr)==true)
                     continue;
                 var captured=incoming.SourceProgram is null?null:defender.SourceAction?.EvaluatedHitDef;
                 // Source captures are already integers. The legacy per-target character damage

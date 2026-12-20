@@ -38,3 +38,47 @@ Pinned evidence:
 [controller time defaults to one and writes the owning actor](https://github.com/ikemen-engine/Ikemen-GO/blob/5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0/src/bytecode.go#L5467-L5522),
 [eligible actor prepare and old slot countdown](https://github.com/ikemen-engine/Ikemen-GO/blob/5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0/src/char.go#L12215-L12372),
 [separate native posture OR class comparison](https://github.com/ikemen-engine/Ikemen-GO/blob/5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0/src/char.go#L10969-L10993).
+
+## R19-F59B2: current-tick root melee contact
+
+A separate, already established single-state combat body can keep one
+ordinary executable own NotHitBy row alive unconditionally or through
+a literal `Time<=N` prefix. This is an additional narrow bridge, not a
+reclassification of B1 configuration actors or any existing F43 static
+window. The old F43 `Time=N` source keeps its previous compiled data.
+
+The existing early controller pass runs once before root melee contact
+on each eligible protected-body tick. It writes the actual new slot state
+and, when applicable, activates the original dynamic HitDef in source
+order. The pre-contact path reads that same execution and local tick;
+the late stage commits the result without running the body program
+again. For the supported prefix, the last firing remains available in a
+checkpoint, but only a firing at the currently eligible local tick is
+active. A fully frozen established body holds both combat and source
+time. A rejected contact does not mutate damage, create hitstop, emit a
+receipt, or spend the incoming group.
+
+Only the actual source root melee posture and explicit NA/SA/HA
+attributes are used through this bridge. Proof is for a directly
+created existing finite combat body with an actual hurtbox, no second
+incoming mask, no borrowed or local state-machine transition, no
+independent combat pause allowance, no new contact classes, and no
+arbitrary/externally mutating early controller behavior. The former
+dynamic HitDef capture can still read its proved native root value; an
+ordinary local writer cannot start reading from the root simply by
+accompanying the newly early filter. Throws, projectiles, reversals,
+live Target mixing, helper-to-helper contacts, and native birth-frame
+contact are separate dependencies, not equivalent to this proof.
+
+Same original-owned source entry used for the active refresh,
+posture-only, unconditional and old static/unprotected controls:
+on both seats protected overlap is denied at the current local tick,
+the expired overlap hits exactly once (11 damage), and the old static
+case agrees where its authored window is the same. The class-only
+condition does not stop the unselected special class (13 damage). The
+posture-only condition stops that same special class when the live
+posture matches. A real new SuperPause and its thaw are separate
+BattleCore cases; the generated-role replay exercises the existing
+scripted freeze and byte-identical 39-frame checkpoint continuation.
+Neither test declares Windows, Godot/Vulkan rendering, or full-character
+source closure.

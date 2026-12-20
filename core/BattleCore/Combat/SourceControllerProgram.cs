@@ -28,11 +28,15 @@ public sealed class SourceControllerProgram
     internal OwnOrdinaryAssertion? OwnProjection {get;private set;}
     internal bool HidesOwnBody(SourceObjectInstance item) => item.StateTicks>0 && OwnProjection is {} proof &&
         item.Execution.FiredTicks[proof.Controller]==item.StateTicks-1;
-    internal readonly record struct OwnHitFilterAssertion(OwnOrdinaryAssertion Schedule,SourceOwnHitMask Mask);
+    internal readonly record struct OwnHitFilterAssertion(OwnOrdinaryAssertion Schedule,SourceOwnHitMask Mask,bool RefreshThrough)
+    {
+        internal int ExpectedFiring(int completed) => RefreshThrough && Schedule.LocalTick is int until
+            ? Math.Min(completed-1,until) : Schedule.ExpectedFiring(completed);
+    }
     internal OwnHitFilterAssertion? OwnHitFilter {get;private set;}
-    internal SourceOwnHitMask? ActiveOwnHitFilter(SourceObjectInstance item) =>
-        item.StateTicks>0 && OwnHitFilter is {} own && item.Execution.FiredTicks[own.Schedule.Controller]==item.StateTicks-1
-            ? own.Mask : null;
+    internal SourceOwnHitMask? OwnHitFilterAt(SourceActionState execution,int tick) =>
+        tick>=0 && OwnHitFilter is {} own && execution.FiredTicks[own.Schedule.Controller]==tick ? own.Mask : null;
+    internal SourceOwnHitMask? ActiveOwnHitFilter(SourceObjectInstance item) => OwnHitFilterAt(item.Execution,item.StateTicks-1);
     private readonly JsonElement _document;
     public int State { get; }
     internal bool UsesTargetConsumers {get;private set;}
@@ -304,13 +308,14 @@ public sealed class SourceControllerProgram
             }
             if(kind=="nothitby") {
                 if(OwnHitFilter is not null || !_objectProgram || values.Count!=4 || persistent!=1 ||
-                   c.GetProperty("ignoreHitPause").GetBoolean() || !TryOwnOrdinaryTime(condition,out int? hitTick) ||
+                   c.GetProperty("ignoreHitPause").GetBoolean() ||
+                   !TryOwnHitTime(condition,totalFrames,out int? hitTick,out bool refreshThrough) ||
                    !OwnHitOperand(values,"slot",out int slot) || slot!=0 ||
                    !OwnHitOperand(values,"duration",out int duration) || duration!=1 ||
                    !OwnHitOperand(values,"stateMask",out int stateMask) || stateMask is <1 or >7 ||
                    !OwnHitOperand(values,"classMask",out int classMask) || classMask is <0 or >511)
                     throw new ArgumentException("Own NotHitBy needs the ordinary single slot zero, duration one and proved literal masks.");
-                OwnHitFilter=new(new(controllers.Count,hitTick),new(stateMask,classMask));
+                OwnHitFilter=new(new(controllers.Count,hitTick),new(stateMask,classMask),refreshThrough);
             }
             if(UsesAirPhysics && (kind=="terminal" || (MotionKinds.Contains(kind) && c.GetProperty("ignoreHitPause").GetBoolean())))
                 throw new ArgumentException("Air source physics exits at native landing and does not move during hitstop.");
@@ -565,6 +570,17 @@ public sealed class SourceControllerProgram
     {
         n=0;
         return values.TryGetValue(name,out var value) && Literal(value,out n);
+    }
+
+    private static bool TryOwnHitTime(JsonElement expression,int total,out int? tick,out bool refreshThrough)
+    {
+        refreshThrough=false;
+        if(TryOwnOrdinaryTime(expression,out tick))return true;
+        if(expression.GetProperty("kind").GetString()!="binary" || expression.GetProperty("value").GetString()!="<=" ||
+           expression.GetProperty("args").EnumerateArray().ToArray() is not [var subject,var threshold] ||
+           subject.GetProperty("kind").GetString()!="symbol" || subject.GetProperty("value").GetString()!="time" ||
+           !Literal(threshold,out int bound) || bound<0 || bound>=total)return false;
+        tick=bound;refreshThrough=true;return true;
     }
 
     private static bool TryOwnOrdinaryTime(JsonElement expression,out int? tick)
@@ -1011,6 +1027,23 @@ public sealed class SourceControllerProgram
 
     internal IEnumerable<int> ObjectTargets()=>Controllers.Where(c=>c.Kind is "selfstate" or "changestate").Select(c=>Number(c.Values["target"]));
 
+    internal void ValidateOwnMeleePass()
+    {
+        foreach(var c in Controllers) {
+            if(c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal" or "nothitby") || c.IgnoreHitPause)
+                throw new ArgumentException("Own pre-contact NotHitBy requires a pure local controller pass.");
+            Check(c.Condition,false);
+            foreach(var value in c.Values.Values)Check(value,c.Kind=="hitdef");
+        }
+        void Check(JsonElement e,bool capture) {
+            string kind=e.GetProperty("kind").GetString()!,value=e.GetProperty("value").GetString()!;
+            if(kind is not ("number" or "symbol" or "bounded" or "binary" or "unary" or "group") &&
+               !(capture && kind=="rootvar") || kind=="symbol" && value!="time" && !InitialVariables.ContainsKey(value))
+                throw new ArgumentException("Own pre-contact NotHitBy uses unproved nonlocal controller values.");
+            foreach(var arg in e.GetProperty("args").EnumerateArray())Check(arg,capture);
+        }
+    }
+
     internal void ValidateObjectLogic(SourceObjectInputProfile? input=null,bool machine=false,SourceObjectCombatPhase? actor=null,bool hitCapable=false)
     {
         if(State<0 || InitialMoveType!="I" && !(hitCapable && InitialMoveType=="H") &&
@@ -1030,7 +1063,7 @@ public sealed class SourceControllerProgram
         if(actor?.SourceHitDefController is int site) {
             if(input is not null || site<0 || site>=Controllers.Count || !CapturesHitDef(site) ||
                 Controllers.Count(c=>c.Kind=="hitdef")!=1 || actor.Attacks.Count==0 ||
-                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal" or "targetdrop") &&
+                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal" or "targetdrop" or "nothitby") &&
                     !(machine && c.Kind is "changestate" or "selfstate") || c.IgnoreHitPause) ||
                 Controllers[site].Values.ContainsKey("disable") || !AtTime(Controllers[site].Condition,actor.Attacks.Min(a=>a.FirstActiveFrame)) ||
                 machine && (Controllers.Count(c=>c.Kind is "terminal" or "changestate" or "selfstate")!=1 ||

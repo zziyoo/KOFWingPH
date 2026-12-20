@@ -24,7 +24,26 @@ def require_executable(link,row,*,creator=False):
            "own NotHitBy"+role+" requires an executable DEF-selected CNS member")
 
 
-def prove(link,row,target,*,configuration,creator):
+def repeated_contact_clock(predicate):
+    return predicate==constant(1) or ((predicate.kind,predicate.value)==("binary","<=") and
+           predicate.args[0]==Expr("symbol","time") and predicate.args[1].kind=="number")
+
+
+def verify_contact_program_row(row,kind,condition,values,slots):
+    # Mirror the typed pre-contact gate on the emitted tree, not on a source
+    # token heuristic. The existing bounded live Root read is only an
+    # operand of the genuine HitDef capture, not a newly hoisted local write.
+    def visit(expr,hit_value=False):
+        k,v=expr["kind"],expr["value"]
+        expect((k in ("number","symbol","bounded","binary","unary","group") or
+                hit_value and k=="rootvar") and (k!="symbol" or v=="time" or v in slots),
+               row,"value","the own pre-contact pass needs a pure local controller operand")
+        for operand in expr["args"]:visit(operand,hit_value)
+    visit(condition)
+    for value in values.values():visit(value,kind=="hitdef")
+
+
+def prove(link,row,target,*,configuration,creator,contact_total=None):
     require_executable(link,creator,creator=True)
     require_executable(link,row)
     fields=clean(row,{"value","time"},independent_pause=True)
@@ -45,7 +64,12 @@ def prove(link,row,target,*,configuration,creator):
         bits|=selected
     state_mask=sum(1<<POSTURES.index(p) for p in poses)
     predicate=cond(row)
-    if configuration:
+    if contact_total is not None:
+        expect(not bits&~7,row,"value","the pre-contact bridge admits only ordinary melee attributes")
+        expect(repeated_contact_clock(predicate) and (predicate==constant(1) or
+               0<=literal(predicate.args[1].value,row,"trigger")<contact_total),
+               row,"trigger","the pre-contact bridge needs an unconditional or literal local Time<= prefix")
+    elif configuration:
         expect(predicate==constant(1),row,"trigger","opening configuration requires unconditional own NotHitBy")
     elif predicate!=constant(1):
         expect((predicate.kind,predicate.value)==("binary","=") and predicate.args[0]==Expr("symbol","time") and
@@ -55,6 +79,8 @@ def prove(link,row,target,*,configuration,creator):
     if key not in link.nodes:
         link.node(key,"object-own-negative-hit-slot",row,slot=0,duration=1,stateMask=state_mask,classMask=bits)
         link.edge("contains",f"object:{target}",key,row,"value","own-eligible-prepare/source-order")
+        if contact_total is not None:
+            link.edge("qualifies-incoming-contact",f"object:{target}",key,row,"value","actual-own-controller/before-root-melee-contact")
     values={field:constant(n).document() for field,n in
             {"slot":0,"duration":1,"stateMask":state_mask,"classMask":bits}.items()}
     return predicate,values

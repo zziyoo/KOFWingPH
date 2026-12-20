@@ -28,6 +28,7 @@ public sealed class SourceObjectDefinition
     internal IReadOnlyDictionary<int,SourceObjectStateCombat>? StateCombat {get;}
     /// <summary>Explicit local state corpus plus combat body. Never inferred from the root's library.</summary>
     public bool HasHitStates => Combat is not null && Machine is not null;
+    internal bool UsesPreContactOwnFilter => Combat is not null && Program.OwnHitFilter is not null;
     public SourceObjectHitOverride? HitOverride {get;}
     internal IEnumerable<SourceControllerProgram> Programs => Machine is {} m ? m.States.Values.Select(s=>s.Program) : [Program];
 
@@ -77,11 +78,23 @@ public sealed class SourceObjectDefinition
             Machine?.States.Count>1 || program.InitialStateType!="S" || program.InitialMoveType!="I" ||
             program.InitialPhysics!="N" || program.Controllers.Any(c=>c.Kind is "changestate" or "selfstate")))
             throw new ArgumentException("Own presentation requires a single persistent neutral non-contact helper.");
-        if((program.OwnHitFilter is not null || Machine?.States.Values.Any(e=>e.Program.OwnHitFilter is not null)==true) &&
-           (!persistentLifetime || input is not null || combat is not null || phases is not null ||
-            Machine?.States.Count>1 || program.InitialStateType!="S" || program.InitialMoveType!="I" ||
-            program.InitialPhysics!="N" || program.Controllers.Any(c=>c.Kind is "changestate" or "selfstate")))
-            throw new ArgumentException("Own NotHitBy requires a single persistent neutral non-contact helper.");
+        if(program.OwnHitFilter is not null || Machine?.States.Values.Any(e=>e.Program.OwnHitFilter is not null)==true) {
+            if(program.OwnHitFilter is not {} filter || input is not null || phases is not null ||
+               program.InitialStateType!="S" || program.InitialMoveType!="I" || program.InitialPhysics!="N" ||
+               program.Controllers.Any(c=>c.Kind is "changestate" or "selfstate"))
+                throw new ArgumentException("Own NotHitBy requires a stable single local program.");
+            if(combat is null) {
+                if(!persistentLifetime || Machine?.States.Count>1 || filter.RefreshThrough)
+                    throw new ArgumentException("Own NotHitBy requires a single persistent neutral non-contact helper.");
+            } else {
+                if(persistentLifetime || Machine is not null || program.InitialVelocitySet ||
+                   combat.Phases is not [var phase] || phase.SourceState!=program.State || phase.Hurtboxes.Count==0 ||
+                   phase.SourceNotHitBy is not null || (filter.Mask.ClassMask&~7)!=0 ||
+                   !filter.RefreshThrough && filter.Schedule.LocalTick.HasValue)
+                    throw new ArgumentException("Own pre-contact NotHitBy requires a single actual melee body and one unstacked slot.");
+                program.ValidateOwnMeleePass();
+            }
+        }
         if(persistentLifetime){if(combat is not null && Machine is null)throw new ArgumentException("Persistent combat phase is not proved.");program.ValidatePersistentTimeline();}
         PersistentLifetime=persistentLifetime; WinnerUntilRoundEnd=winnerUntilRoundEnd;
         if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
@@ -254,8 +267,9 @@ public sealed partial class SourceObjectPlan
                (rule.PauseClock is null || rule.OwnerSeat is null || rule.ParentDefinitionId is not null))
                 throw new ArgumentException("Own projection requires the direct actor's independent native clock on every creator.");
             if(target.Program.OwnHitFilter is not null &&
-               (rule.PauseClock is null || rule.OwnerSeat is null || rule.ParentDefinitionId is not null))
-                throw new ArgumentException("Own NotHitBy requires the direct actor's independent native clock on every creator.");
+               (rule.OwnerSeat is null || rule.ParentDefinitionId is not null || rule.Phase==SourceObjectSpawnRule.Timing.WinnerOutro ||
+                (rule.PauseClock is null)!=target.UsesPreContactOwnFilter))
+                throw new ArgumentException("Own NotHitBy requires a direct creator with the proved clock for its actual body.");
             if(target.Presentation && !rule.Space.HasValue)throw new ArgumentException("Visible objects require actual source coordinates on every entry.");
             if(target.Programs.Any(p=>p.RequiresObjectSpace) && !target.HasHitStates && (!rule.Space.HasValue || target.Combat is not null))
                 throw new ArgumentException("Helper spatial controllers require a neutral, located instance on every creation path.");
@@ -327,6 +341,8 @@ public sealed partial class SourceObjectPlan
             .OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new{d.Id,rows=d.StateCombat!.OrderBy(t=>t.Key).Select(t=>t.Value)})};
         var transferDomains=(targetStateDomains??[]).ToArray();
         if(transferDomains.Length!=0 && list.Any(d=>d.StateCombat is not null))throw new ArgumentException("Owned A/H is not a borrowed TargetState domain.");
+        if(transferDomains.Length!=0 && list.Any(d=>d.UsesPreContactOwnFilter))
+            throw new ArgumentException("The owned pre-contact NotHitBy bridge does not admit a paired transfer domain.");
         LinkTransfers(transferDomains,ordered);
         if(!HasTargetBinding && list.Any(d=>d.Programs.Any(p=>p.UsesTargetBindingStatus)))
             throw new ArgumentException("GetHitVar(isbound) requires the paired TargetBind domain.");
@@ -344,7 +360,7 @@ public sealed partial class SourceObjectPlan
         if(_defs.Values.Any(d=>d.HitOverride is not null) && new[]{roster.Player1,roster.Player2}.Any(f=>
             f.Moves.Any(m=>m.Attacks.Count>0 && (m.SourceProgram is null || m.Attacks.Any(a=>a.SourceHitAttr is null)))))
             throw new ArgumentException("HitOverride matching requires actual source posture and explicit incoming HitDef attributes.");
-        if(_defs.Values.Any(d=>d.Combat?.Phases.Any(p=>p.SourceNotHitBy!=null)==true))
+        if(_defs.Values.Any(d=>d.UsesPreContactOwnFilter || d.Combat?.Phases.Any(p=>p.SourceNotHitBy!=null)==true))
             foreach(var fighter in new[]{roster.Player1,roster.Player2})
                 foreach(var move in fighter.Moves)
                     if(move.Attacks.Any(a=>a.SourceHitAttr is null || move.SourceProgram is null))
@@ -475,7 +491,7 @@ public sealed partial class SourceObjectPlan
                item.Execution.FiredTicks[projection.Controller]!=projection.ExpectedFiring(item.StateTicks))
                 throw new ArgumentException("Object projection firing is not consistent with its own authored clock.");
             if(current.OwnHitFilter is {} filter && item.Execution.FiredTicks[filter.Schedule.Controller]!=
-               filter.Schedule.ExpectedFiring(item.StateTicks))
+               filter.ExpectedFiring(item.StateTicks))
                 throw new ArgumentException("Object hit-slot firing is not consistent with its own authored clock.");
         }
     }
@@ -515,9 +531,10 @@ public sealed partial class SourceObjectPlan
         return accepted;
     }
 
-    // A dynamic actor executes its one ordered, pure object-local controller pass
-    // before collision on its activation tick. External mutable writes, nested
-    // reads and input channels are rejected by the capability contract.
+    // The established actor runs one ordered object-local pass before contact:
+    // on a dynamic HitDef activation tick, or every eligible tick of a proved
+    // live NotHitBy row. Later commitment reuses this execution. External
+    // mutation, nonlocal conditions and input channels are out of that bridge.
     internal SourceActionState PrepareActivation(SourceObjectInstance actor,SourceObjectsState visible,ref int scans,SourceTargetFrame? targets=null) {
         var p=_defs[actor.DefinitionId].Program;
         if((scans+=p.Controllers.Count)>_controllerBudget)throw new InvalidOperationException("Source object controller budget exceeded.");
@@ -526,6 +543,11 @@ public sealed partial class SourceObjectPlan
     }
 
     internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
+    internal bool HasOwnMeleeContactFilter => _defs.Values.Any(d=>d.UsesPreContactOwnFilter);
+    internal bool NeedsOwnPreContactPass(SourceObjectInstance item) => _defs[item.DefinitionId].UsesPreContactOwnFilter;
+    internal SourceOwnHitMask? PreparedOwnHitFilter(SourceObjectInstance item) =>
+        _defs[item.DefinitionId].UsesPreContactOwnFilter
+            ? _defs[item.DefinitionId].Program.OwnHitFilterAt(item.Execution,item.Combat!.Value.Tick) : null;
     internal SourceOwnHitMask? ActiveOwnHitFilter(SourceObjectInstance item) =>
         _defs[item.DefinitionId].Program.ActiveOwnHitFilter(item);
     internal bool HasOwnedActorStates(SourceObjectInstance item)=>_defs[item.DefinitionId].StateCombat is not null;
