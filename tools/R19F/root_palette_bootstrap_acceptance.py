@@ -223,6 +223,15 @@ var(8)=1
 """
                         if case=="input-preintro-config-exit-inline":
                             decision=decision.replace('Command="begin immediately"\ntrigger2=', 'Command="begin immediately" || ')
+                        if case=="input-preintro-config-exit-expr-helper":
+                            decision=decision.replace("Helper(94)","Helper(93+1)")
+                        if case=="input-preintro-config-exit-expr-index":
+                            decision=decision.replace("Helper(94)","Helper(94,1-1)")
+                        if case=="input-preintro-config-exit-expr-slot":
+                            decision=decision.replace("Var(4)","Var(2+2)")
+                        if case=="input-preintro-config-exit-unparsed-shape":
+                            decision=decision.replace(f"Var({counter}) >= (Helper(94), Var(4))*60+1",
+                                                      "HitDefAttr = A, NP, SP")
                         if case=="input-preintro-config-exit-stage-two":
                             decision=decision.replace("var(8)=1","trigger3=RoundState>=2\nvar(8)=1")
                         clocks="""[State 705, reset actual phase-zero counter]

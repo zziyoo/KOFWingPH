@@ -58,7 +58,7 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
 
 
 def redirect(raw,proof,row):
-    e=parse_expression(raw)
+    e=parse_expression(raw) if isinstance(raw,str) else raw
     if e.kind!="redirect" or len(e.args)!=2 or (e.args[0].kind,e.args[0].value)!=("call","helper"):
         return None
     selector,reference=e.args

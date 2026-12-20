@@ -31,3 +31,21 @@ class SourceOpeningRetirementTests(unittest.TestCase):
                 report=json.loads((out/"import-report.json").read_text())
                 self.assertFalse((out/"source-object-plan.json").exists())
                 self.assertIn(why,str(report["gaps"]).lower())
+
+    def test_dynamic_redirect_selectors_report_a_specific_source_gap(self):
+        for variant,diagnostic in (("helper","configuration Helper"),("slot","integer slot"),
+                                   ("index","helper index zero")):
+            with self.subTest(variant=variant),tempfile.TemporaryDirectory() as tmp:
+                out=generate(Path(tmp)/"case","input-preintro-config-exit-expr-"+variant)
+                self.assertTrue((out/"import-report.json").is_file(),"unsupported parsed redirect must emit a report")
+                report=json.loads((out/"import-report.json").read_text())
+                self.assertFalse((out/"source-object-plan.json").exists())
+                self.assertIn(diagnostic.lower(),str(report["gaps"]).lower())
+
+    def test_valid_native_but_unparsed_retirement_predicate_reports_source_gap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=generate(Path(tmp)/"case","input-preintro-config-exit-unparsed-shape")
+            self.assertTrue((out/"import-report.json").is_file(),"unsupported native list must emit a report")
+            report=json.loads((out/"import-report.json").read_text())
+            self.assertFalse((out/"source-object-plan.json").exists())
+            self.assertTrue(any(g.get("field")=="trigger2" and "retirement" in g["reason"] for g in report["gaps"]))
