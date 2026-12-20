@@ -22,6 +22,33 @@ def state_header_axes(entries):
     return axes
 
 
+def target_state_edge(number, entries):
+    """Report a cross-entity transfer, not an issuer's local ChangeState edge.
+
+    Native TargetState.Run defaults both selectors to -1 (all); targetState
+    resolves IDs again, clears each receiver's ctrl and requests stateChange1.
+    No receiver state initialization/body is executed by that controller.
+    The current executing library is distinct from the receiver's own library.
+    """
+    edge={'receiver':'retainedTargets','library':'issuer' if number in (-2,-4) else 'executingStateOwner',
+          'entry':'deferBody','status':'literal'}
+    if any(key=='redirectid' for key,_ in entries):
+        return {**edge,'status':'unresolved','reason':'redirectID changes the issuer'}
+    for name,default in (('value',None),('id',-1),('index',-1)):
+        fields=[v.strip() for k,v in entries if k==name]
+        if not fields and default is not None:
+            edge[name]=default
+            continue
+        if len(fields)!=1 or not re.fullmatch(r'[+-]?[0-9]{1,10}',fields[0]):
+            return {**edge,'status':'unresolved','reason':f'{name} is missing, duplicated or not a proved int32 literal'}
+        value=int(fields[0])
+        if not -2147483648 <= value <= 2147483647:
+            return {**edge,'status':'unresolved','reason':f'{name} is outside int32'}
+        edge['state' if name=='value' else name]=value
+    if edge['state']<0:edge['status']='noTransfer'
+    return edge
+
+
 def build_ir(sources, air):
     ir={'format':1,'status':'source-parsed','runtimeComplete':False,'sourceFiles':{},
         'states':[],'commands':[],'otherSections':[],'parseIssues':[],'sourceFileOrder':list(sources)}
@@ -47,6 +74,7 @@ def build_ir(sources, air):
                 for key in ('persistent','ignorehitpause'):
                     value=fields.get(key,'1' if key=='persistent' else '0')
                     row['semantics'][key]=value
+                if kind=='targetstate':row['receiverStateTransfer']=target_state_edge(current['number'],section.entries)
                 if kind in ('changestate','selfstate','helper','targetstate'):
                     field='stateno' if kind=='helper' else 'value'
                     value=fields.get(field,'')

@@ -317,6 +317,15 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             for c in state['controllers']:
                 if c['type']=='helper' and object_link and (c['file'],c['line']) in object_link.action_sites:continue
                 if c['type'] not in ('changestate','selfstate','targetstate','helper'):continue
+                if c['type']=='targetstate':
+                    # A receiver's own state with an equal ID is not proof that
+                    # an externally dispatched body is linked. Keep the gate
+                    # until the transfer's qualified corpus and exit are bound.
+                    edge=c['receiverStateTransfer']
+                    row['dependencies'].append(dict(kind='targetstate',transfer=dict(edge),target=edge.get('state'),adapter=None,
+                                                    file=c['file'],line=c['line']))
+                    detail=edge.get('reason','receiver transfer and return graph not linked')
+                    raise SourceGap(c,'targetStateTransfer',f"TargetState({edge.get('state','?')}) library={edge['library']}: {detail}")
                 if len(c['stateDependencies'])!=1:
                     raise SourceGap(c,'dependency','unresolved dynamic target of '+c['type'])
                 target=c['stateDependencies'][0]
