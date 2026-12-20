@@ -78,6 +78,7 @@ public sealed class SourceControllerProgram
     internal IReadOnlyCollection<string> ParentReads=>_parentReads;
     internal bool RequiresObjectSpace {get;private set;}
     internal bool UsesCurrentHelperRead {get;private set;}
+    internal bool UsesOpeningStart {get;private set;}
     internal int? ObjectLoopTick {get;}
     private readonly int? _animationLoopStart,_animationLength;
     private static bool SpaceSymbol(string? name)=>name is "p2behind" or "p2behindlegacy" or "facing" or "posy" or "posysign" or "velysign";
@@ -420,7 +421,7 @@ public sealed class SourceControllerProgram
                 "binary" => args.Length==2 && value is "+" or "-" or "*" or "**" or "/" or "%" or "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^" or "&" or "|" or "^",
                 "group" => args.Length==2 && value is "&&" or "||",
                 "call" => args.Length==3 && value is "ifelse" or "cond" || args.Length==1 && value=="abs",
-                "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value is "press" or "pressA" or "pressB" or "pressC" or "pressD" or "holdA" or "holdB" or "holdC" or "holdD"),
+                "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value is "press" or "pressA" or "pressB" or "pressC" or "pressD" or "pressStart" or "holdA" or "holdB" or "holdC" or "holdD"),
                 "rootclockedge" => global && args.Length==3 && Literal(args[0],out int span) && span is >=1 and <=7 &&
                     Literal(args[1],out int flags) && flags is >=1 and <=3 && Literal(args[2],out int gate) && gate is (0 or 1) && value is ("A" or "B" or "C" or "D"),
                 "rootedge" => global && args.Length==1 && Literal(args[0],out int window) && window is >=1 and <=7 && value is ("A" or "B" or "C" or "D"),
@@ -439,6 +440,7 @@ public sealed class SourceControllerProgram
                 _ => false };
             if (!valid) throw new ArgumentException("Unsupported lowered source expression: "+kind+"/"+value);
             if(kind=="currenthelpervar")UsesCurrentHelperRead=true;
+            if(kind=="command" && value=="pressStart")UsesOpeningStart=true;
             if(kind=="parentvar")_parentReads.Add(value+"("+Number(args[0]).ToString(CultureInfo.InvariantCulture)+")");
             foreach(var a in args)Visit(a,depth+1);
         }
@@ -594,6 +596,7 @@ public sealed class SourceControllerProgram
                 "press"=>_physicalPressed!=InputBits.None,
                 "pressA"=>(_physicalPressed&InputBits.LightPunch)!=0,"pressB"=>(_physicalPressed&InputBits.LightKick)!=0,
                 "pressC"=>(_physicalPressed&InputBits.HeavyPunch)!=0,"pressD"=>(_physicalPressed&InputBits.HeavyKick)!=0,
+                "pressStart"=>(_physicalPressed&InputBits.Start)!=0,
                 "holdA"=>(sampled.Attacks&InputBits.LightPunch)!=0,"holdB"=>(sampled.Attacks&InputBits.LightKick)!=0,
                 "holdC"=>(sampled.Attacks&InputBits.HeavyPunch)!=0,"holdD"=>(sampled.Attacks&InputBits.HeavyKick)!=0,
                 "holdfwd"=>sampled.Forward,"holdback"=>sampled.Back,

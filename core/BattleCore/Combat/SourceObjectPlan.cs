@@ -398,6 +398,8 @@ public sealed partial class SourceObjectPlan
         }
         if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
         foreach(var item in state.Instances) {
+            if(item.Input?.HeldNativeStart==true && !AcceptsOpeningStart(item))
+                throw new ArgumentException("Snapshot Start input belongs to no actual opening helper.");
             if(item.TargetBinding is {} lease) {
                 FighterDefinition? issuer=lease.Issuer.Seat==0?_transferP1:_transferP2;
                 bool proved=HasTargetBinding && HasHitStates(item) && issuer?.Moves.Any(m=>
@@ -548,8 +550,9 @@ public sealed partial class SourceObjectPlan
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
         IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null,bool matchOver=false,IReadOnlyDictionary<int,SourceActionState>? preparedActivations=null,int activationScans=0,
-        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectHitResponse>? incomingHits=null,SourceTargetFrame? targets=null,int interruptedBinders=0,bool openingPalette=false)
+        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectHitResponse>? incomingHits=null,SourceTargetFrame? targets=null,int interruptedBinders=0,int? openingPhase=null)
     {
+        bool openingPalette=openingPhase.HasValue;
         effects??=new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):
             knockoutCarry is null?state.SourceObjects:KeepKnockoutCarry(state.SourceObjects,knockoutCarry);
@@ -601,13 +604,15 @@ public sealed partial class SourceObjectPlan
             if(inputProfile is not null) {
                 var raw=input.ForPlayer(item.OwnerSeat);
                 var physical=raw & DirectionResolver.AttackButtons;
+                bool heldStart=openingPalette && AcceptsOpeningStart(item) && (raw&InputBits.Start)!=0;
                 if(sampleAllowed) {
                     sampled=DirectionResolver.Resolve(raw,item.Facing);
                     pressed=physical & ~clock!.Value.HeldButtons;
                     if(inputProfile.Channels is null)pressed&=inputProfile.Button;
+                    if(heldStart && !clock.Value.HeldNativeStart)pressed|=InputBits.Start;
                 }
                 // Observe held levels even in a suspended clock, but do not issue an edge.
-                clock=clock!.Value with {HeldButtons=physical};
+                clock=clock!.Value with {HeldButtons=physical,HeldNativeStart=heldStart};
                 item=item with {Input=clock};
             }
             if(executeAllowed && !prepared) {
@@ -703,7 +708,7 @@ public sealed partial class SourceObjectPlan
         SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
         {
             void Assert(string flag){if(flag=="roundnotover")roundNotOver=true;else if(flag=="roundnotskip")roundNotSkip=true;}
-            int MatchPhase()=>openingPalette?1:state.RoundOutro.IsActive?(state.RoundOutro.WinnerTick.HasValue?4:3):2;
+            int MatchPhase()=>openingPhase??(state.RoundOutro.IsActive?(state.RoundOutro.WinnerTick.HasValue?4:3):2);
             var bank=banks?[receiver.OwnerSeat];
             int HelperCount(int id)=>survivors.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id))+
                 (prior?.Instances.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id) && !alive.ContainsKey(i.InstanceId) && !discarded.Contains(i.InstanceId))??0);

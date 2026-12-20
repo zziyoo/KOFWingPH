@@ -18,6 +18,8 @@ public sealed record SourcePaletteBootstrap(int SourceId,int SelectedAct,int Mod
     public bool FirstTeamSidePreIntro { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? OpeningConfigSourceId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OrderedRetirement { get; init; }
     internal static SourcePaletteBootstrap Read(JsonElement row)
     {
         if(row.ValueKind!=JsonValueKind.Object)throw new ArgumentException("Invalid opening palette metadata.");
@@ -25,17 +27,20 @@ public sealed record SourcePaletteBootstrap(int SourceId,int SelectedAct,int Mod
         bool hasControl=row.TryGetProperty("controlLockedOnEntry",out var control);
         bool hasPreIntro=row.TryGetProperty("firstTeamSidePreIntro",out var preIntro);
         bool hasConfig=row.TryGetProperty("openingConfigSourceId",out var config);
+        bool hasRetirement=row.TryGetProperty("orderedRetirement",out var retirement);
         string[] known=[..keys,..(hasControl?new[]{"controlLockedOnEntry"}:[]),
-            ..(hasPreIntro?new[]{"firstTeamSidePreIntro"}:[]),..(hasConfig?new[]{"openingConfigSourceId"}:[])];
+            ..(hasPreIntro?new[]{"firstTeamSidePreIntro"}:[]),..(hasConfig?new[]{"openingConfigSourceId"}:[]),
+            ..(hasRetirement?new[]{"orderedRetirement"}:[])];
         if(row.EnumerateObject().Count()!=known.Length ||
            !row.EnumerateObject().Select(p=>p.Name).ToHashSet(StringComparer.Ordinal).SetEquals(known) ||
            hasControl && control.ValueKind!=JsonValueKind.True ||
            hasPreIntro && (!hasControl || preIntro.ValueKind!=JsonValueKind.True) ||
-           hasConfig && (!hasPreIntro || config.ValueKind!=JsonValueKind.Number || !config.TryGetInt32(out int id) || id<=0))
+           hasConfig && (!hasPreIntro || config.ValueKind!=JsonValueKind.Number || !config.TryGetInt32(out int id) || id<=0) ||
+           hasRetirement && (!hasConfig || retirement.ValueKind!=JsonValueKind.True))
             throw new ArgumentException("Invalid opening palette metadata/control proof.");
         var result=new SourcePaletteBootstrap(row.GetProperty(keys[0]).GetInt32(),row.GetProperty(keys[1]).GetInt32(),
             row.GetProperty(keys[2]).GetInt32(),row.GetProperty(keys[3]).GetString()??"",row.GetProperty(keys[4]).GetString()??"")
-            { ControlLockedOnEntry=hasControl, FirstTeamSidePreIntro=hasPreIntro,OpeningConfigSourceId=hasConfig?config.GetInt32():null };
+            { ControlLockedOnEntry=hasControl, FirstTeamSidePreIntro=hasPreIntro,OpeningConfigSourceId=hasConfig?config.GetInt32():null,OrderedRetirement=hasRetirement };
         if(result.SourceId<0 || result.OpeningConfigSourceId==result.SourceId || result.SelectedAct is <1 or >12 || result.ModeSlot is <0 or >=60 ||
            result.ActSha256 is not {Length:64} || result.ActSha256.Any(c=>c is not (>= '0' and <= '9' or >= 'a' and <= 'f')) ||
            !SourceObjectDefinition.ValidId(result.VisualId))
@@ -84,7 +89,7 @@ public sealed record SourcePaletteBootstrap(int SourceId,int SelectedAct,int Mod
 public sealed partial class SourceObjectPlan
 {
     private sealed record OpeningProvider(SourceObjectSpawnRule Rule,SourcePaletteBootstrap Palette,
-        IReadOnlySet<int> ProvenModes,bool InputWindow,OpeningConfig? Config);
+        IReadOnlySet<int> ProvenModes,bool InputWindow,OpeningConfig? Config,OpeningRetirement? Retirement);
     private readonly Dictionary<int,OpeningProvider> _openingProviders=new();
 
     // The loader rejects bypasses in the complete executable sidecar as well
@@ -117,18 +122,21 @@ public sealed partial class SourceObjectPlan
                def.Program.InitialStateType!="S" || def.Program.InitialPhysics!="N" || def.Program.InitialMoveType!="I" ||
                def.Program.HasMotion || def.Program.SourceFloatMotion ||
                _rules.Any(r=>r.ParentDefinitionId==def.Id) || def.Program.Controllers.Count<2 ||
-               def.Program.Controllers[^1] is not {Kind:"terminal"} last || !SourcePaletteBootstrap.TryTime(last.Condition,out int end))
+               def.Program.Controllers[^1] is not {Kind:"terminal"})
                 throw new ArgumentException("Opening palette must use one independent inert helper birth and retirement.");
             if(def.Program.Controllers.Any(c=>c.Persistent!=1 || c.IgnoreHitPause))
                 throw new ArgumentException("Opening palette must use the ordinary birth controller phase.");
-            var config=BindOpeningConfig(seat,meta,rule,def);
+            var retirement=BindOpeningRetirement(meta,def);
+            if(!SourcePaletteBootstrap.TryTime(def.Program.Controllers[^1].Condition,out int end) && retirement is null)
+                throw new ArgumentException("Opening palette needs its proved authored retirement condition.");
+            var config=BindOpeningConfig(seat,meta,rule,def,retirement);
             bool inputWindow=def.Input is not null;
             if(meta.ControlLockedOnEntry!=inputWindow)
                 throw new ArgumentException("Timed opening requires exactly its authored Helper control and birth -1 proof.");
             string? latch=null;
             int firstWriter=0;
             if(inputWindow){
-                if(end<1 || end>=BattleSession.MaxOpeningInputSamples || allowance.PauseMoveTime<0 || allowance.SuperMoveTime<0 ||
+                if(retirement is null && (end<1 || end>=BattleSession.MaxOpeningInputSamples) || allowance.PauseMoveTime<0 || allowance.SuperMoveTime<0 ||
                    rule.Space is {FacingFactor:not 1} ||
                    !def.IndependentOfAirDuration && end>=def.Program.TotalFrames ||
                    def.Input is not {FaceOpponent:false,SampleDuring:SourceObjectPause.None,AdvanceDuring:SourceObjectPause.None,Channels:[var channel]})
@@ -141,7 +149,8 @@ public sealed partial class SourceObjectPlan
                 if(setter.Kind!="varset" || setter.Values.Count!=1 || !setter.Values.TryGetValue(latch,out var latchValue) ||
                    !SourcePaletteBootstrap.Literal(latchValue,1) || setTerms.Length!=2 ||
                    !setTerms.Any(t=>Command(t,channel.Edge)) || !setTerms.Any(t=>Command(t,"holdfwd")) ||
-                   def.Program.InitialVariables.Count!=(config is null?1:2) || latch==config?.CaptureSlot ||
+                   def.Program.InitialVariables.Count!=(retirement is not null?3:config is null?1:2) ||
+                   latch==retirement?.Flag || latch==retirement?.Counter || latch==config?.CaptureSlot ||
                    def.Program.InitialVariables.GetValueOrDefault(latch,-1)!=0)
                     throw new ArgumentException("Input opening requires one actual zero-based independent latch and physical command.");
                 firstWriter=1;
@@ -150,7 +159,7 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Inert palette opening needs the ordinary zero-budget birth phase.");
             var modes=new Dictionary<(int Palette,bool Input),int>();
             foreach(var c in def.Program.Controllers.Skip(firstWriter).Take(def.Program.Controllers.Count-1-firstWriter)){
-                if(config is not null && ReferenceEquals(c,config.Capture))continue;
+                if(retirement?.Owns(c)==true || config is not null && ReferenceEquals(c,config.Capture))continue;
                 if(!inputWindow && c.Kind=="varset" && c.Values.Count==1 &&
                    c.Values.Values.All(v=>SourcePaletteBootstrap.Kind(v)=="number") &&
                    (SourcePaletteBootstrap.Literal(c.Condition,1) || SourcePaletteBootstrap.Eq(c.Condition,"time",0)))
@@ -160,7 +169,7 @@ public sealed partial class SourceObjectPlan
                 bool requested=latch is not null && terms.Any(t=>SourcePaletteBootstrap.Compare(t,">",latch,0));
                 if(c.Kind!="parentvarset" || c.Values.Count!=1 || !c.Values.TryGetValue(slot,out var value) ||
                    SourcePaletteBootstrap.Kind(value)!="number" || !int.TryParse(SourcePaletteBootstrap.Op(value),out int mode) || mode<=0 ||
-                   terms.Length!=(inputWindow?3:2) || !terms.Any(t=>SourcePaletteBootstrap.Eq(t,"time",end)) ||
+                   terms.Length!=(inputWindow?3:2) || !terms.Any(t=>retirement is not null?SourcePaletteBootstrap.Eq(t,retirement.Flag,1):SourcePaletteBootstrap.Eq(t,"time",end)) ||
                    inputWindow && !requested && !terms.Any(t=>SourcePaletteBootstrap.Eq(t,latch!,0)) ||
                    palettes is not [var palette] || !modes.TryAdd((palette,requested),mode))
                     throw new ArgumentException("Opening palette needs an actual positive parent write per disjoint palette/input branch.");
@@ -180,9 +189,12 @@ public sealed partial class SourceObjectPlan
                _rules.Any(r=>!ReferenceEquals(r,rule) && r.OwnerSeat==seat && _defs[r.TargetDefinitionId].Programs.Any(p=>
                    p.Controllers.Any(c=>c.Kind is "parentvarset" or "parentvaradd" && c.Values.ContainsKey(slot)))))
                 throw new ArgumentException("Opening palette needs live-only unrelated controls and no competing parent mode writer.");
-            _openingProviders.Add(seat,new(rule,meta,selectedModes,inputWindow,config));
+            _openingProviders.Add(seat,new(rule,meta,selectedModes,inputWindow,config,retirement));
         }
         foreach(var def in _defs.Values) {
+            if(def.Programs.Any(p=>p.UsesOpeningStart) &&
+               !_openingProviders.Values.Any(p=>p.Retirement is not null && p.Rule.TargetDefinitionId==def.Id))
+                throw new ArgumentException("Physical Start is only admitted by an actual ordered opening decision.");
             if(def.Programs.Any(p=>p.UsesCurrentHelperRead) &&
                !_openingProviders.Values.Any(p=>p.Config is not null && p.Rule.TargetDefinitionId==def.Id))
                 throw new ArgumentException("A current Helper variable read needs the exact earlier own opening configuration.");
@@ -248,7 +260,7 @@ public sealed partial class SourceObjectPlan
         }
         if(accepted.Count==0 && prior.Instances.Count==0)return prior;
         var after=Advance(state,state.Fighters,input,allowSpawns:false,stage:stage,
-            global:new(prior,accepted,scans),openingPalette:true);
+            global:new(prior,accepted,scans),openingPhase:matchPhase);
         if(after.Instances.Any(i=>!IsOpeningConfigProvider(i) && (!IsOpeningProvider(i) || !_openingProviders[i.OwnerSeat].InputWindow)))
             throw new InvalidOperationException("Opening palette helper did not complete its authored lifetime.");
         return after;

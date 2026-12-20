@@ -19,6 +19,8 @@ public enum InputBits : ushort
     LightKick = 1 << 6,
     HeavyKick = 1 << 7,
     Taunt = 1 << 8,
+    // A native opening Start edge is distinct from Taunt and from menu pause.
+    Start = 1 << 9,
 }
 
 /// <summary>

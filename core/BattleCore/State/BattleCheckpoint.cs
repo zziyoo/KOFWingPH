@@ -88,7 +88,7 @@ public static class BattleCheckpoint
         state.TargetAcquisitions?.Validate(state.Frame);
         SourceTargetRelations.Validate(state);
         ValidateBindings(state);
-        state.SourceOpening?.Validate(state);
+        ValidateOpening(state);
         CheckVersion(FormatFor(state), state.StateVersion);
         return JsonSerializer.SerializeToUtf8Bytes(Capture(state), Options);
     }
@@ -106,7 +106,7 @@ public static class BattleCheckpoint
         state.TargetAcquisitions?.Validate(state.Frame);
         SourceTargetRelations.Validate(state);
         ValidateBindings(state);
-        state.SourceOpening?.Validate(state);
+        ValidateOpening(state);
         // Do not quietly accept missing snapshot fields (and their implicit defaults). Only used
         // on explicit restores, never in Step; comparison ignores property ordering.
         if (!JsonNode.DeepEquals(tree, JsonSerializer.SerializeToNode(Capture(state), Options)))
@@ -121,6 +121,14 @@ public static class BattleCheckpoint
              state.SourceTargets?.Any(r=>r.Attacker==binding.Issuer &&
                 r.Target==SourceTargetIdentity.Object(item,state.SourceTargetRoundSerial??1))!=true))
             throw new ArgumentException("TargetBind checkpoint must reference one live retained target.");
+    }
+
+    private static void ValidateOpening(BattleState state)
+    {
+        state.SourceOpening?.Validate(state);
+        if(state.SourceObjects?.Instances.Any(i=>i.Input?.HeldNativeStart==true)==true &&
+           state.SourceOpening?.OrderedRetirement!=true)
+            throw new ArgumentException("Native Start input needs its own ordered opening timeline.");
     }
 
     private static void CheckVersion(int? format, int? stateVersion)

@@ -459,4 +459,61 @@ public sealed class R19F55OpeningInputTests
         Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(edited,null));
     }
 
+    [Theory][InlineData(0,false)][InlineData(1,false)][InlineData(0,true)][InlineData(1,true)]
+    public void NativeOpeningRetirementUsesPriorCounterAndOwnIndependentStart(int slowSeat,bool start)
+    {
+        var warm=Generate("input-preintro-config-exit");
+        var cool=Generate("input-preintro-config-exit-cool");
+        var (roster,plan,_)=slowSeat==1?Build(warm,cool):Build(cool,warm);
+        var m=new MatchSession(new MatchRules(roundTimeSeconds:1),(_,_)=>roster,initialStateFactory:_=>Start(),
+            sourceObjectsForRoster:r=>plan.ForRoster(r));
+        m.StartMatch();
+        var battle=m.CurrentRound!;
+        battle.Scheduler.Pause();
+        int tail=start?2:62;
+        var intro=Enumerable.Range(1,tail).Select(t=>Tick(t,
+            t==2||start?slowSeat:1-slowSeat,t==1?InputBits.Start:t==2?InputBits.Taunt:InputBits.None)).ToArray();
+        m.PrimeSourceOpeningInputs([FrameInput.Empty(0)],intro);
+        var state=battle.CurrentState;
+        Assert.All(state.SourceObjects!.Instances,o=>Assert.Equal(94,o.SourceId));
+        Assert.Equal(slowSeat==1?(4,5):(5,4),(Mode(state,0),Mode(state,1)));
+        Assert.Equal(60,state.RoundTimerRemainingFrames);
+        battle.Scheduler.Resume();
+        m.StepExact(1);
+        Assert.Null(battle.CurrentState.SourceOpening);
+        Assert.Equal(59,battle.CurrentState.RoundTimerRemainingFrames);
+    }
+
+    [Theory][InlineData(0)][InlineData(1)]
+    public void HeldStartAndPhaseCounterRestoreBeforeTheActualLaterEdge(int slowSeat)
+    {
+        var warm=Generate("input-preintro-config-exit");
+        var cool=Generate("input-preintro-config-exit-cool");
+        var (roster,plan,_)=slowSeat==1?Build(warm,cool):Build(cool,warm);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan.ForRoster(roster),
+            sourceMatch:new SourceMatchContext(1,0,0,2,5){TeamRoundAges=new(0,0)});
+        var state=Start();
+        var schedule=sim.BuildTeamOpening(state,3,8);
+        for(int t=0;t<schedule.TotalTicks;t++) {
+            var bits=t is 1 or 2 or 3 or 5?InputBits.Start:t==4?InputBits.Taunt:InputBits.None;
+            var input=Tick(t,slowSeat,bits);
+            var restored=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+            state=sim.SampleOpeningInput(state,input,schedule).State;
+            Assert.Equal(BattleCheckpoint.Write(state),BattleCheckpoint.Write(sim.SampleOpeningInput(restored,input,schedule).State));
+            var reader=state.SourceObjects!.Instances.SingleOrDefault(i=>i.OwnerSeat==slowSeat&&i.SourceId==77);
+            if(t<5) {
+                Assert.NotNull(reader);
+                Assert.Equal(Math.Max(0,t-2),reader.Execution.Variables["var(7)"]);
+                Assert.Equal(t is 1 or 2 or 3,reader.Input!.Value.HeldNativeStart);
+                Assert.Equal(0,Mode(state,slowSeat));
+            } else {
+                Assert.Null(reader);
+                Assert.Equal(5,Mode(state,slowSeat));
+            }
+            if(t==3)Assert.Equal(0,Mode(state,1-slowSeat)); // exact prior counter 0 is tested before increment
+            if(t==4)Assert.Equal(4,Mode(state,1-slowSeat));
+        }
+        Assert.Equal(59,sim.Step(state,FrameInput.Empty(schedule.TotalTicks)).State.RoundTimerRemainingFrames);
+    }
+
 }

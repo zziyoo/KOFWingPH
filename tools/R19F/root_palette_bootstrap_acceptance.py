@@ -34,7 +34,8 @@ def generate(out: Path, case="one"):
     base=integer_recipe(out/"bank","persistent").parent
     opening_input=case.startswith("input-")
     config=case.startswith("input-preintro-config")
-    selected=2 if case in ("two","no-writer","reset-two","input-cool","input-preintro-cool","input-preintro-config-cool") else 1
+    dynamic=case.startswith("input-preintro-config-exit")
+    selected=2 if case in ("two","no-writer","reset-two","input-cool","input-preintro-cool","input-preintro-config-cool","input-preintro-config-exit-cool") else 1
     archive=out/"owned.zip"
     with zipfile.ZipFile(base/"original.zip") as old, zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED) as new:
         for key in old.namelist():
@@ -190,7 +191,7 @@ type=VarSet
 trigger1=Command="opening select" && Command="opening forward"
 var(31)=1
 """
-                    if config:
+                    if config and not dynamic:
                         selector="94" if selected==1 else "94,0"
                         if case=="input-preintro-config-index":selector="94,1"
                         text+=f"""[State 705, capture the actual own earlier configuration actor]
@@ -199,23 +200,58 @@ trigger1=1
 var(6)=Helper({selector}), Var(4)
 """
                     deadline=11 if case=="input-too-long" else 3
+                    ready=f"Time={deadline}"
+                    if dynamic:
+                        text="""[Defaults]
+command.time=15
+command.buffer.time=1
+[Command]
+name="begin immediately"
+command=s
+time=1
+"""+text
+                        if case=="input-preintro-config-exit-start-wrong":text=text.replace("command=s\ntime=1","command=y\ntime=1",1)
+                        if case=="input-preintro-config-exit-start-buffer":text=text.replace("command.buffer.time=1","command.buffer.time=2",1)
+                        ready="Var(8)=1"
+                        counter=7
+                        decision=f"""[State 705, author chooses when to retire]
+type=VarSet
+triggerall=RoundState>=1
+trigger1=Command="begin immediately"
+trigger2=Var({counter}) >= (Helper(94), Var(4))*60+1
+var(8)=1
+"""
+                        if case=="input-preintro-config-exit-inline":
+                            decision=decision.replace('Command="begin immediately"\ntrigger2=', 'Command="begin immediately" || ')
+                        if case=="input-preintro-config-exit-stage-two":
+                            decision=decision.replace("var(8)=1","trigger3=RoundState>=2\nvar(8)=1")
+                        clocks="""[State 705, reset actual phase-zero counter]
+type=VarSet
+trigger1=RoundState=0
+var(7)=0
+[State 705, update source counter after exit check]
+type=VarAdd
+trigger1=RoundState>=1
+var(7)=1
+"""
+                        text+=clocks+decision if case=="input-preintro-config-exit-counter-order" else decision+clocks
                     for palette,normal,requested in ((1,4,6),(2,5,8)):
                         for pred,mode in (("=0",normal),(">0",requested)):
                             if case=="input-overlap" and pred==">0":pred="=0"
                             if case=="input-gap" and palette==1 and pred==">0":continue
                             text+=f"""[State 705, own palette and input completion]
 type=ParentVarSet
-triggerall=Time={deadline}
+triggerall={ready}
 triggerall=PalNo={palette}
 trigger1=Var(31){pred}
 var(31)={mode}
 """
                     text+=f"""[State 705, retire after the authored input deadline]
 type=DestroySelf
-trigger1=Time={deadline}
+trigger1={ready}
 """
                 if config and case!="input-preintro-config-missing":
-                    first,last=(3,7) if selected==1 else (0,11)
+                    first,last=((0,0) if selected==1 else (1,1)) if dynamic else ((3,7) if selected==1 else (0,11))
                     text+=f"""[Statedef 706]
 anim=9905
 ctrl=0
@@ -245,6 +281,7 @@ var(4)={last}
     domain=json.loads((base/"domain.json").read_text())
     domain["rootPaletteBootstrap"]=77
     if config:domain["rootOpeningConfigHelper"]=94
+    if dynamic:domain["rootOpeningRetirement"]=True
     domain_path=out/"domain.json";domain_path.write_text(json.dumps(domain))
     target=out/"generated"
     fighter_id="ReturnPilotReplacement" if case=="input-preintro-replacement" else "ReturnPilot"

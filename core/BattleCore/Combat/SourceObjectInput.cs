@@ -60,6 +60,9 @@ public readonly record struct SourceObjectInputState(InputBits HeldButtons,int? 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyDictionary<string,int>? LatchFrames {get;init;}
 
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HeldNativeStart { get; init; }
+
     internal int? LatchFrame(string slot)=>LatchFrames is null ? LastLatchFrame :
         LatchFrames.TryGetValue(slot,out int frame) ? frame : null;
 

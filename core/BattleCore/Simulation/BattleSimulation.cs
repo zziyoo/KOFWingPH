@@ -77,7 +77,8 @@ public sealed partial class BattleSimulation
         if(state.Frame!=0 || state.SourceOpening is not null || !RequiresTeamOpening || _training is not null ||
            _sourceMatch.TeamRoundAges is not {} team)
             throw new ArgumentException("Source pre-intro requires an authoritative fresh team-side match opening.");
-        var timeline=new SourceOpeningTimeline(preIntro,intro,_sourceMatch.RoundNumber,team.P1,team.P2);
+        var timeline=new SourceOpeningTimeline(preIntro,intro,_sourceMatch.RoundNumber,team.P1,team.P2){
+            OrderedRetirement=_sourceObjects?.HasOrderedOpeningRetirement==true};
         timeline.Validate(InitializeNativeRootRound(state));
         return timeline;
     }
@@ -86,7 +87,8 @@ public sealed partial class BattleSimulation
         timeline.Validate(state);
         if(!RequiresTeamOpening || _training is not null || _sourceMatch.TeamRoundAges is not {} team ||
            timeline.RoundNumber!=_sourceMatch.RoundNumber || timeline.P1RoundsExisted!=team.P1 ||
-           timeline.P2RoundsExisted!=team.P2 || state.SourceOpening is {} prior && prior!=timeline)
+           timeline.P2RoundsExisted!=team.P2 || timeline.OrderedRetirement!=(_sourceObjects?.HasOrderedOpeningRetirement==true) ||
+           state.SourceOpening is {} prior && prior!=timeline)
             throw new ArgumentException("Source pre-intro timeline does not match the authoritative team-side round context.");
         return team;
     }

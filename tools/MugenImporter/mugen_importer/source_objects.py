@@ -120,6 +120,7 @@ class ObjectLink:
     palette_source_target: int | None = None
     opening_config: object | None = None
     opening_config_capture: tuple | None = None
+    opening_retirement: object | None = None
     global_pending: list = field(default_factory=list)
     prefix_copies: list = field(default_factory=list)
     move_guards: dict = field(default_factory=dict)
@@ -852,6 +853,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     # authored writes run normally; ChangeState keeps the existing same bank.
     declared=list(latch_scope or {})+(sorted(wait.slots) if wait else [])
     initial={slot:0 for slot in declared};bounds=defaultdict(list);outputs=[];physical={};face=False
+    retirement=link.opening_retirement if target==link.palette_source_target else None
+    if retirement:initial.update({retirement.flag:0,retirement.counter:0})
     if link.schema_version==2:
         from .object_states import object_invariants,object_value
         source_version=link.original.get('sourceInfo',{}).get('mugenversion')
@@ -966,14 +969,14 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                     value=literal(raw,c,"value","dynamic object write needs a proved arithmetic interval")
                     value_bounds=(value,value)
                 expr=cond(c)
-                if any(x==Expr("symbol","command") for x in expr.walk()):
+                if any(x==Expr("symbol","command") for x in expr.walk()) and not (retirement and retirement.owns(c)):
                     expect(input_enabled and slot not in physical,c,'trigger','unresolved multiple writers to one physical latch')
                     button,expr=latch_edge(c,expr,commands,policy)
                     expect(isinstance(value,int) and 0<value<=3600,c,'value','object latch requires a bounded positive duration')
                     initial[slot]=0
                     physical[slot]=button
                 elif link.schema_version==2 and (expr==constant(1) or target_reads or
-                    link.opening_config and target==link.opening_config.target):
+                    link.opening_config and target==link.opening_config.target or retirement and retirement.owns(c)):
                     # Scoped integer bank of a newly allocated native helper is zero. Preserve
                     # the actual constant write as a controller; never publish it as an early read.
                     initial[slot]=0
@@ -987,7 +990,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                 link.edge("writes-object-variable",f"object:{target}",f"slot:{sid}:{slot}",c,"value","late-phase")
             elif kind=="varadd":
                 expr=cond(c)
-                if link.schema_version==2 and slot in (latch_scope or physical):
+                if retirement and retirement.owns(c):
+                    value=1
+                elif link.schema_version==2 and slot in (latch_scope or physical):
                     expr,value,minimum=latch_decay(c,expr,slot,raw,commands,policy)
                     bounds[slot].append(1+minimum)
                 else:
@@ -1031,11 +1036,15 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                 expr=receiver_expression(expr,allow_bound=link.target_bind_runtime)
             admitted={**initial,**({"alive":0} if sid in getattr(link,"hit_state_objects",set()) else {}),**({'winko':0,'wintime':0,'roundstate':0,**({'matchover':0} if link.round_exit else {})} if sid in link.phases else {}),**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
             if target==link.palette_source_target:admitted["palno"]=0
+            if retirement:admitted["roundstate"]=0
             # WinKO is otherwise not authorized in the battle expression
             # model. Only the single source-proved retained-helper transition
             # gets the native outcome symbol; no generic timer substitution.
-            lowered=cond(c).document() if wait and (c['file'],c['line'])==wait.transition_site else runtime_document(
-                lower_expression(expr,{},initial,{}),admitted,predicate=True)
+            if retirement and (c['file'],c['line'])==retirement.decision:
+                lowered=retirement.predicate.document()
+            else:
+                lowered=cond(c).document() if wait and (c['file'],c['line'])==wait.transition_site else runtime_document(
+                    lower_expression(expr,{},initial,{}),admitted,predicate=True)
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")

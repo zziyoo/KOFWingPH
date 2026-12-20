@@ -6,11 +6,11 @@ namespace NewKOF.BattleCore.Combat;
 
 public sealed partial class SourceObjectPlan
 {
-    private sealed record OpeningConfig(SourceObjectSpawnRule Rule,int SourceId,string CaptureSlot,string ReadSlot,
-        SourceControllerProgram.Controller Capture);
+    private sealed record OpeningConfig(SourceObjectSpawnRule Rule,int SourceId,string? CaptureSlot,string ReadSlot,
+        SourceControllerProgram.Controller? Capture);
 
     private OpeningConfig? BindOpeningConfig(int seat,SourcePaletteBootstrap meta,SourceObjectSpawnRule readerRule,
-        SourceObjectDefinition reader)
+        SourceObjectDefinition reader,OpeningRetirement? retirement)
     {
         if(meta.OpeningConfigSourceId is not int id)return null;
         var sites=_sites[seat];
@@ -35,13 +35,14 @@ public sealed partial class SourceObjectPlan
 
         var reads=reader.Program.Controllers.Where(c=>HasCurrentHelperRead(c.Condition)||
             c.Values.Values.Any(HasCurrentHelperRead)).ToArray();
-        if(reads is not [var read] || HasCurrentHelperRead(read.Condition) || read.Kind!="varset" ||
-           !SourcePaletteBootstrap.Literal(read.Condition,1) || read.Values.Count!=1)
+        if(reads is not [var read] || (retirement is null ? HasCurrentHelperRead(read.Condition) || read.Kind!="varset" ||
+           !SourcePaletteBootstrap.Literal(read.Condition,1) || read.Values.Count!=1 : !ReferenceEquals(read,retirement.Decision)))
             throw new ArgumentException("Opening configuration requires one ordered capture into its own slot.");
-        var (capture,operand)=read.Values.Single();
+        string? capture=retirement is null?read.Values.Single().Key:null;
+        var operand=retirement?.ConfigOperand??read.Values.Single().Value;
         if(SourcePaletteBootstrap.Kind(operand)!="currenthelpervar" ||
            SourcePaletteBootstrap.Args(operand) is not [var source,var index,var lo,var hi] ||
-           !SourcePaletteBootstrap.Literal(source,id) || reader.Program.InitialVariables.GetValueOrDefault(capture,-1)!=0 ||
+           !SourcePaletteBootstrap.Literal(source,id) || (capture is not null && reader.Program.InitialVariables.GetValueOrDefault(capture,-1)!=0) ||
            reader.Program.InitialVariables.Keys.Any(k=>!OpeningIntegerSlot(k)))
             throw new ArgumentException("Opening configuration reader needs its true initialized own actor and integer slot.");
         string key="var("+SourcePaletteBootstrap.Op(index)+")";
@@ -69,7 +70,7 @@ public sealed partial class SourceObjectPlan
         if(!initialized || !written.SetEquals(p.InitialVariables.Keys) || !SourcePaletteBootstrap.Literal(lo,values.Min()) ||
            !SourcePaletteBootstrap.Literal(hi,values.Max()))
             throw new ArgumentException("Opening configuration read range must match its actual initialized writer values.");
-        return new(rule,id,capture,key,read);
+        return new(rule,id,capture,key,retirement is null?read:null);
     }
 
     private static bool OpeningIntegerSlot(string slot) => slot.Length is 6 or 7 &&

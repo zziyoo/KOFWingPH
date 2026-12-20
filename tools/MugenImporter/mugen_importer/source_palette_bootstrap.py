@@ -48,29 +48,36 @@ def declare(link,domain,rows,sources):
     expect(head.get('type')=='S' and head.get('movetype','I')=='I' and head.get('physics')=='N' and
            head.get('ctrl','0')=='0' and set(head)<={'type','movetype','physics','ctrl','anim','sprpriority'},
            body,'statedef','opening bootstrap body must be inert owned standing logic')
-    step=body['controllers']; end=parse_expression('time=0')
+    step=body['controllers']; end=parse_expression('time=0'); retirement=None
+    dynamic=domain.get('rootOpeningRetirement') is True
     expect(len(step)>1 and step[-1]['type']=='destroyself',
            body,'destroyself','opening palette helper must retire in its actual authored phase')
     final=clean(step[-1],set())
     expect(final.get('persistent','1')=='1',step[-1],'persistent','opening helper retirement must run in its ordinary phase')
     if input_window:
-        end_tick=clock(step[-1],'time')
-        expect(1<=end_tick<=10,step[-1],'time','source input opening window exceeds the 11 sample host')
-        end=parse_expression(f'time={end_tick}')
         writers,latch=opening_input_setter(link,body,step)
+        if dynamic:
+            from .opening_retirement import prove as prove_retirement
+            retirement=prove_retirement(link,body,config,step,latch)
+            end=parse_expression(retirement.flag+'=1')
+        else:
+            end_tick=clock(step[-1],'time')
+            expect(1<=end_tick<=10,step[-1],'time','source input opening window exceeds the 11 sample host')
+            end=parse_expression(f'time={end_tick}')
         check_birth_permissions(rows)
     else:
         expect(cond(step[-1])==end,body,'destroyself','opening palette helper must retire in its real birth phase')
         writers,latch=step[:-1],None
     mode=None;branches={}; capture=None
     for c in writers:
+        if retirement and retirement.owns(c):continue
         kind=c['type']
         expect(kind in ('varset','parentvarset'),c,'type','opening bootstrap admits only owned VarSet and true ParentVarSet before destruction')
         slot,raw,fields=variable(c,dict(c['entries']));clean(c,fields)
         values=dict(c['entries'])
         expect(values.get('persistent','1')=='1' and values.get('ignorehitpause','0')=='0',
                c,'pause','opening bootstrap must only run its ordinary birth phase')
-        if config and kind=='varset':
+        if config and not retirement and kind=='varset':
             from .opening_config_helper import redirect
             result=redirect(raw,config,c)
             expect(result is not None and capture is None and slot!=latch and cond(c)==constant(1),
@@ -122,7 +129,8 @@ def declare(link,domain,rows,sources):
         expect(input_window and index>=link.native_integers['persistFrom'],creator,'RoundsExisted',
                'first-team-side pre-intro needs a timed bootstrap and a retained native mode slot')
     if config:
-        expect(early and capture is not None,body,'value','ordered configuration requires actual pre-intro and a linked capture')
+        expect(early and (capture is not None or retirement is not None),body,'value',
+               'ordered configuration requires actual pre-intro and a linked reader')
     live=parse_expression('RoundState=2')
     for state in rows.get(-2,[]):
         for c in state['controllers']:
@@ -145,6 +153,9 @@ def declare(link,domain,rows,sources):
         link.palette_bootstrap['openingConfigSourceId']=config.source_id
         link.opening_config=config
         link.opening_config_capture=capture
+        if retirement:
+            link.palette_bootstrap['orderedRetirement']=True
+            link.opening_retirement=retirement
     link.palette_value_range=(mode,(0,max(branches.values())))
     link.palette_source_target=target
 

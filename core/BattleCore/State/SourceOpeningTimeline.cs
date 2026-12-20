@@ -6,13 +6,15 @@ namespace NewKOF.BattleCore.State;
 /// <summary>The bounded timeline supplied by an actual pre-fight host, not a general RoundState setter.</summary>
 public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int RoundNumber,int P1RoundsExisted,int P2RoundsExisted)
 {
-    internal const int MaxPreIntroTicks=120, MaxIntroTicks=11;
+    internal const int MaxPreIntroTicks=120, MaxIntroTicks=11, MaxOrderedIntroTicks=480;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OrderedRetirement {get;init;}
     internal int TotalTicks=>PreIntroTicks+IntroTicks;
     internal int PhaseAt(int frame)=>frame<PreIntroTicks?0:1;
 
     internal void Validate(BattleState state)
     {
-        if(PreIntroTicks is <0 or >MaxPreIntroTicks || IntroTicks is <0 or >MaxIntroTicks ||
+        if(PreIntroTicks is <0 or >MaxPreIntroTicks || IntroTicks<0 || IntroTicks>(OrderedRetirement?MaxOrderedIntroTicks:MaxIntroTicks) ||
            TotalTicks<1 || RoundNumber is <1 or >15 || P1RoundsExisted!=RoundNumber-1 ||
            P2RoundsExisted!=RoundNumber-1 || state.Frame>TotalTicks ||
            RoundNumber==1 && PreIntroTicks==0 ||

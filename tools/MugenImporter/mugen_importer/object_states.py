@@ -64,6 +64,7 @@ def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
         for row in scope:
             for c in row['controllers']:
                 if c['type']!='varset' or not any(x==Expr('symbol','command') for x in cond(c).walk()):continue
+                if row['number']==link.palette_source_target and link.opening_retirement and link.opening_retirement.owns(c):continue
                 slot,_,_=variable(c,dict(c['entries']))
                 button,_=latch_edge(c,cond(c),commands,policy)
                 expect(slot not in bindings or bindings[slot]==button,c,'keyctrl','input slot has different physical owners across states')

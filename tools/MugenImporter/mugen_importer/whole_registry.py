@@ -95,7 +95,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootPaletteBootstrap','rootOpeningConfigHelper'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -127,6 +127,9 @@ def _scope(domain):
         type(domain['rootOpeningConfigHelper']) is not int or not 0<domain['rootOpeningConfigHelper']<=2_147_483_647 or
         domain['rootOpeningConfigHelper']==domain['rootPaletteBootstrap']):
         raise ValueError('ordered opening configuration needs a distinct positive authored helper ID')
+    if 'rootOpeningRetirement' in domain and (domain['rootOpeningRetirement'] is not True or
+        'rootOpeningConfigHelper' not in domain):
+        raise ValueError('conditional opening retirement needs the declared ordered configuration helper')
     return list(dict.fromkeys(postures)),terminals
 
 
