@@ -37,6 +37,7 @@ def generate(out: Path, case="one"):
     dynamic=case.startswith("input-preintro-config-exit")
     parent_writes=case.startswith("input-preintro-config-parent")
     own_projection=case.startswith("input-preintro-config-projection-")
+    nested_projection=case.startswith("input-preintro-config-nested-projection-")
     local_power={
         "input-preintro-config-power-true":"(3**5)=243",
         "input-preintro-config-power-false":"(3**5)=244",
@@ -73,6 +74,7 @@ def generate(out: Path, case="one"):
                 if config:
                     raw+=b"\n[Begin Action 9905]\n"+(b"1800,0,0,0,-1\n" if case=="input-preintro-config-visible" or own_projection else b"-1,0,0,0,-1\n")
                 if opening_input:raw=raw.replace(b"[Begin Action 9904]\n",b"[Begin Action 9904]\nLoopStart\n")
+                if nested_projection:raw+=b"\n[Begin Action 9906]\n1800,0,0,0,-1\n"
             elif key.endswith(".cns"):
                 text=raw.decode()
                 if case=="reset-two":text=text.replace("intpersistindex=31","intpersistindex=32")
@@ -336,6 +338,56 @@ var(33)={pm}
                     assert own is not None
                     new.writestr("Neutral/data-only.cns","[Data]\nintpersistindex=31\n"+own[0])
                     text=text[:own.start()]+text[own.end():]
+                if nested_projection:
+                    nested_creator="""[State -2, independent parent outside the opening]
+type=Helper
+triggerall=RoundState=2
+triggerall=Alive && !IsHelper
+trigger1=NumHelper(95)=0
+helpertype=normal
+id=95
+stateno=713
+keyctrl=0
+postype=p1
+pos=2,0
+pausemovetime=1
+supermovetime=2
+"""
+                    assert text.count("[Statedef -1]")==1
+                    text=text.replace("[Statedef -1]",nested_creator+"\n[Statedef -1]",1)
+                    text+="""
+[Statedef 713]
+type=S
+movetype=I
+physics=N
+ctrl=0
+anim=9905
+[State 713, create actual nested child]
+type=Helper
+trigger1=Time=0
+persistent=0
+helpertype=normal
+id=96
+stateno=714
+keyctrl=0
+postype=p1
+pos=14,0
+pausemovetime=1
+supermovetime=2
+[Statedef 714]
+type=S
+movetype=I
+physics=N
+ctrl=0
+anim=9906
+"""
+                    if case.endswith("-pair"):text+="""
+[State 714, own timed projection]
+type=AssertSpecial
+trigger1=Time=1
+flag=Invisible
+flag2=NoShadow
+"""
                 raw=text.encode()
             new.writestr(key,raw)
         new.writestr("Neutral/warm.act",bytes(v for n in range(256) for v in (n,n//3,n//6)))

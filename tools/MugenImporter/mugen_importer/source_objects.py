@@ -930,6 +930,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             from .own_projection import OWN_PAIR, prove as own_projection_proof
             if flags&OWN_PAIR:
                 from .global_objects import creator_clock
+                births=[r for r in link.rules if r["targetDefinitionId"]==f"object-{sid}-{target}"]
+                expect(births and all(r["phase"] in ("RoundStart","RootMoveEntry","RootController","GlobalTick") and
+                                     "parentDefinitionId" not in r and "pauseClock" in r for r in births),c,"flag",
+                       "own projection requires a direct independently clocked creator at every source creation site")
                 expect(not own_projection and not input_enabled and actor_hit is None and allow_presentation and
                        sid not in link.phases and sid not in link.hit_state_objects and (authored_timeline or held) and
                        len(scope_rows or [obj])==1 and (header["type"],header["movetype"],header["physics"])==("S","I","N") and

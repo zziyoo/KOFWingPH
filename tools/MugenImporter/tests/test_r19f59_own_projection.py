@@ -32,3 +32,17 @@ class SourceOwnedProjectionTests(unittest.TestCase):
                 self.assertFalse((out/"source-object-plan.json").exists())
                 self.assertTrue(any(g.get("stage")=="opening-palette-bootstrap" and why in g["reason"].lower()
                                     for g in report["gaps"]),report["gaps"])
+
+    def test_a_real_located_nested_child_does_not_get_the_direct_own_pair_contract(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            control=generate(root/"control","input-preintro-config-nested-projection-control")
+            plan=json.loads((control/"source-object-plan.json").read_text())
+            child,=(r for r in plan["spawnRules"] if r["targetDefinitionId"]=="object-96-714")
+            self.assertEqual(("ParentTick","object-95-713",{"pauseMoveTime":1,"superMoveTime":2}),
+                             (child["phase"],child["parentDefinitionId"],child["pauseClock"]))
+            observed=generate(root/"tested","input-preintro-config-nested-projection-pair")
+            report=json.loads((observed/"import-report.json").read_text())
+            self.assertFalse((observed/"source-object-plan.json").exists())
+            self.assertTrue(any(g.get("stage")=="object-body" and
+                                "direct independently clocked" in g["reason"] for g in report["gaps"]))
