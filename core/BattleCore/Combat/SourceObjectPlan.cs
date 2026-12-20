@@ -196,8 +196,9 @@ public sealed partial class SourceObjectPlan
         if(_automaticPrograms.Length!=2)throw new ArgumentException("Invalid automatic fighter seats.");
         _defs=new ReadOnlyDictionary<string,SourceObjectDefinition>(list.ToDictionary(d=>d.Id,StringComparer.Ordinal));
         foreach(var scope in rootScopes??[]) {
-            if(scope.NativeIntegers is not null && _automaticPrograms[scope.Seat] is null)
-                throw new ArgumentException("Native source integers require a bound authored root owner.");
+            if(scope.NativeIntegers is {} native &&
+               _automaticPrograms[scope.Seat]?.RootModeSlots.Intersect(native.Keys).Any()!=true)
+                throw new ArgumentException("Native source integers require a bound authored root mode consumer.");
             if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
             var p=list[0].Program;
             foreach(var w in scope.Writes){ValidateScopeExpression(scope,p,w.Condition,liveRootHold:!w.IgnoreHitPause);ValidateScopeExpression(scope,p,w.Value);}
@@ -266,6 +267,7 @@ public sealed partial class SourceObjectPlan
             foreach(var id in reachable)foreach(var p in _defs[id].Programs)ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
+        BindOpeningPaletteProviders();
         ValidateKnockoutCarries(winnerWaits??[]);
         ValidatePhasePrograms();
         var routes=(commandRoutes??Array.Empty<SourceObjectCommandRoute>()).Take(129).ToArray();
@@ -542,7 +544,7 @@ public sealed partial class SourceObjectPlan
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
         IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null,bool matchOver=false,IReadOnlyDictionary<int,SourceActionState>? preparedActivations=null,int activationScans=0,
-        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectHitResponse>? incomingHits=null,SourceTargetFrame? targets=null,int interruptedBinders=0)
+        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectHitResponse>? incomingHits=null,SourceTargetFrame? targets=null,int interruptedBinders=0,bool openingPalette=false)
     {
         effects??=new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):
@@ -697,7 +699,7 @@ public sealed partial class SourceObjectPlan
         SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
         {
             void Assert(string flag){if(flag=="roundnotover")roundNotOver=true;else if(flag=="roundnotskip")roundNotSkip=true;}
-            int MatchPhase()=>state.RoundOutro.IsActive?(state.RoundOutro.WinnerTick.HasValue?4:3):2;
+            int MatchPhase()=>openingPalette?1:state.RoundOutro.IsActive?(state.RoundOutro.WinnerTick.HasValue?4:3):2;
             var bank=banks?[receiver.OwnerSeat];
             int HelperCount(int id)=>survivors.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id))+
                 (prior?.Instances.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id) && !alive.ContainsKey(i.InstanceId) && !discarded.Contains(i.InstanceId))??0);
@@ -715,14 +717,14 @@ public sealed partial class SourceObjectPlan
                 return actual.Execution.Variables.TryGetValue(slot,out var value)?value:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
             }
             if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,latched,space,bank,ParentRead,
-                state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,effects,HelperCount,Signal,MatchPhase(),state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,Assert,matchOver,targets);
+                state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,effects,HelperCount,Signal,MatchPhase(),state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,Assert,matchOver,targets,OpeningPaletteFor(receiver,openingPalette));
             var p=def.Program;
             if(preparedActivations is not null && preparedActivations.TryGetValue(receiver.InstanceId,out var executed)) {
                 int completed=checked(receiver.StateTicks+1);
                 return executed.TerminalRequested || completed>=p.TotalFrames ? null : receiver with {Execution=executed,StateTicks=completed};
             }
             if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead,effects:effects,frame:state.Frame,helperCount:HelperCount,signal:Signal,matchPhase:MatchPhase(),timeWon:state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,knockoutWon:state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,assert:Assert,matchOver:matchOver,targets:targets);
+            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead,effects:effects,frame:state.Frame,helperCount:HelperCount,signal:Signal,matchPhase:MatchPhase(),timeWon:state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,knockoutWon:state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,assert:Assert,matchOver:matchOver,targets:targets,sourcePalette:OpeningPaletteFor(receiver,openingPalette));
             int age=checked(receiver.StateTicks+1);
             return execution.TerminalRequested || !def.IndependentOfAirDuration && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
         }

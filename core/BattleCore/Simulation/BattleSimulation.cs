@@ -89,9 +89,11 @@ public sealed partial class BattleSimulation
                 useCommandPriority: definition.UseCommandPriority, globalPaused: true,
                 actionBufferFrames: cap, actionInputLocked: true, airActionInputLocked: true) };
         }
-        var next = new BattleState(checked(state.Frame + 1), fighters, state.StateVersion, state.Round,
+        var openingObjects=_sourceObjects?.AdvanceOpeningPalette(state,input,_stage)??state.SourceObjects;
+        int version=ReferenceEquals(openingObjects,state.SourceObjects)?state.StateVersion:openingObjects?.SnapshotVersion??state.StateVersion;
+        var next = new BattleState(checked(state.Frame + 1), fighters, version, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
-            state.ScriptedPause, state.ThrowLock, state.SuperPause, state.RoundOutro, state.SourceObjects);
+            state.ScriptedPause, state.ThrowLock, state.SuperPause, state.RoundOutro, openingObjects);
         next=next with {TargetAcquisitions=state.TargetAcquisitions};
         return FinishTargetEnvelope(state,new(state.Frame, next.Frame, input, next));
     }
@@ -297,6 +299,7 @@ public sealed partial class BattleSimulation
     {
         ArgumentNullException.ThrowIfNull(state);
         state=InitializeNativeRootRound(state);
+        if(!state.Round.IsFinished)_sourceObjects?.RequireOpeningPalette(state);
         SourceTargetRelations.Validate(state);
         if(_sourceObjects?.HasTargetBinding==true) {
             if(state.SuperPause.MovetimeRemaining>0)

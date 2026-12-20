@@ -65,7 +65,8 @@ def guard_ast(e,link,row,node,*,live_policy=None):
     if e.kind=='number':
         literal(e.value,row,'trigger')
         return e
-    if e.kind=='symbol' and e.value in ('alive','ishelper','gametime'):return e
+    if e.kind=='symbol' and (e.value in ('alive','ishelper','gametime') or
+       e.value=='roundstate' and link.palette_bootstrap is not None):return e
     if e.kind=='call' and e.value=='numhelper':
         expect(len(e.args)==1 and e.args[0].kind=='number',row,'trigger','dynamic NumHelper target is not linked')
         sid=literal(e.args[0].value,row,'trigger')

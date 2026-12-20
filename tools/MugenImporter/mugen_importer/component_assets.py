@@ -19,6 +19,10 @@ def export(archive, output, sources, provenance, fighter, binding, report):
     if hashlib.sha256(archive.read_bytes()).hexdigest()!=provenance['zipSha256']:
         raise ValueError('archive changed before resource decode')
     selected=sources.act_selection
+    bootstrap=report.get('sourceObjectPlan',{}).get('rootPaletteBootstrap')
+    if bootstrap is not None and (selected is None or selected.slot!=bootstrap['selectedAct'] or
+            selected.receipt()['actSha256']!=bootstrap['actSha256'] or binding['visualId']!=bootstrap['visualId']):
+        raise ValueError('isolated opening bootstrap lacks its exact selected ACT and visual identity')
     with zipfile.ZipFile(archive) as z:
         definition=provenance['definition']
         for section in read_sections(decode(z.read(definition))):

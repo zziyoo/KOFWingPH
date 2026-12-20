@@ -115,6 +115,9 @@ class ObjectLink:
     root_ranges: dict = field(default_factory=dict)
     native_integers: dict | None = None
     native_integer_proof: dict | None = None
+    palette_bootstrap: dict | None = None
+    palette_value_range: tuple | None = None
+    palette_source_target: int | None = None
     global_pending: list = field(default_factory=list)
     prefix_copies: list = field(default_factory=list)
     move_guards: dict = field(default_factory=dict)
@@ -346,6 +349,8 @@ class ObjectLink:
                 report["sourceObjectPlan"].update(rootVariableSlots=sorted(self.root_ranges),globalControllers=self.global_controllers)
             if self.native_integers is not None:
                 report["sourceObjectPlan"]["rootNativeIntegers"]=self.native_integers
+            if self.palette_bootstrap is not None:
+                report["sourceObjectPlan"]["rootPaletteBootstrap"]=self.palette_bootstrap
             active=[{"commandId":k,"condition":v} for k,v in guards.items() if v is not None]
             if active:report["sourceObjectPlan"]["commandGuards"]=active
         if self.native_integer_proof is not None:
@@ -511,9 +516,11 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             link.edge("uses-authored-air",sid,link.animation(int(anim)),s,"anim","state-entry")
     if link.schema_version==2:
         from . import source_global_bank as bank
-        from . import source_root_integers
+        from . import source_root_integers,source_palette_bootstrap
         with link.checking("native-root-integers"):
             source_root_integers.declare(link,domain,state_rows)
+        with link.checking("opening-palette-bootstrap"):
+            source_palette_bootstrap.declare(link,domain,state_rows,sources)
         with link.checking("global-state"):
             bank.collect(link,state_rows.get(-2,[]),normalized)
             if link.phases:
@@ -981,7 +988,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             else:
                 value=literal(raw,c,"value","dynamic parent write needs a proved arithmetic interval")
                 expr=cond(c)
-                if link.schema_version!=2 or expr!=constant(1):
+                if target!=link.palette_source_target and (link.schema_version!=2 or expr!=constant(1)):
                     t=clock(c,"time")
                     expect(0<=t<total,c,"trigger","parent write is outside authored lifetime")
                 parsed.append((c,kind,expr,slot,value))
@@ -1012,6 +1019,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                 from .source_targets import receiver_expression
                 expr=receiver_expression(expr,allow_bound=link.target_bind_runtime)
             admitted={**initial,**({"alive":0} if sid in getattr(link,"hit_state_objects",set()) else {}),**({'winko':0,'wintime':0,'roundstate':0,**({'matchover':0} if link.round_exit else {})} if sid in link.phases else {}),**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
+            if target==link.palette_source_target:admitted["palno"]=0
             # WinKO is otherwise not authorized in the battle expression
             # model. Only the single source-proved retained-helper transition
             # gets the native outcome symbol; no generic timer substitution.

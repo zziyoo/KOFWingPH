@@ -71,7 +71,7 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","rootPaletteBootstrap","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","roundExit","targetStateDomain");
                 if(root.TryGetProperty("roundExit",out var exitPolicyRow)) {
                     Fields(exitPolicyRow,"nominalTicks","maximumTicks","fadeTicks","skipAfterTicks");
                     var candidate=new SourceRoundExitPolicy(Int(exitPolicyRow,"nominalTicks"),Int(exitPolicyRow,"maximumTicks"),Int(exitPolicyRow,"fadeTicks"),Int(exitPolicyRow,"skipAfterTicks"));
@@ -82,7 +82,10 @@ public static class SourceObjectPlanLoader
                 if(Text(root,"fighterId")!=doc.Fighter.FighterId)throw new ArgumentException("fighterId does not match isolated fighter.");
                 if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase") is "GlobalTick" or "RootController" or "WinnerOutro"))
                     throw new ArgumentException("Version 2 requires an authored GlobalTick, RootController or WinnerOutro rule.");
-                if(version==2 && (root.TryGetProperty("rootNativeIntegers",out _) || root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
+                var opening=root.TryGetProperty("rootPaletteBootstrap",out var openingRow)?SourcePaletteBootstrap.Read(openingRow):null;
+                if(opening!=doc.Fighter.SourceNeutral?.OpeningPalette)
+                    throw new ArgumentException("Opening palette provider differs between its fighter and source plan.");
+                if(version==2 && (root.TryGetProperty("rootPaletteBootstrap",out _) || root.TryGetProperty("rootNativeIntegers",out _) || root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
                     IEnumerable<JsonElement> Optional(string key)=>root.TryGetProperty(key,out _)?Items(root,key).ToArray():Array.Empty<JsonElement>();
                     var writes=Optional("globalControllers").Select(r=>{
                         Fields(r,"order","kind","slot","condition","value","ignoreHitPause");
@@ -102,7 +105,7 @@ public static class SourceObjectPlanLoader
                                 .OrderBy(m=>m.MoveId,StringComparer.Ordinal).Select(m=>new {m.MoveId,m.CommandId,m.TotalFrames, program=m.SourceProgram?.ToJson()}) })));
                         native=new(Items(nativeRow,"slots").Select(r=>r.GetInt32()),Int(nativeRow,"persistFrom"),corpus);
                     }
-                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native));
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening));
                 }
                 if(root.TryGetProperty("winnerSelector",out var selector)) {
                     try {

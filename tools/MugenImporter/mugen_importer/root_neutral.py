@@ -149,6 +149,9 @@ def lower(row, actions, policy, info, sections=(), link=None):
         fail(row,'velset','requires one explicit zero-velocity entry; residual source velocity is not modeled')
     if not any(c['kind']=='changeanim' for c in program) and 'anim' not in head:
         fail(row,'anim','no authored standing animation assignment')
+    if link and link.native_integers is not None and not slots.intersection(
+            f'var({n})' for n in link.native_integers['slots']):
+        fail(row,'rootIntegerSlots','native integer bank requires a real owned root-neutral mode read')
     result=dict(state=row['number'],initialAnimation=initial,inheritAnimation='anim' not in head,
                 program=dict(format=1,state=row['number'],animation=initial,frameStarts=[0],
                              initialMoveType='I',initialStateType='S',initialVariables={},attackOwners=[],controllers=program))

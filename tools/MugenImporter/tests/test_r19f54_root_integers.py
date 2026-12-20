@@ -28,7 +28,7 @@ class SourceRootIntegersTests(unittest.TestCase):
 
     def test_no_default_for_an_unproved_owner_or_invalid_persistence_policy(self):
         for name,msg in (("undeclared","initializer"),("duplicate","IntPersistIndex"),("unused","unproved"),
-                         ("legacy","initializer")):
+                         ("legacy","initializer"),("no-neutral-consumer","real owned root-neutral mode read")):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as scratch:
                 out=generate(Path(scratch)/"owned",name)
                 report=read(out,"import-report.json")

@@ -47,6 +47,16 @@ var(03)=0
 type=VarSet
 trigger1=Time=0
 """+field+'\n[State 410, source offset bank]')
+                if case=='no-neutral-consumer':
+                    start='[State 17, mode transition only at native AIR boundary]'
+                    end='[State 17, unreachable for actual root]'
+                    prefix,tail=source.split(start,1)
+                    source=prefix+end+tail.split(end,1)[1]
+                    source=source.replace('[Statedef -1]', '''[State -2, another native slot used only by live globals]
+type=VarSet
+trigger1=GameTime>=5
+var(31)=1
+[Statedef -1]''')
                 if case=='changed-corpus':
                     source=source.replace('trigger1=AnimTime=-4', 'trigger1=AnimTime=-3')
                 if case=='ko-explod':

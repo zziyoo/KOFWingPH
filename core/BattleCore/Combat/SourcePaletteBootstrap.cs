@@ -1,0 +1,164 @@
+using System.Globalization;
+using System.Text.Json;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>Exact selected ACT identity sealed in both isolated fighter and matching source sidecar.</summary>
+public sealed record SourcePaletteBootstrap(int SourceId,int SelectedAct,int ModeSlot,string ActSha256,string VisualId)
+{
+    internal static SourcePaletteBootstrap Read(JsonElement row)
+    {
+        string[] keys=["sourceId","selectedAct","modeSlot","actSha256","visualId"];
+        if(row.ValueKind!=JsonValueKind.Object || row.EnumerateObject().Count()!=keys.Length ||
+           !row.EnumerateObject().Select(p=>p.Name).ToHashSet(StringComparer.Ordinal).SetEquals(keys))
+            throw new ArgumentException("Invalid opening palette metadata.");
+        var result=new SourcePaletteBootstrap(row.GetProperty(keys[0]).GetInt32(),row.GetProperty(keys[1]).GetInt32(),
+            row.GetProperty(keys[2]).GetInt32(),row.GetProperty(keys[3]).GetString()??"",row.GetProperty(keys[4]).GetString()??"");
+        if(result.SourceId<0 || result.SelectedAct is <1 or >12 || result.ModeSlot is <0 or >=60 ||
+           result.ActSha256 is not {Length:64} || result.ActSha256.Any(c=>c is not (>= '0' and <= '9' or >= 'a' and <= 'f')) ||
+           !SourceObjectDefinition.ValidId(result.VisualId))
+            throw new ArgumentException("Opening palette needs a valid source helper, selected ACT and visual binding.");
+        return result;
+    }
+
+    internal static string Kind(JsonElement n)=>n.GetProperty("kind").GetString()!;
+    internal static string Op(JsonElement n)=>n.GetProperty("value").GetString()!;
+    internal static JsonElement[] Args(JsonElement n)=>n.GetProperty("args").EnumerateArray().ToArray();
+    internal static bool Literal(JsonElement n,int i) =>
+        Kind(n)=="number" && int.TryParse(Op(n),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int value) && value==i;
+    internal static bool Scalar(JsonElement n,string symbol)=>Kind(n)=="symbol" && Op(n)==symbol;
+    internal static bool Eq(JsonElement n,string symbol,int value)=>
+        Kind(n)=="binary" && Op(n)=="=" && Args(n) is [var a,var b] && Scalar(a,symbol) && Literal(b,value);
+    internal static IEnumerable<JsonElement> Terms(JsonElement n)=>
+        (Kind(n) is "binary" or "group") && Op(n)=="&&"?Args(n).SelectMany(Terms):[n];
+    internal static bool ReadsPalette(JsonElement n)=>Scalar(n,"palno") || Args(n).Any(ReadsPalette);
+    internal static bool ReadsRoundState(JsonElement n)=>Scalar(n,"roundstate") || Args(n).Any(ReadsRoundState);
+    internal static bool ModeZero(JsonElement n,int slot)=>
+        Kind(n)=="binary" && Op(n)=="=" && Args(n) is [var a,var b] && Kind(a)=="rootvar" && Op(a)=="var" &&
+        Args(a) is [var i,var lo,var hi] && Literal(i,slot) && Literal(b,0) &&
+        int.Parse(Op(lo),CultureInfo.InvariantCulture)<=0 && int.Parse(Op(hi),CultureInfo.InvariantCulture)>0;
+    internal static bool MissingHelper(JsonElement n,int id)=>
+        Kind(n)=="binary" && Op(n)=="=" && Args(n) is [var a,var b] && Kind(a)=="numhelper" &&
+        Args(a) is [var i] && Literal(i,id) && Literal(b,0);
+    internal static bool RootOnly(JsonElement n)=>
+        Kind(n)=="unary" && Op(n)=="!" && Args(n) is [var a] && Scalar(a,"ishelper");
+    internal static bool FitsModeDomain(JsonElement n,int slot,int largestMode)
+    {
+        var a=Args(n);
+        if(Kind(n)=="rootvar" && Op(n)=="var" && a is [var index,var lo,var hi] && Literal(index,slot))
+            return int.Parse(Op(lo),CultureInfo.InvariantCulture)<=0 &&
+                   int.Parse(Op(hi),CultureInfo.InvariantCulture)>=largestMode;
+        return a.All(child=>FitsModeDomain(child,slot,largestMode));
+    }
+}
+
+public sealed partial class SourceObjectPlan
+{
+    private sealed record OpeningProvider(SourceObjectSpawnRule Rule,SourcePaletteBootstrap Palette,int ProvenMode);
+    private readonly Dictionary<int,OpeningProvider> _openingProviders=new();
+
+    // The loader rejects bypasses in the complete executable sidecar as well
+    // as the source compile. Other -2 programs are not run by opening input.
+    private void BindOpeningPaletteProviders()
+    {
+        for(int seat=0;seat<2;seat++){
+            var scope=_scopes.GetValueOrDefault(seat);
+            if(scope?.OpeningPalette is not {} meta)continue;
+            var slot=SourceRootIntegerBank.Key(meta.ModeSlot);
+            if(scope.NativeIntegers?.Slots.Contains(meta.ModeSlot)!=true ||
+               _automaticPrograms[seat]?.OpeningPalette!=meta || _automaticPrograms[seat]?.RootModeSlots.Contains(slot)!=true)
+                throw new ArgumentException("Opening palette requires the matching source root owner and owned mode slot.");
+            var candidates=_rules.Where(r=>r.OwnerSeat==seat && _defs[r.TargetDefinitionId].SourceId==meta.SourceId).ToArray();
+            if(candidates is not [var rule] || rule.Phase!=SourceObjectSpawnRule.Timing.GlobalTick ||
+               rule.IgnoreHitPause || rule.PauseClock!=new SourceHelperAllowance(0,0) || rule.Condition is not {} guard)
+                throw new ArgumentException("Opening palette requires one exact ordinary direct GlobalTick Helper.");
+            var clauses=SourcePaletteBootstrap.Terms(guard).ToArray();
+            if(clauses.Length!=5 || !clauses.Any(c=>SourcePaletteBootstrap.Eq(c,"roundstate",1)) ||
+               !clauses.Any(c=>SourcePaletteBootstrap.ModeZero(c,meta.ModeSlot)) ||
+               !clauses.Any(c=>SourcePaletteBootstrap.MissingHelper(c,meta.SourceId)) ||
+               !clauses.Any(c=>SourcePaletteBootstrap.RootOnly(c)) || !clauses.Any(c=>SourcePaletteBootstrap.Scalar(c,"alive")))
+                throw new ArgumentException("Unproved opening palette creator RoundState or root/slot guard.");
+            var def=_defs[rule.TargetDefinitionId];
+            if(def.Input is not null || def.Combat is not null || def.Phases is not null || def.Machine?.States.Count>1 ||
+               def.Program.InitialStateType!="S" || def.Program.InitialPhysics!="N" || def.Program.InitialMoveType!="I" ||
+               def.Program.HasMotion || def.Program.SourceFloatMotion ||
+               _rules.Any(r=>r.ParentDefinitionId==def.Id) || def.Program.Controllers.Count<2 ||
+               def.Program.Controllers[^1] is not {Kind:"terminal"} last || !SourcePaletteBootstrap.Eq(last.Condition,"time",0))
+                throw new ArgumentException("Opening palette must use one independent inert helper birth and retirement.");
+            if(def.Program.Controllers.Any(c=>c.Persistent!=1 || c.IgnoreHitPause))
+                throw new ArgumentException("Opening palette must use the ordinary birth controller phase.");
+            var modes=new Dictionary<int,int>();
+            foreach(var c in def.Program.Controllers.Take(def.Program.Controllers.Count-1)){
+                if(c.Kind=="varset" && c.Values.Count==1 &&
+                   c.Values.Values.All(v=>SourcePaletteBootstrap.Kind(v)=="number") &&
+                   (SourcePaletteBootstrap.Literal(c.Condition,1) || SourcePaletteBootstrap.Eq(c.Condition,"time",0)))
+                    continue; // literal local helper variable; deliberately not a root writer
+                var terms=SourcePaletteBootstrap.Terms(c.Condition).ToArray();
+                var palettes=Enumerable.Range(1,12).Where(p=>terms.Any(t=>SourcePaletteBootstrap.Eq(t,"palno",p))).ToArray();
+                if(c.Kind!="parentvarset" || c.Values.Count!=1 || !c.Values.TryGetValue(slot,out var value) ||
+                   SourcePaletteBootstrap.Kind(value)!="number" || !int.TryParse(SourcePaletteBootstrap.Op(value),out int mode) || mode<=0 ||
+                   terms.Length!=2 || !terms.Any(t=>SourcePaletteBootstrap.Eq(t,"time",0)) ||
+                   palettes is not [var palette] || !modes.TryAdd(palette,mode))
+                    throw new ArgumentException("Opening palette needs exactly one real positive parent write per palette branch.");
+            }
+            if(!modes.TryGetValue(meta.SelectedAct,out int chosen))
+                throw new ArgumentException("Selected ACT has no verified opening parent mode writer.");
+            int largest=modes.Values.Max();
+            if(!SourcePaletteBootstrap.FitsModeDomain(guard,meta.ModeSlot,largest) ||
+               !_automaticPrograms[seat]!.Program.NeutralExpressions.All(e=>SourcePaletteBootstrap.FitsModeDomain(e,meta.ModeSlot,largest)))
+                throw new ArgumentException("Opening mode operands do not admit the actually authored parent value range.");
+            bool LiveOnly(JsonElement e)=>SourcePaletteBootstrap.Terms(e).Any(t=>SourcePaletteBootstrap.Eq(t,"roundstate",2));
+            if(scope.Writes.Any(w=>w.Slot==slot || !LiveOnly(w.Condition)) ||
+               _rules.Any(r=>r.OwnerSeat==seat && r.Phase==SourceObjectSpawnRule.Timing.GlobalTick && !ReferenceEquals(r,rule) && !LiveOnly(r.Condition!.Value)) ||
+               _rules.Any(r=>!ReferenceEquals(r,rule) && r.OwnerSeat==seat && _defs[r.TargetDefinitionId].Programs.Any(p=>
+                   p.Controllers.Any(c=>c.Kind is "parentvarset" or "parentvaradd" && c.Values.ContainsKey(slot)))))
+                throw new ArgumentException("Opening palette needs live-only unrelated controls and no competing parent mode writer.");
+            _openingProviders.Add(seat,new(rule,meta,chosen));
+        }
+        foreach(var def in _defs.Values)
+            if(def.Programs.Any(p=>p.Controllers.Any(c=>SourcePaletteBootstrap.ReadsPalette(c.Condition) ||
+                   c.Values.Values.Any(SourcePaletteBootstrap.ReadsPalette))) &&
+               !_openingProviders.Values.Any(p=>p.Rule.TargetDefinitionId==def.Id))
+                throw new ArgumentException("PalNo is only admitted on the exact selected-ACT opening provider.");
+        foreach(var (seat,sites) in _sites)
+            if(!_openingProviders.ContainsKey(seat) && (sites.Any(s=>s.Write is {} w?
+                SourcePaletteBootstrap.ReadsRoundState(w.Condition) || SourcePaletteBootstrap.ReadsRoundState(w.Value):
+                SourcePaletteBootstrap.ReadsRoundState(s.Spawn!.Condition!.Value)) ||
+                _scopes[seat].Guards.Any(g=>SourcePaletteBootstrap.ReadsRoundState(g.Condition))))
+                throw new ArgumentException("Global RoundState is only admitted with a proved opening owner.");
+    }
+
+    internal bool HasOpeningPaletteBootstrap=>_openingProviders.Count>0;
+    internal void RequireOpeningPalette(BattleState state)
+    {
+        foreach(var (seat,proof) in _openingProviders)
+            if(state.SourceObjects?.RootVariables?[seat].GetValueOrDefault(SourceRootIntegerBank.Key(proof.Palette.ModeSlot))!=proof.ProvenMode)
+                throw new ArgumentException("The required authored opening palette helper has not run for this root.");
+    }
+    internal SourceObjectsState? AdvanceOpeningPalette(BattleState state,FrameInput input,StageDefinition stage)
+    {
+        if(!HasOpeningPaletteBootstrap || state.SuperPause.IsActive || state.ScriptedPause.IsActive ||
+           state.Fighters.Any(f=>f.SourceNeutral is not null || f.IsInMove || f.HitstopRemainingFrames>0))
+            return state.SourceObjects;
+        var prior=state.SourceObjects;
+        ValidateStart(prior);
+        if(prior is null || prior.Instances.Count!=0)
+            throw new ArgumentException("Opening palette requires real root birth and no prior gameplay objects.");
+        var accepted=new HashSet<SourceObjectSpawnRule>();
+        foreach(var (seat,provider) in _openingProviders.OrderBy(p=>p.Key)){
+            var p=_defs[provider.Rule.TargetDefinitionId].Program;
+            if(p.GlobalValue(provider.Rule.Condition!.Value,state,seat,id=>prior.CountOwned(seat,id),prior.RootVariables![seat],matchPhase:1)!=0)
+                accepted.Add(provider.Rule);
+        }
+        if(accepted.Count==0)return prior;
+        var after=Advance(state,state.Fighters,input,allowSpawns:false,stage:stage,global:new(prior,accepted,_openingProviders.Count),openingPalette:true);
+        if(after.Instances.Count!=0)throw new InvalidOperationException("Opening palette helper did not complete its authored birth lifetime.");
+        return after;
+    }
+    private int? OpeningPaletteFor(SourceObjectInstance receiver,bool opening) =>
+        opening && _openingProviders.TryGetValue(receiver.OwnerSeat,out var proof) && proof.Rule.TargetDefinitionId==receiver.DefinitionId
+            ?proof.Palette.SelectedAct:null;
+}

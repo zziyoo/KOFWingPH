@@ -26,6 +26,7 @@ public sealed class SourceRootNeutralProgram
     internal SourceRootAutomatic[] Automatic {get;}
     internal SourcePrefixCopy[] PrefixCopies {get;}
     internal IReadOnlyList<string> RootModeSlots {get;}
+    internal SourcePaletteBootstrap? OpeningPalette {get;}
     private bool SourceAirClock {get;}
     internal bool RequiresRootProvider=>Automatic.Length>0 || RootModeSlots.Count>0;
     internal string AutomaticIdentity=>_fingerprint;
@@ -40,12 +41,15 @@ public sealed class SourceRootNeutralProgram
         bool prefix=row.TryGetProperty("minusOnePrefix",out var copies);
         bool stationary=row.TryGetProperty("immobileStandFriction",out var friction);
         bool airClock=row.TryGetProperty("sourceAirClock",out var finite);
+        bool opening=row.TryGetProperty("openingPaletteProvider",out var openingProvider);
         var fields=new List<string> {"state","initialAnimation","inheritAnimation","program","animations"};
         if(automatic)fields.Add("automaticEntries");
         if(prefix && automatic)fields.Add("minusOnePrefix");
         if(stationary)fields.Add("immobileStandFriction");
         if(airClock)fields.Add("sourceAirClock");
+        if(opening)fields.Add("openingPaletteProvider");
         Fields(row,fields.ToArray());
+        OpeningPalette=opening?SourcePaletteBootstrap.Read(openingProvider):null;
         State=row.GetProperty("state").GetInt32();InitialAnimation=row.GetProperty("initialAnimation").GetInt32();
         PrefixCopies=prefix?SourcePrefixCopy.Read(copies):[];
         Automatic=automatic?SourceRootAutomatic.Read(entries,State):[];
@@ -53,6 +57,8 @@ public sealed class SourceRootNeutralProgram
         SourceAirClock=airClock && finite.ValueKind==JsonValueKind.True;
         Program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"),SourceAirClock);
         RootModeSlots=Array.AsReadOnly(Program.NeutralModeSlots.ToArray());
+        if(OpeningPalette is {} openingSpec && !RootModeSlots.Contains(SourceRootIntegerBank.Key(openingSpec.ModeSlot)))
+            throw new ArgumentException("Opening palette metadata requires the real owned mode selector.");
         if(airClock!=SourceAirClock || SourceAirClock!=(RootModeSlots.Count>0 || Program.NeutralReadsAirClock))
             throw new ArgumentException("Inconsistent finite root-neutral clock proof.");
         if(State is <0 or >9_999_999 || InitialAnimation<0 || Program.State!=State || Program.Animation!=InitialAnimation ||

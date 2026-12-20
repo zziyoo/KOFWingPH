@@ -14,14 +14,15 @@ public sealed class SourceRootScope
     public IReadOnlyList<SourceRootWrite> Writes {get;}
     public IReadOnlyList<SourceCommandGuard> Guards {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIntegerBank? NativeIntegers {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourcePaletteBootstrap? OpeningPalette {get;}
     public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards,
-        SourceRootIntegerBank? nativeIntegers=null)
+        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
         Seat=seat;Slots=Array.AsReadOnly(slots.Take(101).Order(StringComparer.Ordinal).ToArray());
         Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone()}).OrderBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
-        NativeIntegers=nativeIntegers;
+        NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;
         if(Slots.Count>100 || Slots.Any(s=>!SourceControllerProgram.IsSourceVariable(s)) || Slots.Distinct().Count()!=Slots.Count ||
            Writes.Count>128 || Writes.Any(w=>w.Order<0 || !Slots.Contains(w.Slot)) || Guards.Count>128 ||
            NativeIntegers?.Keys.Any(k=>!Slots.Contains(k))==true || Guards.Any(g=>string.IsNullOrWhiteSpace(g.CommandId)) || Guards.Select(g=>g.CommandId).Distinct().Count()!=Guards.Count)
