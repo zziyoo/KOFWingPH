@@ -17,6 +17,9 @@ class NativeInputOpeningTests(unittest.TestCase):
                 report=json.loads((out/"import-report.json").read_text())
                 self.assertEqual([],report["gaps"])
                 plan=json.loads((out/"source-object-plan.json").read_text())
+                fighter=json.loads((out/"fighter.json").read_text())
+                self.assertIs(True,plan["rootPaletteBootstrap"]["controlLockedOnEntry"])
+                self.assertEqual(plan["rootPaletteBootstrap"],fighter["sourceNeutral"]["openingPaletteProvider"])
                 obj,= (d for d in plan["definitions"] if d["sourceId"]==77)
                 self.assertEqual([("A","var(31)")],[(r["button"],r["slot"]) for r in obj["input"]["channels"]])
                 rule,=(r for r in plan["spawnRules"] if r["targetDefinitionId"]==obj["id"])
@@ -37,4 +40,19 @@ class NativeInputOpeningTests(unittest.TestCase):
                 out=generate(Path(tmp)/"case",case)
                 report=json.loads((out/"import-report.json").read_text())
                 self.assertIn(wanted,str(report["gaps"]).lower())
+                self.assertFalse((out/"source-object-plan.json").exists())
+
+    def test_timed_helper_requires_real_ctrl_zero_after_native_birth(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=generate(Path(tmp)/"case","input-omitted-control")
+            report=json.loads((out/"import-report.json").read_text())
+            self.assertIn("explicit ctrl=0",str(report["gaps"]).lower())
+            self.assertFalse((out/"source-object-plan.json").exists())
+
+    def test_native_birth_minus_one_before_header_requires_a_pure_command_guard(self):
+        for case in ("input-birth-no-command","input-birth-command-or","input-birth-rng"):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as tmp:
+                out=generate(Path(tmp)/"case",case)
+                report=json.loads((out/"import-report.json").read_text())
+                self.assertIn("birth -1",str(report["gaps"]).lower())
                 self.assertFalse((out/"source-object-plan.json").exists())

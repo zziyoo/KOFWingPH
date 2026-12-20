@@ -32,6 +32,10 @@ def declare(link,domain,rows,sources):
     expect(len(rows.get(target,()))==1,creator,'stateno','opening bootstrap needs one owned helper state')
     body=rows[target][0];head=dict(body['entries'])
     if input_window:
+        # HelperInit requests ctrl=1. Only an explicit authored StateDef
+        # overrides it when the buffered state initializes.
+        expect(head.get('ctrl')=='0',body,'ctrl',
+               'input opening requires explicit ctrl=0 in the authored Helper StateDef')
         from .global_objects import require_executable_cns_corpus
         require_executable_cns_corpus(link)
     expect(head.get('type')=='S' and head.get('movetype','I')=='I' and head.get('physics')=='N' and
@@ -47,19 +51,7 @@ def declare(link,domain,rows,sources):
         expect(1<=end_tick<=10,step[-1],'time','source input opening window exceeds the 11 sample host')
         end=parse_expression(f'time={end_tick}')
         writers,latch=opening_input_setter(link,body,step)
-        # Native keyctrl[0] enables the shared CNS -1, independently of
-        # ctrl=0. This bounded host is a control-locked opening on both
-        # root and Helper. Require a first short-circuit guard, so no
-        # condition, command, assignment or route can execute there.
-        for native in (*rows.get(-4,()),*rows.get(-3,())):
-            expect(not native['controllers'],native,'permission',
-                   'input opening cannot execute authored shared -4/-3 before the helper body')
-        for native in rows.get(-1,()):
-            for c in native['controllers']:
-                heads=[(k,v) for k,v in c['entries'] if k.startswith('trigger')]
-                expect(bool(heads) and heads[0][0]=='triggerall' and
-                       heads[0][1].strip().lower() in ('ctrl','roundstate=2','roundstate = 2'),
-                       c,'permission','input opening needs a first inert Ctrl or live-only RoundState guard in shared -1')
+        check_birth_permissions(rows)
     else:
         expect(cond(step[-1])==end,body,'destroyself','opening palette helper must retire in its real birth phase')
         writers,latch=step[:-1],None
@@ -123,8 +115,59 @@ def declare(link,domain,rows,sources):
                 expect(variable(c,dict(c['entries']))[0]!=mode,c,'variable','root boot slot may have an unrelated helper writer')
     link.palette_bootstrap={'sourceId':sid,'selectedAct':palette.slot,'modeSlot':index,
                             'actSha256':palette.receipt()['actSha256']}
+    if input_window:
+        link.palette_bootstrap['controlLockedOnEntry']=True
     link.palette_value_range=(mode,(0,max(branches.values())))
     link.palette_source_target=target
+
+
+def check_birth_permissions(rows):
+    # Native keyctrl[0] runs shared -1 before the StateDef initializes
+    # ctrl=0. The birth helper can have ctrl=1 but does not have CMD yet.
+    for native in (*rows.get(-4,()),*rows.get(-3,())):
+        expect(not native['controllers'],native,'permission',
+               'input opening cannot execute authored shared -4/-3 before the helper body')
+    for native in rows.get(-1,()):
+        for c in native['controllers']:
+            heads=[(k,v) for k,v in c['entries'] if k.startswith('trigger')]
+            first=heads[0][1].strip().lower() if heads and heads[0][0]=='triggerall' else ''
+            if first in ('roundstate=2','roundstate = 2'):
+                continue
+            expect(first=='ctrl',c,'permission',
+                   'input opening needs initial Ctrl or live-only RoundState in shared -1')
+            pred=cond(c)
+            expect(c['type']=='changestate' and pure_birth_predicate(pred) and needs_positive_command(pred),
+                   c,'permission',
+                   'input opening birth -1 runs before ctrl=0; every pure ChangeState branch needs a positive CMD')
+
+
+def pure_birth_predicate(e):
+    # A false final CMD isn't sufficient if the skipped earlier expression
+    # could mutate variables, run RNG, or redirect into an unproved context.
+    if e.kind in ('number','string'):
+        return not e.args
+    if e.kind=='symbol':
+        return e.value in ('ctrl','command','statetype','stateno','time','anim','animtime') and not e.args
+    if e.kind=='call':
+        return (e.value=='var' and len(e.args)==1 and e.args[0].kind=='number' and
+                e.args[0].value.isascii() and e.args[0].value.isdecimal() and int(e.args[0].value)<60)
+    if e.kind=='unary':
+        return e.value in ('!','+','-') and len(e.args)==1 and pure_birth_predicate(e.args[0])
+    if e.kind=='group' and len(e.args)==1:
+        return pure_birth_predicate(e.args[0])
+    return (e.kind in ('binary','group') and e.value in ('&&','||','=','!=','<','<=','>','>=') and
+            len(e.args)==2 and all(pure_birth_predicate(arg) for arg in e.args))
+
+
+def needs_positive_command(e):
+    if command_ref(e):
+        return True
+    if e.kind=='group' and len(e.args)==1:
+        return needs_positive_command(e.args[0])
+    if e.kind in ('binary','group') and e.value in ('&&','||') and len(e.args)==2:
+        search=any if e.value=='&&' else all
+        return search(needs_positive_command(arg) for arg in e.args)
+    return False
 
 
 def opening_input_setter(link,body,step):

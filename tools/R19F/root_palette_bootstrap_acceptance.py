@@ -134,6 +134,10 @@ buffer.pauseend=0
                     if case=="input-remap":cmds="[Remap]\nx=y\n"+cmds
                     if case=="input-buffered":cmds=cmds.replace("buffer.time=1","buffer.time=2",1)
                     text=cmds+text.split("[State 705, private same-number helper slot is not the root]")[0]
+                    if case!="input-omitted-control":
+                        old_header="[Statedef 705]\ntype=S\nmovetype=I\nphysics=N\n"
+                        assert text.count(old_header)==1
+                        text=text.replace(old_header,old_header+"ctrl=0\n",1)
                     text=text.replace('ifelse(Var(31)=4,9901,9902)','ifelse(Var(31)<6,9901,9902)')
                     # Source control is locked during this bounded opening; the
                     # shared -1 runs on keyctrl helpers and must be ineligible.
@@ -141,6 +145,14 @@ buffer.pauseend=0
                     text=text.replace('trigger1=ctrl && command=', 'trigger1=command=')
                     if case=="input-preempt":
                         text=text.replace('triggerall=ctrl\ntriggerall=statetype=S','triggerall=statetype=S',1)
+                    if case=="input-birth-no-command":
+                        text=text.replace('trigger1=command="reverse lantern"','trigger1=Time=0',1)
+                    if case=="input-birth-command-or":
+                        text=text.replace('trigger1=command="reverse lantern"',
+                                          'trigger1=command="reverse lantern" || Time=0',1)
+                    if case=="input-birth-rng":
+                        text=text.replace('trigger1=command="reverse lantern"',
+                                          'trigger1=Random>=0 && command="reverse lantern"',1)
                     text+="""[State 705, independently remember requested opening mode]
 type=VarSet
 trigger1=Command="opening select" && Command="opening forward"

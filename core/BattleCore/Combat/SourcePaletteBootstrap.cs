@@ -9,14 +9,23 @@ namespace NewKOF.BattleCore.Combat;
 /// <summary>Exact selected ACT identity sealed in both isolated fighter and matching source sidecar.</summary>
 public sealed record SourcePaletteBootstrap(int SourceId,int SelectedAct,int ModeSlot,string ActSha256,string VisualId)
 {
+    // Optional only for persisted instant/inert F54 metadata. Timed input
+    // requires the compiler's explicit authored control/birth eligibility proof.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ControlLockedOnEntry { get; init; }
     internal static SourcePaletteBootstrap Read(JsonElement row)
     {
+        if(row.ValueKind!=JsonValueKind.Object)throw new ArgumentException("Invalid opening palette metadata.");
         string[] keys=["sourceId","selectedAct","modeSlot","actSha256","visualId"];
-        if(row.ValueKind!=JsonValueKind.Object || row.EnumerateObject().Count()!=keys.Length ||
-           !row.EnumerateObject().Select(p=>p.Name).ToHashSet(StringComparer.Ordinal).SetEquals(keys))
-            throw new ArgumentException("Invalid opening palette metadata.");
+        bool hasControl=row.TryGetProperty("controlLockedOnEntry",out var control);
+        string[] known=hasControl?[..keys,"controlLockedOnEntry"]:keys;
+        if(row.EnumerateObject().Count()!=known.Length ||
+           !row.EnumerateObject().Select(p=>p.Name).ToHashSet(StringComparer.Ordinal).SetEquals(known) ||
+           hasControl && control.ValueKind!=JsonValueKind.True)
+            throw new ArgumentException("Invalid opening palette metadata/control proof.");
         var result=new SourcePaletteBootstrap(row.GetProperty(keys[0]).GetInt32(),row.GetProperty(keys[1]).GetInt32(),
-            row.GetProperty(keys[2]).GetInt32(),row.GetProperty(keys[3]).GetString()??"",row.GetProperty(keys[4]).GetString()??"");
+            row.GetProperty(keys[2]).GetInt32(),row.GetProperty(keys[3]).GetString()??"",row.GetProperty(keys[4]).GetString()??"")
+            { ControlLockedOnEntry=hasControl };
         if(result.SourceId<0 || result.SelectedAct is <1 or >12 || result.ModeSlot is <0 or >=60 ||
            result.ActSha256 is not {Length:64} || result.ActSha256.Any(c=>c is not (>= '0' and <= '9' or >= 'a' and <= 'f')) ||
            !SourceObjectDefinition.ValidId(result.VisualId))
@@ -99,6 +108,8 @@ public sealed partial class SourceObjectPlan
             if(def.Program.Controllers.Any(c=>c.Persistent!=1 || c.IgnoreHitPause))
                 throw new ArgumentException("Opening palette must use the ordinary birth controller phase.");
             bool inputWindow=def.Input is not null;
+            if(meta.ControlLockedOnEntry!=inputWindow)
+                throw new ArgumentException("Timed opening requires exactly its authored Helper control and birth -1 proof.");
             string? latch=null;
             int firstWriter=0;
             if(inputWindow){

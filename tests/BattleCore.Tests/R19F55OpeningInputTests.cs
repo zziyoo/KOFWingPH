@@ -17,7 +17,7 @@ public sealed class R19F55OpeningInputTests
     private static readonly Lazy<SourceObjectPlanDocument> Inert=new(()=>Generate("one"));
     private static readonly Lazy<SourceObjectPlanDocument> Zero=new(()=>Generate("input-zero-clock"));
 
-    private static SourceObjectPlanDocument Generate(string variant)
+    private static SourceObjectPlanDocument Generate(string variant,bool dropOpeningControlProof=false)
     {
         var root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
         var path=Path.Combine(root,"build/validation/f55",Guid.NewGuid().ToString("N"));
@@ -29,8 +29,16 @@ public sealed class R19F55OpeningInputTests
         Assert.True(p.ExitCode==0,stdout+error);
         var result=Path.Combine(path,"generated");
         Assert.True(File.Exists(Path.Combine(result,"source-object-plan.json")),stdout+File.ReadAllText(Path.Combine(result,"import-report.json")));
-        var fighter=FighterDataLoader.Load(File.ReadAllText(Path.Combine(result,"fighter.json")));
-        return new(fighter,File.ReadAllText(Path.Combine(result,"source-object-plan.json")),variant);
+        string fighterJson=File.ReadAllText(Path.Combine(result,"fighter.json"));
+        string planJson=File.ReadAllText(Path.Combine(result,"source-object-plan.json"));
+        if(dropOpeningControlProof) {
+            var fighterNode=JsonNode.Parse(fighterJson)!;
+            var planNode=JsonNode.Parse(planJson)!;
+            fighterNode["sourceNeutral"]!["openingPaletteProvider"]!.AsObject().Remove("controlLockedOnEntry");
+            planNode["rootPaletteBootstrap"]!.AsObject().Remove("controlLockedOnEntry");
+            fighterJson=fighterNode.ToJsonString();planJson=planNode.ToJsonString();
+        }
+        return new(FighterDataLoader.Load(fighterJson),planJson,variant);
     }
     private static BattleState Start()=>new(0,[FighterState.Create(0,1000,-160,Facing.Right),
         FighterState.Create(1,1000,160,Facing.Left)],BattleState.CurrentStateVersion,roundTimerRemainingFrames:60);
@@ -192,4 +200,13 @@ public sealed class R19F55OpeningInputTests
         Assert.Contains("total",Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(
             a with {Json=data.ToJsonString()},null)).Message);
     }
+    [Fact]
+    public void TimedOpeningRejectsAnOldTypedDomainWithNoControlProof()
+    {
+        var timed=Generate("input-warm",dropOpeningControlProof:true);
+        Assert.Contains("control",Assert.Throws<ArgumentException>(()=>
+            SourceObjectPlanLoader.Load(timed,null)).Message,StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(SourceObjectPlanLoader.Load(Inert.Value,null));
+    }
+
 }
