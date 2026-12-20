@@ -196,7 +196,13 @@ public sealed partial class BattleSimulation
                     if(keep && (!canReact || hitOverride is not null))throw new NotSupportedException("KeepState needs a local receiver corpus and cannot be combined with unproved HitOverride semantics.");
                     if(hitOverride is not null && (defender.SourceAction?.StateType is not ("S" or "C" or "A") || attack.SourceHitAttr is null))throw new NotSupportedException("HitOverride lacks an actual source attribute/posture.");
                     var held=DirectionResolver.Resolve(view.Input.ForPlayer(owner),item.Facing);
-                    bool blocked=canReact && hitOverride is null && held.Back && (attack.Height==AttackHeight.Low?held.Down:attack.Height!=AttackHeight.High || !held.Down);
+                    // Owned actors have no imported ctrl grant. A held owner direction can
+                    // sustain an authored guard state, not turn an attack into a guard.
+                    bool ownedActor=_sourceObjects.HasOwnedActorStates(item);
+                    bool guardEligible=!ownedActor || item.StateNumber is 120 or 130 or 131 or 132 or 140 or 150 or 151 or 152 or 153 or 154 or 155;
+                    bool crouching=ownedActor?item.Execution?.StateType=="C":held.Down;
+                    bool blocked=canReact && hitOverride is null && guardEligible && held.Back &&
+                        (attack.Height==AttackHeight.Low?crouching:attack.Height!=AttackHeight.High || !crouching);
                     var computedStop=attack.ResolveMeleeHitstop(blocked);
                     var stop=captured?.ApplyStop(computedStop,blocked)??computedStop;
                     int damage=Math.Min(live.Health,blocked?captured?.GuardDamage??attack.GuardDamage:captured?.Damage??attack.Damage);

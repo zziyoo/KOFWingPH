@@ -26,6 +26,16 @@ class AuthoredActorCorpusTests(unittest.TestCase):
             self.assertEqual([],body['combat']['phases'][0]['attacks'])  # not the legacy elapsed-time attack adapter
             self.assertEqual([820],[r['state'] for r in body['stateCombat'] if r['attacks']])
 
+    def test_recovery_motion_outside_runtime_contract_is_diagnosed_by_the_unified_cli(self):
+        for fault in ('recoveryTurn','recoveryVelSet','recoveryVelAdd','recoveryPosAdd','recoveryHeadVelocity'):
+            with self.subTest(fault=fault),tempfile.TemporaryDirectory() as d:
+                out=generate(Path(d)/'reject',True,fault)
+                report=json.loads((out/'import-report.json').read_text())
+                self.assertTrue(report['gaps'],'an unplayable owned motion must not be advertised as linked')
+                self.assertIn('owned A/H motion',json.dumps(report['gaps']))
+                self.assertEqual([],report['phaseCoverage']['finalLinked']['object'])
+                self.assertFalse((out/'source-object-plan.json').exists())
+
     def test_unproved_authored_windows_and_unopted_corpora_stay_unplayable(self):
         for fault,anchor in [('activation','first active'),('exit','authored exit'),('inactiveAttack','no Clsn1'),('notOptedIn','movetype')]:
             with self.subTest(fault=fault),tempfile.TemporaryDirectory() as d:

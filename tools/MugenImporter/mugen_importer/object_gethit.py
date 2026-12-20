@@ -41,7 +41,12 @@ def lower(sid, obj, creator, actions, commands, policy, link, rows, lower_neutra
         for state in sorted(states):
             if len(rows.get(state,()))!=1:continue  # the controller assembler diagnoses the missing state
             row=rows[state][0]
-            animation=literal(dict(row['entries']).get('anim'),row,'anim')
+            entries=dict(row['entries'])
+            if actor:
+                allowed={'null','varset','varadd','changestate','selfstate','destroyself','hitdef'}|({'lifeset'} if state==target else set())
+                expect('velset' not in entries and all(c['type'] in allowed for c in row['controllers']),row,'type',
+                       'owned A/H motion and unsupported state side effects are not part of the linked corpus')
+            animation=literal(entries.get('anim'),row,'anim')
             found=actions[animation]
             expect(len(found)==1,row,'anim','paired receiver needs unique authored AIR')
             air=found[0]
