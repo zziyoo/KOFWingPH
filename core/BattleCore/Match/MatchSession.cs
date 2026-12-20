@@ -205,6 +205,17 @@ public sealed class MatchSession
             stopAfterCommit: () => !State.IsRoundLive);
     }
 
+    /// <summary>Pre-fight host entry for opted-in source opening. With both sides
+    /// selected, callers submit actual pre-intro samples and then actual intro
+    /// samples; match time advances only when live gameplay later begins.</summary>
+    public void PrimeSourceOpeningInputs(IReadOnlyList<FrameInput> preIntro,IReadOnlyList<FrameInput> intro)
+    {
+        EnsureNotPublishing(nameof(PrimeSourceOpeningInputs));
+        if(!State.IsRoundLive || _roundSession is null || _trainingRules is not null)
+            throw new InvalidOperationException("Source pre-intro requires an authoritative non-training match round.");
+        _roundSession.PrimeTeamOpeningInputs(preIntro,intro,RoundInputBuffer);
+    }
+
     /// <summary>用当前回合专属输入缓冲显式推进指定帧数（测试/调试用）。</summary>
     public void StepExact(int count) => StepExactCore(count, RoundInputBuffer, null);
 
@@ -247,7 +258,8 @@ public sealed class MatchSession
         var sourcePlan=_sourceObjectsForRoster?.Invoke(roster);
         var simulation=new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
             playRoundEndOutro: _roundEndOutro, sourceObjects: sourcePlan,
-            winnerRoundNumber:State.RoundNumber,sourceMatch:new(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds));
+            winnerRoundNumber:State.RoundNumber,sourceMatch:new SourceMatchContext(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds){
+                TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed)});
         int carry=0;
         if(previous is not null && _roundRoster is {} priorRoster)
             for(int seat=0;seat<2;seat++)

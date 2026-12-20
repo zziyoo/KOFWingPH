@@ -21,15 +21,25 @@ public sealed record SourceRoundExitPolicy
 public enum SourceRoundExitCause { ContentComplete, ButtonSkip }
 public sealed record SourceRoundAssertions(int Frame,bool RoundNotOver,bool RoundNotSkip);
 
+/// <summary>Age of the two team sides, separate from the current actor and score.</summary>
+internal readonly record struct SourceTeamRoundAges(int P1,int P2)
+{
+    internal int ForSeat(int seat)=>seat switch {0=>P1,1=>P2,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
+}
+
 /// <summary>Rules at round entry. MatchOver is a projected verdict, never a premature score write.</summary>
 public readonly record struct SourceMatchContext(int RoundNumber,int P1Wins,int P2Wins,int RoundsToWin,int MaxRounds)
 {
+    // Only an authoritative match supplies these. A standalone round number
+    // or an unrelated match selector does not establish team-side age.
+    internal SourceTeamRoundAges? TeamRoundAges {get;init;}
     public bool WillEnd(RoundOutcome outcome)=>RoundNumber>=MaxRounds ||
         P1Wins+(outcome==RoundOutcome.P1Win?1:0)>=RoundsToWin || P2Wins+(outcome==RoundOutcome.P2Win?1:0)>=RoundsToWin;
     public void Validate()
     {
         if(RoundNumber is <1 or >15 || RoundsToWin is <1 or >15 || MaxRounds< RoundNumber || MaxRounds<RoundsToWin || MaxRounds>15 ||
-            P1Wins<0 || P2Wins<0 || P1Wins>=RoundsToWin || P2Wins>=RoundsToWin || P1Wins+P2Wins>=RoundNumber)
+            P1Wins<0 || P2Wins<0 || P1Wins>=RoundsToWin || P2Wins>=RoundsToWin || P1Wins+P2Wins>=RoundNumber || TeamRoundAges is {} ages &&
+            (ages.P1!=RoundNumber-1 || ages.P2!=RoundNumber-1))
             throw new ArgumentException("Invalid match context for a source verdict.");
     }
 }

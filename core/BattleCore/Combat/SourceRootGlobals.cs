@@ -62,7 +62,7 @@ public sealed partial class SourceObjectPlan
                 if(site.Write is {} w) {
                     if(program.GlobalValue(w.Condition,state,seat,Count,banks[seat],input.ForPlayer(seat))!=0) WriteBank(banks[seat],w.Slot,Eval(w.Value),w.Add);
                 } else {
-                    var r=site.Spawn!;if(Eval(r.Condition!.Value)==0)continue;
+                    var r=site.Spawn!;if(IsOpeningSpawn(r) || Eval(r.Condition!.Value)==0)continue;
                     int id=_defs[r.TargetDefinitionId].SourceId;yes.Add(r);reserved[id]=reserved.GetValueOrDefault(id)+1;
                 }
             }
@@ -98,8 +98,8 @@ public sealed partial class SourceObjectPlan
             catch(SourceObjectReadException){return false;} // unknown operand rejects this candidate, never zero
         };
     }
-    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false){
-        if(global)program.ValidateGlobalGuard(e,liveRootHold);
+    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false){
+        if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro);
         Walk(e);
         void Walk(JsonElement n){
             if(n.ValueKind==JsonValueKind.Array){foreach(var v in n.EnumerateArray())Walk(v);return;}

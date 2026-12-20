@@ -20,6 +20,8 @@ public sealed record BattleState
     /// <summary>Deterministic round generation supplied by the owning session; checkpoints retain it.</summary>
     public int? SourceTargetRoundSerial {get;init;}
     public bool? SourceTargetSelection {get;init;}
+    /// <summary>Present only while the explicit source pre-fight schedule owns the battle clock.</summary>
+    public SourceOpeningTimeline? SourceOpening {get;init;}
     public const int CurrentStateVersion = 30;
     public const int SourceExplodsVersion = 41;
     public const int SourceObjectPhasesVersion = 42;

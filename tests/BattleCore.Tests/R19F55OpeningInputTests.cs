@@ -14,6 +14,8 @@ public sealed class R19F55OpeningInputTests
 {
     private static readonly Lazy<SourceObjectPlanDocument> Warm=new(()=>Generate("input-warm"));
     private static readonly Lazy<SourceObjectPlanDocument> Cool=new(()=>Generate("input-cool"));
+    private static readonly Lazy<SourceObjectPlanDocument> PreWarm=new(()=>Generate("input-preintro"));
+    private static readonly Lazy<SourceObjectPlanDocument> PreCool=new(()=>Generate("input-preintro-cool"));
     private static readonly Lazy<SourceObjectPlanDocument> Inert=new(()=>Generate("one"));
     private static readonly Lazy<SourceObjectPlanDocument> Zero=new(()=>Generate("input-zero-clock"));
 
@@ -253,6 +255,107 @@ public sealed class R19F55OpeningInputTests
         var unsupported=typed with {Json=json.ToJsonString()};
         Assert.Contains("parent birth",Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(unsupported,null)).Message,
             StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void AuthoredPreIntroCannotBeRebrandedAsOrdinaryIntro()
+    {
+        var opening=PreWarm.Value;
+        var (_,_,sim)=Build(opening,opening);
+        var session=new BattleSession(initialState:Start(),simulation:sim);
+        session.Scheduler.Pause();
+        // Plain OpeningInput is phase 1, not a pre-intro entry.
+        var error=Assert.Throws<ArgumentException>(()=>session.PrimeOpeningInputs(
+            [FrameInput.Empty(0)],new InputBuffer()));
+        Assert.Contains("pre-intro",error.Message,StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0,session.CurrentState.Frame);
+    }
+
+    [Theory][InlineData(0)][InlineData(1)]
+    public void ActualFirstTeamPreIntroRecreatesAfterRetirementButNotAfterPhaseChange(int secondChoice)
+    {
+        var (roster,plan,_)=Build(PreWarm.Value,PreCool.Value);
+        var bound=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),
+            sourceObjects:plan.ForRoster(roster),sourceMatch:new SourceMatchContext(1,0,0,2,5){TeamRoundAges=new(0,0)});
+        var state=Start();
+        var schedule=bound.BuildTeamOpening(state,5,3);
+        for(int t=0;t<8;t++){
+            int selected=t==1?1-secondChoice:t==5?secondChoice:-1;
+            var sample=selected<0?FrameInput.Empty(t):Tick(t,selected,Action(selected));
+            var saved=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+            var committed=bound.SampleOpeningInput(state,sample,schedule).State;
+            Assert.Equal(BattleCheckpoint.Write(committed),
+                BattleCheckpoint.Write(bound.SampleOpeningInput(saved,sample,schedule).State));
+            state=committed;
+            Assert.Equal(60,state.RoundTimerRemainingFrames);
+            Assert.Equal(schedule,state.SourceOpening);
+            Assert.Equal(t<4?3:5,state.SourceObjects!.NextInstanceId);
+            if(t is 3 or 7)Assert.Empty(state.SourceObjects.Instances);
+            else Assert.Equal(2,state.SourceObjects.Instances.Count);
+            if(t==3){
+                Assert.Equal(secondChoice==1?6:4,Mode(state,0));
+                Assert.Equal(secondChoice==0?8:5,Mode(state,1));
+                Assert.Contains("timeline",Assert.Throws<ArgumentException>(()=>bound.Step(state,FrameInput.Empty(4))).Message);
+            }
+            if(t==4){
+                var live=state;
+                Assert.Contains("context",Assert.Throws<ArgumentException>(()=>bound.SampleOpeningInput(
+                    live,FrameInput.Empty(5),schedule with {IntroTicks=4})).Message);
+            }
+        }
+        Assert.Equal(secondChoice==0?6:4,Mode(state,0));
+        Assert.Equal(secondChoice==1?8:5,Mode(state,1));
+        state=bound.Step(state,FrameInput.Empty(8)).State;
+        Assert.Null(state.SourceOpening);
+        Assert.Equal(59,state.RoundTimerRemainingFrames);
+        Assert.Equal(5,state.SourceObjects!.NextInstanceId);
+    }
+
+    [Theory][InlineData(false)][InlineData(true)]
+    public void TeamSideAgeAdvancesOnDrawAndDoesNotResetWithRosterReplacement(bool replaceSeat)
+    {
+        var (roster,plan,_)=Build(PreWarm.Value,PreCool.Value);
+        var (nextRoster,nextPlan,_)=Build(PreWarm.Value,Generate("input-preintro-replacement"));
+        int entries=0;
+        var match=new MatchSession(new MatchRules(roundTimeSeconds:1),
+            (_,_)=>++entries==1 || !replaceSeat?roster:nextRoster,
+            initialStateFactory:_=>Start(),
+            sourceObjectsForRoster:r=>ReferenceEquals(r,roster)?plan.ForRoster(r):nextPlan.ForRoster(r));
+        // Explicit selection avoids StartMatch's preliminary factory query.
+        match.SelectFighters(roster.Fighter(0).FighterId,roster.Fighter(1).FighterId);
+        match.StartMatch();
+        var round=match.CurrentRound!;
+        round.Scheduler.Pause();
+        match.PrimeSourceOpeningInputs([FrameInput.Empty(0),Tick(1,0,Action(0))],
+            [FrameInput.Empty(2),FrameInput.Empty(3)]);
+        var s=round.CurrentState;
+        Assert.Equal(3,s.SourceObjects!.NextInstanceId);
+        Assert.Equal((6,5),(Mode(s,0),Mode(s,1)));
+        Assert.Equal(4,round.Scheduler.TotalSteps);
+        Assert.Equal(4,match.RoundInputBuffer.History.Count);
+        round.Scheduler.Resume();
+        match.StepExact(60);
+        Assert.Equal(1,match.State.RoundsPlayed);
+        Assert.Equal((0,0),(match.State.P1Wins,match.State.P2Wins));
+        match.StartNextRound();
+        round=match.CurrentRound!;
+        round.Scheduler.Pause();
+        match.PrimeSourceOpeningInputs([Tick(0,1,Action(1)),FrameInput.Empty(1)],
+            [FrameInput.Empty(2),FrameInput.Empty(3)]);
+        s=round.CurrentState;
+        Assert.Equal((1,1),(s.SourceOpening!.P1RoundsExisted,s.SourceOpening.P2RoundsExisted));
+        Assert.Equal(1,s.SourceObjects!.NextInstanceId); // neither team side becomes "first" again
+        Assert.Empty(s.SourceObjects.Instances);
+        Assert.Equal(6,Mode(s,0));
+        Assert.Equal(replaceSeat?0:5,Mode(s,1));
+        round.Scheduler.Resume();
+        if(replaceSeat)
+            Assert.Contains("opening",Assert.Throws<ArgumentException>(()=>match.StepExact(1)).Message);
+        else{
+            match.StepExact(1);
+            Assert.Null(round.CurrentState.SourceOpening);
+            Assert.Equal(59,round.CurrentState.RoundTimerRemainingFrames);
+        }
     }
 
 }

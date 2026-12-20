@@ -76,3 +76,26 @@ class NativeInputOpeningTests(unittest.TestCase):
                 report=json.loads((out/"import-report.json").read_text())
                 self.assertIn(why,str(report["gaps"]).lower())
                 self.assertFalse((out/"source-object-plan.json").exists())
+
+    def test_true_preintro_with_same_side_age_lowers_authored_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=generate(Path(tmp)/"case","input-preintro")
+            report=json.loads((out/"import-report.json").read_text())
+            self.assertEqual([],report["gaps"])
+            plan=json.loads((out/"source-object-plan.json").read_text())
+            role=json.loads((out/"fighter.json").read_text())
+            self.assertIs(True,plan["rootPaletteBootstrap"]["firstTeamSidePreIntro"])
+            self.assertEqual(plan["rootPaletteBootstrap"],role["sourceNeutral"]["openingPaletteProvider"])
+            obj,=(o for o in plan["definitions"] if o["sourceId"]==77)
+            rule,=(r for r in plan["spawnRules"] if r["targetDefinitionId"]==obj["id"])
+            self.assertIn("roundsexisted",str(rule["condition"]))
+            self.assertNotIn("rootvar",str(rule["condition"]))
+
+    def test_preintro_retention_and_exact_age_do_not_default(self):
+        for variant,why in (("input-preintro-age-one","roundsexisted"),("input-preintro-unretained","retained"),
+                            ("input-preintro-foreign-global","unsupported global runtime expression symbol/roundsexisted")):
+            with self.subTest(variant=variant),tempfile.TemporaryDirectory() as tmp:
+                out=generate(Path(tmp)/"case",variant)
+                report=json.loads((out/"import-report.json").read_text())
+                self.assertIn(why,str(report["gaps"]).lower())
+                self.assertFalse((out/"source-object-plan.json").exists())

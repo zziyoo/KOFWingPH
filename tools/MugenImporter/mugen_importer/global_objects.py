@@ -93,6 +93,9 @@ def guard_ast(e,link,row,node,*,live_policy=None):
         return e
     if e.kind=='symbol' and (e.value in ('alive','ishelper','gametime') or
        e.value=='roundstate' and link.palette_bootstrap is not None):return e
+    if e==Expr('symbol','roundsexisted') and (link.palette_bootstrap or {}).get('firstTeamSidePreIntro'):
+        source=link.creations[link.palette_bootstrap['sourceId']][2]
+        if (row['file'],row['line'])==(source['file'],source['line']):return e
     if e.kind=='call' and e.value=='numhelper':
         expect(len(e.args)==1 and e.args[0].kind=='number',row,'trigger','dynamic NumHelper target is not linked')
         sid=literal(e.args[0].value,row,'trigger')

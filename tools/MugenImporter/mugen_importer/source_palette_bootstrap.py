@@ -98,10 +98,16 @@ def declare(link,domain,rows,sources):
     expect(mode is not None,body,'variable','opening palette helper has no authored parent mode writer')
     index=int(mode[4:-1])
     expect(index in link.native_integers['slots'],body,'variable','opening helper target is not an admitted native root integer')
-    creator_terms=set(clauses(cond(creator),'&&'))
-    expect(creator_terms=={parse_expression(e) for e in
-           ('RoundState=1','Alive','!IsHelper',f'Var({index})=0',f'NumHelper({sid})=0')},
-           creator,'RoundState','opening bootstrap needs exact RoundState=1, same owner/count and unconfigured mode gates (no unresolved command)')
+    creator_terms=tuple(clauses(cond(creator),'&&'))
+    common=('Alive','!IsHelper',f'NumHelper({sid})=0')
+    intro={parse_expression(e) for e in (*common,'RoundState=1',f'Var({index})=0')}
+    pre_intro={parse_expression(e) for e in (*common,'RoundState=0','RoundsExisted=0')}
+    early=len(creator_terms)==5 and set(creator_terms)==pre_intro
+    expect(early or len(creator_terms)==5 and set(creator_terms)==intro,creator,'RoundState',
+           'opening bootstrap needs exact RoundState=1 and unconfigured mode, or pre-intro RoundState=0 and RoundsExisted=0, with the same owner/count gates')
+    if early:
+        expect(input_window and index>=link.native_integers['persistFrom'],creator,'RoundsExisted',
+               'first-team-side pre-intro needs a timed bootstrap and a retained native mode slot')
     live=parse_expression('RoundState=2')
     for state in rows.get(-2,[]):
         for c in state['controllers']:
@@ -118,6 +124,8 @@ def declare(link,domain,rows,sources):
                             'actSha256':palette.receipt()['actSha256']}
     if input_window:
         link.palette_bootstrap['controlLockedOnEntry']=True
+    if early:
+        link.palette_bootstrap['firstTeamSidePreIntro']=True
     link.palette_value_range=(mode,(0,max(branches.values())))
     link.palette_source_target=target
 

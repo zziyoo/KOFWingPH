@@ -229,7 +229,11 @@ public sealed partial class SourceObjectPlan
             if(!_defs.ContainsKey(rule.TargetDefinitionId))
                 throw new ArgumentException("Unresolved literal source object target: "+rule.TargetDefinitionId);
             var target=_defs[rule.TargetDefinitionId];
-            if(rule.Condition is {} guard)ValidateScopeExpression(_scopes.GetValueOrDefault(rule.OwnerSeat!.Value),target.Program,guard);
+            if(rule.Condition is {} guard) {
+                var ownerScope=_scopes.GetValueOrDefault(rule.OwnerSeat!.Value);
+                ValidateScopeExpression(ownerScope,target.Program,guard,teamPreIntro:
+                    ownerScope?.OpeningPalette is {FirstTeamSidePreIntro:true} opening && opening.SourceId==target.SourceId);
+            }
             if(rule.PauseClock.HasValue) {
                 if(target.Combat is not null || target.Input is {} binding && (binding.SampleDuring!=0 || binding.AdvanceDuring!=0))
                     throw new ArgumentException("Source clock with combat/contact or legacy input pause overrides is not proven.");

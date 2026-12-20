@@ -71,12 +71,40 @@ public sealed partial class BattleSimulation
             state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,domain) {
             TargetAcquisitions=state.TargetAcquisitions,SourceTargets=state.SourceTargets,SourceTargetedBy=state.SourceTargetedBy,
             SourceTargetRoundSerial=state.SourceTargetRoundSerial,SourceTargetSelection=state.SourceTargetSelection};
+    internal bool RequiresTeamOpening=>_sourceObjects?.HasTeamPreIntroBootstrap==true;
+    internal SourceOpeningTimeline BuildTeamOpening(BattleState state,int preIntro,int intro)
+    {
+        if(state.Frame!=0 || state.SourceOpening is not null || !RequiresTeamOpening || _training is not null ||
+           _sourceMatch.TeamRoundAges is not {} team)
+            throw new ArgumentException("Source pre-intro requires an authoritative fresh team-side match opening.");
+        var timeline=new SourceOpeningTimeline(preIntro,intro,_sourceMatch.RoundNumber,team.P1,team.P2);
+        timeline.Validate(InitializeNativeRootRound(state));
+        return timeline;
+    }
+    private SourceTeamRoundAges RequireTeamOpeningContext(SourceOpeningTimeline timeline,BattleState state)
+    {
+        timeline.Validate(state);
+        if(!RequiresTeamOpening || _training is not null || _sourceMatch.TeamRoundAges is not {} team ||
+           timeline.RoundNumber!=_sourceMatch.RoundNumber || timeline.P1RoundsExisted!=team.P1 ||
+           timeline.P2RoundsExisted!=team.P2 || state.SourceOpening is {} prior && prior!=timeline)
+            throw new ArgumentException("Source pre-intro timeline does not match the authoritative team-side round context.");
+        return team;
+    }
+
     /// <summary>One pre-fight input tick: sample recognition only. No movement, attacks, damage,
     /// resource clocks or round time advance. The committed frame number still advances.</summary>
-    internal BattleStepResult SampleOpeningInput(BattleState state, FrameInput input)
+    internal BattleStepResult SampleOpeningInput(BattleState state, FrameInput input,SourceOpeningTimeline? timeline=null)
     {
         state=InitializeNativeRootRound(state);
         if (input.Frame != state.Frame) throw new ArgumentException("Opening input frame mismatch.");
+        if(RequiresTeamOpening!=(timeline is not null))
+            throw new ArgumentException("Source pre-intro needs the authoritative match opening timeline.");
+        SourceTeamRoundAges? ages=null;
+        if(timeline is not null) {
+            ages=RequireTeamOpeningContext(timeline,state);
+            if(state.Frame>=timeline.TotalTicks || state.Frame>0 && state.SourceOpening is null)
+                throw new ArgumentException("Source pre-intro samples must follow the committed opening cursor.");
+        }
         if (_sourceObjects?.UsesBufferedRootCommand==true) state=SampleSourceRootCommands(state,input,false);
         var fighters = new FighterState[2];
         for (int seat = 0; seat < 2; seat++)
@@ -89,12 +117,12 @@ public sealed partial class BattleSimulation
                 useCommandPriority: definition.UseCommandPriority, globalPaused: true,
                 actionBufferFrames: cap, actionInputLocked: true, airActionInputLocked: true) };
         }
-        var openingObjects=_sourceObjects?.AdvanceOpeningPalette(state,input,_stage)??state.SourceObjects;
+        var openingObjects=_sourceObjects?.AdvanceOpeningPalette(state,input,_stage,timeline?.PhaseAt(state.Frame)??1,ages)??state.SourceObjects;
         int version=ReferenceEquals(openingObjects,state.SourceObjects)?state.StateVersion:openingObjects?.SnapshotVersion??state.StateVersion;
         var next = new BattleState(checked(state.Frame + 1), fighters, version, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
             state.ScriptedPause, state.ThrowLock, state.SuperPause, state.RoundOutro, openingObjects);
-        next=next with {TargetAcquisitions=state.TargetAcquisitions};
+        next=next with {TargetAcquisitions=state.TargetAcquisitions,SourceOpening=timeline};
         return FinishTargetEnvelope(state,new(state.Frame, next.Frame, input, next));
     }
     private BattleState SampleSourceRootCommands(BattleState state,FrameInput input,bool reset)
@@ -299,6 +327,14 @@ public sealed partial class BattleSimulation
     {
         ArgumentNullException.ThrowIfNull(state);
         state=InitializeNativeRootRound(state);
+        if(RequiresTeamOpening && (_training is not null || _sourceMatch.TeamRoundAges is null))
+            throw new ArgumentException("Source pre-intro gameplay requires its authoritative team-side match context.");
+        if(state.SourceOpening is {} opening){
+            RequireTeamOpeningContext(opening,state);
+            if(state.Frame!=opening.TotalTicks)
+                throw new ArgumentException("Source pre-intro timeline must finish before live gameplay.");
+            state=state with {SourceOpening=null};
+        }
         if(!state.Round.IsFinished)_sourceObjects?.RequireOpeningPalette(state);
         SourceTargetRelations.Validate(state);
         if(_sourceObjects?.HasTargetBinding==true) {

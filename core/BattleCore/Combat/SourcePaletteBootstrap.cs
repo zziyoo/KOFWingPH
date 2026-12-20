@@ -13,19 +13,25 @@ public sealed record SourcePaletteBootstrap(int SourceId,int SelectedAct,int Mod
     // requires the compiler's explicit authored control/birth eligibility proof.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ControlLockedOnEntry { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FirstTeamSidePreIntro { get; init; }
     internal static SourcePaletteBootstrap Read(JsonElement row)
     {
         if(row.ValueKind!=JsonValueKind.Object)throw new ArgumentException("Invalid opening palette metadata.");
         string[] keys=["sourceId","selectedAct","modeSlot","actSha256","visualId"];
         bool hasControl=row.TryGetProperty("controlLockedOnEntry",out var control);
-        string[] known=hasControl?[..keys,"controlLockedOnEntry"]:keys;
+        bool hasPreIntro=row.TryGetProperty("firstTeamSidePreIntro",out var preIntro);
+        string[] known=[..keys,..(hasControl?new[]{"controlLockedOnEntry"}:[]),
+            ..(hasPreIntro?new[]{"firstTeamSidePreIntro"}:[])];
         if(row.EnumerateObject().Count()!=known.Length ||
            !row.EnumerateObject().Select(p=>p.Name).ToHashSet(StringComparer.Ordinal).SetEquals(known) ||
-           hasControl && control.ValueKind!=JsonValueKind.True)
+           hasControl && control.ValueKind!=JsonValueKind.True ||
+           hasPreIntro && (!hasControl || preIntro.ValueKind!=JsonValueKind.True))
             throw new ArgumentException("Invalid opening palette metadata/control proof.");
         var result=new SourcePaletteBootstrap(row.GetProperty(keys[0]).GetInt32(),row.GetProperty(keys[1]).GetInt32(),
             row.GetProperty(keys[2]).GetInt32(),row.GetProperty(keys[3]).GetString()??"",row.GetProperty(keys[4]).GetString()??"")
-            { ControlLockedOnEntry=hasControl };
+            { ControlLockedOnEntry=hasControl, FirstTeamSidePreIntro=hasPreIntro };
         if(result.SourceId<0 || result.SelectedAct is <1 or >12 || result.ModeSlot is <0 or >=60 ||
            result.ActSha256 is not {Length:64} || result.ActSha256.Any(c=>c is not (>= '0' and <= '9' or >= 'a' and <= 'f')) ||
            !SourceObjectDefinition.ValidId(result.VisualId))
@@ -93,8 +99,12 @@ public sealed partial class SourceObjectPlan
                rule.IgnoreHitPause || rule.PauseClock is not {} allowance || rule.Condition is not {} guard)
                 throw new ArgumentException("Opening palette requires one exact ordinary direct GlobalTick Helper.");
             var clauses=SourcePaletteBootstrap.Terms(guard).ToArray();
-            if(clauses.Length!=5 || !clauses.Any(c=>SourcePaletteBootstrap.Eq(c,"roundstate",1)) ||
-               !clauses.Any(c=>SourcePaletteBootstrap.ModeZero(c,meta.ModeSlot)) ||
+            int openingPhase=meta.FirstTeamSidePreIntro?0:1;
+            if(meta.FirstTeamSidePreIntro && (!meta.ControlLockedOnEntry || meta.ModeSlot<scope.NativeIntegers.PersistFrom))
+                throw new ArgumentException("First-team-side pre-intro requires a timed bootstrap with a retained native mode slot.");
+            if(clauses.Length!=5 || !clauses.Any(c=>SourcePaletteBootstrap.Eq(c,"roundstate",openingPhase)) ||
+               !(meta.FirstTeamSidePreIntro?clauses.Any(c=>SourcePaletteBootstrap.Eq(c,"roundsexisted",0)):
+                   clauses.Any(c=>SourcePaletteBootstrap.ModeZero(c,meta.ModeSlot))) ||
                !clauses.Any(c=>SourcePaletteBootstrap.MissingHelper(c,meta.SourceId)) ||
                !clauses.Any(c=>SourcePaletteBootstrap.RootOnly(c)) || !clauses.Any(c=>SourcePaletteBootstrap.Scalar(c,"alive")))
                 throw new ArgumentException("Unproved opening palette creator RoundState or root/slot guard.");
@@ -178,6 +188,9 @@ public sealed partial class SourceObjectPlan
     }
 
     internal bool HasOpeningPaletteBootstrap=>_openingProviders.Count>0;
+    internal bool HasTeamPreIntroBootstrap=>_openingProviders.Values.Any(p=>p.Palette.FirstTeamSidePreIntro);
+    private bool IsOpeningSpawn(SourceObjectSpawnRule rule) =>
+        rule.OwnerSeat is int seat && _openingProviders.TryGetValue(seat,out var proof) && ReferenceEquals(rule,proof.Rule);
     private bool IsOpeningProvider(SourceObjectInstance item) =>
         _openingProviders.TryGetValue(item.OwnerSeat,out var proof) && proof.Rule.TargetDefinitionId==item.DefinitionId;
     private bool OpeningComplete(BattleState state,int seat,OpeningProvider proof) =>
@@ -190,7 +203,8 @@ public sealed partial class SourceObjectPlan
             if(!OpeningComplete(state,seat,proof))
                 throw new ArgumentException("The required authored opening palette helper has not completed for this root.");
     }
-    internal SourceObjectsState? AdvanceOpeningPalette(BattleState state,FrameInput input,StageDefinition stage)
+    internal SourceObjectsState? AdvanceOpeningPalette(BattleState state,FrameInput input,StageDefinition stage,
+        int matchPhase=1,SourceTeamRoundAges? ages=null)
     {
         if(!HasOpeningPaletteBootstrap)return state.SourceObjects;
         if(state.SuperPause.IsActive || state.ScriptedPause.IsActive){
@@ -209,8 +223,10 @@ public sealed partial class SourceObjectPlan
             throw new ArgumentException("Opening palette requires real root birth and only its authored opening helper population.");
         var accepted=new HashSet<SourceObjectSpawnRule>();
         foreach(var (seat,provider) in _openingProviders.OrderBy(p=>p.Key)){
+            if(matchPhase!=(provider.Palette.FirstTeamSidePreIntro?0:1))continue;
             var p=_defs[provider.Rule.TargetDefinitionId].Program;
-            if(p.GlobalValue(provider.Rule.Condition!.Value,state,seat,id=>prior.CountOwned(seat,id),prior.RootVariables![seat],matchPhase:1)!=0)
+            if(p.GlobalValue(provider.Rule.Condition!.Value,state,seat,id=>prior.CountOwned(seat,id),prior.RootVariables![seat],
+                matchPhase:matchPhase,roundsExisted:ages?.ForSeat(seat))!=0)
                 accepted.Add(provider.Rule);
         }
         if(accepted.Count==0 && prior.Instances.Count==0)return prior;

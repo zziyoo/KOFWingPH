@@ -71,11 +71,31 @@ public sealed class BattleSession
         if (!Scheduler.IsPaused || CurrentState.Frame != _initialFrame || Scheduler.TotalSteps != 0 ||
             buffer.History.Count != 0 || samples.Count > MaxOpeningInputSamples)
             throw new InvalidOperationException("Opening samples require a new paused battle and at most eleven ticks.");
+        if (_simulation.RequiresTeamOpening)
+            throw new ArgumentException("Source pre-intro needs the authoritative match opening host, not ordinary intro samples.");
+        CommitOpeningSamples(samples,buffer,null);
+    }
+
+    internal void PrimeTeamOpeningInputs(IReadOnlyList<FrameInput> preIntro,IReadOnlyList<FrameInput> intro,InputBuffer buffer)
+    {
+        ThrowIfFaulted();
+        ArgumentNullException.ThrowIfNull(preIntro);
+        ArgumentNullException.ThrowIfNull(intro);
+        ArgumentNullException.ThrowIfNull(buffer);
+        if(!Scheduler.IsPaused || _initialFrame!=0 || CurrentState.Frame!=0 || Scheduler.TotalSteps!=0 || buffer.History.Count!=0)
+            throw new InvalidOperationException("Source pre-intro requires a fresh paused match round.");
+        var timeline=_simulation.BuildTeamOpening(CurrentState,preIntro.Count,intro.Count);
+        CommitOpeningSamples(preIntro,buffer,timeline);
+        CommitOpeningSamples(intro,buffer,timeline);
+    }
+
+    private void CommitOpeningSamples(IReadOnlyList<FrameInput> samples,InputBuffer buffer,SourceOpeningTimeline? timeline)
+    {
         foreach (var sample in samples)
         {
             buffer.Sample(sample.Player1, sample.Player2);
             var input = buffer.Prepare(CurrentState.Frame);
-            var next = _simulation.SampleOpeningInput(CurrentState, input);
+            var next = _simulation.SampleOpeningInput(CurrentState, input,timeline);
             buffer.Commit(input);
             CurrentState = next.State;
             Scheduler.CommitStep();

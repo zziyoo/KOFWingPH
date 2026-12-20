@@ -33,7 +33,7 @@ def generate(out: Path, case="one"):
     out.mkdir(parents=True,exist_ok=False)
     base=integer_recipe(out/"bank","persistent").parent
     opening_input=case.startswith("input-")
-    selected=2 if case in ("two","no-writer","reset-two","input-cool") else 1
+    selected=2 if case in ("two","no-writer","reset-two","input-cool","input-preintro-cool") else 1
     archive=out/"owned.zip"
     with zipfile.ZipFile(base/"original.zip") as old, zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED) as new:
         for key in old.namelist():
@@ -67,6 +67,15 @@ keyctrl=0
 pausemovetime=0
 supermovetime=0
 """
+                if case.startswith("input-preintro"):
+                    creator=creator.replace("triggerall=RoundState=1\ntriggerall=Alive && !IsHelper\ntriggerall=Var(31)=0\ntrigger1=NumHelper(77)=0",
+                        "trigger1=RoundsExisted=0 && RoundState=0 && NumHelper(77)=0 && !IsHelper && Alive")
+                    if case=="input-preintro-age-one":
+                        creator=creator.replace("RoundsExisted=0","RoundsExisted=1")
+                    if case=="input-preintro-unretained":
+                        text=text.replace("intpersistindex=31","intpersistindex=32")
+                    if case=="input-preintro-foreign-global":
+                        text=text.replace("trigger1=GameTime>=4","trigger1=RoundsExisted=0 && GameTime>=4",1)
                 if case=='unresolved-command':
                     creator=creator.replace('trigger1=NumHelper(77)=0','trigger1=NumHelper(77)=0 && Command="release lantern"')
                 text=text.replace("[Statedef -1]",creator+"[Statedef -1]")
@@ -115,7 +124,9 @@ trigger1=Time=0
                     creation=f"id=77\nstateno=705\npostype=p1\nkeyctrl=1\npersistent=0\npausemovetime={ordinary}\nsupermovetime={super_clock}"
                     if case=="input-bad-budget":creation=creation.replace("pausemovetime=2","pausemovetime=-1")
                     positions={"input-offstage-logic":"1000,9999","input-offstage-y":"0,9999",
-                               "input-offstage-overrange":"0,1000001","input-offstage-wrong-side":"0,9999"}
+                               "input-offstage-overrange":"0,1000001","input-offstage-wrong-side":"0,9999",
+                               "input-preintro":"0,9999","input-preintro-cool":"0,9999",
+                               "input-preintro-replacement":"0,9999"}
                     if case in positions:
                         placement="postype="+("p2" if case=="input-offstage-wrong-side" else "p1")
                         creation=creation.replace("postype=p1",placement+"\npos="+positions[case],1)
@@ -195,8 +206,9 @@ trigger1=Time={deadline}
     domain["rootPaletteBootstrap"]=77
     domain_path=out/"domain.json";domain_path.write_text(json.dumps(domain))
     target=out/"generated"
+    fighter_id="ReturnPilotReplacement" if case=="input-preintro-replacement" else "ReturnPilot"
     cmd=[sys.executable,"-m","mugen_importer.combat","--archive",str(archive),"--def-file","lantern.def",
-        "--source-domain",str(domain_path),"--policy",str(base/"clock"/"base"/"policy.json"),"--fighter-id","ReturnPilot",
+        "--source-domain",str(domain_path),"--policy",str(base/"clock"/"base"/"policy.json"),"--fighter-id",fighter_id,
         "--visual-id",f"owned-f54-palette-bootstrap-{selected}","--load-resources","--output",str(target)]
     if case!="missing-selection":cmd+=["--act-selection",str(selected)]
     subprocess.run(cmd,cwd=ROOT,env={**os.environ,"PYTHONPATH":str(ROOT/"tools/MugenImporter")},check=True)
