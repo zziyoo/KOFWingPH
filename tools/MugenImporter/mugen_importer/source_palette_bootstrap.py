@@ -104,7 +104,7 @@ def declare(link,domain,rows,sources):
     pre_intro={parse_expression(e) for e in (*common,'RoundState=0','RoundsExisted=0')}
     early=len(creator_terms)==5 and set(creator_terms)==pre_intro
     expect(early or len(creator_terms)==5 and set(creator_terms)==intro,creator,'RoundState',
-           'opening bootstrap needs exact RoundState=1 and unconfigured mode, or pre-intro RoundState=0 and RoundsExisted=0, with the same owner/count gates')
+           'opening bootstrap needs exact RoundState=1 and unconfigured mode, or pre-intro RoundState=0 and RoundsExisted=0, with the same owner/count gates (no unresolved command)')
     if early:
         expect(input_window and index>=link.native_integers['persistFrom'],creator,'RoundsExisted',
                'first-team-side pre-intro needs a timed bootstrap and a retained native mode slot')

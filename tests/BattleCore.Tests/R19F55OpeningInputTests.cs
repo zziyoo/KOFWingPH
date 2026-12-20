@@ -339,6 +339,10 @@ public sealed class R19F55OpeningInputTests
         Assert.Equal((0,0),(match.State.P1Wins,match.State.P2Wins));
         match.StartNextRound();
         round=match.CurrentRound!;
+        if(!replaceSeat){
+            Assert.Contains("timeline",Assert.Throws<ArgumentException>(()=>match.StepExact(1)).Message);
+            Assert.Equal(0,round.CurrentState.Frame);
+        }
         round.Scheduler.Pause();
         match.PrimeSourceOpeningInputs([Tick(0,1,Action(1)),FrameInput.Empty(1)],
             [FrameInput.Empty(2),FrameInput.Empty(3)]);

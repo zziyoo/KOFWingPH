@@ -12,6 +12,8 @@ finish, but no new instance of this creator is born in phase 1 or live.
 The isolated host must call the match's explicit `PrimeSourceOpeningInputs`
 with real ordered pre-intro and intro samples on a fresh paused match.
 Regular `PrimeOpeningInputs` is not a second entry for that source domain.
+An opted-in later round cannot skip its explicit opening on the strength
+of a previously retained mode; direct live Step at frame zero is refused.
 Both team-side ages are taken from actual completed match rounds under
 this two-seat model (draws count; a changed actor does not reset the
 side's age). Native no-team fallback, adjustable team topology, and the

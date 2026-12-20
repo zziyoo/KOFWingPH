@@ -327,8 +327,12 @@ public sealed partial class BattleSimulation
     {
         ArgumentNullException.ThrowIfNull(state);
         state=InitializeNativeRootRound(state);
-        if(RequiresTeamOpening && (_training is not null || _sourceMatch.TeamRoundAges is null))
-            throw new ArgumentException("Source pre-intro gameplay requires its authoritative team-side match context.");
+        if(RequiresTeamOpening) {
+            if(_training is not null || _sourceMatch.TeamRoundAges is null)
+                throw new ArgumentException("Source pre-intro gameplay requires its authoritative team-side match context.");
+            if(state.Frame==0)
+                throw new ArgumentException("Source pre-intro requires the explicit match opening timeline before the first live tick.");
+        }
         if(state.SourceOpening is {} opening){
             RequireTeamOpeningContext(opening,state);
             if(state.Frame!=opening.TotalTicks)
