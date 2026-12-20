@@ -20,6 +20,7 @@ public sealed class SourceControllerProgram
         bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values);
     private readonly JsonElement _document;
     public int State { get; }
+    internal bool UsesTargetConsumers {get;private set;}
     internal bool HasTargetSelectionId=>Controllers.Any(c=>c.Kind=="hitdef" && c.Values.ContainsKey("id"));
     internal int TargetSelectionId(SourceActionState? action)=>action is {ActiveHitDef:>=0} && action.ActiveHitDef<Controllers.Count &&
         Controllers[action.ActiveHitDef].Values.TryGetValue("id",out var id)?Number(id):0;
@@ -319,7 +320,10 @@ public sealed class SourceControllerProgram
                 if(SpaceSymbol(value))RequiresObjectSpace=true;
                 if(value=="winko")UsesObjectWinKO=true;
             }
+            if(kind is "numtarget" or "targetread")UsesTargetConsumers=true;
             bool valid=kind switch {
+                "numtarget" => !global && args.Length==1 && value=="" && Literal(args[0],out _),
+                "targetread" => !global && args.Length==2 && Literal(args[0],out _) && Nonnegative(args[1]) && value is ("stateno" or "movetype" or "statetype" or "life" or "posx" or "posy"),
                 "gethitvar" => _objectProgram && !global && args.Length==0 && value is ("hittime" or "guarded" or "hitshaketime"),
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
@@ -351,6 +355,7 @@ public sealed class SourceControllerProgram
         Visit(root,0);
         string Category(JsonElement n) {
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
+            if(kind=="targetread")return op is "movetype" or "statetype"?"string":"int";
             if(kind=="string")return "string";
             if(kind is "number" or "gethitvar")return "int";
             if(kind is "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod")return "int";
@@ -375,6 +380,8 @@ public sealed class SourceControllerProgram
         (long Min,long Max) Range(JsonElement n) {
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             if(kind=="number"){long value=int.Parse(op,CultureInfo.InvariantCulture);return(value,value);}
+            if(kind=="targetread")return op is "movetype" or "statetype"?(0,0):op=="life"?(0,100_000):(int.MinValue,int.MaxValue);
+            if(kind=="numtarget")return(0,SourceObjectsState.MaxSupportedInstances+2);
             if(kind=="string")return(0,0);
             if(kind=="gethitvar")return(op=="hittime"?-1:0,op=="hittime"?3600:op=="hitshaketime"?60:1);
             var operands=n.GetProperty("args");
@@ -448,6 +455,8 @@ public sealed class SourceControllerProgram
         private readonly int _seat;
         private readonly bool _objectLogic;
         private readonly InputBits _physicalPressed;
+        internal SourceTargetFrame? Targets {get;init;}
+        internal SourceTargetIdentity? TargetOwner {get;init;}
         internal ObjectSpaceContext? Space {get;init;}
         internal SourceObjectInstance? HitReceiver {get;init;}
         public Func<int,int>? GlobalCount { get; init; }
@@ -526,6 +535,12 @@ public sealed class SourceControllerProgram
         public Value Eval(JsonElement n) {
             string k=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             var a=n.GetProperty("args");
+            if(k is "numtarget" or "targetread") {
+                var frame=Targets??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"source controller phase has no complete Target domain");
+                var owner=TargetOwner??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"source instance owner is not bound");
+                if(k=="numtarget")return new(frame.Count(owner,Number(a[0])));
+                var result=frame.Read(owner,Number(a[0]),Number(a[1]),op);return new(result.Number,result.Text);
+            }
             if(k=="gethitvar") {
                 var receiver=HitReceiver??throw new InvalidOperationException("GetHitVar requires an explicitly bound receiver corpus.");
                 return new(op switch {"hittime"=>receiver.GetHit?.HitTime??0,"guarded"=>receiver.GetHit?.Guarded==true?1:0,"hitshaketime"=>receiver.GetHit?.ShakeTime??0,_=>throw new InvalidOperationException("Unsupported GetHitVar.")});
@@ -658,7 +673,7 @@ public sealed class SourceControllerProgram
         Advance(fighter,target,frozen,out dx,out dy,out _);
 
     public FighterState Advance(FighterState fighter,FighterState target,bool frozen,out FixedPoint dx,out FixedPoint dy,
-        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0,Action<SourceActionCreation>? create=null,SourceExplodFrame? effects=null,int frame=-1)
+        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0,Action<SourceActionCreation>? create=null,SourceExplodFrame? effects=null,int frame=-1,SourceTargetFrame? targets=null)
     {
         var previous=fighter.SourceAction;
         bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
@@ -689,7 +704,7 @@ public sealed class SourceControllerProgram
         EvaluatedSourceHitDef? capture=entered?null:previous!.EvaluatedHitDef;
         int tick=fighter.MoveElapsedFrames;
         var ctx=new ProgramContext(this,fighter,target,tick,vars,entered?InitialMoveType:previous!.MoveType,
-            entered?InitialStateType:previous!.StateType,objects,ownerSeat) {Effects=effects,EffectOwner=new(ownerSeat,fighter.Id)};
+            entered?InitialStateType:previous!.StateType,objects,ownerSeat) {Targets=targets,TargetOwner=targets?.Owner(ownerSeat),Effects=effects,EffectOwner=new(ownerSeat,fighter.Id)};
         foreach(int slot in _schedule) {
             if(slot<0) {
                 int m=~slot;var instr=MotionControllers[m];
@@ -851,7 +866,7 @@ public sealed class SourceControllerProgram
         void ActorExpr(JsonElement e,bool capture) {
             string k=e.GetProperty("kind").GetString()!,v=e.GetProperty("value").GetString()!;
             if(k=="symbol" && v!="time" && !InitialVariables.ContainsKey(v) ||
-                k is not ("number" or "symbol" or "bounded" or "call" or "binary" or "unary" or "group")
+                k is not ("number" or "symbol" or "bounded" or "call" or "binary" or "unary" or "group" or "numtarget" or "targetread")
                     && !(capture && k=="rootvar"))
                 throw new ArgumentException("Unproved independent attack-actor expression: "+k+"/"+v);
             foreach(var a in e.GetProperty("args").EnumerateArray())ActorExpr(a,capture);
@@ -884,14 +899,14 @@ public sealed class SourceControllerProgram
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
         InputBits physicalPressed,SourceObjectInputProfile? input,SourceObjectsState? objects,
-        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false,SourceExplodFrame? effects=null,int frame=-1,Func<int,int>? helperCount=null,Action<int,int,int,int,int>? signal=null,int matchPhase=2,bool timeWon=false,Action<string>? assert=null,bool matchOver=false)
+        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false,SourceExplodFrame? effects=null,int frame=-1,Func<int,int>? helperCount=null,Action<int,int,int,int,int>? signal=null,int matchPhase=2,bool timeWon=false,Action<string>? assert=null,bool matchOver=false,SourceTargetFrame? targets=null)
     {
         var previous=instance.Execution;
         if(instance.StateTicks==0 && _initialSourceVelocity is {} sourceVelocity)space!.WriteSourceVelocity(sourceVelocity.X,sourceVelocity.Y,"velset");
         else if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){HitReceiver=instance,MoveType=previous.MoveType,Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Targets=targets,TargetOwner=targets?.Owner(instance),HitReceiver=instance,MoveType=previous.MoveType,Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
         int active=previous.ActiveHitDef;
         var capture=previous.EvaluatedHitDef;
         bool terminal=false;

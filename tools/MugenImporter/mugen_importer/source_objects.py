@@ -222,6 +222,9 @@ class ObjectLink:
                       "hitdef-activation/previous-object-commit")
             self.edge("contains",f"state:{state}",key,controller,field,"hitdef-activation")
             return Expr("numhelper","",expr.args)
+        from .source_targets import query
+        target=query(expr)
+        if target is not expr:return target
         if expr.kind=="redirect":
             raise ObjectGap(controller,field,"unresolved dynamic or unsupported object redirection")
         return Expr(expr.kind,expr.value,tuple(self.resolve_operand(state,controller,field,a) for a in expr.args))

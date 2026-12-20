@@ -29,6 +29,9 @@ def constant(value):
     raise ValueError('unsupported source constant')
 
 def lower_expression(n,constants,variables,externals):
+    from .source_targets import query
+    target=query(n)
+    if target is not n:return target
     if n.kind=='call':
         arities={'var':1,'fvar':1,'helper':1,'animelemtime':1,'floor':1,'ceil':1,'abs':1,'ifelse':3,'cond':3,'const':1,'selfanimexist':1}
         if n.value in arities and len(n.args)!=arities[n.value]:raise ValueError('invalid source function arity: '+n.value)
@@ -109,7 +112,7 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
         if n.kind=='number' and not re.fullmatch(r'-?\d+',n.value):raise ValueError('dynamic float expression requires exact runtime lowering')
         if n.kind=='symbol' and n.value not in RUNTIME_SYMBOLS and n.value not in variables and not re.fullmatch(r'animelemtime\([1-9]\d*\)',n.value):
             raise ValueError('unsupported dynamic source condition: '+n.value)
-        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','numexplod','rootvar','parentvar','bounded'):
+        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','numexplod','rootvar','parentvar','bounded','numtarget','targetread'):
             raise ValueError('unsupported dynamic expression node: '+n.kind)
         if n.kind=='call' and n.value not in ('ifelse','cond','abs'):raise ValueError('unsupported dynamic function: '+n.value)
         if n.kind=='binary' and n.value not in ('+','-','*','/','%','**','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
@@ -117,6 +120,7 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
         if n.kind=='binary' and n.value=='**' and not wide_integer:raise ValueError('dynamic power is outside this source profile')
         if n.kind=='symbol' and n.value.startswith('fvar('):raise ValueError('dynamic float reads require typed runtime lowering')
     def category(n):
+        if n.kind=='targetread':return 'string' if n.value in ('movetype','statetype') else 'int'
         if n.kind=='string':return 'string'
         if n.kind=='number':return 'int'
         if n.kind=='command':return 'int'
@@ -136,6 +140,8 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
     def bounds(n):
         full=(-2147483648,2147483647)
         if n.kind=='number':return (int(n.value),int(n.value))
+        if n.kind=='numtarget':return (0,130)
+        if n.kind=='targetread':return (0,0) if n.value in ('movetype','statetype') else (0,100000) if n.value=='life' else full
         if n.kind=='string':return (0,0)
         if n.kind=='symbol':
             if n.value=='time':return (0,3600)

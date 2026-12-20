@@ -10,7 +10,7 @@ public sealed partial class SourceObjectPlan
     // The same closed-state executor as neutral objects, in the pre-collision action phase.
     // This capability deliberately admits no parent writes, root reads, effects or state borrowing.
     internal SourceObjectInstance? AdvanceHitActor(SourceObjectInstance item,SourceObjectsState visible,
-        IReadOnlyList<FighterState> roots,StageDefinition stage,int frame,ref int scans)
+        IReadOnlyList<FighterState> roots,StageDefinition stage,int frame,ref int scans,SourceTargetFrame? targets=null)
     {
         var def=_defs[item.DefinitionId];
         var body=item.Combat!.Value;
@@ -19,7 +19,7 @@ public sealed partial class SourceObjectPlan
         int budget=_controllerBudget-scans;
         var result=RunMachine(def,item,null,InputBits.None,visible,
             (_,_,_)=>throw new InvalidOperationException("Unproved get-hit parent write."),frame,ref budget,null,space,null,
-            _=>throw new InvalidOperationException("Unproved get-hit parent read."),false);
+            _=>throw new InvalidOperationException("Unproved get-hit parent read."),false,targets:targets);
         scans=_controllerBudget-budget;
         if(result is null)return null;
         if(result.GetHit is {} hit) {

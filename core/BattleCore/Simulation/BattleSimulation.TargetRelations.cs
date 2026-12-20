@@ -33,12 +33,12 @@ public sealed partial class BattleSimulation
         SourceTargetRelations.Validate(result);return result;
     }
     private BattleState CommitTargetPhases(BattleState before,BattleState after,FighterState[] actionRoots,
-        CombatSettlement?[] accepted,ObjectCombatFrame? objects)
+        CombatSettlement?[] accepted,ObjectCombatFrame? objects,SourceTargetFrame? targets)
     {
         if(!TracksTargets(before))return after;
         after=after with {SourceTargetSelection=_targetSelection?true:null,SourceTargetRoundSerial=before.SourceTargetRoundSerial??1};
         var rows=new List<SourceTargetRelation>();
-        foreach(var relation in PreparedTargetRows(before)) {
+        foreach(var relation in targets?.Rows??PreparedTargetRows(before)) {
             // prepare reads committed receiver state. Missing IDs remain retained raw data,
             // never a fake root entity; explicit destruction below removes known entities.
             var receiver=SourceTargetRelations.Resolve(before,relation.Target);

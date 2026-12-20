@@ -447,16 +447,16 @@ public sealed partial class SourceObjectPlan
     // A dynamic actor executes its one ordered, pure object-local controller pass
     // before collision on its activation tick. External mutable writes, nested
     // reads and input channels are rejected by the capability contract.
-    internal SourceActionState PrepareActivation(SourceObjectInstance actor,SourceObjectsState visible,ref int scans) {
+    internal SourceActionState PrepareActivation(SourceObjectInstance actor,SourceObjectsState visible,ref int scans,SourceTargetFrame? targets=null) {
         var p=_defs[actor.DefinitionId].Program;
         if((scans+=p.Controllers.Count)>_controllerBudget)throw new InvalidOperationException("Source object controller budget exceeded.");
         return p.AdvanceObjectLogic(actor,null,InputBits.None,null,visible,
-            (_,_,_)=>throw new InvalidOperationException("Unproved object attack-actor parent write."),null);
+            (_,_,_)=>throw new InvalidOperationException("Unproved object attack-actor parent write."),null,targets:targets);
     }
 
     internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
     internal bool HasHitStates(SourceObjectInstance item)=>_defs[item.DefinitionId].HasHitStates;
-    internal bool HasTargetSelectionIds=>_defs.Values.Any(d=>d.Programs.Any(p=>p.HasTargetSelectionId));
+    internal bool HasTargetSelectionIds=>_defs.Values.Any(d=>d.Programs.Any(p=>p.HasTargetSelectionId || p.UsesTargetConsumers));
     internal int TargetSelectionId(SourceObjectInstance item)=>(_defs[item.DefinitionId].Machine?.States[item.StateNumber].Program??_defs[item.DefinitionId].Program).TargetSelectionId(item.Execution);
     internal SourceObjectHitOverride? HitOverride(SourceObjectInstance item)=>_defs[item.DefinitionId].HitOverride;
     internal bool KeepsReceiverState(SourceObjectInstance item)=>_defs[item.DefinitionId].Program.KeepsReceiverState(item.Execution);
@@ -497,7 +497,7 @@ public sealed partial class SourceObjectPlan
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
         IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null,bool matchOver=false,IReadOnlyDictionary<int,SourceActionState>? preparedActivations=null,int activationScans=0,
-        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectHitResponse>? incomingHits=null)
+        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectHitResponse>? incomingHits=null,SourceTargetFrame? targets=null)
     {
         effects??=new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):
@@ -663,14 +663,14 @@ public sealed partial class SourceObjectPlan
                 return actual.Execution.Variables.TryGetValue(slot,out var value)?value:throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
             }
             if(def.Machine is not null)return RunMachine(def,receiver,sample,edge,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),state.Frame,ref budget,latched,space,bank,ParentRead,
-                state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,effects,HelperCount,Signal,MatchPhase(),state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,Assert,matchOver);
+                state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,effects,HelperCount,Signal,MatchPhase(),state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,Assert,matchOver,targets);
             var p=def.Program;
             if(preparedActivations is not null && preparedActivations.TryGetValue(receiver.InstanceId,out var executed)) {
                 int completed=checked(receiver.StateTicks+1);
                 return executed.TerminalRequested || completed>=p.TotalFrames ? null : receiver with {Execution=executed,StateTicks=completed};
             }
             if((budget-=p.Controllers.Count)<0)throw new InvalidOperationException("Source object controller budget exceeded.");
-            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead,effects:effects,frame:state.Frame,helperCount:HelperCount,signal:Signal,matchPhase:MatchPhase(),timeWon:state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,knockoutWon:state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,assert:Assert,matchOver:matchOver);
+            var execution=p.AdvanceObjectLogic(receiver,sample,edge,def.Input,global?.View??prior,(k,v,a)=>WriteParent(receiver,k,v,a),latched,space:space,rootBank:bank,readParent:ParentRead,effects:effects,frame:state.Frame,helperCount:HelperCount,signal:Signal,matchPhase:MatchPhase(),timeWon:state.RoundOutro.Reason==RoundEndReason.TimeOver && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,knockoutWon:state.RoundOutro.IsActive && state.RoundOutro.Reason==RoundEndReason.Knockout && state.RoundOutro.WinnerSeat==receiver.OwnerSeat,assert:Assert,matchOver:matchOver,targets:targets);
             int age=checked(receiver.StateTicks+1);
             return execution.TerminalRequested || !def.IndependentOfAirDuration && age>=p.TotalFrames ? null : receiver with {Execution=execution,StateTicks=age};
         }
