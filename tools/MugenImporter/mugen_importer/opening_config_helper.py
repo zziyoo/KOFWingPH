@@ -1,8 +1,10 @@
 """Source-proved, ordered own configuration provider for the opening VM."""
 from dataclasses import dataclass
+import re
 
-from .combat_profile import constant
+from .combat_profile import constant, runtime_document
 from .expressions import Expr, ExpressionError, parse_expression
+from .source_coordinates import base_mugen1
 from .source_objects import ObjectGap, clauses, clean, cond, expect, literal, variable
 
 
@@ -13,6 +15,46 @@ class ConfigProvider:
     creator: dict
     slots: dict
     parent_slots: dict
+    local_expressions: dict
+
+
+def literal_power_equality(raw,info,row):
+    """Prove the checked-integer island; preserve both source operators for execution."""
+    try:
+        base_mugen1(info)
+    except ValueError as error:
+        raise ObjectGap(row,"value",str(error)) from error
+    try:
+        expr=parse_expression(raw)
+    except ExpressionError as error:
+        raise ObjectGap(row,"value","unparsed opening configuration arithmetic: "+str(error)) from error
+    expect((expr.kind,expr.value)==("binary","=") and
+           (expr.args[0].kind,expr.args[0].value)==("binary","**"),
+           row,"value","opening configuration admits only a literal integer power equality")
+    power,compare=expr.args
+
+    def atom(node):
+        negative=(node.kind,node.value)==("unary","-")
+        leaf=node.args[0] if negative else node
+        expect(leaf.kind=="number" and re.fullmatch(r"[0-9]{1,10}",leaf.value),
+               row,"value","opening configuration power needs an actual integer literal")
+        magnitude=int(leaf.value)
+        # The native parser treats an attached MIN token differently from
+        # negating a separated, already clamped positive atom. The IR loses
+        # that whitespace; refuse the ambiguous boundary rather than guessing.
+        expect(magnitude<=2147483647,row,"value","opening configuration power signed literal is outside the proved int32 token range")
+        return -magnitude if negative else magnitude
+
+    base,exponent,comparison=atom(power.args[0]),atom(power.args[1]),atom(compare)
+    expect(0<=exponent<=30,row,"value","opening configuration power needs a literal exponent from 0 to 30")
+    lowered=Expr("binary","=",(Expr("binary","**",(constant(base),constant(exponent))),constant(comparison)))
+    try:
+        runtime_document(lowered,{},wide_integer=True)
+    except ValueError as error:
+        raise ObjectGap(row,"value",str(error)) from error
+    # Only for later owned-reader bounds; the controller still executes the
+    # original checked power and integer equality, not this proof value.
+    return lowered,int(base**exponent==comparison)
 
 
 def prove(link, source_id, palette_target, owner, palette_creator, rows):
@@ -39,16 +81,16 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
     expect(axis.get("type","S")=="S" and axis.get("movetype","I")=="I" and axis.get("physics","N")=="N"
            and axis.get("ctrl")=="0" and set(axis)<={"type","movetype","physics","anim","ctrl","sprpriority"},
            body,"statedef","opening configuration requires a control-locked idle own state")
-    amounts={}; ready=set(); parent={}
+    amounts={}; ready=set(); parent={}; expressions={}
     native={f'var({n})' for n in link.native_integers['slots']}
     for row in body['controllers']:
         expect(row['type'] in ('varset','parentvarset'),row,"type","unsupported opening configuration controller: "+row['type'])
         slot,raw,keys=variable(row,dict(row['entries']))
         entries=clean(row,keys)
         expect(entries.get('persistent','1')=='1',row,"persistent","opening configuration needs its ordinary source cadence")
-        value=literal(raw,row,"value","configuration slot value is not a proved source literal")
         pred=cond(row)
         if row['type']=='parentvarset':
+            value=literal(raw,row,"value","configuration parent slot value is not a proved source literal")
             expect(slot in native,row,'variable','opening configuration parent write requires an explicit native root slot')
             expect(pred==constant(1),row,'trigger','opening configuration parent write must be unconditional')
             expect(slot not in parent,row,'variable','opening configuration parent slot has competing writers')
@@ -58,6 +100,15 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
             link.edge('contains',f'object:{target}',writer,row,phase='configuration-helper/source-order')
             link.edge('writes-opening-native-parent',writer,owner_slot,row,'value','actual-root/after-owner-controller')
             continue
+        if re.fullmatch(r"-?\d{1,9}",raw):
+            value=literal(raw,row,"value")
+        else:
+            expect(pred==constant(1),row,"trigger","opening configuration power write must be unconditional")
+            lowered,value=literal_power_equality(raw,link.original.get("sourceInfo",{}),row)
+            expressions[(row['file'],row['line'])]=(lowered,(value,value))
+            key=link.node(f"opening-config-arithmetic:{row['file']}:{row['line']}",
+                          'configuration-integer-power-equality',row,slot=slot,sourceDialect='MUGEN 1.0')
+            link.edge('contains',f'object:{target}',key,row,'value','configuration-helper/source-order')
         expect(pred==constant(1) or pred.kind=="binary" and pred.value in ("=",">=") and
                pred.args[0]==Expr("symbol","time") and pred.args[1].kind=="number" and
                0<=literal(pred.args[1].value,row,"trigger")<=3600,
@@ -66,7 +117,7 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
         if pred==constant(1) or pred==parse_expression("Time=0"):ready.add(slot)
     # Do not infer a full initialized provider from a parsed Statedef.
     expect(bool(ready),body,"variable","configuration has no actual birth initialization")
-    return ConfigProvider(source_id,target,creator,{slot:(min(amounts[slot]),max(amounts[slot])) for slot in ready},parent)
+    return ConfigProvider(source_id,target,creator,{slot:(min(amounts[slot]),max(amounts[slot])) for slot in ready},parent,expressions)
 
 
 def redirect(raw,proof,row):

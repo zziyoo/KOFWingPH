@@ -553,4 +553,61 @@ public sealed class R19F55OpeningInputTests
         Assert.Equal(checkpoint,BattleCheckpoint.Write(BattleCheckpoint.Read(checkpoint)));
     }
 
+    [Theory][InlineData(0)][InlineData(1)]
+    public void OpeningConfigExecutesRealDialectIntegerPowerAndTheOtherSeatsFalseComparison(int trueSeat)
+    {
+        var yes=Generate("input-preintro-config-power-true");
+        var no=Generate("input-preintro-config-power-false");
+        var (roster,plan,_)=trueSeat==0?Build(yes,no):Build(no,yes);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan.ForRoster(roster),
+            sourceMatch:new SourceMatchContext(1,0,0,2,5){TeamRoundAges=new(0,0)});
+        var state=Start();
+        var schedule=sim.BuildTeamOpening(state,1,3);
+        for(int frame=0;frame<schedule.TotalTicks;frame++){
+            var input=FrameInput.Empty(frame);
+            var restored=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+            state=sim.SampleOpeningInput(state,input,schedule).State;
+            Assert.Equal(BattleCheckpoint.Write(state),BattleCheckpoint.Write(sim.SampleOpeningInput(restored,input,schedule).State));
+            for(int seat=0;seat<2;seat++){
+                int expected=frame<2&&seat==trueSeat?1:0;
+                var provider=Assert.Single(state.SourceObjects!.Instances,o=>o.OwnerSeat==seat&&o.SourceId==94);
+                Assert.Equal(expected,provider.Execution.Variables["var(4)"]);
+                if(frame>=3)continue;
+                var reader=Assert.Single(state.SourceObjects.Instances,o=>o.OwnerSeat==seat&&o.SourceId==77);
+                Assert.Equal(expected,reader.Execution.Variables["var(6)"]);
+            }
+        }
+        Assert.Equal((trueSeat==0?4:5,trueSeat==0?5:4),(Mode(state,0),Mode(state,1)));
+        Assert.Equal(59,sim.Step(state,FrameInput.Empty(schedule.TotalTicks)).State.RoundTimerRemainingFrames);
+    }
+
+    [Theory]
+    [InlineData("exact",true)]
+    [InlineData("comparison",false)]
+    [InlineData("cadence",false)]
+    [InlineData("unproved range",false)]
+    public void OpeningTypedConfigOnlyAdmitsTheProvedLocalIntegerPowerEquality(string variant,bool accepted)
+    {
+        var existing=Generate("input-preintro-config");
+        var root=JsonNode.Parse(existing.Json)!.AsObject();
+        var cfg=root["definitions"]!.AsArray().Single(d=>d!["sourceId"]!.GetValue<int>()==94)!["program"]!;
+        var rows=cfg["controllers"]!.AsArray();
+        var expr=JsonNode.Parse("""
+            {"kind":"binary","value":"=","args":[{"kind":"binary","value":"**","args":[
+            {"kind":"number","value":"3","args":[]},{"kind":"number","value":"5","args":[]}]},
+            {"kind":"number","value":"243","args":[]}]}
+            """)!;
+        if(variant=="comparison")expr["value"]="!=";
+        if(variant=="cadence")
+            rows[0]!["condition"]=JsonNode.Parse("""
+                {"kind":"binary","value":"=","args":[{"kind":"symbol","value":"time","args":[]},{"kind":"number","value":"0","args":[]}]}
+                """);
+        if(variant=="unproved range")
+            rows[1]!["values"]!["var(4)"]=JsonNode.Parse("""{"kind":"number","value":"0","args":[]}""");
+        rows[0]!["values"]!["var(4)"]=expr;
+        var typed=new SourceObjectPlanDocument(existing.Fighter,root.ToJsonString(),variant);
+        if(accepted)Assert.NotNull(SourceObjectPlanLoader.Load(typed,null));
+        else Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(typed,null));
+    }
+
 }

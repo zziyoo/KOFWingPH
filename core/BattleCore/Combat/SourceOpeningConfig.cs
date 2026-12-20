@@ -61,9 +61,13 @@ public sealed partial class SourceObjectPlan
                c.Values.Count!=1 || !(unconditional||exact||after))
                 throw new ArgumentException("Unproved opening configuration controller or numeric cadence.");
             var (slot,val)=c.Values.Single();
-            if(!OpeningIntegerSlot(slot) || SourcePaletteBootstrap.Kind(val)!="number" ||
-               !int.TryParse(SourcePaletteBootstrap.Op(val),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int number))
-                throw new ArgumentException("Opening configuration writer requires an actual canonical integer slot and literal value.");
+            if(!OpeningIntegerSlot(slot))
+                throw new ArgumentException("Opening configuration writer requires an actual canonical integer slot.");
+            int number=0;
+            bool literal=SourcePaletteBootstrap.Kind(val)=="number" && int.TryParse(SourcePaletteBootstrap.Op(val),
+                NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out number);
+            if(!literal && (c.Kind!="varset" || !unconditional || !TryOpeningPowerEquality(val,out number)))
+                throw new ArgumentException("Opening configuration needs a literal value or unconditional local checked integer power equality.");
             if(c.Kind=="parentvarset") {
                 string mode=SourceRootIntegerBank.Key(meta.ModeSlot);
                 if(!unconditional || slot==mode || _scopes[seat].NativeIntegers?.Keys.Contains(slot)!=true || !parent.Add(slot))
@@ -81,6 +85,29 @@ public sealed partial class SourceObjectPlan
            !SourcePaletteBootstrap.Literal(hi,values.Max()))
             throw new ArgumentException("Opening configuration read range must match its actual initialized writer values.");
         return new(rule,id,capture,key,retirement is null?read:null,parent);
+    }
+
+    private static bool TryOpeningPowerEquality(JsonElement expression,out int number)
+    {
+        number=0;
+        if(SourcePaletteBootstrap.Kind(expression)!="binary" || SourcePaletteBootstrap.Op(expression)!="=" ||
+           SourcePaletteBootstrap.Args(expression) is not [var power,var compare] ||
+           SourcePaletteBootstrap.Kind(power)!="binary" || SourcePaletteBootstrap.Op(power)!="**" ||
+           SourcePaletteBootstrap.Args(power) is not [var baseValue,var exponentValue] ||
+           !Atom(baseValue,out int n) || !Atom(exponentValue,out int exponent) || !Atom(compare,out int expected) ||
+           !SourceControllerProgram.TryCheckedSourcePower(n,exponent,out int powerValue))return false;
+        // This result witnesses the provider envelope; the VM still executes
+        // the literal power and equality in the actual authored controller.
+        number=powerValue==expected?1:0;
+        return true;
+
+        static bool Atom(JsonElement e,out int value) {
+            value=0;
+            string token=SourcePaletteBootstrap.Op(e);
+            return SourcePaletteBootstrap.Kind(e)=="number" && SourcePaletteBootstrap.Args(e).Length==0 &&
+                int.TryParse(token,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out value) &&
+                value!=int.MinValue && token==value.ToString(CultureInfo.InvariantCulture);
+        }
     }
 
     private static bool OpeningIntegerSlot(string slot) => slot.Length is 6 or 7 &&

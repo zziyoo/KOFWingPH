@@ -528,6 +528,12 @@ public sealed class SourceControllerProgram
         if(exponent is <0 or >30)throw new InvalidOperationException("Unvalidated exponent.");
         int result=1;while(exponent-->0)result=checked(result*n);return result;
     }
+    internal static bool TryCheckedSourcePower(int n,int exponent,out int result) {
+        result=0;
+        if(exponent is <0 or >30)return false;
+        try { result=Pow(n,exponent);return true; }
+        catch(OverflowException) {return false;}
+    }
     private readonly record struct Value(int Number,string? Text=null) {
         public int Integer => Text is null ? Number : throw new InvalidOperationException("Source numeric value required.");
         public bool Truth => Integer!=0;

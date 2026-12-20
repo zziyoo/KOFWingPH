@@ -435,6 +435,10 @@ def object_value(raw, sid, row, link, initial, invariants, version):
     from .expressions import Expr
 
     try:
+        config=link.opening_config
+        if config is not None and sid==config.source_id:
+            owned_expression=config.local_expressions.get((row['file'],row['line']))
+            if owned_expression is not None:return owned_expression
         capture=link.opening_config_capture
         if (capture is not None and sid in link.creations and link.creations[sid][0]==link.palette_source_target and
             tuple(capture[:2])==(row['file'],row['line'])):

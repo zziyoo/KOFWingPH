@@ -36,13 +36,33 @@ def generate(out: Path, case="one"):
     config=case.startswith("input-preintro-config")
     dynamic=case.startswith("input-preintro-config-exit")
     parent_writes=case.startswith("input-preintro-config-parent")
-    selected=2 if case in ("two","no-writer","reset-two","input-cool","input-preintro-cool","input-preintro-config-cool","input-preintro-config-exit-cool","input-preintro-config-parent-cool") else 1
+    local_power={
+        "input-preintro-config-power-true":"(3**5)=243",
+        "input-preintro-config-power-false":"(3**5)=244",
+        "input-preintro-config-power-signed":"((-2)**5)=-32",
+        "input-preintro-config-power-zero":"(0**0)=1",
+        "input-preintro-config-power-old":"(3**5)=243",
+        "input-preintro-config-power-unknown":"(3**5)=243",
+        "input-preintro-config-power-overflow":"(2**31)=0",
+        "input-preintro-config-power-overflow-in-range-exponent":"(3**30)=0",
+        "input-preintro-config-power-negative-exponent":"(2**-1)=0",
+        "input-preintro-config-power-float":"(3.0**5)=243",
+        "input-preintro-config-power-computed":"((1+2)**5)=243",
+        "input-preintro-config-power-min-token":"(-2147483648**1)=-2147483648",
+        "input-preintro-config-power-late":"(3**5)=243",
+    }.get(case)
+    selected=2 if case in ("input-preintro-config-power-false","two","no-writer","reset-two","input-cool","input-preintro-cool","input-preintro-config-cool","input-preintro-config-exit-cool","input-preintro-config-parent-cool") else 1
     archive=out/"owned.zip"
     with zipfile.ZipFile(base/"original.zip") as old, zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED) as new:
         for key in old.namelist():
             raw=old.read(key)
             if key.endswith(".def"):
                 raw+=b"\npal1=warm.act\npal2=cool.act\n"
+                if case in ("input-preintro-config-power-old","input-preintro-config-power-unknown"):
+                    marker=b"mugenversion=1.0"
+                    assert raw.count(marker)==1
+                    raw=raw.replace(marker,b"mugenversion=06,14,2004" if case.endswith("old") else
+                                    b"mugenversion=1.0\nikemenversion=0.99")
                 if case in ("input-constants-body","input-constants-action"):
                     raw=raw.replace(b"cns=lantern.cns",b"cns=data-only.cns")
             elif key.endswith(".sff"):
@@ -265,12 +285,14 @@ trigger1={ready}
 """
                 if config and case!="input-preintro-config-missing":
                     first,last=((0,0) if selected==1 else (1,1)) if dynamic else ((3,7) if selected==1 else (0,11))
+                    if local_power is not None:first,last=local_power,0
+                    born="Time=0" if case=="input-preintro-config-power-late" else "1"
                     text+=f"""[Statedef 706]
 anim=9905
 ctrl=0
 [State 706, source-derived initial real zero or nonzero]
 type=VarSet
-trigger1=1
+trigger1={born}
 var(4)={first}
 [State 706, source mutates the configuration during controller execution]
 type=VarSet
