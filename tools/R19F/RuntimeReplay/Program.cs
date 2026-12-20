@@ -7,13 +7,14 @@ using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
 bool full=args.Length==2 && args[1]=="--full-combat";
-if(args.Length!=1 && !full && !(args.Length==2 && args[1]=="--contact-qualification"))throw new ArgumentException("Pass the generated original runtime directory.");
+if(args.Length!=1 && !full && !(args.Length==2 && args[1] is "--contact-qualification" or "--own-hitstop-qualification"))throw new ArgumentException("Pass the generated original runtime directory.");
 string At(string leaf)=>Path.Combine(args[0],leaf);
 var fighter=FighterDataLoader.LoadDocument(File.ReadAllText(At("fighter.json")),"original runtime").Definition;
 var roster=new FightRoster(fighter,fighter);
 var doc=new SourceObjectPlanDocument(fighter,File.ReadAllText(At("source-object-plan.json")),"original runtime");
 var plan=SourceObjectPlanLoader.Load(doc,doc)!.ForRoster(roster);
 if(args.Length==2 && args[1]=="--contact-qualification"){FilterCombat.Run(args[0],roster,plan);return;}
+if(args.Length==2 && args[1]=="--own-hitstop-qualification"){FilterCombat.RunOwnHitstop(args[0],roster,plan);return;}
 var cases=new List<object>();var executedObjects=new HashSet<int>();var rootPoses=new HashSet<int>();
 foreach(int winner in new[]{0,1})foreach(string scenario in new[]{"hold","edge","idle","idle-late"})Run(winner,scenario);
 if(full){

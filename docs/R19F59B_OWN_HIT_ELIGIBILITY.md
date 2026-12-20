@@ -50,7 +50,13 @@ window. The old F43 `Time=N` source keeps its previous compiled data.
 The existing early controller pass runs once before root melee contact
 on each eligible protected-body tick. It writes the actual new slot state
 and, when applicable, activates the original dynamic HitDef in source
-order. The pre-contact path reads that same execution and local tick;
+order. A B2 body's **own hitstop** preserves its held position, source tick and
+previous slot. It can still receive a different eligible root hit against
+that held body; it does not advance its program, run physics, or publish
+an outgoing strike while held. This is distinct from a **global** pause
+with no collision phase. The original F43 static path is unaffected.
+
+The pre-contact path reads that same execution and local tick;
 the late stage commits the result without running the body program
 again. For the supported prefix, the last firing remains available in a
 checkpoint, but only a firing at the currently eligible local tick is
@@ -66,7 +72,10 @@ independent combat pause allowance, no new contact classes, and no
 arbitrary/externally mutating early controller behavior. The former
 dynamic HitDef capture can still read its proved native root value; an
 ordinary local writer cannot start reading from the root simply by
-accompanying the newly early filter. Throws, projectiles, reversals,
+accompanying the newly early filter. Older separate dynamic/retained
+damage adapters and per-contact/counter overrides are refused instead
+of quietly omitting the hit. This does not reject the actual authored
+source HitDef capture. Throws, projectiles, reversals,
 live Target mixing, helper-to-helper contacts, and native birth-frame
 contact are separate dependencies, not equivalent to this proof.
 
@@ -80,5 +89,15 @@ posture-only condition stops that same special class when the live
 posture matches. A real new SuperPause and its thaw are separate
 BattleCore cases; the generated-role replay exercises the existing
 scripted freeze and byte-identical 39-frame checkpoint continuation.
-Neither test declares Windows, Godot/Vulkan rendering, or full-character
-source closure.
+The complementary two-HitDef fixture rearms the attack at real Time 5.
+The held-body and zero-pause controls both receive 13 damage at step 7
+and 5 at step 8 when neither attack matches. In the posture filter
+controls, the attack keeps its declared S/SA attribute but actually
+enters C at Time 5; step 8 is therefore denied in both cases. These
+eight dual-seat rows check exact frozen coordinates, unchanged firing
+records, no outgoing attack during hold, and byte-identical replay.
+The pinned source engine
+[permits collision during own hitpause](https://github.com/ikemen-engine/Ikemen-GO/blob/5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0/src/char.go#L12922-L12927).
+
+None of these checks declares Windows, Godot/Vulkan rendering, or
+full-character source closure.

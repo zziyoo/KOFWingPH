@@ -360,6 +360,10 @@ public sealed partial class SourceObjectPlan
         if(_defs.Values.Any(d=>d.HitOverride is not null) && new[]{roster.Player1,roster.Player2}.Any(f=>
             f.Moves.Any(m=>m.Attacks.Count>0 && (m.SourceProgram is null || m.Attacks.Any(a=>a.SourceHitAttr is null)))))
             throw new ArgumentException("HitOverride matching requires actual source posture and explicit incoming HitDef attributes.");
+        if(HasOwnMeleeContactFilter && new[]{roster.Player1,roster.Player2}.SelectMany(f=>f.Moves).SelectMany(m=>m.Attacks)
+            .Any(a=>a.DynamicDamage is not null || a.DynamicGuardDamage is not null || a.RetainedHitDef is not null ||
+                    a.DamageAfterPriorContact.HasValue || a.CounterDamage.HasValue))
+            throw new ArgumentException("Own pre-contact NotHitBy does not admit legacy damage adapters.");
         if(_defs.Values.Any(d=>d.UsesPreContactOwnFilter || d.Combat?.Phases.Any(p=>p.SourceNotHitBy!=null)==true))
             foreach(var fighter in new[]{roster.Player1,roster.Player2})
                 foreach(var move in fighter.Moves)

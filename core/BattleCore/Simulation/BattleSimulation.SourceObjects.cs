@@ -18,6 +18,7 @@ public sealed partial class BattleSimulation
         internal readonly Dictionary<int,SourceActionState> Activated=new();
         internal readonly Dictionary<int,SourceObjectInstance?> Actors=new();
         internal readonly Dictionary<int,SourceObjectHitResponse> IncomingHits=new();
+        internal HashSet<int>? IncomingOnlyHeld;
         internal FrameInput Input;
         internal int Scans;
         internal readonly int[] RootHitstop=new int[2];
@@ -64,7 +65,15 @@ public sealed partial class BattleSimulation
                 continue;
             }
             if(body.HitstopRemaining>0) {
-                view.Bodies.Add(item.InstanceId,body with {HitstopRemaining=body.HitstopRemaining-1});
+                var held=body with {HitstopRemaining=body.HitstopRemaining-1};
+                view.Bodies.Add(item.InstanceId,held);
+                // Only the proved B2 incoming lane sees a physically held
+                // body. Its coordinates, source clock and slot are unchanged;
+                // do not run controllers/physics or emit its own attack.
+                if(_sourceObjects.NeedsOwnPreContactPass(item)) {
+                    (view.IncomingOnlyHeld??=new()).Add(item.InstanceId);
+                    view.Active.Add(item with {Combat=held});
+                }
                 continue;
             }
             int tick=checked(body.Tick+1);
@@ -124,7 +133,8 @@ public sealed partial class BattleSimulation
             var phase=_sourceObjects!.ContactPhase(item);
             int owner=item.OwnerSeat,target=1-owner;
             var defender=fighters[target];
-            if(outcomes[target] is null && defender.Health>0 && fighters[owner].Health>0 &&
+            if(view.IncomingOnlyHeld?.Contains(item.InstanceId)!=true &&
+                outcomes[target] is null && defender.Health>0 && fighters[owner].Health>0 &&
                 !frozen[target] &&
                 !candidates[target].ProtectsAgainstStrike(defender,_roster.UsePlayerRecoveryRules) &&
                 !IsMoveInvulnerable(_roster.Fighter(target),defender,HitImmunity.Strike)) {

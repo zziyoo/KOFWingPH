@@ -161,6 +161,12 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hi
             "bad-root-read":("Time<=3","C,NA",""),
             "bad-local-call":("Time<=3","C,NA",""),
             "bad-target":("Time<=3","C,NA",""),
+            "bad-damage-policy":("Time<=3","C,NA",""),
+            "bad-retained-policy":("Time<=3","C,NA",""),
+            "own-stop-live":("Time<=3","C,NA",""),
+            "own-stop-held":("Time<=3","C,NA",""),
+            "own-stop-posture":("Time<=3","C",""),
+            "own-stop-live-posture":("Time<=3","C",""),
         }
         condition,attribute,extra=variants[actor_filter]
         site='[State 802, independent attack]'
@@ -174,6 +180,21 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hi
             at='[State 411, actual action exit]'
             assert base.count(at)==1
             base=base.replace(at,'[State 411, owned target cleanup]\ntype=TargetDrop\ntrigger1=Time=3\nexcludeid=-1\nkeepone=0\n'+at)
+        if actor_filter.startswith("own-stop-"):
+            # This changes source controllers, never the generated runtime data.
+            # Only the victim freezes: an ordinary root actually activates a second HitDef.
+            first='[State 411, actual root strike]'
+            end='[State 411, actual action exit]'
+            assert base.count(first)==base.count(end)==1
+            start,rest=base.split(first); hit,finish=rest.split(end)
+            assert hit.count("pausetime=2,3")==hit.count("trigger1=time=4")==1
+            pause=0 if actor_filter.startswith("own-stop-live") else 6
+            held=hit.replace("pausetime=2,3",f"pausetime=0,{pause}",1)
+            second=hit.replace("time=4","time=5",1).replace("damage=13,1","damage=5,1",1).replace("pausetime=2,3","pausetime=0,0",1)
+            rearm='[State 411, explicit rearm]\ntype=MoveHitReset\ntrigger1=time=5\n'
+            if actor_filter.endswith("-posture"):
+                rearm+='[State 411, now live crouching]\ntype=StateTypeSet\ntrigger1=time=5\nstatetype=C\n'
+            base=start+first+held+rearm+'[State 411, second authored root strike]'+second+end+finish
     archive=out/'original-runtime.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
         if root_clock:archive_write(z,'Owned/input.cns','[Constants]\ninput.pauseonhitpause=1\n')
@@ -186,6 +207,10 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hi
         archive_write(z,'Owned/lantern.sff',sff());archive_write(z,'Owned/owned.snd',snd())
     policy=json.loads((FIX/'policy.json').read_text());policy['soundResources']={'9,0':'res://data/characters/owned-runtime/sounds/9-0.wav'}
     policy['fighter']['continueGroundGuardWhileHeld']=True
+    if actor_filter=="bad-damage-policy":
+        policy["attack"]["dynamicDamage"]={"normalBase":11,"counterBase":14,"useContactDivisor":False,"useVariance":False}
+    if actor_filter=="bad-retained-policy":
+        policy["attack"]["retainedHitDef"]={"identity":"owned-legacy","ticks":[2],"onlyWhileUnconfirmed":False}
     policy_path=out/'policy.json';policy_path.write_text(json.dumps(policy))
     dest=out/'generated'
     domain=json.loads((FIX/'domain.json').read_text())
@@ -204,7 +229,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--phase-exit',action='store_true');p.add_argument('--long-outro',action='store_true');p.add_argument('--full-combat',action='store_true')
     p.add_argument("--filter-control",action="store_true")
-    p.add_argument("--actor-filter",choices=("refresh","posture","always","bad-duration","bad-class","bad-stop","bad-root-read","bad-local-call","bad-target"))
+    p.add_argument("--actor-filter",choices=("refresh","posture","always","bad-duration","bad-class","bad-stop","bad-root-read","bad-local-call","bad-target","bad-damage-policy","bad-retained-policy","own-stop-live","own-stop-held","own-stop-posture","own-stop-live-posture"))
     p.add_argument("--object-filter",action="store_true")
     p.add_argument("--object-hitdef",action="store_true")
     p.add_argument("--root-clock",action="store_true")

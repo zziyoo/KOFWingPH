@@ -37,7 +37,8 @@ class OwnedMeleeFilterTests(unittest.TestCase):
     def test_ordinary_refresh_cannot_claim_multi_duration_other_contacts_or_pause_override(self):
         for variant,term in (("bad-duration","one tick"),("bad-class","ordinary melee"),("bad-stop","ignorehitpause"),
                              ("bad-root-read","pure local"),("bad-local-call","pure local"),
-                             ("bad-target","without live Targets")):
+                             ("bad-target","without live Targets"),("bad-damage-policy","legacy damage adapters"),
+                             ("bad-retained-policy","legacy damage adapters")):
             with self.subTest(variant=variant),tempfile.TemporaryDirectory() as tmp:
                 path=Path(tmp)/variant
                 with self.assertRaises(AssertionError):

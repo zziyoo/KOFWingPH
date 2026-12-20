@@ -267,11 +267,21 @@ class ObjectLink:
                 return (any(move.get(k) for k in ("throws","projectiles","reversals","strikeCapture")) or
                         any(not zero(a.get("launchVelocityY",0)) or a.get("forceKnockdown") or a.get("launchReaction")
                             for a in move.get("attacks",())) or reads_targets(move.get("sourceProgram",{})))
-            if self.hit_state_objects or any(out_of_scope(m) for m in moves.values()) or reads_targets(definitions):
+            def legacy_damage(attack):
+                return any(attack.get(k) is not None for k in ("dynamicDamage","dynamicGuardDamage","retainedHitDef",
+                                                               "damageAfterPriorContact","counterDamage"))
+            root_attacks=(a for move in moves.values() for a in move.get("attacks",()))
+            object_attacks=(a for d in definitions for phase in d.get("combat",{}).get("phases",())
+                            for a in phase.get("attacks",()))
+            problem=None
+            if any(legacy_damage(a) for a in root_attacks) or any(legacy_damage(a) for a in object_attacks):
+                problem="own pre-contact NotHitBy does not admit legacy damage adapters"
+            elif self.hit_state_objects or any(out_of_scope(m) for m in moves.values()) or reads_targets(definitions):
+                problem="own pre-contact NotHitBy requires a melee-only roster without live Targets"
+            if problem:
                 state=next(s for s in self.original["states"] if s["number"]==owned_filter["program"]["state"])
                 writer=next(c for c in state["controllers"] if c["type"]=="nothitby")
-                self.failure(ObjectGap(writer,"type","own pre-contact NotHitBy requires a melee-only roster without live Targets"),
-                             "object-contact-scope")
+                self.failure(ObjectGap(writer,"type",problem),"object-contact-scope")
                 self.gaps[-1]["objectState"]=state["number"]
                 report["gaps"].append(self.gaps[-1])
         for r in self.rules:

@@ -57,5 +57,47 @@ internal static class FilterCombat
         File.WriteAllText(Path.Combine(path,"contact-qualification.json"),JsonSerializer.Serialize(receipts));
         Console.WriteLine($"{receipts.Count}/{receipts.Count} same-source qualification duels; filtered={filtered}.");
     }
+    public static void RunOwnHitstop(string path,FightRoster roster,SourceObjectPlan plan)
+    {
+        var strike=roster.Player1.Moves.Single(m=>m.MoveId=="LanternPilotState411");
+        bool held=strike.Attacks.Any(a=>a.Damage==13 && a.ResolveMeleeHitstop(false).DefenderFrames==6);
+        bool posture=strike.SourceProgram!.Controllers.Any(c=>c.Kind=="statetypeset");
+        var receipts=new List<object>();
+        foreach(int own in new[]{0,1}) {
+            var sim=new BattleSimulation(roster,sourceObjects:plan);
+            var s=new BattleState(0,[FighterState.Create(0,1000,-40,Facing.Right),FighterState.Create(1,1000,40,Facing.Left)],30);
+            BattleState? restored=null;
+            var hits=new List<(int Frame,int Damage)>();int holds=0,checkpoints=0;
+            for(int f=0;f<22;f++) {
+                InputBits spawn=f==6?InputBits.HeavyKick:0,hit=f==3?InputBits.HeavyPunch:0;
+                var input=new FrameInput(s.Frame,own==0?spawn:hit,own==0?hit:spawn);
+                var before=s.SourceObjects?.Instances.SingleOrDefault(i=>i.SourceId==62);
+                var result=sim.Step(s,input);s=result.State;
+                if(restored is not null) {
+                    var replay=sim.Step(restored,input);restored=replay.State;checkpoints++;
+                    Check(BattleCheckpoint.Write(s).SequenceEqual(BattleCheckpoint.Write(restored)) &&
+                          result.ObjectContacts.SequenceEqual(replay.ObjectContacts),"own hitstop replay differs");
+                }
+                if(f==7)restored=BattleCheckpoint.Read(BattleCheckpoint.Write(s));
+                if(f==8 && posture)Check(s.Fighter(1-own).SourceAction?.StateType=="C","live attacker posture never changed to crouch");
+                var after=s.SourceObjects?.Instances.SingleOrDefault(i=>i.SourceId==62);
+                if(before?.Combat is {} prior && prior.HitstopRemaining>0 && after?.Combat is {} body && f<=13) {
+                    holds++;
+                    Check((prior.Tick,prior.X,prior.Y,before.StateTicks)==(body.Tick,body.X,body.Y,after.StateTicks) &&
+                        before.Execution.FiredTicks.SequenceEqual(after.Execution.FiredTicks),"held actor clock, pose or slot advanced");
+                    Check(result.ObjectContacts.All(c=>c.Incoming),"held actor emitted an independent outgoing attack");
+                    if(f==8)Check(s.Fighter(1-own).SourceAction?.ContactEpoch==1,"real second source contact was not rearmed");
+                }
+                hits.AddRange(result.ObjectContacts.Where(c=>c.Incoming).Select(c=>(f,c.Damage)));
+            }
+            var expected=posture?new[]{(7,13)}:new[]{(7,13),(8,5)};
+            Check(hits.SequenceEqual(expected),$"own hitstop owner={own} held={held} posture={posture}; got {string.Join(",",hits)}");
+            Check(checkpoints==14 && (!held || holds==6),"own-hitstop replay horizon or exact freeze budget");
+            receipts.Add(new{own,held,posture,holds,checkpoints,incoming=hits.Select(h=>new{h.Frame,h.Damage})});
+        }
+        File.WriteAllText(Path.Combine(path,"own-hitstop-qualification.json"),JsonSerializer.Serialize(receipts));
+        Console.WriteLine($"2/2 authored own-hitstop rows; held={held}, live posture guard={posture}.");
+    }
+
     static void Check(bool ok,string why){if(!ok)throw new InvalidOperationException(why);}
 }

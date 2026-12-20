@@ -97,6 +97,22 @@ public sealed class R19F59OwnMeleeFilterTests
             new FightRoster(standard,other),sourceObjects:plan,manageSourceTargets:otherRoute=="targets"?true:null)).Message);
     }
 
+    [Theory][InlineData(true)][InlineData(false)]
+    public void OrdinarySourcedMovesCannotSilentlySkipLegacyDamageAdaptersOnAnOtherwiseRealBody(bool dynamic)
+    {
+        var standard=R19F44C3ContactResultsTests.Sourced();
+        var program=standard.Moves.Single().SourceProgram;
+        var contact=new AttackDefinition(28,28,26,26,0,4,damage:dynamic?0:11,contactGroup:1,sourceHitAttr:"S,NA",
+            dynamicDamage:dynamic?new(11,13,false,false):null,
+            retainedHitDef:dynamic?null:new("owned-legacy",[1,2]));
+        var rules=dynamic?new DynamicDamageRules(DamageRatio.One,DamageRatio.One,DamageRatio.One,DamageRatio.One,0,0):null;
+        var other=new FighterDefinition("f59-legacy-damage",[new("strike",[],InputBits.LightPunch)],
+            [new("strike","strike",1,5,12,attacks:[contact],sourceProgram:program)],damageRules:rules);
+        var plan=new SourceObjectPlan([Body(true)],[SourceObjectSpawnRule.OnRoundStart(0,"body")]);
+        Assert.Contains("NotHitBy",Assert.Throws<ArgumentException>(()=>new BattleSimulation(
+            new FightRoster(standard,other),sourceObjects:plan)).Message);
+    }
+
     [Theory][InlineData(8,false)][InlineData(1,true)]
     public void CannotQuietlyAddThrowsOrStackALegacyWindow(int mask,bool staticFilter)=>
         Assert.Throws<ArgumentException>(()=>Body(true,mask,staticFilter));
