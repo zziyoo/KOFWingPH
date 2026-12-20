@@ -95,7 +95,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootPaletteBootstrap'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootPaletteBootstrap','rootOpeningConfigHelper'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -123,6 +123,10 @@ def _scope(domain):
             raise ValueError('native root integers need unique bounded slots in an isolated source root-neutral v2 domain')
     if 'rootPaletteBootstrap' in domain and ('rootIntegerSlots' not in domain or type(domain['rootPaletteBootstrap']) is not int or not 0<=domain['rootPaletteBootstrap']<=2_147_483_647):
         raise ValueError('opening source palette bootstrap needs a literal helper ID and owned integers')
+    if 'rootOpeningConfigHelper' in domain and ('rootPaletteBootstrap' not in domain or
+        type(domain['rootOpeningConfigHelper']) is not int or not 0<domain['rootOpeningConfigHelper']<=2_147_483_647 or
+        domain['rootOpeningConfigHelper']==domain['rootPaletteBootstrap']):
+        raise ValueError('ordered opening configuration needs a distinct positive authored helper ID')
     return list(dict.fromkeys(postures)),terminals
 
 

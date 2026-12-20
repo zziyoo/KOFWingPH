@@ -33,7 +33,8 @@ def generate(out: Path, case="one"):
     out.mkdir(parents=True,exist_ok=False)
     base=integer_recipe(out/"bank","persistent").parent
     opening_input=case.startswith("input-")
-    selected=2 if case in ("two","no-writer","reset-two","input-cool","input-preintro-cool") else 1
+    config=case.startswith("input-preintro-config")
+    selected=2 if case in ("two","no-writer","reset-two","input-cool","input-preintro-cool","input-preintro-config-cool") else 1
     archive=out/"owned.zip"
     with zipfile.ZipFile(base/"original.zip") as old, zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED) as new:
         for key in old.namelist():
@@ -46,6 +47,8 @@ def generate(out: Path, case="one"):
                 raw=with_base_palette_sprite(raw)
             elif key.endswith(".air"):
                 raw+=b"\n[Begin Action 9904]\n1800,0,0,0,2\n"
+                if config:
+                    raw+=b"\n[Begin Action 9905]\n"+(b"1800,0,0,0,-1\n" if case=="input-preintro-config-visible" else b"-1,0,0,0,-1\n")
                 if opening_input:raw=raw.replace(b"[Begin Action 9904]\n",b"[Begin Action 9904]\nLoopStart\n")
             elif key.endswith(".cns"):
                 text=raw.decode()
@@ -78,6 +81,19 @@ supermovetime=0
                         text=text.replace("trigger1=GameTime>=4","trigger1=RoundsExisted=0 && GameTime>=4",1)
                 if case=='unresolved-command':
                     creator=creator.replace('trigger1=NumHelper(77)=0','trigger1=NumHelper(77)=0 && Command="release lantern"')
+                if config and case!="input-preintro-config-missing":
+                    cfg="""[State -2, an independent configuration owner]
+type=Helper
+trigger1=Alive && !IsHelper && NumHelper(94)=0
+id=94
+stateno=706
+keyctrl=0
+postype=p1
+pos=0,9999
+pausemovetime=2147483647
+supermovetime=2147483647
+"""
+                    creator=creator+cfg if case=="input-preintro-config-reverse" else cfg+creator
                 text=text.replace("[Statedef -1]",creator+"[Statedef -1]")
                 text=text.split("[State 17, initially enter source AIR]")[0]
                 text+="""[State 17, use the actual selected mode after opening]
@@ -174,6 +190,14 @@ type=VarSet
 trigger1=Command="opening select" && Command="opening forward"
 var(31)=1
 """
+                    if config:
+                        selector="94" if selected==1 else "94,0"
+                        if case=="input-preintro-config-index":selector="94,1"
+                        text+=f"""[State 705, capture the actual own earlier configuration actor]
+type=VarSet
+trigger1=1
+var(6)=Helper({selector}), Var(4)
+"""
                     deadline=11 if case=="input-too-long" else 3
                     for palette,normal,requested in ((1,4,6),(2,5,8)):
                         for pred,mode in (("=0",normal),(">0",requested)):
@@ -190,6 +214,22 @@ var(31)={mode}
 type=DestroySelf
 trigger1=Time={deadline}
 """
+                if config and case!="input-preintro-config-missing":
+                    first,last=(3,7) if selected==1 else (0,11)
+                    text+=f"""[Statedef 706]
+anim=9905
+ctrl=0
+[State 706, source-derived initial real zero or nonzero]
+type=VarSet
+trigger1=1
+var(4)={first}
+[State 706, source mutates the configuration during controller execution]
+type=VarSet
+trigger1=Time>=2
+var(4)={last}
+"""
+                    if case=="input-preintro-config-unsupported":
+                        text+="[State 706, unproved behavior]\ntype=VarRandom\ntrigger1=1\nv=4\nrange=0,30\n"
                 if case=="input-constants-body":
                     text,body=text.split("[Statedef 705]",1)
                     new.writestr("Neutral/data-only.cns","[Data]\nintpersistindex=31\n[Statedef 705]"+body)
@@ -204,6 +244,7 @@ trigger1=Time={deadline}
         new.writestr("Neutral/cool.act",bytes(v for n in range(256) for v in (n//6,n//3,n)))
     domain=json.loads((base/"domain.json").read_text())
     domain["rootPaletteBootstrap"]=77
+    if config:domain["rootOpeningConfigHelper"]=94
     domain_path=out/"domain.json";domain_path.write_text(json.dumps(domain))
     target=out/"generated"
     fighter_id="ReturnPilotReplacement" if case=="input-preintro-replacement" else "ReturnPilot"
@@ -211,7 +252,7 @@ trigger1=Time={deadline}
         "--source-domain",str(domain_path),"--policy",str(base/"clock"/"base"/"policy.json"),"--fighter-id",fighter_id,
         "--visual-id",f"owned-f54-palette-bootstrap-{selected}","--load-resources","--output",str(target)]
     if case!="missing-selection":cmd+=["--act-selection",str(selected)]
-    subprocess.run(cmd,cwd=ROOT,env={**os.environ,"PYTHONPATH":str(ROOT/"tools/MugenImporter")},check=True)
+    subprocess.run(cmd,cwd=ROOT,env={**os.environ,"PYTHONPATH":str(ROOT/"tools/MugenImporter")},check=not config)
     return target
 
 

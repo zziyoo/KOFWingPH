@@ -32,6 +32,12 @@ def declare(link,domain,rows,sources):
                creator,'helper','opening bootstrap needs inert birth or a proved independent input window')
     expect(len(rows.get(target,()))==1,creator,'stateno','opening bootstrap needs one owned helper state')
     body=rows[target][0];head=dict(body['entries'])
+    config_id=domain.get('rootOpeningConfigHelper')
+    config=None
+    if config_id is not None:
+        from .opening_config_helper import prove
+        expect(input_window,creator,'keyctrl','ordered configuration requires a timed opening reader')
+        config=prove(link,config_id,target,owner,creator,rows)
     if input_window:
         # HelperInit requests ctrl=1. Only an explicit authored StateDef
         # overrides it when the buffered state initializes.
@@ -56,7 +62,7 @@ def declare(link,domain,rows,sources):
     else:
         expect(cond(step[-1])==end,body,'destroyself','opening palette helper must retire in its real birth phase')
         writers,latch=step[:-1],None
-    mode=None;branches={}
+    mode=None;branches={}; capture=None
     for c in writers:
         kind=c['type']
         expect(kind in ('varset','parentvarset'),c,'type','opening bootstrap admits only owned VarSet and true ParentVarSet before destruction')
@@ -64,6 +70,13 @@ def declare(link,domain,rows,sources):
         values=dict(c['entries'])
         expect(values.get('persistent','1')=='1' and values.get('ignorehitpause','0')=='0',
                c,'pause','opening bootstrap must only run its ordinary birth phase')
+        if config and kind=='varset':
+            from .opening_config_helper import redirect
+            result=redirect(raw,config,c)
+            expect(result is not None and capture is None and slot!=latch and cond(c)==constant(1),
+                   c,'value','opening requires one unconditional capture into its separate owned integer slot')
+            capture=(c['file'],c['line'],result)
+            continue
         value=literal(raw,c,'value')
         expect(slot.startswith('var('),c,'value','opening bootstrap covers only integer slots')
         if kind=='varset':
@@ -108,10 +121,12 @@ def declare(link,domain,rows,sources):
     if early:
         expect(input_window and index>=link.native_integers['persistFrom'],creator,'RoundsExisted',
                'first-team-side pre-intro needs a timed bootstrap and a retained native mode slot')
+    if config:
+        expect(early and capture is not None,body,'value','ordered configuration requires actual pre-intro and a linked capture')
     live=parse_expression('RoundState=2')
     for state in rows.get(-2,[]):
         for c in state['controllers']:
-            if c is creator or c['type']=='null':continue
+            if c is creator or config and c is config.creator or c['type']=='null':continue
             expect(live in set(clauses(cond(c),'&&')),c,'RoundState',
                    'non-bootstrap global controls need an authored live-only RoundState=2 gate')
             if c['type'] in ('varset','varadd'):
@@ -126,6 +141,10 @@ def declare(link,domain,rows,sources):
         link.palette_bootstrap['controlLockedOnEntry']=True
     if early:
         link.palette_bootstrap['firstTeamSidePreIntro']=True
+    if config:
+        link.palette_bootstrap['openingConfigSourceId']=config.source_id
+        link.opening_config=config
+        link.opening_config_capture=capture
     link.palette_value_range=(mode,(0,max(branches.values())))
     link.palette_source_target=target
 

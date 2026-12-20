@@ -434,6 +434,15 @@ def object_value(raw, sid, row, link, initial, invariants, version):
     from .expressions import Expr
 
     try:
+        capture=link.opening_config_capture
+        if (capture is not None and sid in link.creations and link.creations[sid][0]==link.palette_source_target and
+            tuple(capture[:2])==(row['file'],row['line'])):
+            operand,span=capture[2]
+            provider=link.opening_config
+            slot=operand.args[1].value
+            link.edge('reads-ordered-opening-helper-slot',f'object:{link.palette_source_target}',
+                      f'slot:{provider.source_id}:var({slot})',row,'value','after-earlier-helper/controller-commit')
+            return operand,span
         expr = parse_expression(raw)
         dynamic = any(node.kind in ('symbol', 'redirect') or node.kind == 'call' and
                       node.value not in ('abs', 'floor', 'ceil', 'ifelse', 'cond') for node in expr.walk())

@@ -362,4 +362,101 @@ public sealed class R19F55OpeningInputTests
         }
     }
 
+    [Theory][InlineData(0)][InlineData(1)]
+    public void OpeningConfigCaptureReadsBothSeatsAfterActualEarlierControllerWrite(int flip)
+    {
+        var warm=Generate("input-preintro-config");
+        var cool=Generate("input-preintro-config-cool");
+        var (roster,plan,_)=flip==0?Build(warm,cool):Build(cool,warm);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan.ForRoster(roster),
+            sourceMatch:new SourceMatchContext(1,0,0,2,5){TeamRoundAges=new(0,0)});
+        var state=Start();
+        var schedule=sim.BuildTeamOpening(state,1,3);
+        for(int tick=0;tick<4;tick++){
+            var input=FrameInput.Empty(tick);
+            var before=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+            state=sim.SampleOpeningInput(state,input,schedule).State;
+            Assert.Equal(BattleCheckpoint.Write(state),BattleCheckpoint.Write(sim.SampleOpeningInput(before,input,schedule).State));
+            for(int seat=0;seat<2;seat++){
+                var objects=state.SourceObjects!.Instances.Where(i=>i.OwnerSeat==seat).ToArray();
+                var cfg=Assert.Single(objects,i=>i.SourceId==94);
+                int expected=seat==flip?(tick<2?3:7):(tick<2?0:11);
+                Assert.Equal(expected,cfg.Execution.Variables["var(4)"]);
+                if(tick==3){Assert.Single(objects);continue;}
+                var reader=Assert.Single(objects,i=>i.SourceId==77);
+                Assert.True(cfg.InstanceId<reader.InstanceId);
+                Assert.Equal(expected,reader.Execution.Variables["var(6)"]);
+            }
+            Assert.Equal(60,state.RoundTimerRemainingFrames);
+        }
+        Assert.Equal(flip==0?(4,5):(5,4),(Mode(state,0),Mode(state,1)));
+        var live=sim.Step(state,FrameInput.Empty(4)).State;
+        Assert.Equal(59,live.RoundTimerRemainingFrames);
+        Assert.All(live.SourceObjects!.Instances,i=>Assert.Equal(94,i.SourceId));
+        Assert.Equal(2,live.SourceObjects.Instances.Count);
+    }
+
+    [Fact]
+    public void ConfigurationStillCreatesAndRunsForTheMatureTeamWhenThePaletteReaderIsIneligible()
+    {
+        var (roster,plan,_)=Build(Generate("input-preintro-config"),Generate("input-preintro-config-cool"));
+        var match=new MatchSession(new MatchRules(roundTimeSeconds:1),(_,_)=>roster,
+            initialStateFactory:_=>Start(),sourceObjectsForRoster:r=>plan.ForRoster(r));
+        match.StartMatch();
+        var first=match.CurrentRound!;
+        first.Scheduler.Pause();
+        match.PrimeSourceOpeningInputs([FrameInput.Empty(0)],
+            [FrameInput.Empty(1),FrameInput.Empty(2),FrameInput.Empty(3)]);
+        first.Scheduler.Resume();
+        match.StepExact(60);
+        Assert.Equal(1,match.State.RoundsPlayed);
+        match.StartNextRound();
+        var second=match.CurrentRound!;
+        second.Scheduler.Pause();
+        match.PrimeSourceOpeningInputs([], [FrameInput.Empty(0)]);
+        var opening=second.CurrentState;
+        Assert.Equal((1,1),(opening.SourceOpening!.P1RoundsExisted,opening.SourceOpening.P2RoundsExisted));
+        Assert.Equal((4,5),(Mode(opening,0),Mode(opening,1)));
+        Assert.Equal(new[]{3,0},opening.SourceObjects!.Instances.Select(i=>i.Execution.Variables["var(4)"]));
+        Assert.All(opening.SourceObjects.Instances,i=>Assert.Equal(94,i.SourceId));
+        second.Scheduler.Resume();
+        match.StepExact(2);
+        Assert.Equal(new[]{7,11},second.CurrentState.SourceObjects!.Instances.Select(i=>i.Execution.Variables["var(4)"]));
+        Assert.All(second.CurrentState.SourceObjects.Instances,i=>Assert.Equal(94,i.SourceId));
+    }
+
+    [Theory][InlineData("second capture writer")][InlineData("padded provider slot")][InlineData("padded capture alias")]
+    public void TypedConfigurationRefusesUnprovedLocalWriterScoping(string variation)
+    {
+        var existing=Generate("input-preintro-config");
+        var root=JsonNode.Parse(existing.Json)!.AsObject();
+        var definitions=root["definitions"]!.AsArray();
+        var consumer=definitions.Single(d=>d!["sourceId"]!.GetValue<int>()==77)!["program"]!.AsObject();
+        var config=definitions.Single(d=>d!["sourceId"]!.GetValue<int>()==94)!["program"]!.AsObject();
+        var captures=consumer["controllers"]!.AsArray();
+        var observed=captures[1]!.AsObject();
+        if(variation=="second capture writer"){
+            var extra=observed.DeepClone();
+            extra["values"]!["var(6)"]=JsonNode.Parse("{\"kind\":\"number\",\"value\":\"3\",\"args\":[]}");
+            captures.Insert(2,extra);
+        } else if(variation=="padded provider slot"){
+            var writes=config["controllers"]!.AsArray();
+            var extra=writes[^1]!.DeepClone();
+            var values=extra["values"]!.AsObject();
+            values["var(04)"]=values["var(4)"]!.DeepClone();
+            values.Remove("var(4)");
+            config["initialVariables"]!["var(04)"]=0;
+            writes.Add(extra);
+        } else {
+            var values=observed["values"]!.AsObject();
+            values["var(031)"]=values["var(6)"]!.DeepClone();
+            values.Remove("var(6)");
+            var initial=consumer["initialVariables"]!.AsObject();
+            initial.Remove("var(6)");
+            initial["var(031)"]=0;
+        }
+        var edited=new SourceObjectPlanDocument(existing.Fighter,root.ToJsonString(),variation);
+        Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(edited,null));
+    }
+
 }

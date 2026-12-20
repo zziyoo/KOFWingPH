@@ -77,6 +77,7 @@ public sealed class SourceControllerProgram
     private readonly HashSet<string> _parentReads=new(StringComparer.Ordinal);
     internal IReadOnlyCollection<string> ParentReads=>_parentReads;
     internal bool RequiresObjectSpace {get;private set;}
+    internal bool UsesCurrentHelperRead {get;private set;}
     internal int? ObjectLoopTick {get;}
     private readonly int? _animationLoopStart,_animationLength;
     private static bool SpaceSymbol(string? name)=>name is "p2behind" or "p2behindlegacy" or "facing" or "posy" or "posysign" or "velysign";
@@ -427,6 +428,9 @@ public sealed class SourceControllerProgram
                 "rootvar" or "parentvar" => (kind!="parentvar" || _objectProgram && !global) && args.Length==3 && (value is "var" or "fvar") && Literal(args[0],out int rootSlot) && rootSlot>=0 && rootSlot<(value=="var"?60:40) && Limits(args[1],args[2]),
                 "objectvar" => args.Length==4 && (value is "var" or "fvar") && Nonnegative(args[0]) &&
                     Literal(args[1],out int slot) && slot>=0 && slot<(value=="var"?60:40) && Limits(args[2],args[3]),
+                "currenthelpervar" => _objectProgram && !global && args.Length==4 && value=="var" &&
+                    Literal(args[0],out int configId) && configId>0 && Literal(args[1],out int configSlot) &&
+                    configSlot is >=0 and <60 && Limits(args[2],args[3]),
                 "objectstate" => args.Length==3 && value=="" && Nonnegative(args[0]) && Limits(args[1],args[2]),
                 "numexplod" => args.Length==1 && value=="" && Literal(args[0],out int eid) && eid>=-1,
                 "numhelper" => args.Length==1 && value=="" && Nonnegative(args[0]),
@@ -434,6 +438,7 @@ public sealed class SourceControllerProgram
                 "assign" => args.Length==2 && args[0].GetProperty("kind").GetString()=="symbol" && InitialVariables.ContainsKey(args[0].GetProperty("value").GetString()!),
                 _ => false };
             if (!valid) throw new ArgumentException("Unsupported lowered source expression: "+kind+"/"+value);
+            if(kind=="currenthelpervar")UsesCurrentHelperRead=true;
             if(kind=="parentvar")_parentReads.Add(value+"("+Number(args[0]).ToString(CultureInfo.InvariantCulture)+")");
             foreach(var a in args)Visit(a,depth+1);
         }
@@ -443,7 +448,7 @@ public sealed class SourceControllerProgram
             if(kind=="targetread")return op is "movetype" or "statetype"?"string":"int";
             if(kind=="string")return "string";
             if(kind is "number" or "gethitvar")return "int";
-            if(kind is "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod")return "int";
+            if(kind is "rootvar" or "objectvar" or "currenthelpervar" or "objectstate" or "numhelper" or "numexplod")return "int";
             if(kind=="symbol")return op is "movetype" or "statetype" or "p2movetype"?"string":"int";
             var args=n.GetProperty("args").EnumerateArray().ToArray();var types=args.Select(Category).ToArray();
             if(kind=="call" && op is "ifelse" or "cond") {
@@ -470,7 +475,7 @@ public sealed class SourceControllerProgram
             if(kind=="string")return(0,0);
             if(kind=="gethitvar")return(op=="hittime"?-1:0,op=="hittime"?3600:op=="hitshaketime"?60:1);
             var operands=n.GetProperty("args");
-            if(kind=="objectvar")return(Number(operands[2]),Number(operands[3]));
+            if(kind is "objectvar" or "currenthelpervar")return(Number(operands[2]),Number(operands[3]));
             if(kind is "rootvar" or "parentvar" or "objectstate" or "bounded")return(Number(operands[1]),Number(operands[2]));
             if(kind is "numhelper" or "numexplod")return(0,SourceObjectsState.MaxSupportedInstances);
             if(kind=="symbol")return op switch {
@@ -555,6 +560,7 @@ public sealed class SourceControllerProgram
         internal SourceExplodOwner EffectOwner {get;init;}
         public IReadOnlyDictionary<string,int>? Bank {get;init;}
         internal Func<string,int>? ReadParent {get;init;}
+        internal Func<int,string,int>? ReadCurrentHelper {get;init;}
         public readonly Dictionary<string,int> Vars;
         public int? CurrentAnimation {get;set;}
         public int? CurrentNeutralAnimTime {get;set;}
@@ -665,6 +671,11 @@ public sealed class SourceControllerProgram
             if(k=="command")return new(CommandSatisfied(op)?1:0);
             if(k=="numexplod")return new(Effects?.Count(EffectOwner,Number(a[0]))??_objects?.Explods?.Count(EffectOwner,Number(a[0]))??0);
             if(k=="numhelper")return new(GlobalCount?.Invoke(Number(a[0]))??_objects?.CountOwned(_seat,Number(a[0]))??0);
+            if(k=="currenthelpervar") {
+                string slot="var("+Number(a[1]).ToString(CultureInfo.InvariantCulture)+")";
+                var reader=ReadCurrentHelper??throw new SourceObjectReadException(SourceHitDefFault.MissingObject);
+                return new(CheckBounds(reader(Number(a[0]),slot),Number(a[2]),Number(a[3])));
+            }
             if(k is "objectvar" or "objectstate") {
                 SourceObjectInstance? instance=null;
                 var lookup=_objects?.FindUnique(_seat,Number(a[0]),out instance)??SourceObjectReadKind.Missing;
@@ -1013,14 +1024,14 @@ public sealed class SourceControllerProgram
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
         InputBits physicalPressed,SourceObjectInputProfile? input,SourceObjectsState? objects,
-        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false,SourceExplodFrame? effects=null,int frame=-1,Func<int,int>? helperCount=null,Action<int,int,int,int,int>? signal=null,int matchPhase=2,bool timeWon=false,Action<string>? assert=null,bool matchOver=false,SourceTargetFrame? targets=null,int? sourcePalette=null)
+        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false,SourceExplodFrame? effects=null,int frame=-1,Func<int,int>? helperCount=null,Action<int,int,int,int,int>? signal=null,int matchPhase=2,bool timeWon=false,Action<string>? assert=null,bool matchOver=false,SourceTargetFrame? targets=null,int? sourcePalette=null,Func<int,string,int>? readCurrentHelper=null)
     {
         var previous=instance.Execution;
         if(instance.StateTicks==0 && _initialSourceVelocity is {} sourceVelocity)space!.WriteSourceVelocity(sourceVelocity.X,sourceVelocity.Y,"velset");
         else if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Targets=targets,TargetOwner=targets?.Owner(instance),HitReceiver=instance,MoveType=previous.MoveType,Space=space,Bank=rootBank,ReadParent=readParent,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,SourcePalette=sourcePalette,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Targets=targets,TargetOwner=targets?.Owner(instance),HitReceiver=instance,MoveType=previous.MoveType,Space=space,Bank=rootBank,ReadParent=readParent,ReadCurrentHelper=readCurrentHelper,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,SourcePalette=sourcePalette,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
         int active=previous.ActiveHitDef;
         var capture=previous.EvaluatedHitDef;
         bool terminal=false;

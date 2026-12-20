@@ -1,0 +1,107 @@
+using System.Globalization;
+using System.Text.Json;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed partial class SourceObjectPlan
+{
+    private sealed record OpeningConfig(SourceObjectSpawnRule Rule,int SourceId,string CaptureSlot,string ReadSlot,
+        SourceControllerProgram.Controller Capture);
+
+    private OpeningConfig? BindOpeningConfig(int seat,SourcePaletteBootstrap meta,SourceObjectSpawnRule readerRule,
+        SourceObjectDefinition reader)
+    {
+        if(meta.OpeningConfigSourceId is not int id)return null;
+        var sites=_sites[seat];
+        var calls=sites.Where(s=>s.Spawn is {} r && _defs[r.TargetDefinitionId].SourceId==id).ToArray();
+        if(calls is not [var creator] || creator.Spawn is not {} rule ||
+           sites.Single(s=>ReferenceEquals(s.Spawn,readerRule)).Order<=creator.Order ||
+           _rules.Count(r=>r.OwnerSeat==seat && _defs[r.TargetDefinitionId].SourceId==id)!=1 ||
+           rule.IgnoreHitPause || rule.PauseClock is not {} clock || clock.PauseMoveTime<0 || clock.SuperMoveTime<0 ||
+           rule.Space is {FacingFactor:not 1} || rule.Condition is not {} condition)
+            throw new ArgumentException("Opening configuration needs one ordinary same-owner creator before its exact reader.");
+        var terms=SourcePaletteBootstrap.Terms(condition).ToArray();
+        if(terms.Length!=3 || !terms.Any(t=>SourcePaletteBootstrap.MissingHelper(t,id)) ||
+           !terms.Any(SourcePaletteBootstrap.RootOnly) || !terms.Any(t=>SourcePaletteBootstrap.Scalar(t,"alive")))
+            throw new ArgumentException("Opening configuration requires the actual direct living-root and own population guard.");
+        var config=_defs[rule.TargetDefinitionId];
+        var p=config.Program;
+        if(config.Input is not null || config.Combat is not null || config.Presentation || config.Phases is not null ||
+           config.Machine?.States.Count>1 || !config.IndependentOfAirDuration || p.InitialStateType!="S" ||
+           p.InitialMoveType!="I" || p.InitialPhysics!="N" || p.InitialVelocitySet || p.HasMotion ||
+           _rules.Any(r=>r.ParentDefinitionId==config.Id))
+            throw new ArgumentException("Opening configuration requires an independent persistent idle own program.");
+
+        var reads=reader.Program.Controllers.Where(c=>HasCurrentHelperRead(c.Condition)||
+            c.Values.Values.Any(HasCurrentHelperRead)).ToArray();
+        if(reads is not [var read] || HasCurrentHelperRead(read.Condition) || read.Kind!="varset" ||
+           !SourcePaletteBootstrap.Literal(read.Condition,1) || read.Values.Count!=1)
+            throw new ArgumentException("Opening configuration requires one ordered capture into its own slot.");
+        var (capture,operand)=read.Values.Single();
+        if(SourcePaletteBootstrap.Kind(operand)!="currenthelpervar" ||
+           SourcePaletteBootstrap.Args(operand) is not [var source,var index,var lo,var hi] ||
+           !SourcePaletteBootstrap.Literal(source,id) || reader.Program.InitialVariables.GetValueOrDefault(capture,-1)!=0 ||
+           reader.Program.InitialVariables.Keys.Any(k=>!OpeningIntegerSlot(k)))
+            throw new ArgumentException("Opening configuration reader needs its true initialized own actor and integer slot.");
+        string key="var("+SourcePaletteBootstrap.Op(index)+")";
+        var written=new HashSet<string>(StringComparer.Ordinal);
+        var values=new List<int>{0};
+        bool initialized=false;
+        foreach(var c in p.Controllers){
+            bool unconditional=SourcePaletteBootstrap.Literal(c.Condition,1);
+            bool exact=SourcePaletteBootstrap.TryTime(c.Condition,out int tick) && tick is >=0 and <=3600;
+            bool after=SourcePaletteBootstrap.Kind(c.Condition)=="binary" && SourcePaletteBootstrap.Op(c.Condition)==">=" &&
+                SourcePaletteBootstrap.Args(c.Condition) is [var a,var b] &&
+                SourcePaletteBootstrap.Scalar(a,"time") && SourcePaletteBootstrap.Kind(b)=="number" &&
+                int.TryParse(SourcePaletteBootstrap.Op(b),out int at) && at is >=0 and <=3600;
+            if(c.Kind!="varset" || c.Persistent!=1 || c.IgnoreHitPause || c.Values.Count!=1 || !(unconditional||exact||after))
+                throw new ArgumentException("Unproved opening configuration controller or numeric cadence.");
+            var (slot,val)=c.Values.Single();
+            if(!OpeningIntegerSlot(slot) || p.InitialVariables.GetValueOrDefault(slot,-1)!=0 || SourcePaletteBootstrap.Kind(val)!="number" ||
+               !int.TryParse(SourcePaletteBootstrap.Op(val),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int number))
+                throw new ArgumentException("Opening configuration writer requires an actual local integer slot and literal value.");
+            written.Add(slot);
+            if(slot!=key)continue;
+            values.Add(number);
+            initialized|=unconditional || exact && tick==0;
+        }
+        if(!initialized || !written.SetEquals(p.InitialVariables.Keys) || !SourcePaletteBootstrap.Literal(lo,values.Min()) ||
+           !SourcePaletteBootstrap.Literal(hi,values.Max()))
+            throw new ArgumentException("Opening configuration read range must match its actual initialized writer values.");
+        return new(rule,id,capture,key,read);
+    }
+
+    private static bool OpeningIntegerSlot(string slot) => slot.Length is 6 or 7 &&
+        slot.StartsWith("var(",StringComparison.Ordinal) && slot[^1]==')' &&
+        int.TryParse(slot.AsSpan(4,slot.Length-5),NumberStyles.None,CultureInfo.InvariantCulture,out int n) &&
+        n is >=0 and <60 && slot=="var("+n.ToString(CultureInfo.InvariantCulture)+")";
+
+    private static bool HasCurrentHelperRead(JsonElement expression) =>
+        SourcePaletteBootstrap.Kind(expression)=="currenthelpervar" || SourcePaletteBootstrap.Args(expression).Any(HasCurrentHelperRead);
+
+    private bool IsOpeningConfigProvider(SourceObjectInstance item) =>
+        _openingProviders.TryGetValue(item.OwnerSeat,out var info) && info.Config?.Rule.TargetDefinitionId==item.DefinitionId;
+
+    private int ReadOpeningConfig(SourceObjectInstance reader,int sourceId,string slot,IReadOnlyList<SourceObjectInstance> actors)
+    {
+        if(!_openingProviders.TryGetValue(reader.OwnerSeat,out var owner) || owner.Config is not {} config ||
+           reader.DefinitionId!=owner.Rule.TargetDefinitionId || config.SourceId!=sourceId || config.ReadSlot!=slot)
+            throw new SourceObjectReadException(SourceHitDefFault.ForeignObject);
+        SourceObjectInstance? found=null;
+        bool other=false;
+        foreach(var actor in actors){
+            if(actor.SourceId!=sourceId)continue;
+            if(actor.OwnerSeat!=reader.OwnerSeat){other=true;continue;}
+            if(found is not null)throw new SourceObjectReadException(SourceHitDefFault.AmbiguousObject);
+            found=actor;
+        }
+        if(found is null)throw new SourceObjectReadException(other?SourceHitDefFault.ForeignObject:SourceHitDefFault.MissingObject);
+        if(found.DefinitionId!=config.Rule.TargetDefinitionId || found.RootFighterId!=reader.RootFighterId)
+            throw new SourceObjectReadException(SourceHitDefFault.ForeignObject);
+        if(found.InstanceId>=reader.InstanceId || found.StateTicks<1 ||
+           !found.Execution.Variables.TryGetValue(slot,out int value))
+            throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
+        return value;
+    }
+}

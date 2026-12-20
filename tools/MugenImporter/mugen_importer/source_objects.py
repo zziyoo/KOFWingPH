@@ -118,6 +118,8 @@ class ObjectLink:
     palette_bootstrap: dict | None = None
     palette_value_range: tuple | None = None
     palette_source_target: int | None = None
+    opening_config: object | None = None
+    opening_config_capture: tuple | None = None
     global_pending: list = field(default_factory=list)
     prefix_copies: list = field(default_factory=list)
     move_guards: dict = field(default_factory=dict)
@@ -970,7 +972,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                     expect(isinstance(value,int) and 0<value<=3600,c,'value','object latch requires a bounded positive duration')
                     initial[slot]=0
                     physical[slot]=button
-                elif link.schema_version==2 and (expr==constant(1) or target_reads):
+                elif link.schema_version==2 and (expr==constant(1) or target_reads or
+                    link.opening_config and target==link.opening_config.target):
                     # Scoped integer bank of a newly allocated native helper is zero. Preserve
                     # the actual constant write as a controller; never publish it as an early read.
                     initial[slot]=0
@@ -1055,6 +1058,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     if link.schema_version==2 and (sid in link.attack_state_objects or not any(c["type"]=="hitdef" for c in obj["controllers"])):
         definition["headerAxes"]=axes
     if held or authored_timeline:definition["lifetime"]="Persistent"
+    if link.opening_config and target==link.opening_config.target:
+        expect(definition.get("lifetime")=="Persistent",obj,"anim","opening configuration requires genuine persistent AIR")
     if sid in link.phases:
         expect(definition.get("lifetime")=="Persistent",obj,"runtimePhases","phase objects need explicit source-owned lifetime")
         definition["runtimePhases"]=link.phases[sid]
@@ -1062,6 +1067,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     # Presentation is an explicit definition capability. Neutral objects with authored
     # positive sprite keys use the same runtime visual loader as combat objects.
     if allow_presentation and link.schema_version==2 and any(f['group']>=0 and f['image']>=0 for f in a['frames']):
+        expect(not link.opening_config or target!=link.opening_config.target,
+               obj,'anim','opening configuration presentation requires its own source proof')
         definition['presentation']=True
         clip={'action':anim,'clock':'move','loop':authored_timeline and not held,'layer':layer}
         name=f'sourceObject_{anim}'
