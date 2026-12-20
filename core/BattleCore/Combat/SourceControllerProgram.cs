@@ -20,6 +20,9 @@ public sealed class SourceControllerProgram
         bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values);
     private readonly JsonElement _document;
     public int State { get; }
+    internal bool HasTargetSelectionId=>Controllers.Any(c=>c.Kind=="hitdef" && c.Values.ContainsKey("id"));
+    internal int TargetSelectionId(SourceActionState? action)=>action is {ActiveHitDef:>=0} && action.ActiveHitDef<Controllers.Count &&
+        Controllers[action.ActiveHitDef].Values.TryGetValue("id",out var id)?Number(id):0;
     public int Animation { get; }
     public IReadOnlyList<int> FrameStarts { get; }
     public string InitialMoveType { get; }
@@ -200,9 +203,10 @@ public sealed class SourceControllerProgram
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
-                    : kind=="hitdef" ? p.Name is "disable" or "keepstate" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip"
+                    : kind=="hitdef" ? p.Name is "disable" or "keepstate" or "id" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
+                if(kind=="hitdef" && p.Name=="id" && !Nonnegative(p.Value))throw new ArgumentException("HitDef target selection ID requires a nonnegative literal.");
                 if(kind=="hitdef" && p.Name=="keepstate" && (!Literal(p.Value,out int keep) || keep is not (0 or 1)))
                     throw new ArgumentException("KeepState requires an explicitly proved literal zero or one.");
                 string category=ValidateExpression(p.Value);

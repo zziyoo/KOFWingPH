@@ -99,7 +99,7 @@ public sealed partial class BattleSimulation
         return new BattleState(state.Frame,[Sample(0),Sample(1)],state.StateVersion,state.Round,state.Projectiles,state.NextProjectileId,
             state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,state.SourceObjects) {
                 TargetAcquisitions=state.TargetAcquisitions,SourceTargets=state.SourceTargets,SourceTargetedBy=state.SourceTargetedBy,
-                SourceTargetRoundSerial=state.SourceTargetRoundSerial};
+                SourceTargetSelection=state.SourceTargetSelection,SourceTargetRoundSerial=state.SourceTargetRoundSerial};
     }
     private readonly FightRoster _roster;
     private readonly StageDefinition _stage;
@@ -109,6 +109,7 @@ public sealed partial class BattleSimulation
     private readonly SourceObjectPlan? _sourceObjects;
     private readonly bool _recordTargetAcquisitions;
     private readonly bool _manageSourceTargets;
+    private readonly bool _targetSelection;
     // 原版推挤是双方交互规则：只有两名角色都显式配置时才整场启用，
     // 混用配置保持既有 D73/D94，且与 P1/P2 座位无关（对称谓词）。
     private readonly bool _useOriginalPush;
@@ -132,7 +133,7 @@ public sealed partial class BattleSimulation
     /// <param name="training">可选训练规则；null 保持所有历史战斗路径逐位不变。</param>
     public BattleSimulation(FightRoster? roster = null, StageDefinition? stage = null,
         TrainingRules? training = null, bool playRoundEndOutro = false, SourceObjectPlan? sourceObjects = null,
-        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false,bool? manageSourceTargets=null)
+        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false,bool? manageSourceTargets=null,bool manageSourceTargetSelection=false)
     {
         _recordTargetAcquisitions=recordTargetAcquisitions;
                 _roster = roster ?? FightRoster.CreateEmpty();
@@ -140,6 +141,8 @@ public sealed partial class BattleSimulation
             m.Reversals.Count==0 && m.Throws.Count==0 && m.Projectiles.Count==0 && m.StrikeCapture is null &&
             m.Attacks.All(a=>a.LaunchVelocityY==FixedPoint.Zero && !a.ForceKnockdown && a.LaunchReaction is null)));
         _manageSourceTargets=manageSourceTargets??(ordinaryTargetDomain && (sourceObjects is null || sourceObjects.HasHitStateBodies));
+        _targetSelection=manageSourceTargetSelection || new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram?.HasTargetSelectionId==true)) || sourceObjects?.HasTargetSelectionIds==true;
+        if(_targetSelection && !_manageSourceTargets)throw new NotSupportedException("Target selection needs the complete live Target domain.");
         if(_manageSourceTargets && !ordinaryTargetDomain)
             throw new NotSupportedException("Live Target semantics for ReversalDef, throws, projectiles, launch/knockdown and custom captures require separate adapters.");
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
@@ -270,6 +273,8 @@ public sealed partial class BattleSimulation
     {
         ArgumentNullException.ThrowIfNull(state);
         SourceTargetRelations.Validate(state);
+        if(_targetSelection && state.Frame!=0 && state.SourceTargetSelection!=true)throw new NotSupportedException("Legacy checkpoint has no Target selection metadata.");
+        if(!_targetSelection && state.SourceTargetSelection is not null)throw new NotSupportedException("Target selection checkpoint needs its enabled mode.");
         if(!_manageSourceTargets && state.SourceTargets is not null)throw new ArgumentException("Target checkpoint requires its live relationship mode.");
         if(!_recordTargetAcquisitions) {
             if(state.TargetAcquisitions is not null)

@@ -17,7 +17,7 @@ public sealed partial class BattleSimulation
     private BattleStepResult FinishTargetEnvelope(BattleState before,BattleStepResult step)
     {
         if(!TracksTargets(before) || step.State.SourceTargets is not null)return step;
-        var scoped=step.State with {SourceTargetRoundSerial=before.SourceTargetRoundSerial??1};
+        var scoped=step.State with {SourceTargetSelection=_targetSelection?true:null,SourceTargetRoundSerial=before.SourceTargetRoundSerial??1};
         var rows=(before.SourceTargets??[]).Where(r=>!Disappeared(before,scoped,r.Attacker) && !Disappeared(before,scoped,r.Target));
         var state=InstallTargets(scoped,rows);
         return new(step.FrameBefore,step.FrameAfter,step.Input,state,step.Contacts,step.Events,step.EventAnchors,
@@ -27,6 +27,7 @@ public sealed partial class BattleSimulation
         SourceTargetRelations.Resolve(before,identity) is not null && SourceTargetRelations.Resolve(after,identity) is null;
     private static BattleState InstallTargets(BattleState state,IEnumerable<SourceTargetRelation> rows)
     {
+        if(state.SourceTargetSelection==true)rows=rows.GroupBy(r=>r.Attacker).SelectMany(g=>g.OrderBy(r=>r.SelectionOrder).Select((r,i)=>r with {SelectionOrder=i}));
         var forward=SourceTargetRelations.Forward(rows);
         var result=state with {SourceTargets=forward,SourceTargetedBy=SourceTargetRelations.Reverse(forward)};
         SourceTargetRelations.Validate(result);return result;
@@ -35,9 +36,9 @@ public sealed partial class BattleSimulation
         CombatSettlement?[] accepted,ObjectCombatFrame? objects)
     {
         if(!TracksTargets(before))return after;
-        after=after with {SourceTargetRoundSerial=before.SourceTargetRoundSerial??1};
+        after=after with {SourceTargetSelection=_targetSelection?true:null,SourceTargetRoundSerial=before.SourceTargetRoundSerial??1};
         var rows=new List<SourceTargetRelation>();
-        foreach(var relation in before.SourceTargets??[]) {
+        foreach(var relation in PreparedTargetRows(before)) {
             // prepare reads committed receiver state. Missing IDs remain retained raw data,
             // never a fake root entity; explicit destruction below removes known entities.
             var receiver=SourceTargetRelations.Resolve(before,relation.Target);
@@ -56,19 +57,43 @@ public sealed partial class BattleSimulation
             var attacker=contact.SourceObjectId is int id
                 ? SourceTargetIdentity.Object(objects!.Active.Single(i=>i.InstanceId==id),before.SourceTargetRoundSerial??1)
                 : SourceTargetIdentity.Root(before,1-seat);
-            Add(attacker,SourceTargetIdentity.Root(before,seat));
+            int hitId=contact.SourceObjectId is int objectId?_sourceObjects!.TargetSelectionId(objects!.Active.Single(i=>i.InstanceId==objectId)):
+                _roster.Fighter(1-seat).FindMoveById(contact.MoveId)?.SourceProgram?.TargetSelectionId(actionRoots[1-seat].SourceAction)??0;
+            Add(attacker,SourceTargetIdentity.Root(before,seat),hitId);
         }
-        foreach(var id in objects?.IncomingHits.Where(p=>p.Value.OverrideState is null).Select(p=>p.Key)??Enumerable.Empty<int>()) {
+        foreach(var id in objects?.IncomingHits.Select(p=>p.Key)??Enumerable.Empty<int>()) {
             var receiver=objects!.Active.Single(i=>i.InstanceId==id);
-            Add(SourceTargetIdentity.Root(before,1-receiver.OwnerSeat),SourceTargetIdentity.Object(receiver,before.SourceTargetRoundSerial??1));
+            var f=actionRoots[1-receiver.OwnerSeat];
+            int hitId=_roster.Fighter(1-receiver.OwnerSeat).FindMoveByIdOrNull(f.MoveId)?.SourceProgram?.TargetSelectionId(f.SourceAction)??0;
+            Add(SourceTargetIdentity.Root(before,1-receiver.OwnerSeat),SourceTargetIdentity.Object(receiver,before.SourceTargetRoundSerial??1),hitId,objects.IncomingHits[id].OverrideState is null);
         }
         return InstallTargets(after,rows);
 
-        void Add(SourceTargetIdentity attacker,SourceTargetIdentity target) {
+        void Add(SourceTargetIdentity attacker,SourceTargetIdentity target,int hitId,bool acquire=true) {
+            if(_targetSelection)for(int i=0;i<rows.Count;i++)if(rows[i].Target==target)rows[i]=rows[i] with {HitId=hitId};
+            if(!acquire)return;
             // Acceptance on an old bounded body's final tick may have a receipt but no live
             // entity at commit. Destruction invalidates both directions, not the history.
             if(SourceTargetRelations.Resolve(after,attacker) is null || SourceTargetRelations.Resolve(after,target) is null)return;
-            if(!rows.Any(r=>r.Attacker==attacker && r.Target==target))rows.Add(new(attacker,target,before.Frame));
+            if(!rows.Any(r=>r.Attacker==attacker && r.Target==target))rows.Add(new(attacker,target,before.Frame){HitId=_targetSelection?hitId:null,SelectionOrder=_targetSelection?rows.Count(r=>r.Attacker==attacker):null});
         }
+    }
+
+    // Native prepare uses last-item replacement; receiver update uses stable removal.
+    // Snapshot sorting is never the Target redirect traversal order.
+    private IEnumerable<SourceTargetRelation> PreparedTargetRows(BattleState before)
+    {
+        if(!_targetSelection)return before.SourceTargets??[];
+        var result=new List<SourceTargetRelation>();
+        foreach(var group in (before.SourceTargets??[]).GroupBy(r=>r.Attacker)) {
+            var rows=group.OrderBy(r=>r.SelectionOrder).ToList();int i=0;
+            while(i<rows.Count) {
+                var receiver=SourceTargetRelations.Resolve(before,rows[i].Target);
+                if(receiver is not null && !HoldsOrdinaryTarget(receiver)) {rows[i]=rows[^1];rows.RemoveAt(rows.Count-1);}
+                else i++;
+            }
+            result.AddRange(rows.Select((r,n)=>r with {SelectionOrder=n}));
+        }
+        return result;
     }
 }

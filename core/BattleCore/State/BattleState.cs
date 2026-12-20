@@ -19,6 +19,7 @@ public sealed record BattleState
     public IReadOnlyList<SourceTargetRelation>? SourceTargetedBy {get;init;}
     /// <summary>Deterministic round generation supplied by the owning session; checkpoints retain it.</summary>
     public int? SourceTargetRoundSerial {get;init;}
+    public bool? SourceTargetSelection {get;init;}
     public const int CurrentStateVersion = 30;
     public const int SourceExplodsVersion = 41;
     public const int SourceObjectPhasesVersion = 42;

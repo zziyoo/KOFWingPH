@@ -14,6 +14,9 @@ public sealed record SourceTargetIdentity(int Seat,int InstanceId,int CreatedFra
 /// <summary>One retained directed relation, independent of attacks and historical acquisitions.</summary>
 public sealed record SourceTargetRelation(SourceTargetIdentity Attacker,SourceTargetIdentity Target,int AcquiredFrame)
 {
+    // Receiver-owned hit ID is deliberately separate from SourceTargetIdentity.SourceId.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? HitId {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? SelectionOrder {get;init;}
     public int AttackerSeat=>Attacker.Seat;
     public int AttackerInstanceId=>Attacker.InstanceId;
     public int TargetSeat=>Target.Seat;
@@ -54,6 +57,20 @@ public static class SourceTargetRelations
         return Array.AsReadOnly((state.SourceTargetedBy??throw new NotSupportedException("Legacy checkpoint has no complete target domain."))
             .Where(r=>r.Target==receiver).ToArray());
     }
+    public static IReadOnlyList<SourceTargetRelation> Ordered(BattleState state,SourceTargetIdentity attacker)
+    {
+        if(state.SourceTargetSelection!=true)throw new NotSupportedException("Checkpoint has no complete Target selection domain.");
+        return Array.AsReadOnly(RetainedBy(state,attacker).OrderBy(r=>r.SelectionOrder).ToArray());
+    }
+    public static int Count(BattleState state,SourceTargetIdentity attacker,int id=-1)=>
+        Ordered(state,attacker).Count(r=>id<0 || Resolve(state,r.Target) is not null && r.HitId==id);
+    public static SourceTargetEntity? Select(BattleState state,SourceTargetIdentity attacker,int id=-1,int index=0)
+    {
+        if(index<0)throw new ArgumentOutOfRangeException(nameof(index));
+        if(Resolve(state,attacker) is null)throw new InvalidOperationException("Target owner cannot be resolved.");
+        return Ordered(state,attacker).Where(r=>Resolve(state,r.Target) is not null && (id<0 || r.HitId==id))
+            .Skip(index).Select(r=>Resolve(state,r.Target)).FirstOrDefault();
+    }
     internal static IReadOnlyList<SourceTargetRelation> Forward(IEnumerable<SourceTargetRelation> rows)=>Array.AsReadOnly(rows
         .OrderBy(r=>r.AttackerSeat).ThenBy(r=>r.AttackerInstanceId).ThenBy(r=>r.TargetSeat).ThenBy(r=>r.TargetInstanceId)
         .ThenBy(r=>r.AcquiredFrame).ToArray());
@@ -62,6 +79,8 @@ public static class SourceTargetRelations
         .ThenBy(r=>r.AcquiredFrame).ToArray());
     internal static void Validate(BattleState state)
     {
+        if(state.SourceTargetSelection is false || state.SourceTargetSelection==true && state.SourceTargets is null)
+            throw new ArgumentException("Missing Target selection relation domain.");
         if(state.SourceTargetRoundSerial is <1)throw new ArgumentException("Invalid target round generation.");
         if(state.SourceTargets is null && state.SourceTargetedBy is null)return;
         if(state.SourceTargetRoundSerial is null || state.SourceTargets is not {} rows || state.SourceTargetedBy is not {} back ||
@@ -71,6 +90,12 @@ public static class SourceTargetRelations
             rows.Select(r=>(r.Attacker,r.Target)).Distinct().Count()!=rows.Count ||
             !rows.SequenceEqual(Forward(rows)) || !back.SequenceEqual(Reverse(rows)))
             throw new ArgumentException("Invalid or inconsistent bidirectional target relations.");
+        if(state.SourceTargetSelection==true) {
+            if(rows.Any(r=>r.HitId is null || r.SelectionOrder is null or <0) ||
+                rows.GroupBy(r=>r.Attacker).Any(g=>!g.Select(r=>r.SelectionOrder!.Value).Order().SequenceEqual(Enumerable.Range(0,g.Count()))) ||
+                rows.GroupBy(r=>r.Target).Any(g=>g.Select(r=>r.HitId).Distinct().Count()!=1))
+                throw new ArgumentException("Invalid Target selection order or receiver hit ID.");
+        } else if(rows.Any(r=>r.HitId is not null || r.SelectionOrder is not null))throw new ArgumentException("Selection metadata requires its complete domain.");
         bool Valid(SourceTargetIdentity i,int acquired) {
             if(i.RoundSerial!=state.SourceTargetRoundSerial || i.Seat is not (0 or 1) || i.RootFighterId!=state.Fighter(i.Seat).Id || i.CreatedFrame<0 || i.CreatedFrame>acquired)return false;
             if(i.InstanceId==0)return i==SourceTargetIdentity.Root(state,i.Seat);

@@ -456,6 +456,8 @@ public sealed partial class SourceObjectPlan
 
     internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
     internal bool HasHitStates(SourceObjectInstance item)=>_defs[item.DefinitionId].HasHitStates;
+    internal bool HasTargetSelectionIds=>_defs.Values.Any(d=>d.Programs.Any(p=>p.HasTargetSelectionId));
+    internal int TargetSelectionId(SourceObjectInstance item)=>(_defs[item.DefinitionId].Machine?.States[item.StateNumber].Program??_defs[item.DefinitionId].Program).TargetSelectionId(item.Execution);
     internal SourceObjectHitOverride? HitOverride(SourceObjectInstance item)=>_defs[item.DefinitionId].HitOverride;
     internal bool KeepsReceiverState(SourceObjectInstance item)=>_defs[item.DefinitionId].Program.KeepsReceiverState(item.Execution);
 
