@@ -29,22 +29,34 @@ public sealed class SourceRootNeutralProgram
     public int State {get;}
     public int InitialAnimation {get;}
     public bool InheritAnimation {get;}
+    internal bool UsesImmobileStandingPhysics => Program.InitialPhysics=="S";
     internal bool HasAnimation(int animation)=>_air.ContainsKey(animation);
     private SourceRootNeutralProgram(JsonElement row)
     {
         bool automatic=row.TryGetProperty("automaticEntries",out var entries);
         bool prefix=row.TryGetProperty("minusOnePrefix",out var copies);
-        Fields(row,prefix&&automatic?["state","initialAnimation","inheritAnimation","program","animations","automaticEntries","minusOnePrefix"]:automatic?["state","initialAnimation","inheritAnimation","program","animations","automaticEntries"]:
-            ["state","initialAnimation","inheritAnimation","program","animations"]);
+        bool stationary=row.TryGetProperty("immobileStandFriction",out var friction);
+        var fields=new List<string> {"state","initialAnimation","inheritAnimation","program","animations"};
+        if(automatic)fields.Add("automaticEntries");
+        if(prefix && automatic)fields.Add("minusOnePrefix");
+        if(stationary)fields.Add("immobileStandFriction");
+        Fields(row,fields.ToArray());
         State=row.GetProperty("state").GetInt32();InitialAnimation=row.GetProperty("initialAnimation").GetInt32();
         PrefixCopies=prefix?SourcePrefixCopy.Read(copies):[];
         Automatic=automatic?SourceRootAutomatic.Read(entries,State):[];
         InheritAnimation=row.GetProperty("inheritAnimation").GetBoolean();
         Program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"));
         if(State is <0 or >9_999_999 || InitialAnimation<0 || Program.State!=State || Program.Animation!=InitialAnimation ||
-            Program.InitialStateType!="S" || Program.InitialMoveType!="I" || Program.InitialPhysics!="N" ||
+            Program.InitialStateType!="S" || Program.InitialMoveType!="I" || Program.InitialPhysics is not ("N" or "S") ||
+            stationary!=UsesImmobileStandingPhysics || Program.StandingRetention is not null ||
             Program.HasMotion || Program.FrameStarts.Count!=1 || Program.InitialVariables.Count!=0)
             throw new ArgumentException("Inconsistent root-neutral state program.");
+        if(stationary) {
+            Fields(friction,"numerator","denominator");
+            int n=friction.GetProperty("numerator").GetInt32(),d=friction.GetProperty("denominator").GetInt32();
+            if(d is <1 or >1_000_000_000 || n<0 || n>d)
+                throw new ArgumentException("Immobile source standing needs finite proved friction.");
+        }
         var air=new Dictionary<int,Air>();
         foreach(var a in row.GetProperty("animations").EnumerateArray()) {
             Fields(a,"animation","total","loopStart","held","starts","hurtboxes");
@@ -74,6 +86,12 @@ public sealed class SourceRootNeutralProgram
             !row.EnumerateObject().Select(v=>v.Name).ToHashSet(StringComparer.Ordinal).SetEquals(keys))
             throw new ArgumentException("Invalid root-neutral fields.");
     }
+    internal bool AdmitsMotion(FighterState fighter) =>
+        !UsesImmobileStandingPhysics || fighter.PositionY==FixedPoint.Zero &&
+        fighter.VelocityX==FixedPoint.Zero && fighter.VelocityY==FixedPoint.Zero &&
+        fighter.SourceVelocityX==FixedPoint.Zero && fighter.SourceVelocityY==FixedPoint.Zero &&
+        !fighter.SourceVelocitySet;
+
     internal void Validate(SourceRootNeutralState active)
     {
         if(active.Fingerprint!=_fingerprint || active.State!=State ||

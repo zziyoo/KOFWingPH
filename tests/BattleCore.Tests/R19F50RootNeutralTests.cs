@@ -14,13 +14,17 @@ public sealed class R19F50RootNeutralTests
     private static readonly Lazy<SourceObjectPlanDocument> Product = new(()=>Build(""));
     private static readonly Lazy<SourceObjectPlanDocument> ScalarProduct = new(()=>Build("","320"));
     private static readonly Lazy<SourceObjectPlanDocument> CancelProduct = new(()=>Build("cancel"));
+    private static readonly Lazy<SourceObjectPlanDocument> ImmobileStandingProduct = new(()=>Build("push","320",true));
+    private static readonly Lazy<SourceObjectPlanDocument> ImmobileAutomaticProduct = new(()=>Build("f51-first","320",true));
+    private static readonly Lazy<SourceObjectPlanDocument> ImmobileCancelProduct = new(()=>Build("cancel","320",true));
     private static readonly Lazy<SourceObjectPlanDocument> PushProduct = new(()=>Build("push"));
-    private static SourceObjectPlanDocument Build(string variant,string coordinate="320,240") {
+    private static SourceObjectPlanDocument Build(string variant,string coordinate="320,240",bool standing=false) {
         string root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
         string output=Path.Combine(root,"build/validation/f50",Guid.NewGuid().ToString("N"));
         var psi=new ProcessStartInfo("python"){WorkingDirectory=root,RedirectStandardOutput=true,RedirectStandardError=true};
         foreach(var arg in new[]{"tools/R19F/root_neutral_acceptance.py","--out",output,"--coord",coordinate})psi.ArgumentList.Add(arg);
         if(variant.Length>0){psi.ArgumentList.Add("--fault");psi.ArgumentList.Add(variant);}
+        if(standing)psi.ArgumentList.Add("--standing-s");
         using var proc=Process.Start(psi)!;var stdout=proc.StandardOutput.ReadToEndAsync();var stderr=proc.StandardError.ReadToEndAsync();
         Assert.True(proc.WaitForExit(90000));Assert.True(proc.ExitCode==0,stdout.Result+stderr.Result);
         string generated=Path.Combine(output,"generated");
@@ -63,9 +67,15 @@ public sealed class R19F50RootNeutralTests
     }
 
     [Theory] [InlineData(0)] [InlineData(1)]
-    public void SourceCancelDoesNotReenterNeutralUntilTheActualSuccessorFinishes(int seat)
-    {
-        var doc=CancelProduct.Value;var roster=new FightRoster(doc.Fighter,doc.Fighter);
+    public void SourceCancelDoesNotReenterNeutralUntilTheActualSuccessorFinishes(int seat) =>
+        CheckSourceCancel(seat,CancelProduct.Value);
+
+    [Theory] [InlineData(0)] [InlineData(1)]
+    public void R19F52AuthoredSRealCancelDoesNotReenterUntilSuccessorCompletes(int seat) =>
+        CheckSourceCancel(seat,ImmobileCancelProduct.Value);
+
+    private static void CheckSourceCancel(int seat,SourceObjectPlanDocument doc)
+    {var roster=new FightRoster(doc.Fighter,doc.Fighter);
         var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:SourceObjectPlanLoader.Load(doc,doc)!.ForRoster(roster));
         var s=R19F44C1ObjectHitStatesTests.Start(seat);bool seenFirst=false,seenCancel=false,returned=false;
         for(int t=0;t<60;t++) {
@@ -284,6 +294,132 @@ public sealed class R19F50RootNeutralTests
             if(tick==35)returned=root.SourceNeutral is {Animation:9902};
         }
         Assert.True(hit&&move&&walk&&returned&&pause);
+    }
+
+    [Theory] [InlineData(0)] [InlineData(1)]
+    public void R19F52ImmobileStandingSIncludesSameFramePushAndNativeRecovery(int seat)
+    {
+        BattleSimulation Sim(SourceObjectPlanDocument product) {
+            var roster=new FightRoster(product.Fighter,product.Fighter);
+            return new(roster,new StageDefinition(-640,640,0,1),sourceObjects:SourceObjectPlanLoader.Load(product,product)!.ForRoster(roster));
+        }
+        var actual=Sim(ImmobileStandingProduct.Value);var reference=Sim(PushProduct.Value);
+        BattleState New()=>new(0,[FighterState.Create(0,1000,-12,Facing.Right),
+            FighterState.Create(1,1000,12,Facing.Left)],BattleState.CurrentStateVersion);
+        var s=New();var r=New();
+        bool hit=false,walking=false,paused=false;
+        for(int t=0;t<47;t++) {
+            if(t==24) {
+                BattleState Stop(BattleState a)=>new(a.Frame,a.Fighters,a.StateVersion,a.Round,a.Projectiles,
+                    a.NextProjectileId,a.RoundTimerRemainingFrames,a.PendingThrow,a.ScriptedPause,a.ThrowLock,
+                    new SuperPauseState(1-seat,3,0),a.RoundOutro,a.SourceObjects);
+                s=Stop(s);r=Stop(r);
+            }
+            var previous=s.Fighter(seat);
+            var input=R19F44C1ObjectHitStatesTests.Input(s,seat,t==4?InputBits.LightPunch:
+                t is 31 or 32 ? (seat==0?InputBits.Left:InputBits.Right):InputBits.None);
+            var a=actual.Step(s,input);var b=reference.Step(r,input);
+            Assert.Equal(BattleCheckpoint.Write(a.State),BattleCheckpoint.Write(
+                actual.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),input).State));
+            s=a.State;r=b.State;
+            // The neutral fingerprint must differ because StateDef physics and
+            // the authored friction proof differ; combat states and AIR clocks do not.
+            string Normal(BattleState state) {
+                var doc=JsonNode.Parse(BattleCheckpoint.Write(state))!;
+                foreach(var k in doc["Fighters"]!.AsArray())
+                    if(k!["State"]!["SourceNeutral"] is JsonObject n)n.Remove("Fingerprint");
+                return doc.ToJsonString();
+            }
+            Assert.Equal(Normal(r),Normal(s));
+            foreach(var f in s.Fighters)if(f.SourceNeutral is not null) {
+                Assert.Equal(0,f.VelocityX.ToDouble());Assert.Equal(0,f.VelocityY.ToDouble());
+            }
+            if(t<2)Assert.Equal(t==0?24:40,(s.Fighter(1).PositionX-s.Fighter(0).PositionX).ToDouble());
+            hit|=s.Fighter(1-seat).Health<1000;
+            paused|=s.SuperPause.IsActive;
+            if(t is 31 or 32)walking|=s.Fighter(seat).SourceNeutral is null && s.Fighter(seat).PositionX!=previous.PositionX;
+        }
+        Assert.True(hit&&walking&&paused);
+        Assert.NotNull(s.Fighter(seat).SourceNeutral);
+    }
+
+    [Theory] [InlineData(0)] [InlineData(1)]
+    public void R19F52AutomaticSReturnKeepsExactZeroMotionAndAuthoredAir(int seat)
+    {
+        var d=ImmobileAutomaticProduct.Value;
+        var roster=new FightRoster(d.Fighter,d.Fighter);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:SourceObjectPlanLoader.Load(d,d)!.ForRoster(roster));
+        var s=R19F44C1ObjectHitStatesTests.Start(seat);
+        bool move=false,returned=false;
+        for(int t=0;t<60;t++) {
+            var i=R19F44C1ObjectHitStatesTests.Input(s,seat,t==1?InputBits.LightPunch:0);
+            var next=sim.Step(s,i);
+            Assert.Equal(BattleCheckpoint.Write(next.State),
+                BattleCheckpoint.Write(sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),i).State));
+            var a=next.State.Fighter(seat);
+            move|=a.MoveId is not null;
+            if(move && a.SourceNeutral is {} n && !returned) {
+                returned=true;Assert.Equal(1810,n.Animation);
+                Assert.Equal(0,a.VelocityX.ToDouble());Assert.Equal(0,a.VelocityY.ToDouble());
+            }
+            s=next.State;
+        }
+        Assert.True(move&&returned);
+    }
+
+    [Theory] [InlineData(0,false)] [InlineData(1,false)]
+    [InlineData(0,true)] [InlineData(1,true)]
+    public void R19F52TechableNativeThrowKeepsFrozenSUntilRealHitOrTech(int seat,bool tech)
+    {
+        var d=ImmobileStandingProduct.Value;
+        var rival=new FighterDefinition("NativeGrab",
+            [new NewKOF.BattleCore.Commands.CommandDefinition("Grab",[],InputBits.HeavyKick)],
+            [new MoveDefinition("Grab","Grab",2,2,8,throws:[new ThrowDefinition("Native",70,
+                damage:35,knockdownFrames:12,wakeupFrames:8,techable:true)])]);
+        var roster=seat==0?new FightRoster(d.Fighter,rival):new FightRoster(rival,d.Fighter);
+        var plan=(seat==0?SourceObjectPlanLoader.Load(d,null):SourceObjectPlanLoader.Load(null,d))!.ForRoster(roster);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan);
+        var s=R19F44C1ObjectHitStatesTests.Start(seat);
+        bool observed=false;int settled=0,teched=0;
+        for(int t=0;t<12;t++) {
+            var my=tech && s.PendingThrow is not null ? InputBits.LightPunch|InputBits.LightKick : 0;
+            var input=R19F44C1ObjectHitStatesTests.Input(s,seat,my,t==1?InputBits.HeavyKick:0);
+            var next=sim.Step(s,input);
+            Assert.Equal(BattleCheckpoint.Write(next.State),
+                BattleCheckpoint.Write(sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),input).State));
+            if(s.PendingThrow is not null && next.State.PendingThrow is not null)
+                Assert.Equal(s.Fighter(seat).SourceNeutral,next.State.Fighter(seat).SourceNeutral);
+            if(next.State.PendingThrow is not null) {
+                observed=true;Assert.NotNull(next.State.Fighter(seat).SourceNeutral);
+            }
+            if(next.State.Fighter(seat).Health<s.Fighter(seat).Health) {
+                settled++;Assert.Null(next.State.Fighter(seat).SourceNeutral);
+            }
+            if(next.Events.Any(e=>e.Type==BattleEventType.ThrowTech)) {
+                teched++;Assert.Equal(s.Fighter(seat).SourceNeutral,next.State.Fighter(seat).SourceNeutral);
+            }
+            s=next.State;
+        }
+        Assert.True(observed);
+        Assert.Equal(tech?1:0,teched);Assert.Equal(tech?0:1,settled);
+        Assert.Equal(tech?1000:965,s.Fighter(seat).Health);
+    }
+
+    [Theory] [InlineData("missing")] [InlineData("not-finite")] [InlineData("velocity")]
+    public void R19F52TypedStandingSRejectsUnprovedPhysicsData(string fault)
+    {
+        string root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
+        string output=Path.Combine(root,"build/validation/f52",Guid.NewGuid().ToString("N"));
+        var psi=new ProcessStartInfo("python"){WorkingDirectory=root,RedirectStandardOutput=true,RedirectStandardError=true};
+        foreach(var arg in new[]{"tools/R19F/root_neutral_acceptance.py","--out",output,"--standing-s"})psi.ArgumentList.Add(arg);
+        using var p=Process.Start(psi)!;var stdout=p.StandardOutput.ReadToEndAsync();var stderr=p.StandardError.ReadToEndAsync();
+        Assert.True(p.WaitForExit(60000));Assert.True(p.ExitCode==0,stdout.GetAwaiter().GetResult()+stderr.GetAwaiter().GetResult());
+        var doc=JsonNode.Parse(File.ReadAllText(Path.Combine(output,"generated","fighter.json")))!;
+        var neutral=doc["sourceNeutral"]!;
+        if(fault=="missing")neutral.AsObject().Remove("immobileStandFriction");
+        if(fault=="not-finite")neutral["immobileStandFriction"]!["denominator"]=0;
+        if(fault=="velocity")neutral["program"]!["initialVelocity"]=new JsonObject {["x"]=65536,["y"]=0};
+        Assert.Throws<FighterDataException>(()=>FighterDataLoader.Load(doc.ToJsonString()));
     }
 
     [Theory] [InlineData(0)] [InlineData(1)]

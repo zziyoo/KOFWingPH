@@ -1,5 +1,8 @@
 """Explicit source-owned standing program used by the unified registry."""
-from .combat import rectangle
+from fractions import Fraction
+import re
+
+from .combat import frac, rectangle
 from .combat_profile import runtime_document, constant
 from .expressions import Expr, trigger_expression, parse_expression
 from .state200 import collision_boxes
@@ -7,7 +10,28 @@ from .whole_registry import SourceGap
 from .source_coordinates import base_mugen1
 
 
-def lower(row, actions, policy, info):
+def immobile_standing_friction(row, info, sections):
+    member=info.get('characterCnsMember')
+    if not member:
+        raise SourceGap(row,'stand.friction','source neutral S needs an unambiguous DEF-selected CNS')
+    movement=[s for s in sections if s['file']==member and
+              (s['title']=='movement' or s['title'].endswith('.movement'))]
+    if len(movement)>1 or movement and movement[0]['title']!='movement':
+        raise SourceGap(movement[0],'stand.friction','source neutral S needs an unambiguous nonlocalized [Movement] friction')
+    section=movement[0] if movement else None
+    values=[v for k,v in section['entries'] if k=='stand.friction'] if section else []
+    if len(values)>1:
+        raise SourceGap(section,'stand.friction','source neutral S has ambiguous duplicate friction')
+    # Pinned CharMovement.init default. Explicit value remains exact; we
+    # prove fixed zero motion only, not any rounded runtime movement coefficient.
+    value=values[0] if values else '0.85'
+    if not re.fullmatch(r'(?:[01](?:\.[0-9]{1,9})?|\.[0-9]{1,9})',value) or not 0<=Fraction(value)<=1:
+        raise SourceGap(section or row,'stand.friction','source neutral S requires a finite decimal friction in [0,1]')
+    return {'file':member,'line':section['line'] if section else None,
+            'frictionOrigin':'authored' if values else 'source-default','friction':frac(value)}
+
+
+def lower(row, actions, policy, info, sections=()):
     def fail(at, key, why):
         raise SourceGap(at,key,'source neutral: '+why)
     def number(at,key,s):
@@ -20,8 +44,9 @@ def lower(row, actions, policy, info):
         fail({'file':info.get('definitionMember',row['file']),'line':info.get('definitionInfoLine',row['line'])},
              'localcoord',str(error))
     if len(head)!=len(row['entries']) or not set(head)<={'type','movetype','physics','sprpriority','anim'} or (
-       head.get('type')!='S' or head.get('movetype','I')!='I' or head.get('physics')!='N' or head.get('sprpriority','0')!='0'):
-        fail(row,'statedef','requires a standing nonattacking N header and default layer (no inferred physics)')
+       head.get('type')!='S' or head.get('movetype','I')!='I' or head.get('physics') not in ('N','S') or head.get('sprpriority','0')!='0'):
+        fail(row,'statedef','requires standing nonattacking N or proved immobile S and default layer (no inferred physics)')
+    standing=immobile_standing_friction(row,info,sections) if head['physics']=='S' else None
     if 'anim' in head:
         initial=number(row,'anim',head['anim'])
     else:
@@ -49,7 +74,7 @@ def lower(row, actions, policy, info):
             keys=set(fields)-common
             if kind=='changeanim':
                 if keys!={'value'}:fail(c,'changeanim','changeanim needs one local AIR value')
-                value=number(c,'value',f['value']);needed.add(value)
+                value=number(c,'changeanim',f['value']);needed.add(value)
                 operands={'animation':constant(value).document()}
             else:
                 if keys!={'x','y'} or f.get('x')!='0' or f.get('y')!='0' or condition!=parse_expression('time=0'):
@@ -66,9 +91,13 @@ def lower(row, actions, policy, info):
         fail(row,'velset','requires one explicit zero-velocity entry; residual source velocity is not modeled')
     if not any(c['kind']=='changeanim' for c in program) and 'anim' not in head:
         fail(row,'anim','no authored standing animation assignment')
-    return dict(state=row['number'],initialAnimation=initial,inheritAnimation='anim' not in head,
+    result=dict(state=row['number'],initialAnimation=initial,inheritAnimation='anim' not in head,
                 program=dict(format=1,state=row['number'],animation=initial,frameStarts=[0],
-                             initialMoveType='I',initialStateType='S',initialVariables={},attackOwners=[],controllers=program)),needed,ignored
+                             initialMoveType='I',initialStateType='S',initialVariables={},attackOwners=[],controllers=program))
+    if standing is not None:
+        result['program']['initialPhysics']='S'
+        result['immobileStandFriction']=standing['friction']
+    return result,needed,ignored,standing
 
 
 def neutral_predicate(e):

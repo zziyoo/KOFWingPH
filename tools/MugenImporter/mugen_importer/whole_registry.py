@@ -311,7 +311,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     binding=deepcopy(policy.get('binding',{'schemaVersion':2,'scale':1,'fallback':None,'clips':{},'states':{}}))
     binding.update(visualId=visual_id,moves={},moveSounds={},effects={})
     rows={};products={};claims=defaultdict(set)
-    neutral_state=domain.get('rootNeutralState');source_neutral=None;neutral_air=set();neutral_excluded=[]
+    neutral_state=domain.get('rootNeutralState');source_neutral=None;neutral_air=set();neutral_excluded=[];neutral_standing=None
     if neutral_state is not None:
         from .root_neutral import lower as lower_neutral, air_data
         source=states.get(neutral_state,[])
@@ -322,7 +322,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             if routes.get(neutral_state):
                 raise SourceGap(routes[neutral_state][0],'entry',
                                 'source neutral explicit -1 entry routes need an ordered proof, including automatic routes')
-            source_neutral,neutral_air,neutral_excluded=lower_neutral(source[0],actions,policy,ir.get('sourceInfo',{}))
+            source_neutral,neutral_air,neutral_excluded,neutral_standing=lower_neutral(
+                source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'])
             air_data(source[0],actions,neutral_air)  # local proof before lowering dependent moves
         except (SourceGap,ValueError) as e:
             source_neutral=None
@@ -607,6 +608,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             'dependencyClosed':[neutral_state] if neutral_animations else [],
             'finalLinked':[neutral_state] if neutral_animations else [],
             'coreVerified':[],'windowsVerified':[],'unreachableControllers':neutral_excluded}
+        if neutral_standing is not None:
+            report['rootNeutralCoverage']['standingPhysics']=neutral_standing
     if auto_report['parsed']:
         report['automaticRootCoverage']={**auto_report,'dependencyClosed':len(auto) if neutral_animations else 0,
             'finalLinked':len(auto) if neutral_animations else 0,'coreVerified':0,'windowsVerified':0}

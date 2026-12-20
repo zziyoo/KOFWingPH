@@ -324,6 +324,11 @@ public sealed partial class BattleSimulation
             if(fighter.SourceNeutral is {} idle) {
                 var neutral=_roster.Fighter(seat).SourceNeutral??throw new ArgumentException("Root-neutral checkpoint requires its source definition.");
                 neutral.Validate(idle);
+                // A techable legacy PendingThrow is an input/freeze window, not
+                // a positional bind. Preserve the immobile standing owner until
+                // the real throw (or a separate ThrowLock) changes its state.
+                if(!neutral.AdmitsMotion(fighter))
+                    throw new ArgumentException("Root-neutral checkpoint is outside the immobile standing domain.");
             }
             if (_hasSourcePrograms && fighter.SourceAction is {MoveId:not null} source && source.MoveId==fighter.MoveId &&
                 source.StartedFrame==fighter.MoveStartedFrame)
@@ -1765,7 +1770,8 @@ public sealed partial class BattleSimulation
         // Do not retain its visual/clock while the native reaction owns the root.
         for(int i=0;i<nextFighters.Length;i++)
             if(nextFighters[i].SourceNeutral is not null &&
-                (nextFighters[i].LogicState!=FighterLogicState.Standing || nextFighters[i].MoveId is not null || nextRound.IsFinished || nextOutro.IsActive))
+                (nextFighters[i].LogicState!=FighterLogicState.Standing || nextFighters[i].MoveId is not null || nextRound.IsFinished || nextOutro.IsActive ||
+                 !_roster.Fighter(i).SourceNeutral!.AdmitsMotion(nextFighters[i])))
                 nextFighters[i]=nextFighters[i] with {SourceNeutral=null};
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
@@ -1885,7 +1891,7 @@ public sealed partial class BattleSimulation
                     // intent, not displacement (which may come from push or clamp).
                     if(!c.AutomaticRootReturn && c.MovementInput.HasStandingWalkIntent(before.LogicState,c.LogicState,c.PositionY) ||
                         c.CrouchReturnTicks>0 || c.PositionY!=FixedPoint.Zero || c.VelocityX!=FixedPoint.Zero ||
-                        before.LogicState.IsAirborneLike()) {
+                        before.LogicState.IsAirborneLike() || !rootNeutral.AdmitsMotion(fighter)) {
                         fighter=fighter with {SourceNeutral=null};
                         result[i]=fighter;targets?.Roots(result);
                         continue;

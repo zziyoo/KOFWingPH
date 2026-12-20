@@ -179,6 +179,8 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
         # infer external common constants; use only an unambiguous explicit override.
         cns=[v for sec in files for k,v in sec.entries if k=='cns']
         if len(files)==len(cns)==1 and dependencies.get('cns') in inputs and not any(sec.title.endswith(('.info','.files')) for sec in sections):
+            if 'coordinateScopeError' not in properties:
+                properties['characterCnsMember']=dependencies['cns']
             rows=[sec for sec in read_sections(decode(inputs[dependencies['cns']])) if sec.title=='constants' or sec.title.endswith('.constants')]
             values=[v for sec in rows for k,v in sec.entries if k=='input.pauseonhitpause']
             if len(rows)==1 and rows[0].title=='constants' and len(values)==1 and values[0] in ('0','1'):

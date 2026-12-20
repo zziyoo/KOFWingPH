@@ -2,7 +2,7 @@ import argparse,json,os,subprocess,sys,zipfile
 from pathlib import Path
 from component_acceptance import FIX, ROOT, sff
 
-def generate(out: Path, fault: str='', *, def_info: str='localcoord=320,240'):
+def generate(out: Path, fault: str='', *, def_info: str='localcoord=320,240', standing: bool=False):
     out.mkdir(parents=True, exist_ok=False)
     original=(FIX/'lantern.cns').read_text()
     # The selected neutral state is not zero and is not a CMD route.
@@ -99,9 +99,27 @@ trigger1=IsHelper
         # Time=1 changes to wide Clsn2 before this frame's native body push.
         air=air.replace('[Begin Action 9901]\nClsn2Default:1\nClsn2[0]=-17,-83,17,0',
             '[Begin Action 9901]\nClsn2Default:1\nClsn2[0]=-2,-83,2,0')
+    definition=(FIX/'lantern.def').read_text().replace('localcoord=320,240',def_info)
+    if standing:
+        src=src.replace('[Statedef 17]\ntype=S\nmovetype=I\nphysics=N',
+            '[Statedef 17]\ntype=S\nphysics=S')
+        if fault!='s-no-cns':
+            definition=definition.replace('cmd=lantern.cns','cmd=lantern.cns\ncns=lantern.cns')
+        friction={'s-bad':'stand.friction=1e500', 's-negative':'stand.friction=-.4',
+                  's-duplicate':'stand.friction=.9\nstand.friction=.8',
+                  's-ambiguous':'stand.friction=.9\n[Movement]\nstand.friction=.8',
+                  's-localized':'stand.friction=.9\n[en.Movement]\nstand.friction=.8',
+                  's-default':'','s-zero':'stand.friction=0'}.get(fault,'stand.friction=.85')
+        src='[Movement]\n'+friction+'\n'+src
+        if fault=='s-z':
+            src=src.replace('trigger1=Time=0\nx=0\ny=0','trigger1=Time=0\nx=0\ny=0\nz=0')
+        if fault=='s-afterimage':
+            src+='[State 17, actual presentation not yet supported]\ntype=AfterImage\ntrigger1=Time=0\ntime=1\n'
+        if fault=='s-mode':
+            src=src.replace('value=9900','value=ifelse(var(10)=1,9900,9902)')
     archive=out/'original.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
-        z.writestr('Neutral/lantern.def',(FIX/'lantern.def').read_text().replace('localcoord=320,240',def_info))
+        z.writestr('Neutral/lantern.def',definition)
         z.writestr('Neutral/lantern.cns',src)
         z.writestr('Neutral/lantern.air',air)
         z.writestr('Neutral/lantern.sff',sff())
@@ -125,5 +143,5 @@ trigger1=IsHelper
     return target
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--fault',default='');p.add_argument('--coord',default='320,240')
-    a=p.parse_args();generate(a.out,a.fault,def_info="localcoord="+a.coord)
+    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--fault',default='');p.add_argument('--coord',default='320,240');p.add_argument('--standing-s',action='store_true')
+    a=p.parse_args();generate(a.out,a.fault,def_info="localcoord="+a.coord,standing=a.standing_s)
