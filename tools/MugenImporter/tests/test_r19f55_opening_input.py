@@ -56,3 +56,23 @@ class NativeInputOpeningTests(unittest.TestCase):
                 report=json.loads((out/"import-report.json").read_text())
                 self.assertIn("birth -1",str(report["gaps"]).lower())
                 self.assertFalse((out/"source-object-plan.json").exists())
+
+    def test_authored_offstage_logic_preserves_both_positions_in_typed_rule(self):
+        for variant,x in (("input-offstage-logic",1000),("input-offstage-y",0)):
+            with self.subTest(variant=variant),tempfile.TemporaryDirectory() as tmp:
+                out=generate(Path(tmp)/"case",variant)
+                report=json.loads((out/"import-report.json").read_text())
+                self.assertEqual([],report["gaps"])
+                plan=json.loads((out/"source-object-plan.json").read_text())
+                opening,=(o for o in plan["definitions"] if o["sourceId"]==77)
+                rule,=(r for r in plan["spawnRules"] if r["targetDefinitionId"]==opening["id"])
+                self.assertEqual({"basis":"Parent","x":x,"y":9999},rule["space"])
+                self.assertNotIn("combat",opening)
+
+    def test_offstage_opening_rejects_unproved_origin_or_out_of_range_position(self):
+        for variant,why in (("input-offstage-overrange","offset"),("input-offstage-wrong-side","placement")):
+            with self.subTest(variant=variant),tempfile.TemporaryDirectory() as tmp:
+                out=generate(Path(tmp)/"case",variant)
+                report=json.loads((out/"import-report.json").read_text())
+                self.assertIn(why,str(report["gaps"]).lower())
+                self.assertFalse((out/"source-object-plan.json").exists())

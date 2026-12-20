@@ -114,7 +114,7 @@ public sealed partial class SourceObjectPlan
             int firstWriter=0;
             if(inputWindow){
                 if(end<1 || end>=BattleSession.MaxOpeningInputSamples || allowance.PauseMoveTime<0 || allowance.SuperMoveTime<0 ||
-                   rule.Space.HasValue && rule.Space!=new SourceSpawnSpace(0,0) ||
+                   rule.Space is {FacingFactor:not 1} ||
                    !def.IndependentOfAirDuration && end>=def.Program.TotalFrames ||
                    def.Input is not {FaceOpponent:false,SampleDuring:SourceObjectPause.None,AdvanceDuring:SourceObjectPause.None,Channels:[var channel]})
                     throw new ArgumentException("Input opening needs explicit finite clocks, parent birth and a bounded authored opening window.");

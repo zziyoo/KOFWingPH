@@ -209,4 +209,50 @@ public sealed class R19F55OpeningInputTests
         Assert.NotNull(SourceObjectPlanLoader.Load(Inert.Value,null));
     }
 
+    [Theory]
+    [InlineData("input-offstage-logic",1000)]
+    [InlineData("input-offstage-y",0)]
+    public void AuthoredOpeningLogicStartsAtIndependentUnclampedParentOffset(string variant,int sourceX)
+    {
+        var authored=Generate(variant);
+        var (_,_,sim)=Build(authored,authored);
+        var state=Start();
+        for(int frame=0;frame<3;frame++){
+            state=Replay(sim,state,FrameInput.Empty(state.Frame));
+            Assert.Equal(2,state.SourceObjects!.Instances.Count);
+            Assert.All(state.SourceObjects.Instances,helper=>{
+                var x=helper.OwnerSeat==0 ? -160+sourceX : 160-sourceX;
+                var world=Assert.IsType<SourceObjectSpace>(helper.WorldPose);
+                Assert.Equal((x,-9999),(world.X.ToIntTruncated(),world.Y.ToIntTruncated()));
+                Assert.Null(helper.Combat);
+                Assert.Equal(helper.OwnerSeat==0?Facing.Right:Facing.Left,helper.Facing);
+            });
+            Assert.Equal(new[]{-160,160},state.Fighters.Select(f=>f.PositionX.ToIntTruncated()));
+            Assert.Equal(60,state.RoundTimerRemainingFrames);
+        }
+        state=Replay(sim,state,FrameInput.Empty(state.Frame));
+        Assert.Empty(state.SourceObjects!.Instances);
+        Assert.All(state.SourceObjects.RootVariables!,bank=>Assert.Equal(4,bank["var(31)"]));
+        Assert.Equal(59,sim.Step(state,FrameInput.Empty(state.Frame)).State.RoundTimerRemainingFrames);
+    }
+
+    [Fact]
+    public void TypedOffstageOpeningUsesExistingIndependentSpace()
+    {
+        var inert=Warm.Value;
+        var json=JsonNode.Parse(inert.Json)!;
+        var helper=json["definitions"]!.AsArray().Single(d=>d!["sourceId"]!.GetValue<int>()==77)!;
+        var site=json["spawnRules"]!.AsArray().Single(r=>r!["targetDefinitionId"]!.GetValue<string>()==helper["id"]!.GetValue<string>())!;
+        site["space"]=new JsonObject{["basis"]="Parent",["x"]=0,["y"]=9999};
+        var typed=inert with {Json=json.ToJsonString()};
+        var (_,_,sim)=Build(typed,typed);
+        var placed=Replay(sim,Start(),FrameInput.Empty(0));
+        Assert.Equal(2,placed.SourceObjects!.Instances.Count);
+        Assert.All(placed.SourceObjects.Instances,h=>Assert.Equal(-9999,h.WorldPose!.Value.Y.ToIntTruncated()));
+        site["space"]!["facing"]=-1;
+        var unsupported=typed with {Json=json.ToJsonString()};
+        Assert.Contains("parent birth",Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(unsupported,null)).Message,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
 }

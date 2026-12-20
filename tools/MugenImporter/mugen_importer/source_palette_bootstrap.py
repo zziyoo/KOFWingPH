@@ -1,7 +1,7 @@
 """Proof of one direct idle opening helper with actual palette and optional input."""
 from .combat_profile import constant
 from .expressions import Expr, parse_expression
-from .source_objects import clauses, cond, expect, variable, clean, literal, clock, command_ref, pair
+from .source_objects import clauses, cond, expect, variable, clean, literal, clock, command_ref
 
 
 def declare(link,domain,rows,sources):
@@ -23,8 +23,9 @@ def declare(link,domain,rows,sources):
         expect('pausemovetime' in params and 'supermovetime' in params and
                budget is not None and all(n>=0 for n in budget.values()),creator,'pause',
                'input opening needs explicit finite nonnegative ordinary and super Helper budgets')
-        expect(params.get('postype','p1').lower()=='p1' and
-               pair(params.get('pos','0,0'),creator,'pos')==(0,0) and params.get('ignorehitpause','0')=='0',
+        # The ordinary logic-space lowerer proves literal bounded offsets
+        # and source/world scale against this same direct Parent/P1 site.
+        expect(params.get('postype','p1').lower()=='p1' and params.get('ignorehitpause','0')=='0',
                creator,'helper','input opening needs actual direct root placement and ordinary creator eligibility')
     else:
         expect(params.get('keyctrl','0')=='0' and params.get('pausemovetime')==params.get('supermovetime')=='0',

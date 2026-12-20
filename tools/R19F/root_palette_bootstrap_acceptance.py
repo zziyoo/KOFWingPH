@@ -114,6 +114,11 @@ trigger1=Time=0
                     marker="id=77\nstateno=705\nkeyctrl=0\npausemovetime=0\nsupermovetime=0"
                     creation=f"id=77\nstateno=705\npostype=p1\nkeyctrl=1\npersistent=0\npausemovetime={ordinary}\nsupermovetime={super_clock}"
                     if case=="input-bad-budget":creation=creation.replace("pausemovetime=2","pausemovetime=-1")
+                    positions={"input-offstage-logic":"1000,9999","input-offstage-y":"0,9999",
+                               "input-offstage-overrange":"0,1000001","input-offstage-wrong-side":"0,9999"}
+                    if case in positions:
+                        placement="postype="+("p2" if case=="input-offstage-wrong-side" else "p1")
+                        creation=creation.replace("postype=p1",placement+"\npos="+positions[case],1)
                     assert text.count(marker)==1
                     text=text.replace(marker,creation)
                     cmds="""[Command]
