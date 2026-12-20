@@ -82,7 +82,7 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
     expect(axis.get("type","S")=="S" and axis.get("movetype","I")=="I" and axis.get("physics","N")=="N"
            and axis.get("ctrl")=="0" and set(axis)<={"type","movetype","physics","anim","ctrl","sprpriority"},
            body,"statedef","opening configuration requires a control-locked idle own state")
-    amounts={}; ready=set(); parent={}; expressions={}; own_projection=False
+    amounts={}; ready=set(); parent={}; expressions={}; own_projection=False; own_hit_filter=False
     native={f'var({n})' for n in link.native_integers['slots']}
     for row in body['controllers']:
         if row['type']=='assertspecial':
@@ -90,6 +90,12 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
             expect(not own_projection,row,"flag","configuration helper admits one own projection assertion pair")
             own_projection_proof(link,row,target,configuration=True)
             own_projection=True
+            continue
+        if row['type']=='nothitby':
+            from .own_hit_eligibility import prove as own_hit_proof
+            expect(not own_hit_filter,row,"type","configuration helper admits one owned NotHitBy slot writer")
+            own_hit_proof(link,row,target,configuration=True)
+            own_hit_filter=True
             continue
         expect(row['type'] in ('varset','parentvarset'),row,"type","unsupported opening configuration controller: "+row['type'])
         slot,raw,keys=variable(row,dict(row['entries']))

@@ -633,4 +633,45 @@ public sealed class R19F55OpeningInputTests
         Assert.Equal(59,sim.Step(state,FrameInput.Empty(schedule.TotalTicks)).State.RoundTimerRemainingFrames);
     }
 
+    [Theory][InlineData(0,"default")][InlineData(1,"explicit")][InlineData(0,"mixed")][InlineData(1,"mixed")]
+    public void SourceOpeningConfigRunsTheOwnedNegativeSlotThroughTypedLoadAndRestore(int protectedSeat,string variant)
+    {
+        var protectedConfig=Generate("input-preintro-config-not-hit-by-"+variant);
+        var ordinary=Generate("input-preintro-config-cool");
+        var (roster,domain,_)=protectedSeat==0?Build(protectedConfig,ordinary):Build(ordinary,protectedConfig);
+        var plan=domain.ForRoster(roster);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan,
+            sourceMatch:new SourceMatchContext(1,0,0,2,5){TeamRoundAges=new(0,0)});
+        var state=Start();
+        var schedule=sim.BuildTeamOpening(state,1,3);
+        for(int frame=0;frame<schedule.TotalTicks;frame++){
+            var input=FrameInput.Empty(frame);
+            var restore=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+            state=sim.SampleOpeningInput(state,input,schedule).State;
+            Assert.Equal(BattleCheckpoint.Write(state),BattleCheckpoint.Write(sim.SampleOpeningInput(restore,input,schedule).State));
+            var config=Assert.Single(state.SourceObjects!.Instances,p=>p.SourceId==94&&p.OwnerSeat==protectedSeat);
+            var mask=Assert.IsType<SourceOwnHitMask>(plan.ActiveOwnHitFilter(config));
+            Assert.Equal(variant=="mixed"?(1,266):(7,511),(mask.StateMask,mask.ClassMask));
+            if(variant=="mixed") {
+                Assert.True(mask.Excludes("S","C,NA")); // live posture only, not declared HitDef posture
+                Assert.True(mask.Excludes("A","S,SA")); // special attack only
+                Assert.True(mask.Excludes("C","C,NT")); // normal throw identity only (not a contact test)
+                Assert.True(mask.Excludes("A","S,HP")); // hyper projectile identity only (not a contact test)
+                Assert.False(mask.Excludes("A","S,ST"));
+            }
+            Assert.Equal(frame+1,config.StateTicks);
+            Assert.Null(config.Combat);
+            var other=Assert.Single(state.SourceObjects!.Instances,p=>p.SourceId==94&&p.OwnerSeat!=protectedSeat);
+            Assert.Null(plan.ActiveOwnHitFilter(other));
+            Assert.DoesNotContain(plan.VisualPoses(state),p=>p.InstanceId==config.InstanceId);
+        }
+        Assert.Equal(4,Mode(state,protectedSeat));
+        Assert.Equal(5,Mode(state,1-protectedSeat));
+        var live=sim.Step(state,FrameInput.Empty(schedule.TotalTicks)).State;
+        Assert.Equal(59,live.RoundTimerRemainingFrames);
+        var retained=Assert.Single(live.SourceObjects!.Instances,p=>p.SourceId==94&&p.OwnerSeat==protectedSeat);
+        Assert.NotNull(plan.ActiveOwnHitFilter(retained));
+        Assert.Null(retained.Combat);
+    }
+
 }

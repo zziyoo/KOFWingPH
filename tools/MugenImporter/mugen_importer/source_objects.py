@@ -868,7 +868,11 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         for source_row in scope_rows or [obj]:
             for instruction in source_row['controllers']:
                 if instruction['type']=='varset':initial.setdefault(variable(instruction,dict(instruction['entries']))[0],0)
-    parsed=[]; own_projection=False
+    parsed=[]; own_projection=False; own_hit_filter=False
+    def independently_born():
+        births=[r for r in link.rules if r["targetDefinitionId"]==f"object-{sid}-{target}"]
+        return bool(births) and all(r["phase"] in ("RoundStart","RootMoveEntry","RootController","GlobalTick") and
+                                    "parentDefinitionId" not in r and "pauseClock" in r for r in births)
     spatial=(link.schema_version==2 and (authored_timeline or any(c["type"] in ("posset","posadd","bindtoroot") for c in obj["controllers"]) or
              any(c["type"]=="turn" for c in obj["controllers"]) and not input_enabled))
     for c in obj["controllers"]:
@@ -930,9 +934,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             from .own_projection import OWN_PAIR, prove as own_projection_proof
             if flags&OWN_PAIR:
                 from .global_objects import creator_clock
-                births=[r for r in link.rules if r["targetDefinitionId"]==f"object-{sid}-{target}"]
-                expect(births and all(r["phase"] in ("RoundStart","RootMoveEntry","RootController","GlobalTick") and
-                                     "parentDefinitionId" not in r and "pauseClock" in r for r in births),c,"flag",
+                expect(independently_born(),c,"flag",
                        "own projection requires a direct independently clocked creator at every source creation site")
                 expect(not own_projection and not input_enabled and actor_hit is None and allow_presentation and
                        sid not in link.phases and sid not in link.hit_state_objects and (authored_timeline or held) and
@@ -947,6 +949,20 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             expect((flags=={'noautoturn'} and (not input_enabled or authored_timeline)) or (sid in link.phases and link.round_exit and flags and flags<= {'roundnotover','roundnotskip'}),c,'flag',
                    'unsupported object AssertSpecial semantics: '+', '.join(sorted({flag_semantics(f) for f in flags})))
             parsed.append((c,kind,cond(c),None,{flag:constant(1).document() for flag in sorted(flags)}))
+            continue
+        if kind=="nothitby" and link.schema_version==2 and allow_presentation:
+            from .own_hit_eligibility import prove as own_hit_proof
+            from .global_objects import creator_clock
+            expect(independently_born() and creator_clock(creator) is not None,c,"type",
+                   "own NotHitBy requires a direct independently clocked creator at every source creation site")
+            expect(not own_hit_filter and not input_enabled and actor_hit is None and sid not in link.phases and
+                   sid not in link.hit_state_objects and (authored_timeline or held) and len(scope_rows or [obj])==1 and
+                   (header["type"],header["movetype"],header["physics"])==("S","I","N"),c,"type",
+                   "own NotHitBy requires one independently clocked neutral helper and one slot writer")
+            configuration=link.opening_config is not None and target==link.opening_config.target
+            predicate,values=own_hit_proof(link,c,target,configuration=configuration)
+            own_hit_filter=True
+            parsed.append((c,kind,predicate,None,values))
             continue
         if kind in ('hitby','nothitby','hitoverride'):
             raise ObjectGap(c,'type','object hit eligibility and protection require an incoming-contact model')
@@ -1035,10 +1051,11 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             link.edge("destroys",node,f"object:{target}",c,phase="late-phase")
         else:
             raise ObjectGap(c,"type","unsupported neutral object controller: "+kind)
-    if own_projection:
+    if own_projection or own_hit_filter:
+        boundary="own projection" if own_projection else "own NotHitBy"
         for row,kind,_,_,_ in parsed:
             expect(kind not in ("changestate","selfstate"),row,"type",
-                   "own projection does not permit a runtime state transition, even back to the same state")
+                   boundary+" does not permit a runtime state transition, even back to the same state")
     bindings=latch_scope or physical
     expect(bool(bindings)==input_enabled,creator,"keyctrl","keyctrl requires proven independent source input latch")
     explicit_input=authored_timeline or len(bindings)>1 or (input_enabled and target==link.palette_source_target)
@@ -1069,7 +1086,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","explod","removeexplod","bindtoroot","playsnd","targetdrop") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        values=value if kind in ("hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","nothitby","explod","removeexplod","bindtoroot","playsnd","targetdrop") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         if link.target_bind_runtime:
             from .source_target_bind import prove_state_reads
             try:prove_state_reads(lowered,values)

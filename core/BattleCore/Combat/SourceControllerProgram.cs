@@ -20,14 +20,19 @@ public sealed class SourceControllerProgram
         bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values);
     // Its ordinary controller's last firing already belongs to the actor's
     // checkpoint. No second visual clock is needed in this single-state scope.
-    internal readonly record struct OwnProjectionAssertion(int Controller,int? LocalTick)
+    internal readonly record struct OwnOrdinaryAssertion(int Controller,int? LocalTick)
     {
         public int ExpectedFiring(int completed) =>
             LocalTick is {} at ? (completed>at?at:-1) : completed-1;
     }
-    internal OwnProjectionAssertion? OwnProjection {get;private set;}
+    internal OwnOrdinaryAssertion? OwnProjection {get;private set;}
     internal bool HidesOwnBody(SourceObjectInstance item) => item.StateTicks>0 && OwnProjection is {} proof &&
         item.Execution.FiredTicks[proof.Controller]==item.StateTicks-1;
+    internal readonly record struct OwnHitFilterAssertion(OwnOrdinaryAssertion Schedule,SourceOwnHitMask Mask);
+    internal OwnHitFilterAssertion? OwnHitFilter {get;private set;}
+    internal SourceOwnHitMask? ActiveOwnHitFilter(SourceObjectInstance item) =>
+        item.StateTicks>0 && OwnHitFilter is {} own && item.Execution.FiredTicks[own.Schedule.Controller]==item.StateTicks-1
+            ? own.Mask : null;
     private readonly JsonElement _document;
     public int State { get; }
     internal bool UsesTargetConsumers {get;private set;}
@@ -185,7 +190,7 @@ public sealed class SourceControllerProgram
             if(neutralProgram && kind is not ("changeanim" or "velset" or "null"))
                 throw new ArgumentException("Unsupported root-neutral controller: "+kind);
             if (!neutralProgram && kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop" or "targetstate" or "targetbind"))
-                if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn" or "bindtoroot"))
+                if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn" or "bindtoroot" or "nothitby"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
             if(kind is "targetdrop" or "targetstate" or "targetbind")UsesTargetConsumers=true;
             bool spatial=_objectProgram && kind is "posset" or "posadd" or "turn" or "velset" or "veladd" or "velmul";
@@ -250,6 +255,7 @@ public sealed class SourceControllerProgram
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
                     : kind=="hitdef" ? p.Name is "disable" or "keepstate" or "id" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip" or "invisible" or "noshadow"
+                    : kind=="nothitby" ? _objectProgram && p.Name is "slot" or "duration" or "stateMask" or "classMask"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
                 if(kind=="targetbind" && !Literal(p.Value,out _))throw new ArgumentException("TargetBind requires literal fields.");
@@ -292,9 +298,19 @@ public sealed class SourceControllerProgram
             if(kind=="assertspecial" && (values.ContainsKey("invisible") || values.ContainsKey("noshadow"))) {
                 if(OwnProjection is not null || !_objectProgram || values.Count!=2 ||
                    !values.ContainsKey("invisible") || !values.ContainsKey("noshadow") ||
-                   persistent!=1 || c.GetProperty("ignoreHitPause").GetBoolean() || !TryOwnProjectionTime(condition,out int? assertionTick))
+                   persistent!=1 || c.GetProperty("ignoreHitPause").GetBoolean() || !TryOwnOrdinaryTime(condition,out int? assertionTick))
                     throw new ArgumentException("Own presentation needs one ordinary, eligible invisible/noshadow pair.");
                 OwnProjection=new(controllers.Count,assertionTick);
+            }
+            if(kind=="nothitby") {
+                if(OwnHitFilter is not null || !_objectProgram || values.Count!=4 || persistent!=1 ||
+                   c.GetProperty("ignoreHitPause").GetBoolean() || !TryOwnOrdinaryTime(condition,out int? hitTick) ||
+                   !OwnHitOperand(values,"slot",out int slot) || slot!=0 ||
+                   !OwnHitOperand(values,"duration",out int duration) || duration!=1 ||
+                   !OwnHitOperand(values,"stateMask",out int stateMask) || stateMask is <1 or >7 ||
+                   !OwnHitOperand(values,"classMask",out int classMask) || classMask is <0 or >511)
+                    throw new ArgumentException("Own NotHitBy needs the ordinary single slot zero, duration one and proved literal masks.");
+                OwnHitFilter=new(new(controllers.Count,hitTick),new(stateMask,classMask));
             }
             if(UsesAirPhysics && (kind=="terminal" || (MotionKinds.Contains(kind) && c.GetProperty("ignoreHitPause").GetBoolean())))
                 throw new ArgumentException("Air source physics exits at native landing and does not move during hitstop.");
@@ -545,7 +561,13 @@ public sealed class SourceControllerProgram
         if(exponent is <0 or >30)throw new InvalidOperationException("Unvalidated exponent.");
         int result=1;while(exponent-->0)result=checked(result*n);return result;
     }
-    private static bool TryOwnProjectionTime(JsonElement expression,out int? tick)
+    private static bool OwnHitOperand(IReadOnlyDictionary<string,JsonElement> values,string name,out int n)
+    {
+        n=0;
+        return values.TryGetValue(name,out var value) && Literal(value,out n);
+    }
+
+    private static bool TryOwnOrdinaryTime(JsonElement expression,out int? tick)
     {
         tick=null;
         if(Literal(expression,out int always) && always==1)return true;
@@ -1035,7 +1057,7 @@ public sealed class SourceControllerProgram
             foreach(var a in e.GetProperty("args").EnumerateArray())ActorExpr(a,capture);
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
+            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "nothitby" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
             foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString() is not ("fixed" or "float32"))Check(e);
@@ -1085,7 +1107,8 @@ public sealed class SourceControllerProgram
             }
             if(!ShouldRun(c,ctx,fired[i],false))continue;
             fired[i]=instance.StateTicks;
-            // Own visibility is projected from this per-instance firing, never sent to global assertion sinks.
+            // Own visibility and a proved one-tick hit slot read this per-actor firing.
+            // They do not send a state or assertion to any other actor.
             if(c.Kind=="assertspecial")foreach(var flag in c.Values.Keys.Where(k=>k is "roundnotover" or "roundnotskip")) {
                 if(assert is null)throw new InvalidOperationException("Round assertion needs a source phase sink.");assert(flag);
             }

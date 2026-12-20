@@ -39,6 +39,7 @@ def generate(out: Path, case="one"):
     own_projection=case.startswith("input-preintro-config-projection-")
     nested_projection=case.startswith("input-preintro-config-nested-projection-")
     direct_projection=case.startswith("input-preintro-config-direct-projection-")
+    own_hit_eligibility=case.startswith("input-preintro-config-not-hit-by-")
     local_power={
         "input-preintro-config-power-true":"(3**5)=243",
         "input-preintro-config-power-false":"(3**5)=244",
@@ -303,7 +304,7 @@ type=VarSet
 trigger1=Time>=2
 var(4)={last}
 """
-                    if own_projection:
+                    if own_projection or own_hit_eligibility:
                         first_flag="globalnoshadow" if case.endswith("-global") else "NoShadow"
                         trigger="Time=0" if case.endswith("-late") else "1"
                         second_flag="" if case.endswith("-single") else "flag2=Invisible\n"
@@ -313,6 +314,21 @@ type=AssertSpecial
 trigger1={trigger}
 flag={first_flag}
 {second_flag}{extra_field}"""
+                    if own_hit_eligibility:
+                        variant=case.rsplit("-",1)[1]
+                        guard="trigger1=1" if variant!="late" else "trigger1=Time=1"
+                        optional={"explicit":"time=1",
+                                  "duration":"time=2",
+                                  "slot":"value2=SCA,AA,AT,AP",
+                                  "ignored":"ignorehitpause=1",
+                                  "overwrite":"[State 706, competing protection writer]\ntype=NotHitBy\ntrigger1=1\nvalue=SCA,AP"}.get(variant,"")
+                        attr={"badattr":"SCA,AA,AT,XZ","mixed":"S,SA,NT,HP"}.get(variant,"SCA,AA,AT,AP")
+                        text+=f"""[State 706, protection owned by this exact configuration instance]
+type=NotHitBy
+{guard}
+value={attr}
+{optional}
+"""
                     if parent_writes:
                         am,pm=(41,43) if selected==1 else (52,54)
                         transient=31 if case=="input-preintro-config-parent-mode-owner" else 28
@@ -392,6 +408,8 @@ trigger1=Time=1
 flag=Invisible
 flag2=NoShadow
 """
+                    if direct_projection and case.endswith("-timed-hit"):
+                        text+="[State 714, own timed hit eligibility]\ntype=NotHitBy\ntrigger1=Time=1\nvalue=S,SA,NT,HP\n"
                     if direct_projection and case.endswith(("-changestate","-selfstate")):
                         kind=case.rsplit("-",1)[1]
                         text+=f"[State 714, restart the same authored state]\ntype={kind}\ntrigger1=Time=2\nvalue=714\n"

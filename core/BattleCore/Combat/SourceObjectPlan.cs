@@ -77,6 +77,11 @@ public sealed class SourceObjectDefinition
             Machine?.States.Count>1 || program.InitialStateType!="S" || program.InitialMoveType!="I" ||
             program.InitialPhysics!="N" || program.Controllers.Any(c=>c.Kind is "changestate" or "selfstate")))
             throw new ArgumentException("Own presentation requires a single persistent neutral non-contact helper.");
+        if((program.OwnHitFilter is not null || Machine?.States.Values.Any(e=>e.Program.OwnHitFilter is not null)==true) &&
+           (!persistentLifetime || input is not null || combat is not null || phases is not null ||
+            Machine?.States.Count>1 || program.InitialStateType!="S" || program.InitialMoveType!="I" ||
+            program.InitialPhysics!="N" || program.Controllers.Any(c=>c.Kind is "changestate" or "selfstate")))
+            throw new ArgumentException("Own NotHitBy requires a single persistent neutral non-contact helper.");
         if(persistentLifetime){if(combat is not null && Machine is null)throw new ArgumentException("Persistent combat phase is not proved.");program.ValidatePersistentTimeline();}
         PersistentLifetime=persistentLifetime; WinnerUntilRoundEnd=winnerUntilRoundEnd;
         if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
@@ -248,6 +253,9 @@ public sealed partial class SourceObjectPlan
             if(target.Program.OwnProjection is not null &&
                (rule.PauseClock is null || rule.OwnerSeat is null || rule.ParentDefinitionId is not null))
                 throw new ArgumentException("Own projection requires the direct actor's independent native clock on every creator.");
+            if(target.Program.OwnHitFilter is not null &&
+               (rule.PauseClock is null || rule.OwnerSeat is null || rule.ParentDefinitionId is not null))
+                throw new ArgumentException("Own NotHitBy requires the direct actor's independent native clock on every creator.");
             if(target.Presentation && !rule.Space.HasValue)throw new ArgumentException("Visible objects require actual source coordinates on every entry.");
             if(target.Programs.Any(p=>p.RequiresObjectSpace) && !target.HasHitStates && (!rule.Space.HasValue || target.Combat is not null))
                 throw new ArgumentException("Helper spatial controllers require a neutral, located instance on every creation path.");
@@ -466,6 +474,9 @@ public sealed partial class SourceObjectPlan
             if(current.OwnProjection is {} projection &&
                item.Execution.FiredTicks[projection.Controller]!=projection.ExpectedFiring(item.StateTicks))
                 throw new ArgumentException("Object projection firing is not consistent with its own authored clock.");
+            if(current.OwnHitFilter is {} filter && item.Execution.FiredTicks[filter.Schedule.Controller]!=
+               filter.Schedule.ExpectedFiring(item.StateTicks))
+                throw new ArgumentException("Object hit-slot firing is not consistent with its own authored clock.");
         }
     }
 
@@ -515,6 +526,8 @@ public sealed partial class SourceObjectPlan
     }
 
     internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
+    internal SourceOwnHitMask? ActiveOwnHitFilter(SourceObjectInstance item) =>
+        _defs[item.DefinitionId].Program.ActiveOwnHitFilter(item);
     internal bool HasOwnedActorStates(SourceObjectInstance item)=>_defs[item.DefinitionId].StateCombat is not null;
     internal SourceObjectCombatPhase ContactPhase(SourceObjectInstance item)=>
         _defs[item.DefinitionId].StateCombat?.GetValueOrDefault(item.StateNumber)?.Phase??BodyProfile(item)!.Phase(item.Combat!.Value.Tick);

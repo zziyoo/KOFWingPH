@@ -3,6 +3,20 @@ using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
+/// <summary>Stable native posture/Class masks for one negative source HitBy slot.</summary>
+internal readonly record struct SourceOwnHitMask(int StateMask,int ClassMask)
+{
+    private static readonly string[] ClassOrder=["NA","SA","HA","NT","ST","HT","NP","SP","HP"];
+    internal bool Excludes(string? livePosture,string? attribute)
+    {
+        int posture=livePosture switch {"S"=>1,"C"=>2,"A"=>4,_=>0};
+        int attack=attribute is {Length:4} && (attribute[0] is 'S' or 'C' or 'A') && attribute[1]==','
+            ? Array.IndexOf(ClassOrder,attribute[2..]) : -1;
+        if(posture==0 || attack<0)throw new InvalidOperationException("Missing actual source attack posture or HitDef identity.");
+        return (StateMask&posture)!=0 || (ClassMask&(1<<attack))!=0;
+    }
+}
+
 public sealed class SourceNotHitBy
 {
     public int Start { get; }

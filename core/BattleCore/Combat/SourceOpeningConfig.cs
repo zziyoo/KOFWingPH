@@ -57,6 +57,10 @@ public sealed partial class SourceObjectPlan
                 if(own.LocalTick is not null)throw new ArgumentException("Opening configuration requires unconditional own presentation.");
                 continue;
             }
+            if(p.OwnHitFilter is {} filter && filter.Schedule.Controller==site) {
+                if(filter.Schedule.LocalTick is not null)throw new ArgumentException("Opening configuration requires unconditional own NotHitBy.");
+                continue;
+            }
             bool unconditional=SourcePaletteBootstrap.Literal(c.Condition,1);
             bool exact=SourcePaletteBootstrap.TryTime(c.Condition,out int tick) && tick is >=0 and <=3600;
             bool after=SourcePaletteBootstrap.Kind(c.Condition)=="binary" && SourcePaletteBootstrap.Op(c.Condition)==">=" &&
