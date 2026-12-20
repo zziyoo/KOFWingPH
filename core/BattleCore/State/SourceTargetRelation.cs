@@ -71,6 +71,20 @@ public static class SourceTargetRelations
         return Ordered(state,attacker).Where(r=>Resolve(state,r.Target) is not null && (id<0 || r.HitId==id))
             .Skip(index).Select(r=>Resolve(state,r.Target)).FirstOrDefault();
     }
+    /// <summary>Recipients actually dispatched by a Target controller. Unlike a Target
+    /// expression, its omitted index means all recipients. Missing instances are never
+    /// replaced with another incarnation or with their owning root. No state write is
+    /// performed here; borrowing a library is a separate, explicitly linked operation.</summary>
+    public static IReadOnlyList<SourceTargetIdentity> SelectForController(BattleState state,
+        SourceTargetIdentity issuer,int id=-1,int index=-1)
+    {
+        if(Resolve(state,issuer) is null)throw new InvalidOperationException("Target controller issuer cannot be resolved.");
+        var candidates=Ordered(state,issuer)
+            .Where(row=>(id<0 || row.HitId==id) && Resolve(state,row.Target) is not null)
+            .Select(row=>row.Target);
+        return Array.AsReadOnly((index<0?candidates:candidates.Skip(index).Take(1)).ToArray());
+    }
+
     internal static IReadOnlyList<SourceTargetRelation> Forward(IEnumerable<SourceTargetRelation> rows)=>Array.AsReadOnly(rows
         .OrderBy(r=>r.AttackerSeat).ThenBy(r=>r.AttackerInstanceId).ThenBy(r=>r.TargetSeat).ThenBy(r=>r.TargetInstanceId)
         .ThenBy(r=>r.AcquiredFrame).ToArray());
