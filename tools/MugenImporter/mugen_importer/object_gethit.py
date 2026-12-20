@@ -28,8 +28,13 @@ def lower(sid, obj, creator, actions, commands, policy, link, rows, lower_neutra
     # F46 receiver every machine program has its own authored collision timeline;
     # the neutral controller adapter sees a collision-free shadow, never the runtime.
     shadow_actions=deepcopy(actions)
-    timelines={}
-    if link.transfer_runtime:
+    timelines={};owned={};captures={}
+    actor=sid in link.attack_state_objects
+    if actor:
+        info=link.original.get('sourceInfo',{})
+        expect(info.get('mugenversion')=='1.0' and str(info.get('localcoord','')).replace(' ','')=='320,240',
+               obj,'anim','owned A/H requires the proved 1.0 and explicit 320,240 coordinate frame')
+    if link.transfer_runtime or actor:
         from .object_states import reachable
         states=reachable(target,rows)
         for state in ENTRIES:states.update(reachable(state,rows))
@@ -45,15 +50,32 @@ def lower(sid, obj, creator, actions, commands, policy, link, rows, lower_neutra
                 boxes=collision_boxes(air,2,normalize_edges=True)
             except ValueError as error:
                 expect(False,row,'anim',str(error))
-            expect(not any(strikes) and 0<len(boxes)<=128 and all(len(element)<=16 for element in boxes)
-                and not any(element and frame['flip'] for element,frame in zip(boxes,air['frames'])),row,'anim',
-                'paired receiver AIR requires bounded, unflipped Clsn2 and no Clsn1')
-            timelines[animation]=[[rectangle(box) for box in element] for element in boxes]
+            is_attack=actor and dict(row['entries']).get('movetype')=='A'
+            expect((is_attack or not any(strikes)) and 0<len(boxes)<=128 and all(len(element)<=16 for element in boxes)
+                and not any((hit or wound) and frame['flip'] for hit,wound,frame in zip(strikes,boxes,air['frames'])),row,'anim',
+                'owned AIR uses bounded unflipped Clsn2 and no Clsn1 outside an actual A state')
+            elements=[[rectangle(box) for box in element] for element in boxes]
+            if actor:
+                attacks=[]
+                if is_attack:
+                    from .object_actor_corpus import lower_attack
+                    captures[state],attacks=lower_attack(row,air,strikes,link,policy)
+                owned[state]=dict(state=state,animation=animation,elements=elements,attacks=attacks)
+            else:timelines[animation]=elements
             shadow_actions[animation][0]['collisions']=[]
         expect(len(link.receiver_air.keys()|timelines.keys())<=128,obj,'anim','paired receiver AIR timeline budget exceeded')
     else:
         shadow_actions[anim][0]['collisions']=[]
-    definition,slots,physical=assemble(sid,target,creator,False,shadow_actions,commands,policy,link,shadow_rows,lower_neutral)
+    def lower(*args,**kwargs):
+        return lower_neutral(*args,**kwargs,actor_hit=captures.get(args[1]['number']))
+    definition,slots,physical=assemble(sid,target,creator,False,shadow_actions,commands,policy,link,shadow_rows,lower)
+    if actor:
+        expect(bool(captures),obj,'movetype','owned A/H declaration requires a reachable offensive state')
+        for row in [definition,*definition.get('states',())]:
+            p=row['program'];track=owned[p['state']]
+            if track['attacks']:
+                track['sourceHitDefController']=next(i for i,c in enumerate(p['controllers']) if c['kind']=='hitdef')
+        definition['stateCombat']=[owned[n] for n in sorted(owned)]
     from .object_states import transitions
     expect(target not in transitions(definition),obj,'life','return to birth LifeSet needs a real state re-entry life controller')
     sites=[r for r in link.rules if r['targetDefinitionId']==definition['id']]
@@ -63,6 +85,9 @@ def lower(sid, obj, creator, actions, commands, policy, link, rows, lower_neutra
     expect(placement.get('postype','p1')=='p1' and placement.get('keyctrl','0')=='0',creator,'pos','receiver source owner/position is unproved')
     x,y=pair(placement.get('pos','0,0'),creator,'pos')
     expect(max(abs(x),abs(y))<=2048,obj,'pos','receiver spawn outside bounded combat domain')
+    if actor:
+        expect(y==0 and all('pauseClock' not in r for r in sites),creator,'pos',
+               'owned A/H has no vertical birth offset or independent scripted pause allowance')
     for rule in link.rules:
         if rule['targetDefinitionId']==definition['id']:
             rule['space']={'basis':'Parent','x':x,'y':y}

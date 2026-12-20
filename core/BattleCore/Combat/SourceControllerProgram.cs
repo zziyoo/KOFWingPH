@@ -873,7 +873,8 @@ public sealed class SourceControllerProgram
 
     internal void ValidateObjectLogic(SourceObjectInputProfile? input=null,bool machine=false,SourceObjectCombatPhase? actor=null,bool hitCapable=false)
     {
-        if(State<0 || InitialMoveType!="I" && !(hitCapable && InitialMoveType=="H") || InitialStateType is not ("S" or "C") && !(machine && InitialStateType=="A") ||
+        if(State<0 || InitialMoveType!="I" && !(hitCapable && InitialMoveType=="H") &&
+            !(machine && hitCapable && InitialMoveType=="A" && actor?.SourceHitDefController is not null) || InitialStateType is not ("S" or "C") && !(machine && InitialStateType=="A") ||
             InitialPhysics!="N" || HasMotion && !(_objectProgram && MotionControllers.Count==0 && InitialVelocitySet &&
                 (machine || InitialVelocityX==FixedPoint.Zero && InitialVelocityY==FixedPoint.Zero)) || AttackOwners.Count!=0 || _totalFrames is <1 or >3600)
             throw new ArgumentException("Unsupported neutral object header, physics, or lifetime.");
@@ -889,8 +890,12 @@ public sealed class SourceControllerProgram
         if(actor?.SourceHitDefController is int site) {
             if(input is not null || site<0 || site>=Controllers.Count || !CapturesHitDef(site) ||
                 Controllers.Count(c=>c.Kind=="hitdef")!=1 || actor.Attacks.Count==0 ||
-                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal" or "targetdrop") || c.IgnoreHitPause) ||
-                Controllers[site].Values.ContainsKey("disable") || !AtTime(Controllers[site].Condition,actor.Attacks.Min(a=>a.FirstActiveFrame)))
+                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal" or "targetdrop") &&
+                    !(machine && c.Kind is "changestate" or "selfstate") || c.IgnoreHitPause) ||
+                Controllers[site].Values.ContainsKey("disable") || !AtTime(Controllers[site].Condition,actor.Attacks.Min(a=>a.FirstActiveFrame)) ||
+                machine && (Controllers.Count(c=>c.Kind is "terminal" or "changestate" or "selfstate")!=1 ||
+                    Controllers[^1].Kind is not ("terminal" or "changestate" or "selfstate") || !AtTime(Controllers[^1].Condition,_totalFrames-1) ||
+                    Controllers.Any(c=>c.Kind=="targetdrop") || Controllers[site].Values.Values.Any(v=>!Literal(v,out _))))
                 throw new ArgumentException("Unclosed independent HitDef activation/active shape association.");
             foreach(var c in Controllers) {
                 ActorExpr(c.Condition,false);
@@ -1075,12 +1080,12 @@ public sealed record SourceActionState
         foreach(int tick in MotionFiredTicks)hash.Add(tick);
         return hash.ToHashCode();
     }
-    public void Validate(bool persistentObject=false) {
+    public void Validate(bool persistentObject=false,bool unarmedActor=false) {
         if(RepeatCounters is not null && (RepeatCounters.Count!=FiredTicks.Count || RepeatCounters.Any(c=>c is <0 or >128)))throw new ArgumentException("Invalid source repeat counters.");
         if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t< -1 || !persistentObject && t>3600) ||
             MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t is < -1 or >3600) ||
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") && !(persistentObject && MoveType=="H") ||
-            StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I" && !(persistentObject && MoveType=="H")) ||
+            StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I" && !(persistentObject && (MoveType=="H" || unarmedActor && MoveType=="A"))) ||
             ContactEpoch<0 || ContactEpoch>3600 ||
             Variables.Count>100 || Variables.Any(p=>!Regex.IsMatch(p.Key,@"^(var\(([0-5]?\d)\)|fvar\(([0-3]?\d)\))$",RegexOptions.CultureInvariant) ||
                 p.Key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)p.Value)>16_777_216))

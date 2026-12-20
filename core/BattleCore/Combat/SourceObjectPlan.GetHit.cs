@@ -28,7 +28,8 @@ public sealed partial class SourceObjectPlan
         }
         var p=space.Pose;
         return result with {Facing=space.Facing,Combat=body with {X=p.X,Y=p.Y,VelocityX=p.VelocityX,
-            VelocityY=p.VelocityY,Tick=result.StateTicks-1,CombatState=result.StateNumber}};
+            VelocityY=p.VelocityY,Tick=result.StateTicks-1,CombatState=result.StateNumber,
+            HitGroups=def.StateCombat is not null && result.Execution.StartedFrame!=item.Execution.StartedFrame?0:body.HitGroups}};
     }
 
     internal SourceObjectInstance EnterGetHit(SourceObjectInstance receiver,SourceObjectHitResponse response,int frame)
@@ -41,7 +42,10 @@ public sealed partial class SourceObjectPlan
         int state=response.OverrideState??(hit.Guarded?(type=="A"?154:type=="C"?152:150):(type=="A"?5020:type=="C"?5010:5000));
         var target=def.Machine!.Target(receiver,true,state);
         return receiver with {StateNumber=state,StateTicks=0,GetHit=hit,PendingTransfer=null,Flow=receiver.Flow!.Value with {BorrowedCorpus=null,StateOwnerSeat=receiver.OwnerSeat},
-            Combat=receiver.Combat!.Value with {CombatState=state},
+            // A pending H entry still carries the incoming ledger and its freeze. Tick=-1
+            // is reserved for births with no contact history; H gets tick 0 on execution.
+            Combat=receiver.Combat!.Value with {CombatState=state,
+                HitGroups=def.StateCombat is null?receiver.Combat.Value.HitGroups:0},
             Execution=new(null,frame,receiver.Execution.Variables,
                 Enumerable.Repeat(-1,target.Program.Controllers.Count).ToArray(),-1,"H",target.Header.ResolveType(type))};
     }

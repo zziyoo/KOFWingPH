@@ -58,6 +58,21 @@ public sealed class SourceObjectCombatPhase
     }
 }
 
+/// <summary>One genuine local machine state, not an elapsed-lifetime combat phase.</summary>
+public sealed class SourceObjectStateCombat
+{
+    public SourceObjectCombatPhase Phase {get;}
+    public IReadOnlyList<IReadOnlyList<FixedRect>> Elements {get;}
+    public SourceObjectStateCombat(SourceObjectCombatPhase phase,IEnumerable<IReadOnlyList<FixedRect>> elements)
+    {
+        var rows=elements.Take(129).Select(e=>(IReadOnlyList<FixedRect>)Array.AsReadOnly(e.Take(17).ToArray())).ToArray();
+        if(phase.FirstTick!=0 || phase.Hurtboxes.Count!=0 || phase.SourceNotHitBy is not null || rows.Length is <1 or >128 ||
+            rows.Any(e=>e.Count>16 || e.Any(b=>b.MinX>=b.MaxX || b.MinY>=b.MaxY)))
+            throw new ArgumentException("Local combat state requires one proved AIR collision timeline.");
+        Phase=phase;Elements=Array.AsReadOnly(rows);
+    }
+}
+
 /// <summary>Narrow independent strike object, with an authored timed phase list and deterministic local motion.
 /// Spawn X/velocity X follow spawn-facing; Y/velocity Y are world-up, gravity is a positive downward acceleration.</summary>
 public sealed class SourceObjectCombatProfile

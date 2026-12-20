@@ -23,10 +23,10 @@ def reachable(entry,rows):
     return seen
 
 
-def wire_axes(row,hit_capable=False):
+def wire_axes(row,hit_capable=False,attack_capable=False):
     raw=state_header_axes(row['entries'])
     out={}
-    for key,wire,default,proven in [('type','type','S','SCA'),('movetype','moveType','I','IH' if hit_capable else 'I'),('physics','physics','N','N')]:
+    for key,wire,default,proven in [('type','type','S','SCA'),('movetype','moveType','I','IHA' if attack_capable else 'IH' if hit_capable else 'I'),('physics','physics','N','N')]:
         axis=raw[key]
         expect(axis['origin']!='unknown',row,key,'invalid or ambiguous object header '+key)
         val=axis['value']

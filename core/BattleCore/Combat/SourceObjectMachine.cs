@@ -1,3 +1,4 @@
+using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 using System.Collections.ObjectModel;
@@ -9,12 +10,13 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceObjectHeader(string? Type,string? MoveType,string? Physics)
 {
     internal string ResolveType(string previous)=>Type switch {null=>"S","U"=>previous,_=>Type};
-    internal void Validate(SourceControllerProgram p,bool hitCapable=false)
+    internal void Validate(SourceControllerProgram p,bool hitCapable=false,bool attackCapable=false)
     {
-        if(Type is not (null or "U" or "S" or "C" or "A") || MoveType is not (null or "U" or "I") && !(hitCapable && MoveType=="H") ||
+        if(Type is not (null or "U" or "S" or "C" or "A") || MoveType is not (null or "U" or "I") &&
+            !(hitCapable && MoveType=="H") && !(attackCapable && MoveType=="A" && Type=="S" && Physics=="N") ||
             Physics is not (null or "U" or "N"))
             throw new ArgumentException("Object header axis is outside the proven neutral state domain.");
-        if(p.InitialStateType!=ResolveType("S") || p.InitialMoveType!=(MoveType=="H"?"H":"I") || p.InitialPhysics!="N")
+        if(p.InitialStateType!=ResolveType("S") || p.InitialMoveType!=(MoveType is "A" or "H"?MoveType:"I") || p.InitialPhysics!="N")
             throw new ArgumentException("Raw object state header disagrees with program fields.");
     }
 }
@@ -28,15 +30,33 @@ internal sealed class SourceObjectMachine
     public IReadOnlyDictionary<int,SourceObjectStateEntry> States {get;}
     private readonly Dictionary<int,HashSet<string>> _types=new();
     internal SourceObjectMachine(SourceObjectStateEntry entry,IEnumerable<SourceObjectStateEntry> additional,
-        SourceObjectInputProfile? input,bool persistent,bool hitCapable=false,int? overrideEntry=null)
+        SourceObjectInputProfile? input,bool persistent,bool hitCapable=false,int? overrideEntry=null,
+        IReadOnlyDictionary<int,SourceObjectStateCombat>? stateCombat=null)
     {
         var rows=additional.Prepend(entry).Take(129).ToArray();
         if(rows.Length>128 || rows.Length>1 && !persistent)
             throw new ArgumentException("Multi-state logic objects require a persistent lifetime and at most 128 states.");
         var states=new Dictionary<int,SourceObjectStateEntry>();
         foreach(var row in rows) {
-            var p=row.Program;row.Header.Validate(p,hitCapable);
-            p.ValidateObjectLogic(input,machine:true,hitCapable:hitCapable);
+            var p=row.Program;
+            var own=stateCombat?.GetValueOrDefault(p.State);
+            bool attacking=own?.Phase.SourceHitDefController is not null;
+            row.Header.Validate(p,hitCapable,attacking);
+            p.ValidateObjectLogic(input,machine:true,actor:own?.Phase,hitCapable:hitCapable);
+            if(stateCombat is not null) {
+                if(own is null || own.Phase.Animation!=p.Animation || own.Elements.Count!=p.FrameStarts.Count ||
+                    attacking!=(p.InitialMoveType=="A") || attacking!=(own.Phase.Attacks.Count>0) || p.InitialVelocitySet ||
+                    p.Controllers.Any(c=>c.Kind is "velset" or "veladd" or "turn"))
+                    throw new ArgumentException("Unlinked own-state actor geometry, motion or HitDef.");
+                if(attacking) {
+                    var phase=own.Phase;
+                    if(phase.Attacks.Any(a=>a.FirstActiveFrame<=0 || a.LastActiveFrame>=p.TotalFrames-1 ||
+                        a.ForceKnockdown || a.LaunchVelocityX!=FixedPoint.Zero || a.LaunchVelocityY!=FixedPoint.Zero ||
+                        a.GroundKnockback!=FixedPoint.Zero || a.BlockKnockback!=FixedPoint.Zero || a.LaunchReaction is not null ||
+                        a.GetPowerHit!=0 || a.GetPowerGuard!=0 || a.GivePowerHit!=0 || a.GivePowerGuard!=0))
+                        throw new ArgumentException("Owned A contact has unsupported active span, physical response or resource effect.");
+                }
+            }
             if(p.ObjectLoopTick.HasValue && !persistent)
                 throw new ArgumentException("A looping authored AIR clock requires an explicit object lifecycle.");
             if(persistent)p.ValidatePersistentTimeline();
@@ -47,6 +67,8 @@ internal sealed class SourceObjectMachine
         }
         if(input is not null && input.ActiveChannels.Any(binding=>!rows.Any(row=>row.Program.Controllers.Any(c=>c.Kind=="varset" && c.Values.ContainsKey(binding.Slot)))))
             throw new ArgumentException("No reachable object input latch setter.");
+        if(stateCombat is not null && (!stateCombat.Keys.ToHashSet().SetEquals(states.Keys) || !states.Values.Any(s=>s.Program.InitialMoveType=="A")))
+            throw new ArgumentException("Owned A/H needs exact machine-state geometry and a reachable attack.");
         States=new ReadOnlyDictionary<int,SourceObjectStateEntry>(states);
         if(hitCapable && (entry.Program.InitialMoveType!="I" || new[]{5000,5010,5020,150,152,154}.Any(n=>
             !states.TryGetValue(n,out var s) || s.Program.InitialMoveType!="H" || s.Program.InitialStateType!=(n is 5020 or 154?"A":n is 5010 or 152?"C":"S"))))

@@ -173,7 +173,7 @@ public static class SourceObjectPlanLoader
                 var local=new List<SourceObjectDefinition>();
                 foreach(var row in raw) {
                     if(version==1)Fields(row,"id","sourceId","totalFrames","program","input","combat");
-                    else Fields(row,"id","sourceId","totalFrames","program","input","combat","lifetime","headerAxes","states","presentation","runtimePhases");
+                    else Fields(row,"id","sourceId","totalFrames","program","input","combat","lifetime","headerAxes","states","presentation","runtimePhases","stateCombat");
                     string? lifetime=null;
                     if(row.TryGetProperty("lifetime",out var life)) {
                         lifetime=life.GetString();
@@ -209,9 +209,20 @@ public static class SourceObjectPlanLoader
                         Fields(x,"totalFrames","program","headerAxes");
                         return new SourceObjectStateEntry(SourceControllerProgram.ParseObject(x.GetProperty("program"),Int(x,"totalFrames")),Header(x.GetProperty("headerAxes")));
                     }).ToArray() : null;
+                    var stateCombat=row.TryGetProperty("stateCombat",out _)?Items(row,"stateCombat").Select(track=>{
+                        Fields(track,"state","animation","elements","attacks","sourceHitDefController");
+                        int state=Int(track,"state");string at=$"stateCombat[{state}]";
+                        var hit=Items(track,"attacks").Select((a,i)=>FighterDataLoader.SourceAttack(a,doc.SourceName,$"{at}.attacks[{i}]")).ToArray();
+                        var cells=Items(track,"elements").Select((e,i)=>{
+                            if(e.GetArrayLength()>16)throw new ArgumentException("Too many boxes in a state AIR element.");
+                            return e.EnumerateArray().Select((box,j)=>FighterDataLoader.SourceHurtbox(box,doc.SourceName,$"{at}.elements[{i}][{j}]")).ToArray();
+                        });
+                        return new SourceObjectStateCombat(new(0,state,Int(track,"animation"),[],hit,
+                            track.TryGetProperty("sourceHitDefController",out var site)?site.GetInt32():null),cells);
+                    }).ToArray():null;
                     local.Add(new(Lookup(row,"id"),Int(row,"sourceId"),program,input,combat,lifetime=="Persistent",entry?.Header,extra,
                         row.TryGetProperty("presentation",out var presentation)&&presentation.GetBoolean(),lifetime=="WinnerUntilRoundEnd",row.TryGetProperty("runtimePhases",out var phaseRows)?phaseRows.EnumerateArray().Aggregate((SourceObjectPhases)0,(mask,v)=>mask|(v.GetString() switch {
-                            "Battle"=>SourceObjectPhases.Battle,"RoundOutro"=>SourceObjectPhases.RoundOutro,"WinnerOutro"=>SourceObjectPhases.WinnerOutro,_=>throw new ArgumentException("Unknown object execution phase.") })):null));
+                            "Battle"=>SourceObjectPhases.Battle,"RoundOutro"=>SourceObjectPhases.RoundOutro,"WinnerOutro"=>SourceObjectPhases.WinnerOutro,_=>throw new ArgumentException("Unknown object execution phase.") })):null,stateCombat:stateCombat));
                 }
                 definitions.AddRange(local);
                 foreach(var r in Items(root,"spawnRules")) {

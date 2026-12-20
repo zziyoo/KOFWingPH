@@ -84,19 +84,28 @@ public sealed partial class SourceObjectPlan
     {
         if(item.Flow?.BorrowedCorpus is not null)return [];
         IReadOnlyList<FixedRect> local=phase.Hurtboxes;
-        if(_receiverAir.Count>0 && HasHitStates(item)) {
-            var program=_defs[item.DefinitionId].Machine!.States[item.StateNumber].Program;
+        var definition=_defs[item.DefinitionId];
+        if(definition.StateCombat is {} actor) {
+            var program=definition.Machine!.States[item.StateNumber].Program;
+            local=actor[item.StateNumber].Elements[AirElement(program,item.StateTicks)];
+        } else if(_receiverAir.Count>0 && definition.HasHitStates) {
+            var program=definition.Machine!.States[item.StateNumber].Program;
             if(!_receiverAir.TryGetValue((item.OwnerSeat,program.Animation),out var elements))
                 throw new InvalidOperationException("Unlinked paired receiver AIR collision timeline.");
-            int tick=Math.Max(0,item.StateTicks-1);
-            if(program.ObjectLoopTick is int start && tick>=program.TotalFrames)
-                tick=start+(tick-program.TotalFrames)%(program.TotalFrames-start);
-            int element=program.FrameStarts.Count-1;
-            while(program.FrameStarts[element]>tick)element--;
-            local=elements[element];
+            local=elements[AirElement(program,item.StateTicks)];
         }
         var body=item.Combat!.Value;
         return local.Count==0?[]:Array.AsReadOnly(local.Select(b=>SourceObjectCombatProfile.Place(b,body.X,body.Y,item.Facing)).ToArray());
+    }
+
+    private static int AirElement(SourceControllerProgram program,int stateTicks)
+    {
+        int tick=Math.Max(0,stateTicks-1);
+        if(program.ObjectLoopTick is int start && tick>=program.TotalFrames)
+            tick=start+(tick-program.TotalFrames)%(program.TotalFrames-start);
+        int element=program.FrameStarts.Count-1;
+        while(program.FrameStarts[element]>tick)element--;
+        return element;
     }
 
     internal void ValidateRootTransfers(FightRoster roster) {

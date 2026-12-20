@@ -1,5 +1,7 @@
 # R19-E/F：已验收范围、对象证据与待办
 
+> **F47 私有受控候选**：[独立战斗对象的本地 I/A/H 共库](R19F47_OWNED_ACTOR_CORPUS.md)。不扩大 F46 借库，不含 TargetBind、物理受击、对象互击或真实角色验收。
+
 > **F46 私有受控候选**：[跨库 TargetState](R19F46_PAIRED_TARGET_STATE.md)。仅普通根攻击 → 真实选定的无按键控制受击 helper、受控借库 ChangeState、SelfState 还原；单一源文件生成不再计入跨库最终链接。完整 TargetState、根受方、动态选择、TargetBind 和真实角色图仍未完成。此轮未进行 Windows 或原包验收。
 
 > **F45 首批 Target 消费者受控范围已验收：[A ID/顺序](R19F45A_TARGET_SELECTION.md) · [B 源读取](R19F45B_TARGET_READS.md) · [C 主动释放](R19F45C_TARGET_DROP.md) · [D 统一链与最终门禁](R19F45_TARGET_CONSUMERS_ACCEPTANCE.md)。** 原创源从统一入口自动生成接收者闭合 H 图和独立攻击体；实际输入、命中/零伤害防御取得、NumTarget、只读 Target、后继控制器、受限 TargetDrop、再次攻击和实例重建已双席运行。F45 53/53，续跑 12250 帧一致；F44 143/143、F43 15/15、E4 10/10、F 历史 302/302。BattleCore 4813 通过/100 个同基线历史失败，Python 350 通过/47 个同名同因既有跳过/0 失败。

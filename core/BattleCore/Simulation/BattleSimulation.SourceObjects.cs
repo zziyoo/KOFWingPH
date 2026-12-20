@@ -119,7 +119,7 @@ public sealed partial class BattleSimulation
             if(item.Flow?.BorrowedCorpus is not null)continue;
 
             var body=item.Combat!.Value;
-            var phase=_sourceObjects!.BodyProfile(item)!.Phase(body.Tick);
+            var phase=_sourceObjects!.ContactPhase(item);
             int owner=item.OwnerSeat,target=1-owner;
             var defender=fighters[target];
             if(outcomes[target] is null && defender.Health>0 && fighters[owner].Health>0 &&
@@ -146,7 +146,7 @@ public sealed partial class BattleSimulation
                         outcomes[target]=settled;
                         if(_recordTargetAcquisitions)
                             (view.Acquisitions??=new()).Add(new(view.Frame,
-                                owner,item.InstanceId,item.CreatedFrame,target,0,0,item.CreatedFrame,phase.FirstTick,
+                                owner,item.InstanceId,item.CreatedFrame,target,0,0,_sourceObjects.HasOwnedActorStates(item)?item.Execution.StartedFrame:item.CreatedFrame,phase.FirstTick,
                                 attack.ContactGroup,item.Execution.ContactEpoch,item.DefinitionId,settled.Blocked,
                                 phase.SourceHitDefController));
                         view.Outgoing[target]=ObjectImpact(item,owner,target,false,settled.Blocked,0,false,box,hurt);

@@ -130,6 +130,7 @@ class ObjectLink:
     sounds: dict = field(default_factory=dict)
     round_exit: dict | None = None
     receiver_air: dict = field(default_factory=dict)
+    attack_state_objects: set = field(default_factory=set)
 
     def all_definitions(self):return [*self.definitions.values(),*self.alternate_definitions.values()]
 
@@ -366,6 +367,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link=ObjectLink(deepcopy(ir),ir,sources,air)
     link.schema_version=domain["schemaVersion"]
     link.hit_state_objects=set(domain.get("hitStateObjects",()))
+    link.attack_state_objects=set(domain.get("attackStateObjects",()))
     link.transfer_runtime=domain.get("targetStateRuntime") is True
     link.transfer_bindings={}
     if link.schema_version==2:
@@ -453,6 +455,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     from . import object_states
     with link.checking("object-gethit-capability"):
         expect(link.hit_state_objects<=set(link.creations),link.ir["states"][0],"hitStateObjects","unresolved receiver capability owner")
+        expect(link.attack_state_objects<=link.hit_state_objects and not (link.attack_state_objects and link.transfer_runtime),
+               link.ir["states"][0],"attackStateObjects","owned A/H requires an explicit local hit-capable corpus, not a borrowed pairing")
     direct_bodies=set(link.parsed_bodies)
     reachable_bodies={m for n in direct_bodies for m in
                       (object_states.reachable(n,state_rows) if link.schema_version==2 else {n})}
@@ -764,7 +768,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     if link.schema_version==2:
         # The combat shadow changes entries, so derive these from the actual typed row.
         from .object_states import wire_axes
-        axes=wire_axes(obj,hit_capable=sid in getattr(link,"hit_state_objects",set()))
+        axes=wire_axes(obj,hit_capable=sid in getattr(link,"hit_state_objects",set()),attack_capable=sid in link.attack_state_objects)
         if "velset" in header:
             from .object_position import velocity_raw
             parts=split_values(header['velset'])
@@ -778,8 +782,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             header[key]=axes[wire] if axes[wire] not in (None,'U') else default
     layer=literal(header.pop('sprpriority','0'),obj,'sprpriority')
     expect(-8<=layer<=8,obj,'sprpriority','unsupported source sprite layer')
+    move_types=("I","H","A") if sid in link.attack_state_objects and actor_hit else ("I","H") if sid in getattr(link,"hit_state_objects",set()) else ("I",)
     expect(set(header)<={"type","movetype","physics","anim","ctrl"} and header.get("type") in (("S","C","A") if authored_timeline else ("S","C"))
-           and header.get("movetype") in (("I","H") if sid in getattr(link,"hit_state_objects",set()) else ("I",)) and header.get("physics","N")=="N" and header.get("ctrl","0")=="0",
+           and header.get("movetype") in move_types and header.get("physics","N")=="N" and header.get("ctrl","0")=="0",
            obj,"statedef","unsupported neutral header or object combat requires adapter")
     anim=literal(header.get("anim"),obj,"anim")
     rows=action_rows[anim]
@@ -1000,7 +1005,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     if authored_timeline and not held:p['objectLoopTick']=starts[loop or 0]
     definition={"totalFrames":total,"program":p}
     if sid is not None:definition.update(id=f"object-{sid}-{target}",sourceId=sid)
-    if link.schema_version==2 and not any(c["type"]=="hitdef" for c in obj["controllers"]):
+    if link.schema_version==2 and (sid in link.attack_state_objects or not any(c["type"]=="hitdef" for c in obj["controllers"])):
         definition["headerAxes"]=axes
     if held or authored_timeline:definition["lifetime"]="Persistent"
     if sid in link.phases:

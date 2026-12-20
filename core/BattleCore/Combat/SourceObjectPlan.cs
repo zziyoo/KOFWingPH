@@ -25,6 +25,7 @@ public sealed class SourceObjectDefinition
     public SourceObjectPhases? Phases {get;}
     public bool Presentation {get;}
     internal SourceObjectMachine? Machine {get;}
+    internal IReadOnlyDictionary<int,SourceObjectStateCombat>? StateCombat {get;}
     /// <summary>Explicit local state corpus plus combat body. Never inferred from the root's library.</summary>
     public bool HasHitStates => Combat is not null && Machine is not null;
     public SourceObjectHitOverride? HitOverride {get;}
@@ -34,7 +35,8 @@ public sealed class SourceObjectDefinition
         id.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     public SourceObjectDefinition(string id,int sourceId,SourceControllerProgram program,SourceObjectInputProfile? input=null,SourceObjectCombatProfile? combat=null,bool persistentLifetime=false,
-        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null,bool presentation=false,bool winnerUntilRoundEnd=false,SourceObjectPhases? phases=null,SourceObjectHitOverride? hitOverride=null)
+        SourceObjectHeader? header=null,IEnumerable<SourceObjectStateEntry>? states=null,bool presentation=false,bool winnerUntilRoundEnd=false,SourceObjectPhases? phases=null,SourceObjectHitOverride? hitOverride=null,
+        IEnumerable<SourceObjectStateCombat>? stateCombat=null)
     {
         if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
         ArgumentNullException.ThrowIfNull(program);
@@ -43,13 +45,22 @@ public sealed class SourceObjectDefinition
             program.SourceFloatMotion || program.ObjectLoopTick is not null || program.Controllers.Count!=0 ||
             program.InitialVariables.Count!=0))
             throw new ArgumentException("A round-owned winner prop requires one inert visible S/I/N state with no motion, loop, variables or controllers.");
+        if(stateCombat is not null) {
+            var rows=stateCombat.Take(129).ToArray();
+            if(header is null || combat is null || hitOverride is not null || rows.Length is <1 or >128 ||
+                combat.SpawnY!=FixedPoint.Zero || combat.VelocityX!=FixedPoint.Zero || combat.VelocityY!=FixedPoint.Zero || combat.Gravity!=FixedPoint.Zero ||
+                rows.Select(r=>r.Phase.SourceState).Distinct().Count()!=rows.Length)
+                throw new ArgumentException("Owned A/H needs a unique stationary hit-capable local corpus.");
+            StateCombat=new ReadOnlyDictionary<int,SourceObjectStateCombat>(rows.ToDictionary(r=>r.Phase.SourceState));
+        }
         if(header is not null){
             if(combat is not null && (!persistentLifetime || input is not null || phases is not null || combat.Phases.Count!=1 ||
                 combat.Phases[0].SourceState!=program.State || combat.Phases[0].Attacks.Count!=0 || combat.Phases[0].SourceHitDefController.HasValue || combat.Phases[0].SourceNotHitBy is not null))
                 throw new ArgumentException("Hit-capable objects need an explicit persistent local corpus and one static body phase.");
-            Machine=new(new(program,header),states??[],input,persistentLifetime,hitCapable:combat is not null,overrideEntry:hitOverride?.TargetState);
+            Machine=new(new(program,header),states??[],input,persistentLifetime,hitCapable:combat is not null,overrideEntry:hitOverride?.TargetState,stateCombat:StateCombat);
             if(combat is not null && Machine.States.Values.Any(r=>r.Program.Controllers.Any(c=>
-                c.Kind is not ("null" or "varset" or "varadd" or "changestate" or "selfstate" or "terminal" or "velset" or "veladd" or "turn")) ||
+                c.Kind is not ("null" or "varset" or "varadd" or "changestate" or "selfstate" or "terminal" or "velset" or "veladd" or "turn") &&
+                !(c.Kind=="hitdef" && StateCombat?.GetValueOrDefault(r.Program.State)?.Phase.SourceHitDefController is not null)) ||
                 r.Program.ParentReads.Count!=0 || r.Program.SourceFloatMotion))
                 throw new ArgumentException("Get-hit local corpus contains an unproved controller or scope.");
         }else{
@@ -284,7 +295,11 @@ public sealed partial class SourceObjectPlan
         if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
             .Select(d=>new {d.Id,states=d.Machine!.States.OrderBy(x=>x.Key).Select(x=>new {x.Value.Header,x.Value.Program.TotalFrames,program=x.Value.Program.ToJson()})})};
         if(list.Any(d=>d.HitOverride is not null))config=new {model=config,hitOverrides=list.Where(d=>d.HitOverride is not null).OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new{d.Id,d.HitOverride})};
-        var transferDomains=(targetStateDomains??[]).ToArray();LinkTransfers(transferDomains,ordered);
+        if(list.Any(d=>d.StateCombat is not null))config=new {model=config,ownedStateCombat=list.Where(d=>d.StateCombat is not null)
+            .OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new{d.Id,rows=d.StateCombat!.OrderBy(t=>t.Key).Select(t=>t.Value)})};
+        var transferDomains=(targetStateDomains??[]).ToArray();
+        if(transferDomains.Length!=0 && list.Any(d=>d.StateCombat is not null))throw new ArgumentException("Owned A/H is not a borrowed TargetState domain.");
+        LinkTransfers(transferDomains,ordered);
         if(transferDomains.Length!=0)config=new {model=config,transferDomains};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
@@ -386,7 +401,7 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Invalid source object state owner, entry or header.");
             if(def.Program.SourceFloatMotion!=item.FloatMotion.HasValue)throw new ArgumentException("Object numeric model missing from checkpoint.");
             var current=def.Machine is null?def.Program:CurrentMachine(def,item).States[item.StateNumber].Program;
-            if(item.Combat is {} actualBody && def.Combat?.Phase(actualBody.Tick) is {} cp && cp.SourceHitDefController is int binding) {
+            if(item.Combat is {} actualBody && ContactPhase(item) is {} cp && cp.SourceHitDefController is int binding) {
                 int activation=cp.Attacks.Min(a=>a.FirstActiveFrame);
                 bool activated=actualBody.Tick>=activation;
                 if(item.Execution.FiredTicks.Count!=current.Controllers.Count ||
@@ -402,7 +417,8 @@ public sealed partial class SourceObjectPlan
                 item.Input?.LatchFrames is {} stamps && stamps.Keys.Any(slot=>!def.Input!.Tracks(slot) || item.Execution.Variables.GetValueOrDefault(slot)<=0) ||
                 item.Combat is { } body && (body.Health>def.Combat!.MaxHealth || !def.HasHitStates && (body.Tick>=def.Program.TotalFrames ||
                     body.CombatState!=def.Combat.Phase(body.Tick).SourceState) || def.HasHitStates && (body.CombatState!=item.StateNumber ||
-                    body.Health==0 && item.GetHit is null)) ||
+                    body.Health==0 && item.GetHit is null || def.StateCombat is not null &&
+                    (item.StateTicks>0 && body.Tick!=item.StateTicks-1 || item.StateTicks==0 && item.GetHit is null && body.Tick!=-1))) ||
                 item.GetHit is not null && !def.HasHitStates || def.HasHitStates && item.Execution.MoveType!=current.InitialMoveType ||
                 def.Machine is null && item.Execution.StateType!=current.InitialStateType ||
                 item.Execution.FiredTicks.Count!=current.Controllers.Count ||
@@ -457,6 +473,9 @@ public sealed partial class SourceObjectPlan
     }
 
     internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
+    internal bool HasOwnedActorStates(SourceObjectInstance item)=>_defs[item.DefinitionId].StateCombat is not null;
+    internal SourceObjectCombatPhase ContactPhase(SourceObjectInstance item)=>
+        _defs[item.DefinitionId].StateCombat?.GetValueOrDefault(item.StateNumber)?.Phase??BodyProfile(item)!.Phase(item.Combat!.Value.Tick);
     internal bool HasHitStates(SourceObjectInstance item)=>_defs[item.DefinitionId].HasHitStates;
     internal bool UsesTargetConsumers=>_defs.Values.Any(d=>d.Programs.Any(p=>p.UsesTargetConsumers));
     internal int TargetSelectionId(SourceObjectInstance item)=>(_defs[item.DefinitionId].Machine is null?_defs[item.DefinitionId].Program:CurrentMachine(_defs[item.DefinitionId],item).States[item.StateNumber].Program).TargetSelectionId(item.Execution);
@@ -486,7 +505,7 @@ public sealed partial class SourceObjectPlan
         var poses=new List<SourceObjectPose>();
         foreach(var item in domain.Instances) {
             if(item.Combat is not { } body || BodyProfile(item) is not { } profile)continue;
-            var phase=profile.Phase(body.Tick);
+            var phase=ContactPhase(item);
             var current=_defs[item.DefinitionId].HasHitStates?CurrentMachine(_defs[item.DefinitionId],item).States[item.StateNumber].Program:null;
             poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,current?.State??phase.SourceState,current?.Animation??phase.Animation,
                 current is null?Math.Max(0,body.Tick-phase.FirstTick):Math.Max(0,item.StateTicks-1),item.Facing,body.X,body.Y,body.Health,body.HitstopRemaining,
