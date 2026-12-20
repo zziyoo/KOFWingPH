@@ -151,7 +151,7 @@ public static class SourceObjectPlanLoader
                 }
 
                 if(root.TryGetProperty("targetStateDomain",out var transfer)) {
-                    Fields(transfer,"localCoord","bindings","emptyReceiverAnimations");
+                    Fields(transfer,"localCoord","bindings","emptyReceiverAnimations","receiverHurtboxes");
                     var coord=Items(transfer,"localCoord").Select(e=>e.GetInt32()).ToArray();
                     if(coord.Length!=2)throw new ArgumentException("Missing source coordinate dimensions.");
                     var rows=Items(transfer,"bindings").Select(entry=>{
@@ -159,7 +159,16 @@ public static class SourceObjectPlanLoader
                         return new SourceTransferBinding(Int(entry,"entry"),Lookup(entry,"corpus"),
                             Items(entry,"states").Select(n=>n.GetInt32()).ToArray(),Items(entry,"returns").Select(n=>n.GetInt32()).ToArray());
                     }).ToArray();
-                    transferDomains.Add(new(seat,coord[0],coord[1],Items(transfer,"emptyReceiverAnimations").Select(n=>n.GetInt32()).ToArray(),rows));
+                    var air=Items(transfer,"receiverHurtboxes").Select(anim=>{
+                        Fields(anim,"animation","elements");
+                        int id=Int(anim,"animation");
+                        var elements=Items(anim,"elements").Select((element,index)=>{
+                            if(element.GetArrayLength()>16)throw new ArgumentException("Too many receiver hurtboxes on an AIR element.");
+                            return element.EnumerateArray().Select((box,i)=>FighterDataLoader.SourceHurtbox(box,doc.SourceName,$"receiverHurtboxes[{id}].elements[{index}][{i}]")).ToArray();
+                        }).ToArray();
+                        return new SourceReceiverAir(id,elements);
+                    }).ToArray();
+                    transferDomains.Add(new(seat,coord[0],coord[1],Items(transfer,"emptyReceiverAnimations").Select(n=>n.GetInt32()).ToArray(),rows,air));
                 }
                 var local=new List<SourceObjectDefinition>();
                 foreach(var row in raw) {

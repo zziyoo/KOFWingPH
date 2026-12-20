@@ -30,6 +30,26 @@ class F46PairedSourceTests(unittest.TestCase):
                 self.assertEqual([(8820,[8820,8821],[801])] if issuer else [],
                     [(b['entry'],b['states'],b['returns']) for b in data['bindings']])
 
+    def test_missing_authored_coordinate_is_a_structured_nonplayable_failure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp)/'omitted-coordinate'
+            with self.assertRaises(subprocess.CalledProcessError) as failed:
+                original.generate(folder,True,localcoord=False)
+            self.assertNotEqual(0,failed.exception.returncode)
+            output=folder/'generated'
+            report_path=output/'import-report.json'
+            self.assertTrue(report_path.is_file(),'the unified CLI must emit a readable rejection report')
+            report=json.loads(report_path.read_text())
+            self.assertEqual('incomplete',report['status'])
+            self.assertFalse(report['releaseAccepted'])
+            gap=next(g for g in report['gaps'] if g['field']=='localcoord')
+            self.assertEqual(('Owned/workshop.def',1,'blocking'),(gap['file'],gap['line'],gap['severity']))
+            self.assertTrue(report['gapSummary'])
+            self.assertEqual({'root':[],'object':[]},report['phaseCoverage']['finalLinked'])
+            self.assertFalse((output/'source-object-plan.json').exists())
+            self.assertFalse((output/'visual').exists())
+            self.assertFalse(json.loads((output/'fighter.json').read_text())['moves'])
+
     def test_omitted_count_or_root_only_selector_is_not_an_isolated_playable_action(self):
         make=original.controller
         for replacement in ('no_count','root'):

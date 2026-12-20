@@ -129,6 +129,7 @@ class ObjectLink:
     phases: dict = field(default_factory=dict)
     sounds: dict = field(default_factory=dict)
     round_exit: dict | None = None
+    receiver_air: dict = field(default_factory=dict)
 
     def all_definitions(self):return [*self.definitions.values(),*self.alternate_definitions.values()]
 
@@ -177,6 +178,14 @@ class ObjectLink:
             if object_state is not None:self.gaps[-1]["objectState"]=object_state
             if target in self.parsed_bodies:self.blocked_targets.add(target)
 
+    def helper_state_read(self,sid):
+        from .object_states import targets
+        nums=targets(self.definitions[sid])
+        # A paired recipient can borrow an opponent's state numbers, which are
+        # not known during a one-archive import. Don't promise the local range.
+        lo,hi=(0,2147483647) if self.transfer_runtime and sid in self.hit_state_objects else (min(nums),max(nums))
+        return Expr('objectstate','',(constant(sid),constant(lo),constant(hi)))
+
     def resolve_operand(self,state,controller,field,expr):
         from . import source_global_bank as bank
         if self.schema_version==2 and bank.slot_ref(expr) in self.root_ranges:
@@ -190,10 +199,8 @@ class ObjectLink:
             expect(sid in self.creations,controller,field,"missing or ambiguous owned source object ID "+str(sid))
             target,_,_,_=self.creations[sid]
             if value==Expr("symbol","stateno"):
-                from .object_states import targets
                 expect(sid in self.definitions,controller,field,"object state range depends on ungenerated states")
-                nums=targets(self.definitions[sid])
-                dst="object:"+str(target);out=Expr("objectstate","",(constant(sid),constant(min(nums)),constant(max(nums))))
+                dst="object:"+str(target);out=self.helper_state_read(sid)
                 edge="reads-object-state"
             else:
                 expect(value.kind=="call" and value.value=="var" and len(value.args)==1 and
@@ -258,6 +265,21 @@ class ObjectLink:
             matches=[d for d in self.all_definitions() if d['sourceId']==declared]
             if len(matches)!=1:
                 self.failure(ObjectGap(self.original['states'][0],'runtimePhases','execution phase policy has no unique fully generated object'))
+        dims=None
+        if self.transfer_runtime:
+            info=self.original.get('sourceInfo',{})
+            raw=info.get('localcoord','')
+            dims=re.fullmatch(r'([0-9]{1,4})\s*,\s*([0-9]{1,4})',str(raw))
+            failures=[]
+            if info.get('mugenversion')!='1.0':
+                failures.append(('mugenversion','paired target transfer presently requires the proved 1.0 source dialect'))
+            if not dims or not all(1<=int(v)<=4096 for v in dims.groups()):
+                failures.append(('localcoord','paired target domain requires explicit source coordinate dimensions'))
+            if failures:
+                report['targetStatePairing']='rejected-source-domain'
+                for field,reason in failures:
+                    report['gaps'].append(dict(file=info.get('definitionMember','DEF'),line=info.get('definitionInfoLine'),
+                        section='info',field=field,expression=info.get(field),reason=reason,stage='targetStateDomain',severity='blocking'))
         linked=not (report["gaps"] or self.gaps or len(root_closed)!=len(report["states"]))
         if not linked:
             report["status"]="incomplete"
@@ -286,17 +308,10 @@ class ObjectLink:
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
                                  for sid,slot,mid in self.command_routes]}
             if self.transfer_runtime:
-                info=self.original.get('sourceInfo',{})
-                if info.get('mugenversion')!='1.0':raise ValueError('paired target transfer presently requires the proved 1.0 source dialect')
-                raw=info.get('localcoord','')
-                dims=re.fullmatch(r'([0-9]{1,4})\s*,\s*([0-9]{1,4})',str(raw))
-                if not dims or not all(1<=int(v)<=4096 for v in dims.groups()):raise ValueError('paired target domain requires explicit source coordinate dimensions')
-                from .air import parse_air
-                indexed=defaultdict(list)
-                for action in parse_air(self.air)[0]:indexed[action['action']].append(action)
-                required={r['program']['animation'] for d in self.all_definitions() if d['sourceId'] in self.hit_state_objects for r in (d,*d.get('states',()))}
-                empty=sorted(n for n in required if len(indexed[n])==1 and not any(collision_boxes(indexed[n][0],1)) and not any(collision_boxes(indexed[n][0],2)))
-                report['sourceObjectPlan']['targetStateDomain']={'localCoord':[int(v) for v in dims.groups()],'emptyReceiverAnimations':empty,
+                air=sorted(self.receiver_air.items())
+                report['sourceObjectPlan']['targetStateDomain']={'localCoord':[int(v) for v in dims.groups()],
+                    'emptyReceiverAnimations':[n for n,elements in air if not any(elements)],
+                    'receiverHurtboxes':[{'animation':n,'elements':elements} for n,elements in air],
                     'bindings':[self.transfer_bindings[n] for n in sorted(self.transfer_bindings)]}
                 report['targetStatePairing']='required-at-roster-load'
                 report['status']='isolated-generated-requires-pair'

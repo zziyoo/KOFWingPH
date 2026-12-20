@@ -159,7 +159,9 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
                 inputs[item.filename]=body
         if 'anim' not in dependencies:raise ValueError('DEF animation dependency missing')
         anim=inputs.pop(dependencies['anim'])
-        properties={}
+        info_sections=[sec for sec in sections if sec.title=='info']
+        properties={'definitionMember':chosen.filename}
+        if len(info_sections)==1:properties['definitionInfoLine']=info_sections[0].line
         cmd_fields=[v for sec in sections if sec.title=='files' for k,v in sec.entries if k=='cmd']
         if len(cmd_fields)==1 and dependencies.get('cmd') in inputs:
             properties['commandMember']=dependencies['cmd']
@@ -706,7 +708,8 @@ def main():
     from .source_ir import build_ir, summarize_gaps
     r['gapSummary']=summarize_gaps(r['gaps'])
     a.output.mkdir(parents=True)
-    if a.load_resources:
+    rejected_pair=r.get('targetStatePairing')=='rejected-source-domain'
+    if a.load_resources and not rejected_pair:
         from .component_assets import export
         try:export(a.archive,a.output/'visual',sources,provenance,f,b,r)
         except (ValueError,KeyError) as error:
@@ -720,4 +723,7 @@ def main():
     print(f'{len(f["moves"])} moves; {len(r["gaps"])} explicit gaps; {r["status"]}. No roster changed.')
 
 
-if __name__=='__main__':main()
+    return 1 if rejected_pair else 0
+
+
+if __name__=='__main__':raise SystemExit(main())

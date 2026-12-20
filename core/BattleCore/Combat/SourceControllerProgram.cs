@@ -608,7 +608,7 @@ public sealed class SourceControllerProgram
                     SourceObjectReadKind.Foreign=>SourceHitDefFault.ForeignObject,
                     SourceObjectReadKind.Ambiguous=>SourceHitDefFault.AmbiguousObject,
                     _=>SourceHitDefFault.MissingObject });
-                if(k=="objectstate")return new(CheckBounds(instance.Combat?.CombatState??instance.StateNumber,Number(a[1]),Number(a[2])));
+                if(k=="objectstate")return new(CheckBounds((Targets?.WithRequest(instance)??instance).StateNumberForController(useCombatPhase:true),Number(a[1]),Number(a[2])));
                 string variable=$"{op}({Number(a[1]).ToString(CultureInfo.InvariantCulture)})";
                 if(!instance.Execution.Variables.TryGetValue(variable,out int v))
                     throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);

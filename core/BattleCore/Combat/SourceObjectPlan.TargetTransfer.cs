@@ -1,14 +1,17 @@
+using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceTransferBinding(int Entry,string Corpus,int[] States,int[] Returns);
-public sealed record SourceTransferDomain(int Seat,int Width,int Height,int[] EmptyReceiverAnimations,SourceTransferBinding[] Bindings);
+public sealed record SourceReceiverAir(int Animation,FixedRect[][] Elements);
+public sealed record SourceTransferDomain(int Seat,int Width,int Height,int[] EmptyReceiverAnimations,SourceTransferBinding[] Bindings,SourceReceiverAir[] ReceiverAir);
 
 public sealed partial class SourceObjectPlan
 {
     private readonly Dictionary<(int Seat,int Entry),SourceTransferBinding> _transfers=new();
     private readonly Dictionary<(int Seat,string Corpus,int State),bool> _borrowable=new();
+    private readonly Dictionary<(int Seat,int Animation),IReadOnlyList<FixedRect>[]> _receiverAir=new();
     private FighterDefinition? _transferP1,_transferP2;
     internal void BindPairedFighters(FighterDefinition? p1,FighterDefinition? p2) {
         if(!HasBorrowedStates)return;
@@ -30,6 +33,17 @@ public sealed partial class SourceObjectPlan
            domains.Select(d=>(d.Width,d.Height)).Distinct().Count()!=1)
             throw new ArgumentException("TargetState requires a paired, equal authored localcoord.");
         foreach(var dom in domains) {
+            var own=rules.Where(r=>r.OwnerSeat==dom.Seat).Select(r=>_defs[r.TargetDefinitionId]).Distinct().Where(d=>d.HasHitStates).ToArray();
+            var programs=own.SelectMany(d=>d.Machine!.States.Values).Select(x=>x.Program).ToArray();
+            if(dom.ReceiverAir.Length>128 || !programs.Select(p=>p.Animation).ToHashSet().SetEquals(dom.ReceiverAir.Select(a=>a.Animation)) ||
+               !dom.EmptyReceiverAnimations.ToHashSet().SetEquals(dom.ReceiverAir.Where(a=>a.Elements.All(e=>e.Length==0)).Select(a=>a.Animation)))
+                throw new ArgumentException("Paired receiver AIR collision coverage is incomplete or inconsistent.");
+            foreach(var air in dom.ReceiverAir) {
+                if(air.Elements.Length is <1 or >128 || programs.Any(p=>p.Animation==air.Animation && p.FrameStarts.Count!=air.Elements.Length) ||
+                    air.Elements.Any(e=>e.Length>16 || e.Any(b=>b.MinX>=b.MaxX || b.MinY>=b.MaxY)) ||
+                    !_receiverAir.TryAdd((dom.Seat,air.Animation),air.Elements.Select(e=>(IReadOnlyList<FixedRect>)Array.AsReadOnly(e.ToArray())).ToArray()))
+                    throw new ArgumentException("Invalid or duplicate paired receiver AIR collision timeline.");
+            }
             var receiverDomain=domains.Single(d=>d.Seat==1-dom.Seat);
             var targets=rules.Where(r=>r.OwnerSeat==1-dom.Seat).Select(r=>_defs[r.TargetDefinitionId]).Distinct().ToArray();
             foreach(var d in dom.Bindings) {
@@ -66,6 +80,25 @@ public sealed partial class SourceObjectPlan
             }
         }
     }
+    internal IReadOnlyList<FixedRect> CombatHurtboxes(SourceObjectInstance item,SourceObjectCombatPhase phase)
+    {
+        if(item.Flow?.BorrowedCorpus is not null)return [];
+        IReadOnlyList<FixedRect> local=phase.Hurtboxes;
+        if(_receiverAir.Count>0 && HasHitStates(item)) {
+            var program=_defs[item.DefinitionId].Machine!.States[item.StateNumber].Program;
+            if(!_receiverAir.TryGetValue((item.OwnerSeat,program.Animation),out var elements))
+                throw new InvalidOperationException("Unlinked paired receiver AIR collision timeline.");
+            int tick=Math.Max(0,item.StateTicks-1);
+            if(program.ObjectLoopTick is int start && tick>=program.TotalFrames)
+                tick=start+(tick-program.TotalFrames)%(program.TotalFrames-start);
+            int element=program.FrameStarts.Count-1;
+            while(program.FrameStarts[element]>tick)element--;
+            local=elements[element];
+        }
+        var body=item.Combat!.Value;
+        return local.Count==0?[]:Array.AsReadOnly(local.Select(b=>SourceObjectCombatProfile.Place(b,body.X,body.Y,item.Facing)).ToArray());
+    }
+
     internal void ValidateRootTransfers(FightRoster roster) {
         if(HasBorrowedStates && (!ReferenceEquals(_transferP1,roster.Player1) || !ReferenceEquals(_transferP2,roster.Player2)))
             throw new ArgumentException("TargetState requires its actual roster pair, not a same-numbered fighter corpus.");

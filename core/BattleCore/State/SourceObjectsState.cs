@@ -28,6 +28,9 @@ public sealed record SourceObjectInstance(int InstanceId, int SourceId, string D
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFloatMotion? FloatMotion {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectGetHit? GetHit {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectTransfer? PendingTransfer {get;init;}
+    // TargetState commits a new script-visible number before hitstop permits its body to enter.
+    internal int StateNumberForController(bool useCombatPhase=false) =>
+        PendingTransfer?.State??(useCombatPhase?Combat?.CombatState:null)??StateNumber;
     [JsonIgnore] public SourceObjectSpace? WorldPose => Combat is {} b ? new(b.X,b.Y,b.VelocityX,b.VelocityY) : Space;
 }
 

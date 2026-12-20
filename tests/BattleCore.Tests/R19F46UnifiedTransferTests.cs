@@ -12,12 +12,13 @@ namespace NewKOF.BattleCore.Tests;
 public sealed class R19F46UnifiedTransferTests(Xunit.Abstractions.ITestOutputHelper receipt)
 {
     static readonly string Root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
-    static readonly ConcurrentDictionary<(bool,int,bool), Lazy<SourceObjectPlanDocument>> Cache=new();
-    static SourceObjectPlanDocument Build(bool owner,int stop,bool early=false)=>Cache.GetOrAdd((owner,stop,early),k=>new Lazy<SourceObjectPlanDocument>(()=>{
+    static readonly ConcurrentDictionary<(bool Owner,int Stop,bool Early,bool Observe,bool ReturnHurtbox), Lazy<SourceObjectPlanDocument>> Cache=new();
+    static SourceObjectPlanDocument Build(bool owner,int stop,bool early=false,bool observe=false,bool returnHurtbox=false)=>Cache.GetOrAdd((owner,stop,early,observe,returnHurtbox),k=>new Lazy<SourceObjectPlanDocument>(()=>{
         string folder=Path.Combine(Root,"build/validation/f46",Guid.NewGuid().ToString("N"));
         var info=new ProcessStartInfo("python"){WorkingDirectory=Root,RedirectStandardOutput=true,RedirectStandardError=true};
-        foreach(string arg in new[]{"tools/R19F/target_state_acceptance.py","--out",folder,"--hitstop",k.Item2.ToString()})info.ArgumentList.Add(arg);
-        if(k.Item1)info.ArgumentList.Add("--owner");if(k.Item3)info.ArgumentList.Add("--early-rehit");
+        foreach(string arg in new[]{"tools/R19F/target_state_acceptance.py","--out",folder,"--hitstop",k.Stop.ToString()})info.ArgumentList.Add(arg);
+        if(k.Owner)info.ArgumentList.Add("--owner");if(k.Early)info.ArgumentList.Add("--early-rehit");
+        if(k.Observe)info.ArgumentList.Add("--observe-state");if(k.ReturnHurtbox)info.ArgumentList.Add("--return-hurtbox");
         using var p=Process.Start(info)!;var o=p.StandardOutput.ReadToEndAsync();var e=p.StandardError.ReadToEndAsync();
         Assert.True(p.WaitForExit(60000));Assert.True(p.ExitCode==0,o.Result+e.Result);
         var path=Path.Combine(folder,"generated");
@@ -79,6 +80,75 @@ public sealed class R19F46UnifiedTransferTests(Xunit.Abstractions.ITestOutputHel
             }
         }
     }
+    [Theory] [InlineData(0,false)] [InlineData(1,false)] [InlineData(0,true)] [InlineData(1,true)]
+    public void ReturnedOwnAirDeterminesActualRehit(int seat,bool positive)
+    {
+        var d=Build(true,7);var r=Build(false,7,returnHurtbox:positive);
+        var a=seat==0?d:r;var b=seat==1?d:r;
+        var roster=new FightRoster(a.Fighter,b.Fighter);var plan=SourceObjectPlanLoader.Load(a,b)!.ForRoster(roster);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan,recordTargetAcquisitions:true);
+        var before=R19F44C1ObjectHitStatesTests.Start(seat);
+        int selected=-1;bool returned=false,connected=false,advancedAir=false;
+        for(int t=0;t<26;t++) {
+            var input=R19F44C1ObjectHitStatesTests.Input(before,seat,t==2?InputBits.LightPunch:0);
+            var result=sim.Step(before,input);
+            var replay=sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(before)),input);
+            Assert.Equal(BattleCheckpoint.Write(result.State),BattleCheckpoint.Write(replay.State));
+            Assert.Equal(result.ObjectContacts.ToArray(),replay.ObjectContacts.ToArray());
+            if(selected<0)selected=result.State.SourceObjects!.Instances.SingleOrDefault(o=>o.PendingTransfer is not null)?.InstanceId??-1;
+            if(selected>=0) {
+                var receiver=result.State.SourceObjects!.Instances.Single(o=>o.InstanceId==selected);
+                if(receiver.StateNumber==801 && receiver.Execution.Variables["var(0)"]==2881) {
+                    var pose=plan.CombatPoses(result.State).Single(p=>p.InstanceId==selected);
+                    Assert.Equal(801,pose.Animation);Assert.Equal(1-seat,receiver.Flow!.Value.StateOwnerSeat);
+                    if(!returned){returned=true;Assert.Empty(pose.HurtBoxes);Assert.Equal(29,receiver.Combat!.Value.Health);}
+                    else advancedAir|=pose.AnimationTick>0;
+                }
+                if(returned && result.ObjectContacts.Any(x=>x.InstanceId==selected && x.Damage==13))connected=true;
+                if(!positive && returned)Assert.Equal(29,receiver.Combat!.Value.Health);
+            }
+            before=result.State;
+        }
+        Assert.True(returned);
+        if(!positive)Assert.True(advancedAir);
+        Assert.Equal(positive,connected);
+    }
+
+    [Theory] [InlineData(0)] [InlineData(1)]
+    public void OwnGlobalSeesPendingStateNumberWithoutExecutingFrozenBody(int seat)
+    {
+        var d=Build(true,7);var r=Build(false,7,observe:true);
+        var a=seat==0?d:r;var b=seat==1?d:r;
+        var roster=new FightRoster(a.Fighter,b.Fighter);var plan=SourceObjectPlanLoader.Load(a,b)!.ForRoster(roster);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan,recordTargetAcquisitions:true);
+        var before=R19F44C1ObjectHitStatesTests.Start(seat);
+        int pending=0;bool old=false,active=false,returned=false;
+        for(int t=0;t<24;t++) {
+            var input=R19F44C1ObjectHitStatesTests.Input(before,seat,t==2?InputBits.LightPunch:0);
+            var result=sim.Step(before,input).State;
+            Assert.Equal(BattleCheckpoint.Write(result),BattleCheckpoint.Write(sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(before)),input).State));
+            var previous=before.SourceObjects?.Instances.SingleOrDefault(x=>x.OwnerSeat==1-seat);
+            var receiver=result.SourceObjects!.Instances.Single(o=>o.OwnerSeat==1-seat);
+            int observed=result.SourceObjects.RootVariables![1-seat].GetValueOrDefault("var(10)");
+            if(receiver.PendingTransfer is not null) {
+                Assert.Equal(5000,receiver.StateNumber);
+                Assert.Null(receiver.Flow?.BorrowedCorpus);
+                Assert.NotEqual(4100,receiver.Execution.Variables["var(0)"]);
+                if(previous?.PendingTransfer is not null){pending++;Assert.Equal(8820,observed);}
+                else {
+                    // The owner global ran before this frame's root action; it must not see the future request.
+                    Assert.Equal(5000,observed);
+                    Assert.Equal(8820,result.Fighter(seat).SourceAction!.Variables["var(8)"]);
+                }
+            }
+            old|=observed==5000;
+            active|=receiver.StateNumber==8820 && receiver.Execution.Variables["var(0)"]==4100;
+            returned|=receiver.StateNumber==801 && receiver.Execution.Variables["var(0)"]==2881;
+            before=result;
+        }
+        Assert.True(pending>=3&&old&&active&&returned);
+    }
+
     [Theory] [InlineData(0)] [InlineData(1)]
     public void AnExecutedWhiffHasNoReceiverOrTransfer(int seat){
         var donor=Build(true,0);var receiver=Build(false,0);var a=seat==0?donor:receiver;var b=seat==1?donor:receiver;
@@ -100,12 +170,14 @@ public sealed class R19F46UnifiedTransferTests(Xunit.Abstractions.ITestOutputHel
         Assert.Throws<ArgumentException>(()=>new BattleSimulation(new FightRoster(donor.Fighter,receiver.Fighter)));
     }
 
-    [Theory] [InlineData("unpaired")] [InlineData("differentCoord")] [InlineData("missingReturn")] [InlineData("phantomBody")] [InlineData("unprovedAir")]
+    [Theory] [InlineData("unpaired")] [InlineData("differentCoord")] [InlineData("missingReturn")] [InlineData("phantomBody")] [InlineData("unprovedAir")] [InlineData("missingCollisionTimeline")] [InlineData("mismatchedElements")]
     public void ForgedPairCannotReachGame(string fault){
         var donor=Build(true,0);var receiver=Build(false,0);
         var d=JsonNode.Parse(donor.Json)!.AsObject();var r=JsonNode.Parse(receiver.Json)!.AsObject();
         if(fault=="unpaired")r.Remove("targetStateDomain");
         if(fault=="unprovedAir")r["targetStateDomain"]!["emptyReceiverAnimations"]=new JsonArray();
+        if(fault=="missingCollisionTimeline")r["targetStateDomain"]!["receiverHurtboxes"]!.AsArray().RemoveAt(0);
+        if(fault=="mismatchedElements")r["targetStateDomain"]!["receiverHurtboxes"]![0]!["elements"]!.AsArray().Add(new JsonArray());
         if(fault=="differentCoord")r["targetStateDomain"]!["localCoord"]![0]=640;
         if(fault=="missingReturn")d["targetStateDomain"]!["bindings"]![0]!["returns"]![0]=9999;
         if(fault=="phantomBody")d["targetStateDomain"]!["bindings"]![0]!["states"]!.AsArray().Add(9911);

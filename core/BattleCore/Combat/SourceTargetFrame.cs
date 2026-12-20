@@ -53,7 +53,7 @@ public sealed class SourceTargetFrame
     {
         var entity=SourceTargetRelations.Select(_view,owner,id,index)??throw new SourceTargetReadException(SourceTargetFault.MissingEntity,"no safely resolvable selected entity");
         if(entity.Object is {} obj)return property switch {
-            "stateno"=>(WithRequest(obj).PendingTransfer?.State??obj.StateNumber,null),"ishelper"=>(1,null),"movetype"=>(0,obj.Execution.MoveType),"statetype"=>(0,obj.Execution.StateType),
+            "stateno"=>(WithRequest(obj).StateNumberForController(),null),"ishelper"=>(1,null),"movetype"=>(0,obj.Execution.MoveType),"statetype"=>(0,obj.Execution.StateType),
             "life" when obj.Combat is {} body=>(body.Health,null),
             "posy" when obj.Combat is {} body=>(Exact(_ground-body.Y),null),
             _=>throw new SourceTargetReadException(SourceTargetFault.UnsupportedProperty,"object "+property) };

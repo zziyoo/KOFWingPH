@@ -1,5 +1,7 @@
 # R19-F46：受控跨库 TargetState（云端原创配置）
 
+> 本文保留最初候选记录；之后的修正与验收见 [F46 独立审核修正](R19F46_AUDIT_FIXES.md)。
+
 基线：F45 `c1b70a0e86460c6bc8dc9ad14fb069e243107ace`。仅实验分支的私有候选；不改正式角色、名册、包或主线。不是整人物导入或完整 TargetState 兼容。A/B/C 的过程与原生提取边界见 [阶段检查点](R19F46_TARGET_STATE_CHECKPOINT.md)。
 
 ## 从源文件到真实对局

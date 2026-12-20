@@ -487,12 +487,12 @@ public sealed partial class SourceObjectPlan
         foreach(var item in domain.Instances) {
             if(item.Combat is not { } body || BodyProfile(item) is not { } profile)continue;
             var phase=profile.Phase(body.Tick);
-            bool emptyAir=item.Flow?.BorrowedCorpus is not null;
             var current=_defs[item.DefinitionId].HasHitStates?CurrentMachine(_defs[item.DefinitionId],item).States[item.StateNumber].Program:null;
             poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,current?.State??phase.SourceState,current?.Animation??phase.Animation,
                 current is null?Math.Max(0,body.Tick-phase.FirstTick):Math.Max(0,item.StateTicks-1),item.Facing,body.X,body.Y,body.Health,body.HitstopRemaining,
-                emptyAir?[]:Array.AsReadOnly(SourceObjectCombatProfile.Strikes(item,phase).Select(a=>a.Box).ToArray()),
-                emptyAir?[]:Array.AsReadOnly(phase.Hurtboxes.Select(b=>SourceObjectCombatProfile.Place(b,body.X,body.Y,item.Facing)).ToArray())));
+                current is not null && (item.Flow?.BorrowedCorpus is not null || current.State!=phase.SourceState)?[]:
+                    Array.AsReadOnly(SourceObjectCombatProfile.Strikes(item,phase).Select(a=>a.Box).ToArray()),
+                CombatHurtboxes(item,phase)));
         }
         return poses.AsReadOnly();
     }

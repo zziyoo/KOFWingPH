@@ -159,12 +159,13 @@ public sealed partial class BattleSimulation
                 }
             }
 
-            if(frozen[target] || phase.Hurtboxes.Count==0 || defender.MoveStartedFrame<0 ||
+            if(frozen[target] || defender.MoveStartedFrame<0 ||
                 _roster.Fighter(target).FindMoveByIdOrNull(defender.MoveId) is not { } incoming)
                 continue;
             var strikes=FighterBoxes.GetActiveHitboxesWithIndex(defender,_roster.Fighter(target));
             if(strikes.Count==0)continue;
-            var wounds=phase.Hurtboxes.Select(h=>SourceObjectCombatProfile.Place(h,body.X,body.Y,item.Facing)).ToArray();
+            var wounds=_sourceObjects.CombatHurtboxes(item,phase);
+            if(wounds.Count==0)continue;
             foreach(var strike in strikes) {
                 var attack=incoming.Attacks[strike.AttackIndex];
                 // Before contact ledgers, damage, freeze and receipts; a denied overlap does
