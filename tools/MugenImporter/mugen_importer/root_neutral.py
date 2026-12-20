@@ -1,0 +1,100 @@
+"""Explicit source-owned standing program used by the unified registry."""
+from .combat import rectangle
+from .combat_profile import runtime_document, constant
+from .expressions import Expr, trigger_expression, parse_expression
+from .state200 import collision_boxes
+from .whole_registry import SourceGap
+
+
+def lower(row, actions, policy, info):
+    def fail(at, key, why):
+        raise SourceGap(at,key,'source neutral: '+why)
+    def number(at,key,s):
+        if not isinstance(s,str) or not s.isascii() or not s.isdecimal() or len(s)>7:
+            fail(at,key,'expected a bounded nonnegative integer '+key)
+        return int(s)
+    head=dict(row['entries'])
+    if info.get('mugenversion')!='1.0' or str(info.get('localcoord','')).replace(' ','')!='320,240':
+        fail(row,'statedef','requires explicit MUGEN 1.0 / 320,240')
+    if len(head)!=len(row['entries']) or not set(head)<={'type','movetype','physics','sprpriority','anim'} or (
+       head.get('type')!='S' or head.get('movetype','I')!='I' or head.get('physics')!='N' or head.get('sprpriority','0')!='0'):
+        fail(row,'statedef','requires a standing nonattacking N header and default layer (no inferred physics)')
+    if 'anim' in head:
+        initial=number(row,'anim',head['anim'])
+    else:
+        binding=policy.get('binding',{})
+        initial=binding.get('clips',{}).get(binding.get('states',{}).get('Standing'),{}).get('action')
+        if type(initial) is not int or initial<0:
+            fail(row,'anim','omitted animation needs an explicit standing birth binding')
+    program=[];ignored=[];needed={initial}
+    for c in row['controllers']:
+        kind=c['type'];f=dict(c['entries'])
+        # Same trigger1 entries are conjunctions in the source parser; controller
+        # properties are not. Reject duplicate nontrigger fields, not valid groups.
+        fields=[k for k,v in c['entries'] if not k.startswith('trigger')]
+        if len(fields)!=len(set(fields)):fail(c,'type','duplicate controller fields')
+        try:condition=trigger_expression(c['entries'])
+        except ValueError as e:raise SourceGap(c,'trigger',str(e)) from e
+        common={'type','persistent','ignorehitpause'}
+        if f.get('persistent','1')!='1' or f.get('ignorehitpause','0')!='0':
+            fail(c,'pause','unsupported persistence or ignorehitpause')
+        if kind=='destroyself':
+            if condition!=parse_expression('ishelper') or set(fields)-common:
+                fail(c,'destroyself','destroyself is excluded only by an exact root-false IsHelper condition')
+            ignored.append(dict(file=c['file'],line=c['line'],kind='root-false-ishelper'));continue
+        if kind in ('changeanim','velset'):
+            keys=set(fields)-common
+            if kind=='changeanim':
+                if keys!={'value'}:fail(c,'changeanim','changeanim needs one local AIR value')
+                value=number(c,'value',f['value']);needed.add(value)
+                operands={'animation':constant(value).document()}
+            else:
+                if keys!={'x','y'} or f.get('x')!='0' or f.get('y')!='0' or condition!=parse_expression('time=0'):
+                    fail(c,'velset','velset requires explicit both-axis zero at entry')
+                operands={'x':constant(0).document(),'y':constant(0).document()}
+        elif kind=='null' and not set(fields)-common:
+            operands={}
+        else:fail(c,kind,'unproved controller '+kind)
+        if not neutral_predicate(condition):
+            fail(c,'trigger','only comparisons of Time or current Anim to literals, and boolean combinations, are proved')
+        program.append(dict(kind=kind,condition=runtime_document(condition,{},predicate=True),
+                            persistent=1,ignoreHitPause=False,values=operands))
+    if sum(c['kind']=='velset' for c in program)!=1 or len(program)>64:
+        fail(row,'velset','requires one explicit zero-velocity entry; residual source velocity is not modeled')
+    if not any(c['kind']=='changeanim' for c in program) and 'anim' not in head:
+        fail(row,'anim','no authored standing animation assignment')
+    return dict(state=row['number'],initialAnimation=initial,inheritAnimation='anim' not in head,
+                program=dict(format=1,state=row['number'],animation=initial,frameStarts=[0],
+                             initialMoveType='I',initialStateType='S',initialVariables={},attackOwners=[],controllers=program)),needed,ignored
+
+
+def neutral_predicate(e):
+    if e.kind=='number':return e.value in ('0','1')
+    if e.kind in ('group','binary') and e.value in ('&&','||'):
+        return bool(e.args) and all(neutral_predicate(a) for a in e.args)
+    if e.kind=='group' and len(e.args)==1:return neutral_predicate(e.args[0])
+    if e.kind!='binary' or e.value not in ('=','!=','<','<=','>','>='):return False
+    a,b=e.args
+    return (a==Expr('symbol','time') or a==Expr('symbol','anim')) and b.kind=='number' and b.value.isdecimal() and len(b.value)<=7
+
+
+def air_data(row, actions, needed):
+    timelines={}
+    for n in sorted(needed):
+        found=actions.get(n,())
+        if len(found)!=1:raise SourceGap(row,'anim',f'source neutral AIR {n} is missing or ambiguous')
+        action=found[0];frames=action['frames'];times=[f['time'] for f in frames]
+        if not frames or len(frames)>128 or any(not 0<t<=3600 for t in times[:-1]) or times[-1]==0:
+            raise SourceGap(row,'anim',f'source neutral AIR {n} has unproved element times')
+        hold=times[-1]==-1
+        loop=action['loop_start']
+        if hold:times[-1]=1
+        boxes=collision_boxes(action,2,normalize_edges=True)
+        if sum(times)>3600 or min(times)<=0 or loop is not None and (hold or not 0<=loop<len(times)) or any(
+            len(box)>16 or box and frame['flip'] for box,frame in zip(boxes,frames)):
+            raise SourceGap(row,'anim',f'source neutral AIR {n} has unproved loop or Clsn2 geometry')
+        starts=[];t=0
+        for length in times:starts.append(t);t+=length
+        timelines[n]=dict(animation=n,total=t,loopStart=None if loop is None else starts[loop],
+                          held=hold,starts=starts,hurtboxes=[[rectangle(x) for x in hits] for hits in boxes])
+    return timelines

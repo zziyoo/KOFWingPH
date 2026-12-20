@@ -180,7 +180,9 @@ public static class FighterDataLoader
                 dto.HoldGroundBlockstunExitPosition, dto.ResetPauseClockOnCrouchEntry,
                 originalPush, dto.ContinueGroundGuardWhileHeld,
                 useStandardActionBuffer: schema != LegacySchemaVersion,
-                aiHints: BuildAiHints(dto.Ai, moves, sourceName)),
+                aiHints: BuildAiHints(dto.Ai, moves, sourceName),
+                sourceNeutral:dto.SourceNeutral is {} neutral
+                    ? schema!=SupportedSchemaVersion?throw new ArgumentException("Root-neutral requires schema v2."):SourceRootNeutralProgram.Parse(neutral):null),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
     }

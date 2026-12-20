@@ -654,6 +654,10 @@ def apply_archive_gaps(fighter, binding, report, missing):
     report['unroutedStates']=list(report['coverage']['parsed'])
     report.update(convertedStates=[],installedInFighter=[])
     fighter.update(moves=[],commands=[])
+    if fighter.pop('sourceNeutral',None) is not None:
+        r=report['rootNeutralCoverage']
+        r['dependencyClosed']=r['finalLinked']=[]
+        binding['clips']={k:v for k,v in binding['clips'].items() if not k.startswith('sourceNeutral_')}
     report.pop('sourceObjectPlan',None)
     if 'winnerOutroLifecycle' in report:report['winnerOutroLifecycle']['finalLinked']=False
     if 'objectGraph' in report:report['objectGraph']['unresolved'].extend(missing)

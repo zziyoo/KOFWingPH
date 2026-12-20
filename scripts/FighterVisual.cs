@@ -86,6 +86,12 @@ public sealed class FighterVisual
     }
     private (string Clip, int? Tick) SpriteClip(FighterState fighter, string clip)
     {
+        if(fighter.SourceNeutral is {} neutral && fighter.LogicState==FighterLogicState.Standing)
+        {
+            string authored=$"sourceNeutral_{neutral.Animation}";
+            if(_sprite?.HasClip(authored)!=true)throw new InvalidOperationException($"Missing linked source-neutral AIR {neutral.Animation}.");
+            return (authored,neutral.AnimationTick);
+        }
         if (_throwVisual?.Clip(fighter) is string throwClip && _sprite?.HasClip(throwClip) == true)
             return (throwClip, null);
         if (AutoAirTechPose(fighter) is { SpriteClip: string roll } airTech)
@@ -302,6 +308,8 @@ public sealed class FighterVisual
         bool usedSprite = _sprite?.Apply(spriteClip, visualFrame, fighter.MoveElapsedFrames, fighter.IsInMove, facingLeft,
             moveId, fighter.LogicState.ToString(),
             rotationDegrees: airTech is { SpriteClip: null } fallbackRoll ? fallbackRoll.FallbackRotationDegrees : 0) == true;
+        if(fighter.SourceNeutral is not null && !usedSprite)
+            throw new InvalidOperationException("Cannot render the linked source-neutral AIR.");
         if (_sprite is not null && SpriteAuditCost.Enabled())
             SpriteAuditCost.Print($"[SpriteRenderAudit] fighter={fighter.Id} logic={logicFrame} state={fighter.LogicState} sprite_selected={usedSprite} " +
                 _sprite.Describe(spriteClip, visualFrame, fighter.MoveElapsedFrames, fighter.IsInMove, moveId, fighter.LogicState.ToString()));

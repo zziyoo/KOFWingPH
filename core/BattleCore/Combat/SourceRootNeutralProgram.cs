@@ -1,0 +1,90 @@
+using System.Collections.ObjectModel;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using NewKOF.BattleCore.Data;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>The opt-in standing state is not a Move, input route, or empty native terminal.</summary>
+public sealed class SourceRootNeutralProgram
+{
+    private sealed record Air(int Total,int? LoopStart,bool Held,int[] Starts,IReadOnlyList<FixedRect>[] Hurtboxes)
+    {
+        internal int Tick(int tick) => tick<Total ? tick : Held ? Total-1 :
+            (LoopStart??0)+(tick-Total)%(Total-(LoopStart??0));
+        internal IReadOnlyList<FixedRect> Shape(int tick) {
+            int i=Array.BinarySearch(Starts,Tick(tick));
+            return Hurtboxes[i>=0?i:~i-1];
+        }
+    }
+    internal SourceControllerProgram Program {get;}
+    private readonly IReadOnlyDictionary<int,Air> _air;
+    private readonly string _fingerprint;
+    public int State {get;}
+    public int InitialAnimation {get;}
+    public bool InheritAnimation {get;}
+    internal bool HasAnimation(int animation)=>_air.ContainsKey(animation);
+    private SourceRootNeutralProgram(JsonElement row)
+    {
+        Fields(row,"state","initialAnimation","inheritAnimation","program","animations");
+        State=row.GetProperty("state").GetInt32();InitialAnimation=row.GetProperty("initialAnimation").GetInt32();
+        InheritAnimation=row.GetProperty("inheritAnimation").GetBoolean();
+        Program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"));
+        if(State is <0 or >9_999_999 || InitialAnimation<0 || Program.State!=State || Program.Animation!=InitialAnimation ||
+            Program.InitialStateType!="S" || Program.InitialMoveType!="I" || Program.InitialPhysics!="N" ||
+            Program.HasMotion || Program.FrameStarts.Count!=1 || Program.InitialVariables.Count!=0)
+            throw new ArgumentException("Inconsistent root-neutral state program.");
+        var air=new Dictionary<int,Air>();
+        foreach(var a in row.GetProperty("animations").EnumerateArray()) {
+            Fields(a,"animation","total","loopStart","held","starts","hurtboxes");
+            int animation=a.GetProperty("animation").GetInt32(),total=a.GetProperty("total").GetInt32();
+            bool held=a.GetProperty("held").GetBoolean();
+            var loop=a.GetProperty("loopStart");int? start=loop.ValueKind==JsonValueKind.Null?null:loop.GetInt32();
+            var starts=a.GetProperty("starts").EnumerateArray().Take(129).Select(i=>i.GetInt32()).ToArray();
+            var boxes=a.GetProperty("hurtboxes").EnumerateArray().Take(129).Select(e=>(IReadOnlyList<FixedRect>)Array.AsReadOnly(
+                e.EnumerateArray().Take(17).Select(b=>FighterDataLoader.SourceHurtbox(b,"sourceNeutral","authored AIR")).ToArray())).ToArray();
+            if(animation<0 || total is <1 or >3600 || starts.Length is <1 or >128 || starts.Length!=boxes.Length ||
+                starts[0]!=0 || starts[^1]>=total || starts.Zip(starts.Skip(1)).Any(p=>p.First>=p.Second) ||
+                start.HasValue && (held || !starts.Contains(start.Value)) || held && starts[^1]!=total-1 ||
+                boxes.Any(e=>e.Count>16 || e.Any(b=>b.MinX>=b.MaxX || b.MinY>=b.MaxY)) ||
+                air.Count>=128 || !air.TryAdd(animation,new(total,start,held,starts,boxes)))
+                throw new ArgumentException("Missing or invalid root-neutral AIR geometry.");
+        }
+        if(!air.ContainsKey(InitialAnimation) || Program.NeutralAnimations.Any(a=>!air.ContainsKey(a)) ||
+            InheritAnimation && !Program.NeutralAnimations.Any())
+            throw new ArgumentException("Root-neutral animation assignments are not closed.");
+        _air=new ReadOnlyDictionary<int,Air>(air);
+        _fingerprint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(row))));
+    }
+    internal static SourceRootNeutralProgram Parse(JsonElement row)=>new(row);
+    private static void Fields(JsonElement row,params string[] keys)
+    {
+        if(row.ValueKind!=JsonValueKind.Object || row.EnumerateObject().Count()!=keys.Length ||
+            !row.EnumerateObject().Select(v=>v.Name).ToHashSet(StringComparer.Ordinal).SetEquals(keys))
+            throw new ArgumentException("Invalid root-neutral fields.");
+    }
+    internal void Validate(SourceRootNeutralState active)
+    {
+        if(active.Fingerprint!=_fingerprint || active.State!=State ||
+            !_air.TryGetValue(active.Animation,out var air) || active.AnimationTick<0 || active.AnimationTick>=air.Total)
+            throw new ArgumentException("Checkpoint root-neutral state does not match its authored program.");
+    }
+    internal SourceRootNeutralState Seed(int frame,int? previousAnimation,int previousAnimationTick)
+    {
+        bool inherit=InheritAnimation && previousAnimation.HasValue && HasAnimation(previousAnimation.Value);
+        int animation=inherit?previousAnimation!.Value:InitialAnimation;
+        return new(_fingerprint,State,0,animation,_air[animation].Tick(inherit?previousAnimationTick:0),frame);
+    }
+    internal (SourceRootNeutralState State,bool StopVelocity) Step(SourceRootNeutralState current)
+    {
+        Validate(current);
+        var (animation,changed,stop)=Program.AdvanceNeutral(current.Ticks,current.Animation);
+        int tick=changed?0:current.AnimationTick+(current.Ticks==0?0:1);
+        return (current with {Ticks=checked(current.Ticks+1),Animation=animation,
+            AnimationTick=_air[animation].Tick(tick)},stop);
+    }
+    internal IReadOnlyList<FixedRect> Hurtboxes(SourceRootNeutralState state)=>_air[state.Animation].Shape(state.AnimationTick);
+}

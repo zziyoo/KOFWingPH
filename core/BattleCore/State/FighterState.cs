@@ -98,6 +98,8 @@ public readonly record struct FighterState(
     bool SourceVelocitySet = false)
 {
     public SourceActionState? SourceAction { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceRootNeutralState? SourceNeutral {get;init;}
     // F41 only: eight raw local attack samples, one nibble per simulation tick.
     // Independent of recognizer candidates, consumption, facing and action buffer settings.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -215,6 +217,9 @@ public readonly record struct FighterState(
     public void Validate()
     {
         SourceAction?.Validate();
+        SourceNeutral?.Validate();
+        if(SourceNeutral is not null && (LogicState!=FighterLogicState.Standing || MoveId is not null))
+            throw new ArgumentException("Source root-neutral data requires a standing root outside an action.");
         if(SourceAction is { MoveId: not null } source && (!IsInMove || source.MoveId!=MoveId || source.StartedFrame!=MoveStartedFrame))
             throw new ArgumentException("Source controller snapshot has a different action owner.");
         if ((!IsInMove && (InputFollowUpLatched || FollowUpCarryTicks != 0)) ||

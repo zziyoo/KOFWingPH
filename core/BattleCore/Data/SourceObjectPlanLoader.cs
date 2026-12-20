@@ -44,6 +44,8 @@ public static class SourceObjectPlanLoader
         var winnerWaits=new List<SourceWinnerWaitFor>();
         SourceRoundExitPolicy? roundExit=null;
         ReadSeat(0,p1); ReadSeat(1,p2);
+        if(transferDomains.Count>0 && (p1?.Fighter.SourceNeutral is not null || p2?.Fighter.SourceNeutral is not null))
+            throw new ArgumentException("A source root-neutral program cannot use a paired target-state domain.");
         try {
             var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit,targetStateDomains:transferDomains);
             plan.BindPairedFighters(p1?.Fighter,p2?.Fighter);

@@ -88,7 +88,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -104,6 +104,10 @@ def _scope(domain):
     maximum=domain.get('maximumLoopFrames')
     if maximum is not None and (type(maximum) is not int or not 3<=maximum<=3600):
         raise ValueError('invalid bounded loop observation budget')
+    if 'rootNeutralState' in domain:
+        n=domain['rootNeutralState']
+        if type(n) is not int or not 0<=n<=9_999_999 or terminals!={str(n):'Standing'} or postures!=['S'] or domain.get('sourceObjects',{}).get('targetStateRuntime'):
+            raise ValueError('source root neutral needs its explicit bounded standing terminal and a non-paired domain')
     return list(dict.fromkeys(postures)),terminals
 
 
@@ -299,9 +303,25 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     binding=deepcopy(policy.get('binding',{'schemaVersion':2,'scale':1,'fallback':None,'clips':{},'states':{}}))
     binding.update(visualId=visual_id,moves={},moveSounds={},effects={})
     rows={};products={};claims=defaultdict(set)
+    neutral_state=domain.get('rootNeutralState');source_neutral=None;neutral_air=set();neutral_excluded=[]
+    if neutral_state is not None:
+        from .root_neutral import lower as lower_neutral, air_data
+        source=states.get(neutral_state,[])
+        try:
+            if len(source)!=1 or routes.get(neutral_state):
+                raise SourceGap(source[0] if source else ir['states'][0],'statedef','source neutral requires one real state with no selectable command')
+            source_neutral,neutral_air,neutral_excluded=lower_neutral(source[0],actions,policy,ir.get('sourceInfo',{}))
+            air_data(source[0],actions,neutral_air)  # local proof before lowering dependent moves
+        except (SourceGap,ValueError) as e:
+            source_neutral=None
+            gaps.append({**(e.gap if isinstance(e,SourceGap) else SourceGap(source[0],'anim',str(e)).gap),'state':neutral_state})
     for n,instances in sorted(states.items()):
         state=instances[0];header=dict(state['entries'])
         row=rows[n]=dict(state=n, file=state['file'],line=state['line'],capability=None,dependencies=[],generated=False,closed=False)
+        if n==neutral_state:
+            row['capability']='source-root-neutral'
+            row['localSemantics']=source_neutral is not None
+            continue
         try:
             if len(instances)!=1:
                 raise SourceGap(state,'statedef','ambiguous duplicate source state '+str(n))
@@ -342,8 +362,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     raise SourceGap(c,'dependency','unresolved dynamic target of '+c['type'])
                 target=c['stateDependencies'][0]
                 native=terminals.get(str(target)) if c['type']=='changestate' else None
-                shadowing=native is not None and target in states
-                dependency=dict(target=target,adapter=None if shadowing else native,line=c['line'],file=c['file'])
+                neutral_return=native=='Standing' and target==neutral_state and source_neutral is not None
+                shadowing=native is not None and target in states and not neutral_return
+                dependency=dict(target=target,adapter='source-root-neutral' if neutral_return else None if shadowing else native,line=c['line'],file=c['file'])
                 row['dependencies'].append(dependency)
                 if shadowing:
                     dependency['blockedNativeAdapter']=native
@@ -499,6 +520,32 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             for n in sorted(before-closed):
                 gaps.append({**SourceGap(states[n][0],'dependency',
                     'competing or upstream ordered route is not closed; native input fallback would change').gap,'state':n})
+    neutral_animations={}
+    if source_neutral is not None and not gaps and closed and all(n in closed or n==neutral_state for n in states):
+        try:
+            for n in closed:
+                move=products[n][0]['moves'][0]
+                p=move.get('sourceProgram',{})
+                if p.get('initialStateType')!='S' or p.get('initialPhysics','N') not in ('N','S') or not any(
+                   d['adapter']=='source-root-neutral' for d in rows[n]['dependencies']):
+                    raise SourceGap(states[n][0],'dependency','source neutral requires a grounded source program and its actual authored return')
+                if any(int(v)!=0 for v in p.get('initialVelocity',{}).values()) or any(
+                    c['kind'] in ('veladd','velmul') or c['kind']=='velset' and
+                    any(int(v['value'])!=0 for v in c['values'].values()) for c in p['controllers']):
+                    raise SourceGap(states[n][0],'velocity','source neutral return does not admit residual authored velocity')
+            neutral_animations=air_data(states[neutral_state][0],actions,neutral_air|{int(dict(states[n][0]['entries'])['anim']) for n in closed})
+        except (SourceGap,ValueError) as e:
+            gaps.append({**(e.gap if isinstance(e,SourceGap) else SourceGap(states[neutral_state][0],'anim',str(e)).gap),'state':neutral_state})
+    if neutral_state is not None and not neutral_animations:
+        if not gaps:gaps.append({**SourceGap(states[neutral_state][0],'dependency','source neutral return domain is not fully linked').gap,'state':neutral_state})
+        closed=set()
+    if neutral_animations:
+        fighter['sourceNeutral']={**source_neutral,'animations':list(neutral_animations.values())}
+        for n in closed:
+            products[n][0]['moves'][0]['sourceProgram']['rootNeutralReturn']=neutral_state
+        for a,t in neutral_animations.items():
+            binding['clips'][f'sourceNeutral_{a}']=dict(action=a,clock='move',loop=t['loopStart'] is not None)
+        rows[neutral_state]['closed']=True
     registered={}
     sequence=sorted(closed,key=lambda n:min(r['rank'] for r in by_target[n])) if ordered else sorted(closed)
     for n in sequence:
@@ -519,7 +566,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         capabilities=[cap.name for cap in CAPABILITIES],states=list(rows.values()),coverage=coverage,
         convertedStates=[{'state':n,'moveId':products[n][0]['moves'][0]['moveId']} for n in sorted(closed)],
         unroutedStates=sorted(states.keys()-closed),installedInFighter=sorted(closed),gaps=gaps,
-        status='incomplete' if gaps or len(closed)!=len(states) else 'isolated-generated-pending-runtime-validation',
+        status='incomplete' if gaps or len(closed)+bool(neutral_animations)!=len(states) else 'isolated-generated-pending-runtime-validation',
         releaseAccepted=False)
     if ordered:
         report['characterConstants']={key:{**value,'value':frac(value['value'])} for key,value in constants.items()}
@@ -528,6 +575,16 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
            (r['source'] is None or r['source'] in closed)) for r in route_rows]
     from .object_evidence import collect
     if object_link:object_link.finish(fighter,binding,report)
+    if neutral_state is not None:
+        if report['gaps']:
+            fighter.pop('sourceNeutral',None)
+            neutral_animations.clear()
+        report['rootNeutralCoverage']={'parsed':[neutral_state] if neutral_state in states else [],
+            'localSemantics':[neutral_state] if source_neutral is not None else [],
+            'locallyGenerated':[neutral_state] if source_neutral is not None else [],
+            'dependencyClosed':[neutral_state] if neutral_animations else [],
+            'finalLinked':[neutral_state] if neutral_animations else [],
+            'coreVerified':[],'windowsVerified':[],'unreachableControllers':neutral_excluded}
     from .phase_coverage import record
     record(report)
     from .source_transfer_graph import inventory as transfer_inventory

@@ -130,6 +130,11 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
+        foreach(var fighter in Fighters)if(fighter.SourceNeutral is {} neutral) {
+            if(stateVersion<30 || round?.IsFinished==true || roundOutro?.IsActive==true)
+                throw new ArgumentException("Source root-neutral clock requires regular battle state.");
+            neutral.ValidateFrame(frame);
+        }
         if (stateVersion==SourceObjectPhasesVersion ? sourceObjects?.PhaseModel!=true : stateVersion==SourceExplodsVersion ? sourceObjects?.Explods is null : roundOutro?.SelectorDomain==true ? stateVersion!=WinnerSelectorStateVersion ||
                 roundOutro.WinnerTick.HasValue && sourceObjects is null :
             roundOutro?.WinnerTick is not null ? stateVersion!=WinnerOutroStateVersion || sourceObjects is null :

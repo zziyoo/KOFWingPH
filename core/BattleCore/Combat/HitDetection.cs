@@ -59,6 +59,8 @@ public static class FighterBoxes
         IReadOnlyList<FixedRect>? local = fighter.IsInMove && fighter.MoveId is { } moveId
             ? definition.FindMoveById(moveId)?.HurtboxesAt(fighter.MoveElapsedFrames)
             : null;
+        if(fighter.LogicState==FighterLogicState.Standing && fighter.SourceNeutral is {} idle && definition.SourceNeutral is {} neutral)
+            local=neutral.Hurtboxes(idle);
         if (fighter.LaunchReaction is { Profile.StartInFall: true, Phase: LaunchReactionPhase.Shake or LaunchReactionPhase.Fall } trip &&
             definition.GroundHurtboxes?.TripFall is { } timeline)
             local = GroundHurtboxes.BoxesAt(timeline, trip.Ticks) ?? timeline[^1].Boxes;

@@ -26,6 +26,10 @@ public sealed class SourceControllerProgram
     internal int TargetSelectionId(SourceActionState? action)=>action is {ActiveHitDef:>=0} && action.ActiveHitDef<Controllers.Count &&
         Controllers[action.ActiveHitDef].Values.TryGetValue("id",out var id)?Number(id):0;
     public int Animation { get; }
+    internal int? RootNeutralReturn {get;}
+    internal bool HasUnprovedNeutralReturnVelocity => InitialVelocityX!=FixedPoint.Zero || InitialVelocityY!=FixedPoint.Zero ||
+        MotionControllers.Any(c=>c.Kind is "veladd" or "velmul" || c.Kind=="velset" && c.Values.Values.Any(v=>MotionValue(v)!=FixedPoint.Zero));
+
     public IReadOnlyList<int> FrameStarts { get; }
     public string InitialMoveType { get; }
     public string InitialStateType { get; }
@@ -78,12 +82,12 @@ public sealed class SourceControllerProgram
     private static bool SpaceSymbol(string? name)=>name is "p2behind" or "p2behindlegacy" or "facing" or "posy" or "posysign" or "velysign";
     private static bool CopiesRootX(JsonElement value)=>value.ValueKind==JsonValueKind.Object && value.TryGetProperty("kind",out var k) &&
         k.GetString()=="rootpos" && value.GetProperty("value").GetString()=="x" && value.GetProperty("args").GetArrayLength()==0;
-    private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false)
+    private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false,bool neutralProgram=false)
     {
         _totalFrames=totalFrames;_objectProgram=objectProgram;
         _document=document.Clone();
         Only(_document,"format","state","animation","frameStarts","initialMoveType","initialStateType","initialVariables","attackOwners","controllers",
-            "initialPhysics","initialVelocity","landingState","standingFriction","objectLoopTick","animationLoop","sourceFloatMotion","initialSourceVelocity");
+            "initialPhysics","initialVelocity","landingState","standingFriction","objectLoopTick","animationLoop","sourceFloatMotion","initialSourceVelocity","rootNeutralReturn");
         if (_document.GetProperty("format").GetInt32()!=1) throw new ArgumentException("Unsupported source program format.");
         State=_document.GetProperty("state").GetInt32();Animation=_document.GetProperty("animation").GetInt32();
         InitialMoveType=_document.GetProperty("initialMoveType").GetString()!;
@@ -92,6 +96,12 @@ public sealed class SourceControllerProgram
         {
             InitialPhysics=physics.GetString()!;
             if(InitialPhysics is not ("S" or "C" or "N" or "A")) throw new ArgumentException("Unsupported source physics.");
+        }
+        if(_document.TryGetProperty("rootNeutralReturn",out var rootReturn)) {
+            int n=rootReturn.GetInt32();
+            if(_objectProgram || neutralProgram || n is <0 or >9_999_999 || n==State || InitialStateType!="S" || InitialPhysics is not ("S" or "N"))
+                throw new ArgumentException("Unproved source-neutral return state.");
+            RootNeutralReturn=n;
         }
         if (_document.TryGetProperty("landingState",out var landing))
             LandingState=landing.GetInt32();
@@ -160,7 +170,9 @@ public sealed class SourceControllerProgram
         foreach(var c in _document.GetProperty("controllers").EnumerateArray()) {
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
-            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop" or "targetstate" or "targetbind"))
+            if(neutralProgram && kind is not ("changeanim" or "velset" or "null"))
+                throw new ArgumentException("Unsupported root-neutral controller: "+kind);
+            if (!neutralProgram && kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop" or "targetstate" or "targetbind"))
                 if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn" or "bindtoroot"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
             if(kind is "targetdrop" or "targetstate" or "targetbind")UsesTargetConsumers=true;
@@ -171,6 +183,22 @@ public sealed class SourceControllerProgram
             JsonElement condition=c.GetProperty("condition");
             if(ValidateExpression(condition)!="int")throw new ArgumentException("Source condition must be numeric.");
             var values=new Dictionary<string,JsonElement>(StringComparer.Ordinal);
+            if(neutralProgram) {
+                foreach(var p in c.GetProperty("values").EnumerateObject()) {
+                    if(!Literal(p.Value,out _) || !values.TryAdd(p.Name,p.Value))
+                        throw new ArgumentException("Root-neutral operands must be unique literals.");
+                }
+                if(persistent!=1 || c.GetProperty("ignoreHitPause").GetBoolean() || !NeutralPredicate(condition) ||
+                    (kind=="changeanim" && (values.Count!=1 || !values.TryGetValue("animation",out var n) || Number(n)<0)) ||
+                    (kind=="null" && values.Count!=0) ||
+                    (kind=="velset" && (values.Count!=2 || !values.TryGetValue("x",out var x) || Number(x)!=0 ||
+                        !values.TryGetValue("y",out var y) || Number(y)!=0 || !NeutralComparison(condition,"time","=","0"))))
+                    throw new ArgumentException("Unproved root-neutral motion, pause or animation semantics.");
+                if(controllers.Count>=64)throw new ArgumentException("Root-neutral controller budget exceeded.");
+                schedule.Add(controllers.Count);
+                controllers.Add(new(kind,condition,persistent,false,new ReadOnlyDictionary<string,JsonElement>(values)));
+                continue;
+            }
             foreach(var p in c.GetProperty("values").EnumerateObject()) {
                 if(spatial) {
                     if(p.Name is not ("x" or "y") || kind=="turn")throw new ArgumentException("Unsupported source helper spatial field.");
@@ -523,6 +551,7 @@ public sealed class SourceControllerProgram
         public IReadOnlyDictionary<string,int>? Bank {get;init;}
         internal Func<string,int>? ReadParent {get;init;}
         public readonly Dictionary<string,int> Vars;
+        public int? CurrentAnimation {get;set;}
         public string MoveType { get; set; }
         public string StateType { get; set; }
         public ProgramContext(SourceControllerProgram program,FighterState fighter,FighterState target,int tick,
@@ -575,7 +604,7 @@ public sealed class SourceControllerProgram
                 "p2behind" or "p2behindlegacy"=>new(Space!.OpponentBehind(key=="p2behindlegacy")?1:0),"facing"=>new(Space!.Sign),"posy"=>new(Space!.SourceY()),
                 "posysign"=>new(Space!.SourceYSign()),"velysign"=>new(Space!.SourceVelocityYSign()),
                 "matchover"=>new(MatchOver?1:0),"roundstate"=>new(MatchPhase),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new((HitReceiver?.Combat?.Health??_fighter.Health)>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
-                "time"=>new(_tick),"animtime"=>new(_program.AnimationTime(_tick)),"anim"=>new(_program.Animation),"stateno"=>new(_program.State),
+                "time"=>new(_tick),"animtime"=>new(_program.AnimationTime(_tick)),"anim"=>new(CurrentAnimation??_program.Animation),"stateno"=>new(_program.State),
                 "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
                 "movehit"=>new(Contact(true)),"moveguarded"=>new(Contact(false)),"movecontact"=>new(Math.Max(Contact(true),Contact(false))),
                 "movereversed"=>new(MoveType=="A" && _fighter.ReversedStrike is not null?1:0),
@@ -1059,6 +1088,40 @@ public sealed class SourceControllerProgram
     }
 
     private readonly int _totalFrames;
+    internal static SourceControllerProgram ParseNeutral(JsonElement document) {
+        var p=new SourceControllerProgram(document,0,1,neutralProgram:true);
+        if(p.Controllers.Count>64 || p.Controllers.Count(c=>c.Kind=="velset")!=1)
+            throw new ArgumentException("Too many root-neutral controllers.");
+        return p;
+    }
+    private static bool NeutralComparison(JsonElement n,string symbol,string op,string? literal=null) {
+        var a=n.GetProperty("args");
+        return n.GetProperty("kind").GetString()=="binary" && n.GetProperty("value").GetString()==op &&
+            a.GetArrayLength()==2 && a[0].GetProperty("kind").GetString()=="symbol" &&
+            a[0].GetProperty("value").GetString()==symbol && Literal(a[1],out int i) && i is >=0 and <=9_999_999 &&
+            (literal is null || a[1].GetProperty("value").GetString()==literal);
+    }
+    private static bool NeutralPredicate(JsonElement n) {
+        string? k=n.GetProperty("kind").GetString(),v=n.GetProperty("value").GetString();
+        var a=n.GetProperty("args");
+        if(k=="number")return v is "0" or "1";
+        if(k is "group" or "binary" && v is "&&" or "||" || k=="group" && a.GetArrayLength()==1)
+            return a.GetArrayLength()>0 && a.EnumerateArray().All(NeutralPredicate);
+        return v is "=" or "!=" or "<" or "<=" or ">" or ">=" &&
+            (NeutralComparison(n,"time",v)||NeutralComparison(n,"anim",v));
+    }
+    internal IEnumerable<int> NeutralAnimations => Controllers.Where(c=>c.Kind=="changeanim").Select(c=>Number(c.Values["animation"]));
+    internal (int Animation,bool Changed,bool StopVelocity) AdvanceNeutral(int time,int animation)
+    {
+        var ctx=new ProgramContext(this,default,default,time,new(StringComparer.Ordinal),"I","S",null,0) {CurrentAnimation=animation};
+        bool changed=false,stop=false;
+        foreach(var c in Controllers)if(ctx.Eval(c.Condition).Truth) {
+            if(c.Kind=="changeanim") {ctx.CurrentAnimation=Number(c.Values["animation"]);changed=true;}
+            else if(c.Kind=="velset")stop=true;
+        }
+        return (ctx.CurrentAnimation!.Value,changed,stop);
+    }
+
     public static SourceControllerProgram ParseObject(JsonElement document,int total) =>
         new(document,0,total,objectProgram:true);
     internal bool IsObjectProgram => _objectProgram;

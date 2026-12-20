@@ -156,7 +156,7 @@ public sealed partial class BattleSimulation
             _roster.Player2.OriginalPush!.WallKnockbackTransfer;
         _hasScriptedPause = new[] { _roster.Player1, _roster.Player2 }.Any(fighter => fighter.Moves.Any(move =>
             move.Projectiles.Any(projectile => projectile.Timeline?.RequestPauseOnHit == true)));
-        _hasSourcePrograms=_roster.Player1.Moves.Any(m=>m.SourceProgram is not null) || _roster.Player2.Moves.Any(m=>m.SourceProgram is not null);
+        _hasSourcePrograms=_roster.Player1.SourceNeutral is not null || _roster.Player2.SourceNeutral is not null || _roster.Player1.Moves.Any(m=>m.SourceProgram is not null) || _roster.Player2.Moves.Any(m=>m.SourceProgram is not null);
         _stage = stage ?? StageDefinition.CreateDefault(_roster.FacingGroundSeparation);
         training?.Validate();
         _training = training;
@@ -316,6 +316,10 @@ public sealed partial class BattleSimulation
         for (int seat = 0; seat < state.Fighters.Count; seat++)
         {
             FighterState fighter = state.Fighters[seat];
+            if(fighter.SourceNeutral is {} idle) {
+                var neutral=_roster.Fighter(seat).SourceNeutral??throw new ArgumentException("Root-neutral checkpoint requires its source definition.");
+                neutral.Validate(idle);
+            }
             if (_hasSourcePrograms && fighter.SourceAction is {MoveId:not null} source && source.MoveId==fighter.MoveId &&
                 source.StartedFrame==fighter.MoveStartedFrame)
                 _roster.Fighter(seat).FindMoveById(fighter.MoveId)?.SourceProgram?.ValidateCapture(source,fighter.MoveElapsedFrames);
@@ -1119,7 +1123,7 @@ public sealed partial class BattleSimulation
         // Both seats' committed input, identity and elapsed time are visible before either runs.
         var effectFrame=_sourceObjects is null?null:new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var actionCreations=_sourceObjects is null?null:new List<SourceActionCreation>();
-        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame,targets) : null;
+        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame,targets,!roundOutroPending,superPauseRequest?.IsActive==true) : null;
 
         // ── 第 3 阶段：场地边界（D70）——双方候选统一钳制（含空中）。
         // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
@@ -1747,6 +1751,12 @@ public sealed partial class BattleSimulation
             snapshotVersion = Math.Max(snapshotVersion,nextObjects.SnapshotVersion);
         if(nextObjects?.Explods is not null)snapshotVersion=BattleState.SourceExplodsVersion;
         if(nextObjects?.PhaseModel==true)snapshotVersion=BattleState.SourceObjectPhasesVersion;
+        // Real post-source contacts can interrupt the neutral program on either seat.
+        // Do not retain its visual/clock while the native reaction owns the root.
+        for(int i=0;i<nextFighters.Length;i++)
+            if(nextFighters[i].SourceNeutral is not null &&
+                (nextFighters[i].LogicState!=FighterLogicState.Standing || nextFighters[i].MoveId is not null || nextRound.IsFinished || nextOutro.IsActive))
+                nextFighters[i]=nextFighters[i] with {SourceNeutral=null};
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
                 : projectileStep.Projectiles,
@@ -1802,7 +1812,7 @@ public sealed partial class BattleSimulation
         SourceVelocityX=FixedPoint.Zero,SourceVelocityY=FixedPoint.Zero,SourceVelocitySet=false
     };
 
-    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain,List<SourceActionCreation>? actionCreations,SourceExplodFrame? effects,SourceTargetFrame? targets)
+    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain,List<SourceActionCreation>? actionCreations,SourceExplodFrame? effects,SourceTargetFrame? targets,bool neutralEligible,bool pauseStarting)
     {
         var views=new FighterState[candidates.Length];
         for(int i=0;i<views.Length;i++) {
@@ -1856,6 +1866,27 @@ public sealed partial class BattleSimulation
             } else if(fighter.SourceAction is { } detached && (detached.MoveId is not null ||
                 detached.TerminalRequested || fighter.SourceVelocitySet || fighter.SourceVelocityX!=FixedPoint.Zero || fighter.SourceVelocityY!=FixedPoint.Zero))
                 fighter=RetireSource(fighter);
+            if(definition.SourceNeutral is {} rootNeutral) {
+                ref var c=ref candidates[i];
+                if(c.LogicState!=FighterLogicState.Standing || c.MoveId is not null)
+                    fighter=fighter with {SourceNeutral=null};
+                else if(neutralEligible && !frozen[i]) {
+                    // -2 and native/CMD phase already ran. On an authored exit,
+                    // re-enter the actual standing program with the last owned AIR,
+                    // not the synthetic visual standing clip. Startup/native returns
+                    // outside an authored motion use the explicitly linked birth AIR.
+                    var leaving=before.MoveId is string priorMove?definition.FindMoveByIdOrNull(priorMove)?.SourceProgram:null;
+                    var idle=before.SourceNeutral??rootNeutral.Seed(state.Frame,leaving?.Animation,before.MoveElapsedFrames);
+                    if(!pauseStarting) {
+                        var progress=rootNeutral.Step(idle);
+                        idle=progress.State;
+                        if(progress.StopVelocity)c.VelocityX=c.VelocityY=FixedPoint.Zero;
+                    }
+                    // A fresh competing SuperPause holds entry itself. Keep the
+                    // exact AIR without consuming authored Time=0 until thaw.
+                    fighter=fighter with {SourceNeutral=idle};
+                }
+            }
             result[i]=fighter;targets?.Roots(result);
         }
         return result;
@@ -2059,6 +2090,7 @@ public sealed partial class BattleSimulation
                 MovementInput = movementInput,
                 PreJumpBufferedHorizontal = null,
                 LogicState = candidate.LogicState,
+                SourceNeutral = null,
                 MoveId = candidate.MoveId,
                 MoveStartedFrame = candidate.MoveStartedFrame,
                 MoveElapsedFrames = candidate.MoveElapsedFrames,

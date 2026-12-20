@@ -8,7 +8,7 @@ from .combat import decode
 
 
 def export(archive, output, sources, provenance, fighter, binding, report):
-    if report['gaps'] or not fighter['moves'] or 'sourceObjectPlan' not in report:
+    if report['gaps'] or not fighter['moves'] or ('sourceObjectPlan' not in report and 'sourceNeutral' not in fighter):
         raise ValueError('resource export requires a closed source plan and actual root actions')
     # Decode *local* authored resources for a paired candidate only after the
     # unchanged source-reference gate passes. This is not a cross-roster link.

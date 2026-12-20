@@ -155,6 +155,7 @@ public sealed class FighterDefinition
     /// <param name="groundHurtboxes">可选地面待机受击框；其他状态沿用通用受击框。</param>
     /// <exception cref="ArgumentException">ID 为空 / 指令 ID 重复 / 招式 ID 重复 /
     /// 招式引用了指令表中不存在的 CommandId。</exception>
+    public SourceRootNeutralProgram? SourceNeutral {get;}
     public FighterDefinition(
         string fighterId,
         IReadOnlyList<CommandDefinition> commands,
@@ -179,7 +180,7 @@ public sealed class FighterDefinition
         OriginalPushDefinition? originalPush = null,
         bool continueGroundGuardWhileHeld = false,
         bool useStandardActionBuffer = false,
-        FighterAiHints? aiHints = null)
+        FighterAiHints? aiHints = null, SourceRootNeutralProgram? sourceNeutral = null)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -188,6 +189,11 @@ public sealed class FighterDefinition
 
         FighterId = fighterId;
         AiHints = aiHints;
+        SourceNeutral=sourceNeutral;
+        if(sourceNeutral is not null && (moves.Count==0 || moves.Any(m=>m.SourceProgram is not {} p ||
+            p.RootNeutralReturn!=sourceNeutral.State || p.HasUnprovedNeutralReturnVelocity || !sourceNeutral.HasAnimation(p.Animation))) ||
+            sourceNeutral is null && moves.Any(m=>m.SourceProgram?.RootNeutralReturn is not null))
+            throw new ArgumentException("Root-neutral source return needs exact standing AIR and no unproved residual velocity.");
         UseCommandPriority = useCommandPriority;
         UseStandardActionBuffer = useStandardActionBuffer;
         AllowStrikeClash = allowStrikeClash;

@@ -281,7 +281,7 @@ class ObjectLink:
                 for field,reason in failures:
                     report['gaps'].append(dict(file=info.get('definitionMember','DEF'),line=info.get('definitionInfoLine'),
                         section='info',field=field,expression=info.get(field),reason=reason,stage='targetStateDomain',severity='blocking'))
-        linked=not (report["gaps"] or self.gaps or len(root_closed)!=len(report["states"]))
+        linked=not (report["gaps"] or self.gaps or len(root_closed)+int("sourceNeutral" in fighter)!=len(report["states"]))
         if not linked:
             report["status"]="incomplete"
             coverage.update(objectDependencyClosed=[],linked=[])
