@@ -49,6 +49,8 @@ public static class SourceObjectPlanLoader
         try {
             var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit,targetStateDomains:transferDomains,automaticPrograms:[p1?.Fighter.SourceNeutral,p2?.Fighter.SourceNeutral]);
             plan.BindPairedFighters(p1?.Fighter,p2?.Fighter);
+            if(p1?.Fighter.SourceNeutral?.RootModeSlots.Count>0)plan.ValidateAutomaticRoster(p1.Fighter,0);
+            if(p2?.Fighter.SourceNeutral?.RootModeSlots.Count>0)plan.ValidateAutomaticRoster(p2.Fighter,1);
             return new(plan,p1?.Fighter,p2?.Fighter);
         } catch (ArgumentException e) {
             throw new ArgumentException($"Object plan {p1?.SourceName} / {p2?.SourceName}: {e.Message}",e);

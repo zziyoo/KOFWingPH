@@ -64,17 +64,50 @@ internal sealed record SourcePrefixCopy(string Slot,string Source,int Order)
 public sealed partial class SourceObjectPlan
 {
     internal void ValidateAutomaticRoster(FighterDefinition f,int seat){
-        if(f.SourceNeutral?.Automatic is not {Length:>0} ordered)return;
-        if(!_scopes.TryGetValue(seat,out var scope))throw new ArgumentException("Automatic root transition requires the same seat's -2 provider.");
-        if(!ReferenceEquals(_automaticPrograms[seat],f.SourceNeutral))throw new ArgumentException("Source automatic plan identity mismatch.");
-        var ready=scope.Writes.Where(w=>!w.Add && w.Condition.GetProperty("kind").GetString()=="number" &&
-                w.Condition.GetProperty("value").GetString()=="1").Select(w=>w.Slot).ToHashSet();
-        foreach(var w in f.SourceNeutral.PrefixCopies){
+        if(f.SourceNeutral is not {RequiresRootProvider:true} neutral)return;
+        if(!_scopes.TryGetValue(seat,out var scope))throw new ArgumentException("Source root transition or mode requires the same seat's -2 provider.");
+        if(!ReferenceEquals(_automaticPrograms[seat],neutral))throw new ArgumentException("Source root provider plan identity mismatch.");
+        var ordered=neutral.Automatic;
+        var initialization=scope.Writes.Where(w=>!w.Add && w.Condition.GetProperty("kind").GetString()=="number" &&
+                w.Condition.GetProperty("value").GetString()=="1").GroupBy(w=>w.Slot).ToDictionary(g=>g.Key,g=>g.Min(w=>w.Order));
+        var ready=initialization.Keys.ToHashSet();
+        foreach(var slot in neutral.RootModeSlots) {
+            if(!initialization.TryGetValue(slot,out int before))
+                throw new ArgumentException("Missing unconditional -2 root-neutral mode initializer: "+slot);
+            // The initializer evaluates its RHS before its target is assigned.
+            // The source compiler already proves a static integer expression;
+            // do not turn an earlier direct-wire runtime read into a provider.
+            var initializer=scope.Writes.Single(w=>w.Order==before);
+            bool IntegralInitializer(System.Text.Json.JsonElement e) =>
+                (e.GetProperty("kind").GetString() switch {
+                    "number"=>true,
+                    "unary"=>e.GetProperty("value").GetString() is ("+" or "-"),
+                    "binary"=>e.GetProperty("value").GetString() is ("+" or "-" or "*" or "**"),
+                    _=>false
+                }) && e.GetProperty("args").EnumerateArray().All(IntegralInitializer);
+            if(!IntegralInitializer(initializer.Value))
+                throw new ArgumentException("Root-neutral mode initializer needs an authored integral RHS: "+slot);
+            bool Reads(System.Text.Json.JsonElement e) {
+                string? text=e.GetProperty("kind").GetString();
+                var args=e.GetProperty("args");
+                if(text=="rootvar" && e.GetProperty("value").GetString()=="var" && slot==
+                    "var("+int.Parse(args[0].GetProperty("value").GetString()!,System.Globalization.CultureInfo.InvariantCulture)+")")
+                    return true;
+                return args.EnumerateArray().Any(Reads);
+            }
+            if(_sites[seat].TakeWhile(site=>site.Order<before).Any(site=>site.Write is {} write?
+                Reads(write.Condition) || Reads(write.Value) || write.Add && write.Slot==slot:
+                Reads(site.Spawn!.Condition!.Value)))
+                throw new ArgumentException("Source reader precedes unconditional -2 root-neutral mode initializer: "+slot);
+        }
+        foreach(var condition in neutral.Program.NeutralExpressions)
+            ValidateScopeExpression(scope,neutral.Program,condition,global:false);
+        foreach(var w in neutral.PrefixCopies){
             if(!scope.Slots.Contains(w.Slot) || scope.Writes.Any(v=>v.Slot==w.Slot) || !ready.Contains(w.Source) || !ready.Add(w.Slot))
                 throw new ArgumentException("Unproved earlier provider for -1 prefix copy: "+w.Source);
         }
         foreach(var r in ordered){
-            if(f.SourceNeutral.PrefixCopies.Length>r.Order)throw new ArgumentException("Automatic entry preempts prefix.");
+            if(neutral.PrefixCopies.Length>r.Order)throw new ArgumentException("Automatic entry preempts prefix.");
             ValidateScopeExpression(scope,_defs.First().Value.Program,r.Condition);
             foreach(var slot in r.Slots)
                 if(!ready.Contains(slot))

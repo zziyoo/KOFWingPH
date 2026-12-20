@@ -307,8 +307,8 @@ public sealed partial class SourceObjectPlan
         if(!HasTargetBinding && list.Any(d=>d.Programs.Any(p=>p.UsesTargetBindingStatus)))
             throw new ArgumentException("GetHitVar(isbound) requires the paired TargetBind domain.");
         if(transferDomains.Length!=0)config=new {model=config,transferDomains};
-        if(_automaticPrograms.Any(p=>p?.Automatic.Length>0))
-            config=new {model=config,automaticRoots=_automaticPrograms.Select(p=>p?.Automatic.Length>0?p.AutomaticIdentity:null).ToArray()};
+        if(_automaticPrograms.Any(p=>p?.RequiresRootProvider==true))
+            config=new {model=config,automaticRoots=_automaticPrograms.Select(p=>p?.RequiresRootProvider==true?p.AutomaticIdentity:null).ToArray()};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
 

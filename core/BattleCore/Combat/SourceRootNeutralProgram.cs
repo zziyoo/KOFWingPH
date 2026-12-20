@@ -25,6 +25,9 @@ public sealed class SourceRootNeutralProgram
     private readonly string _fingerprint;
     internal SourceRootAutomatic[] Automatic {get;}
     internal SourcePrefixCopy[] PrefixCopies {get;}
+    internal IReadOnlyList<string> RootModeSlots {get;}
+    private bool SourceAirClock {get;}
+    internal bool RequiresRootProvider=>Automatic.Length>0 || RootModeSlots.Count>0;
     internal string AutomaticIdentity=>_fingerprint;
     public int State {get;}
     public int InitialAnimation {get;}
@@ -36,16 +39,22 @@ public sealed class SourceRootNeutralProgram
         bool automatic=row.TryGetProperty("automaticEntries",out var entries);
         bool prefix=row.TryGetProperty("minusOnePrefix",out var copies);
         bool stationary=row.TryGetProperty("immobileStandFriction",out var friction);
+        bool airClock=row.TryGetProperty("sourceAirClock",out var finite);
         var fields=new List<string> {"state","initialAnimation","inheritAnimation","program","animations"};
         if(automatic)fields.Add("automaticEntries");
         if(prefix && automatic)fields.Add("minusOnePrefix");
         if(stationary)fields.Add("immobileStandFriction");
+        if(airClock)fields.Add("sourceAirClock");
         Fields(row,fields.ToArray());
         State=row.GetProperty("state").GetInt32();InitialAnimation=row.GetProperty("initialAnimation").GetInt32();
         PrefixCopies=prefix?SourcePrefixCopy.Read(copies):[];
         Automatic=automatic?SourceRootAutomatic.Read(entries,State):[];
         InheritAnimation=row.GetProperty("inheritAnimation").GetBoolean();
-        Program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"));
+        SourceAirClock=airClock && finite.ValueKind==JsonValueKind.True;
+        Program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"),SourceAirClock);
+        RootModeSlots=Array.AsReadOnly(Program.NeutralModeSlots.ToArray());
+        if(airClock!=SourceAirClock || SourceAirClock!=(RootModeSlots.Count>0 || Program.NeutralReadsAirClock))
+            throw new ArgumentException("Inconsistent finite root-neutral clock proof.");
         if(State is <0 or >9_999_999 || InitialAnimation<0 || Program.State!=State || Program.Animation!=InitialAnimation ||
             Program.InitialStateType!="S" || Program.InitialMoveType!="I" || Program.InitialPhysics is not ("N" or "S") ||
             stationary!=UsesImmobileStandingPhysics || Program.StandingRetention is not null ||
@@ -62,6 +71,7 @@ public sealed class SourceRootNeutralProgram
             Fields(a,"animation","total","loopStart","held","starts","hurtboxes");
             int animation=a.GetProperty("animation").GetInt32(),total=a.GetProperty("total").GetInt32();
             bool held=a.GetProperty("held").GetBoolean();
+            if(held && SourceAirClock)throw new ArgumentException("Root-neutral AIR clock needs finite animations.");
             var loop=a.GetProperty("loopStart");int? start=loop.ValueKind==JsonValueKind.Null?null:loop.GetInt32();
             var starts=a.GetProperty("starts").EnumerateArray().Take(129).Select(i=>i.GetInt32()).ToArray();
             var boxes=a.GetProperty("hurtboxes").EnumerateArray().Take(129).Select(e=>(IReadOnlyList<FixedRect>)Array.AsReadOnly(
@@ -95,18 +105,31 @@ public sealed class SourceRootNeutralProgram
     internal void Validate(SourceRootNeutralState active)
     {
         if(active.Fingerprint!=_fingerprint || active.State!=State ||
-            !_air.TryGetValue(active.Animation,out var air) || active.AnimationTick<0 || active.AnimationTick>=air.Total)
+            !_air.TryGetValue(active.Animation,out var air) || active.AnimationTick<0 || active.AnimationTick>=air.Total ||
+            SourceAirClock!=active.AirControlTick.HasValue || active.AirControlTick is int clock &&
+                (clock<0 || clock>air.Total || clock!=active.AnimationTick+1 &&
+                    !(active.Ticks==0 && clock==0 && active.AnimationTick==0)))
             throw new ArgumentException("Checkpoint root-neutral state does not match its authored program.");
     }
     internal SourceRootNeutralState Seed(int frame,int? previousAnimation,int previousAnimationTick)
     {
         bool inherit=InheritAnimation && previousAnimation.HasValue && HasAnimation(previousAnimation.Value);
         int animation=inherit?previousAnimation!.Value:InitialAnimation;
-        return new(_fingerprint,State,0,animation,_air[animation].Tick(inherit?previousAnimationTick:0),frame);
+        int displayed=_air[animation].Tick(inherit?previousAnimationTick:0);
+        return new(_fingerprint,State,0,animation,displayed,frame)
+            {AirControlTick=SourceAirClock?(inherit?displayed+1:0):null};
     }
-    internal (SourceRootNeutralState State,bool StopVelocity) Step(SourceRootNeutralState current)
+    internal (SourceRootNeutralState State,bool StopVelocity) Step(SourceRootNeutralState current,IReadOnlyDictionary<string,int>? bank)
     {
         Validate(current);
+        if(current.AirControlTick is int raw) {
+            var (next,reset,clear)=Program.AdvanceNeutral(current.Ticks,current.Animation,bank,a=>_air[a].Total,raw);
+            int draw=_air[next].Tick(reset?0:raw);
+            // The engine presents this element before advancing. At a finite
+            // boundary the control clock reaches Total once, then wraps/increments.
+            return (current with {Ticks=checked(current.Ticks+1),Animation=next,
+                AnimationTick=draw,AirControlTick=draw+1},clear);
+        }
         var (animation,changed,stop)=Program.AdvanceNeutral(current.Ticks,current.Animation);
         int tick=changed?0:current.AnimationTick+(current.Ticks==0?0:1);
         return (current with {Ticks=checked(current.Ticks+1),Animation=animation,

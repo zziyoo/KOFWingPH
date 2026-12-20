@@ -311,7 +311,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     binding=deepcopy(policy.get('binding',{'schemaVersion':2,'scale':1,'fallback':None,'clips':{},'states':{}}))
     binding.update(visualId=visual_id,moves={},moveSounds={},effects={})
     rows={};products={};claims=defaultdict(set)
-    neutral_state=domain.get('rootNeutralState');source_neutral=None;neutral_air=set();neutral_excluded=[];neutral_standing=None;neutral_birth=None
+    neutral_state=domain.get('rootNeutralState');source_neutral=None;neutral_air=set();neutral_excluded=[];neutral_standing=None;neutral_birth=None;neutral_clock=None
     if neutral_state is not None:
         from .root_neutral import lower as lower_neutral, air_data
         source=states.get(neutral_state,[])
@@ -322,9 +322,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             if routes.get(neutral_state):
                 raise SourceGap(routes[neutral_state][0],'entry',
                                 'source neutral explicit -1 entry routes need an ordered proof, including automatic routes')
-            source_neutral,neutral_air,neutral_excluded,neutral_standing,neutral_birth=lower_neutral(
-                source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'])
-            air_data(source[0],actions,neutral_air)  # local proof before lowering dependent moves
+            source_neutral,neutral_air,neutral_excluded,neutral_standing,neutral_birth,neutral_clock=lower_neutral(
+                source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'],object_link)
+            air_data(source[0],actions,neutral_air,finite_clock=neutral_clock is not None)  # local proof before lowering dependent moves
         except (SourceGap,ValueError) as e:
             source_neutral=None
             gaps.append({**(e.gap if isinstance(e,SourceGap) else SourceGap(source[0],'anim',str(e)).gap),'state':neutral_state})
@@ -552,7 +552,11 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     c['kind'] in ('veladd','velmul') or c['kind']=='velset' and
                     any(int(v['value'])!=0 for v in c['values'].values()) for c in p['controllers']):
                     raise SourceGap(states[n][0],'velocity','source neutral return does not admit residual authored velocity')
-            neutral_animations=air_data(states[neutral_state][0],actions,neutral_air|{int(dict(states[n][0]['entries'])['anim']) for n in closed})
+            if neutral_clock and neutral_clock['rootModeSlots'] and any(
+                m.get('superPause',{}).get('movetime',0)>0 for n in closed for m in products[n][0]['moves']):
+                raise SourceGap(states[neutral_state][0],'pause','source neutral modes require nonmovable SuperPause')
+            neutral_animations=air_data(states[neutral_state][0],actions,neutral_air|{int(dict(states[n][0]['entries'])['anim']) for n in closed},
+                                        finite_clock=neutral_clock is not None)
         except (SourceGap,ValueError) as e:
             gaps.append({**(e.gap if isinstance(e,SourceGap) else SourceGap(states[neutral_state][0],'anim',str(e)).gap),'state':neutral_state})
     if neutral_state is not None and not neutral_animations:
@@ -612,6 +616,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             report['rootNeutralCoverage']['standingPhysics']=neutral_standing
         if neutral_birth is not None:
             report['rootNeutralCoverage']['standingBirth']=neutral_birth
+        if neutral_clock is not None:
+            report['rootNeutralCoverage']['animationClock']=neutral_clock
     if auto_report['parsed']:
         report['automaticRootCoverage']={**auto_report,'dependencyClosed':len(auto) if neutral_animations else 0,
             'finalLinked':len(auto) if neutral_animations else 0,'coreVerified':0,'windowsVerified':0}

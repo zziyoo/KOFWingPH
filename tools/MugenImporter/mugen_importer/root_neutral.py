@@ -8,6 +8,7 @@ from .expressions import Expr, trigger_expression, parse_expression
 from .state200 import collision_boxes
 from .whole_registry import SourceGap
 from .source_coordinates import base_mugen1
+from .source_global_bank import slot_ref
 
 
 def immobile_standing_friction(row, info, sections):
@@ -73,7 +74,7 @@ def standing_birth(row, policy):
     return {'action':action,'clip':clip,'origin':origin}
 
 
-def lower(row, actions, policy, info, sections=()):
+def lower(row, actions, policy, info, sections=(), link=None):
     def fail(at, key, why):
         raise SourceGap(at,key,'source neutral: '+why)
     def number(at,key,s):
@@ -92,7 +93,7 @@ def lower(row, actions, policy, info, sections=()):
     birth=({'action':number(row,'anim',head['anim']),'clip':None,'origin':'authored-state-header'}
            if 'anim' in head else standing_birth(row,policy))
     initial=birth['action']
-    program=[];ignored=[];needed={initial}
+    program=[];ignored=[];needed={initial};slots=set();native_clock=False
     for c in row['controllers']:
         kind=c['type'];f=dict(c['entries'])
         # Same trigger1 entries are conjunctions in the source parser; controller
@@ -112,8 +113,24 @@ def lower(row, actions, policy, info, sections=()):
             keys=set(fields)-common
             if kind=='changeanim':
                 if keys!={'value'}:fail(c,'changeanim','changeanim needs one local AIR value')
-                value=number(c,'changeanim',f['value']);needed.add(value)
-                operands={'animation':constant(value).document()}
+                if re.fullmatch(r'[0-9]{1,7}',f['value']):
+                    value=number(c,'changeanim',f['value']);needed.add(value)
+                    operands={'animation':constant(value).document()}
+                else:
+                    try:
+                        selector=parse_expression(f['value'])
+                        if selector.kind!='call' or selector.value!='ifelse' or len(selector.args)!=3:
+                            raise ValueError('expected a literal AIR or bounded ifelse with two literal AIR targets')
+                        test,yes,no=selector.args
+                        if any(n.kind!='number' or not re.fullmatch(r'[0-9]{1,7}',n.value) for n in (yes,no)):
+                            raise ValueError('ifelse requires two bounded nonnegative literal AIR targets')
+                        test,uses_clock,mode_slots=finite_predicate(test,link)
+                        if not uses_clock and not mode_slots:
+                            raise ValueError('dynamic AIR selection requires a proved native clock or -2 mode operand')
+                        native_clock=True;slots.update(mode_slots);needed.update((int(yes.value),int(no.value)))
+                        expression=Expr('call','ifelse',(test,yes,no))
+                        operands={'animation':runtime_document(expression,{})}
+                    except ValueError as e:raise SourceGap(c,'changeanim','source neutral: '+str(e)) from e
             else:
                 if keys!={'x','y'} or f.get('x')!='0' or f.get('y')!='0' or condition!=parse_expression('time=0'):
                     fail(c,'velset','velset requires explicit both-axis zero at entry')
@@ -122,7 +139,10 @@ def lower(row, actions, policy, info, sections=()):
             operands={}
         else:fail(c,kind,'unproved controller '+kind)
         if not neutral_predicate(condition):
-            fail(c,'trigger','only comparisons of Time or current Anim to literals, and boolean combinations, are proved')
+            try:condition,uses_clock,mode_slots=finite_predicate(condition,link)
+            except ValueError as e:raise SourceGap(c,'trigger','source neutral: '+str(e)) from e
+            native_clock |= uses_clock or bool(mode_slots)
+            slots.update(mode_slots)
         program.append(dict(kind=kind,condition=runtime_document(condition,{},predicate=True),
                             persistent=1,ignoreHitPause=False,values=operands))
     if sum(c['kind']=='velset' for c in program)!=1 or len(program)>64:
@@ -135,7 +155,73 @@ def lower(row, actions, policy, info, sections=()):
     if standing is not None:
         result['program']['initialPhysics']='S'
         result['immobileStandFriction']=standing['friction']
-    return result,needed,ignored,standing,birth
+    clock=None
+    if native_clock:
+        result['sourceAirClock']=True
+        clock={'model':'finite-owned-air/control-before-advance',
+               'rootModeSlots':sorted(slots),
+               'modeProvider':'same-seat-source-minus-two' if slots else None}
+    return result,needed,ignored,standing,birth,clock
+
+
+def mode_initializer(link, slot):
+    if not link or slot not in link.root_ranges:return False
+    initial=min((w['order'] for w in link.global_controllers if w['slot']==slot and w['kind']=='VarSet' and
+                 w['condition']==constant(1).document()),default=None)
+    if initial is None:return False
+    def reads(node):
+        if not isinstance(node,dict):return False
+        return (node.get('kind')=='rootvar' and node.get('value')=='var' and
+                slot=='var('+str(int(node['args'][0]['value']))+')') or any(reads(a) for a in node.get('args',()))
+    for w in link.global_controllers:
+        if w['order']<initial and (reads(w['condition']) or reads(w['value']) or
+                w['slot']==slot and w['kind']=='VarAdd'):
+            raise ValueError('source reader precedes unconditional -2 initializer for '+slot)
+    if any(rule['phase']=='GlobalTick' and rule.get('order',-1)<initial and reads(rule.get('condition'))
+           for rule in link.rules):
+        raise ValueError('source creation guard precedes unconditional -2 initializer for '+slot)
+    return True
+
+
+def finite_predicate(condition, link):
+    slots=set();clock=False
+    def literal(e, negative=False):
+        neg=negative and e.kind=='unary' and e.value=='-' and len(e.args)==1
+        n=e.args[0] if neg else e
+        if n.kind!='number' or not re.fullmatch(r'[0-9]{1,7}',n.value):
+            raise ValueError('AIR/mode comparison requires a bounded integer literal')
+        return -int(n.value) if neg else int(n.value)
+    def visit(e):
+        nonlocal clock
+        if e.kind=='group' and len(e.args)==1:return visit(e.args[0])
+        if e.kind=='number' and e.value in ('0','1'):return e
+        if e.kind in ('binary','group') and e.value in ('&&','||') and len(e.args)==2:
+            return Expr(e.kind,e.value,tuple(visit(a) for a in e.args))
+        if e.kind=='interval' and e.args[0]==Expr('symbol','anim'):
+            a,b,c=e.args
+            if literal(b)>literal(c):raise ValueError('AIR interval is reversed')
+            left='>=' if e.value[-2]=='[' else '>'
+            right='<=' if e.value[-1]==']' else '<'
+            if e.value.startswith('!='):
+                left,right={'<=':'>','<':'>=','>=':'<','>':'<='}[left],{'<=':'>','<':'>=','>=':'<','>':'<='}[right]
+            return Expr('group','||' if e.value.startswith('!=') else '&&',
+                        (Expr('binary',left,(a,b)),Expr('binary',right,(a,c))))
+        if e.kind=='binary' and e.value in ('=','!=','<','<=','>','>=') and len(e.args)==2:
+            a,b=e.args
+            if a in (Expr('symbol','time'),Expr('symbol','anim')):
+                return Expr('binary',e.value,(a,constant(literal(b))))
+            if a==Expr('symbol','animtime'):
+                clock=True
+                return Expr('binary',e.value,(a,constant(literal(b,True))))
+            if (slot:=slot_ref(a)) and slot.startswith('var('):
+                if not mode_initializer(link,slot):
+                    raise ValueError('missing unconditional same-seat -2 initializer for '+slot)
+                slots.add(slot)
+                lo,hi=link.root_ranges[slot]
+                left=Expr('rootvar','var',(constant(int(a.args[0].value)),constant(lo),constant(hi)))
+                return Expr('binary',e.value,(left,constant(literal(b,True))))
+        raise ValueError('only bounded Time, Anim, finite AnimTime, and proved -2 integer modes are supported')
+    return visit(condition),clock,slots
 
 
 def neutral_predicate(e):
@@ -148,7 +234,9 @@ def neutral_predicate(e):
     return (a==Expr('symbol','time') or a==Expr('symbol','anim')) and b.kind=='number' and b.value.isdecimal() and len(b.value)<=7
 
 
-def air_data(row, actions, needed):
+def air_data(row, actions, needed, *, finite_clock=False):
+    if finite_clock and len(needed)>128:
+        raise SourceGap(row,'anim','source neutral finite AIR domain exceeds the runtime corpus budget')
     timelines={}
     for n in sorted(needed):
         found=actions.get(n,())
@@ -157,6 +245,7 @@ def air_data(row, actions, needed):
         if not frames or len(frames)>128 or any(not 0<t<=3600 for t in times[:-1]) or times[-1]==0:
             raise SourceGap(row,'anim',f'source neutral AIR {n} has unproved element times')
         hold=times[-1]==-1
+        if finite_clock and hold:raise SourceGap(row,'anim',f'source neutral AIR {n} must be finite for the native clock')
         loop=action['loop_start']
         if hold:times[-1]=1
         boxes=collision_boxes(action,2,normalize_edges=True)

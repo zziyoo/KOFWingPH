@@ -167,8 +167,8 @@ public sealed partial class BattleSimulation
         _winnerRoundNumber=winnerRoundNumber;
         _sourceMatch=sourceMatch??new(winnerRoundNumber,0,0,2,Math.Max(5,winnerRoundNumber));_sourceMatch.Validate();
         _sourceObjects?.ValidateRoster(_roster);
-        for(int seat=0;seat<2;seat++)if(_roster.Fighter(seat).SourceNeutral?.Automatic.Length>0){
-            if(_sourceObjects is null)throw new ArgumentException("Automatic root entry requires its source provider plan.");
+        for(int seat=0;seat<2;seat++)if(_roster.Fighter(seat).SourceNeutral?.RequiresRootProvider==true){
+            if(_sourceObjects is null)throw new ArgumentException("Automatic root entry or mode requires its source provider plan.");
             _sourceObjects.ValidateAutomaticRoster(_roster.Fighter(seat),seat);
         }
     }
@@ -1903,7 +1903,7 @@ public sealed partial class BattleSimulation
                     var leaving=before.MoveId is string priorMove?definition.FindMoveByIdOrNull(priorMove)?.SourceProgram:null;
                     var idle=before.SourceNeutral??rootNeutral.Seed(state.Frame,leaving?.Animation,before.MoveElapsedFrames);
                     if(!pauseStarting) {
-                        var progress=rootNeutral.Step(idle);
+                        var progress=rootNeutral.Step(idle,sourceDomain?.RootVariables?[i]);
                         idle=progress.State;
                         if(progress.StopVelocity)c.VelocityX=c.VelocityY=FixedPoint.Zero;
                     }

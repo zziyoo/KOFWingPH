@@ -190,9 +190,9 @@ public sealed class FighterDefinition
         FighterId = fighterId;
         AiHints = aiHints;
         SourceNeutral=sourceNeutral;
+        if(sourceNeutral?.RequiresRootProvider==true && moves.Any(m=>m.SuperPause?.MoveTimeFrames>0))
+            throw new ArgumentException("Movable SuperPause for a source automatic root or mode is not proved.");
         if(sourceNeutral?.Automatic is {Length:>0} dispatch){
-            if(moves.Any(m=>m.SuperPause?.MoveTimeFrames>0))
-                throw new ArgumentException("Movable SuperPause for a source automatic root is not proved.");
             foreach(var r in dispatch){
                 var from=moves.Where(m=>m.SourceProgram?.State==r.From).ToArray();
                 // One source row can lower to several time/confirm arms for the same target.

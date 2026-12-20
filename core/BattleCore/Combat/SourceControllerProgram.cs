@@ -82,7 +82,7 @@ public sealed class SourceControllerProgram
     private static bool SpaceSymbol(string? name)=>name is "p2behind" or "p2behindlegacy" or "facing" or "posy" or "posysign" or "velysign";
     private static bool CopiesRootX(JsonElement value)=>value.ValueKind==JsonValueKind.Object && value.TryGetProperty("kind",out var k) &&
         k.GetString()=="rootpos" && value.GetProperty("value").GetString()=="x" && value.GetProperty("args").GetArrayLength()==0;
-    private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false,bool neutralProgram=false)
+    private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false,bool neutralProgram=false,bool finiteNeutralClock=false)
     {
         _totalFrames=totalFrames;_objectProgram=objectProgram;
         _document=document.Clone();
@@ -185,11 +185,14 @@ public sealed class SourceControllerProgram
             var values=new Dictionary<string,JsonElement>(StringComparer.Ordinal);
             if(neutralProgram) {
                 foreach(var p in c.GetProperty("values").EnumerateObject()) {
-                    if(!Literal(p.Value,out _) || !values.TryAdd(p.Name,p.Value))
-                        throw new ArgumentException("Root-neutral operands must be unique literals.");
+                    bool sourceSelector=kind=="changeanim" && p.Name=="animation" && finiteNeutralClock &&
+                        NeutralSelector(p.Value) && ValidateExpression(p.Value)=="int";
+                    if(!sourceSelector && !Literal(p.Value,out _) || !values.TryAdd(p.Name,p.Value))
+                        throw new ArgumentException("Root-neutral operands must be unique proved values.");
                 }
-                if(persistent!=1 || c.GetProperty("ignoreHitPause").GetBoolean() || !NeutralPredicate(condition) ||
-                    (kind=="changeanim" && (values.Count!=1 || !values.TryGetValue("animation",out var n) || Number(n)<0)) ||
+                if(persistent!=1 || c.GetProperty("ignoreHitPause").GetBoolean() || !NeutralPredicate(condition,finiteNeutralClock) ||
+                    (kind=="changeanim" && (values.Count!=1 || !values.TryGetValue("animation",out var n) ||
+                        (Literal(n,out var animation)?animation is <0 or >9_999_999:!finiteNeutralClock || !NeutralSelector(n)))) ||
                     (kind=="null" && values.Count!=0) ||
                     (kind=="velset" && (values.Count!=2 || !values.TryGetValue("x",out var x) || Number(x)!=0 ||
                         !values.TryGetValue("y",out var y) || Number(y)!=0 || !NeutralComparison(condition,"time","=","0"))))
@@ -552,6 +555,7 @@ public sealed class SourceControllerProgram
         internal Func<string,int>? ReadParent {get;init;}
         public readonly Dictionary<string,int> Vars;
         public int? CurrentAnimation {get;set;}
+        public int? CurrentNeutralAnimTime {get;set;}
         public string MoveType { get; set; }
         public string StateType { get; set; }
         public ProgramContext(SourceControllerProgram program,FighterState fighter,FighterState target,int tick,
@@ -604,7 +608,7 @@ public sealed class SourceControllerProgram
                 "p2behind" or "p2behindlegacy"=>new(Space!.OpponentBehind(key=="p2behindlegacy")?1:0),"facing"=>new(Space!.Sign),"posy"=>new(Space!.SourceY()),
                 "posysign"=>new(Space!.SourceYSign()),"velysign"=>new(Space!.SourceVelocityYSign()),
                 "matchover"=>new(MatchOver?1:0),"roundstate"=>new(MatchPhase),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new((HitReceiver?.Combat?.Health??_fighter.Health)>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
-                "time"=>new(_tick),"animtime"=>new(_program.AnimationTime(_tick)),"anim"=>new(CurrentAnimation??_program.Animation),"stateno"=>new(_program.State),
+                "time"=>new(_tick),"animtime"=>new(CurrentNeutralAnimTime??_program.AnimationTime(_tick)),"anim"=>new(CurrentAnimation??_program.Animation),"stateno"=>new(_program.State),
                 "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
                 "movehit"=>new(Contact(true)),"moveguarded"=>new(Contact(false)),"movecontact"=>new(Math.Max(Contact(true),Contact(false))),
                 "movereversed"=>new(MoveType=="A" && _fighter.ReversedStrike is not null?1:0),
@@ -1088,8 +1092,8 @@ public sealed class SourceControllerProgram
     }
 
     private readonly int _totalFrames;
-    internal static SourceControllerProgram ParseNeutral(JsonElement document) {
-        var p=new SourceControllerProgram(document,0,1,neutralProgram:true);
+    internal static SourceControllerProgram ParseNeutral(JsonElement document,bool finiteClock) {
+        var p=new SourceControllerProgram(document,0,1,neutralProgram:true,finiteNeutralClock:finiteClock);
         if(p.Controllers.Count>64 || p.Controllers.Count(c=>c.Kind=="velset")!=1)
             throw new ArgumentException("Too many root-neutral controllers.");
         return p;
@@ -1101,22 +1105,60 @@ public sealed class SourceControllerProgram
             a[0].GetProperty("value").GetString()==symbol && Literal(a[1],out int i) && i is >=0 and <=9_999_999 &&
             (literal is null || a[1].GetProperty("value").GetString()==literal);
     }
-    private static bool NeutralPredicate(JsonElement n) {
+    private static bool NeutralPredicate(JsonElement n,bool finiteClock) {
         string? k=n.GetProperty("kind").GetString(),v=n.GetProperty("value").GetString();
         var a=n.GetProperty("args");
         if(k=="number")return v is "0" or "1";
         if(k is "group" or "binary" && v is "&&" or "||" || k=="group" && a.GetArrayLength()==1)
-            return a.GetArrayLength()>0 && a.EnumerateArray().All(NeutralPredicate);
-        return v is "=" or "!=" or "<" or "<=" or ">" or ">=" &&
-            (NeutralComparison(n,"time",v)||NeutralComparison(n,"anim",v));
+            return a.GetArrayLength()>0 && a.EnumerateArray().All(child=>NeutralPredicate(child,finiteClock));
+        if(k!="binary" || v is not ("=" or "!=" or "<" or "<=" or ">" or ">="))return false;
+        if(NeutralComparison(n,"time",v)||NeutralComparison(n,"anim",v))return true;
+        return finiteClock && Literal(a[1],out int b) && b is >=-9_999_999 and <=9_999_999 &&
+            (a[0].GetProperty("kind").GetString()=="symbol" && a[0].GetProperty("value").GetString()=="animtime" ||
+             a[0].GetProperty("kind").GetString()=="rootvar" && a[0].GetProperty("value").GetString()=="var");
     }
-    internal IEnumerable<int> NeutralAnimations => Controllers.Where(c=>c.Kind=="changeanim").Select(c=>Number(c.Values["animation"]));
-    internal (int Animation,bool Changed,bool StopVelocity) AdvanceNeutral(int time,int animation)
+    private static bool NeutralSelector(JsonElement n) {
+        Only(n,"kind","value","args");
+        var a=n.GetProperty("args");
+        return n.GetProperty("kind").GetString()=="call" && n.GetProperty("value").GetString()=="ifelse" &&
+            a.ValueKind==JsonValueKind.Array && a.GetArrayLength()==3 && NeutralPredicate(a[0],true) &&
+            NeutralNodes(a[0]).Any(NeutralClockOperand) &&
+            Literal(a[1],out int yes) && yes is >=0 and <=9_999_999 &&
+            Literal(a[2],out int no) && no is >=0 and <=9_999_999;
+    }
+    private static bool NeutralClockOperand(JsonElement n)=>
+        n.GetProperty("kind").GetString()=="rootvar" ||
+        n.GetProperty("kind").GetString()=="symbol" && n.GetProperty("value").GetString()=="animtime";
+    private static IEnumerable<JsonElement> NeutralNodes(JsonElement expression) {
+        yield return expression;
+        foreach(var node in expression.GetProperty("args").EnumerateArray())
+            foreach(var descendant in NeutralNodes(node))yield return descendant;
+    }
+    internal bool NeutralReadsAirClock=>NeutralExpressions.SelectMany(NeutralNodes).Any(n=>
+        n.GetProperty("kind").GetString()=="symbol" && n.GetProperty("value").GetString()=="animtime");
+    internal IEnumerable<string> NeutralModeSlots=>NeutralExpressions.SelectMany(NeutralNodes).
+        Where(n=>n.GetProperty("kind").GetString()=="rootvar").
+        Select(n=>"var("+Number(n.GetProperty("args")[0]).ToString(CultureInfo.InvariantCulture)+")").
+        Distinct(StringComparer.Ordinal);
+    internal IEnumerable<JsonElement> NeutralExpressions=>Controllers.Select(c=>c.Condition).Concat(
+        Controllers.Where(c=>c.Kind=="changeanim").Select(c=>c.Values["animation"]));
+    internal IEnumerable<int> NeutralAnimations => Controllers.Where(c=>c.Kind=="changeanim").SelectMany(c=>{
+        var n=c.Values["animation"];
+        return Literal(n,out int i)?new[]{i}:new[]{Number(n.GetProperty("args")[1]),Number(n.GetProperty("args")[2])};
+    });
+    internal (int Animation,bool Changed,bool StopVelocity) AdvanceNeutral(int time,int animation,
+        IReadOnlyDictionary<string,int>? bank=null,Func<int,int>? airDuration=null,int currentAirTick=0)
     {
-        var ctx=new ProgramContext(this,default,default,time,new(StringComparer.Ordinal),"I","S",null,0) {CurrentAnimation=animation};
+        var ctx=new ProgramContext(this,default,default,time,new(StringComparer.Ordinal),"I","S",null,0) {
+            CurrentAnimation=animation,Bank=bank,CurrentNeutralAnimTime=airDuration is null?null:currentAirTick-airDuration(animation)
+        };
         bool changed=false,stop=false;
         foreach(var c in Controllers)if(ctx.Eval(c.Condition).Truth) {
-            if(c.Kind=="changeanim") {ctx.CurrentAnimation=Number(c.Values["animation"]);changed=true;}
+            if(c.Kind=="changeanim") {
+                int next=ctx.Eval(c.Values["animation"]).Integer;
+                ctx.CurrentAnimation=next;changed=true;
+                if(airDuration is not null)ctx.CurrentNeutralAnimTime=-airDuration(next);
+            }
             else if(c.Kind=="velset")stop=true;
         }
         return (ctx.CurrentAnimation!.Value,changed,stop);
