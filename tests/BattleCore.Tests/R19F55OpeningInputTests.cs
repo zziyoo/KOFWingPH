@@ -610,4 +610,27 @@ public sealed class R19F55OpeningInputTests
         else Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(typed,null));
     }
 
+    [Theory][InlineData(0)][InlineData(1)]
+    public void SourceOwnedOpeningPairKeepsActualConfigButDoesNotProjectItsBody(int hiddenSeat)
+    {
+        var hidden=Generate("input-preintro-config-projection-pair");
+        var ordinary=Generate("input-preintro-config-cool");
+        var (roster,domain,_)=hiddenSeat==0?Build(hidden,ordinary):Build(ordinary,hidden);
+        var plan=domain.ForRoster(roster);
+        var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan,
+            sourceMatch:new SourceMatchContext(1,0,0,2,5){TeamRoundAges=new(0,0)});
+        var state=Start();
+        var schedule=sim.BuildTeamOpening(state,1,3);
+        for(int frame=0;frame<schedule.TotalTicks;frame++){
+            state=sim.SampleOpeningInput(state,FrameInput.Empty(frame),schedule).State;
+            var cfg=Assert.Single(state.SourceObjects!.Instances,p=>p.SourceId==94&&p.OwnerSeat==hiddenSeat);
+            Assert.Equal(frame+1,cfg.StateTicks);
+            Assert.DoesNotContain(plan.VisualPoses(state),p=>p.InstanceId==cfg.InstanceId);
+            var restored=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+            Assert.Equal(BattleCheckpoint.Write(state),BattleCheckpoint.Write(restored));
+            Assert.DoesNotContain(plan.VisualPoses(restored),p=>p.InstanceId==cfg.InstanceId);
+        }
+        Assert.Equal(59,sim.Step(state,FrameInput.Empty(schedule.TotalTicks)).State.RoundTimerRemainingFrames);
+    }
+
 }

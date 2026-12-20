@@ -868,7 +868,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         for source_row in scope_rows or [obj]:
             for instruction in source_row['controllers']:
                 if instruction['type']=='varset':initial.setdefault(variable(instruction,dict(instruction['entries']))[0],0)
-    parsed=[]
+    parsed=[]; own_projection=False
     spatial=(link.schema_version==2 and (authored_timeline or any(c["type"] in ("posset","posadd","bindtoroot") for c in obj["controllers"]) or
              any(c["type"]=="turn" for c in obj["controllers"]) and not input_enabled))
     for c in obj["controllers"]:
@@ -927,6 +927,19 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             from .object_obligations import flag_semantics
             fields=clean(c,{'flag','flag2','flag3'})
             flags={value.lower() for key,value in fields.items() if key in ('flag','flag2','flag3')}
+            from .own_projection import OWN_PAIR, prove as own_projection_proof
+            if flags&OWN_PAIR:
+                from .global_objects import creator_clock
+                expect(not own_projection and not input_enabled and actor_hit is None and allow_presentation and
+                       sid not in link.phases and sid not in link.hit_state_objects and (authored_timeline or held) and
+                       len(scope_rows or [obj])==1 and (header["type"],header["movetype"],header["physics"])==("S","I","N") and
+                       creator_clock(creator) is not None,c,"flag",
+                       "own projection requires one independently clocked own neutral object program")
+                configuration=link.opening_config is not None and target==link.opening_config.target
+                predicate=own_projection_proof(link,c,target,configuration=configuration)
+                own_projection=True
+                parsed.append((c,kind,predicate,None,{flag:constant(1).document() for flag in sorted(OWN_PAIR)}))
+                continue
             expect((flags=={'noautoturn'} and (not input_enabled or authored_timeline)) or (sid in link.phases and link.round_exit and flags and flags<= {'roundnotover','roundnotskip'}),c,'flag',
                    'unsupported object AssertSpecial semantics: '+', '.join(sorted({flag_semantics(f) for f in flags})))
             parsed.append((c,kind,cond(c),None,{flag:constant(1).document() for flag in sorted(flags)}))
@@ -1076,7 +1089,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     # Presentation is an explicit definition capability. Neutral objects with authored
     # positive sprite keys use the same runtime visual loader as combat objects.
     if allow_presentation and link.schema_version==2 and any(f['group']>=0 and f['image']>=0 for f in a['frames']):
-        expect(not link.opening_config or target!=link.opening_config.target,
+        expect(not link.opening_config or target!=link.opening_config.target or
+               own_projection and link.opening_config.unconditional_own_projection,
                obj,'anim','opening configuration presentation requires its own source proof')
         definition['presentation']=True
         clip={'action':anim,'clock':'move','loop':authored_timeline and not held,'layer':layer}

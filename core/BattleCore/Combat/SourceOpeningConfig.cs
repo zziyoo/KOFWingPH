@@ -27,7 +27,8 @@ public sealed partial class SourceObjectPlan
             throw new ArgumentException("Opening configuration requires the actual direct living-root and own population guard.");
         var config=_defs[rule.TargetDefinitionId];
         var p=config.Program;
-        if(config.Input is not null || config.Combat is not null || config.Presentation || config.Phases is not null ||
+        if(config.Input is not null || config.Combat is not null ||
+           (config.Presentation && p.OwnProjection is not {LocalTick:null}) || config.Phases is not null ||
            config.Machine?.States.Count>1 || !config.IndependentOfAirDuration || p.InitialStateType!="S" ||
            p.InitialMoveType!="I" || p.InitialPhysics!="N" || p.InitialVelocitySet || p.HasMotion ||
            _rules.Any(r=>r.ParentDefinitionId==config.Id))
@@ -50,7 +51,12 @@ public sealed partial class SourceObjectPlan
         var parent=new HashSet<string>(StringComparer.Ordinal);
         var values=new List<int>{0};
         bool initialized=false;
-        foreach(var c in p.Controllers){
+        for(int site=0;site<p.Controllers.Count;site++){
+            var c=p.Controllers[site];
+            if(p.OwnProjection is {} own && own.Controller==site) {
+                if(own.LocalTick is not null)throw new ArgumentException("Opening configuration requires unconditional own presentation.");
+                continue;
+            }
             bool unconditional=SourcePaletteBootstrap.Literal(c.Condition,1);
             bool exact=SourcePaletteBootstrap.TryTime(c.Condition,out int tick) && tick is >=0 and <=3600;
             bool after=SourcePaletteBootstrap.Kind(c.Condition)=="binary" && SourcePaletteBootstrap.Op(c.Condition)==">=" &&

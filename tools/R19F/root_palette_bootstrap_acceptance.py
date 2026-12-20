@@ -36,6 +36,7 @@ def generate(out: Path, case="one"):
     config=case.startswith("input-preintro-config")
     dynamic=case.startswith("input-preintro-config-exit")
     parent_writes=case.startswith("input-preintro-config-parent")
+    own_projection=case.startswith("input-preintro-config-projection-")
     local_power={
         "input-preintro-config-power-true":"(3**5)=243",
         "input-preintro-config-power-false":"(3**5)=244",
@@ -70,7 +71,7 @@ def generate(out: Path, case="one"):
             elif key.endswith(".air"):
                 raw+=b"\n[Begin Action 9904]\n1800,0,0,0,2\n"
                 if config:
-                    raw+=b"\n[Begin Action 9905]\n"+(b"1800,0,0,0,-1\n" if case=="input-preintro-config-visible" else b"-1,0,0,0,-1\n")
+                    raw+=b"\n[Begin Action 9905]\n"+(b"1800,0,0,0,-1\n" if case=="input-preintro-config-visible" or own_projection else b"-1,0,0,0,-1\n")
                 if opening_input:raw=raw.replace(b"[Begin Action 9904]\n",b"[Begin Action 9904]\nLoopStart\n")
             elif key.endswith(".cns"):
                 text=raw.decode()
@@ -299,6 +300,16 @@ type=VarSet
 trigger1=Time>=2
 var(4)={last}
 """
+                    if own_projection:
+                        first_flag="globalnoshadow" if case.endswith("-global") else "NoShadow"
+                        trigger="Time=0" if case.endswith("-late") else "1"
+                        second_flag="" if case.endswith("-single") else "flag2=Invisible\n"
+                        extra_field="enabled=1\n" if case.endswith("-enabled") else ""
+                        text+=f"""[State 706, source helper suppresses its own projection]
+type=AssertSpecial
+trigger1={trigger}
+flag={first_flag}
+{second_flag}{extra_field}"""
                     if parent_writes:
                         am,pm=(41,43) if selected==1 else (52,54)
                         transient=31 if case=="input-preintro-config-parent-mode-owner" else 28

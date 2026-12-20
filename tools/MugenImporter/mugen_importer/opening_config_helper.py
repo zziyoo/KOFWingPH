@@ -16,6 +16,7 @@ class ConfigProvider:
     slots: dict
     parent_slots: dict
     local_expressions: dict
+    unconditional_own_projection: bool
 
 
 def literal_power_equality(raw,info,row):
@@ -81,9 +82,15 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
     expect(axis.get("type","S")=="S" and axis.get("movetype","I")=="I" and axis.get("physics","N")=="N"
            and axis.get("ctrl")=="0" and set(axis)<={"type","movetype","physics","anim","ctrl","sprpriority"},
            body,"statedef","opening configuration requires a control-locked idle own state")
-    amounts={}; ready=set(); parent={}; expressions={}
+    amounts={}; ready=set(); parent={}; expressions={}; own_projection=False
     native={f'var({n})' for n in link.native_integers['slots']}
     for row in body['controllers']:
+        if row['type']=='assertspecial':
+            from .own_projection import prove as own_projection_proof
+            expect(not own_projection,row,"flag","configuration helper admits one own projection assertion pair")
+            own_projection_proof(link,row,target,configuration=True)
+            own_projection=True
+            continue
         expect(row['type'] in ('varset','parentvarset'),row,"type","unsupported opening configuration controller: "+row['type'])
         slot,raw,keys=variable(row,dict(row['entries']))
         entries=clean(row,keys)
@@ -117,7 +124,7 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
         if pred==constant(1) or pred==parse_expression("Time=0"):ready.add(slot)
     # Do not infer a full initialized provider from a parsed Statedef.
     expect(bool(ready),body,"variable","configuration has no actual birth initialization")
-    return ConfigProvider(source_id,target,creator,{slot:(min(amounts[slot]),max(amounts[slot])) for slot in ready},parent,expressions)
+    return ConfigProvider(source_id,target,creator,{slot:(min(amounts[slot]),max(amounts[slot])) for slot in ready},parent,expressions,own_projection)
 
 
 def redirect(raw,proof,row):

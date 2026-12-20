@@ -18,6 +18,16 @@ public sealed class SourceControllerProgram
     /// <summary>Motion instruction (source velocity / position) in the same ordered program as other instructions.</summary>
     public sealed record MotionController(string Kind, JsonElement Condition, int Persistent,
         bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values);
+    // Its ordinary controller's last firing already belongs to the actor's
+    // checkpoint. No second visual clock is needed in this single-state scope.
+    internal readonly record struct OwnProjectionAssertion(int Controller,int? LocalTick)
+    {
+        public int ExpectedFiring(int completed) =>
+            LocalTick is {} at ? (completed>at?at:-1) : completed-1;
+    }
+    internal OwnProjectionAssertion? OwnProjection {get;private set;}
+    internal bool HidesOwnBody(SourceObjectInstance item) => item.StateTicks>0 && OwnProjection is {} proof &&
+        item.Execution.FiredTicks[proof.Controller]==item.StateTicks-1;
     private readonly JsonElement _document;
     public int State { get; }
     internal bool UsesTargetConsumers {get;private set;}
@@ -239,7 +249,7 @@ public sealed class SourceControllerProgram
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
-                    : kind=="hitdef" ? p.Name is "disable" or "keepstate" or "id" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip"
+                    : kind=="hitdef" ? p.Name is "disable" or "keepstate" or "id" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip" or "invisible" or "noshadow"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
                 if(kind=="targetbind" && !Literal(p.Value,out _))throw new ArgumentException("TargetBind requires literal fields.");
@@ -279,6 +289,13 @@ public sealed class SourceControllerProgram
             if(kind is "selfstate" or "changestate" && !values.ContainsKey("target")) throw new ArgumentException("Object state target requires a nonnegative literal.");
             if(kind=="assertspecial" && (values.Count==0 || values.Values.Any(flag=>flag.GetProperty("kind").GetString()!="number" || flag.GetProperty("value").GetString()!="1")))
                 throw new ArgumentException("Invalid supported AssertSpecial flag.");
+            if(kind=="assertspecial" && (values.ContainsKey("invisible") || values.ContainsKey("noshadow"))) {
+                if(OwnProjection is not null || !_objectProgram || values.Count!=2 ||
+                   !values.ContainsKey("invisible") || !values.ContainsKey("noshadow") ||
+                   persistent!=1 || c.GetProperty("ignoreHitPause").GetBoolean() || !TryOwnProjectionTime(condition,out int? assertionTick))
+                    throw new ArgumentException("Own presentation needs one ordinary, eligible invisible/noshadow pair.");
+                OwnProjection=new(controllers.Count,assertionTick);
+            }
             if(UsesAirPhysics && (kind=="terminal" || (MotionKinds.Contains(kind) && c.GetProperty("ignoreHitPause").GetBoolean())))
                 throw new ArgumentException("Air source physics exits at native landing and does not move during hitstop.");
             if (kind is "varset" or "varadd" or "parentvarset" or "parentvaradd" && values.Count!=1) throw new ArgumentException("One variable write is required.");
@@ -527,6 +544,18 @@ public sealed class SourceControllerProgram
     private static int Pow(int n,int exponent) {
         if(exponent is <0 or >30)throw new InvalidOperationException("Unvalidated exponent.");
         int result=1;while(exponent-->0)result=checked(result*n);return result;
+    }
+    private static bool TryOwnProjectionTime(JsonElement expression,out int? tick)
+    {
+        tick=null;
+        if(Literal(expression,out int always) && always==1)return true;
+        var terms=expression.GetProperty("args").EnumerateArray().ToArray();
+        if(expression.GetProperty("kind").GetString()!="binary" || expression.GetProperty("value").GetString()!="=" ||
+           terms is not [var left,var right] || left.GetProperty("kind").GetString()!="symbol" ||
+           left.GetProperty("value").GetString()!="time" || !Literal(right,out int at) || at is <0 or >3600)
+            return false;
+        tick=at;
+        return true;
     }
     internal static bool TryCheckedSourcePower(int n,int exponent,out int result) {
         result=0;
@@ -1056,7 +1085,8 @@ public sealed class SourceControllerProgram
             }
             if(!ShouldRun(c,ctx,fired[i],false))continue;
             fired[i]=instance.StateTicks;
-            if(c.Kind=="assertspecial")foreach(var flag in c.Values.Keys.Where(k=>k!="noautoturn")) {
+            // Own visibility is projected from this per-instance firing, never sent to global assertion sinks.
+            if(c.Kind=="assertspecial")foreach(var flag in c.Values.Keys.Where(k=>k is "roundnotover" or "roundnotskip")) {
                 if(assert is null)throw new InvalidOperationException("Round assertion needs a source phase sink.");assert(flag);
             }
             if(c.Kind=="bindtoroot") {
