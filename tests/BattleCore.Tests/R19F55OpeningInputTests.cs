@@ -1,0 +1,195 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Data;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Match;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+using Xunit;
+
+namespace NewKOF.BattleCore.Tests;
+
+public sealed class R19F55OpeningInputTests
+{
+    private static readonly Lazy<SourceObjectPlanDocument> Warm=new(()=>Generate("input-warm"));
+    private static readonly Lazy<SourceObjectPlanDocument> Cool=new(()=>Generate("input-cool"));
+    private static readonly Lazy<SourceObjectPlanDocument> Inert=new(()=>Generate("one"));
+    private static readonly Lazy<SourceObjectPlanDocument> Zero=new(()=>Generate("input-zero-clock"));
+
+    private static SourceObjectPlanDocument Generate(string variant)
+    {
+        var root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
+        var path=Path.Combine(root,"build/validation/f55",Guid.NewGuid().ToString("N"));
+        var info=new ProcessStartInfo("python"){WorkingDirectory=root,RedirectStandardOutput=true,RedirectStandardError=true};
+        foreach(string arg in new[]{"tools/R19F/root_palette_bootstrap_acceptance.py","--out",path,"--case",variant})info.ArgumentList.Add(arg);
+        using var p=Process.Start(info)!;
+        string stdout=p.StandardOutput.ReadToEnd(),error=p.StandardError.ReadToEnd();
+        Assert.True(p.WaitForExit(90000));
+        Assert.True(p.ExitCode==0,stdout+error);
+        var result=Path.Combine(path,"generated");
+        Assert.True(File.Exists(Path.Combine(result,"source-object-plan.json")),stdout+File.ReadAllText(Path.Combine(result,"import-report.json")));
+        var fighter=FighterDataLoader.Load(File.ReadAllText(Path.Combine(result,"fighter.json")));
+        return new(fighter,File.ReadAllText(Path.Combine(result,"source-object-plan.json")),variant);
+    }
+    private static BattleState Start()=>new(0,[FighterState.Create(0,1000,-160,Facing.Right),
+        FighterState.Create(1,1000,160,Facing.Left)],BattleState.CurrentStateVersion,roundTimerRemainingFrames:60);
+    private static int Mode(BattleState s,int seat)=>s.SourceObjects!.RootVariables![seat]["var(31)"];
+    private static InputBits Action(int seat,bool ownForward=true)=>
+        InputBits.LightPunch|((seat==0)==ownForward?InputBits.Right:InputBits.Left);
+    private static FrameInput Tick(int frame,int seat,InputBits bits)=>new(frame,seat==0?bits:0,seat==1?bits:0);
+    private static BattleState Replay(BattleSimulation sim,BattleState s,FrameInput input)
+    {
+        var output=sim.SampleOpeningInput(s,input).State;
+        Assert.Equal(BattleCheckpoint.Write(output),BattleCheckpoint.Write(sim.SampleOpeningInput(
+            BattleCheckpoint.Read(BattleCheckpoint.Write(s)),input).State));
+        return output;
+    }
+    private static (FightRoster Roster,IsolatedSourceObjectPlan Plan,BattleSimulation Sim) Build(SourceObjectPlanDocument a,SourceObjectPlanDocument b)
+    {
+        var roster=new FightRoster(a.Fighter,b.Fighter);
+        var plan=SourceObjectPlanLoader.Load(a,b)!;
+        return(roster,plan,new BattleSimulation(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan.ForRoster(roster)));
+    }
+
+    [Theory]
+    [InlineData(0,0,false)][InlineData(1,0,false)] // Only at birth: no command in newborn.
+    [InlineData(0,1,true)][InlineData(1,1,true)]   // Held across birth becomes first helper sample.
+    [InlineData(0,2,true)][InlineData(1,2,true)]   // Actual subsequent press.
+    [InlineData(0,3,false)][InlineData(1,3,false)] // Same press with opponent-relative wrong way.
+    [InlineData(0,4,true)][InlineData(1,4,true)]   // Diagonal forward still has held forward.
+    [InlineData(0,5,false)][InlineData(1,5,false)] // NewKOF simultaneous horizontal neutral.
+    [InlineData(0,6,true)][InlineData(1,6,true)]   // The last admitted local sample still applies.
+    public void OpeningUsesFirstRealIndependentSampleAndBothActualSelectedPalettes(int seat,int shape,bool alternate)
+    {
+        var (roster,plan,sim)=Build(Warm.Value,Cool.Value);
+        var b=Start();
+        var history=Enumerable.Range(0,4).Select(f=>Tick(f,seat,shape switch {
+            0=>f==0?Action(seat):0,
+            1=>f<=1?Action(seat):0,
+            2=>f==2?Action(seat):0,
+            3=>f==2?Action(seat,false):0,
+            4=>f==2?Action(seat)|InputBits.Down:0,
+            5=>f==2?InputBits.Left|InputBits.Right|InputBits.LightPunch:0,
+            _=>f==3?Action(seat):0
+        })).ToArray();
+        for(int f=0;f<history.Length;f++){
+            b=Replay(sim,b,history[f]);
+            Assert.Equal(60,b.RoundTimerRemainingFrames);
+            Assert.All(b.Fighters,g=>{Assert.Equal(1000,g.Health);Assert.False(g.IsInMove);Assert.Null(g.SourceNeutral);});
+            Assert.Equal(3,b.SourceObjects!.NextInstanceId);
+            if(f<3){
+                Assert.Equal(0,Mode(b,0));Assert.Equal(0,Mode(b,1));
+                Assert.Equal(new[]{f+1,f+1},b.SourceObjects!.Instances.Select(o=>o.StateTicks));
+                Assert.Contains("opening",Assert.Throws<ArgumentException>(()=>sim.Step(b,FrameInput.Empty(b.Frame))).Message);
+                if(f==0)Assert.All(b.SourceObjects.Instances,o=>Assert.Equal(0,o.Execution.Variables["var(31)"]));
+                if(f==2)Assert.Equal(alternate&&shape!=6?1:0,b.SourceObjects.Instances.Single(o=>o.OwnerSeat==seat).Execution.Variables["var(31)"]);
+            }
+        }
+        Assert.Empty(b.SourceObjects!.Instances);
+        Assert.Equal(seat==0&&alternate?6:4,Mode(b,0));
+        Assert.Equal(seat==1&&alternate?8:5,Mode(b,1));
+        var session=new BattleSession(initialState:Start(),simulation:sim);
+        session.Scheduler.Pause();
+        session.PrimeOpeningInputs(history,new InputBuffer());
+        Assert.Equal(BattleCheckpoint.Write(b),BattleCheckpoint.Write(session.CurrentState));
+        var live=sim.Step(b,FrameInput.Empty(b.Frame)).State;
+        Assert.Equal(59,live.RoundTimerRemainingFrames);
+        // The same human edge is still available to an independent buffered
+        // root command. Source neutral reads actual mode on its first real
+        // eligible tick, which can follow that ordinary root action.
+        var seen=new List<int>[] {new(),new()};
+        for(int f=0;f<36 && seen.Any(v=>v.Count==0);f++){
+            for(int actor=0;actor<2;actor++)if(live.Fighter(actor).SourceNeutral is {} neutral)
+                seen[actor].Add(neutral.Animation);
+            live=sim.Step(live,FrameInput.Empty(live.Frame)).State;
+        }
+        Assert.NotEmpty(seen[0]);Assert.NotEmpty(seen[1]);
+        Assert.Equal(seat==0&&alternate?9902:9901,seen[0][0]);
+        Assert.Equal(seat==1&&alternate?9902:9901,seen[1][0]);
+    }
+
+    [Theory][InlineData(false)][InlineData(true)]
+    public void AuthoredFiniteBalancesSurviveOpeningAndUnthawableHostPauseFailsClosed(bool super)
+    {
+        var (_,_,sim)=Build(Warm.Value,Zero.Value);
+        var start=Replay(sim,Start(),FrameInput.Empty(0));
+        var warm=start.SourceObjects!.Instances.Single(i=>i.OwnerSeat==0);
+        var zero=start.SourceObjects.Instances.Single(i=>i.OwnerSeat==1);
+        Assert.Equal((2,int.MaxValue),(warm.PauseClock!.Value.PauseRemaining,warm.PauseClock.Value.SuperRemaining));
+        Assert.Equal((0,0),(zero.PauseClock!.Value.PauseRemaining,zero.PauseClock.Value.SuperRemaining));
+        var frozen=new BattleState(start.Frame,start.Fighters,start.StateVersion,start.Round,
+            roundTimerRemainingFrames:60,scriptedPause:super?default:new(5,5,true),
+            superPause:super?new(0,3,0):default,sourceObjects:start.SourceObjects);
+        Assert.Contains("active global pause",Assert.Throws<NotSupportedException>(()=>
+            sim.SampleOpeningInput(frozen,FrameInput.Empty(frozen.Frame))).Message);
+        for(int f=1;f<=2;f++){
+            start=Replay(sim,start,FrameInput.Empty(start.Frame));
+            warm=start.SourceObjects!.Instances.Single(i=>i.OwnerSeat==0);
+            zero=start.SourceObjects.Instances.Single(i=>i.OwnerSeat==1);
+            Assert.Equal((f+1,f+1),(warm.StateTicks,zero.StateTicks));
+            Assert.Equal((2,int.MaxValue),(warm.PauseClock!.Value.PauseRemaining,warm.PauseClock.Value.SuperRemaining));
+            Assert.Equal((0,0),(zero.PauseClock!.Value.PauseRemaining,zero.PauseClock.Value.SuperRemaining));
+        }
+        start=Replay(sim,start,FrameInput.Empty(start.Frame));
+        Assert.Empty(start.SourceObjects!.Instances);
+        Assert.Equal(4,Mode(start,0));Assert.Equal(4,Mode(start,1));
+        Assert.Equal(60,start.RoundTimerRemainingFrames);
+    }
+
+    [Theory][InlineData(0)][InlineData(1)]
+    public void AuthoredAlternateModeCarriesIntoNextMatchRoundWithNoDuplicateOpening(int seat)
+    {
+        var (roster,plan,_)=Build(Warm.Value,Cool.Value);
+        var match=new MatchSession(new MatchRules(roundTimeSeconds:1),(_,_)=>roster,
+            initialStateFactory:_=>Start(),sourceObjectsForRoster:plan.ForRoster);
+        match.StartMatch();
+        var round=match.CurrentRound!;
+        round.Scheduler.Pause();
+        round.PrimeOpeningInputs(Enumerable.Range(0,4).Select(f=>Tick(f,seat,f==1?Action(seat):0)).ToArray(),match.RoundInputBuffer);
+        int chosen=seat==0?6:8;
+        Assert.Equal(chosen,Mode(round.CurrentState,seat));
+        round.Scheduler.Resume();
+        match.StepExact(60);
+        match.StartNextRound();
+        round=match.CurrentRound!;
+        Assert.Equal(chosen,Mode(round.CurrentState,seat));
+        round.Scheduler.Pause();
+        round.PrimeOpeningInputs([FrameInput.Empty(0)],match.RoundInputBuffer);
+        Assert.Equal(1,round.CurrentState.SourceObjects!.NextInstanceId);
+        Assert.Empty(round.CurrentState.SourceObjects.Instances);
+        Assert.Equal(chosen,Mode(round.CurrentState,seat));
+        round.Scheduler.Resume();
+        match.StepExact(1);
+    }
+
+    [Theory][InlineData(0)][InlineData(1)]
+    public void CompletedInertSeatCannotUnblockOtherOpeningAndLaterInputCannotChangeItsMode(int seat)
+    {
+        var (_,_,sim)=seat==0?Build(Warm.Value,Inert.Value):Build(Inert.Value,Warm.Value);
+        var s=Replay(sim,Start(),FrameInput.Empty(0));
+        Assert.Equal(4,Mode(s,1-seat));
+        Assert.Equal(0,Mode(s,seat));
+        Assert.Equal(seat,Assert.Single(s.SourceObjects!.Instances).OwnerSeat);
+        Assert.Contains("opening",Assert.Throws<ArgumentException>(()=>sim.Step(s,FrameInput.Empty(1))).Message);
+        for(int f=1;f<=3;f++)s=Replay(sim,s,FrameInput.Empty(f));
+        Assert.Empty(s.SourceObjects!.Instances);
+        var id=s.SourceObjects.NextInstanceId;
+        s=Replay(sim,s,Tick(4,seat,Action(seat)));
+        Assert.Equal(id,s.SourceObjects!.NextInstanceId);
+        Assert.Empty(s.SourceObjects.Instances);
+        Assert.Equal(4,Mode(s,seat));
+        Assert.Equal(4,Mode(s,1-seat));
+    }
+
+    [Fact]
+    public void TypedOpeningRejectsAnUnlinkedAlternateBranch()
+    {
+        var a=Warm.Value;
+        var data=JsonNode.Parse(a.Json)!;
+        var obj=data["definitions"]!.AsArray().Single(x=>x!["sourceId"]!.GetValue<int>()==77)!;
+        obj["program"]!["controllers"]!.AsArray().RemoveAt(2);
+        Assert.Contains("total",Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(
+            a with {Json=data.ToJsonString()},null)).Message);
+    }
+}

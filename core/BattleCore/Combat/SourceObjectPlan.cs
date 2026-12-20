@@ -788,7 +788,10 @@ public sealed partial class SourceObjectPlan
             }
             var generated=new SourceObjectInstance(nextId++,def.SourceId,def.Id,seat,root.Id,parent?.InstanceId,prog.State,
                 state.Frame,0,facing,initial,def.Input is null ? null :
-                    new SourceObjectInputState(input.ForPlayer(seat)&DirectionResolver.AttackButtons,null) {
+                    // A proven opening input helper owns a new reset native CMD buffer.
+                    // Birth itself never samples. A hold continuing through the first real
+                    // helper sample is consequently a fresh edge for this controller only.
+                    new SourceObjectInputState(openingPalette?InputBits.None:input.ForPlayer(seat)&DirectionResolver.AttackButtons,null) {
                         LatchFrames=def.Input.Channels is null?null:new ReadOnlyDictionary<string,int>(new Dictionary<string,int>()) },body,
                 rule.PauseClock is {} a ? new(a.PauseMoveTime,a.SuperMoveTime) : null,
                 (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null){Continuation=def.Phases,Flow=def.Machine is null?null:new(seat,0),FloatMotion=prog.SourceFloatMotion?SourceObjectFloatMotion.From(bornSpace??throw new InvalidOperationException("Unlocated source motion.")):null};

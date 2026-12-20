@@ -32,7 +32,8 @@ def with_base_palette_sprite(body):
 def generate(out: Path, case="one"):
     out.mkdir(parents=True,exist_ok=False)
     base=integer_recipe(out/"bank","persistent").parent
-    selected=2 if case in ("two","no-writer","reset-two") else 1
+    opening_input=case.startswith("input-")
+    selected=2 if case in ("two","no-writer","reset-two","input-cool") else 1
     archive=out/"owned.zip"
     with zipfile.ZipFile(base/"original.zip") as old, zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED) as new:
         for key in old.namelist():
@@ -43,6 +44,7 @@ def generate(out: Path, case="one"):
                 raw=with_base_palette_sprite(raw)
             elif key.endswith(".air"):
                 raw+=b"\n[Begin Action 9904]\n1800,0,0,0,2\n"
+                if opening_input:raw=raw.replace(b"[Begin Action 9904]\n",b"[Begin Action 9904]\nLoopStart\n")
             elif key.endswith(".cns"):
                 text=raw.decode()
                 if case=="reset-two":text=text.replace("intpersistindex=31","intpersistindex=32")
@@ -102,6 +104,61 @@ var(31)=7
                 text+="""[State 705, one real controller phase]
 type=DestroySelf
 trigger1=Time=0
+"""
+                if opening_input:
+                    # All variants are independent authored CNS inputs; no sidecar mutation.
+                    ordinary=0 if case=="input-zero-clock" else 2
+                    super_clock=0 if case=="input-zero-clock" else 2147483647
+                    marker="id=77\nstateno=705\nkeyctrl=0\npausemovetime=0\nsupermovetime=0"
+                    creation=f"id=77\nstateno=705\npostype=p1\nkeyctrl=1\npersistent=0\npausemovetime={ordinary}\nsupermovetime={super_clock}"
+                    if case=="input-bad-budget":creation=creation.replace("pausemovetime=2","pausemovetime=-1")
+                    assert text.count(marker)==1
+                    text=text.replace(marker,creation)
+                    cmds="""[Command]
+name="opening select"
+command=x
+time=1
+buffer.time=1
+buffer.hitpause=0
+buffer.pauseend=0
+[Command]
+name="opening forward"
+command=/$F
+time=1
+buffer.time=1
+buffer.hitpause=0
+buffer.pauseend=0
+"""
+                    if case=="input-remap":cmds="[Remap]\nx=y\n"+cmds
+                    if case=="input-buffered":cmds=cmds.replace("buffer.time=1","buffer.time=2",1)
+                    text=cmds+text.split("[State 705, private same-number helper slot is not the root]")[0]
+                    text=text.replace('ifelse(Var(31)=4,9901,9902)','ifelse(Var(31)<6,9901,9902)')
+                    # Source control is locked during this bounded opening; the
+                    # shared -1 runs on keyctrl helpers and must be ineligible.
+                    text=text.replace('type=ChangeState\ntriggerall=statetype=S','type=ChangeState\ntriggerall=ctrl\ntriggerall=statetype=S')
+                    text=text.replace('trigger1=ctrl && command=', 'trigger1=command=')
+                    if case=="input-preempt":
+                        text=text.replace('triggerall=ctrl\ntriggerall=statetype=S','triggerall=statetype=S',1)
+                    text+="""[State 705, independently remember requested opening mode]
+type=VarSet
+trigger1=Command="opening select" && Command="opening forward"
+var(31)=1
+"""
+                    deadline=11 if case=="input-too-long" else 3
+                    for palette,normal,requested in ((1,4,6),(2,5,8)):
+                        for pred,mode in (("=0",normal),(">0",requested)):
+                            if case=="input-overlap" and pred==">0":pred="=0"
+                            if case=="input-gap" and palette==1 and pred==">0":continue
+                            text+=f"""[State 705, own palette and input completion]
+type=ParentVarSet
+triggerall=Time={deadline}
+triggerall=PalNo={palette}
+trigger1=Var(31){pred}
+var(31)={mode}
+"""
+                    text+=f"""[State 705, retire after the authored input deadline]
+type=DestroySelf
+trigger1=Time={deadline}
 """
                 raw=text.encode()
             new.writestr(key,raw)

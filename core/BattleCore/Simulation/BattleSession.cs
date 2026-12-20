@@ -49,6 +49,7 @@ public sealed class BattleSession
 {
     private readonly BattleSimulation _simulation;
     private readonly int _initialFrame;
+    internal const int MaxOpeningInputSamples=11;
     private readonly Action<FrameInput, BattleState>? _frameCommitted;
     private readonly Action<FrameInput, BattleState, IReadOnlyList<BattleEvent>>? _eventsCommitted;
 
@@ -68,7 +69,7 @@ public sealed class BattleSession
         ArgumentNullException.ThrowIfNull(samples);
         ArgumentNullException.ThrowIfNull(buffer);
         if (!Scheduler.IsPaused || CurrentState.Frame != _initialFrame || Scheduler.TotalSteps != 0 ||
-            buffer.History.Count != 0 || samples.Count > 11)
+            buffer.History.Count != 0 || samples.Count > MaxOpeningInputSamples)
             throw new InvalidOperationException("Opening samples require a new paused battle and at most eleven ticks.");
         foreach (var sample in samples)
         {

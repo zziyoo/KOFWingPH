@@ -1006,7 +1006,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             raise ObjectGap(c,"type","unsupported neutral object controller: "+kind)
     bindings=latch_scope or physical
     expect(bool(bindings)==input_enabled,creator,"keyctrl","keyctrl requires proven independent source input latch")
-    explicit_input=authored_timeline or len(bindings)>1
+    explicit_input=authored_timeline or len(bindings)>1 or (input_enabled and target==link.palette_source_target)
     expect(link.schema_version==2 or not explicit_input,creator,'keyctrl','multiple input slots require v2')
     for c,kind,expr,slot,value in parsed:
         if kind=='varset' and slot in bindings:
