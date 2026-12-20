@@ -30,7 +30,7 @@ public sealed partial class BattleSimulation
         if(!domain.Instances.Any(i=>i.Combat is not null))return null;
         var view=new ObjectCombatFrame(state.Frame){Input=input};
         foreach(var original in domain.Instances) {
-            var item=targets?.WithRequest(original)??original;
+            var item=targets?.ApplyBinding(targets.WithRequest(original))??original;
             if(item.Combat is not { } body || _sourceObjects.BodyProfile(item) is not { } profile)
                 continue;
             if(_sourceObjects.HasHitStates(item)) {
@@ -55,9 +55,10 @@ public sealed partial class BattleSimulation
                 if(hitActor is null)continue;
                 var b=hitActor.Combat!.Value;
                 bool shake=body.HitstopRemaining>0;
-                var hitX=shake?b.X:_stage.ClampX(b.X+b.VelocityX);var hitY=shake?b.Y:b.Y+b.VelocityY;
-                if(hitY<_stage.GroundY)hitY=_stage.GroundY;
-                var moved=b with {HitstopRemaining=Math.Max(0,b.HitstopRemaining-1),X=hitX,Y=hitY,VelocityY=shake?b.VelocityY:hitY==_stage.GroundY && b.VelocityY<=FixedPoint.Zero?FixedPoint.Zero:b.VelocityY-profile.Gravity};
+                bool bound=item.TargetBinding is not null;
+                var hitX=bound||shake?b.X:_stage.ClampX(b.X+b.VelocityX);var hitY=bound||shake?b.Y:b.Y+b.VelocityY;
+                if(!bound && hitY<_stage.GroundY)hitY=_stage.GroundY;
+                var moved=b with {HitstopRemaining=Math.Max(0,b.HitstopRemaining-1),X=hitX,Y=hitY,VelocityY=bound||shake?b.VelocityY:hitY==_stage.GroundY && b.VelocityY<=FixedPoint.Zero?FixedPoint.Zero:b.VelocityY-profile.Gravity};
                 hitActor=hitActor with {Combat=moved};view.Actors[item.InstanceId]=hitActor;
                 view.Bodies.Add(item.InstanceId,moved);view.Active.Add(hitActor);
                 continue;
@@ -198,11 +199,12 @@ public sealed partial class BattleSimulation
                     var held=DirectionResolver.Resolve(view.Input.ForPlayer(owner),item.Facing);
                     // Owned actors have no imported ctrl grant. A held owner direction can
                     // sustain an authored guard state, not turn an attack into a guard.
-                    bool ownedActor=_sourceObjects.HasOwnedActorStates(item);
-                    bool guardEligible=!ownedActor || item.StateNumber is 120 or 130 or 131 or 132 or 140 or 150 or 151 or 152 or 153 or 154 or 155;
+                    bool ownedActor=_sourceObjects.HasOwnedActorStates(item) || _sourceObjects.HasTargetBinding;
+                    bool guardEligible=!ownedActor || item.StateNumber is 120 or 130 or 131 or 132 or 140 or >=150 and <=155;
                     bool crouching=ownedActor?item.Execution?.StateType=="C":held.Down;
-                    bool blocked=canReact && hitOverride is null && guardEligible && held.Back &&
-                        (attack.Height==AttackHeight.Low?crouching:attack.Height!=AttackHeight.High || !crouching);
+                    bool allowedHeight=ownedActor && item.Execution!.StateType=="A"? !attack.GroundGuardOnly :
+                        attack.Height==AttackHeight.Low?crouching:attack.Height!=AttackHeight.High || !crouching;
+                    bool blocked=canReact && hitOverride is null && guardEligible && held.Back && allowedHeight;
                     var computedStop=attack.ResolveMeleeHitstop(blocked);
                     var stop=captured?.ApplyStop(computedStop,blocked)??computedStop;
                     int damage=Math.Min(live.Health,blocked?captured?.GuardDamage??attack.GuardDamage:captured?.Damage??attack.Damage);

@@ -14,6 +14,7 @@ public sealed class SourceTargetFrame
     private readonly FixedPoint _ground;
     private readonly SourceObjectPlan? _plan;
     private readonly Dictionary<SourceTargetIdentity,SourceObjectTransfer> _requests=new();
+    private readonly Dictionary<SourceTargetIdentity,SourceObjectTargetBinding> _bindings=new();
     private IReadOnlyList<FighterState> _roots;
     internal IReadOnlyList<SourceTargetRelation> Rows=>_view.SourceTargets!;
     internal SourceTargetFrame(BattleState before,IEnumerable<SourceTargetRelation> prepared,FixedPoint ground,SourceObjectPlan? plan=null)
@@ -36,6 +37,33 @@ public sealed class SourceTargetFrame
             var obj=SourceTargetRelations.Resolve(_view,key)?.Object??throw new InvalidOperationException("Unproved root or stale target recipient.");
             _requests[key]=_plan.RequestTransfer(issuer,obj,state);
         }
+    }
+    internal void Bind(SourceTargetIdentity issuer,int id,int index,int duration,int x,int y)
+    {
+        if(_plan?.HasTargetBinding!=true || issuer.InstanceId!=0 || index<0 || id<0)
+            throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"unlinked or broad target bind");
+        foreach(var key in SourceTargetRelations.SelectForController(_view,issuer,id,index)) {
+            var obj=SourceTargetRelations.Resolve(_view,key)?.Object??throw new InvalidOperationException("Unproved root or stale TargetBind recipient.");
+            _bindings[key]=_plan.RequestBinding(issuer,obj,duration,x,y);
+        }
+    }
+    internal SourceObjectInstance ApplyBinding(SourceObjectInstance item)
+    {
+        if(_bindings.Count==0 && item.TargetBinding is null)return item;
+        var identity=Owner(item);
+        var binding=_bindings.GetValueOrDefault(identity)??item.TargetBinding;
+        if(binding is not {Remaining:>0} || !Rows.Any(r=>r.Target==identity && r.Attacker==binding.Issuer) ||
+            SourceTargetRelations.Resolve(_view,binding.Issuer)?.Fighter is null)
+            return item with {TargetBinding=null};
+        var owner=_roots[binding.Issuer.Seat];var b=item.Combat!.Value;
+        bool right=owner.Facing==Facing.Right;
+        int relative=right?binding.X:-binding.X;
+        // Source controller velocity is stored in facing-relative X/source-down
+        // Y, distinct from native root velocity during an authored action.
+        var vx=owner.SourceVelocitySet?(right?owner.SourceVelocityX:-owner.SourceVelocityX):owner.VelocityX;
+        var vy=owner.SourceVelocitySet?-owner.SourceVelocityY:owner.VelocityY;
+        return item with {TargetBinding=binding,Combat=b with {X=owner.PositionX+FixedPoint.FromInt(relative),
+            Y=owner.PositionY-FixedPoint.FromInt(binding.Y),VelocityX=vx,VelocityY=vy}};
     }
     internal SourceObjectInstance WithRequest(SourceObjectInstance item)=>
         _requests.TryGetValue(Owner(item),out var request)?item with {PendingTransfer=request}:item;

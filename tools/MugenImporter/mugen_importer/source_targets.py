@@ -12,9 +12,9 @@ def integer(node):
     return Expr('number', str(value))
 
 
-def query(node, *, allow_gethit=False):
+def query(node, *, allow_gethit=False, allow_bound=False):
     if allow_gethit and node.kind=="call" and node.value=="gethitvar":
-        if len(node.args)!=1 or node.args[0].kind!="symbol" or node.args[0].value not in ("hittime","guarded","hitshaketime"):
+        if len(node.args)!=1 or node.args[0].kind!="symbol" or node.args[0].value not in (("hittime","guarded","hitshaketime","isbound") if allow_bound else ("hittime","guarded","hitshaketime")):
             raise ValueError("GetHitVar requires a proved local receiver field")
         return Expr("gethitvar",node.args[0].value)
     if node.kind in ('call', 'symbol') and node.value == 'numtarget':
@@ -36,10 +36,10 @@ def query(node, *, allow_gethit=False):
     return node
 
 
-def receiver_expression(node):
-    converted=query(node,allow_gethit=True)
+def receiver_expression(node, *, allow_bound=False):
+    converted=query(node,allow_gethit=True,allow_bound=allow_bound)
     if converted is not node:return converted
-    return Expr(node.kind,node.value,tuple(receiver_expression(a) for a in node.args))
+    return Expr(node.kind,node.value,tuple(receiver_expression(a,allow_bound=allow_bound) for a in node.args))
 
 
 def uses_target(node):

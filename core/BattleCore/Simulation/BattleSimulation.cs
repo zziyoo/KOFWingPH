@@ -137,10 +137,10 @@ public sealed partial class BattleSimulation
     {
         _recordTargetAcquisitions=recordTargetAcquisitions;
         _roster = roster ?? FightRoster.CreateEmpty();
-        bool needsTargetPair=new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram?.Controllers.Any(c=>c.Kind=="targetstate")==true));
+        bool needsTargetPair=new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram?.Controllers.Any(c=>c.Kind is "targetstate" or "targetbind")==true));
         if(needsTargetPair && sourceObjects is null)
-            throw new ArgumentException("Source TargetState requires a validated recipient/corpus pair.",nameof(sourceObjects));
-        if(needsTargetPair || sourceObjects?.HasBorrowedStates==true)sourceObjects!.ValidateRootTransfers(_roster);
+            throw new ArgumentException("Source TargetState/TargetBind requires a validated recipient/corpus pair.",nameof(sourceObjects));
+        if(needsTargetPair || (sourceObjects?.HasBorrowedStates==true || sourceObjects?.HasTargetBinding==true))sourceObjects!.ValidateRootTransfers(_roster);
         bool ordinaryTargetDomain=new[]{_roster.Player1,_roster.Player2}.All(f=>f.Moves.All(m=>
             m.Reversals.Count==0 && m.Throws.Count==0 && m.Projectiles.Count==0 && m.StrikeCapture is null &&
             m.Attacks.All(a=>a.LaunchVelocityY==FixedPoint.Zero && !a.ForceKnockdown && a.LaunchReaction is null)));
@@ -277,6 +277,11 @@ public sealed partial class BattleSimulation
     {
         ArgumentNullException.ThrowIfNull(state);
         SourceTargetRelations.Validate(state);
+        if(_sourceObjects?.HasTargetBinding==true) {
+            if(state.SuperPause.MovetimeRemaining>0)
+                throw new NotSupportedException("TargetBind does not yet admit an independently moving root during SuperPause.");
+            BattleCheckpoint.ValidateBindings(state);
+        }
         if(_targetSelection && state.Frame!=0 && state.SourceTargetSelection!=true)throw new NotSupportedException("Legacy checkpoint has no Target selection metadata.");
         if(!_targetSelection && state.SourceTargetSelection is not null)throw new NotSupportedException("Target selection checkpoint needs its enabled mode.");
         if(!_manageSourceTargets && state.SourceTargets is not null)throw new ArgumentException("Target checkpoint requires its live relationship mode.");
@@ -1730,7 +1735,8 @@ public sealed partial class BattleSimulation
                 ? _sourceObjects.CommitPauseEntryGlobals(state,nextFighters,input,_stage,globalFrame,actionCreations,effectFrame)
                 : state.SuperPause.IsActive || nextSuperPause.IsActive
                 ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super,_stage,requestedSuper:!state.SuperPause.IsActive,effects:effectFrame)
-                : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies,preparedActivations:objectCombat?.Activated,activationScans:objectCombat?.Scans??0,global:globalFrame,actionCreations:actionCreations,effects:effectFrame,preparedActors:objectCombat?.Actors,incomingHits:objectCombat?.IncomingHits,targets:targets);
+                : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies,preparedActivations:objectCombat?.Activated,activationScans:objectCombat?.Scans??0,global:globalFrame,actionCreations:actionCreations,effects:effectFrame,preparedActors:objectCombat?.Actors,incomingHits:objectCombat?.IncomingHits,targets:targets,
+                    interruptedBinders:(outcomes[0] is not null?1:0)|(outcomes[1] is not null?2:0));
         if (nextOutro.SelectorDomain)
             snapshotVersion=BattleState.WinnerSelectorStateVersion;
         else if (nextOutro.WinnerTick.HasValue)

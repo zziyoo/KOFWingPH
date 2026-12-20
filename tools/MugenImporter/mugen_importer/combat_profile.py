@@ -409,6 +409,11 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 allowed={'value','id','index'}
                 from .source_targets import integer as target_integer
                 values={k:target_integer(parse_expression(row[k])).document() for k in ('value','id','index')}
+            elif kind=='targetbind':
+                if pause or not profile.get('pairedTargetBindEnabled'):raise ValueError('TargetBind requires bounded ordinary root phase and paired source proof')
+                allowed={'id','index','time','pos'}
+                from .source_target_bind import fields as bind_fields
+                values=bind_fields(row)
             elif kind=='targetdrop':
                 if pause:raise ValueError('paused TargetDrop requires its source phase proof')
                 allowed={'excludeid','keepone'}
@@ -462,7 +467,11 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 if pause:raise ValueError('paused contact reset needs an explicit contact policy')
             elif kind!='null':raise ValueError('unmapped body controller: '+kind)
             if set(row)-common-allowed:raise ValueError('unmapped controller fields: '+','.join(sorted(set(row)-common-allowed)))
-            controllers.append({'kind':kind,'condition':runtime_document(condition,variables,predicate=True),'persistent':persistent,'ignoreHitPause':bool(pause),'values':values})
+            predicate=runtime_document(condition,variables,predicate=True)
+            if profile.get('pairedTargetBindEnabled'):
+                from .source_target_bind import prove_state_reads
+                prove_state_reads(predicate,values)
+            controllers.append({'kind':kind,'condition':predicate,'persistent':persistent,'ignoreHitPause':bool(pause),'values':values})
         if terminal is None:raise ValueError('source action lacks a proved native terminal')
         clock_contexts=[{'time':t,'animtime':t-total,'anim':action_id,'stateno':entry_state,
             **{f'animelemtime({i+1})':t-start for i,start in enumerate(starts)}} for t in range(total+1)]

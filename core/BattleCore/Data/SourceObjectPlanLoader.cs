@@ -151,7 +151,9 @@ public static class SourceObjectPlanLoader
                 }
 
                 if(root.TryGetProperty("targetStateDomain",out var transfer)) {
-                    Fields(transfer,"localCoord","bindings","emptyReceiverAnimations","receiverHurtboxes");
+                    Fields(transfer,"localCoord","bindings","emptyReceiverAnimations","receiverHurtboxes","bindingRuntime");
+                    bool binding=transfer.TryGetProperty("bindingRuntime",out var bindingElement);
+                    if(binding && bindingElement.ValueKind!=JsonValueKind.True)throw new ArgumentException("TargetBind must be explicitly enabled.");
                     var coord=Items(transfer,"localCoord").Select(e=>e.GetInt32()).ToArray();
                     if(coord.Length!=2)throw new ArgumentException("Missing source coordinate dimensions.");
                     var rows=Items(transfer,"bindings").Select(entry=>{
@@ -168,7 +170,7 @@ public static class SourceObjectPlanLoader
                         }).ToArray();
                         return new SourceReceiverAir(id,elements);
                     }).ToArray();
-                    transferDomains.Add(new(seat,coord[0],coord[1],Items(transfer,"emptyReceiverAnimations").Select(n=>n.GetInt32()).ToArray(),rows,air));
+                    transferDomains.Add(new(seat,coord[0],coord[1],Items(transfer,"emptyReceiverAnimations").Select(n=>n.GetInt32()).ToArray(),rows,air,binding));
                 }
                 var local=new List<SourceObjectDefinition>();
                 foreach(var row in raw) {

@@ -75,6 +75,7 @@ def prove_root_site(link, row, root_state):
     """Only a root attack -> a positively selected helper of a pairing-aware opponent.
     Reuse a uniquely lowered hit-state corpus; no shadow or guessed body.
     """
+    if link.target_bind_runtime:raise ValueError('Borrowed TargetState combined with TargetBind needs a separate phase proof')
     t=row['receiverStateTransfer']; args=dict(row['entries'])
     if not link.transfer_runtime or root_state<0 or t['status']!='literal' or t['id']<0 or t['index']<0:
         raise ValueError('explicit bounded root/helper TargetState and paired source domain required')

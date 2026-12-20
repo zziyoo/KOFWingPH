@@ -70,7 +70,7 @@ public static class BattleCheckpoint
     private static int FormatFor(BattleState state) => BaseFormat(state)+state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000+
         (state.TargetAcquisitions is null ? 0 : AcquisitionFormatOffset)+(state.SourceTargets is null?0:20000)+(state.SourceTargetRoundSerial is null?0:40000)+(state.SourceTargetSelection is null?0:80000)+
         (state.SourceObjects?.Instances.Any(i=>i.PendingTransfer is not null || i.Flow?.BorrowedCorpus is not null)==true?160000:0)+
-        (state.SourceObjects?.Instances.Any(i=>i.Flow is not null && i.Combat is not null && i.Execution.MoveType=="A")==true?320000:0);
+        (state.SourceObjects?.Instances.Any(i=>i.Flow is not null && i.Combat is not null && i.Execution.MoveType=="A")==true?320000:0)+(state.SourceObjects?.Instances.Any(i=>i.TargetBinding is not null)==true?640000:0);
     private static int BaseFormat(BattleState state) => state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
         state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
@@ -84,6 +84,7 @@ public static class BattleCheckpoint
         ArgumentNullException.ThrowIfNull(state);
         state.TargetAcquisitions?.Validate(state.Frame);
         SourceTargetRelations.Validate(state);
+        ValidateBindings(state);
         CheckVersion(FormatFor(state), state.StateVersion);
         return JsonSerializer.SerializeToUtf8Bytes(Capture(state), Options);
     }
@@ -100,6 +101,7 @@ public static class BattleCheckpoint
                 SourceTargetedBy=c.SourceTargetedBy is null?null:Array.AsReadOnly(c.SourceTargetedBy.ToArray()),SourceTargetRoundSerial=c.SourceTargetRoundSerial,SourceTargetSelection=c.SourceTargetSelection };
         state.TargetAcquisitions?.Validate(state.Frame);
         SourceTargetRelations.Validate(state);
+        ValidateBindings(state);
         // Do not quietly accept missing snapshot fields (and their implicit defaults). Only used
         // on explicit restores, never in Step; comparison ignores property ordering.
         if (!JsonNode.DeepEquals(tree, JsonSerializer.SerializeToNode(Capture(state), Options)))
@@ -107,8 +109,18 @@ public static class BattleCheckpoint
         return state;
     }
 
+    internal static void ValidateBindings(BattleState state)
+    {
+        foreach(var item in state.SourceObjects?.Instances??[]) if(item.TargetBinding is {} binding &&
+            (SourceTargetRelations.Resolve(state,binding.Issuer) is not {Fighter:not null} ||
+             state.SourceTargets?.Any(r=>r.Attacker==binding.Issuer &&
+                r.Target==SourceTargetIdentity.Object(item,state.SourceTargetRoundSerial??1))!=true))
+            throw new ArgumentException("TargetBind checkpoint must reference one live retained target.");
+    }
+
     private static void CheckVersion(int? format, int? stateVersion)
     {
+        if(format is >=640001 and <=1273313)format-=640000;
         if(format is >=320001 and <=633313)format-=320000;
         if(format is >=160001 and <=313313)format-=160000;
         if(format is >=80001 and <=153313)format-=80000;

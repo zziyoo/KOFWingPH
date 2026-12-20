@@ -8,7 +8,8 @@ def valid_domain(cfg):
     if not isinstance(cfg,dict) or type(cfg.get('schemaVersion')) is not int:return False
     if cfg['schemaVersion']==1:
         return set(cfg)=={'schemaVersion','nativeRoundStartState'} and type(cfg['nativeRoundStartState']) is int
-    return (cfg['schemaVersion']==2 and set(cfg)<={'schemaVersion','nativeRoundStartState','hitStateObjects','targetStateRuntime','attackStateObjects'} and
+    return (cfg['schemaVersion']==2 and set(cfg)<={'schemaVersion','nativeRoundStartState','hitStateObjects','targetStateRuntime','attackStateObjects','targetBindRuntime'} and
+            ('targetBindRuntime' not in cfg or cfg['targetBindRuntime'] is True and cfg.get('targetStateRuntime') is True and bool(cfg.get('hitStateObjects'))) and
             ('targetStateRuntime' not in cfg or cfg['targetStateRuntime'] is True) and
             ('nativeRoundStartState' not in cfg or type(cfg['nativeRoundStartState']) is int and cfg['nativeRoundStartState']>=0) and
             ('hitStateObjects' not in cfg or isinstance(cfg['hitStateObjects'],list) and len(cfg['hitStateObjects'])<=128 and

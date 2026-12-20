@@ -300,6 +300,8 @@ public sealed partial class SourceObjectPlan
         var transferDomains=(targetStateDomains??[]).ToArray();
         if(transferDomains.Length!=0 && list.Any(d=>d.StateCombat is not null))throw new ArgumentException("Owned A/H is not a borrowed TargetState domain.");
         LinkTransfers(transferDomains,ordered);
+        if(!HasTargetBinding && list.Any(d=>d.Programs.Any(p=>p.UsesTargetBindingStatus)))
+            throw new ArgumentException("GetHitVar(isbound) requires the paired TargetBind domain.");
         if(transferDomains.Length!=0)config=new {model=config,transferDomains};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
@@ -378,6 +380,15 @@ public sealed partial class SourceObjectPlan
         }
         if(state.Instances.Count>_maxObjects)throw new ArgumentException("Object checkpoint exceeds plan capacity.");
         foreach(var item in state.Instances) {
+            if(item.TargetBinding is {} lease) {
+                FighterDefinition? issuer=lease.Issuer.Seat==0?_transferP1:_transferP2;
+                bool proved=HasTargetBinding && HasHitStates(item) && issuer?.Moves.Any(m=>
+                    m.SourceProgram?.Controllers.Any(c=>c.Kind=="targetbind" &&
+                        Value(c,"x")==lease.X && Value(c,"y")==lease.Y && Value(c,"time")>lease.Remaining)==true)==true;
+                if(!proved)throw new ArgumentException("Unknown TargetBind checkpoint lease source.");
+                static int Value(SourceControllerProgram.Controller c,string field)=>
+                    int.Parse(c.Values[field].GetProperty("value").GetString()!,System.Globalization.CultureInfo.InvariantCulture);
+            }
             if(item.RootBinding is {} b) {
                 if(!_defs.TryGetValue(item.DefinitionId,out var boundDef) || !boundDef.Programs.SelectMany(p=>p.Controllers).Any(c=>
                     c.Kind=="bindtoroot" && int.Parse(c.Values["x"].GetProperty("value").GetString()!)==b.X && int.Parse(c.Values["y"].GetProperty("value").GetString()!)==b.Y &&
@@ -519,7 +530,7 @@ public sealed partial class SourceObjectPlan
     internal SourceObjectsState Advance(BattleState state,IReadOnlyList<FighterState> next,FrameInput input,
         SourceObjectPause pause=SourceObjectPause.None,bool allowSpawns=true,StageDefinition? stage=null,
         IReadOnlyDictionary<int,SourceObjectCombatBody>? resolvedBodies=null,GlobalFrame? global=null,bool requestedSuper=false,IReadOnlyList<SourceActionCreation>? actionCreations=null,(int Seat,int Tick,string? Branch)? winnerFrame=null,RoundOutroState? knockoutCarry=null,SourceExplodFrame? effects=null,SourceObjectPhases? executionPhase=null,bool matchOver=false,IReadOnlyDictionary<int,SourceActionState>? preparedActivations=null,int activationScans=0,
-        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectHitResponse>? incomingHits=null,SourceTargetFrame? targets=null)
+        IReadOnlyDictionary<int,SourceObjectInstance?>? preparedActors=null,IReadOnlyDictionary<int,SourceObjectHitResponse>? incomingHits=null,SourceTargetFrame? targets=null,int interruptedBinders=0)
     {
         effects??=new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):
@@ -597,7 +608,14 @@ public sealed partial class SourceObjectPlan
                 }
                 item=item with {Input=clock,Facing=facing,Space=space?.Pose??item.Space,FloatMotion=space?.FloatMotion??item.FloatMotion,RootBinding=space?.Binding};advanced.Add(item);
             }
+            // Local H exit and a fresh receiver contact clear the old bind
+            // before native post-collision binder interruption is consulted.
             if(incomingHits is not null && incomingHits.TryGetValue(item.InstanceId,out var incomingHit))item=EnterGetHit(item,incomingHit,state.Frame);
+            if(item.TargetBinding is {} lease) {
+                if(item.Execution.MoveType!="H" || item.StateNumber==5150)item=item with {TargetBinding=null};
+                else if((interruptedBinders & (1<<lease.Issuer.Seat))!=0)item=InterruptTargetBinding(item,state.Frame);
+                else if(prepared)item=item with {TargetBinding=lease with {Remaining=lease.Remaining-1}};
+            }
             alive.Add(item.InstanceId,survivors.Count);survivors.Add(item);
         }
         // Persistent global conditions see the committed start-of-tick population, plus

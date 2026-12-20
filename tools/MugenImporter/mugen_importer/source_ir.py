@@ -75,6 +75,16 @@ def build_ir(sources, air):
                     value=fields.get(key,'1' if key=='persistent' else '0')
                     row['semantics'][key]=value
                 if kind=='targetstate':row['receiverStateTransfer']=target_state_edge(current['number'],section.entries)
+                if kind=='targetbind':
+                    from .source_target_bind import fields as bind_fields
+                    binding={'receiver':'retainedTargets','library':'receiver','pairRequired':True,
+                             'origin':{'file':file,'line':section.line}}
+                    try:
+                        compiled=bind_fields(fields)
+                        binding.update(status='literal',operands={k:int(x['value']) for k,x in compiled.items()})
+                    except (KeyError,ValueError) as error:
+                        binding.update(status='unresolved',reason=str(error))
+                    row['receiverBinding']=binding
                 if kind in ('changestate','selfstate','helper','targetstate'):
                     field='stateno' if kind=='helper' else 'value'
                     value=fields.get(field,'')

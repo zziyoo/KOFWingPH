@@ -51,7 +51,7 @@ def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
     hit_capable=sid in getattr(link,"hit_state_objects",set())
     if hit_capable:
         from .object_gethit import ENTRIES
-        for n in ENTRIES:corpus.update(reachable(n,rows))
+        for n in (*ENTRIES,5050) if link.target_bind_runtime else ENTRIES:corpus.update(reachable(n,rows))
     has_transitions=len(corpus)>1 or any(entry in c['stateDependencies'] and not dead_in_helper(c)
                                         for c in rows[entry][0]['controllers']
                                         if c['type'] in ('changestate','selfstate'))

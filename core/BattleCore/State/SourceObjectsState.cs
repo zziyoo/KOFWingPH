@@ -28,6 +28,7 @@ public sealed record SourceObjectInstance(int InstanceId, int SourceId, string D
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFloatMotion? FloatMotion {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectGetHit? GetHit {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectTransfer? PendingTransfer {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectTargetBinding? TargetBinding {get;init;}
     // TargetState commits a new script-visible number before hitstop permits its body to enter.
     internal int StateNumberForController(bool useCombatPhase=false) =>
         PendingTransfer?.State??(useCombatPhase?Combat?.CombatState:null)??StateNumber;
@@ -38,6 +39,7 @@ public readonly record struct SourceObjectFlow(int StateOwnerSeat,int CompletedT
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? BorrowedCorpus {get;init;}
 }
+public sealed record SourceObjectTargetBinding(SourceTargetIdentity Issuer,int Remaining,int X,int Y);
 public sealed record SourceObjectTransfer(int Seat,string Corpus,int State);
 public readonly record struct SourceObjectSpace(FixedPoint X,FixedPoint Y,FixedPoint VelocityX,FixedPoint VelocityY);
 
@@ -84,6 +86,10 @@ public sealed class SourceObjectsState
                 item.StateNumber<0 || item.CreatedFrame<0 || item.StateTicks<0 ||
                 item.Facing is not (Facing.Left or Facing.Right))
                 throw new ArgumentException("Invalid source object instance or allocation order.");
+            if(item.TargetBinding is {} lease && (lease.Issuer is null || lease.Issuer.InstanceId!=0 ||
+                lease.Issuer.Seat!=1-item.OwnerSeat || item.Combat is null || item.Flow is null ||
+                lease.Remaining is <0 or >=60 || lease.X is <-256 or >256 || lease.Y is <-256 or >0))
+                throw new ArgumentException("Invalid bounded TargetBind lease.");
             if(item.PendingTransfer is {} request && (item.Flow is null || item.Combat is null || request.Seat!=1-item.OwnerSeat || !SourceObjectDefinition.ValidId(request.Corpus) || request.State<0))throw new ArgumentException("Invalid pending transfer.");
             if(item.FloatMotion is {} numeric) {
                 numeric.Validate();

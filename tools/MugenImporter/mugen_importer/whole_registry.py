@@ -316,7 +316,13 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             row['capability']=capability.name
             for c in state['controllers']:
                 if c['type']=='helper' and object_link and (c['file'],c['line']) in object_link.action_sites:continue
-                if c['type'] not in ('changestate','selfstate','targetstate','helper'):continue
+                if c['type'] not in ('changestate','selfstate','targetstate','targetbind','helper'):continue
+                if c['type']=='targetbind':
+                    from .source_target_bind import prove_root_site
+                    try:prove_root_site(object_link,c,n)
+                    except (ValueError,KeyError) as error:raise SourceGap(c,'targetBind',str(error)) from error
+                    row['dependencies'].append(dict(kind='targetbind',adapter='paired-helper-target-bind',binding=c['receiverBinding'],file=c['file'],line=c['line']))
+                    continue
                 if c['type']=='targetstate':
                     # A receiver's own state with an equal ID is not proof that
                     # an externally dispatched body is linked. Keep the gate
@@ -380,6 +386,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             if qualify_contacts and object_link:profile['emitSourceHitAttr']=True
             if object_link:
                 profile['pairedTargetStateEnabled']=object_link.transfer_runtime
+                profile['pairedTargetBindEnabled']=object_link.target_bind_runtime
                 from .action_objects import lower as lower_action_object
                 from .source_explods import lower as lower_effect
                 profile.update(effectLowerer=lambda c:lower_effect(c,actions,object_link),objectOperandResolver=object_link.resolve_operand,rootObjectSlots=set(object_link.root_ranges),

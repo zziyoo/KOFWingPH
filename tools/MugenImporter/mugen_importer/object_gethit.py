@@ -34,10 +34,16 @@ def lower(sid, obj, creator, actions, commands, policy, link, rows, lower_neutra
         info=link.original.get('sourceInfo',{})
         expect(info.get('mugenversion')=='1.0' and str(info.get('localcoord','')).replace(' ','')=='320,240',
                obj,'anim','owned A/H requires the proved 1.0 and explicit 320,240 coordinate frame')
+    hit_entries=(*ENTRIES,5050) if link.target_bind_runtime else ENTRIES
+    if link.target_bind_runtime:
+        fall=rows.get(5050,())
+        expect(len(fall)==1 and all(fall[0]['headerAxes'][axis]=={'origin':'explicit','value':value} for axis,value in (('type','A'),('movetype','H'),('physics','N'))) and
+               'velset' not in dict(fall[0]['entries']),obj,'gethit',
+               'TargetBind needs a unique receiver-owned A/H/N fall State 5050 with no unproved entry velocity')
     if link.transfer_runtime or actor:
         from .object_states import reachable
         states=reachable(target,rows)
-        for state in ENTRIES:states.update(reachable(state,rows))
+        for state in hit_entries:states.update(reachable(state,rows))
         for state in sorted(states):
             if len(rows.get(state,()))!=1:continue  # the controller assembler diagnoses the missing state
             row=rows[state][0]
@@ -46,6 +52,22 @@ def lower(sid, obj, creator, actions, commands, policy, link, rows, lower_neutra
                 allowed={'null','varset','varadd','changestate','selfstate','destroyself','hitdef'}|({'lifeset'} if state==target else set())
                 expect('velset' not in entries and all(c['type'] in allowed for c in row['controllers']),row,'type',
                        'owned A/H motion and unsupported state side effects are not part of the linked corpus')
+            if link.target_bind_runtime:
+                expect('velset' not in entries,row,'velset','TargetBind does not admit a concurrent receiver velocity header')
+                for control in row['controllers']:
+                    kind=control['type']
+                    if kind in {'null','varset','varadd','changestate','selfstate','destroyself'} or kind=='lifeset' and state==target:
+                        continue
+                    expect(state==5050 and kind=='veladd',control,'type',
+                           'TargetBind does not admit concurrent receiver motion or side effects')
+                    gravity=clean(control,{'y'})
+                    rate=literal(gravity.get('y'),control,'y')
+                    # Require all three source conditions, with no alternative trigger group.
+                    tests=[(k,''.join(v.lower().split())) for k,v in control['entries'] if k.startswith('trigger')]
+                    expect(1<=rate<=16 and gravity.get('ignorehitpause','0')=='0' and
+                           {'gethitvar(isbound)=0','gethitvar(hitshaketime)=0','posy<0'}<={v for k,v in tests}
+                           and all(k in ('triggerall','trigger1') for k,v in tests),control,'trigger',
+                           'TargetBind gravity needs a literal downward rate, unbound, airborne and outside hit shake')
             animation=literal(entries.get('anim'),row,'anim')
             found=actions[animation]
             expect(len(found)==1,row,'anim','paired receiver needs unique authored AIR')
@@ -98,7 +120,7 @@ def lower(sid, obj, creator, actions, commands, policy, link, rows, lower_neutra
             rule['space']={'basis':'Parent','x':x,'y':y}
     definition['combat']={'maxHealth':hp,'spawnX':frac(0),'spawnY':frac(0),'velocityX':frac(0),'velocityY':frac(0),'gravity':frac(0),'phases':[
         {'firstTick':0,'sourceState':target,'animation':anim,'hurtboxes':[rectangle(r) for r in hurt[0]],'attacks':[]}]}
-    for state in ENTRIES:
+    for state in hit_entries:
         expect(any(s['program']['state']==state and s['program']['initialMoveType']=='H' for s in definition.get('states',())),
                obj,'gethit','receiver is missing its actual local H entry '+str(state))
         link.edge('implicit-owned-gethit-entry',f'object:{target}',f'object:{state}',obj,'statedef','accepted-contact/local-source-corpus')

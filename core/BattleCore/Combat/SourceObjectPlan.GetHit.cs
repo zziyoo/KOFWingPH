@@ -32,16 +32,26 @@ public sealed partial class SourceObjectPlan
             HitGroups=def.StateCombat is not null && result.Execution.StartedFrame!=item.Execution.StartedFrame?0:body.HitGroups}};
     }
 
+    internal SourceObjectInstance InterruptTargetBinding(SourceObjectInstance receiver,int frame)
+    {
+        var target=_defs[receiver.DefinitionId].Machine!.Target(receiver,true,5050);
+        return receiver with {StateNumber=5050,StateTicks=0,TargetBinding=null,PendingTransfer=null,
+            Flow=receiver.Flow!.Value with {BorrowedCorpus=null,StateOwnerSeat=receiver.OwnerSeat},
+            Combat=receiver.Combat!.Value with {CombatState=5050},
+            Execution=new(null,frame,receiver.Execution.Variables,
+                Enumerable.Repeat(-1,target.Program.Controllers.Count).ToArray(),-1,"H","A")};
+    }
+
     internal SourceObjectInstance EnterGetHit(SourceObjectInstance receiver,SourceObjectHitResponse response,int frame)
     {
         var hit=response.Data;
         var def=_defs[receiver.DefinitionId];
         if(!def.HasHitStates)throw new InvalidOperationException("No receiver-owned get-hit corpus.");
-        if(response.KeepState)return receiver with {GetHit=hit with {HitTime=receiver.GetHit?.HitTime??-1,Guarded=receiver.GetHit?.Guarded??false}};
+        if(response.KeepState)return receiver with {TargetBinding=null,GetHit=hit with {HitTime=receiver.GetHit?.HitTime??-1,Guarded=receiver.GetHit?.Guarded??false}};
         string type=receiver.Execution.StateType;
         int state=response.OverrideState??(hit.Guarded?(type=="A"?154:type=="C"?152:150):(type=="A"?5020:type=="C"?5010:5000));
         var target=def.Machine!.Target(receiver,true,state);
-        return receiver with {StateNumber=state,StateTicks=0,GetHit=hit,PendingTransfer=null,Flow=receiver.Flow!.Value with {BorrowedCorpus=null,StateOwnerSeat=receiver.OwnerSeat},
+        return receiver with {StateNumber=state,StateTicks=0,GetHit=hit,TargetBinding=null,PendingTransfer=null,Flow=receiver.Flow!.Value with {BorrowedCorpus=null,StateOwnerSeat=receiver.OwnerSeat},
             // A pending H entry still carries the incoming ledger and its freeze. Tick=-1
             // is reserved for births with no contact history; H gets tick 0 on execution.
             Combat=receiver.Combat!.Value with {CombatState=state,

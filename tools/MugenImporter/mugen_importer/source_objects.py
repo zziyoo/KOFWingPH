@@ -314,6 +314,8 @@ class ObjectLink:
                     'emptyReceiverAnimations':[n for n,elements in air if not any(elements)],
                     'receiverHurtboxes':[{'animation':n,'elements':elements} for n,elements in air],
                     'bindings':[self.transfer_bindings[n] for n in sorted(self.transfer_bindings)]}
+                if self.target_bind_runtime:
+                    report['sourceObjectPlan']['targetStateDomain']['bindingRuntime']=True
                 report['targetStatePairing']='required-at-roster-load'
                 report['status']='isolated-generated-requires-pair'
                 # A single fighter file is a loadable local product, not a paired link.
@@ -370,6 +372,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.attack_state_objects=set(domain.get("attackStateObjects",()))
     link.transfer_runtime=domain.get("targetStateRuntime") is True
     link.transfer_bindings={}
+    link.target_bind_runtime=domain.get("targetBindRuntime") is True
     if link.schema_version==2:
         from .object_phases import declarations
         with link.checking("object-phases"):link.phases=declarations(link)
@@ -463,7 +466,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.parsed_bodies.update(reachable_bodies)
     if link.hit_state_objects:
         from .object_gethit import ENTRIES
-        for n in ENTRIES:reachable_bodies.update(object_states.reachable(n,state_rows))
+        for n in (*ENTRIES,5050) if link.target_bind_runtime else ENTRIES:reachable_bodies.update(object_states.reachable(n,state_rows))
         link.parsed_bodies.update(reachable_bodies)
     from .source_float import needs_float
     for entry in direct_bodies:
@@ -983,7 +986,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                 expr=position_expr(expr,link.original.get("sourceInfo",{}),c)
             if sid in getattr(link,"hit_state_objects",set()):
                 from .source_targets import receiver_expression
-                expr=receiver_expression(expr)
+                expr=receiver_expression(expr,allow_bound=link.target_bind_runtime)
             admitted={**initial,**({"alive":0} if sid in getattr(link,"hit_state_objects",set()) else {}),**({'winko':0,'wintime':0,'roundstate':0,**({'matchover':0} if link.round_exit else {})} if sid in link.phases else {}),**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
             # WinKO is otherwise not authorized in the battle expression
             # model. Only the single source-proved retained-helper transition
@@ -994,6 +997,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
         values=value if kind in ("hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","explod","removeexplod","bindtoroot","playsnd","targetdrop") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        if link.target_bind_runtime:
+            from .source_target_bind import prove_state_reads
+            try:prove_state_reads(lowered,values)
+            except ValueError as error:raise ObjectGap(c,"targetRead",str(error)) from error
         outputs.append({"kind":kind,"condition":lowered,"persistent":int(dict(c["entries"]).get("persistent","1")),
                         "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")
