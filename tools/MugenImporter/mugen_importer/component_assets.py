@@ -34,10 +34,16 @@ def export(archive, output, sources, provenance, fighter, binding, report):
     strict_width=('sourceNeutral' in fighter or 'targetStateDomain' in report.get('sourceObjectPlan',{}) or
                   bool(ownership.get('attackStateObjects')))
     verified_width=coordinate_proof(sources.source_info).width if strict_width else None
+    required=set()
+    for name,clip in binding['clips'].items():
+        # SpriteBinding.Parse admits both legacy integer and typed object clips.
+        action=clip if type(clip) is int else clip.get('action') if isinstance(clip,dict) else None
+        if type(action) is not int:
+            raise ValueError('invalid sprite clip action for '+name)
+        required.add(action)
     decode_assets(archive,output,binding['visualId'],act='',sff_suffix=sprite_source[0],air_suffix=air_name,def_suffix=definition,
                   palette_policy='source-v1-selected' if selected else 'legacy',selected_act=selected,verified_width=verified_width)
     manifest=json.loads((output/'manifest.json').read_text())
-    required={clip['action'] for clip in binding['clips'].values()}
     actions={a['action']:a for a in manifest['actions']}
     sprites=manifest['sprites'];references=0;pages=set()
     for action in required:

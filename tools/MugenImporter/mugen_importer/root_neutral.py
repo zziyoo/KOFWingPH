@@ -31,6 +31,48 @@ def immobile_standing_friction(row, info, sections):
             'frictionOrigin':'authored' if values else 'source-default','friction':frac(value)}
 
 
+def standing_birth(row, policy):
+    """Resolve the isolated NewKOF Standing sprite role, not a source intro."""
+    def fail(message):
+        raise SourceGap(row,'anim','source neutral: '+message)
+    binding=policy.get('binding')
+    if not isinstance(binding,dict):
+        fail('omitted animation needs an explicit standing birth binding')
+    version=binding.get('schemaVersion',1)
+    if type(version) is not int or version not in (1,2):
+        fail('unproved standing birth binding schemaVersion')
+    states=binding.get('states',{})
+    if not isinstance(states,dict):
+        fail('invalid states map for standing birth')
+    explicit='Standing' in states
+    # AnimationResolver supplies the canonical idle role in the isolated
+    # native standing domain; SpriteBinding.ResolveStateClip preserves it
+    # unless an explicit, valid Standing mapping is present. Visual fallback
+    # and arbitrary clip ordering are not proof of an owned birth animation.
+    clip=states['Standing'] if explicit else 'idle'
+    origin='explicit-standing-role' if explicit else 'implicit-idle-role'
+    clips=binding.get('clips')
+    if not isinstance(clip,str) or not clip or not isinstance(clips,dict) or clip not in clips:
+        fail('missing valid explicit Standing clip' if explicit else 'omitted animation needs a linked canonical idle clip')
+    target=clips[clip]
+    if type(target) is int:
+        action=target
+    elif isinstance(target,dict):
+        action=target.get('action')
+        if target.get('clock','move') not in ('move','phase'):
+            fail('invalid standing birth clip clock')
+        zero=('startTick','firstFrame','offsetX','offsetY','layer')
+        if any(type(target.get(k,0)) is not int or target.get(k,0)!=0 for k in zero) or (
+            'lastFrame' in target or 'frameSchedule' in target or target.get('loop',True) is not True or
+            target.get('silhouetteColor') is not None):
+            fail('standing birth must denote a whole AIR without slicing, retiming, or appearance overrides')
+    else:
+        fail('invalid standing birth clip action')
+    if type(action) is not int or not 0<=action<=9_999_999:
+        fail('standing birth clip action must be a bounded nonnegative integer')
+    return {'action':action,'clip':clip,'origin':origin}
+
+
 def lower(row, actions, policy, info, sections=()):
     def fail(at, key, why):
         raise SourceGap(at,key,'source neutral: '+why)
@@ -47,13 +89,9 @@ def lower(row, actions, policy, info, sections=()):
        head.get('type')!='S' or head.get('movetype','I')!='I' or head.get('physics') not in ('N','S') or head.get('sprpriority','0')!='0'):
         fail(row,'statedef','requires standing nonattacking N or proved immobile S and default layer (no inferred physics)')
     standing=immobile_standing_friction(row,info,sections) if head['physics']=='S' else None
-    if 'anim' in head:
-        initial=number(row,'anim',head['anim'])
-    else:
-        binding=policy.get('binding',{})
-        initial=binding.get('clips',{}).get(binding.get('states',{}).get('Standing'),{}).get('action')
-        if type(initial) is not int or initial<0:
-            fail(row,'anim','omitted animation needs an explicit standing birth binding')
+    birth=({'action':number(row,'anim',head['anim']),'clip':None,'origin':'authored-state-header'}
+           if 'anim' in head else standing_birth(row,policy))
+    initial=birth['action']
     program=[];ignored=[];needed={initial}
     for c in row['controllers']:
         kind=c['type'];f=dict(c['entries'])
@@ -97,7 +135,7 @@ def lower(row, actions, policy, info, sections=()):
     if standing is not None:
         result['program']['initialPhysics']='S'
         result['immobileStandFriction']=standing['friction']
-    return result,needed,ignored,standing
+    return result,needed,ignored,standing,birth
 
 
 def neutral_predicate(e):

@@ -117,6 +117,9 @@ trigger1=IsHelper
             src+='[State 17, actual presentation not yet supported]\ntype=AfterImage\ntrigger1=Time=0\ntime=1\n'
         if fault=='s-mode':
             src=src.replace('value=9900','value=ifelse(var(10)=1,9900,9902)')
+    if fault=='birth-explicit-header':
+        src=src.replace('[Statedef 17]\ntype=S\nmovetype=I\nphysics=N',
+                        '[Statedef 17]\ntype=S\nmovetype=I\nphysics=N\nanim=9900')
     archive=out/'original.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr('Neutral/lantern.def',definition)
@@ -128,6 +131,35 @@ trigger1=IsHelper
     if fault=='cancel' or fault.startswith('f51-') and fault!='f51-noe3':domain['routeModel']='E3'
     (out/'domain.json').write_text(json.dumps(domain))
     policy_path=FIX/'policy.json'
+    if fault.startswith('birth-'):
+        policy=json.loads(policy_path.read_text())
+        binding=policy['binding']
+        if fault in ('birth-idle','birth-integer','birth-missing','birth-explicit-header'):
+            binding.pop('states')
+        if fault=='birth-integer':
+            binding['schemaVersion']=1
+            binding['clips']['idle']=9000
+        if fault in ('birth-missing','birth-explicit-header'):
+            del binding['clips']['idle']
+            binding['fallback']='walk'
+        if fault=='birth-alias':
+            binding['states']['Standing']='walk'
+        if fault=='birth-bad-override':
+            binding['states']['Standing']='unknown'
+        if fault=='birth-bad-states':
+            binding['states']=None
+        if fault=='birth-range':
+            binding['clips']['idle']['firstFrame']=1
+        if fault=='birth-offset':
+            binding['clips']['idle']['offsetX']=3
+        if fault=='birth-clock':
+            binding['clips']['idle']['clock']='other'
+        if fault=='birth-not-int':
+            binding['clips']['idle']['action']=True
+        if fault=='birth-unresolved':
+            binding['clips']['idle']['action']=9980
+        policy_path=out/'policy.json'
+        policy_path.write_text(json.dumps(policy))
     if fault=='push':
         policy=json.loads(policy_path.read_text())
         q=lambda x:dict(numerator=x, denominator=1)
