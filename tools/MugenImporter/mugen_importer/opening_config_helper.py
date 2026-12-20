@@ -94,7 +94,7 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
         if row['type']=='nothitby':
             from .own_hit_eligibility import prove as own_hit_proof
             expect(not own_hit_filter,row,"type","configuration helper admits one owned NotHitBy slot writer")
-            own_hit_proof(link,row,target,configuration=True)
+            own_hit_proof(link,row,target,configuration=True,creator=creator)
             own_hit_filter=True
             continue
         expect(row['type'] in ('varset','parentvarset'),row,"type","unsupported opening configuration controller: "+row['type'])

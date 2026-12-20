@@ -960,7 +960,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                    (header["type"],header["movetype"],header["physics"])==("S","I","N"),c,"type",
                    "own NotHitBy requires one independently clocked neutral helper and one slot writer")
             configuration=link.opening_config is not None and target==link.opening_config.target
-            predicate,values=own_hit_proof(link,c,target,configuration=configuration)
+            # Lowering visits each committed creation site separately. A
+            # candidate from cns= data alone cannot publish the shared body.
+            predicate,values=own_hit_proof(link,c,target,configuration=configuration,creator=creator)
             own_hit_filter=True
             parsed.append((c,kind,predicate,None,values))
             continue

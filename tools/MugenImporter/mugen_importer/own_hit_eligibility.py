@@ -11,14 +11,22 @@ POSTURES="SCA"
 CLASSES=("NA","SA","HA","NT","ST","HT","NP","SP","HP")
 
 
-def prove(link,row,target,*,configuration):
+def require_executable(link,row,*,creator=False):
     info=link.original.get("sourceInfo",{})
+    field="helper" if creator else "type"
+    role=" creation site" if creator else ""
     try:
         base_mugen1(info)
     except ValueError as error:
-        raise ObjectGap(row,"type",str(error)) from error
+        raise ObjectGap(row,field,str(error)) from error
     from .global_objects import executable_cns_member
-    expect(executable_cns_member(info,row["file"]),row,"type","own NotHitBy requires an executable DEF-selected CNS member")
+    expect(executable_cns_member(info,row["file"]),row,field,
+           "own NotHitBy"+role+" requires an executable DEF-selected CNS member")
+
+
+def prove(link,row,target,*,configuration,creator):
+    require_executable(link,creator,creator=True)
+    require_executable(link,row)
     fields=clean(row,{"value","time"},independent_pause=True)
     expect(fields.get("ignorehitpause","0")=="0",row,"ignorehitpause",
            "own NotHitBy does not admit an ignorehitpause override")

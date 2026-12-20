@@ -6,7 +6,10 @@ neutral helper created directly by its real root. The helper's source AIR,
 coordinates, contacts (none), role and lifetime are unchanged. The opening
 configuration form must be unconditional. A separate owned logic test can
 assert once on an exact literal local Time. A second writer, another slot,
-non-default duration or unrelated pause override is not admitted.
+non-default duration or unrelated pause override is not admitted. Both
+the controller body and every creator must come from an unambiguous
+DEF-selected executable CNS member. The constants-only `cns` role is
+not source execution, even if the state parser can read it.
 
 When duration is exactly one, the eligible source controller's firing
 at the current completed local tick is the active slot. Before the first

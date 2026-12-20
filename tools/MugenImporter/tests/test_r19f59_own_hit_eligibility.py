@@ -1,11 +1,17 @@
 import json
 from pathlib import Path
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"R19F"))
 from root_palette_bootstrap_acceptance import generate
+
+
+REPO=Path(__file__).resolve().parents[3]
 
 
 class OwnHitEligibilityTests(unittest.TestCase):
@@ -65,3 +71,80 @@ class OwnHitEligibilityTests(unittest.TestCase):
                 self.assertFalse((out/"source-object-plan.json").exists())
                 self.assertTrue(any(g["stage"]=="opening-palette-bootstrap" and why in g["reason"].lower()
                                     for g in report["gaps"]),report["gaps"])
+
+    def test_ordinary_creator_must_be_in_one_actual_def_state_compiler_member(self):
+        # This independent F9-derived role does not use F55's whole-corpus gate.
+        # Both the genuine state body and its live creator must be executable.
+        fixture=REPO/"tests/fixtures/r19-f9"
+        chain=(fixture/"chain.cns").read_text()
+        st,stop=chain.index("[Statedef -2]"),chain.index("[Statedef 181]")
+        commands=chain[:st]+chain[stop:]
+        creators=chain[st:stop]+"""[State -2, direct independently clocked logic helper]
+type=Helper
+triggerall=Alive && !IsHelper
+trigger1=NumHelper(96)=0
+helpertype=normal
+id=96
+stateno=714
+keyctrl=0
+postype=p1
+pos=14,0
+pausemovetime=1
+supermovetime=2
+"""
+        body="""[Statedef 714]
+type=S
+movetype=I
+physics=N
+ctrl=0
+anim=1803
+[State 714, own negative attribute]
+type=NotHitBy
+trigger1=Time=1
+value=C,NT,SP
+"""
+        cases=(
+            ("st0","cns=constants.cns\nst0=creators.cns\nst1=body.cns",None),
+            ("stcommon","cns=constants.cns\nstcommon=creators.cns\nst0=body.cns",None),
+            ("data-and-one-code-alias","cns=creators.cns\nst0=creators.cns\nst1=body.cns",None),
+            ("data-only-creator","cns=creators.cns\nst0=body.cns","creation site"),
+            ("data-only-body","cns=body.cns\nst0=creators.cns","executable DEF-selected CNS"),
+            ("two-executable-aliases","cns=constants.cns\nst0=creators.cns\nst1=Creators.cns\nst2=body.cns","executable DEF-selected CNS"),
+            ("duplicate-key","cns=constants.cns\nst0=creators.cns\nst0=creators.cns\nst1=body.cns","ambiguous duplicate source"),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            generate(root/"assets","one")
+            with zipfile.ZipFile(root/"assets/owned.zip") as z:
+                sprites=z.read(next(n for n in z.namelist() if n.endswith(".sff")))
+            for name,roles,reason in cases:
+                with self.subTest(role=name):
+                    path=root/name;path.mkdir()
+                    archive=path/"owned.zip"
+                    with zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED) as z:
+                        z.writestr("Owned/proof.def","[Info]\nname=Owned\nmugenversion=1.0\nlocalcoord=320,240\n"
+                                   "[Files]\ncmd=chain.cmd\nanim=chain.air\nsprite=chain.sff\n"+roles+"\n")
+                        z.writestr("Owned/chain.cmd",commands)
+                        z.writestr("Owned/chain.air",(fixture/"global.air").read_bytes())
+                        z.writestr("Owned/chain.sff",sprites)
+                        z.writestr("Owned/creators.cns",creators)
+                        z.writestr("Owned/body.cns",body)
+                        z.writestr("Owned/constants.cns","[Data]\nlife=1000\n")
+                    output=path/"generated"
+                    proc=subprocess.run([sys.executable,"-m","mugen_importer.combat","--archive",str(archive),
+                        "--def-file","proof.def","--source-domain",str(fixture/"domain.json"),
+                        "--policy",str(REPO/"tests/fixtures/generic-import/policy.json"),
+                        "--fighter-id","OwnedF9","--visual-id","own-hit-provenance","--output",str(output)],
+                        cwd=REPO,env={**os.environ,"PYTHONPATH":str(REPO/"tools/MugenImporter")},capture_output=True,text=True)
+                    report=output/"import-report.json"
+                    self.assertTrue(report.exists(),proc.stdout+proc.stderr)
+                    gaps=json.loads(report.read_text())["gaps"]
+                    plan=output/"source-object-plan.json"
+                    if reason is None:
+                        self.assertEqual([],gaps)
+                        wire=json.loads(plan.read_text())
+                        self.assertTrue(any(b["targetDefinitionId"]=="object-96-714" and b["phase"]=="GlobalTick"
+                                            for b in wire["spawnRules"]))
+                    else:
+                        self.assertFalse(plan.exists())
+                        self.assertTrue(any(reason.lower() in g["reason"].lower() for g in gaps),gaps)
