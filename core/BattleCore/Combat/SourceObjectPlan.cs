@@ -167,6 +167,7 @@ public sealed partial class SourceObjectPlan
     private readonly IReadOnlyList<SourceObjectSpawnRule> _rules;
     private readonly int _maxObjects,_controllerBudget,_spawnBudget;
     private readonly string _fingerprint;
+    private readonly SourceRootNeutralProgram?[] _automaticPrograms;
     private readonly bool _inputModel;
     private readonly bool _combatModel;
     internal bool HasHitStateBodies=>_defs.Values.Any(d=>d.HasHitStates);
@@ -180,7 +181,8 @@ public sealed partial class SourceObjectPlan
         int maxObjects=64,int controllerBudget=1024,int spawnBudget=64,
         IEnumerable<SourceObjectCommandRoute>? commandRoutes=null,IEnumerable<SourceRootScope>? rootScopes=null,
         IEnumerable<SourceWinnerSelector>? winnerSelectors=null,IEnumerable<SourceWinnerRootBranch>? winnerRootBranches=null,
-        IEnumerable<SourceWinnerWaitFor>? winnerWaits=null,SourceRoundExitPolicy? roundExit=null,IEnumerable<SourceTransferDomain>? targetStateDomains=null)
+        IEnumerable<SourceWinnerWaitFor>? winnerWaits=null,SourceRoundExitPolicy? roundExit=null,IEnumerable<SourceTransferDomain>? targetStateDomains=null,
+        IReadOnlyList<SourceRootNeutralProgram?>? automaticPrograms=null)
     {
         if(maxObjects is <1 or >SourceObjectsState.MaxSupportedInstances || controllerBudget is <1 or >16384 ||
             spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
@@ -190,6 +192,8 @@ public sealed partial class SourceObjectPlan
             throw new ArgumentException("Invalid source object schedule size.");
         if(roundExit is null && ordered.Any(r=>r.WinnerDuration>SourceObjectSpawnRule.MaxWinnerFrames))throw new ArgumentException("Extended source duration requires a bounded round exit policy.");
         RoundExit=roundExit;
+        _automaticPrograms=automaticPrograms?.ToArray()??new SourceRootNeutralProgram?[2];
+        if(_automaticPrograms.Length!=2)throw new ArgumentException("Invalid automatic fighter seats.");
         _defs=new ReadOnlyDictionary<string,SourceObjectDefinition>(list.ToDictionary(d=>d.Id,StringComparer.Ordinal));
         foreach(var scope in rootScopes??[]) {
             if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
@@ -303,6 +307,8 @@ public sealed partial class SourceObjectPlan
         if(!HasTargetBinding && list.Any(d=>d.Programs.Any(p=>p.UsesTargetBindingStatus)))
             throw new ArgumentException("GetHitVar(isbound) requires the paired TargetBind domain.");
         if(transferDomains.Length!=0)config=new {model=config,transferDomains};
+        if(_automaticPrograms.Any(p=>p?.Automatic.Length>0))
+            config=new {model=config,automaticRoots=_automaticPrograms.Select(p=>p?.Automatic.Length>0?p.AutomaticIdentity:null).ToArray()};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
 

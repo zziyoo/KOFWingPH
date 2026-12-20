@@ -23,14 +23,22 @@ public sealed class SourceRootNeutralProgram
     internal SourceControllerProgram Program {get;}
     private readonly IReadOnlyDictionary<int,Air> _air;
     private readonly string _fingerprint;
+    internal SourceRootAutomatic[] Automatic {get;}
+    internal SourcePrefixCopy[] PrefixCopies {get;}
+    internal string AutomaticIdentity=>_fingerprint;
     public int State {get;}
     public int InitialAnimation {get;}
     public bool InheritAnimation {get;}
     internal bool HasAnimation(int animation)=>_air.ContainsKey(animation);
     private SourceRootNeutralProgram(JsonElement row)
     {
-        Fields(row,"state","initialAnimation","inheritAnimation","program","animations");
+        bool automatic=row.TryGetProperty("automaticEntries",out var entries);
+        bool prefix=row.TryGetProperty("minusOnePrefix",out var copies);
+        Fields(row,prefix&&automatic?["state","initialAnimation","inheritAnimation","program","animations","automaticEntries","minusOnePrefix"]:automatic?["state","initialAnimation","inheritAnimation","program","animations","automaticEntries"]:
+            ["state","initialAnimation","inheritAnimation","program","animations"]);
         State=row.GetProperty("state").GetInt32();InitialAnimation=row.GetProperty("initialAnimation").GetInt32();
+        PrefixCopies=prefix?SourcePrefixCopy.Read(copies):[];
+        Automatic=automatic?SourceRootAutomatic.Read(entries,State):[];
         InheritAnimation=row.GetProperty("inheritAnimation").GetBoolean();
         Program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"));
         if(State is <0 or >9_999_999 || InitialAnimation<0 || Program.State!=State || Program.Animation!=InitialAnimation ||

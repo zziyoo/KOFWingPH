@@ -32,7 +32,13 @@ public sealed partial class SourceObjectPlan
     internal bool UsesBufferedRootCommand => BufferedRootSeatMask!=0;
     private readonly Dictionary<int,SourceRootScope> _scopes=new();
     private readonly Dictionary<int,GlobalSite[]> _sites=new();
-    internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int Scans);
+    internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int InitialScans)
+    {
+        internal int Scans {get;private set;}=InitialScans;
+        internal void Charge(int budget){
+            if(++Scans>budget)throw new InvalidOperationException("Source automatic controller budget exceeded.");
+        }
+    }
     internal GlobalFrame? BeginGlobals(BattleState state,FrameInput input)
     {
         if(_scopes.Count==0)return null;
@@ -54,6 +60,18 @@ public sealed partial class SourceObjectPlan
                     var r=site.Spawn!;if(Eval(r.Condition!.Value)==0)continue;
                     int id=_defs[r.TargetDefinitionId].SourceId;yes.Add(r);reserved[id]=reserved.GetValueOrDefault(id)+1;
                 }
+            }
+        }
+        // All -2 sites are committed. A verified unconditional -1 prefix cannot
+        // be jumped over by a preceding ChangeState. Each seat sees only its own
+        // provider bank; unlike -2 ignorehitpause it never writes under hitstop.
+        for(int seat=0;seat<2;seat++){
+            if(state.Fighter(seat).Health<=0 || state.Fighter(seat).HitstopRemainingFrames>0 ||
+               _automaticPrograms[seat]?.PrefixCopies is not {Length:>0} prefix)continue;
+            foreach(var w in prefix){
+                if(++scans>_controllerBudget)throw new InvalidOperationException("Source -1 controller budget exceeded.");
+                if(!banks[seat].TryGetValue(w.Source,out int actual))throw new InvalidOperationException("Missing -1 prefix provider: "+w.Source);
+                WriteBank(banks[seat],w.Slot,actual,false);
             }
         }
         return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans);

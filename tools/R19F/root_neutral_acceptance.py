@@ -11,10 +11,35 @@ def generate(out: Path, fault: str=''):
     src=src.replace('trigger1=ctrl && command="release lantern"', 'triggerall=var(20)=1\ntrigger1=ctrl && command="release lantern"')
     if fault=='automatic-route':
         src=src.replace('[Statedef -1]', '[Statedef -1]\n[State -1, automatic entry without command]\ntype=ChangeState\ntrigger1=var(20)=1 && stateno!=17\nvalue=17\nctrl=1')
-    if fault=='cancel':
+    if fault=='cancel' or fault.startswith('f51-'):
         src=src.replace('trigger1=ctrl && command="reverse lantern"',
             'triggerall=command="reverse lantern"\ntriggerall=stateno=410\ntriggerall=time<=10\ntrigger1=time>=7 && movehit')
         src='[Size]\nground.front=10\nground.back=8\nair.front=13\nair.back=9\n'+src
+    if fault.startswith('f51-'):
+        writer='[State -2, baseline gate]\ntype=VarSet\ntrigger1=1\nvar(24)=0\n[State -2, live one-frame gate]\ntype=VarSet\ntrigger1=gametime=4\nvar(24)=1\n'
+        src=src.replace('[Statedef -1]',writer+'[Statedef -1]')
+        route='[State -1, player-independent return]\ntype=ChangeState\ntriggerall=var(24)=1\ntrigger1=stateno=410\nvalue=17\nctrl=1\n'
+        if fault=='f51-noe3':
+            src=src.replace('triggerall=command="reverse lantern"\ntriggerall=stateno=410\ntriggerall=time<=10\ntrigger1=time>=7 && movehit',
+                'trigger1=ctrl && command="reverse lantern"')
+        if fault=='f51-current':
+            src=src.replace('[State 410, actual action exit]', '[State 410, confirmed autonomous successor]\ntype=ChangeState\ntrigger1=time=8 && movehit\nvalue=411\n[State 410, actual action exit]')
+        if fault=='f51-clock-range':route=route.replace('stateno=410','stateno=410 && time=10000000')
+        if fault=='f51-walk':route=route.replace('stateno=410','stateno=21')
+        if fault=='f51-unknown':route=route.replace('var(24)','var(59)')
+        if fault=='f51-holdctrl':route=route.replace('ctrl=1','ctrl=0')
+        if fault=='f51-index':route=route.replace('trigger1=stateno=410','trigger1=stateno=410 && enemynear(var(58)),stateno=21')
+        if fault in ('f51-first','f51-last'):
+            # Let the two routes genuinely compete after contact in recovery.
+            src=src.replace('gametime=4','gametime>=0')
+            route=route.replace('stateno=410','stateno=410 && time=8')
+        if fault in ('f51-prefix','f51-late-copy'):
+            copies='[State -1, copy actual global bank]\ntype=VarSet\ntrigger1=1\nvar(25)=var(24)\n[State -1, copy actual prefix]\ntype=VarSet\ntrigger1=1\nvar(26)=var(25)\n'
+            route=route.replace('var(24)','var(26)')
+            marker='[State -1, first authored action]' if fault=='f51-prefix' else '[State -1, alternate authored action]'
+            src=src.replace(marker,copies+marker)
+        pos='[Statedef 410]' if fault=='f51-last' else '[State -1, alternate authored action]'
+        src=src.replace(pos,route+pos)
     src+='''\n[Statedef 17]
 type=S
 movetype=I
@@ -72,7 +97,7 @@ trigger1=IsHelper
         z.writestr('Neutral/lantern.sff',sff())
     domain=json.loads((FIX/'domain.json').read_text());domain['nativeTerminals']={'17':'Standing'}
     if fault!='not-opted':domain['rootNeutralState']=17
-    if fault=='cancel':domain['routeModel']='E3'
+    if fault=='cancel' or fault.startswith('f51-') and fault!='f51-noe3':domain['routeModel']='E3'
     (out/'domain.json').write_text(json.dumps(domain))
     policy_path=FIX/'policy.json'
     if fault=='push':

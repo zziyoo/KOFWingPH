@@ -114,6 +114,7 @@ class ObjectLink:
     global_controllers: list = field(default_factory=list)
     root_ranges: dict = field(default_factory=dict)
     global_pending: list = field(default_factory=list)
+    prefix_copies: list = field(default_factory=list)
     move_guards: dict = field(default_factory=dict)
     winner: "Winner | None" = None
     native_state: int | None = None
@@ -731,6 +732,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         # An independently checked nested ParentVar may have revoked an object
         # variable range; never certify a global read using an earlier proof.
         bank.lower_writers(link,normalized,policy)
+        from .automatic_root import prefix as minus_one_prefix
+        minus_one_prefix(link,domain,normalized)
         with link.checking("global-state"):
             expect(any(rule["phase"] in ("GlobalTick","RootController","WinnerOutro") for rule in link.rules),link.ir["states"][0],
                    "sourceObjects","v2 requires an actual source GlobalTick or RootController creator" if not link.winner else "no validated v2 creator")
@@ -745,6 +748,13 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 with link.checking("root-route"):
                     target=literal(dict(c["entries"]).get("value"),c,"value","unproved dynamic command route")
                     expect(target not in authored_states and target!=start,c,"value","object/lifecycle state cannot be a root CMD action")
+                    from .automatic_root import automatic
+                    if automatic(c,target,domain.get('rootNeutralState')):
+                        # A player-independent global branch is never a named-command alternative.
+                        node=link.node(f"automatic:{c['file']}:{c['line']}","automatic-root-transition",c)
+                        link.edge("contains","state:-1",node,c,phase="after-minus-two/source-order")
+                        link.edge("enters-authored-neutral",node,f"state:{target}",c,phase="before-current-state")
+                        continue
                     if link.schema_version==2:bank.route_guard(c,target,link)
                     e=cond(c)
                     if any(x.kind=="redirect" for x in e.walk()):

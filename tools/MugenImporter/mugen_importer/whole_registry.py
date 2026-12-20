@@ -223,12 +223,20 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             for c in state['controllers']:
                 val=dict(c['entries']).get('value','')
                 if n==-1 and c['type']=='changestate' and re.fullmatch(r'\d+',val):
-                    routes[int(val)].append(c)
+                    from .automatic_root import automatic
+                    if not automatic(c,int(val),domain.get('rootNeutralState')):
+                        routes[int(val)].append(c)
                 elif c['type']!='null':
                     reason=SourceGap(c,'global','unconverted global controller or dynamic route: '+c['type']).gap
                     gaps.append(reason)
                     unknown_globals.append(reason)
+    from .automatic_root import collect as collect_automatic,bind as bind_automatic
+    auto,auto_report=collect_automatic(original_ir,states,domain.get('rootNeutralState'),object_link)
     ordered=domain.get('routeModel')=='E3'
+    if auto and not ordered:
+        auto_report['blocked'].append({**auto_report['parsed'][0],'field':'entry',
+            'reason':'automatic root dispatch needs E3 to prove all competing CMD routes'})
+    gaps.extend(auto_report['blocked']);unknown_globals.extend(auto_report['blocked'])
     if ordered:
         from .ordered_routes import plan, source_widths, realize, RouteGap, SCALE
         from .combat import frac
@@ -527,6 +535,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     neutral_animations={}
     if source_neutral is not None and not gaps and closed and all(n in closed or n==neutral_state for n in states):
         try:
+            if auto:
+                try:bind_automatic(auto,original_ir,closed,route_rows,products)
+                except ValueError as error:
+                    site=auto_report['parsed'][0]
+                    auto_report['blocked'].append({**site,'field':'dependency','reason':str(error)})
+                    raise SourceGap(site,'dependency',str(error)) from error
             for n in closed:
                 move=products[n][0]['moves'][0]
                 p=move.get('sourceProgram',{})
@@ -545,6 +559,10 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         closed=set()
     if neutral_animations:
         fighter['sourceNeutral']={**source_neutral,'animations':list(neutral_animations.values())}
+        if auto:
+            fighter['sourceNeutral']['automaticEntries']=auto
+            if object_link.prefix_copies:
+                fighter['sourceNeutral']['minusOnePrefix']=[{k:r[k] for k in ('slot','source','order')} for r in object_link.prefix_copies]
         for n in closed:
             products[n][0]['moves'][0]['sourceProgram']['rootNeutralReturn']=neutral_state
         for a,t in neutral_animations.items():
@@ -589,6 +607,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             'dependencyClosed':[neutral_state] if neutral_animations else [],
             'finalLinked':[neutral_state] if neutral_animations else [],
             'coreVerified':[],'windowsVerified':[],'unreachableControllers':neutral_excluded}
+    if auto_report['parsed']:
+        report['automaticRootCoverage']={**auto_report,'dependencyClosed':len(auto) if neutral_animations else 0,
+            'finalLinked':len(auto) if neutral_animations else 0,'coreVerified':0,'windowsVerified':0}
     from .phase_coverage import record
     record(report)
     from .source_transfer_graph import inventory as transfer_inventory

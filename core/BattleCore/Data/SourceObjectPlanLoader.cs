@@ -47,7 +47,7 @@ public static class SourceObjectPlanLoader
         if(transferDomains.Count>0 && (p1?.Fighter.SourceNeutral is not null || p2?.Fighter.SourceNeutral is not null))
             throw new ArgumentException("A source root-neutral program cannot use a paired target-state domain.");
         try {
-            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit,targetStateDomains:transferDomains);
+            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit,targetStateDomains:transferDomains,automaticPrograms:[p1?.Fighter.SourceNeutral,p2?.Fighter.SourceNeutral]);
             plan.BindPairedFighters(p1?.Fighter,p2?.Fighter);
             return new(plan,p1?.Fighter,p2?.Fighter);
         } catch (ArgumentException e) {

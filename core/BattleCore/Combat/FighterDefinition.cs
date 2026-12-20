@@ -190,6 +190,16 @@ public sealed class FighterDefinition
         FighterId = fighterId;
         AiHints = aiHints;
         SourceNeutral=sourceNeutral;
+        if(sourceNeutral?.Automatic is {Length:>0} dispatch){
+            if(moves.Any(m=>m.SuperPause?.MoveTimeFrames>0))
+                throw new ArgumentException("Movable SuperPause for a source automatic root is not proved.");
+            foreach(var r in dispatch){
+                var from=moves.Where(m=>m.SourceProgram?.State==r.From).ToArray();
+                if(from.Length!=1 || from[0].InputFollowUp is not null || from[0].ContactTransition is not null ||
+                    r.Prior.Any(n=>!moves.Any(m=>m.SourceProgram?.State==n && from[0].Cancels.Any(c=>c.OrderedSourceRoute && c.TargetMoveId==m.MoveId))))
+                    throw new ArgumentException("Unresolved automatic predecessor or earlier source cancel.");
+            }
+        }
         if(sourceNeutral is not null && (moves.Count==0 || moves.Any(m=>m.SourceProgram is not {} p ||
             p.RootNeutralReturn!=sourceNeutral.State || p.HasUnprovedNeutralReturnVelocity || !sourceNeutral.HasAnimation(p.Animation))) ||
             sourceNeutral is null && moves.Any(m=>m.SourceProgram?.RootNeutralReturn is not null))

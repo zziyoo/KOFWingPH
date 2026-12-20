@@ -167,6 +167,10 @@ public sealed partial class BattleSimulation
         _winnerRoundNumber=winnerRoundNumber;
         _sourceMatch=sourceMatch??new(winnerRoundNumber,0,0,2,Math.Max(5,winnerRoundNumber));_sourceMatch.Validate();
         _sourceObjects?.ValidateRoster(_roster);
+        for(int seat=0;seat<2;seat++)if(_roster.Fighter(seat).SourceNeutral?.Automatic.Length>0){
+            if(_sourceObjects is null)throw new ArgumentException("Automatic root entry requires its source provider plan.");
+            _sourceObjects.ValidateAutomaticRoster(_roster.Fighter(seat),seat);
+        }
     }
 
     /// <summary>对局双方的角色配置。</summary>
@@ -219,6 +223,7 @@ public sealed partial class BattleSimulation
         public JumpKind JumpKind;
         public bool AuthoredAirMotion;
         public bool SourceNoAutoTurn;
+        public bool AutomaticRootReturn;
         public Facing Facing;
         public bool UpHeld;
         public bool BackHeld;
@@ -679,6 +684,9 @@ public sealed partial class BattleSimulation
             if(objectChoices is not null)
                 tick=tick with {Recognition=tick.Recognition.WithoutStepObjectCandidates(objectChoices)};
 
+            bool automaticReturn=globalFrame is not null && definition.SourceNeutral?.Automatic.Length>0 &&
+                _sourceObjects!.AutomaticReturn(state,i,definition,globalFrame,tick);
+            if(automaticReturn)tick=new(FighterLogicState.Standing,null,0,recognition,null);
             bool latched = fighter.InputFollowUpLatched;
             FixedPoint carry = fighter.FollowUpCarryX;
             int carryTicks = fighter.FollowUpCarryTicks;
@@ -936,7 +944,7 @@ public sealed partial class BattleSimulation
                     knockbackFriction = next == FixedPoint.Zero ? FixedPoint.Zero : friction;
                 }
             }
-            else if (tick.State == FighterLogicState.Standing)
+            else if (tick.State == FighterLogicState.Standing && !automaticReturn)
             {
                 // 地面步行（D65）：仅站立待机响应前后输入。
                 bool guardThreat = resolved.Back && HasForwardGuardThreat(state, i);
@@ -1033,6 +1041,8 @@ public sealed partial class BattleSimulation
 
             candidates[i] = new FighterCandidate
             {
+                AutomaticRootReturn = automaticReturn,
+                SourceNoAutoTurn = automaticReturn,
                 LogicState = logic,
                 MoveId = logic == FighterLogicState.Landing ? null : tick.MoveId,
                 PhaseRemainingFrames = logic == FighterLogicState.Landing ? 0 : tick.PhaseRemainingFrames,
@@ -1826,7 +1836,7 @@ public sealed partial class BattleSimulation
         for(int i=0;i<result.Length;i++) {
             if(state.SuperPause.Frozen(i) || state.PendingThrow is not null)continue;
             var before=state.Fighter(i);var fighter=views[i];var target=views[1-i];var definition=_roster.Fighter(i);
-            if(!frozen[i] && before.IsInMove &&
+            if(!frozen[i] && !candidates[i].AutomaticRootReturn && before.IsInMove &&
                 definition.FindMoveById(before.MoveId!) is { SourceProgram: {} boundaryProgram } old &&
                 !boundaryProgram.UsesAirPhysics && before.MoveElapsedFrames==old.TotalFrames-1 &&
                 (fighter.MoveId!=before.MoveId || fighter.MoveStartedFrame!=before.MoveStartedFrame)) {
@@ -1873,7 +1883,7 @@ public sealed partial class BattleSimulation
                 else if(neutralEligible && !frozen[i]) {
                     // Native walking is still Standing; use committed directional
                     // intent, not displacement (which may come from push or clamp).
-                    if(c.MovementInput.HasStandingWalkIntent(before.LogicState,c.LogicState,c.PositionY) ||
+                    if(!c.AutomaticRootReturn && c.MovementInput.HasStandingWalkIntent(before.LogicState,c.LogicState,c.PositionY) ||
                         c.CrouchReturnTicks>0 || c.PositionY!=FixedPoint.Zero || c.VelocityX!=FixedPoint.Zero ||
                         before.LogicState.IsAirborneLike()) {
                         fighter=fighter with {SourceNeutral=null};
