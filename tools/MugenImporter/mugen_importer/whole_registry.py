@@ -516,6 +516,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     if object_link:object_link.finish(fighter,binding,report)
     from .phase_coverage import record
     record(report)
+    from .source_transfer_graph import inventory as transfer_inventory
+    transfers=transfer_inventory(original_ir)
+    if transfers:report['targetStateTransfers']=transfers
     evidence=collect(original_ir,sources)
     if evidence['reads']:
         report['objectDependencies']=evidence
