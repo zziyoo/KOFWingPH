@@ -17,7 +17,9 @@ def generate(out: Path, case: str):
     marker="trigger1=numhelper(61)=0"
     assert source.count(marker)==1
     declaration={"default":"","zero":"persistent=0\n","duplicate":"persistent=0\npersistent=1\n",
-                 "zss":"persistent=0\n","unsupported":"persistent=2\n"}[case]
+                 "zss":"persistent=0\n","unsupported":"persistent=2\n",
+                 "cns-only":"persistent=0\n","cns-body-only":"persistent=0\n","st0":"persistent=0\n",
+                 "stcommon":"persistent=0\n","alias":"persistent=0\n"}[case]
     source=source.replace(marker,declaration+marker)
     # Real authored retirement; never change a compiled plan or live state.
     source=source.replace("[Statedef 802]","""[State 801, retire owned helper]
@@ -29,7 +31,25 @@ trigger1=time=3
     def_name="source.cns.zss" if case=="zss" else "source.cns"
     archive=out/"owned.zip"
     with zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED) as z:
-        z.writestr("Workshop/owned.def",f"[Info]\nmugenversion=1.0\nlocalcoord=320,240\n[Files]\ncmd={def_name}\ncns={def_name}\nanim=source.air\n")
+        cmd_member=def_name
+        extra=""
+        if case in ("cns-only","cns-body-only","st0","stcommon","alias"):
+            # DEF's [Files] cns= is for constants and must not become
+            # executable just because the content happens to look like CNS.
+            cmd_member="commands.cmd"
+            commands,source=source.split("[Statedef -1]",1)
+            source="[Statedef -1]"+source
+            z.writestr("Workshop/"+cmd_member,commands)
+            if case in ("st0","stcommon","alias"):
+                extra=f"{'st0' if case=='alias' else case}={def_name}\n"
+                if case=="alias":extra+=f"stcommon={def_name}\n"
+            if case=="cns-body-only":
+                begin,body=source.split("[Statedef 801]",1)
+                body,other=body.split("[Statedef 802]",1)
+                extra="st0=actual.cns\n"
+                z.writestr("Workshop/actual.cns",begin+"[Statedef 802]"+other)
+                source="[Statedef 801]"+body
+        z.writestr("Workshop/owned.def",f"[Info]\nmugenversion=1.0\nlocalcoord=320,240\n[Files]\ncmd={cmd_member}\ncns={def_name}\n{extra}anim=source.air\n")
         z.writestr("Workshop/"+def_name,source)
         air=(FIX/"global.air").read_text().replace("-1,0,0,0,-1","LoopStart\n-1,0,0,0,5",1)
         z.writestr("Workshop/source.air",air)

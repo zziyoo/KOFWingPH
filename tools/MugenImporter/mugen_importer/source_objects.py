@@ -540,6 +540,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             if c['type']=='helper' and site in admitted_sites:
                 sid,target,value=admitted_sites[site]
                 creation_sites.append((sid,(target,s,c,value)))
+    cns_corpus_proved=False
     for sid,(target,owner,c,value) in creation_sites:
         with link.checking("creator-phase",target):
             origin=owner["number"]
@@ -559,8 +560,13 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 rule.update(link.winner.rules[(c["file"],c["line"])])
             elif continuous:
                 global_objects.global_rule(link,owner,c,target,sid,rule,key)
-                proof=global_objects.cns_negative_persistence(c,owner,link.original.get("sourceInfo",{}))
-                if proof is not None:link.nodes[key]["controllerPersistence"]=proof
+                info=link.original.get("sourceInfo",{})
+                proof=global_objects.cns_negative_persistence(c,owner,info)
+                if proof is not None:
+                    if not cns_corpus_proved:
+                        global_objects.require_executable_cns_corpus(link)
+                        cns_corpus_proved=True
+                    link.nodes[key]["controllerPersistence"]=proof
                 if link.global_pending:rule["order"]=link.global_order[(c["file"],c["line"])]
             elif origin==start:
                 expect(phase==0,c,"trigger","native round-start create must be at time=0")

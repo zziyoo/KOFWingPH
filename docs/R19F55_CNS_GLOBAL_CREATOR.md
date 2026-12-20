@@ -2,7 +2,18 @@
 
 Pinned Ikemen GO `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0`:
 `compiler.go:7127–7170` chooses the CNS/ZSS compiler. Exact archive DEF
-references select the existing member, not a discovered alternate. In CNS
+references select the existing member, not a discovered alternate.
+At `compiler.go:8736–8765` the native state compile loop uses
+`st/stN`, CMD and stcommon, then configured common states.
+`[Files] cns` alone supplies constants and is not a state member; an
+unresolved state dependency, duplicate executable aliases or mixed ZSS
+prevents this certificate. In a selected F55 role, every parsed StateDef
+must come from an actually compiled state member, not a constants-only
+file. Data sections themselves are unaffected. Unified CLI rejects
+constants-only creators, helper bodies and mixed ordinary actions as
+well as duplicate state aliases; independently authored `st0` and
+`stcommon` bindings admit the identical certified creator.
+In CNS
 `compiler.go:7280–7292` sets authored persistence only for state numbers
 >= 0. The default block in `bytecode.go:5055–5057` uses persistence 1
 and no counter index; `5059–5100` decrements a counter only with a

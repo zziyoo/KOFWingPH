@@ -26,8 +26,19 @@ class NativeGlobalPersistenceTests(unittest.TestCase):
             other=next(r for r in proved["spawnRules"] if r["targetDefinitionId"]=="object-62-802")
             self.assertNotEqual("GlobalTick",other["phase"])
 
+    def test_independent_def_state_roles_admit_the_same_native_global_creator(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for case in ("st0","stcommon"):
+                with self.subTest(case=case):
+                    out=generate(Path(folder)/case,case)
+                    report=json.loads((out/"import-report.json").read_text())
+                    self.assertEqual([],report["gaps"])
+                    self.assertTrue((out/"source-object-plan.json").exists())
+                    site=next(n for n in report["objectGraph"]["nodes"] if n.get("controllerPersistence"))
+                    self.assertEqual(1,site["controllerPersistence"]["effective"])
+
     def test_duplicate_unknown_frequency_or_zss_never_get_cns_certificate(self):
-        for case in ("duplicate","zss","unsupported"):
+        for case in ("duplicate","zss","unsupported","cns-only","cns-body-only","alias"):
             with self.subTest(case=case),tempfile.TemporaryDirectory() as folder:
                 root=generate(Path(folder)/case,case)
                 report=json.loads((root/"import-report.json").read_text())

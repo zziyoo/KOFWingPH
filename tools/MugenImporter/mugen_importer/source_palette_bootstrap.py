@@ -31,6 +31,9 @@ def declare(link,domain,rows,sources):
                creator,'helper','opening bootstrap needs inert birth or a proved independent input window')
     expect(len(rows.get(target,()))==1,creator,'stateno','opening bootstrap needs one owned helper state')
     body=rows[target][0];head=dict(body['entries'])
+    if input_window:
+        from .global_objects import require_executable_cns_corpus
+        require_executable_cns_corpus(link)
     expect(head.get('type')=='S' and head.get('movetype','I')=='I' and head.get('physics')=='N' and
            head.get('ctrl','0')=='0' and set(head)<={'type','movetype','physics','ctrl','anim','sprpriority'},
            body,'statedef','opening bootstrap body must be inert owned standing logic')

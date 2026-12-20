@@ -40,6 +40,8 @@ def generate(out: Path, case="one"):
             raw=old.read(key)
             if key.endswith(".def"):
                 raw+=b"\npal1=warm.act\npal2=cool.act\n"
+                if case in ("input-constants-body","input-constants-action"):
+                    raw=raw.replace(b"cns=lantern.cns",b"cns=data-only.cns")
             elif key.endswith(".sff"):
                 raw=with_base_palette_sprite(raw)
             elif key.endswith(".air"):
@@ -160,6 +162,14 @@ var(31)={mode}
 type=DestroySelf
 trigger1=Time={deadline}
 """
+                if case=="input-constants-body":
+                    text,body=text.split("[Statedef 705]",1)
+                    new.writestr("Neutral/data-only.cns","[Data]\nintpersistindex=31\n[Statedef 705]"+body)
+                if case=="input-constants-action":
+                    own=re.search(r"(?ms)^\[Statedef 411\]\n.*?(?=^\[Statedef )",text)
+                    assert own is not None
+                    new.writestr("Neutral/data-only.cns","[Data]\nintpersistindex=31\n"+own[0])
+                    text=text[:own.start()]+text[own.end():]
                 raw=text.encode()
             new.writestr(key,raw)
         new.writestr("Neutral/warm.act",bytes(v for n in range(256) for v in (n,n//3,n//6)))

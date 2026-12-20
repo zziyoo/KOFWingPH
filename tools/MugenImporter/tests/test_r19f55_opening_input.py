@@ -31,7 +31,8 @@ class NativeInputOpeningTests(unittest.TestCase):
         for case,wanted in (("input-bad-budget","finite"),("input-too-long","opening window"),
                             ("input-gap","total"),("input-overlap","disjoint"),
                             ("input-remap","identity remap"),("input-buffered","one-tick"),
-                            ("input-preempt","shared -1")):
+                            ("input-preempt","shared -1"),("input-constants-body","executable cns"),
+                            ("input-constants-action","executable cns")):
             with self.subTest(case=case),tempfile.TemporaryDirectory() as tmp:
                 out=generate(Path(tmp)/"case",case)
                 report=json.loads((out/"import-report.json").read_text())

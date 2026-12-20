@@ -172,6 +172,16 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
             properties['coordinateScopeError']='ambiguous duplicate source [Info] or [Files] coordinate scope'
         elif any(sec.title.endswith(('.info','.files')) for sec in sections):
             properties['coordinateScopeError']='unsupported localized source [Info] or [Files] scope'
+        # Native compiler loads state code from cmd, st/stN, and stcommon;
+        # [Files] cns alone supplies constants, not executable StateDefs.
+        # Missing references may resolve to a native .zss alternate outside
+        # the ZIP, so they cannot certify this scoped CNS controller domain.
+        def state_compiler_ref(key):
+            return key in ('cmd','stcommon') or re.fullmatch(r'st[0-9]*',key) is not None
+        state_members=[member for key,member in dependencies.items() if state_compiler_ref(key)]
+        if ('coordinateScopeError' not in properties and not any(state_compiler_ref(g['field']) for g in missing) and
+            len(state_members)==len(set(state_members))):
+            properties['stateCompilerMembers']=state_members
         cmd_fields=[v for sec in files for k,v in sec.entries if k=='cmd']
         if len(cmd_fields)==1 and dependencies.get('cmd') in inputs:
             properties['commandMember']=dependencies['cmd']
