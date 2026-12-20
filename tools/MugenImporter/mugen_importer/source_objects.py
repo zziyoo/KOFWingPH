@@ -113,6 +113,8 @@ class ObjectLink:
     global_order: dict = field(default_factory=dict)
     global_controllers: list = field(default_factory=list)
     root_ranges: dict = field(default_factory=dict)
+    native_integers: dict | None = None
+    native_integer_proof: dict | None = None
     global_pending: list = field(default_factory=list)
     prefix_copies: list = field(default_factory=list)
     move_guards: dict = field(default_factory=dict)
@@ -342,8 +344,12 @@ class ObjectLink:
                 report["sourceObjectPlan"]["winnerRootBranches"]=[track for _,_,track in self.winner.roots]
             if self.root_ranges:
                 report["sourceObjectPlan"].update(rootVariableSlots=sorted(self.root_ranges),globalControllers=self.global_controllers)
+            if self.native_integers is not None:
+                report["sourceObjectPlan"]["rootNativeIntegers"]=self.native_integers
             active=[{"commandId":k,"condition":v} for k,v in guards.items() if v is not None]
             if active:report["sourceObjectPlan"]["commandGuards"]=active
+        if self.native_integer_proof is not None:
+            report["rootNativeIntegerCoverage"]=self.native_integer_proof
         coverage["parsedAllSourceStates"]=sorted({s["number"] for s in self.original["states"] if s["number"]>=0})
         coverage["objectParsed"]=sorted(self.parsed_bodies)
         coverage["objectGenerated"]=sorted({n for d in self.all_definitions() for n in object_states.targets(d)})
@@ -505,6 +511,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             link.edge("uses-authored-air",sid,link.animation(int(anim)),s,"anim","state-entry")
     if link.schema_version==2:
         from . import source_global_bank as bank
+        from . import source_root_integers
+        with link.checking("native-root-integers"):
+            source_root_integers.declare(link,domain,state_rows)
         with link.checking("global-state"):
             bank.collect(link,state_rows.get(-2,[]),normalized)
             if link.phases:

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Combat;
@@ -12,15 +13,18 @@ public sealed class SourceRootScope
     public IReadOnlyList<string> Slots {get;}
     public IReadOnlyList<SourceRootWrite> Writes {get;}
     public IReadOnlyList<SourceCommandGuard> Guards {get;}
-    public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards)
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIntegerBank? NativeIntegers {get;}
+    public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards,
+        SourceRootIntegerBank? nativeIntegers=null)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
         Seat=seat;Slots=Array.AsReadOnly(slots.Take(101).Order(StringComparer.Ordinal).ToArray());
         Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone()}).OrderBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
+        NativeIntegers=nativeIntegers;
         if(Slots.Count>100 || Slots.Any(s=>!SourceControllerProgram.IsSourceVariable(s)) || Slots.Distinct().Count()!=Slots.Count ||
            Writes.Count>128 || Writes.Any(w=>w.Order<0 || !Slots.Contains(w.Slot)) || Guards.Count>128 ||
-           Guards.Any(g=>string.IsNullOrWhiteSpace(g.CommandId)) || Guards.Select(g=>g.CommandId).Distinct().Count()!=Guards.Count)
+           NativeIntegers?.Keys.Any(k=>!Slots.Contains(k))==true || Guards.Any(g=>string.IsNullOrWhiteSpace(g.CommandId)) || Guards.Select(g=>g.CommandId).Distinct().Count()!=Guards.Count)
             throw new ArgumentException("Duplicate, invalid, or undeclared root control.");
     }
 }
@@ -105,7 +109,8 @@ public sealed partial class SourceObjectPlan
                 if(k.GetString()=="rootclockedge")ClockedRootSeatMask |= bit;
             }
             if(n.TryGetProperty("kind",out k)&&k.GetString()=="rootvar"){
-                var slot=n.GetProperty("value").GetString()+"("+n.GetProperty("args")[0].GetProperty("value").GetString()+")";
+                int index=int.Parse(n.GetProperty("args")[0].GetProperty("value").GetString()!,System.Globalization.CultureInfo.InvariantCulture);
+                var slot=FormattableString.Invariant($"{n.GetProperty("value").GetString()}({index})");
                 if(scope is null || !scope.Slots.Contains(slot))throw new ArgumentException("Undeclared root slot: "+slot);
             }
             foreach(var p in n.EnumerateObject())Walk(p.Value);

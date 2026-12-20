@@ -33,14 +33,17 @@ def read(e,link,row,field,node,phase):
     slot=slot_ref(e); bounds=link.root_ranges.get(slot)
     expect(bounds is not None,row,field,'unresolved or not interval-proved root slot '+str(slot))
     link.edge('reads-root-variable',node,'root:'+slot,row,field,phase)
-    return Expr('rootvar',e.value,(e.args[0],*(constant(n) for n in bounds)))
+    return Expr('rootvar',e.value,(constant(int(e.args[0].value)),*(constant(n) for n in bounds)))
 
 def collect(link,rows,normalized):
-    if not rows:return
+    native={f"var({n})":(0,0) for n in (link.native_integers or {}).get("slots",())}
+    if not rows:
+        link.root_ranges.update(native)
+        return
     expect(len(rows)==1,rows[0],'statedef','ambiguous continuous global state')
     g=rows[0]
     expect(not g['entries'],g,'statedef','unsupported global header has unmodelled effects')
-    pending=[]; ranges={}; adds=[]
+    pending=[]; ranges=dict(native); adds=[]
     for order,row in enumerate(g['controllers']):
         link.global_order[(row['file'],row['line'])]=order
         if row['type'] not in ('varset','varadd'):continue

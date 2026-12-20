@@ -71,7 +71,9 @@ public sealed partial class SourceObjectPlan
         var initialization=scope.Writes.Where(w=>!w.Add && w.Condition.GetProperty("kind").GetString()=="number" &&
                 w.Condition.GetProperty("value").GetString()=="1").GroupBy(w=>w.Slot).ToDictionary(g=>g.Key,g=>g.Min(w=>w.Order));
         var ready=initialization.Keys.ToHashSet();
+        var native=scope.NativeIntegers?.Keys.ToHashSet()??[];
         foreach(var slot in neutral.RootModeSlots) {
+            if(native.Contains(slot))continue; // materialized only for this proved root owner
             if(!initialization.TryGetValue(slot,out int before))
                 throw new ArgumentException("Missing unconditional -2 root-neutral mode initializer: "+slot);
             // The initializer evaluates its RHS before its target is assigned.

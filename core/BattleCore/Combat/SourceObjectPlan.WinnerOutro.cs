@@ -97,7 +97,7 @@ public sealed partial class SourceObjectPlan
     }
 
     internal SourceObjectsState BeginWinnerDomain(SourceObjectsState? prior) => (HasPhaseContinuations && prior is not null?PhasePopulation(prior,SourceObjectPhases.WinnerOutro):prior?.Explods is not null?ClearBattleHelpers(prior):Finish(prior)) ??
-        new(_fingerprint,1,[],_inputModel,_combatModel,_scopes.Count==0?null:CopyBanks(null),
+        new(_fingerprint,1,[],_inputModel,_combatModel,_scopes.Count==0?null:OwnedRootBanks(null),
             _pauseClockModel,_spaceModel,_machineModel,_floatMotionModel);
 
     internal SourceWinnerSelector? WinnerSelector(int seat)=>_winnerSelectors[seat];

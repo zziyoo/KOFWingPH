@@ -1,0 +1,45 @@
+"""Bounded proof of original owned CNS integer birth/round storage."""
+import re
+from .expressions import parse_expression, ExpressionError
+from .source_coordinates import base_mugen1
+from .source_objects import expect, variable, ObjectGap
+
+
+def declare(link, domain, rows):
+    selected=domain.get('rootIntegerSlots')
+    if selected is None:return
+    info=link.original.get('sourceInfo',{})
+    anchor=rows[domain['rootNeutralState']][0] if rows.get(domain['rootNeutralState']) else link.original['states'][0]
+    try:base_mugen1(info)
+    except ValueError as err:raise ObjectGap(anchor,'IntPersistIndex',str(err)) from err
+    member=info.get('characterCnsMember')
+    expect(bool(member),anchor,'IntPersistIndex','native integer policy needs the DEF-selected CNS')
+    sections=[s for s in link.original['otherSections'] if s['file']==member and
+              (s['title']=='data' or s['title'].endswith('.data'))]
+    expect(len(sections)<=1 and (not sections or sections[0]['title']=='data'),
+           sections[0] if sections else anchor,'IntPersistIndex','ambiguous or localized CNS Data persistence policy')
+    values=[v for k,v in sections[0]['entries'] if k=='intpersistindex'] if sections else []
+    where=sections[0] if sections else anchor
+    expect(len(values)<=1,where,'IntPersistIndex','duplicate source IntPersistIndex')
+    raw=values[0] if values else '2147483647'
+    expect(re.fullmatch(r'[0-9]{1,10}',raw) is not None and int(raw)<=2147483647,
+           where,'IntPersistIndex','native IntPersistIndex needs a proved nonnegative int32')
+    from .source_global_bank import slot_ref
+    used=set()
+    for root in rows.get(-2,[]):
+        for ctl in root['controllers']:
+            if ctl['type'] in ('varset','varadd'):
+                try:slot,_,_=variable(ctl,dict(ctl['entries']))
+                except ObjectGap:continue # regular controller gate reports this
+                used.add(slot)
+    for root in rows.get(domain['rootNeutralState'],[]):
+        for ctl in root['controllers']:
+            for k,v in ctl['entries']:
+                if not(k.startswith('trigger') or ctl['type']=='changeanim' and k=='value'):continue
+                try:used.update(slot_ref(n) for n in parse_expression(v).walk())
+                except ExpressionError:continue # the source trigger gate owns invalid expressions
+    expect(all(f'var({n})' in used for n in selected),anchor,'rootIntegerSlots',
+           'unproved chosen slot has no authored root controller reference')
+    link.native_integers={'slots':sorted(selected),'persistFrom':min(int(raw),60)}
+    link.native_integer_proof={**link.native_integers,'origin':'authored' if values else 'source-default',
+                               'sourceIntPersistIndex':int(raw),'file':member,'line':sections[0]['line'] if sections else None}

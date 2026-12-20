@@ -160,12 +160,15 @@ def lower(row, actions, policy, info, sections=(), link=None):
         result['sourceAirClock']=True
         clock={'model':'finite-owned-air/control-before-advance',
                'rootModeSlots':sorted(slots),
-               'modeProvider':'same-seat-source-minus-two' if slots else None}
+               'modeProvider':('same-seat-native-owner-and-source-writes' if slots.intersection(
+                   f'var({n})' for n in (link.native_integers or {}).get('slots',())) else
+                   'same-seat-source-minus-two') if slots else None}
     return result,needed,ignored,standing,birth,clock
 
 
 def mode_initializer(link, slot):
     if not link or slot not in link.root_ranges:return False
+    if any(slot==f'var({n})' for n in (link.native_integers or {}).get('slots',())):return True
     initial=min((w['order'] for w in link.global_controllers if w['slot']==slot and w['kind']=='VarSet' and
                  w['condition']==constant(1).document()),default=None)
     if initial is None:return False

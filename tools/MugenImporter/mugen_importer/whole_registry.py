@@ -88,7 +88,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -108,6 +108,12 @@ def _scope(domain):
         n=domain['rootNeutralState']
         if type(n) is not int or not 0<=n<=9_999_999 or terminals!={str(n):'Standing'} or postures!=['S'] or domain.get('sourceObjects',{}).get('targetStateRuntime'):
             raise ValueError('source root neutral needs its explicit bounded standing terminal and a non-paired domain')
+    if 'rootIntegerSlots' in domain:
+        slots=domain['rootIntegerSlots'];model=domain.get('sourceObjects')
+        if ('rootNeutralState' not in domain or not isinstance(model,dict) or model.get('schemaVersion')!=2 or
+            not isinstance(slots,list) or not 0<len(slots)<=60 or
+            any(type(n) is not int or not 0<=n<60 for n in slots) or len(set(slots))!=len(slots)):
+            raise ValueError('native root integers need unique bounded slots in an isolated source root-neutral v2 domain')
     return list(dict.fromkeys(postures)),terminals
 
 

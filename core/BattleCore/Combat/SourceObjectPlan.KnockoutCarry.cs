@@ -85,7 +85,7 @@ public sealed partial class SourceObjectPlan
         var live=before.Instances.Where(i=>IsOwnedCarry(i,outro)).ToArray();
         if(live.Length>1)throw new ArgumentException("Ambiguous KO helper instances are not in the proved single-site population.");
         return new(before.PlanFingerprint,before.NextInstanceId,live,before.InputModel,before.CombatModel,
-            before.RootVariables is null?null:CopyBanks(null),before.PauseClockModel,before.SpaceModel,before.MachineModel,before.FloatMotionModel);
+            before.RootVariables is null?null:OwnedRootBanks(before),before.PauseClockModel,before.SpaceModel,before.MachineModel,before.FloatMotionModel);
     }
 
     internal SourceObjectsState? AdvanceKnockoutCarry(BattleState state,IReadOnlyList<FighterState> next,

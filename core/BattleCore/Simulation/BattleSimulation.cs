@@ -57,10 +57,25 @@ namespace NewKOF.BattleCore.Simulation;
 /// </summary>
 public sealed partial class BattleSimulation
 {
+    internal BattleState InitializeNativeRootRound(BattleState state,BattleState? previous=null,SourceObjectPlan? previousPlan=null,int carryMask=0)
+    {
+        if(_sourceObjects?.HasNativeRootIntegers!=true || state.SourceObjects is not null)return state;
+        if(state.Frame!=0 || state.Round.IsFinished || state.RoundOutro.IsActive)
+            throw new ArgumentException("A missing native root integer domain can only be seeded at fresh root birth.");
+        var domain=_sourceObjects.BirthRootIntegerDomain(previous?.SourceObjects,previousPlan,carryMask);
+        var born=WithSourceObjectDomain(state,domain,domain.SnapshotVersion);
+        return _sourceObjects.UsesBufferedRootCommand?SampleSourceRootCommands(born,FrameInput.Empty(born.Frame),true):born;
+    }
+    private static BattleState WithSourceObjectDomain(BattleState state,SourceObjectsState domain,int version) =>
+        new(state.Frame,state.Fighters,version,state.Round,state.Projectiles,state.NextProjectileId,
+            state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,domain) {
+            TargetAcquisitions=state.TargetAcquisitions,SourceTargets=state.SourceTargets,SourceTargetedBy=state.SourceTargetedBy,
+            SourceTargetRoundSerial=state.SourceTargetRoundSerial,SourceTargetSelection=state.SourceTargetSelection};
     /// <summary>One pre-fight input tick: sample recognition only. No movement, attacks, damage,
     /// resource clocks or round time advance. The committed frame number still advances.</summary>
     internal BattleStepResult SampleOpeningInput(BattleState state, FrameInput input)
     {
+        state=InitializeNativeRootRound(state);
         if (input.Frame != state.Frame) throw new ArgumentException("Opening input frame mismatch.");
         if (_sourceObjects?.UsesBufferedRootCommand==true) state=SampleSourceRootCommands(state,input,false);
         var fighters = new FighterState[2];
@@ -281,6 +296,7 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        state=InitializeNativeRootRound(state);
         SourceTargetRelations.Validate(state);
         if(_sourceObjects?.HasTargetBinding==true) {
             if(state.SuperPause.MovetimeRemaining>0)
@@ -1730,25 +1746,30 @@ public sealed partial class BattleSimulation
             nextSuperPause.IsActive || nextOutro.IsActive || projectileStep.Projectiles.Any(p =>
                 p.DefinitionOwnerFighterId is not null || p.RemainingClashHits is not null || p.ReflectionCount != 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
-        var nextObjects = state.SourceObjects;
+        // -2 already ran ahead of settlement. Retain only its committed native
+        // integer values on verdict, not reserved creations or late helper work.
+        bool retainVerdictGlobals=nextRound.IsFinished || koDetected || openedTimeoutOutro;
+        var nextObjects = retainVerdictGlobals?_sourceObjects?.RetainNativeVerdictGlobals(state.SourceObjects,globalFrame):state.SourceObjects;
+        var verdictSourceState=nextObjects is not null && !ReferenceEquals(nextObjects,state.SourceObjects)?
+            WithSourceObjectDomain(state,nextObjects,state.StateVersion):state;
         if(phaseObjects is not null) {
-            nextObjects=nextRound.IsFinished?SourceObjectPlan.Finish(phaseObjects):state.RoundOutro.WinnerTick is null && nextOutro.WinnerTick.HasValue?
+            nextObjects=nextRound.IsFinished?_sourceObjects!.Finish(phaseObjects):state.RoundOutro.WinnerTick is null && nextOutro.WinnerTick.HasValue?
                 _sourceObjects!.BeginWinnerDomain(phaseObjects):phaseObjects;
         }
         else if (nextOutro.WinnerTick.HasValue) {
             if (state.RoundOutro.WinnerTick is not int elapsed)
                 nextObjects=_sourceObjects!.BeginWinnerDomain(nextObjects);
             else if(winnerStep)
-                nextObjects=_sourceObjects!.AdvanceWinnerOutro(state,nextFighters,nextOutro.WinnerSeat!.Value,elapsed,nextOutro.WinnerBranch?.Branch,_stage);
+                nextObjects=_sourceObjects!.AdvanceWinnerOutro(verdictSourceState,nextFighters,nextOutro.WinnerSeat!.Value,elapsed,nextOutro.WinnerBranch?.Branch,_stage);
         }
         else if(nextOutro.IsActive && _sourceObjects?.HasPhaseContinuations==true)
-            nextObjects=_sourceObjects.AdvancePhase(state,nextFighters,SourceObjectPhases.RoundOutro,_stage);
+            nextObjects=_sourceObjects.AdvancePhase(verdictSourceState,nextFighters,SourceObjectPhases.RoundOutro,_stage);
         else if(nextOutro.KnockoutWaitSourceId.HasValue)
-            nextObjects=_sourceObjects!.AdvanceKnockoutCarry(state,nextFighters,nextOutro,_stage);
+            nextObjects=_sourceObjects!.AdvanceKnockoutCarry(verdictSourceState,nextFighters,nextOutro,_stage);
         else if(!nextRound.IsFinished && (koDetected || roundOutroPending || nextOutro.IsActive) && nextObjects?.Explods is not null)
-            nextObjects=SourceObjectPlan.AdvanceOutroEffects(state,nextFighters);
+            nextObjects=SourceObjectPlan.AdvanceOutroEffects(verdictSourceState,nextFighters);
         else if (nextRound.IsFinished || koDetected || roundOutroPending || nextOutro.IsActive)
-            nextObjects = SourceObjectPlan.Finish(nextObjects);
+            nextObjects = _sourceObjects?.Finish(nextObjects);
         else if (_sourceObjects is not null)
             nextObjects = !state.SuperPause.IsActive && nextSuperPause.IsActive && globalFrame is not null
                 ? _sourceObjects.CommitPauseEntryGlobals(state,nextFighters,input,_stage,globalFrame,actionCreations,effectFrame)

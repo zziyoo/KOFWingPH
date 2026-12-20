@@ -40,6 +40,8 @@ public sealed class MatchSession
     private readonly Func<FightRoster,SourceObjectPlan?>? _sourceObjectsForRoster;
 
     private BattleSession? _roundSession;
+    private FightRoster? _roundRoster;
+    private SourceObjectPlan? _roundSourcePlan;
     private int _targetRoundSerial;
     private IReadOnlyList<MatchEvent> _lastEvents = Array.Empty<MatchEvent>();
 
@@ -236,14 +238,24 @@ public sealed class MatchSession
 
     private void BeginRound()
     {
+        var previous=State.Phase==MatchPhase.BetweenRounds?_roundSession?.CurrentState:null;
         State = State.StartRound();
         State.Validate();
 
         FightRoster roster = _rosterFactory(State.P1FighterId, State.P2FighterId);
         BattleState initialState = _initialStateFactory(Rules);
+        var sourcePlan=_sourceObjectsForRoster?.Invoke(roster);
         var simulation=new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
-            playRoundEndOutro: _roundEndOutro, sourceObjects: _sourceObjectsForRoster?.Invoke(roster),
+            playRoundEndOutro: _roundEndOutro, sourceObjects: sourcePlan,
             winnerRoundNumber:State.RoundNumber,sourceMatch:new(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds));
+        int carry=0;
+        if(previous is not null && _roundRoster is {} priorRoster)
+            for(int seat=0;seat<2;seat++)
+                if(String.Equals(priorRoster.Fighter(seat).FighterId,roster.Fighter(seat).FighterId,StringComparison.Ordinal) &&
+                   previous.Fighter(seat).Id==initialState.Fighter(seat).Id)carry|=1<<seat;
+        initialState=simulation.InitializeNativeRootRound(initialState,previous,_roundSourcePlan,carry);
+        _roundRoster=roster;
+        _roundSourcePlan=sourcePlan;
         _targetRoundSerial=checked(_targetRoundSerial+1);
         if(simulation.ManagesSourceTargets)initialState=initialState with {SourceTargetRoundSerial=_targetRoundSerial};
 
@@ -261,6 +273,8 @@ public sealed class MatchSession
     private void ClearRound()
     {
         _roundSession = null;
+        _roundRoster = null;
+        _roundSourcePlan = null;
         RoundInputBuffer = new InputBuffer();
         _lastEvents = Array.Empty<MatchEvent>();
     }

@@ -196,6 +196,8 @@ public sealed partial class SourceObjectPlan
         if(_automaticPrograms.Length!=2)throw new ArgumentException("Invalid automatic fighter seats.");
         _defs=new ReadOnlyDictionary<string,SourceObjectDefinition>(list.ToDictionary(d=>d.Id,StringComparer.Ordinal));
         foreach(var scope in rootScopes??[]) {
+            if(scope.NativeIntegers is not null && _automaticPrograms[scope.Seat] is null)
+                throw new ArgumentException("Native source integers require a bound authored root owner.");
             if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
             var p=list[0].Program;
             foreach(var w in scope.Writes){ValidateScopeExpression(scope,p,w.Condition,liveRootHold:!w.IgnoreHitPause);ValidateScopeExpression(scope,p,w.Value);}
@@ -309,6 +311,8 @@ public sealed partial class SourceObjectPlan
         if(transferDomains.Length!=0)config=new {model=config,transferDomains};
         if(_automaticPrograms.Any(p=>p?.RequiresRootProvider==true))
             config=new {model=config,automaticRoots=_automaticPrograms.Select(p=>p?.RequiresRootProvider==true?p.AutomaticIdentity:null).ToArray()};
+        if(HasNativeRootIntegers)config=new {model=config,nativeRootCorpora=Enumerable.Range(0,2)
+            .Select(seat=>_scopes.GetValueOrDefault(seat)?.NativeIntegers?.CorpusIdentity)};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
 
@@ -359,7 +363,8 @@ public sealed partial class SourceObjectPlan
         if(state is null)return;
         if(state.PhaseModel!=PhaseModel || state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel || state.FloatMotionModel!=_floatMotionModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
         if((_scopes.Count==0)!=(state.RootVariables is null) || state.RootVariables is {} banks && Enumerable.Range(0,2)
-            .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false))))
+            .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false)) ||
+                _scopes.GetValueOrDefault(seat)?.NativeIntegers?.Keys.Any(key=>!banks[seat].ContainsKey(key))==true))
             throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
         foreach(var effect in state.Explods?.Instances??[]) {
             SourceControllerProgram? source=null;
@@ -804,6 +809,6 @@ public sealed partial class SourceObjectPlan
         return(birth||allowed,!birth&&allowed,c);
     }
 
-    internal static SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && state.Signals is null && state.Assertions is null && (state.Explods is null || state.Explods.Instances.Count==0) && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:CopyBanks(null),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel) {Explods=state.Explods?.Finish(),PhaseModel=state.PhaseModel};
+    internal SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && state.Signals is null && state.Assertions is null && (state.Explods is null || state.Explods.Instances.Count==0) && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:OwnedRootBanks(state),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel) {Explods=state.Explods?.Finish(),PhaseModel=state.PhaseModel};
 }
