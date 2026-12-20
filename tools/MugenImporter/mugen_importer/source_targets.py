@@ -12,7 +12,11 @@ def integer(node):
     return Expr('number', str(value))
 
 
-def query(node):
+def query(node, *, allow_gethit=False):
+    if allow_gethit and node.kind=="call" and node.value=="gethitvar":
+        if len(node.args)!=1 or node.args[0].kind!="symbol" or node.args[0].value not in ("hittime","guarded","hitshaketime"):
+            raise ValueError("GetHitVar requires a proved local receiver field")
+        return Expr("gethitvar",node.args[0].value)
     if node.kind in ('call', 'symbol') and node.value == 'numtarget':
         if node.kind == 'call' and len(node.args) != 1:
             raise ValueError('NumTarget requires one literal ID or its bare default')
@@ -30,6 +34,17 @@ def query(node):
             raise ValueError('Target property has no admitted source reader')
         return Expr('targetread', prop.value.replace(' ', ''), (target_id, index))
     return node
+
+
+def receiver_expression(node):
+    converted=query(node,allow_gethit=True)
+    if converted is not node:return converted
+    return Expr(node.kind,node.value,tuple(receiver_expression(a) for a in node.args))
+
+
+def uses_target(node):
+    return any(n.kind in ('call','symbol') and n.value=='numtarget' or
+               n.kind=='redirect' and n.args[0].value=='target' for n in node.walk())
 
 
 def drop_values(fields):

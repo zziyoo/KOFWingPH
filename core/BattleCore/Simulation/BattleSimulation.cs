@@ -140,7 +140,7 @@ public sealed partial class BattleSimulation
         bool ordinaryTargetDomain=new[]{_roster.Player1,_roster.Player2}.All(f=>f.Moves.All(m=>
             m.Reversals.Count==0 && m.Throws.Count==0 && m.Projectiles.Count==0 && m.StrikeCapture is null &&
             m.Attacks.All(a=>a.LaunchVelocityY==FixedPoint.Zero && !a.ForceKnockdown && a.LaunchReaction is null)));
-        _targetSelection=manageSourceTargetSelection || new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram is { } p && (p.HasTargetSelectionId || p.UsesTargetConsumers))) || sourceObjects?.HasTargetSelectionIds==true;
+        _targetSelection=manageSourceTargetSelection || new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram?.UsesTargetConsumers==true)) || sourceObjects?.UsesTargetConsumers==true;
         _manageSourceTargets=manageSourceTargets??(_targetSelection || ordinaryTargetDomain && (sourceObjects is null || sourceObjects.HasHitStateBodies));
         if(_targetSelection && !_manageSourceTargets)throw new NotSupportedException("Target selection needs the complete live Target domain.");
         if(_manageSourceTargets && !ordinaryTargetDomain)

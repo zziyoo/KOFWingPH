@@ -23,10 +23,10 @@ def reachable(entry,rows):
     return seen
 
 
-def wire_axes(row):
+def wire_axes(row,hit_capable=False):
     raw=state_header_axes(row['entries'])
     out={}
-    for key,wire,default,proven in [('type','type','S','SCA'),('movetype','moveType','I','I'),('physics','physics','N','N')]:
+    for key,wire,default,proven in [('type','type','S','SCA'),('movetype','moveType','I','IH' if hit_capable else 'I'),('physics','physics','N','N')]:
         axis=raw[key]
         expect(axis['origin']!='unknown',row,key,'invalid or ambiguous object header '+key)
         val=axis['value']
@@ -48,6 +48,10 @@ def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
     """Every reachable state belongs to this object's verified source corpus. Never call a native root exit."""
     definitions={}
     corpus=reachable(entry,rows)
+    hit_capable=sid in getattr(link,"hit_state_objects",set())
+    if hit_capable:
+        from .object_gethit import ENTRIES
+        for n in ENTRIES:corpus.update(reachable(n,rows))
     has_transitions=len(corpus)>1 or any(entry in c['stateDependencies'] and not dead_in_helper(c)
                                         for c in rows[entry][0]['controllers']
                                         if c['type'] in ('changestate','selfstate'))
@@ -64,7 +68,7 @@ def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
                 button,_=latch_edge(c,cond(c),commands,policy)
                 expect(slot not in bindings or bindings[slot]==button,c,'keyctrl','input slot has different physical owners across states')
                 bindings[slot]=button
-    todo=[entry]
+    todo=[entry,*sorted(corpus-{entry})] if hit_capable else [entry]
     while todo:
         n=todo.pop()
         if n in definitions:continue
@@ -245,6 +249,11 @@ def audit_components(link, state_rows, action_rows):
                 for target in controller['stateDependencies']:
                     transitions[number].add(target)
                     link.edge('authored-object-transition', f'object:{number}', f'object:{target}', controller, 'value')
+
+    for sid in getattr(link,"hit_state_objects",set()):
+        if sid in link.creations:
+            from .object_gethit import ENTRIES
+            transitions[link.creations[sid][0]].update(ENTRIES)
 
     for state in sorted(link.parsed_bodies):
         if len(state_rows[state]) != 1:
@@ -433,6 +442,9 @@ def object_value(raw, sid, row, link, initial, invariants, version):
             return value, (value, value)
 
         def bind(node):
+            from .source_targets import query
+            target=query(node,allow_gethit=sid in getattr(link,"hit_state_objects",set()))
+            if target is not node:return target
             if node.kind == 'redirect':
                 operand = variable_operand(node, sid, row, link)
                 expect(operand is not None, row, 'value', 'unproved object variable scope')

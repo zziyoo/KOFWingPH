@@ -112,7 +112,7 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
         if n.kind=='number' and not re.fullmatch(r'-?\d+',n.value):raise ValueError('dynamic float expression requires exact runtime lowering')
         if n.kind=='symbol' and n.value not in RUNTIME_SYMBOLS and n.value not in variables and not re.fullmatch(r'animelemtime\([1-9]\d*\)',n.value):
             raise ValueError('unsupported dynamic source condition: '+n.value)
-        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','numexplod','rootvar','parentvar','bounded','numtarget','targetread'):
+        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','numexplod','rootvar','parentvar','bounded','numtarget','targetread','gethitvar'):
             raise ValueError('unsupported dynamic expression node: '+n.kind)
         if n.kind=='call' and n.value not in ('ifelse','cond','abs'):raise ValueError('unsupported dynamic function: '+n.value)
         if n.kind=='binary' and n.value not in ('+','-','*','/','%','**','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
@@ -140,8 +140,9 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
     def bounds(n):
         full=(-2147483648,2147483647)
         if n.kind=='number':return (int(n.value),int(n.value))
+        if n.kind=='gethitvar':return (-1,3600) if n.value=='hittime' else (0,60)
         if n.kind=='numtarget':return (0,130)
-        if n.kind=='targetread':return (0,0) if n.value in ('movetype','statetype') else (0,100000) if n.value=='life' else full
+        if n.kind=='targetread':return (0,0) if n.value in ('movetype','statetype') else (0,2147483647) if n.value=='life' else full
         if n.kind=='string':return (0,0)
         if n.kind=='symbol':
             if n.value=='time':return (0,3600)
@@ -545,7 +546,10 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 if key in row and row[key].lower() not in ('high','low'):raise ValueError('unmapped source reaction type: '+key)
             if 'air.animtype' in row and row['air.animtype'].lower() not in ('light','hard','back'):raise ValueError('unmapped air animation type')
             if 'air.hittime' in row and integer(row['air.hittime'])<1:raise ValueError('invalid source air stun')
-            if 'id' in row and integer(row['id'])<0:raise ValueError('invalid source hit identity')
+            if 'id' in row:
+                selection_id=integer(row['id'])
+                if not 0<=selection_id<=2147483647:raise ValueError('invalid source hit identity')
+                controllers[index]['values']['id']=constant(selection_id).document()
             if 'sparkxy' in row and len([integer(v) for v in split_values(row['sparkxy'])])!=2:raise ValueError('invalid source spark position')
             for key in ('sparkno','guard.sparkno'):
                 if key in row:integer(row[key].lstrip('sS'))

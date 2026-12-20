@@ -76,4 +76,16 @@ public sealed class R19F45BTargetReadsTests
         }
         Assert.True(hit);Assert.True(observed);
     }
+
+    [Theory] [InlineData(0)] [InlineData(1)]
+    public void AirObjectPositionReadUsesActualSelectedBodyAndSourceDownAxis(int seat)
+    {
+        var sim=Sim(27,Plan(1-seat,air:true,exit:false),
+            C("varset",B(">",Count(),N(1)),"var(0)",Read("posy",27,1)),
+            C("varset",B(">",Count(),N(1)),"var(1)",B("=",Read("statetype",27,1),E("string","A"))));
+        var s=Start(seat);
+        for(int t=0;t<8;t++)s=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat,t==2?InputBits.LightPunch:0)).State;
+        Assert.Equal(2,s.SourceTargets!.Count);Assert.Equal(-15,s.Fighter(seat).SourceAction!.Variables["var(0)"]);
+        Assert.Equal(1,s.Fighter(seat).SourceAction!.Variables["var(1)"]);
+    }
 }

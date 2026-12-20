@@ -49,7 +49,12 @@ public sealed class SourceTargetFrame
         return property switch {
             "life"=>(f.Health,null),"posy"=>(Exact(_ground-f.PositionY),null),
             "movetype"=>(0,f.LogicState is FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.AirHitstun or FighterLogicState.AirBlockstun or FighterLogicState.Knockdown?"H":source?.MoveType??(f.IsInMove?"A":"I")),
-            "statetype"=>(0,source?.StateType??(f.IsAirborne?"A":f.LogicState==FighterLogicState.Crouching || f.GroundGuardCrouching==true || f.GroundReaction.Crouching?"C":"S")),
+            "statetype" when source is not null=>(0,source.StateType),
+            "statetype" when f.IsAirborne=>(0,"A"),
+            "statetype" when f.LogicState==FighterLogicState.Crouching=>(0,"C"),
+            "statetype" when f.LogicState==FighterLogicState.Standing=>(0,"S"),
+            "statetype" when f.GroundGuardCrouching is bool crouched=>(0,crouched?"C":"S"),
+            "statetype" when f.GroundReaction.Kind!=GroundHitReaction.Standard=>(0,f.GroundReaction.Crouching?"C":"S"),
             // Native root reaction states have no bound source state number.
             _=>throw new SourceTargetReadException(SourceTargetFault.UnsupportedProperty,"root "+property) };
     }

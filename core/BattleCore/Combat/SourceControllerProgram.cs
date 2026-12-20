@@ -384,7 +384,7 @@ public sealed class SourceControllerProgram
         (long Min,long Max) Range(JsonElement n) {
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             if(kind=="number"){long value=int.Parse(op,CultureInfo.InvariantCulture);return(value,value);}
-            if(kind=="targetread")return op is "movetype" or "statetype"?(0,0):op=="life"?(0,100_000):(int.MinValue,int.MaxValue);
+            if(kind=="targetread")return op is "movetype" or "statetype"?(0,0):op=="life"?(0,int.MaxValue):(int.MinValue,int.MaxValue);
             if(kind=="numtarget")return(0,SourceObjectsState.MaxSupportedInstances+2);
             if(kind=="string")return(0,0);
             if(kind=="gethitvar")return(op=="hittime"?-1:0,op=="hittime"?3600:op=="hitshaketime"?60:1);

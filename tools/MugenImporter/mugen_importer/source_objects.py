@@ -321,6 +321,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     from .helper_presentation import HelperPresentation
     link=ObjectLink(deepcopy(ir),ir,sources,air)
     link.schema_version=domain["schemaVersion"]
+    link.hit_state_objects=set(domain.get("hitStateObjects",()))
     if link.schema_version==2:
         from .object_phases import declarations
         with link.checking("object-phases"):link.phases=declarations(link)
@@ -404,10 +405,16 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 input_model[sid]=value.get("keyctrl")=="1"
                 admitted_sites[author_site]=(sid,target,value)
     from . import object_states
+    with link.checking("object-gethit-capability"):
+        expect(link.hit_state_objects<=set(link.creations),link.ir["states"][0],"hitStateObjects","unresolved receiver capability owner")
     direct_bodies=set(link.parsed_bodies)
     reachable_bodies={m for n in direct_bodies for m in
                       (object_states.reachable(n,state_rows) if link.schema_version==2 else {n})}
     link.parsed_bodies.update(reachable_bodies)
+    if link.hit_state_objects:
+        from .object_gethit import ENTRIES
+        for n in ENTRIES:reachable_bodies.update(object_states.reachable(n,state_rows))
+        link.parsed_bodies.update(reachable_bodies)
     from .source_float import needs_float
     for entry in direct_bodies:
         corpus=object_states.reachable(entry,state_rows)
@@ -531,7 +538,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         with link.checking("object-body",object_state=target):
             obj=unique(state_rows,target,creator,"stateno")
             header=dict(obj["entries"])
-            if header.get("movetype")=="A":
+            if sid in link.hit_state_objects:
+                from .object_gethit import lower as lower_receiver
+                definition,slots,physical=lower_receiver(sid,obj,creator,action_rows,commands,policy,link,state_rows,lower_neutral)
+            elif header.get("movetype")=="A":
                 expect(not input_model[sid],creator,"keyctrl","a combat body cannot also masquerade as a neutral input helper")
                 combat_creator=creator
                 if (creator['file'],creator['line']) in link.action_sites:
@@ -708,7 +718,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     if link.schema_version==2:
         # The combat shadow changes entries, so derive these from the actual typed row.
         from .object_states import wire_axes
-        axes=wire_axes(obj)
+        axes=wire_axes(obj,hit_capable=sid in getattr(link,"hit_state_objects",set()))
         if "velset" in header:
             from .object_position import velocity_raw
             parts=split_values(header['velset'])
@@ -723,7 +733,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     layer=literal(header.pop('sprpriority','0'),obj,'sprpriority')
     expect(-8<=layer<=8,obj,'sprpriority','unsupported source sprite layer')
     expect(set(header)<={"type","movetype","physics","anim","ctrl"} and header.get("type") in (("S","C","A") if authored_timeline else ("S","C"))
-           and header.get("movetype")=="I" and header.get("physics","N")=="N" and header.get("ctrl","0")=="0",
+           and header.get("movetype") in (("I","H") if sid in getattr(link,"hit_state_objects",set()) else ("I",)) and header.get("physics","N")=="N" and header.get("ctrl","0")=="0",
            obj,"statedef","unsupported neutral header or object combat requires adapter")
     anim=literal(header.get("anim"),obj,"anim")
     rows=action_rows[anim]
@@ -751,7 +761,12 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         from .object_states import object_invariants,object_value
         source_version=link.original.get('sourceInfo',{}).get('mugenversion')
         invariants=object_invariants(scope_rows or [obj],link,source_version)
-    if sid in link.phases:
+    from .source_targets import uses_target
+    def target_operand(raw):
+        try:return uses_target(parse_expression(raw))
+        except ValueError:return False  # This scan grants no expression; actual lowering validates it.
+    target_reads=any(target_operand(raw) for row in scope_rows or [obj] for c in row["controllers"] for _,raw in c["entries"])
+    if sid in link.phases or sid in getattr(link,"hit_state_objects",set()) or target_reads:
         for source_row in scope_rows or [obj]:
             for instruction in source_row['controllers']:
                 if instruction['type']=='varset':initial.setdefault(variable(instruction,dict(instruction['entries']))[0],0)
@@ -800,7 +815,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         if kind=='targetdrop' and link.schema_version==2:
             from .source_targets import drop_values
             fields=clean(c,{'excludeid','keepone'})
-            parsed.append((c,kind,cond(c),None,drop_values({k:v for k,v in fields.items() if k not in ('persistent','ignorehitpause')})));continue
+            parsed.append((c,kind,cond(c),None,drop_values({k:v for k,v in fields.items() if k in ('excludeid','keepone')})));continue
         if kind=="hitdef" and actor_hit:
             parsed.append((c,kind,cond(c),None,actor_hit))
             continue
@@ -862,7 +877,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                     expect(isinstance(value,int) and 0<value<=3600,c,'value','object latch requires a bounded positive duration')
                     initial[slot]=0
                     physical[slot]=button
-                elif link.schema_version==2 and expr==constant(1):
+                elif link.schema_version==2 and (expr==constant(1) or target_reads):
                     # Scoped integer bank of a newly allocated native helper is zero. Preserve
                     # the actual constant write as a controller; never publish it as an early read.
                     initial[slot]=0
@@ -915,7 +930,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             if spatial:
                 from .object_position import position_expr
                 expr=position_expr(expr,link.original.get("sourceInfo",{}),c)
-            admitted={**initial,**({'winko':0,'wintime':0,'roundstate':0,**({'matchover':0} if link.round_exit else {})} if sid in link.phases else {}),**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
+            if sid in getattr(link,"hit_state_objects",set()):
+                from .source_targets import receiver_expression
+                expr=receiver_expression(expr)
+            admitted={**initial,**({"alive":0} if sid in getattr(link,"hit_state_objects",set()) else {}),**({'winko':0,'wintime':0,'roundstate':0,**({'matchover':0} if link.round_exit else {})} if sid in link.phases else {}),**({'facing':0,'posy':0,'p2behind':0,'posysign':0,'velysign':0} if spatial else {})}
             # WinKO is otherwise not authorized in the battle expression
             # model. Only the single source-proved retained-helper transition
             # gets the native outcome symbol; no generic timer substitution.
@@ -929,7 +947,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                         "ignoreHitPause":dict(c["entries"]).get("ignorehitpause","0")=="1","values":values})
     expect(len(outputs)<=128,obj,"statedef","object controller budget exceeded")
     p={"format":1,"state":target,"animation":anim,"frameStarts":starts,
-       "initialStateType":header["type"],"initialMoveType":"I","initialVariables":initial,
+       "initialStateType":header["type"],"initialMoveType":header["movetype"],"initialVariables":initial,
        "attackOwners":[],"controllers":outputs}
     if float_motion:p['sourceFloatMotion']=True
     if initial_velocity is not None:p['initialSourceVelocity' if float_motion else 'initialVelocity']=initial_velocity
@@ -1103,9 +1121,13 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
                     link.edge('reads-actor-slot',f'object:{target}',f'slot:{sid}:{slot}',hit,field,'object-hitdef-activation')
             static.append('0')
         static_hit['entries']=[(k,v) for k,v in static_hit['entries'] if k!=field]+[(field,','.join(static))]
+    if "id" in fields:
+        target_id=literal(fields["id"],hit,"id");expect(target_id>=0,hit,"id","negative HitDef selection ID is unproved")
+        capture["id"]=constant(target_id).document()
+        capture.setdefault("damage",constant(literal(dict(static_hit["entries"])["damage"].split(",")[0],hit,"damage")).document())
     if capture:
         expect(header.get('movetype')=='A',obj,'movetype','dynamic object HitDef requires an explicitly attacking source state')
-        expect(all(c['type'] in ('lifeset','hitdef','varset','varadd','null','destroyself','nothitby') for c in obj['controllers']),
+        expect(all(c['type'] in ('lifeset','hitdef','varset','varadd','null','destroyself','nothitby','targetdrop') for c in obj['controllers']),
                hit,'type','dynamic object pre-contact pass does not admit external writes or side effects')
         neutral=[c for c in obj['controllers'] if c['type'] not in ('lifeset','nothitby')]
     attacks=[]
@@ -1142,7 +1164,7 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
 
 
 OBJECT_HIT_FIELDS={"attr","damage","guardflag","hitflag","pausetime","guard.pausetime",
-                   "ground.hittime","guard.hittime","ground.velocity","guard.velocity","getpower","givepower"}
+                   "ground.hittime","guard.hittime","ground.velocity","guard.velocity","getpower","givepower","id"}
 
 def combat_attack_descriptor(row,box,ticks,policy):
     hit=clean(row,OBJECT_HIT_FIELDS)

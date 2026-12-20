@@ -1,6 +1,12 @@
 # R19-E/F：已验收范围、对象证据与待办
 
-> **F44 受控范围已验收：[C1 本地受击图](R19F44C1_OBJECT_HIT_STATES.md) · [C2 双向活关系](R19F44C2_LIVE_TARGET_RELATIONS.md) · [C3 特殊结果及回合身份](R19F44C3_SPECIAL_CONTACT_RESULTS.md) · [D 最终门禁与未支持范围](R19F44_TARGET_LIFECYCLE_ACCEPTANCE.md)。** 原 8 RED 保留断言全部转绿，F44 143/143、生命周期恢复 8440 帧；F44-A 35/35 与 1580 帧归档回归独立保留。参考方法 76/76、实际状态分派 40 个原创图/728 帧，原版整局 0。BattleCore 4760 通过/100 项同基线历史失败，Python 342 通过/47 个同名同因既有跳过/0 失败。事实归档、保留关系和安全解析分开；不开新正式 Target 消费者。
+> **F45 首批 Target 消费者受控范围已验收：[A ID/顺序](R19F45A_TARGET_SELECTION.md) · [B 源读取](R19F45B_TARGET_READS.md) · [C 主动释放](R19F45C_TARGET_DROP.md) · [D 统一链与最终门禁](R19F45_TARGET_CONSUMERS_ACCEPTANCE.md)。** 原创源从统一入口自动生成接收者闭合 H 图和独立攻击体；实际输入、命中/零伤害防御取得、NumTarget、只读 Target、后继控制器、受限 TargetDrop、再次攻击和实例重建已双席运行。F45 53/53，续跑 12250 帧一致；F44 143/143、F43 15/15、E4 10/10、F 历史 302/302。BattleCore 4813 通过/100 个同基线历史失败，Python 350 通过/47 个同名同因既有跳过/0 失败。
+>
+> **下一批明确缺口**：TargetState/TargetBind、正 ID keepone=1 的原生随机流、动态选择/参数、全局与演出 Target 相位、A/H 共库攻防对象、反制及借库/对象互击/继承。原生根源 StateNo 和缺姿态来源的 StateType、Pos X 镜头/缩放及分数 Pos Y 尚未开放。受击库导入当前限定一个根 GlobalTick 位点、N 物理及不可重入出生 LifeSet；其他出生/重入生命控制器需分别证明。F37 真实源审计数没有被原创样本提高。
+>
+> **本轮结束于 F45，不自动推进 F46。** 最终启用规则为显式模式或真实 Target 消费者；单独的 HitDef ID 不改变旧原生/禁用配置及快照。F44 历史事实、保留关系和安全解析继续分开，生命周期与 8440/1580 帧旧回归保留。性能专项暂停；PR #2 草稿，main、正式包、玩家设置和隐藏名册不变。未执行 Godot Windows/Vulkan、整人物或全量源兼容验收。
+
+> **历史 F44 受控范围已验收：[C1 本地受击图](R19F44C1_OBJECT_HIT_STATES.md) · [C2 双向活关系](R19F44C2_LIVE_TARGET_RELATIONS.md) · [C3 特殊结果及回合身份](R19F44C3_SPECIAL_CONTACT_RESULTS.md) · [D 最终门禁与未支持范围](R19F44_TARGET_LIFECYCLE_ACCEPTANCE.md)。** 原 8 RED 保留断言全部转绿，F44 143/143、生命周期恢复 8440 帧；F44-A 35/35 与 1580 帧归档回归独立保留。参考方法 76/76、实际状态分派 40 个原创图/728 帧，原版整局 0。BattleCore 4760 通过/100 项同基线历史失败，Python 342 通过/47 个同名同因既有跳过/0 失败。事实归档、保留关系和安全解析分开；不开新正式 Target 消费者。
 >
 > **剩余明确边界**：A/HitDef 与 H 共库的攻防对象整图、物理受击/根击飞倒地出口、reversal_attr/hittmp 反制例外、动态覆盖/借库/其他 KeepState 方向、对象互击、目标继承及真实角色链接。未证明分支拒绝或维持旧无 Target 模式，不能从本次受控通过推断通用源兼容。原停止记录和旧证据原样保留。**本轮结束于 F44，不自动推进 F45；性能专项继续暂停，PR #2 草稿，main、正式包、玩家设置和隐藏名册不变。**
 

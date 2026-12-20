@@ -1,5 +1,7 @@
 # R19-F45-A：目标选择元数据
 
+> 最终规则及扩展验收以 [F45-D](R19F45_TARGET_CONSUMERS_ACCEPTANCE.md) 为准：仅字面 HitDef ID 不自动开消费者域；根 StateType 需有实际姿态来源，缺失则明确拒绝。以下保留本阶段当时的范围和结果。
+
 基线 F44-D `170079e6a07c2da2ae0329d1ead59e4cb691e73f`，树 `17b68e64a25048464ebdea060e76d7d8e9f8c6fc`。新隔离工作区 `build/isolated/r19-f45`；F44 工作区、原 8 RED、停止记录与证据保留。尚未完成 F45-B/C/D，不开放 TargetState/TargetBind。
 
 固定参考 Ikemen GO `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0`，沿用 F44 三个 blob 校验。`reference_f45_targets.py` 执行原 addTarget、targetTrigger、numTarget、dropTargets、removeTarget、targetDrop 和受控 ghvset 的原 hitid 赋值：38/38。原创主机只提供实体查找、简单值、状态字段；未执行完整编译器、完整碰撞、随机分支或整局。

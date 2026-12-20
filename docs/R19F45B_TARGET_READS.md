@@ -1,5 +1,7 @@
 # R19-F45-B：源表达式读取 Target
 
+> 最终规则及扩展验收以 [F45-D](R19F45_TARGET_CONSUMERS_ACCEPTANCE.md) 为准：仅字面 HitDef ID 不自动开消费者域；根 StateType 需有实际姿态来源，缺失则明确拒绝。以下保留本阶段当时的范围和结果。
+
 统一 SourceControllerProgram 执行器新增 NumTarget 字面筛选及 Target(ID,index) 只读属性。Python 同一 lowering 入口产生类型化 numtarget/targetread；不离线常量化目标、不读取历史取得事实。裸 NumTarget/Target 默认参数和负 ID 按 A 证据处理，动态 ID/index、嵌套 Target 域、目标变量和未知属性拒绝。
 
 一拍的 SourceTargetFrame 由本次 Step 独占，不存入模拟器字段或跨帧缓存：prepare 的关系变化先于源动作列表；根源动作依顺序执行，独立对象控制器共享同一关系视图；update 仍在控制器后、碰撞取得前释放；取得在碰撞结算后最终提交。因此当拍取得不可回看给已经执行的源列表，下一拍可见。旧 F44 生命周期谓词不变。边界帧离开旧动作的源列表也绑定相同域。对象的结算后旧合同执行点使用明确的碰撞前 Target 视图，不读取帧末关系或帧末扣血冒认原生 action 相位。

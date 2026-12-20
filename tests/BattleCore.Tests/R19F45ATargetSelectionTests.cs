@@ -23,7 +23,7 @@ public sealed class R19F45ATargetSelectionTests
             attacks:[new(28,28,26,26,damage:11,guardDamage:0,hitstunFrames:15,blockstunFrames:15,hitstopFrames:0,contactGroup:1)],sourceProgram:p)],allowStrikeClash:false);
     }
     internal static BattleSimulation Sim(int id=27,SourceObjectPlan? plan=null,params object[] after)=>
-        new(new(Attacker(id,after),Attacker(id,after)),new StageDefinition(-640,640,0,1),sourceObjects:plan,manageSourceTargets:true);
+        new(new(Attacker(id,after),Attacker(id,after)),new StageDefinition(-640,640,0,1),sourceObjects:plan,manageSourceTargets:true,manageSourceTargetSelection:true);
     internal static int Field(SourceTargetRelation r,string name)=>JsonSerializer.SerializeToElement(r).GetProperty(name).GetInt32();
 
     [Theory] [InlineData(0,false)] [InlineData(1,false)] [InlineData(0,true)] [InlineData(1,true)]
@@ -61,7 +61,7 @@ public sealed class R19F45ATargetSelectionTests
         var p=SourceControllerProgram.Parse(JsonSerializer.SerializeToElement(source),2,35);
         var f=new FighterDefinition("repeat",[new("strike",[],InputBits.LightPunch)],[new("strike","strike",1,29,5,
             attacks:[new(28,28,26,26,1,3,damage:1,hitstunFrames:15,hitstopFrames:0,groundKnockback:0,contactGroup:1),new(28,28,26,26,4,8,damage:2,hitstunFrames:15,hitstopFrames:0,groundKnockback:0,contactGroup:2)],sourceProgram:p)],allowStrikeClash:false);
-        var sim=new BattleSimulation(new(f,f),new StageDefinition(-640,640,0,1));var s=Start(seat);int hits=0;int? acquired=null;var trace=new List<string>();
+        var sim=new BattleSimulation(new(f,f),new StageDefinition(-640,640,0,1),manageSourceTargetSelection:true);var s=Start(seat);int hits=0;int? acquired=null;var trace=new List<string>();
         for(int t=0;t<12;t++){
             var result=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat,t==2?InputBits.LightPunch:0));s=result.State;
             trace.Add($"{t}: hp={s.Fighter(1-seat).Health} pos={s.Fighter(1-seat).PositionX} tick={s.Fighter(seat).MoveElapsedFrames} active={s.Fighter(seat).SourceAction?.ActiveHitDef} phase={s.Fighter(seat).LogicState}");
