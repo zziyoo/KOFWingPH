@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Data;
 using NewKOF.BattleCore.Input;
@@ -8,10 +9,11 @@ using Xunit;
 namespace NewKOF.BattleCore.Tests;
 public class R19F51AutomaticTests
 {
-    private static readonly Dictionary<string,SourceObjectPlanDocument> Products=new();
+    private static readonly Dictionary<string,(SourceObjectPlanDocument Product,string FighterJson)> Products=new();
+    static string Raw(string key){lock(Products){Build(key);return Products[key].FighterJson;}}
     static SourceObjectPlanDocument Build(string key) {
         lock(Products){
-            if(Products.TryGetValue(key,out var cached))return cached;
+            if(Products.TryGetValue(key,out var cached))return cached.Product;
             string root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
             string output=Path.Combine(root,"build/validation/f51",Guid.NewGuid().ToString("N"));
             var psi=new ProcessStartInfo("python"){WorkingDirectory=root,RedirectStandardOutput=true,RedirectStandardError=true};
@@ -19,8 +21,10 @@ public class R19F51AutomaticTests
             using var p=Process.Start(psi)!;var stdout=p.StandardOutput.ReadToEndAsync();var stderr=p.StandardError.ReadToEndAsync();
             Assert.True(p.WaitForExit(90000)&&p.ExitCode==0,stdout.Result+stderr.Result);
             string d=Path.Combine(output,"generated");
-            return Products[key]=new(FighterDataLoader.LoadDocument(File.ReadAllText(Path.Combine(d,"fighter.json")),"F51").Definition,
+            var raw=File.ReadAllText(Path.Combine(d,"fighter.json"));
+            var product=new SourceObjectPlanDocument(FighterDataLoader.LoadDocument(raw,"F51").Definition,
                 File.ReadAllText(Path.Combine(d,"source-object-plan.json")),"F51");
+            Products[key]=(product,raw);return product;
         }
     }
     [Theory][InlineData(0,"live")][InlineData(1,"live")][InlineData(0,"prefix")][InlineData(1,"prefix")]
@@ -96,6 +100,17 @@ public class R19F51AutomaticTests
         Assert.Equal(BattleCheckpoint.Write(n),BattleCheckpoint.Write(sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),input).State));
         Assert.Equal(1,n.Fighter(seat).SourceNeutral!.Ticks);Assert.Equal(old.PositionX,n.Fighter(seat).PositionX);
         Assert.Equal(old.Facing,n.Fighter(seat).Facing); // old ctrl=0; ChangeState's ctrl=1 is assigned after its turn check
+    }
+
+    [Fact]public void TypedLoaderRefusesTwoDistinctCmdTargetsFromOneAutomaticPredecessor(){
+        var data=JsonNode.Parse(Raw("competing-baseline"))!;
+        // The same genuine CLI document loads with both native cancels but without F51.
+        var from=data["moves"]!.AsArray().Single(n=>n!["moveId"]!.GetValue<string>().EndsWith("410"))!;
+        Assert.Equal(2,from["cancels"]!.AsArray().Count);
+        var valid=JsonNode.Parse(Raw("last"))!;
+        data["sourceNeutral"]!["automaticEntries"]=valid["sourceNeutral"]!["automaticEntries"]!.DeepClone();
+        var error=Assert.Throws<FighterDataException>(()=>FighterDataLoader.LoadDocument(data.ToJsonString(),"F51 typed competing cancels"));
+        Assert.Contains("CMD cancel",error.ToString(),StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]public void MidActionRejectsDifferentAutomaticProgramWithTheSameMovesAndRootSlots(){

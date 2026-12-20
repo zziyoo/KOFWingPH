@@ -29,7 +29,7 @@ def generate(out: Path, fault: str=''):
         if fault=='f51-unknown':route=route.replace('var(24)','var(59)')
         if fault=='f51-holdctrl':route=route.replace('ctrl=1','ctrl=0')
         if fault=='f51-index':route=route.replace('trigger1=stateno=410','trigger1=stateno=410 && enemynear(var(58)),stateno=21')
-        if fault in ('f51-first','f51-last'):
+        if fault in ('f51-first','f51-last','f51-competing-cancels','f51-competing-baseline'):
             # Let the two routes genuinely compete after contact in recovery.
             src=src.replace('gametime=4','gametime>=0')
             route=route.replace('stateno=410','stateno=410 && time=8')
@@ -38,8 +38,18 @@ def generate(out: Path, fault: str=''):
             route=route.replace('var(24)','var(26)')
             marker='[State -1, first authored action]' if fault=='f51-prefix' else '[State -1, alternate authored action]'
             src=src.replace(marker,copies+marker)
-        pos='[Statedef 410]' if fault=='f51-last' else '[State -1, alternate authored action]'
+        pos='[Statedef 410]' if fault in ('f51-last','f51-competing-cancels','f51-competing-baseline') else '[State -1, alternate authored action]'
         src=src.replace(pos,route+pos)
+        if fault in ('f51-competing-cancels','f51-competing-baseline'):
+            if fault=='f51-competing-baseline':src=src.replace(route,'')
+            # Global CMD rank for "answer" comes from its earlier idle route. At Source Time 8
+            # the actual -1 order is reverse->411, auto->17, then answer->412.
+            src=src.replace('command=y\ntime=1','command=y\ntime=1\nbuffer.time=4\n[Command]\nname="answer lantern"\ncommand=a\ntime=1\nbuffer.time=4')
+            src=src.replace('[State -1, first authored action]', '[State -1, earlier idle-only command]\ntype=ChangeState\ntriggerall=statetype=S\ntrigger1=ctrl && command="answer lantern"\nvalue=412\n[State -1, first authored action]')
+            src=src.replace('triggerall=time<=10\ntrigger1=time>=7 && movehit','trigger1=time=8')
+            src=src.replace('[Statedef 410]', '[State -1, later buffered cancel]\ntype=ChangeState\ntriggerall=statetype=S\ntriggerall=command="answer lantern"\ntriggerall=stateno=410\ntrigger1=time=8\nvalue=412\n[Statedef 410]')
+            third=src[src.index('[Statedef 411]'):src.index('[Statedef 701]')].replace('411','412')
+            src=src.replace('[Statedef 701]',third+'[Statedef 701]')
     src+='''\n[Statedef 17]
 type=S
 movetype=I

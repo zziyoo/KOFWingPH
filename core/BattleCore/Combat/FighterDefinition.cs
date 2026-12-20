@@ -195,6 +195,12 @@ public sealed class FighterDefinition
                 throw new ArgumentException("Movable SuperPause for a source automatic root is not proved.");
             foreach(var r in dispatch){
                 var from=moves.Where(m=>m.SourceProgram?.State==r.From).ToArray();
+                // One source row can lower to several time/confirm arms for the same target.
+                // Do not let the native global command rank pick between different source rows.
+                if(from.Length==1 && (from[0].ReservedCancels.Count!=0 ||
+                    from[0].Cancels.Any(c=>!c.OrderedSourceRoute) ||
+                    from[0].Cancels.Select(c=>c.TargetMoveId).Distinct(StringComparer.Ordinal).Skip(1).Any()))
+                    throw new ArgumentException("Unproved CMD cancel competition on automatic source predecessor.");
                 if(from.Length!=1 || from[0].InputFollowUp is not null || from[0].ContactTransition is not null ||
                     r.Prior.Any(n=>!moves.Any(m=>m.SourceProgram?.State==n && from[0].Cancels.Any(c=>c.OrderedSourceRoute && c.TargetMoveId==m.MoveId))))
                     throw new ArgumentException("Unresolved automatic predecessor or earlier source cancel.");

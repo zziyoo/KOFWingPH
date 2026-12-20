@@ -100,6 +100,9 @@ def bind(auto,ir,closed,rows,products):
             raise ValueError('unproved current-state successor or movable SuperPause in automatic root domain')
         cmd=[r for r in rows if r['source']==sid and r['kind']=='cancel']
         if len({r['target'] for r in cmd})!=len(cmd):raise ValueError('ambiguous same-target CMD provenance')
+        # TryPriorityCancel chooses a single eligible proposal using global CMD rank;
+        # two distinct rows here can straddle auto in the opposite source order.
+        if len(cmd)>1:raise ValueError('multiple CMD cancel rows on automatic predecessor: source order not proved')
         prior=[r['target'] for r in cmd if order[(r['row']['file'],r['row']['line'])]<item['order']]
         item['earlierCancelTargets']=sorted(prior)
 

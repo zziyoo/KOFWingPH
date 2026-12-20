@@ -28,3 +28,10 @@ class AutomaticRootDispatchTests(unittest.TestCase):
                 r=json.loads((out/'import-report.json').read_text());f=json.loads((out/'fighter.json').read_text())
                 self.assertFalse(f['moves']);self.assertNotIn('sourceNeutral',f)
                 self.assertIn(key,str(r['automaticRootCoverage']['blocked']).lower())
+
+    def test_different_source_cancels_must_not_alias_one_native_winner(self):
+        with tempfile.TemporaryDirectory() as d:
+            out=generate(Path(d)/'case','f51-competing-cancels')
+            r=json.loads((out/'import-report.json').read_text());f=json.loads((out/'fighter.json').read_text())
+            self.assertFalse(f['moves']);self.assertNotIn('sourceNeutral',f)
+            self.assertIn('multiple cmd cancel rows',str(r['automaticRootCoverage']['blocked']).lower())
