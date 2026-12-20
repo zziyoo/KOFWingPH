@@ -1035,6 +1035,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             link.edge("destroys",node,f"object:{target}",c,phase="late-phase")
         else:
             raise ObjectGap(c,"type","unsupported neutral object controller: "+kind)
+    if own_projection:
+        for row,kind,_,_,_ in parsed:
+            expect(kind not in ("changestate","selfstate"),row,"type",
+                   "own projection does not permit a runtime state transition, even back to the same state")
     bindings=latch_scope or physical
     expect(bool(bindings)==input_enabled,creator,"keyctrl","keyctrl requires proven independent source input latch")
     explicit_input=authored_timeline or len(bindings)>1 or (input_enabled and target==link.palette_source_target)

@@ -7,7 +7,8 @@ helper admits only an unconditional pair. A separate neutral one-state
 helper can use a proved literal own Time equality. Both need an exact
 MUGEN 1.0 source domain and a direct independently clocked creator at
 every creation site. A nested parent route, incoming combat body, player
-input, borrowed state and outro eligibility are outside this gate.
+input, runtime state transitions (even reentering the same state),
+borrowed state and outro eligibility are outside this gate.
 
 Within that scope the latest controller firing already records the
 current assertion. On an eligible actor tick an old assertion expires

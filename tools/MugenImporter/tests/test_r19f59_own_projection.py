@@ -46,3 +46,21 @@ class SourceOwnedProjectionTests(unittest.TestCase):
             self.assertFalse((observed/"source-object-plan.json").exists())
             self.assertTrue(any(g.get("stage")=="object-body" and
                                 "direct independently clocked" in g["reason"] for g in report["gaps"]))
+
+    def test_the_same_own_state_must_not_reenter_via_an_authored_controller(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            control=generate(root/"control","input-preintro-config-direct-projection-pair")
+            report=json.loads((control/"import-report.json").read_text())
+            self.assertEqual([],report["gaps"])
+            plan=json.loads((control/"source-object-plan.json").read_text())
+            child,=(r for r in plan["spawnRules"] if r["targetDefinitionId"]=="object-96-714")
+            self.assertEqual("GlobalTick",child["phase"])
+            for kind in ("changestate","selfstate"):
+                with self.subTest(kind=kind):
+                    out=generate(root/kind,"input-preintro-config-direct-projection-"+kind)
+                    observed=json.loads((out/"import-report.json").read_text())
+                    self.assertFalse((out/"source-object-plan.json").exists())
+                    self.assertTrue(any(g.get("stage")=="object-body" and
+                                        "runtime state transition" in g["reason"] for g in observed["gaps"]),
+                                    observed["gaps"])

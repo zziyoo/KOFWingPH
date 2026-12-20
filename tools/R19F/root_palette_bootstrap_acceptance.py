@@ -38,6 +38,7 @@ def generate(out: Path, case="one"):
     parent_writes=case.startswith("input-preintro-config-parent")
     own_projection=case.startswith("input-preintro-config-projection-")
     nested_projection=case.startswith("input-preintro-config-nested-projection-")
+    direct_projection=case.startswith("input-preintro-config-direct-projection-")
     local_power={
         "input-preintro-config-power-true":"(3**5)=243",
         "input-preintro-config-power-false":"(3**5)=244",
@@ -74,7 +75,7 @@ def generate(out: Path, case="one"):
                 if config:
                     raw+=b"\n[Begin Action 9905]\n"+(b"1800,0,0,0,-1\n" if case=="input-preintro-config-visible" or own_projection else b"-1,0,0,0,-1\n")
                 if opening_input:raw=raw.replace(b"[Begin Action 9904]\n",b"[Begin Action 9904]\nLoopStart\n")
-                if nested_projection:raw+=b"\n[Begin Action 9906]\n1800,0,0,0,-1\n"
+                if nested_projection or direct_projection:raw+=b"\n[Begin Action 9906]\n1800,0,0,0,-1\n"
             elif key.endswith(".cns"):
                 text=raw.decode()
                 if case=="reset-two":text=text.replace("intpersistindex=31","intpersistindex=32")
@@ -338,7 +339,7 @@ var(33)={pm}
                     assert own is not None
                     new.writestr("Neutral/data-only.cns","[Data]\nintpersistindex=31\n"+own[0])
                     text=text[:own.start()]+text[own.end():]
-                if nested_projection:
+                if nested_projection or direct_projection:
                     nested_creator="""[State -2, independent parent outside the opening]
 type=Helper
 triggerall=RoundState=2
@@ -353,9 +354,11 @@ pos=2,0
 pausemovetime=1
 supermovetime=2
 """
+                    if direct_projection:
+                        nested_creator=nested_creator.replace("NumHelper(95)","NumHelper(96)").replace("id=95","id=96").replace("stateno=713","stateno=714").replace("pos=2,0","pos=14,0")
                     assert text.count("[Statedef -1]")==1
                     text=text.replace("[Statedef -1]",nested_creator+"\n[Statedef -1]",1)
-                    text+="""
+                    actor_body="""
 [Statedef 713]
 type=S
 movetype=I
@@ -381,13 +384,17 @@ physics=N
 ctrl=0
 anim=9906
 """
-                    if case.endswith("-pair"):text+="""
+                    text+=actor_body[actor_body.index("[Statedef 714]"):] if direct_projection else actor_body
+                    if case.endswith("-pair") or direct_projection:text+="""
 [State 714, own timed projection]
 type=AssertSpecial
 trigger1=Time=1
 flag=Invisible
 flag2=NoShadow
 """
+                    if direct_projection and case.endswith(("-changestate","-selfstate")):
+                        kind=case.rsplit("-",1)[1]
+                        text+=f"[State 714, restart the same authored state]\ntype={kind}\ntrigger1=Time=2\nvalue=714\n"
                 raw=text.encode()
             new.writestr(key,raw)
         new.writestr("Neutral/warm.act",bytes(v for n in range(256) for v in (n,n//3,n//6)))
