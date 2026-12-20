@@ -193,7 +193,8 @@ public sealed partial class BattleSimulation
             m.Attacks.All(a=>a.LaunchVelocityY==FixedPoint.Zero && !a.ForceKnockdown && a.LaunchReaction is null)));
         _targetSelection=manageSourceTargetSelection || new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram?.UsesTargetConsumers==true)) || sourceObjects?.UsesTargetConsumers==true;
         _manageSourceTargets=manageSourceTargets??(_targetSelection || ordinaryTargetDomain && (sourceObjects is null || sourceObjects.HasHitStateBodies));
-        if(sourceObjects?.HasOwnMeleeContactFilter==true && (_manageSourceTargets || !ordinaryTargetDomain))
+        // Turning off Target tracking does not make a different authored get-hit corpus part of this lane.
+        if(sourceObjects?.HasOwnMeleeContactFilter==true && (_manageSourceTargets || !ordinaryTargetDomain || sourceObjects.HasHitStateBodies))
             throw new ArgumentException("Own pre-contact NotHitBy requires a melee-only roster without live Targets.",nameof(sourceObjects));
         if(_targetSelection && !_manageSourceTargets)throw new NotSupportedException("Target selection needs the complete live Target domain.");
         if(_manageSourceTargets && !ordinaryTargetDomain)

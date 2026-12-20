@@ -73,11 +73,14 @@ arbitrary/externally mutating early controller behavior. The former
 dynamic HitDef capture can still read its proved native root value; an
 ordinary local writer cannot start reading from the root simply by
 accompanying the newly early filter. Older separate dynamic/retained
-damage adapters and per-contact/counter overrides are refused instead
-of quietly omitting the hit. This does not reject the actual authored
-source HitDef capture. Throws, projectiles, reversals,
-live Target mixing, helper-to-helper contacts, and native birth-frame
-contact are separate dependencies, not equivalent to this proof.
+damage adapters and per-contact/counter overrides on both root and
+object attacks are refused instead of quietly omitting or overriding
+the hit. This does not reject the actual authored source HitDef capture.
+Likewise, a separately configured local get-hit corpus cannot be mixed
+with this bridge by explicitly disabling Target tracking. Neither rule
+changes a legacy-only roster. Throws, projectiles, reversals, live Target
+mixing, helper-to-helper contacts, and native birth-frame contact are
+separate dependencies, not equivalent to this proof.
 
 Same original-owned source entry used for the active refresh,
 posture-only, unconditional and old static/unprotected controls:

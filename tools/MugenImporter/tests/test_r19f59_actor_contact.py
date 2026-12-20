@@ -38,7 +38,8 @@ class OwnedMeleeFilterTests(unittest.TestCase):
         for variant,term in (("bad-duration","one tick"),("bad-class","ordinary melee"),("bad-stop","ignorehitpause"),
                              ("bad-root-read","pure local"),("bad-local-call","pure local"),
                              ("bad-target","without live Targets"),("bad-damage-policy","legacy damage adapters"),
-                             ("bad-retained-policy","legacy damage adapters")):
+                             ("bad-retained-policy","legacy damage adapters"),
+                             ("bad-counter-policy","legacy damage adapters")):
             with self.subTest(variant=variant),tempfile.TemporaryDirectory() as tmp:
                 path=Path(tmp)/variant
                 with self.assertRaises(AssertionError):

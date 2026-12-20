@@ -163,6 +163,7 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hi
             "bad-target":("Time<=3","C,NA",""),
             "bad-damage-policy":("Time<=3","C,NA",""),
             "bad-retained-policy":("Time<=3","C,NA",""),
+            "bad-counter-policy":("Time<=3","C,NA",""),
             "own-stop-live":("Time<=3","C,NA",""),
             "own-stop-held":("Time<=3","C,NA",""),
             "own-stop-posture":("Time<=3","C",""),
@@ -211,6 +212,8 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hi
         policy["attack"]["dynamicDamage"]={"normalBase":11,"counterBase":14,"useContactDivisor":False,"useVariance":False}
     if actor_filter=="bad-retained-policy":
         policy["attack"]["retainedHitDef"]={"identity":"owned-legacy","ticks":[2],"onlyWhileUnconfirmed":False}
+    if actor_filter=="bad-counter-policy":
+        policy["attack"]["counterDamage"]=99
     policy_path=out/'policy.json';policy_path.write_text(json.dumps(policy))
     dest=out/'generated'
     domain=json.loads((FIX/'domain.json').read_text())
@@ -229,7 +232,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--phase-exit',action='store_true');p.add_argument('--long-outro',action='store_true');p.add_argument('--full-combat',action='store_true')
     p.add_argument("--filter-control",action="store_true")
-    p.add_argument("--actor-filter",choices=("refresh","posture","always","bad-duration","bad-class","bad-stop","bad-root-read","bad-local-call","bad-target","bad-damage-policy","bad-retained-policy","own-stop-live","own-stop-held","own-stop-posture","own-stop-live-posture"))
+    p.add_argument("--actor-filter",choices=("refresh","posture","always","bad-duration","bad-class","bad-stop","bad-root-read","bad-local-call","bad-target","bad-damage-policy","bad-retained-policy","bad-counter-policy","own-stop-live","own-stop-held","own-stop-posture","own-stop-live-posture"))
     p.add_argument("--object-filter",action="store_true")
     p.add_argument("--object-hitdef",action="store_true")
     p.add_argument("--root-clock",action="store_true")

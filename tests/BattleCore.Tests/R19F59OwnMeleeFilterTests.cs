@@ -113,6 +113,45 @@ public sealed class R19F59OwnMeleeFilterTests
             new FightRoster(standard,other),sourceObjects:plan)).Message);
     }
 
+    [Fact]
+    public void OutgoingLegacyCounterOverridesCannotBypassTheProtectedRolesRosterGate()
+    {
+        var root=R19F44C3ContactResultsTests.Sourced();
+        var roster=new FightRoster(root,root);
+        var program=SourceControllerProgram.ParseObject(JsonSerializer.SerializeToElement(new {format=1,state=702,
+            animation=802,frameStarts=new[]{0},initialStateType="S",initialMoveType="I",
+            initialVariables=new Dictionary<string,int>(),attackOwners=Array.Empty<int>(),controllers=Array.Empty<object>()}),20);
+        var attack=new AttackDefinition(10,18,7,8,1,3,damage:4,counterDamage:7);
+        var other=new SourceObjectDefinition("other",92,program,combat:new(24,[new(0,702,802,[new(-5,5,0,20)],[attack])]));
+        var old=new SourceObjectPlan([other],[SourceObjectSpawnRule.OnRoundStart(1,"other")]);
+        Assert.NotNull(new BattleSimulation(roster,sourceObjects:old)); // preserve the historical role
+        var protectedRole=new SourceObjectPlan([Body(true),other],
+            [SourceObjectSpawnRule.OnRoundStart(0,"body"),SourceObjectSpawnRule.OnRoundStart(1,"other")]);
+        Assert.Contains("legacy damage adapters",Assert.Throws<ArgumentException>(()=>
+            new BattleSimulation(roster,sourceObjects:protectedRole)).Message);
+    }
+
+    [Fact]
+    public void DisablingTargetsDoesNotAdmitASeparateOwnedGetHitCorpus()
+    {
+        var root=R19F44C3ContactResultsTests.Sourced();
+        var roster=new FightRoster(root,root);
+        var entry=R19F44C1ObjectHitStatesTests.Program(80,"S","I");
+        var states=new[]{(5000,"S"),(5010,"C"),(5020,"A"),(150,"S"),(152,"C"),(154,"A")}
+            .Select(r=>new SourceObjectStateEntry(R19F44C1ObjectHitStatesTests.Program(r.Item1,r.Item2,"H"),new(r.Item2,"H","N")));
+        var receiver=new SourceObjectDefinition("receiver",711,entry,combat:new(80,[new(0,80,80,[new(-10,10,0,45)],[])]),
+            persistentLifetime:true, header:new("S","I","N"),states:states);
+        var existing=new SourceObjectPlan([receiver],[SourceObjectSpawnRule.OnRoundStart(1,"receiver")]);
+        Assert.NotNull(new BattleSimulation(roster,sourceObjects:existing,manageSourceTargets:false));
+        var pure=new SourceObjectPlan([Body(true)],[SourceObjectSpawnRule.OnRoundStart(0,"body")]);
+        Assert.NotNull(new BattleSimulation(roster,sourceObjects:pure));
+        Assert.NotNull(new BattleSimulation(roster,sourceObjects:pure,manageSourceTargets:false));
+        var mixed=new SourceObjectPlan([Body(true),receiver],
+            [SourceObjectSpawnRule.OnRoundStart(0,"body"),SourceObjectSpawnRule.OnRoundStart(1,"receiver")]);
+        Assert.Contains("melee-only roster without live Targets",Assert.Throws<ArgumentException>(()=>
+            new BattleSimulation(roster,sourceObjects:mixed,manageSourceTargets:false)).Message);
+    }
+
     [Theory][InlineData(8,false)][InlineData(1,true)]
     public void CannotQuietlyAddThrowsOrStackALegacyWindow(int mask,bool staticFilter)=>
         Assert.Throws<ArgumentException>(()=>Body(true,mask,staticFilter));
