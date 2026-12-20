@@ -162,12 +162,21 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
         info_sections=[sec for sec in sections if sec.title=='info']
         properties={'definitionMember':chosen.filename}
         if len(info_sections)==1:properties['definitionInfoLine']=info_sections[0].line
-        cmd_fields=[v for sec in sections if sec.title=='files' for k,v in sec.entries if k=='cmd']
+        files=[sec for sec in sections if sec.title=='files']
+        refs=[k for sec in files for k,_ in sec.entries
+              if k in ('cns','cmd','anim','stcommon','sprite') or re.fullmatch(r'st\d*',k)]
+        # A matching localized section consumes the base section even if it
+        # specifies none of these keys. A coordinate certificate must identify
+        # both the active dialect and the same real animated geometry.
+        if len(info_sections)>1 or len(files)>1 or len(refs)!=len(set(refs)):
+            properties['coordinateScopeError']='ambiguous duplicate source [Info] or [Files] coordinate scope'
+        elif any(sec.title.endswith(('.info','.files')) for sec in sections):
+            properties['coordinateScopeError']='unsupported localized source [Info] or [Files] scope'
+        cmd_fields=[v for sec in files for k,v in sec.entries if k=='cmd']
         if len(cmd_fields)==1 and dependencies.get('cmd') in inputs:
             properties['commandMember']=dependencies['cmd']
         # Built-in and configured common.const precede the character CNS. Do not
         # infer external common constants; use only an unambiguous explicit override.
-        files=[sec for sec in sections if sec.title=='files']
         cns=[v for sec in files for k,v in sec.entries if k=='cns']
         if len(files)==len(cns)==1 and dependencies.get('cns') in inputs and not any(sec.title.endswith(('.info','.files')) for sec in sections):
             rows=[sec for sec in read_sections(decode(inputs[dependencies['cns']])) if sec.title=='constants' or sec.title.endswith('.constants')]
@@ -175,7 +184,7 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
             if len(rows)==1 and rows[0].title=='constants' and len(values)==1 and values[0] in ('0','1'):
                 properties['sourceCommandHitPause']=values[0]
                 properties['sourceCommandConstantMember']=dependencies['cns']
-        for key in ('mugenversion','localcoord'):
+        for key in ('mugenversion','ikemenversion','localcoord'):
             values=[v for sec in sections if sec.title=='info' for k,v in sec.entries if k==key]
             if len(values)==1:properties[key]=values[0]
             elif values:properties[key]='ambiguous'
@@ -708,6 +717,9 @@ def main():
     if a.source_domain:
         r['sourceDomainSha256']=hashlib.sha256(a.source_domain.read_bytes()).hexdigest()
     r.update(provenance,policySha256=hashlib.sha256(a.policy.read_bytes()).hexdigest())
+    if a.archive and a.source_domain:
+        from .source_coordinates import coordinate_receipt
+        r['sourceCoordinates']=coordinate_receipt(sources.source_info)
     apply_archive_gaps(f,b,r,missing)
     from .source_ir import build_ir, summarize_gaps
     r['gapSummary']=summarize_gaps(r['gaps'])

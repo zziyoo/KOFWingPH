@@ -2,7 +2,7 @@ import argparse,json,os,subprocess,sys,zipfile
 from pathlib import Path
 from component_acceptance import FIX, ROOT, sff
 
-def generate(out: Path, fault: str=''):
+def generate(out: Path, fault: str='', *, def_info: str='localcoord=320,240'):
     out.mkdir(parents=True, exist_ok=False)
     original=(FIX/'lantern.cns').read_text()
     # The selected neutral state is not zero and is not a CMD route.
@@ -101,7 +101,7 @@ trigger1=IsHelper
             '[Begin Action 9901]\nClsn2Default:1\nClsn2[0]=-2,-83,2,0')
     archive=out/'original.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
-        z.writestr('Neutral/lantern.def',(FIX/'lantern.def').read_bytes())
+        z.writestr('Neutral/lantern.def',(FIX/'lantern.def').read_text().replace('localcoord=320,240',def_info))
         z.writestr('Neutral/lantern.cns',src)
         z.writestr('Neutral/lantern.air',air)
         z.writestr('Neutral/lantern.sff',sff())
@@ -125,5 +125,5 @@ trigger1=IsHelper
     return target
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--fault',default='')
-    a=p.parse_args();generate(a.out,a.fault)
+    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--fault',default='');p.add_argument('--coord',default='320,240')
+    a=p.parse_args();generate(a.out,a.fault,def_info="localcoord="+a.coord)

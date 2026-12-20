@@ -13,11 +13,12 @@ namespace NewKOF.BattleCore.Tests;
 public sealed class R19F47ActorCorpusTests
 {
     private static readonly string Root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
-    private static readonly ConcurrentDictionary<(bool Actor,bool GuardEntry),Lazy<SourceObjectPlanDocument>> Products=new();
-    private static SourceObjectPlanDocument Build(bool actor,bool guardEntry=false)=>Products.GetOrAdd((actor,guardEntry),key=>new(()=>{
+    private static readonly ConcurrentDictionary<(bool Actor,bool GuardEntry,bool Scalar),Lazy<SourceObjectPlanDocument>> Products=new();
+    private static SourceObjectPlanDocument Build(bool actor,bool guardEntry=false,bool scalar=false)=>Products.GetOrAdd((actor,guardEntry,scalar),key=>new(()=>{
         string output=Path.Combine(Root,"build/validation/f47",Guid.NewGuid().ToString("N"));
         var psi=new ProcessStartInfo("python"){WorkingDirectory=Root,RedirectStandardOutput=true,RedirectStandardError=true};
         foreach(string arg in new[]{"tools/R19F/actor_corpus_acceptance.py","--out",output})psi.ArgumentList.Add(arg);
+        if(key.Scalar){psi.ArgumentList.Add("--coord");psi.ArgumentList.Add("320");}
         if(key.Actor)psi.ArgumentList.Add("--actor");
         if(key.GuardEntry)psi.ArgumentList.Add("--guard-entry");
         using var p=Process.Start(psi)!;var stdout=p.StandardOutput.ReadToEndAsync();var stderr=p.StandardError.ReadToEndAsync();
@@ -36,9 +37,16 @@ public sealed class R19F47ActorCorpusTests
     [InlineData(0,"A-back-hit")] [InlineData(1,"A-back-hit")]
     [InlineData(0,"authored-guard")] [InlineData(1,"authored-guard")]
     [InlineData(0,"trade")] [InlineData(1,"trade")]
-    public void SameAuthoredObjectAttacksReceivesAndReturnsThroughItsOwnStateGraph(int owner,string mode)
+    public void SameAuthoredObjectAttacksReceivesAndReturnsThroughItsOwnStateGraph(int owner,string mode) =>
+        RunAuthoredGraph(owner,mode,false);
+
+    [Theory] [InlineData(0)] [InlineData(1)]
+    public void R19F52ScalarDefinitionOwnsRealAttackAndHitRecovery(int owner) =>
+        RunAuthoredGraph(owner,"trade",true);
+
+    private static void RunAuthoredGraph(int owner,string mode,bool scalar)
     {
-        var actor=Build(true,mode=="authored-guard");var rival=Build(false);
+        var actor=Build(true,mode=="authored-guard",scalar);var rival=Build(false);
         var a=owner==0?actor:rival;var b=owner==1?actor:rival;
         var roster=new FightRoster(a.Fighter,b.Fighter);var plan=SourceObjectPlanLoader.Load(a,b)!.ForRoster(roster);
         BattleSimulation Simulation()=>new(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan,recordTargetAcquisitions:true);

@@ -12,13 +12,14 @@ namespace NewKOF.BattleCore.Tests;
 public sealed class R19F50RootNeutralTests
 {
     private static readonly Lazy<SourceObjectPlanDocument> Product = new(()=>Build(""));
+    private static readonly Lazy<SourceObjectPlanDocument> ScalarProduct = new(()=>Build("","320"));
     private static readonly Lazy<SourceObjectPlanDocument> CancelProduct = new(()=>Build("cancel"));
     private static readonly Lazy<SourceObjectPlanDocument> PushProduct = new(()=>Build("push"));
-    private static SourceObjectPlanDocument Build(string variant) {
+    private static SourceObjectPlanDocument Build(string variant,string coordinate="320,240") {
         string root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
         string output=Path.Combine(root,"build/validation/f50",Guid.NewGuid().ToString("N"));
         var psi=new ProcessStartInfo("python"){WorkingDirectory=root,RedirectStandardOutput=true,RedirectStandardError=true};
-        foreach(var arg in new[]{"tools/R19F/root_neutral_acceptance.py","--out",output})psi.ArgumentList.Add(arg);
+        foreach(var arg in new[]{"tools/R19F/root_neutral_acceptance.py","--out",output,"--coord",coordinate})psi.ArgumentList.Add(arg);
         if(variant.Length>0){psi.ArgumentList.Add("--fault");psi.ArgumentList.Add(variant);}
         using var proc=Process.Start(psi)!;var stdout=proc.StandardOutput.ReadToEndAsync();var stderr=proc.StandardError.ReadToEndAsync();
         Assert.True(proc.WaitForExit(90000));Assert.True(proc.ExitCode==0,stdout.Result+stderr.Result);
@@ -248,6 +249,41 @@ public sealed class R19F50RootNeutralTests
         j["Fighters"]![0]!["State"]!["SourceNeutral"]!["Ticks"]=s.Frame+1;
         var e=Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(j.ToJsonString())));
         Assert.Contains("entry frame",e.Message);
+    }
+
+    [Theory] [InlineData(0)] [InlineData(1)]
+    public void R19F52ScalarDefinitionPreservesActionWalkFreezeAndSnapshotOnEitherSeat(int seat)
+    {
+        var authored=ScalarProduct.Value;var baseline=Product.Value;
+        BattleSimulation Sim(SourceObjectPlanDocument doc) {
+            var roster=new FightRoster(doc.Fighter,doc.Fighter);
+            return new(roster,new StageDefinition(-640,640,0,1),sourceObjects:SourceObjectPlanLoader.Load(doc,doc)!.ForRoster(roster));
+        }
+        var orig=Sim(baseline);var scalar=Sim(authored);
+        var s=R19F44C1ObjectHitStatesTests.Start(seat);var a=s;
+        bool hit=false,move=false,walk=false,returned=false,pause=false;
+        for(int tick=0;tick<48;tick++) {
+            if(tick==23) {
+                BattleState Pause(BattleState state)=>new(state.Frame,state.Fighters,state.StateVersion,state.Round,state.Projectiles,
+                    state.NextProjectileId,state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,
+                    new SuperPauseState(1-seat,3,0),state.RoundOutro,state.SourceObjects);
+                s=Pause(s);a=Pause(a);
+            }
+            var basis=a.Fighter(seat);
+            var i=R19F44C1ObjectHitStatesTests.Input(a,seat,tick==1?InputBits.LightPunch:
+                tick is 31 or 32 ? (seat==0?InputBits.Left:InputBits.Right):InputBits.None);
+            var pa=scalar.Step(a,i);var pb=orig.Step(s,i);
+            var expected=BattleCheckpoint.Write(pb.State);
+            Assert.Equal(expected,BattleCheckpoint.Write(pa.State));
+            Assert.Equal(expected,BattleCheckpoint.Write(scalar.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(a)),i).State));
+            a=pa.State;s=pb.State;
+            var root=a.Fighter(seat);
+            move|=root.MoveId is not null;hit|=a.Fighter(1-seat).Health<1000;
+            pause|=a.SuperPause.IsActive;
+            if(tick is 31 or 32)walk|=root.PositionX!=basis.PositionX && root.SourceNeutral is null;
+            if(tick==35)returned=root.SourceNeutral is {Animation:9902};
+        }
+        Assert.True(hit&&move&&walk&&returned&&pause);
     }
 
     [Theory] [InlineData(0)] [InlineData(1)]

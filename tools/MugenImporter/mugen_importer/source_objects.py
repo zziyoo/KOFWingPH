@@ -270,13 +270,18 @@ class ObjectLink:
         dims=None
         if self.transfer_runtime:
             info=self.original.get('sourceInfo',{})
-            raw=info.get('localcoord','')
-            dims=re.fullmatch(r'([0-9]{1,4})\s*,\s*([0-9]{1,4})',str(raw))
+            from .source_coordinates import coordinate_proof, require_mugen1_dialect
             failures=[]
-            if info.get('mugenversion')!='1.0':
-                failures.append(('mugenversion','paired target transfer presently requires the proved 1.0 source dialect'))
-            if not dims or not all(1<=int(v)<=4096 for v in dims.groups()):
-                failures.append(('localcoord','paired target domain requires explicit source coordinate dimensions'))
+            try:require_mugen1_dialect(info)
+            except ValueError as error:failures.append(('mugenversion','paired target domain: '+str(error)))
+            try:
+                coord=coordinate_proof(info)
+                dims=coord.dimensions
+                if max(dims)>4096:raise ValueError('paired dimensions exceed 4096')
+                if coord.height_origin=='source-default' and dims!=(320,240):
+                    raise ValueError('scalar paired coordinate admission is limited to base 320,240')
+            except ValueError as error:
+                failures.append(('localcoord','paired target domain: '+str(error)))
             if failures:
                 report['targetStatePairing']='rejected-source-domain'
                 for field,reason in failures:
@@ -311,7 +316,7 @@ class ObjectLink:
                                  for sid,slot,mid in self.command_routes]}
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
-                report['sourceObjectPlan']['targetStateDomain']={'localCoord':[int(v) for v in dims.groups()],
+                report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
                     'emptyReceiverAnimations':[n for n,elements in air if not any(elements)],
                     'receiverHurtboxes':[{'animation':n,'elements':elements} for n,elements in air],
                     'bindings':[self.transfer_bindings[n] for n in sorted(self.transfer_bindings)]}

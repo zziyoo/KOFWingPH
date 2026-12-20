@@ -29,9 +29,11 @@ def member(archive, suffix, required=True):
     return archive.read(info)
 
 def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
-        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy',selected_act=None):
+        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy',selected_act=None, *, verified_width=None):
     if not re.fullmatch(r'[a-z0-9_-]+', character):
         raise ValueError('character ID must contain only lowercase ASCII letters, digits, _ or -')
+    if verified_width is not None and (type(verified_width) is not int or not 1 <= verified_width <= 8192):
+        raise ValueError('invalid verified source width')
     if atlas_size < 32 or atlas_size > 4096:
         raise ValueError('atlas size must be between 32 and 4096')
     if palette_policy not in ('legacy', 'character','source-v1-selected'):
@@ -107,7 +109,7 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
             if frame['sprite_index'] is None and key[0] >= 0 and key[1] >= 0:
                 diagnostics.append(f"action {action['action']} frame {index}: missing sprite {key[0]},{key[1]}")
     digest = lambda b: hashlib.sha256(b).hexdigest() if b is not None else None
-    manifest = {'format': 1, 'importer': '0.2', 'character': character, 'localcoord': localcoord(def_bytes),
+    manifest = {'format': 1, 'importer': '0.2', 'character': character, 'localcoord': localcoord(def_bytes) if verified_width is None else verified_width,
                 'sources': {'zip_sha256': archive_digest.hexdigest(), 'sff_sha256': digest(sff_bytes), 'air_sha256': digest(air_bytes),
                             'act_sha256': digest(act_bytes), 'def_sha256': digest(def_bytes)},
                 'options': {'palette': act, 'atlas_size': atlas.size, 'sff_suffix': sff_suffix,

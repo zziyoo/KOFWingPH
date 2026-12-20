@@ -13,7 +13,7 @@ from runtime_acceptance import archive_write
 from target_acceptance import controller, sources
 
 
-def generate(out: Path, issuer: bool, mode: str = 'hit', fault: str = '') -> Path:
+def generate(out: Path, issuer: bool, mode: str = 'hit', fault: str = '', *, def_coord: str = "320,240") -> Path:
     out.mkdir(parents=True,exist_ok=False)
     src,air=sources(copies=1)
     if fault!='unguarded-state':
@@ -68,7 +68,7 @@ def generate(out: Path, issuer: bool, mode: str = 'hit', fault: str = '') -> Pat
     name='F48Issuer' if issuer else 'F48Receiver'
     archive=out/'original.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
-        archive_write(z,'Owned/workshop.def',f'[Info]\nname={name}\nauthor=NewKOF original\nmugenversion=1.0\nlocalcoord=320,240\n'
+        archive_write(z,'Owned/workshop.def',f'[Info]\nname={name}\nauthor=NewKOF original\nmugenversion=1.0\nlocalcoord={def_coord}\n'
                       '[Files]\ncmd=workshop.cns\nanim=workshop.air\nsprite=workshop.sff\n')
         archive_write(z,'Owned/workshop.cns',src)
         archive_write(z,'Owned/workshop.air',air)
@@ -87,4 +87,5 @@ def generate(out: Path, issuer: bool, mode: str = 'hit', fault: str = '') -> Pat
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--issuer',action='store_true');p.add_argument('--mode',default='hit')
-    a=p.parse_args();print(generate(a.out,a.issuer,a.mode))
+    p.add_argument("--coord",default="320,240")
+    a=p.parse_args();print(generate(a.out,a.issuer,a.mode,def_coord=a.coord))

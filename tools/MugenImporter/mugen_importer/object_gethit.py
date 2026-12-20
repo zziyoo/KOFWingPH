@@ -3,6 +3,7 @@ from copy import deepcopy
 from .source_objects import clean, clock, expect, literal, pair
 from .combat import rectangle, frac
 from .state200 import collision_boxes
+from .source_coordinates import base_mugen1
 
 ENTRIES=(5000,5010,5020,150,152,154)
 
@@ -32,8 +33,11 @@ def lower(sid, obj, creator, actions, commands, policy, link, rows, lower_neutra
     actor=sid in link.attack_state_objects
     if actor:
         info=link.original.get('sourceInfo',{})
-        expect(info.get('mugenversion')=='1.0' and str(info.get('localcoord','')).replace(' ','')=='320,240',
-               obj,'anim','owned A/H requires the proved 1.0 and explicit 320,240 coordinate frame')
+        try:base_mugen1(info)
+        except ValueError as error:
+            expect(False,{'file':info.get('definitionMember',obj['file']),
+                          'line':info.get('definitionInfoLine',obj['line'])},
+                   'localcoord','owned A/H: '+str(error))
     hit_entries=(*ENTRIES,5050) if link.target_bind_runtime else ENTRIES
     if link.target_bind_runtime:
         fall=rows.get(5050,())

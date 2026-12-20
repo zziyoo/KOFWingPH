@@ -15,11 +15,12 @@ namespace NewKOF.BattleCore.Tests;
 public sealed class R19F48TargetBindTests
 {
     private static readonly string Root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
-    private static readonly ConcurrentDictionary<(bool Issuer,string Mode,bool StartupPause),Lazy<SourceObjectPlanDocument>> Products=new();
-    private static SourceObjectPlanDocument Build(bool issuer,string mode,bool startupPause=false)=>Products.GetOrAdd((issuer,mode,startupPause),key=>new(()=>{
+    private static readonly ConcurrentDictionary<(bool Issuer,string Mode,bool StartupPause,bool Scalar),Lazy<SourceObjectPlanDocument>> Products=new();
+    private static SourceObjectPlanDocument Build(bool issuer,string mode,bool startupPause=false,bool scalar=false)=>Products.GetOrAdd((issuer,mode,startupPause,scalar),key=>new(()=>{
         string output=Path.Combine(Root,"build/validation/f48",Guid.NewGuid().ToString("N"));
         var script=new ProcessStartInfo("python"){WorkingDirectory=Root,RedirectStandardOutput=true,RedirectStandardError=true};
         foreach(string arg in new[]{"tools/R19F/target_bind_acceptance.py","--out",output,"--mode",key.Mode})script.ArgumentList.Add(arg);
+        if(key.Scalar){script.ArgumentList.Add("--coord");script.ArgumentList.Add("320");}
         if(key.Issuer)script.ArgumentList.Add("--issuer");
         using var p=Process.Start(script)!;var stdout=p.StandardOutput.ReadToEndAsync();var stderr=p.StandardError.ReadToEndAsync();
         Assert.True(p.WaitForExit(60000));Assert.True(p.ExitCode==0,stdout.Result+stderr.Result);
@@ -119,9 +120,16 @@ public sealed class R19F48TargetBindTests
     [InlineData(0,"interrupt")] [InlineData(1,"interrupt")]
     [InlineData(0,"velocity")] [InlineData(1,"velocity")]
     [InlineData(0,"interrupt-idle")] [InlineData(1,"interrupt-idle")]
-    public void AuthoredFiniteBindAndPhysicalHitExitUseTheSameRealReceiver(int seat,string mode)
+    public void AuthoredFiniteBindAndPhysicalHitExitUseTheSameRealReceiver(int seat,string mode) =>
+        RunAuthoredBind(seat,mode,false);
+
+    [Theory] [InlineData(0)] [InlineData(1)]
+    public void R19F52MixedDefinitionCoordinatesBindInWorldAndReleaseIntoPhysicalHit(int seat) =>
+        RunAuthoredBind(seat,"hit",true);
+
+    private static void RunAuthoredBind(int seat,string mode,bool scalar)
     {
-        var d=Build(true,mode);var r=Build(false,mode);var a=seat==0?d:r;var b=seat==1?d:r;
+        var d=Build(true,mode,scalar:scalar);var r=Build(false,mode);var a=seat==0?d:r;var b=seat==1?d:r;
         var roster=new FightRoster(a.Fighter,b.Fighter);var plan=SourceObjectPlanLoader.Load(a,b)!.ForRoster(roster);
         BattleSimulation New()=>new(roster,new StageDefinition(-640,640,0,1),sourceObjects:plan,recordTargetAcquisitions:true);
         var sim=New();var s=mode=="whiff"?new BattleState(0,[FighterState.Create(0,1000,-160,Facing.Right),FighterState.Create(1,1000,160,Facing.Left)],BattleState.CurrentStateVersion):R19F44C1ObjectHitStatesTests.Start(seat);

@@ -4,6 +4,7 @@ from .combat_profile import runtime_document, constant
 from .expressions import Expr, trigger_expression, parse_expression
 from .state200 import collision_boxes
 from .whole_registry import SourceGap
+from .source_coordinates import base_mugen1
 
 
 def lower(row, actions, policy, info):
@@ -14,8 +15,10 @@ def lower(row, actions, policy, info):
             fail(at,key,'expected a bounded nonnegative integer '+key)
         return int(s)
     head=dict(row['entries'])
-    if info.get('mugenversion')!='1.0' or str(info.get('localcoord','')).replace(' ','')!='320,240':
-        fail(row,'statedef','requires explicit MUGEN 1.0 / 320,240')
+    try:base_mugen1(info)
+    except ValueError as error:
+        fail({'file':info.get('definitionMember',row['file']),'line':info.get('definitionInfoLine',row['line'])},
+             'localcoord',str(error))
     if len(head)!=len(row['entries']) or not set(head)<={'type','movetype','physics','sprpriority','anim'} or (
        head.get('type')!='S' or head.get('movetype','I')!='I' or head.get('physics')!='N' or head.get('sprpriority','0')!='0'):
         fail(row,'statedef','requires a standing nonattacking N header and default layer (no inferred physics)')

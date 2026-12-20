@@ -27,8 +27,15 @@ def export(archive, output, sources, provenance, fighter, binding, report):
     sprite_source=sources.sprite_source
     if not sprite_source:raise ValueError('DEF has no unambiguous sprite source')
     air_name=next(name for key,name in provenance['dependencies'].items() if key=='anim')
+    # Use the admitted DEF [Info] for both collision and visual scale. The
+    # older standalone visual utility intentionally keeps its width heuristic.
+    from .source_coordinates import coordinate_proof
+    ownership=report.get('sourceDomain',{}).get('sourceObjects',{})
+    strict_width=('sourceNeutral' in fighter or 'targetStateDomain' in report.get('sourceObjectPlan',{}) or
+                  bool(ownership.get('attackStateObjects')))
+    verified_width=coordinate_proof(sources.source_info).width if strict_width else None
     decode_assets(archive,output,binding['visualId'],act='',sff_suffix=sprite_source[0],air_suffix=air_name,def_suffix=definition,
-                  palette_policy='source-v1-selected' if selected else 'legacy',selected_act=selected)
+                  palette_policy='source-v1-selected' if selected else 'legacy',selected_act=selected,verified_width=verified_width)
     manifest=json.loads((output/'manifest.json').read_text())
     required={clip['action'] for clip in binding['clips'].values()}
     actions={a['action']:a for a in manifest['actions']}
