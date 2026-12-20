@@ -21,8 +21,8 @@ public sealed record SourceObjectHeader(string? Type,string? MoveType,string? Ph
 
 public sealed record SourceObjectStateEntry(SourceControllerProgram Program,SourceObjectHeader Header);
 
-/// <summary>A closed corpus belonging to the owning seat. No borrowed/custom-state installation
-/// or readplayerid redirect is currently imported. Missing state 0 is an error just like any other ID.</summary>
+/// <summary>An authored state corpus. F46 binds selected borrowed bodies to a separately validated pair;
+/// general readplayerid redirection is not supported. Missing state 0 is an error just like any other ID.</summary>
 internal sealed class SourceObjectMachine
 {
     public IReadOnlyDictionary<int,SourceObjectStateEntry> States {get;}
@@ -68,7 +68,7 @@ internal sealed class SourceObjectMachine
         }
         if(_types.Any(x=>x.Value.Count==0))throw new ArgumentException("Unreachable object state in local corpus.");
     }
-    internal bool Valid(SourceObjectInstance i)=>i.Flow is {} f && f.StateOwnerSeat==i.OwnerSeat &&
+    internal bool Valid(SourceObjectInstance i)=>i.Flow is {} f && (f.BorrowedCorpus is not null || f.StateOwnerSeat==i.OwnerSeat) &&
         _types.TryGetValue(i.StateNumber,out var types) && types.Contains(i.Execution.StateType);
     internal SourceObjectStateEntry Target(SourceObjectInstance receiver,bool self,int state)
     {
@@ -86,11 +86,11 @@ public sealed partial class SourceObjectPlan
     // One admitted local logic tick may visit several state-entry blocks; positive state changes
     // unwind the old list immediately and initialize+run the target at time=0 in this same tick.
     // The global instruction bound includes every visited block, including empty ones.
-    private static SourceObjectInstance? RunMachine(SourceObjectDefinition def,SourceObjectInstance item,
+    private SourceObjectInstance? RunMachine(SourceObjectDefinition def,SourceObjectInstance item,
         RelativeInput? sampled,InputBits pressed,SourceObjectsState? visible,Action<string,int,bool> parent,
         int frame,ref int budget,HashSet<string>? latched,ObjectSpaceContext? space,IReadOnlyDictionary<string,int>? bank,Func<string,int> readParent,bool knockoutWon,SourceExplodFrame? effects=null,Func<int,int>? helperCount=null,Action<int,int,int,int,int>? signal=null,int matchPhase=2,bool timeWon=false,Action<string>? assert=null,bool matchOver=false,SourceTargetFrame? targets=null)
     {
-        var machine=def.Machine!;
+        var machine=CurrentMachine(def,item);
         int life=checked(item.Flow!.Value.CompletedTicks+1);
         while(true) {
             var p=machine.States[item.StateNumber].Program;
@@ -104,7 +104,12 @@ public sealed partial class SourceObjectPlan
                 if(!def.IndependentOfAirDuration && age>=p.TotalFrames)return null;
                 return item with {Execution=action,StateTicks=age,Flow=item.Flow.Value with {CompletedTicks=life}};
             }
-            var entry=machine.Target(item,self,target.Value);var program=entry.Program;
+            var flow=item.Flow!.Value;
+            if(self){machine=def.Machine!;flow=flow with {StateOwnerSeat=item.OwnerSeat,BorrowedCorpus=null};}
+            if(!machine.States.TryGetValue(target.Value,out var entry) || flow.BorrowedCorpus is {} corpus &&
+                !_borrowable.ContainsKey((flow.StateOwnerSeat,corpus,target.Value)))throw new InvalidOperationException("Unlinked state transition.");
+            var program=entry.Program;
+            item=item with {Flow=flow};
             item=item with {StateNumber=program.State,StateTicks=0,Execution=new(null,frame,
                 action.Variables,Enumerable.Repeat(-1,program.Controllers.Count).ToArray(),-1,program.InitialMoveType,entry.Header.ResolveType(action.StateType))};
         }

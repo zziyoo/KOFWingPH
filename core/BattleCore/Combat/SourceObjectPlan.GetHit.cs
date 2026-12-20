@@ -40,7 +40,7 @@ public sealed partial class SourceObjectPlan
         string type=receiver.Execution.StateType;
         int state=response.OverrideState??(hit.Guarded?(type=="A"?154:type=="C"?152:150):(type=="A"?5020:type=="C"?5010:5000));
         var target=def.Machine!.Target(receiver,true,state);
-        return receiver with {StateNumber=state,StateTicks=0,GetHit=hit,
+        return receiver with {StateNumber=state,StateTicks=0,GetHit=hit,PendingTransfer=null,Flow=receiver.Flow!.Value with {BorrowedCorpus=null,StateOwnerSeat=receiver.OwnerSeat},
             Combat=receiver.Combat!.Value with {CombatState=state},
             Execution=new(null,frame,receiver.Execution.Variables,
                 Enumerable.Repeat(-1,target.Program.Controllers.Count).ToArray(),-1,"H",target.Header.ResolveType(type))};

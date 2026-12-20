@@ -159,10 +159,10 @@ public sealed class SourceControllerProgram
         foreach(var c in _document.GetProperty("controllers").EnumerateArray()) {
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
-            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop"))
+            if (kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop" or "targetstate"))
                 if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn" or "bindtoroot"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
-            if(kind=="targetdrop")UsesTargetConsumers=true;
+            if(kind is "targetdrop" or "targetstate")UsesTargetConsumers=true;
             bool spatial=_objectProgram && kind is "posset" or "posadd" or "turn" or "velset" or "veladd" or "velmul";
             if(spatial || _objectProgram && kind is "explod" or "bindtoroot")RequiresObjectSpace=true;
             int persistent=c.GetProperty("persistent").GetInt32();
@@ -201,13 +201,14 @@ public sealed class SourceControllerProgram
                     values.Add(p.Name,p.Value);
                     continue;
                 }
-                bool allowed=kind=="targetdrop" ? p.Name is "excludeid" or "keepone" : _objectProgram && kind=="bindtoroot" ? p.Name is "time" or "x" or "y" or "facing" : _objectProgram && kind=="playsnd" ? p.Name is "group" or "number" or "channel" : kind=="explod" ? ExplodFields.Contains(p.Name) : kind=="removeexplod" ? p.Name=="id" : kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
+                bool allowed=kind=="targetstate"? !_objectProgram && p.Name is "value" or "id" or "index" : kind=="targetdrop" ? p.Name is "excludeid" or "keepone" : _objectProgram && kind=="bindtoroot" ? p.Name is "time" or "x" or "y" or "facing" : _objectProgram && kind=="playsnd" ? p.Name is "group" or "number" or "channel" : kind=="explod" ? ExplodFields.Contains(p.Name) : kind=="removeexplod" ? p.Name=="id" : kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
                     : kind=="hitdef" ? p.Name is "disable" or "keepstate" or "id" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
+                if(kind=="targetstate" && (!Literal(p.Value,out int dest) || dest<0))throw new ArgumentException("TargetState requires bounded literal fields.");
                 if(kind=="targetdrop" && (!Literal(p.Value,out int parameter) || p.Name=="keepone" && parameter is not (0 or 1)))throw new ArgumentException("TargetDrop requires literal excludeid/keepone.");
                 if(kind=="hitdef" && p.Name=="id" && !Nonnegative(p.Value))throw new ArgumentException("HitDef target selection ID requires a nonnegative literal.");
                 if(kind=="hitdef" && p.Name=="keepstate" && (!Literal(p.Value,out int keep) || keep is not (0 or 1)))
@@ -219,6 +220,7 @@ public sealed class SourceControllerProgram
                         throw new ArgumentException("Unsupported state type value.");
                 } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");
             }
+            if(kind=="targetstate" && (values.Count!=3 || _objectProgram || c.GetProperty("ignoreHitPause").GetBoolean() || !GuardedHelperTransfer(condition,Number(values["id"]),Number(values["index"]))))throw new ArgumentException("Missing TargetState contract or unproven action phase.");
             if(kind=="targetdrop" && (values.TryGetValue("excludeid",out var excluded)?Number(excluded):-1)>=0 &&
                 (!values.TryGetValue("keepone",out var keepOne) || Number(keepOne)==1))throw new ArgumentException("TargetDrop random keepone selection is not admitted.");
             if(kind=="explod" && (!ExplodFields.SetEquals(values.Keys) || values.Any(v=>!Literal(v.Value,out _))))
@@ -297,6 +299,27 @@ public sealed class SourceControllerProgram
             throw new ArgumentException("Source HitDef checkpoint does not contain exactly the authored dynamic fields.");
     }
 
+    // Untrusted sidecars must prove the same ordered, bounded selector as the source compiler.
+    // A sibling OR or a guard for a different slot cannot make a missing/root receiver a helper.
+    private static bool GuardedHelperTransfer(JsonElement condition,int id,int index)
+    {
+        static IEnumerable<JsonElement> Terms(JsonElement n) {
+            if(n.GetProperty("kind").GetString() is "group" or "binary" && n.GetProperty("value").GetString()=="&&"){
+                foreach(var a in n.GetProperty("args").EnumerateArray())foreach(var x in Terms(a))yield return x;
+            }else yield return n;
+        }
+        static bool N(JsonElement x,int n)=>Literal(x,out int i)&&i==n;
+        bool count=false;
+        foreach(var n in Terms(condition)) {
+            if(n.GetProperty("kind").GetString()!="binary")continue;
+            var a=n.GetProperty("args");var lhs=a[0];var args=lhs.GetProperty("args");
+            if(n.GetProperty("value").GetString()==">" && lhs.GetProperty("kind").GetString()=="numtarget" && N(args[0],id) && N(a[1],index))count=true;
+            if(count && n.GetProperty("value").GetString()=="=" && lhs.GetProperty("kind").GetString()=="targetread" &&
+               lhs.GetProperty("value").GetString()=="ishelper" && N(args[0],id)&&N(args[1],index)&&N(a[1],1))return true;
+        }
+        return false;
+    }
+
     private static bool Literal(JsonElement x,out int value)
     {
         value=0;
@@ -327,7 +350,7 @@ public sealed class SourceControllerProgram
             if(kind is "numtarget" or "targetread")UsesTargetConsumers=true;
             bool valid=kind switch {
                 "numtarget" => !global && args.Length==1 && value=="" && Literal(args[0],out _),
-                "targetread" => !global && args.Length==2 && Literal(args[0],out _) && Nonnegative(args[1]) && value is ("stateno" or "movetype" or "statetype" or "life" or "posx" or "posy"),
+                "targetread" => !global && args.Length==2 && Literal(args[0],out _) && Nonnegative(args[1]) && value is ("stateno" or "movetype" or "statetype" or "life" or "posx" or "posy" or "ishelper"),
                 "gethitvar" => _objectProgram && !global && args.Length==0 && value is ("hittime" or "guarded" or "hitshaketime"),
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
@@ -774,6 +797,11 @@ public sealed class SourceControllerProgram
                     PositionY=fighter.PositionY-dy-FixedPoint.FromInt(y),
                     Facing=Number(c.Values["facing"])==1?fighter.Facing:fighter.Facing==Facing.Right?Facing.Left:Facing.Right};
                 create(new(ownerSeat,fighter.MoveId!,Number(c.Values["site"]),pose));
+            }
+            else if(c.Kind=="targetstate") {
+                var targetFrame=ctx.Targets??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"TargetState phase missing");
+                var issuer=ctx.TargetOwner??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"TargetState issuer missing");
+                targetFrame.Transfer(issuer,Number(c.Values["id"]),Number(c.Values["index"]),Number(c.Values["value"]));
             }
             else if(c.Kind=="targetdrop")ExecuteTargetDrop(c,ctx);
             else if(c.Kind=="movehitreset") { epoch++;ctx.ContactCleared=true; }

@@ -285,6 +285,30 @@ class ObjectLink:
                 "definitions":self.all_definitions(),"spawnRules":[{k:v for k,v in r.items() if not k.startswith("_")} for r in self.rules],
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
                                  for sid,slot,mid in self.command_routes]}
+            if self.transfer_runtime:
+                info=self.original.get('sourceInfo',{})
+                if info.get('mugenversion')!='1.0':raise ValueError('paired target transfer presently requires the proved 1.0 source dialect')
+                raw=info.get('localcoord','')
+                dims=re.fullmatch(r'([0-9]{1,4})\s*,\s*([0-9]{1,4})',str(raw))
+                if not dims or not all(1<=int(v)<=4096 for v in dims.groups()):raise ValueError('paired target domain requires explicit source coordinate dimensions')
+                from .air import parse_air
+                indexed=defaultdict(list)
+                for action in parse_air(self.air)[0]:indexed[action['action']].append(action)
+                required={r['program']['animation'] for d in self.all_definitions() if d['sourceId'] in self.hit_state_objects for r in (d,*d.get('states',()))}
+                empty=sorted(n for n in required if len(indexed[n])==1 and not any(collision_boxes(indexed[n][0],1)) and not any(collision_boxes(indexed[n][0],2)))
+                report['sourceObjectPlan']['targetStateDomain']={'localCoord':[int(v) for v in dims.groups()],'emptyReceiverAnimations':empty,
+                    'bindings':[self.transfer_bindings[n] for n in sorted(self.transfer_bindings)]}
+                report['targetStatePairing']='required-at-roster-load'
+                report['status']='isolated-generated-requires-pair'
+                # A single fighter file is a loadable local product, not a paired link.
+                # Keep source-local closure separately; runtime receipts come from actual roster execution.
+                coverage['intraArchiveRootClosed']=coverage['dependencyClosed']
+                coverage['intraArchiveObjectClosed']=coverage['objectDependencyClosed']
+                coverage.update(dependencyClosed=[],objectDependencyClosed=[],linked=[])
+                for row in report['states']:
+                    row['intraArchiveClosed']=row['closed'];row['closed']=False
+                for row in report.get('routes',[]):
+                    row['intraArchiveClosed']=row['closed'];row['closed']=False
             if self.round_exit:report["sourceObjectPlan"]["roundExit"]=self.round_exit
             if self.winner and self.winner.selector:
                 report["sourceObjectPlan"]["winnerSelector"]=self.winner.selector.wire
@@ -307,9 +331,14 @@ class ObjectLink:
         from .object_obligations import inventory
         report["objectProgramInventory"]=inventory(self.original["states"],self.parsed_bodies,self.site)
         if self.winner:
-            report["winnerOutroLifecycle"]={**self.winner.receipt,"finalLinked":linked}
+            report["winnerOutroLifecycle"]={**self.winner.receipt,"finalLinked":linked and not self.transfer_runtime}
         components=object_states.component_receipts(self,linked,root_closed)
-        if components is not None:report["objectComponents"]=components
+        if components is not None:
+            if self.transfer_runtime and linked:
+                for component in components['components']:
+                    component['intraArchiveDependencyClosed']=component['dependencyClosed']
+                    component.update(dependencyClosed=False,finalLinked=False)
+            report["objectComponents"]=components
         report["objectGraph"]={"schemaVersion":1,"nodes":list(self.nodes.values()),"edges":self.edges,
             "unresolved":list(report["gaps"]),"nativeLifecycleStates":[self.native_state] if self.native_state is not None else [],
             "headerAxes":{str(s["number"]):s["headerAxes"] for s in self.original["states"]
@@ -322,6 +351,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link=ObjectLink(deepcopy(ir),ir,sources,air)
     link.schema_version=domain["schemaVersion"]
     link.hit_state_objects=set(domain.get("hitStateObjects",()))
+    link.transfer_runtime=domain.get("targetStateRuntime") is True
+    link.transfer_bindings={}
     if link.schema_version==2:
         from .object_phases import declarations
         with link.checking("object-phases"):link.phases=declarations(link)

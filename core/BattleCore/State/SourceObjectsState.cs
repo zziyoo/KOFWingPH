@@ -27,10 +27,15 @@ public sealed record SourceObjectInstance(int InstanceId, int SourceId, string D
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFlow? Flow {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectFloatMotion? FloatMotion {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectGetHit? GetHit {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectTransfer? PendingTransfer {get;init;}
     [JsonIgnore] public SourceObjectSpace? WorldPose => Combat is {} b ? new(b.X,b.Y,b.VelocityX,b.VelocityY) : Space;
 }
 
-public readonly record struct SourceObjectFlow(int StateOwnerSeat,int CompletedTicks);
+public readonly record struct SourceObjectFlow(int StateOwnerSeat,int CompletedTicks)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? BorrowedCorpus {get;init;}
+}
+public sealed record SourceObjectTransfer(int Seat,string Corpus,int State);
 public readonly record struct SourceObjectSpace(FixedPoint X,FixedPoint Y,FixedPoint VelocityX,FixedPoint VelocityY);
 
 /// <summary>Balances belong to an instance, not to its definition or to a pause episode.
@@ -76,6 +81,7 @@ public sealed class SourceObjectsState
                 item.StateNumber<0 || item.CreatedFrame<0 || item.StateTicks<0 ||
                 item.Facing is not (Facing.Left or Facing.Right))
                 throw new ArgumentException("Invalid source object instance or allocation order.");
+            if(item.PendingTransfer is {} request && (item.Flow is null || item.Combat is null || request.Seat!=1-item.OwnerSeat || !SourceObjectDefinition.ValidId(request.Corpus) || request.State<0))throw new ArgumentException("Invalid pending transfer.");
             if(item.FloatMotion is {} numeric) {
                 numeric.Validate();
                 if(!floatMotionModel || item.Space!=numeric.Project())throw new ArgumentException("Source motion projection mismatch.");
@@ -88,7 +94,7 @@ public sealed class SourceObjectsState
                     parent.RootFighterId!=item.RootFighterId || parent.CreatedFrame>item.CreatedFrame || parent.CreatedFrame==item.CreatedFrame && parent.PauseClock is null))
                 throw new ArgumentException("Invalid source object parent.");
             if(item.Execution is null || (item.Execution.ActiveHitDef<0 ? item.Execution.MoveId is not null || item.Execution.MoveType!="I" && !(item.GetHit is not null && item.Flow is not null && item.Execution.MoveType=="H") || item.Execution.EvaluatedHitDef.HasValue : item.Combat is null || item.Execution.MoveId!=item.DefinitionId || item.Execution.MoveType!="A" || !item.Execution.EvaluatedHitDef.HasValue) || (item.Flow is null ? item.Execution.StartedFrame!=item.CreatedFrame : item.Execution.StartedFrame<item.CreatedFrame) ||
-                item.Flow is {} flow && (!machineModel || flow.StateOwnerSeat!=item.OwnerSeat || flow.CompletedTicks<item.StateTicks) ||
+                item.Flow is {} flow && (!machineModel || (flow.BorrowedCorpus is null ? flow.StateOwnerSeat!=item.OwnerSeat : flow.StateOwnerSeat!=1-item.OwnerSeat || !SourceObjectDefinition.ValidId(flow.BorrowedCorpus)) || flow.CompletedTicks<item.StateTicks) ||
                 item.Execution.ContactEpoch!=0 ||
                 item.Execution.TerminalRequested || item.Execution.MotionFiredTicks.Count!=0 ||
                 item.Execution.FiredTicks.Any(t=>t>=item.StateTicks) ||

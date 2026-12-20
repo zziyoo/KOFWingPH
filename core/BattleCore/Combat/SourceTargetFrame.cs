@@ -12,11 +12,13 @@ public sealed class SourceTargetFrame
 {
     private BattleState _view;
     private readonly FixedPoint _ground;
+    private readonly SourceObjectPlan? _plan;
+    private readonly Dictionary<SourceTargetIdentity,SourceObjectTransfer> _requests=new();
     private IReadOnlyList<FighterState> _roots;
     internal IReadOnlyList<SourceTargetRelation> Rows=>_view.SourceTargets!;
-    internal SourceTargetFrame(BattleState before,IEnumerable<SourceTargetRelation> prepared,FixedPoint ground)
+    internal SourceTargetFrame(BattleState before,IEnumerable<SourceTargetRelation> prepared,FixedPoint ground,SourceObjectPlan? plan=null)
     {
-        _ground=ground;_roots=before.Fighters;
+        _ground=ground;_roots=before.Fighters;_plan=plan;
         var rows=SourceTargetRelations.Forward(prepared);
         _view=before with {SourceTargets=rows,SourceTargetedBy=SourceTargetRelations.Reverse(rows),
             SourceTargetRoundSerial=before.SourceTargetRoundSerial??1,SourceTargetSelection=true};
@@ -26,6 +28,17 @@ public sealed class SourceTargetFrame
     internal SourceTargetIdentity Owner(int seat,int instance=0)=>SourceTargetRelations.Identity(_view,seat,instance);
     internal SourceTargetIdentity Owner(SourceObjectInstance instance)=>SourceTargetIdentity.Object(instance,_view.SourceTargetRoundSerial??1);
     internal int Count(SourceTargetIdentity owner,int id)=>SourceTargetRelations.Count(_view,owner,id);
+    internal void Transfer(SourceTargetIdentity issuer,int id,int index,int state)
+    {
+        if(_plan is null || issuer.InstanceId!=0 || index<0 || id<0 || state<0)
+            throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"unlinked or broad target transfer");
+        foreach(var key in SourceTargetRelations.SelectForController(_view,issuer,id,index)) {
+            var obj=SourceTargetRelations.Resolve(_view,key)?.Object??throw new InvalidOperationException("Unproved root or stale target recipient.");
+            _requests[key]=_plan.RequestTransfer(issuer,obj,state);
+        }
+    }
+    internal SourceObjectInstance WithRequest(SourceObjectInstance item)=>
+        _requests.TryGetValue(Owner(item),out var request)?item with {PendingTransfer=request}:item;
     internal void Drop(SourceTargetIdentity owner,int excludeId,bool keepOne)
     {
         if(excludeId>=0 && keepOne)throw new NotSupportedException("TargetDrop positive excludeid with keepone needs the native random stream.");
@@ -40,14 +53,14 @@ public sealed class SourceTargetFrame
     {
         var entity=SourceTargetRelations.Select(_view,owner,id,index)??throw new SourceTargetReadException(SourceTargetFault.MissingEntity,"no safely resolvable selected entity");
         if(entity.Object is {} obj)return property switch {
-            "stateno"=>(obj.StateNumber,null),"movetype"=>(0,obj.Execution.MoveType),"statetype"=>(0,obj.Execution.StateType),
+            "stateno"=>(WithRequest(obj).PendingTransfer?.State??obj.StateNumber,null),"ishelper"=>(1,null),"movetype"=>(0,obj.Execution.MoveType),"statetype"=>(0,obj.Execution.StateType),
             "life" when obj.Combat is {} body=>(body.Health,null),
             "posy" when obj.Combat is {} body=>(Exact(_ground-body.Y),null),
             _=>throw new SourceTargetReadException(SourceTargetFault.UnsupportedProperty,"object "+property) };
         var f=_roots.Single(f=>f.Id==entity.Fighter!.Value.Id);
         var source=f.IsInMove && f.SourceAction is {} a && a.MoveId==f.MoveId && a.StartedFrame==f.MoveStartedFrame?a:null;
         return property switch {
-            "life"=>(f.Health,null),"posy"=>(Exact(_ground-f.PositionY),null),
+            "ishelper"=>(0,null),"life"=>(f.Health,null),"posy"=>(Exact(_ground-f.PositionY),null),
             "movetype"=>(0,f.LogicState is FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.AirHitstun or FighterLogicState.AirBlockstun or FighterLogicState.Knockdown?"H":source?.MoveType??(f.IsInMove?"A":"I")),
             "statetype" when source is not null=>(0,source.StateType),
             "statetype" when f.IsAirborne=>(0,"A"),

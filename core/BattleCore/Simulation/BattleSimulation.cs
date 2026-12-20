@@ -136,7 +136,11 @@ public sealed partial class BattleSimulation
         int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false,bool? manageSourceTargets=null,bool manageSourceTargetSelection=false)
     {
         _recordTargetAcquisitions=recordTargetAcquisitions;
-                _roster = roster ?? FightRoster.CreateEmpty();
+        _roster = roster ?? FightRoster.CreateEmpty();
+        bool needsTargetPair=new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram?.Controllers.Any(c=>c.Kind=="targetstate")==true));
+        if(needsTargetPair && sourceObjects is null)
+            throw new ArgumentException("Source TargetState requires a validated recipient/corpus pair.",nameof(sourceObjects));
+        if(needsTargetPair || sourceObjects?.HasBorrowedStates==true)sourceObjects!.ValidateRootTransfers(_roster);
         bool ordinaryTargetDomain=new[]{_roster.Player1,_roster.Player2}.All(f=>f.Moves.All(m=>
             m.Reversals.Count==0 && m.Throws.Count==0 && m.Projectiles.Count==0 && m.StrikeCapture is null &&
             m.Attacks.All(a=>a.LaunchVelocityY==FixedPoint.Zero && !a.ForceKnockdown && a.LaunchReaction is null)));
@@ -279,12 +283,12 @@ public sealed partial class BattleSimulation
         if(!_recordTargetAcquisitions) {
             if(state.TargetAcquisitions is not null)
                 throw new ArgumentException("Acquisition checkpoint requires its experimental recording mode.");
-            return FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY):null));
+            return FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY,_sourceObjects):null));
         }
         if(state.TargetAcquisitions is null && state.Frame != 0)
             throw new ArgumentException("Acquisition recording must begin with a fresh round or its complete checkpoint.");
         state.TargetAcquisitions?.Validate(state.Frame);
-        var step=FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY):null));
+        var step=FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY,_sourceObjects):null));
         var archive=(state.TargetAcquisitions??new TargetAcquisitionState([])).Append(step.TargetAcquisitions);
         archive.Validate(step.State.Frame);
         var committed=step.State with {TargetAcquisitions=archive};

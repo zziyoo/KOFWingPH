@@ -68,7 +68,8 @@ public static class BattleCheckpoint
     private const int SourceEdgeFormatOffset=100;
     private const int AcquisitionFormatOffset = 10000;
     private static int FormatFor(BattleState state) => BaseFormat(state)+state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000+
-        (state.TargetAcquisitions is null ? 0 : AcquisitionFormatOffset)+(state.SourceTargets is null?0:20000)+(state.SourceTargetRoundSerial is null?0:40000)+(state.SourceTargetSelection is null?0:80000);
+        (state.TargetAcquisitions is null ? 0 : AcquisitionFormatOffset)+(state.SourceTargets is null?0:20000)+(state.SourceTargetRoundSerial is null?0:40000)+(state.SourceTargetSelection is null?0:80000)+
+        (state.SourceObjects?.Instances.Any(i=>i.PendingTransfer is not null || i.Flow?.BorrowedCorpus is not null)==true?160000:0);
     private static int BaseFormat(BattleState state) => state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
         state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
@@ -107,6 +108,7 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(int? format, int? stateVersion)
     {
+        if(format is >=160001 and <=313313)format-=160000;
         if(format is >=80001 and <=153313)format-=80000;
         if(format is >=40001 and <=73313)format-=40000;
         if(format is >=20001 and <=33313)format-=20000;

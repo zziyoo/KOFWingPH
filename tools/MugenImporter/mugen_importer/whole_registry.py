@@ -322,6 +322,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     # an externally dispatched body is linked. Keep the gate
                     # until the transfer's qualified corpus and exit are bound.
                     edge=c['receiverStateTransfer']
+                    if object_link is not None and object_link.transfer_runtime:
+                        from .source_transfer_graph import prove_root_site
+                        try:prove_root_site(object_link,c,n)
+                        except ValueError as error:raise SourceGap(c,'targetStateTransfer',str(error)) from error
+                        row['dependencies'].append(dict(target=edge['state'],adapter='paired-helper-target-state',file=c['file'],line=c['line']))
+                        continue
                     row['dependencies'].append(dict(kind='targetstate',transfer=dict(edge),target=edge.get('state'),adapter=None,
                                                     file=c['file'],line=c['line']))
                     detail=edge.get('reason','receiver transfer and return graph not linked')
@@ -373,6 +379,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                      'stableContext':{},'initialVariables':_variables(state,object_link is not None,object_link.root_ranges if object_link else ()),'terminalStates':terminals}
             if qualify_contacts and object_link:profile['emitSourceHitAttr']=True
             if object_link:
+                profile['pairedTargetStateEnabled']=object_link.transfer_runtime
                 from .action_objects import lower as lower_action_object
                 from .source_explods import lower as lower_effect
                 profile.update(effectLowerer=lambda c:lower_effect(c,actions,object_link),objectOperandResolver=object_link.resolve_operand,rootObjectSlots=set(object_link.root_ranges),

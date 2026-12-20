@@ -22,6 +22,7 @@ public sealed class IsolatedSourceObjectPlan
         if ((_p1 is not null && !ReferenceEquals(_p1,roster.Player1)) ||
             (_p2 is not null && !ReferenceEquals(_p2,roster.Player2)))
             throw new ArgumentException("Source object plan requires its original isolated fighter in the same seat.");
+        _plan.ValidateRootTransfers(roster);
         return _plan;
     }
 }
@@ -35,6 +36,7 @@ public static class SourceObjectPlanLoader
         if(p1 is null && p2 is null) return null;
         var definitions=new List<SourceObjectDefinition>();
         var rules=new List<SourceObjectSpawnRule>();
+        var transferDomains=new List<SourceTransferDomain>();
         var routes=new List<SourceObjectCommandRoute>();
         var scopes=new List<SourceRootScope>();
         var winnerSelectors=new List<SourceWinnerSelector>();
@@ -43,7 +45,8 @@ public static class SourceObjectPlanLoader
         SourceRoundExitPolicy? roundExit=null;
         ReadSeat(0,p1); ReadSeat(1,p2);
         try {
-            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit);
+            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit,targetStateDomains:transferDomains);
+            plan.BindPairedFighters(p1?.Fighter,p2?.Fighter);
             return new(plan,p1?.Fighter,p2?.Fighter);
         } catch (ArgumentException e) {
             throw new ArgumentException($"Object plan {p1?.SourceName} / {p2?.SourceName}: {e.Message}",e);
@@ -62,7 +65,7 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","roundExit");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","roundExit","targetStateDomain");
                 if(root.TryGetProperty("roundExit",out var exitPolicyRow)) {
                     Fields(exitPolicyRow,"nominalTicks","maximumTicks","fadeTicks","skipAfterTicks");
                     var candidate=new SourceRoundExitPolicy(Int(exitPolicyRow,"nominalTicks"),Int(exitPolicyRow,"maximumTicks"),Int(exitPolicyRow,"fadeTicks"),Int(exitPolicyRow,"skipAfterTicks"));
@@ -147,6 +150,17 @@ public static class SourceObjectPlanLoader
                         throw new ArgumentException($"Unresolved local {field}: {key}.");
                 }
 
+                if(root.TryGetProperty("targetStateDomain",out var transfer)) {
+                    Fields(transfer,"localCoord","bindings","emptyReceiverAnimations");
+                    var coord=Items(transfer,"localCoord").Select(e=>e.GetInt32()).ToArray();
+                    if(coord.Length!=2)throw new ArgumentException("Missing source coordinate dimensions.");
+                    var rows=Items(transfer,"bindings").Select(entry=>{
+                        Fields(entry,"entry","corpus","states","returns");
+                        return new SourceTransferBinding(Int(entry,"entry"),Lookup(entry,"corpus"),
+                            Items(entry,"states").Select(n=>n.GetInt32()).ToArray(),Items(entry,"returns").Select(n=>n.GetInt32()).ToArray());
+                    }).ToArray();
+                    transferDomains.Add(new(seat,coord[0],coord[1],Items(transfer,"emptyReceiverAnimations").Select(n=>n.GetInt32()).ToArray(),rows));
+                }
                 var local=new List<SourceObjectDefinition>();
                 foreach(var row in raw) {
                     if(version==1)Fields(row,"id","sourceId","totalFrames","program","input","combat");

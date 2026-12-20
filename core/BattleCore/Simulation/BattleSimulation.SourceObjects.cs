@@ -29,10 +29,22 @@ public sealed partial class BattleSimulation
             return null;
         if(!domain.Instances.Any(i=>i.Combat is not null))return null;
         var view=new ObjectCombatFrame(state.Frame){Input=input};
-        foreach(var item in domain.Instances) {
+        foreach(var original in domain.Instances) {
+            var item=targets?.WithRequest(original)??original;
             if(item.Combat is not { } body || _sourceObjects.BodyProfile(item) is not { } profile)
                 continue;
             if(_sourceObjects.HasHitStates(item)) {
+                if(item.PendingTransfer is not null) {
+                    if(body.HitstopRemaining>0) {
+                        var held=body with {HitstopRemaining=body.HitstopRemaining-1};
+                        var hit=item.GetHit;
+                        if(hit is not null && hit.ShakeTime>0)hit=hit with {ShakeTime=hit.ShakeTime-1};
+                        var frozen=item with {Combat=held,GetHit=hit};
+                        view.Bodies.Add(item.InstanceId,held);view.Actors.Add(item.InstanceId,frozen);view.Active.Add(frozen);
+                        continue;
+                    }
+                    item=_sourceObjects.ActivateTransfer(item,state.Frame);
+                }
                 if(body.HitstopRemaining>0 && item.Execution.MoveType!="H") {
                     view.Bodies.Add(item.InstanceId,body with {HitstopRemaining=body.HitstopRemaining-1});
                     view.Actors.Add(item.InstanceId,item);
@@ -102,6 +114,10 @@ public sealed partial class BattleSimulation
         CombatSettlement?[] outcomes,bool[] frozen)
     {
         foreach(var item in view.Active) {
+            // This paired subdomain only accepts receiver-owned, non-entry empty-collision AIR.
+            // A pending request still displays the old AIR until its body is initialized.
+            if(item.Flow?.BorrowedCorpus is not null)continue;
+
             var body=item.Combat!.Value;
             var phase=_sourceObjects!.BodyProfile(item)!.Phase(body.Tick);
             int owner=item.OwnerSeat,target=1-owner;

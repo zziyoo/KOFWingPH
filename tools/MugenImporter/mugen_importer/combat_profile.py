@@ -404,6 +404,11 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             elif kind=='assertspecial':
                 allowed={'flag','flag2','flag3'}
                 values=assert_special_values(row)
+            elif kind=='targetstate':
+                if pause or not profile.get('pairedTargetStateEnabled'):raise ValueError('TargetState requires bounded ordinary root phase and paired source proof')
+                allowed={'value','id','index'}
+                from .source_targets import integer as target_integer
+                values={k:target_integer(parse_expression(row[k])).document() for k in ('value','id','index')}
             elif kind=='targetdrop':
                 if pause:raise ValueError('paused TargetDrop requires its source phase proof')
                 allowed={'excludeid','keepone'}

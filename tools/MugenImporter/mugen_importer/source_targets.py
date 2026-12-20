@@ -30,7 +30,7 @@ def query(node, *, allow_gethit=False):
         index = args[1] if len(args) == 2 else Expr('number', '0')
         if int(index.value) < 0:
             raise ValueError('Target redirection index must be nonnegative')
-        if prop.kind != 'symbol' or prop.value not in ('stateno', 'movetype', 'statetype', 'life', 'pos y'):
+        if prop.kind != 'symbol' or prop.value not in ('stateno', 'movetype', 'statetype', 'life', 'pos y','ishelper'):
             raise ValueError('Target property has no admitted source reader')
         return Expr('targetread', prop.value.replace(' ', ''), (target_id, index))
     return node

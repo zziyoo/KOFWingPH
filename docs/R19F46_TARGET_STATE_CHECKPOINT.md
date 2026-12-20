@@ -1,6 +1,6 @@
 # R19-F46 – checkpoint: TargetState selection and ownership
 
-**Partial, not TargetState acceptance.** Based on F45 `c1b70a0`. The controlled importer still refuses a playable TargetState action until its foreign state corpus, receiver, exit and runtime dispatch are linked. No changes to the formal package, roster or gameplay on existing configurations.
+**Historical A/B/C checkpoint only; superseded for the narrow paired subdomain by [F46D](R19F46_PAIRED_TARGET_STATE.md).** Based on F45 `c1b70a0`. The controlled importer still refuses a playable TargetState action until its foreign state corpus, receiver, exit and runtime dispatch are linked. No changes to the formal package, roster or gameplay on existing configurations.
 
 ## Pinned source
 Ikemen-GO `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0`, bytecode.go `targetState.Run`; char.go `getTarget`, `targetState`, `stateChange1/2`, `changeState`, `selfState`. `tools/R19F/reference_f46_target_state.py` uses the existing F44 verified blob inputs and state lookup fragment. Example: `python tools/R19F/reference_f46_target_state.py /path/to/pinned/src --go /path/to/go --out receipt.json`. The host supplies literal expression operands, no redirection, and two distinct authored libraries. There are 96 checked dispatch cases, zero full native matches. No different local coordinate scales, AV, or match scheduler claims.

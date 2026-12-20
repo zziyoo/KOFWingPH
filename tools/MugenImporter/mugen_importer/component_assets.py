@@ -10,7 +10,11 @@ from .combat import decode
 def export(archive, output, sources, provenance, fighter, binding, report):
     if report['gaps'] or not fighter['moves'] or 'sourceObjectPlan' not in report:
         raise ValueError('resource export requires a closed source plan and actual root actions')
-    if any(not c['dependencyClosed'] for c in report.get('objectComponents',{}).get('components',())):
+    # Decode *local* authored resources for a paired candidate only after the
+    # unchanged source-reference gate passes. This is not a cross-roster link.
+    scope='intraArchiveDependencyClosed' if (report.get('status')=='isolated-generated-requires-pair' and
+        'targetStateDomain' in report['sourceObjectPlan'] and report.get('targetStatePairing')=='required-at-roster-load') else 'dependencyClosed'
+    if any(not c.get(scope,False) for c in report.get('objectComponents',{}).get('components',())):
         raise ValueError('object dependency or source resource references remain unclosed')
     if hashlib.sha256(archive.read_bytes()).hexdigest()!=provenance['zipSha256']:
         raise ValueError('archive changed before resource decode')

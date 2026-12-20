@@ -69,3 +69,41 @@ def inventory(ir):
                            status=t['status'])
             out.append(row)
     return out
+
+
+def prove_root_site(link, row, root_state):
+    """Only a root attack -> a positively selected helper of a pairing-aware opponent.
+    Reuse a uniquely lowered hit-state corpus; no shadow or guessed body.
+    """
+    t=row['receiverStateTransfer']; args=dict(row['entries'])
+    if not link.transfer_runtime or root_state<0 or t['status']!='literal' or t['id']<0 or t['index']<0:
+        raise ValueError('explicit bounded root/helper TargetState and paired source domain required')
+    i,j=t['id'],t['index']
+    norm=lambda s:re.sub(r'\s+','',s.lower())
+    tests=[(k,norm(v)) for k,v in row['entries'] if k.startswith('trigger')]
+    if (('triggerall',f'numtarget({i})>{j}') not in tests or
+        [v for k,v in tests if k=='trigger1']!=[f'(target({i},{j}),ishelper)=1'] or
+        any(k not in ('trigger1','triggerall') for k,v in tests) or
+        any(k not in ('trigger1','triggerall','type','id','index','value','persistent','ignorehitpause') for k,_ in row['entries'])):
+        raise ValueError('bounded TargetState requires live count and exact IsHelper guard for the same selector')
+    if not hasattr(link,'transfer_inventory'):
+        link.transfer_inventory={(x['file'],x['line']):x for x in inventory(link.original)}
+    g=link.transfer_inventory[row['file'],row['line']]
+    if g['issues'] or not g['receiverRequirements']:
+        raise ValueError('borrowed source transfer graph or receiver return is not proved')
+    def rows(d):return {v['program']['state']:v for v in (d,*d.get('states',()))}
+    numbers=[s['state'] for s in g['issuerStates']]
+    donors=[d for d in link.all_definitions() if d['sourceId'] in link.hit_state_objects and set(numbers)<=set(rows(d))]
+    if len(donors)!=1:raise ValueError('target needs exactly one authored, already compiled issuer state corpus')
+    donor,=donors
+    def local_expr(x):
+        k,v=x['kind'],x['value']
+        return (k=='number' or k=='symbol' and (v=='time' or re.fullmatch(r'f?var\([0-9]+\)',v)) or k in ('group','binary','unary')) and all(local_expr(a) for a in x['args'])
+    for n in numbers:
+        variant=rows(donor)[n];p=variant['program'];axes=variant['headerAxes']
+        if axes!={'type':'S','moveType':'H','physics':'N'} or any(c['kind'] not in ('varset','varadd','changestate','selfstate') or c['ignoreHitPause'] or not local_expr(c['condition']) or not all(local_expr(v) for v in c['values'].values()) for c in p['controllers']):
+            raise ValueError('borrowed state requires an explicit S/H/N and proved controller/clock domain')
+    binding=dict(entry=t['state'],corpus=donor['id'],states=sorted(numbers),returns=g['receiverRequirements'])
+    if t['state'] in link.transfer_bindings and link.transfer_bindings[t['state']]!=binding:raise ValueError('ambiguous borrowed corpus')
+    link.transfer_bindings[t['state']]=binding
+    return t

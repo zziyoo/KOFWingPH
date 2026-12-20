@@ -169,7 +169,7 @@ public sealed partial class SourceObjectPlan
         int maxObjects=64,int controllerBudget=1024,int spawnBudget=64,
         IEnumerable<SourceObjectCommandRoute>? commandRoutes=null,IEnumerable<SourceRootScope>? rootScopes=null,
         IEnumerable<SourceWinnerSelector>? winnerSelectors=null,IEnumerable<SourceWinnerRootBranch>? winnerRootBranches=null,
-        IEnumerable<SourceWinnerWaitFor>? winnerWaits=null,SourceRoundExitPolicy? roundExit=null)
+        IEnumerable<SourceWinnerWaitFor>? winnerWaits=null,SourceRoundExitPolicy? roundExit=null,IEnumerable<SourceTransferDomain>? targetStateDomains=null)
     {
         if(maxObjects is <1 or >SourceObjectsState.MaxSupportedInstances || controllerBudget is <1 or >16384 ||
             spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
@@ -284,6 +284,8 @@ public sealed partial class SourceObjectPlan
         if(_machineModel)config=new {model=config,machines=list.Where(d=>d.Machine is not null).OrderBy(d=>d.Id,StringComparer.Ordinal)
             .Select(d=>new {d.Id,states=d.Machine!.States.OrderBy(x=>x.Key).Select(x=>new {x.Value.Header,x.Value.Program.TotalFrames,program=x.Value.Program.ToJson()})})};
         if(list.Any(d=>d.HitOverride is not null))config=new {model=config,hitOverrides=list.Where(d=>d.HitOverride is not null).OrderBy(d=>d.Id,StringComparer.Ordinal).Select(d=>new{d.Id,d.HitOverride})};
+        var transferDomains=(targetStateDomains??[]).ToArray();LinkTransfers(transferDomains,ordered);
+        if(transferDomains.Length!=0)config=new {model=config,transferDomains};
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
 
@@ -380,10 +382,10 @@ public sealed partial class SourceObjectPlan
                     throw new ArgumentException("Helper clock does not match the authored spawn site.");
             }
             if(!_defs.TryGetValue(item.DefinitionId,out var def) || item.Continuation!=def.Phases || (item.Flow is null)!=(def.Machine is null) ||
-                def.Machine is {} machine && !machine.Valid(item))
+                def.Machine is not null && (!CurrentMachine(def,item).Valid(item) || item.PendingTransfer is {} request && !ValidRequest(item,request)))
                 throw new ArgumentException("Invalid source object state owner, entry or header.");
             if(def.Program.SourceFloatMotion!=item.FloatMotion.HasValue)throw new ArgumentException("Object numeric model missing from checkpoint.");
-            var current=def.Machine?.States[item.StateNumber].Program??def.Program;
+            var current=def.Machine is null?def.Program:CurrentMachine(def,item).States[item.StateNumber].Program;
             if(item.Combat is {} actualBody && def.Combat?.Phase(actualBody.Tick) is {} cp && cp.SourceHitDefController is int binding) {
                 int activation=cp.Attacks.Min(a=>a.FirstActiveFrame);
                 bool activated=actualBody.Tick>=activation;
@@ -457,7 +459,7 @@ public sealed partial class SourceObjectPlan
     internal SourceObjectCombatProfile? BodyProfile(SourceObjectInstance item) => _defs[item.DefinitionId].Combat;
     internal bool HasHitStates(SourceObjectInstance item)=>_defs[item.DefinitionId].HasHitStates;
     internal bool UsesTargetConsumers=>_defs.Values.Any(d=>d.Programs.Any(p=>p.UsesTargetConsumers));
-    internal int TargetSelectionId(SourceObjectInstance item)=>(_defs[item.DefinitionId].Machine?.States[item.StateNumber].Program??_defs[item.DefinitionId].Program).TargetSelectionId(item.Execution);
+    internal int TargetSelectionId(SourceObjectInstance item)=>(_defs[item.DefinitionId].Machine is null?_defs[item.DefinitionId].Program:CurrentMachine(_defs[item.DefinitionId],item).States[item.StateNumber].Program).TargetSelectionId(item.Execution);
     internal SourceObjectHitOverride? HitOverride(SourceObjectInstance item)=>_defs[item.DefinitionId].HitOverride;
     internal bool KeepsReceiverState(SourceObjectInstance item)=>_defs[item.DefinitionId].Program.KeepsReceiverState(item.Execution);
 
@@ -485,11 +487,12 @@ public sealed partial class SourceObjectPlan
         foreach(var item in domain.Instances) {
             if(item.Combat is not { } body || BodyProfile(item) is not { } profile)continue;
             var phase=profile.Phase(body.Tick);
-            var current=_defs[item.DefinitionId].HasHitStates?_defs[item.DefinitionId].Machine!.States[item.StateNumber].Program:null;
+            bool emptyAir=item.Flow?.BorrowedCorpus is not null;
+            var current=_defs[item.DefinitionId].HasHitStates?CurrentMachine(_defs[item.DefinitionId],item).States[item.StateNumber].Program:null;
             poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,current?.State??phase.SourceState,current?.Animation??phase.Animation,
                 current is null?Math.Max(0,body.Tick-phase.FirstTick):Math.Max(0,item.StateTicks-1),item.Facing,body.X,body.Y,body.Health,body.HitstopRemaining,
-                Array.AsReadOnly(SourceObjectCombatProfile.Strikes(item,phase).Select(a=>a.Box).ToArray()),
-                Array.AsReadOnly(phase.Hurtboxes.Select(b=>SourceObjectCombatProfile.Place(b,body.X,body.Y,item.Facing)).ToArray())));
+                emptyAir?[]:Array.AsReadOnly(SourceObjectCombatProfile.Strikes(item,phase).Select(a=>a.Box).ToArray()),
+                emptyAir?[]:Array.AsReadOnly(phase.Hurtboxes.Select(b=>SourceObjectCombatProfile.Place(b,body.X,body.Y,item.Facing)).ToArray())));
         }
         return poses.AsReadOnly();
     }
