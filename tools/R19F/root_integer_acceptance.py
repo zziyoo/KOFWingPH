@@ -35,12 +35,18 @@ type=VarSet
 trigger1=GameTime=59
 var(31)=7
 [Statedef -1]""")
-                if case=='padded':
+                if case=='padded' or case.startswith('alias-'):
                     source=source.replace('[State -2, real resettable slot writer]',"""[State -2, padded authored slot index]
 type=VarSet
 trigger1=1
 var(03)=0
 [State -2, real resettable slot writer]""").replace('trigger1=GameTime>=4','triggerall=Var(03)=0\ntrigger1=GameTime>=4')
+                if case.startswith('alias-'):
+                    field={'alias-direct':'var(03)=9','alias-field':'v=03\nvalue=9','alias-control':'var(05)=8'}[case]
+                    source=source.replace('[State 410, source offset bank]',"""[State 410, ordinary authored action variable]
+type=VarSet
+trigger1=Time=0
+"""+field+'\n[State 410, source offset bank]')
                 if case=='changed-corpus':
                     source=source.replace('trigger1=AnimTime=-4', 'trigger1=AnimTime=-3')
                 if case=='ko-explod':
@@ -64,7 +70,7 @@ ownpal=1
             new.writestr(member,content)
     domain=json.loads((base/"base"/"domain.json").read_text())
     if case!='legacy':
-        domain["rootIntegerSlots"]=[30] if case=='undeclared' else [30,31,32] if case in ('unused','ko-explod') else [3,30,31] if case=='padded' else [30,31]
+        domain["rootIntegerSlots"]=[30] if case=='undeclared' else [30,31,32] if case in ('unused','ko-explod') else [3,30,31] if case=='padded' or case.startswith('alias-') else [30,31]
     typed=out/"domain.json"
     typed.write_text(json.dumps(domain))
     target=out/"generated"

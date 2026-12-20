@@ -1,3 +1,4 @@
+using System.Globalization;
 using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Combat;
 
@@ -21,6 +22,16 @@ public sealed class SourceRootIntegerBank
 public sealed partial class SourceObjectPlan
 {
     internal bool HasNativeRootIntegers => _scopes.Values.Any(scope=>scope.NativeIntegers is not null);
+    internal void ValidateNativeActionScopes(FightRoster roster)
+    {
+        foreach(var (seat,scope) in _scopes)if(scope.NativeIntegers is {} native)
+            foreach(var move in roster.Fighter(seat).Moves)
+                if(move.SourceProgram?.InitialVariables.Keys.Any(k=>k.StartsWith("var(",StringComparison.Ordinal) &&
+                    k.EndsWith(')') && int.TryParse(k.AsSpan(4,k.Length-5),NumberStyles.None,CultureInfo.InvariantCulture,
+                        out int index) && native.Slots.Contains(index))==true)
+                    throw new ArgumentException("Action-local writer aliases the persistent root bank for "+move.MoveId);
+    }
+
     // Old speculative banks still have no implicit entries. Only proof-bound native
     // owners materialize zero for an admitted slot; absence elsewhere remains a fault.
     private Dictionary<string,int>[] OwnedRootBanks(SourceObjectsState? previous, bool newRound=false, int carryMask=0)

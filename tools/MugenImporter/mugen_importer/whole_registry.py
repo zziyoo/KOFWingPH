@@ -58,7 +58,10 @@ def _variables(state, allow_object_payload=False, root_slots=()):
         if c['type'] in ('varset','varadd') and 'v' in row:
             possible={'var('+row['v']+')'}
         else:possible=set()
-        if (assignments|possible)&set(root_slots):
+        def canonical_slot(spelling):
+            m=VARIABLE.fullmatch(spelling)
+            return f"{m[1].lower()}({int(m[2])})" if m else spelling
+        if {canonical_slot(slot) for slot in assignments|possible}&set(root_slots):
             raise SourceGap(c,'variable','action-local writer aliases the persistent root bank')
         refs=set()
         for key,value in c['entries']:
@@ -69,11 +72,15 @@ def _variables(state, allow_object_payload=False, root_slots=()):
                     if node.kind=='redirect':return # object scope is separately checked by the F6 lowerer
                     if node.kind=='call' and node.value in ('var','fvar') and len(node.args)==1 and node.args[0].kind=='number':
                         name=node.value+'('+node.args[0].value+')'
+                        if canonical_slot(name) in root_slots and name!=canonical_slot(name):
+                            raise SourceGap(c,'variable','padded action read needs a canonical proved persistent root operand')
                         if name not in root_slots:refs.add(name)
                     for a in node.args:local_symbols(a)
                 for part in split_values(value):local_symbols(parse_expression(part))
             else:
                 refs|={name.lower()+'('+i+')' for name,i in VARIABLE.findall(value)}
+        if any(s!=canonical_slot(s) and canonical_slot(s) in root_slots for s in refs):
+            raise SourceGap(c,'variable','padded action read needs a canonical proved persistent root operand')
         if c['type'] == 'varadd':
             refs |= assignments
         missing = refs-ready

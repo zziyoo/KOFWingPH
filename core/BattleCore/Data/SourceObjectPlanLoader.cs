@@ -24,6 +24,7 @@ public sealed class IsolatedSourceObjectPlan
             (_p2 is not null && !ReferenceEquals(_p2,roster.Player2)))
             throw new ArgumentException("Source object plan requires its original isolated fighter in the same seat.");
         _plan.ValidateRootTransfers(roster);
+        _plan.ValidateNativeActionScopes(roster);
         return _plan;
     }
 }

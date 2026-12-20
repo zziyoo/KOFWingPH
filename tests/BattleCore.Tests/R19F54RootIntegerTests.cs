@@ -16,7 +16,7 @@ public sealed class R19F54RootIntegerTests
     private static readonly Lazy<SourceObjectPlanDocument> Terminal=new(()=>Generate("terminal"));
     private static readonly Lazy<SourceObjectPlanDocument> ResetAll=new(()=>Generate("default"));
 
-    private static SourceObjectPlanDocument Generate(string variant)
+    private static SourceObjectPlanDocument Generate(string variant,bool rebindActionSlot=false)
     {
         var root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
         var path=Path.Combine(root,"build/validation/f54",Guid.NewGuid().ToString("N"));
@@ -28,7 +28,9 @@ public sealed class R19F54RootIntegerTests
         Assert.True(process.WaitForExit(90000));
         Assert.True(process.ExitCode==0,output+error);
         string build=Path.Combine(path,"generated");
-        var fighter=FighterDataLoader.Load(File.ReadAllText(Path.Combine(build,"fighter.json")));
+        var data=File.ReadAllText(Path.Combine(build,"fighter.json"));
+        if(rebindActionSlot) data=data.Replace("\"var(05)\"","\"var(03)\"",StringComparison.Ordinal);
+        var fighter=FighterDataLoader.Load(data);
         return new(fighter,File.ReadAllText(Path.Combine(build,"source-object-plan.json")),variant);
     }
 
@@ -199,5 +201,22 @@ public sealed class R19F54RootIntegerTests
             state=next;
         }
         Assert.Fail("Both ordinary strikes should produce an actual same-frame double KO.");
+    }
+
+    [Fact]
+    public void TypedNativeRosterRejectsAnActionLocalAliasWithoutBanningAnUnrelatedSlot()
+    {
+        var valid=Generate("alias-control");var edited=Generate("alias-control",rebindActionSlot:true);
+        var legacy=new FighterDefinition("legacy",[],[]);
+        Assert.Contains(valid.Fighter.Moves,m=>m.SourceProgram?.InitialVariables.ContainsKey("var(05)")==true);
+        Assert.Contains(edited.Fighter.Moves,m=>m.SourceProgram?.InitialVariables.ContainsKey("var(03)")==true);
+        var good=new FightRoster(valid.Fighter,legacy);
+        var goodPlan=SourceObjectPlanLoader.Load(valid,null)!.ForRoster(good);
+        var sim=new BattleSimulation(good,new StageDefinition(-640,640,0,1),sourceObjects:goodPlan);
+        var live=sim.Step(Init(),FrameInput.Empty(0)).State;
+        Assert.Equal(0,Slot(live,0,3));
+        var bad=new FightRoster(edited.Fighter,legacy);
+        Assert.Contains("aliases the persistent root bank",Assert.Throws<ArgumentException>(()=>
+            SourceObjectPlanLoader.Load(edited,null)!.ForRoster(bad)).Message);
     }
 }

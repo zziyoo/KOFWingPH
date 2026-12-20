@@ -35,3 +35,16 @@ class SourceRootIntegersTests(unittest.TestCase):
                 self.assertEqual([],read(out,"fighter.json")["moves"])
                 self.assertFalse((out/"source-object-plan.json").exists())
                 self.assertIn(msg.lower(),str(report["gaps"]).lower())
+
+    def test_action_writer_cannot_shadow_a_native_root_slot_with_padding(self):
+        for case in ("alias-direct", "alias-field", "alias-control"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as scratch:
+                out=generate(Path(scratch)/"owned",case)
+                report=read(out,"import-report.json")
+                if case=="alias-control":
+                    self.assertEqual([],report["gaps"])
+                    self.assertTrue((out/"source-object-plan.json").exists())
+                else:
+                    self.assertEqual([],read(out,"fighter.json")["moves"])
+                    self.assertFalse((out/"source-object-plan.json").exists())
+                    self.assertIn("aliases the persistent root bank",str(report["gaps"]))

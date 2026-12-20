@@ -318,6 +318,7 @@ public sealed partial class SourceObjectPlan
 
     internal void ValidateRoster(FightRoster roster)
     {
+        ValidateNativeActionScopes(roster);
         if(_defs.Values.Any(d=>d.HitOverride is not null) && new[]{roster.Player1,roster.Player2}.Any(f=>
             f.Moves.Any(m=>m.Attacks.Count>0 && (m.SourceProgram is null || m.Attacks.Any(a=>a.SourceHitAttr is null)))))
             throw new ArgumentException("HitOverride matching requires actual source posture and explicit incoming HitDef attributes.");
