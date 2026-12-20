@@ -17,12 +17,25 @@ def valid_domain(cfg):
             ('attackStateObjects' not in cfg or isinstance(cfg['attackStateObjects'],list) and 0<len(cfg['attackStateObjects'])<=128 and
              all(type(i) is int and 0<=i<=2147483647 for i in cfg['attackStateObjects']) and len(set(cfg['attackStateObjects']))==len(cfg['attackStateObjects'])))
 
-def creator_values(row):
+def cns_negative_persistence(row, owner, source_info):
+    # Ikemen CNS stateCompileCNS ignores persistent when stateNo < 0.
+    # This converter owns only the -2 Helper phase; ZSS has another compiler.
+    # Require positively DEF-referenced archive input and unambiguous DEF
+    # scope, not caller-created bare source maps or an absent-file fallback.
+    if (owner['number']==-2 and row['file']==owner['file'] and
+        source_info.get('definitionMember') and not source_info.get('coordinateScopeError') and
+        not row['file'].lower().endswith('.zss') and dict(row['entries']).get('persistent')=='0'):
+        return {'parser':'CNS','ownerState':-2,'authored':0,'effective':1}
+    return None
+
+
+def creator_values(row, owner, source_info):
     entries=row['entries']; env=dict(entries)
     allowed={'type','helpertype','name','id','stateno','keyctrl','pos','postype','pausemovetime','supermovetime','persistent','ignorehitpause'}
     leaves=[k for k,v in entries if not re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)]
     expect(len(leaves)==len(set(leaves)) and set(leaves)<=allowed,row,'helper','duplicate or unmapped global Helper fields: '+str(sorted(set(leaves)-allowed)))
-    expect(env.get('persistent','1')=='1',row,'persistent','continuous creator requires persistent=1 (every eligible tick)')
+    expect(env.get('persistent','1')=='1' or cns_negative_persistence(row,owner,source_info) is not None,
+           row,'persistent','continuous creator requires persistent=1 or proved DEF-referenced CNS -2 persistent=0')
     expect(env.get('ignorehitpause','0') in ('0','1'),row,'ignorehitpause','global ignoreHitPause must be a source boolean')
     if 'name' in env:expect(re.fullmatch(r'"[^"\n]{0,128}"',env['name']),row,'name','unmapped dynamic object label')
     return env

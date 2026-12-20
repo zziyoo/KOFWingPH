@@ -444,7 +444,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 if link.schema_version==2:allowed.update({"pausemovetime","supermovetime","facing","name","ownpal"})
                 if link.winner and link.winner.selector and author_site in link.winner.rules:
                     allowed.add("winnerbranch")
-                value=global_objects.creator_values(c) if link.schema_version==2 and s["number"]==-2 else clean(c,allowed,independent_pause=link.schema_version==2)
+                value=global_objects.creator_values(c,s,link.original.get("sourceInfo",{})) if link.schema_version==2 and s["number"]==-2 else clean(c,allowed,independent_pause=link.schema_version==2)
                 if presentation:
                     meta={}
                     if 'name' in value:
@@ -559,6 +559,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 rule.update(link.winner.rules[(c["file"],c["line"])])
             elif continuous:
                 global_objects.global_rule(link,owner,c,target,sid,rule,key)
+                proof=global_objects.cns_negative_persistence(c,owner,link.original.get("sourceInfo",{}))
+                if proof is not None:link.nodes[key]["controllerPersistence"]=proof
                 if link.global_pending:rule["order"]=link.global_order[(c["file"],c["line"])]
             elif origin==start:
                 expect(phase==0,c,"trigger","native round-start create must be at time=0")
