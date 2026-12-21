@@ -2,7 +2,7 @@
 import re
 
 from .combat_profile import constant
-from .expressions import Expr
+from .expressions import Expr,parse_expression
 from .source_objects import clean, cond, expect, variable
 from .source_global_bank import slot_ref
 
@@ -24,13 +24,36 @@ def guard(link, row):
     slot=slot_ref(redirect.args[1])
     slots={f"var({v})" for v in (link.native_integers or {}).get("slots",())}
     expect(slot is not None and slot in slots,row,"trigger","global bar root integer must have a proved birth value")
-    expect(int(slot[4:-1])<link.native_integers['persistFrom'],row,'trigger',
-           'global HUD root slot must reset at a new round until retained opening assertions are proved')
     return slot
+
+
+def retained_writers(link,slot,row):
+    """Only two source rows, in actual physical -2 order, for the retained branch.
+    Inspect ALL applicable scalar writers again in lower(), not just this pair.
+    In particular an independently valid disjunct cannot stand in for a whole OR.
+    """
+    if int(slot[4:-1])<link.native_integers['persistFrom']:return ()
+    writes=[]
+    for state in link.original["states"]:
+        if state["number"]!=-2:continue
+        for c in state["controllers"]:
+            if c["type"] not in ("varset","varadd"):continue
+            fields=dict(c["entries"])
+            name,value,_=variable(c,fields)
+            if name==slot:writes.append((c,value,fields.get("ignorehitpause","0")))
+    expect(len(writes)==2,row,"variable","retained HUD root needs the complete ordered clear and opening provider")
+    (clear,zero,cz),(enable,one,ez)=writes
+    expect(clear["type"]=="varset" and zero=="0" and cz=="0" and cond(clear)==constant(1),
+           clear,"variable","retained HUD root must first execute its ordinary unconditional zero writer")
+    expect(enable["type"]=="varset" and one=="1" and ez=="1" and
+           cond(enable)==parse_expression("roundstate=[0,1]"),enable,"trigger",
+           "retained HUD root requires the complete eligible opening interval; additional or unknown source providers remain unlinked")
+    return (clear,enable)
 
 
 def lower(link,row,target):
     slot=guard(link,row)
+    retained_writers(link,slot,row) # includes exact clocks, scope and fully covered guard
     expect(link.opening_config and link.opening_config.target==target,row,"flag",
            "global bar assertion requires a direct proved opening configuration owner")
     # Retained native zero on fresh match + real bounded root assignments;

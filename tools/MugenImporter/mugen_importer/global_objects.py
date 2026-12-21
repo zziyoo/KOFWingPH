@@ -74,6 +74,12 @@ def guard_ast(e,link,row,node,*,live_policy=None):
                 return Expr(kind,button,tuple(constant(v) for v in (window,*(clock or ()))))
             link.edge('reads-live-root-CMD',node,key,row,phase='pre-CMD/same-seat-live-input')
             return Expr(kind,button)
+    # Source [lo,hi] is inclusive. Lower only the fully audited root writer
+    # after physical ownership and both endpoints have been independently proved.
+    if (link.opening_config is not None and link.opening_config.retained_bar_rows and
+        (row['file'],row['line'])==tuple(link.opening_config.retained_bar_rows[-1][k] for k in ('file','line')) and e.kind=="interval" and e.value=="=[]"):
+        subject,lo,hi=e.args
+        return Expr("binary","&&",(Expr("binary",">=",(subject,lo)),Expr("binary","<=",(subject,hi))))
     obj=helper_ref(e)
     if obj:
         sid,ref=obj

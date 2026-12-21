@@ -183,7 +183,7 @@ public sealed partial class SourceObjectPlan
                !_automaticPrograms[seat]!.Program.NeutralExpressions.All(e=>SourcePaletteBootstrap.FitsModeDomain(e,meta.ModeSlot,largest)))
                 throw new ArgumentException("Opening mode operands do not admit the actually authored parent value range.");
             bool LiveOnly(JsonElement e)=>SourcePaletteBootstrap.Terms(e).Any(t=>SourcePaletteBootstrap.Eq(t,"roundstate",2));
-            if(scope.Writes.Any(w=>w.Slot==slot || config?.ParentSlots.Contains(w.Slot)==true || !LiveOnly(w.Condition)) ||
+            if(scope.Writes.Any(w=>w.Slot==slot || config?.ParentSlots.Contains(w.Slot)==true || !LiveOnly(w.Condition) && config?.OpeningHudWrites.Contains(w)!=true) ||
                _rules.Any(r=>r.OwnerSeat==seat && r.Phase==SourceObjectSpawnRule.Timing.GlobalTick && !ReferenceEquals(r,rule) &&
                    !ReferenceEquals(r,config?.Rule) && !LiveOnly(r.Condition!.Value)) ||
                _rules.Any(r=>!ReferenceEquals(r,rule) && !ReferenceEquals(r,config?.Rule) && r.OwnerSeat==seat &&
@@ -253,21 +253,33 @@ public sealed partial class SourceObjectPlan
         if(prior is null || prior.Instances.Any(i=>!IsOpeningConfigProvider(i) && (!IsOpeningProvider(i) || !_openingProviders[i.OwnerSeat].InputWindow)))
             throw new ArgumentException("Opening palette requires real root birth and only its authored opening helper population.");
         var accepted=new HashSet<SourceObjectSpawnRule>();
-        int scans=_openingProviders.Count+_openingProviders.Values.Count(p=>p.Config is not null);
-        if(scans>_controllerBudget)throw new InvalidOperationException("Source object controller budget exceeded.");
+        Dictionary<string,int>[]? authoredBanks=null;
+        int scans=0;
         foreach(var (seat,provider) in _openingProviders.OrderBy(p=>p.Key)){
-            if(provider.Config is {} config && _defs[config.Rule.TargetDefinitionId].Program.GlobalValue(
-                config.Rule.Condition!.Value,state,seat,id=>prior.CountOwned(seat,id),prior.RootVariables![seat],matchPhase:matchPhase)!=0)
-                accepted.Add(config.Rule);
-            if(matchPhase!=(provider.Palette.FirstTeamSidePreIntro?0:1))continue;
-            var p=_defs[provider.Rule.TargetDefinitionId].Program;
-            if(p.GlobalValue(provider.Rule.Condition!.Value,state,seat,id=>prior.CountOwned(seat,id),prior.RootVariables![seat],
-                matchPhase:matchPhase,roundsExisted:ages?.ForSeat(seat))!=0)
-                accepted.Add(provider.Rule);
+            var counts=(int id)=>prior.CountOwned(seat,id);
+            foreach(var site in _sites[seat]){
+                if(site.Write is {} writer && provider.Config?.OpeningHudWrites.Contains(writer)==true){
+                    if(++scans>_controllerBudget)throw new InvalidOperationException("Source opening controller budget exceeded.");
+                    authoredBanks??=CopyBanks(prior);
+                    ExecuteGlobalWrite(_defs[provider.Config.Rule.TargetDefinitionId].Program,writer,state,seat,
+                        counts,authoredBanks[seat],input.ForPlayer(seat),matchPhase);
+                    continue;
+                }
+                if(site.Spawn is not {} r ||
+                   (!ReferenceEquals(r,provider.Rule) && !ReferenceEquals(r,provider.Config?.Rule)))continue;
+                if(++scans>_controllerBudget)throw new InvalidOperationException("Source opening controller budget exceeded.");
+                if(ReferenceEquals(r,provider.Rule) && matchPhase!=(provider.Palette.FirstTeamSidePreIntro?0:1))continue;
+                if(_defs[r.TargetDefinitionId].Program.GlobalValue(r.Condition!.Value,state,seat,counts,
+                    authoredBanks is null?prior.RootVariables![seat]:authoredBanks[seat],matchPhase:matchPhase,roundsExisted:ages?.ForSeat(seat))!=0)
+                    accepted.Add(r);
+            }
         }
-        if(accepted.Count==0 && prior.Instances.Count==0)return prior;
+        if(accepted.Count==0 && prior.Instances.Count==0 && authoredBanks is null)return prior;
+        var view=authoredBanks is null?prior:new SourceObjectsState(_fingerprint,prior.NextInstanceId,prior.Instances,_inputModel,
+            _combatModel,authoredBanks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {
+                Explods=prior.Explods,PhaseModel=prior.PhaseModel,Signals=prior.Signals,Assertions=prior.Assertions,BarAssertion=prior.BarAssertion};
         var after=Advance(state,state.Fighters,input,allowSpawns:false,stage:stage,
-            global:new(prior,accepted,scans),openingPhase:matchPhase);
+            global:new(view,accepted,scans),openingPhase:matchPhase);
         if(after.Instances.Any(i=>!IsOpeningConfigProvider(i) && (!IsOpeningProvider(i) || !_openingProviders[i.OwnerSeat].InputWindow)))
             throw new InvalidOperationException("Opening palette helper did not complete its authored lifetime.");
         return after;

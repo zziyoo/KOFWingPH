@@ -60,7 +60,7 @@ public sealed partial class SourceObjectPlan
                 if(state.Fighter(seat).HitstopRemainingFrames>0 && !(site.Write?.IgnoreHitPause??site.Spawn!.IgnoreHitPause))continue;
                 if(++scans>_controllerBudget)throw new InvalidOperationException("Source global controller budget exceeded.");
                 if(site.Write is {} w) {
-                    if(program.GlobalValue(w.Condition,state,seat,Count,banks[seat],input.ForPlayer(seat))!=0) WriteBank(banks[seat],w.Slot,Eval(w.Value),w.Add);
+                    ExecuteGlobalWrite(program,w,state,seat,Count,banks[seat],input.ForPlayer(seat));
                 } else {
                     var r=site.Spawn!;if(IsOpeningSpawn(r) || Eval(r.Condition!.Value)==0)continue;
                     int id=_defs[r.TargetDefinitionId].SourceId;yes.Add(r);reserved[id]=reserved.GetValueOrDefault(id)+1;
@@ -83,6 +83,11 @@ public sealed partial class SourceObjectPlan
     }
     private static Dictionary<string,int>[] CopyBanks(SourceObjectsState? domain)=>Enumerable.Range(0,2).Select(seat=>
         domain?.RootVariables is {} banks ? new Dictionary<string,int>(banks[seat],StringComparer.Ordinal):new(StringComparer.Ordinal)).ToArray();
+    private static void ExecuteGlobalWrite(SourceControllerProgram program,SourceRootWrite write,BattleState state,int seat,
+        Func<int,int> count,Dictionary<string,int> bank,InputBits input,int phase=2){
+        if(program.GlobalValue(write.Condition,state,seat,count,bank,input,matchPhase:phase)!=0)
+            WriteBank(bank,write.Slot,program.GlobalValue(write.Value,state,seat,count,bank,matchPhase:phase),write.Add);
+    }
     private static void WriteBank(Dictionary<string,int> bank,string slot,int value,bool add){
         if(add && !bank.ContainsKey(slot))throw new InvalidOperationException("Uninitialized root Add: "+slot);
         bank[slot]=SourceControllerProgram.ExactVariable(slot,add?checked(bank[slot]+value):value);

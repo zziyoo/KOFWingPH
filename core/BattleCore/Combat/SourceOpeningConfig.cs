@@ -7,7 +7,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed partial class SourceObjectPlan
 {
     private sealed record OpeningConfig(SourceObjectSpawnRule Rule,int SourceId,string? CaptureSlot,string ReadSlot,
-        SourceControllerProgram.Controller? Capture,IReadOnlySet<string> ParentSlots);
+        SourceControllerProgram.Controller? Capture,IReadOnlySet<string> ParentSlots,IReadOnlyList<SourceRootWrite> OpeningHudWrites);
 
     private OpeningConfig? BindOpeningConfig(int seat,SourcePaletteBootstrap meta,SourceObjectSpawnRule readerRule,
         SourceObjectDefinition reader,OpeningRetirement? retirement)
@@ -50,6 +50,7 @@ public sealed partial class SourceObjectPlan
         var written=new HashSet<string>(StringComparer.Ordinal);
         var parent=new HashSet<string>(StringComparer.Ordinal);
         var values=new List<int>{0};
+        IReadOnlyList<SourceRootWrite> openingHudWrites=[];
         bool initialized=false;
         for(int site=0;site<p.Controllers.Count;site++){
             var c=p.Controllers[site];
@@ -73,12 +74,20 @@ public sealed partial class SourceObjectPlan
                         if(siteRule.ParentDefinitionId is {} parentId && owned.Contains(parentId))owned.Add(siteRule.TargetDefinitionId);
                 } while(owned.Count!=before);
                 if(scope.NativeIntegers is not {} native || !native.Keys.Contains(hudSlot) ||
-                   !native.Slots.Any(index=>index<native.PersistFrom && SourceRootIntegerBank.Key(index)==hudSlot) ||
                    !writes.Any(w=>SourcePaletteBootstrap.Literal(w.Value,1)) ||
                    writes.Any(w=>w.Add || !(SourcePaletteBootstrap.Literal(w.Value,0) || SourcePaletteBootstrap.Literal(w.Value,1))) ||
                    owned.SelectMany(id=>_defs[id].Programs).SelectMany(q=>q.Controllers)
                        .Any(row=>(row.Kind is "parentvarset" or "parentvaradd") && row.Values.ContainsKey(hudSlot)))
                     throw new ArgumentException("Global bar assertion needs an actual binary same-seat root writer with native initialization.");
+                if(native.Slots.Any(index=>index>=native.PersistFrom && SourceRootIntegerBank.Key(index)==hudSlot)){
+                    if(writes is not [var clear,var set] || clear.IgnoreHitPause || !set.IgnoreHitPause ||
+                       !SourcePaletteBootstrap.Literal(clear.Condition,1) || !SourcePaletteBootstrap.Literal(clear.Value,0) ||
+                       !SourcePaletteBootstrap.Literal(set.Value,1) || SourcePaletteBootstrap.Kind(set.Condition)!="binary" ||
+                       SourcePaletteBootstrap.Op(set.Condition)!="&&" || SourcePaletteBootstrap.Args(set.Condition) is not [var loPhase,var hiPhase] ||
+                       !SourcePaletteBootstrap.Compare(loPhase,">=","roundstate",0) || !SourcePaletteBootstrap.Compare(hiPhase,"<=","roundstate",1))
+                        throw new ArgumentException("Retained HUD root requires the complete ordered ordinary clear and ignore-hitpause opening interval.");
+                    openingHudWrites=Array.AsReadOnly(writes);
+                }
                 continue;
             }
             bool unconditional=SourcePaletteBootstrap.Literal(c.Condition,1);
@@ -114,7 +123,7 @@ public sealed partial class SourceObjectPlan
         if(!initialized || !written.SetEquals(p.InitialVariables.Keys) || !SourcePaletteBootstrap.Literal(lo,values.Min()) ||
            !SourcePaletteBootstrap.Literal(hi,values.Max()))
             throw new ArgumentException("Opening configuration read range must match its actual initialized writer values.");
-        return new(rule,id,capture,key,retirement is null?read:null,parent);
+        return new(rule,id,capture,key,retirement is null?read:null,parent,openingHudWrites);
     }
 
     private static bool TryOpeningPowerEquality(JsonElement expression,out int number)

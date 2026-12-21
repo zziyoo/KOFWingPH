@@ -321,6 +321,16 @@ triggerall=RoundState=2
 trigger1=GameTime>=18
 var(25)=0
 [Statedef -1]""",1)
+                        if kind.startswith("retained-"):
+                            text=text.replace("intpersistindex=31","intpersistindex=15")
+                            start=text.index("[State -2, actual HUD enable]")
+                            stop=text.index("[Statedef -1]",start)
+                            clear="[State -2, clear only when root ordinarily runs]\ntype=VarSet\ntrigger1=1\nvar(25)=0\n"
+                            flag="[State -2, set during the actual opening phases]\ntype=VarSet\ntrigger1=RoundState=[0,1]\nignorehitpause=1\nvar(25)=1\n"
+                            if kind=="retained-extra":flag=flag.replace("ignorehitpause", "trigger2=NumExplod(58)=1\nignorehitpause")
+                            if kind=="retained-no-clear":clear=""
+                            if kind=="retained-wrong-clock":clear+="ignorehitpause=1\n"
+                            text=text[:start]+(flag+clear if kind=="retained-reversed" else clear+flag)+text[stop:]
                         if kind=="round-carry":text=text.replace("intpersistindex=31","intpersistindex=25")
                         if kind=="late-action-writer":
                             text=text.replace("[State 410, actual action exit]","[State -2, this row is really in an action]\ntype=VarSet\ntrigger1=1\nvar(25)=0\n[State 410, actual action exit]",1)

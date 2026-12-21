@@ -17,6 +17,7 @@ class ConfigProvider:
     parent_slots: dict
     local_expressions: dict
     unconditional_own_projection: bool
+    retained_bar_rows: tuple
 
 
 def literal_power_equality(raw,info,row):
@@ -83,6 +84,7 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
            and axis.get("ctrl")=="0" and set(axis)<={"type","movetype","physics","anim","ctrl","sprpriority"},
            body,"statedef","opening configuration requires a control-locked idle own state")
     amounts={}; ready=set(); parent={}; expressions={}; own_projection=False; own_hit_filter=False; global_bars=False
+    retained=()
     native={f'var({n})' for n in link.native_integers['slots']}
     for row in body['controllers']:
         if row['type']=='assertspecial':
@@ -90,7 +92,8 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
             if is_bar(row):
                 expect(not global_bars,row,"flag","configuration helper admits one global bar assertion")
                 global_bars=True
-                guard(link,row) # Recheck actual roots and providers during lowering.
+                from .global_bar_assertion import retained_writers
+                retained=retained_writers(link,guard(link,row),row) # rechecked at lowering
                 continue
             from .own_projection import prove as own_projection_proof
             expect(not own_projection,row,"flag","configuration helper admits one own projection assertion pair")
@@ -136,7 +139,7 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
         if pred==constant(1) or pred==parse_expression("Time=0"):ready.add(slot)
     # Do not infer a full initialized provider from a parsed Statedef.
     expect(bool(ready),body,"variable","configuration has no actual birth initialization")
-    return ConfigProvider(source_id,target,creator,{slot:(min(amounts[slot]),max(amounts[slot])) for slot in ready},parent,expressions,own_projection)
+    return ConfigProvider(source_id,target,creator,{slot:(min(amounts[slot]),max(amounts[slot])) for slot in ready},parent,expressions,own_projection,retained)
 
 
 def redirect(raw,proof,row):

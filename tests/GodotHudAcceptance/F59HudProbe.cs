@@ -14,7 +14,8 @@ public partial class F59HudProbe : Node
     {
         try {
             string[] args=OS.GetCmdlineUserArgs();
-            if(args.Length!=1)throw new ArgumentException("Pass the generated owned fixture directory after --.");
+            bool retained=args.Length==2 && args[1]=="retained-opening";
+            if(args.Length!=1 && !retained)throw new ArgumentException("Pass the generated owned fixture directory and optional retained-opening after --.");
             string Read(string name)=>System.IO.File.ReadAllText(System.IO.Path.Combine(args[0],name));
             var fighter=FighterDataLoader.LoadDocument(Read("fighter.json"),"F59C original fixture").Definition;
             var roster=new FightRoster(fighter,fighter);
@@ -33,10 +34,11 @@ public partial class F59HudProbe : Node
             Control Element(string name)=>(Control)(typeof(GameHud).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)?.GetValue(hud)
                 ??throw new Exception("Missing real HUD element: "+name));
             int hidden=0,checks=0,restored=0;
-            for(int i=0;i<28;i++) {
-                match.StepExact(1);
+            for(int i=retained?-1:0;i<(retained?6:28);i++) {
+                if(i>=0)match.StepExact(1);
                 var s=match.CurrentBattleState!;
                 bool supposedHidden=s.SourceObjects!.RootVariables![0]["var(25)"]==1;
+                if(retained && supposedHidden!=(i==-1))throw new Exception("Expected only the selected opening stage to assert after prime");
                 hud.UpdateDuel(match.State,s);
                 if((s.SourceObjects.BarAssertion is not null)!=supposedHidden)throw new Exception("Runtime writer and global output diverged");
                 foreach(var key in new[]{"_p1Bar","_p2Bar","_p1Power","_p2Power","_timer","_p1Portrait","_p2Name","_round"})
@@ -45,7 +47,7 @@ public partial class F59HudProbe : Node
                     Check(Element(key).IsVisibleInTree(),key,i);
                 if(supposedHidden)hidden++;else if(hidden>0)restored++;
             }
-            if(hidden!=6 || restored==0)throw new Exception("Missing assertion or restoration window");
+            if(hidden!=(retained?1:6) || restored==0)throw new Exception("Missing assertion or restoration window");
             GD.Print($"F59_GLOBAL_BARS_HUD_PASS hidden={hidden} restored={restored} checks={checks}");
             GetTree().Quit();
             void Check(bool value,string tag,int frame){if(!value)throw new Exception($"{tag} draw eligibility on sample {frame}");checks++;}

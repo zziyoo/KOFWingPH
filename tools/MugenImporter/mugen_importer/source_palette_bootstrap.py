@@ -137,7 +137,8 @@ def declare(link,domain,rows,sources):
     for state in rows.get(-2,[]):
         for c in state['controllers']:
             if c is creator or config and c is config.creator or c['type']=='null':continue
-            expect(live in set(clauses(cond(c),'&&')),c,'RoundState',
+            retained=config and any((c['file'],c['line'])==(w['file'],w['line']) for w in config.retained_bar_rows)
+            expect(retained or live in set(clauses(cond(c),'&&')),c,'RoundState',
                    'non-bootstrap global controls need an authored live-only RoundState=2 gate')
             if c['type'] in ('varset','varadd'):
                 slot=variable(c,dict(c['entries']))[0]
