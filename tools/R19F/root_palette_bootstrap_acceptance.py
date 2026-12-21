@@ -40,6 +40,7 @@ def generate(out: Path, case="one"):
     nested_projection=case.startswith("input-preintro-config-nested-projection-")
     direct_projection=case.startswith("input-preintro-config-direct-projection-")
     own_hit_eligibility=case.startswith("input-preintro-config-not-hit-by-")
+    count_case=case.removeprefix("input-preintro-config-global-bars-retained-count-") if case.startswith("input-preintro-config-global-bars-retained-count-") else None
     local_power={
         "input-preintro-config-power-true":"(3**5)=243",
         "input-preintro-config-power-false":"(3**5)=244",
@@ -76,6 +77,7 @@ def generate(out: Path, case="one"):
                 if config:
                     raw+=b"\n[Begin Action 9905]\n"+(b"1800,0,0,0,-1\n" if case=="input-preintro-config-visible" or own_projection else b"-1,0,0,0,-1\n")
                 if opening_input:raw=raw.replace(b"[Begin Action 9904]\n",b"[Begin Action 9904]\nLoopStart\n")
+                if count_case:raw+=b"\n[Begin Action 3391]\n1800,0,0,0,2\n1800,1,0,0,3\n[Begin Action 3392]\n1800,2,0,0,2\n1800,4,0,0,-1\n"
                 if nested_projection or direct_projection:raw+=b"\n[Begin Action 9906]\n1800,0,0,0,-1\n"
             elif key.endswith(".cns"):
                 text=raw.decode()
@@ -458,6 +460,9 @@ flag2=NoShadow
                     if direct_projection and case.endswith(("-changestate","-selfstate")):
                         kind=case.rsplit("-",1)[1]
                         text+=f"[State 714, restart the same authored state]\ntype={kind}\ntrigger1=Time=2\nvalue=714\n"
+                if count_case:
+                    from source_effect_count_fixture import compose
+                    text=compose(text,count_case)
                 raw=text.encode()
             new.writestr(key,raw)
         new.writestr("Neutral/warm.act",bytes(v for n in range(256) for v in (n,n//3,n//6)))

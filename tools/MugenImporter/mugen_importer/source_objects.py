@@ -251,6 +251,8 @@ class ObjectLink:
         coverage=report["coverage"]
         root_closed=set(coverage["dependencyClosed"])
         moves={m["moveId"]:m for m in fighter["moves"]}
+        from .global_effect_count import qualify
+        qualify(self,moves,report)
         definitions=self.all_definitions()
         owned_filter=next((d for d in definitions if d.get("combat") and
                            any(c["kind"]=="nothitby" for c in d["program"]["controllers"])),None)

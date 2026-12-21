@@ -27,6 +27,7 @@
     <Compile Include="scripts\**\*.cs" />
     <Compile Include="tests\GodotHudAcceptance\F59HudProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
     <Compile Include="tests\GodotHudAcceptance\F59HeldExplodProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59CountHudProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
   </ItemGroup>
 
   <ItemGroup>

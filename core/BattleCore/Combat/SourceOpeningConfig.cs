@@ -82,10 +82,10 @@ public sealed partial class SourceObjectPlan
                 if(native.Slots.Any(index=>index>=native.PersistFrom && SourceRootIntegerBank.Key(index)==hudSlot)){
                     if(writes is not [var clear,var set] || clear.IgnoreHitPause || !set.IgnoreHitPause ||
                        !SourcePaletteBootstrap.Literal(clear.Condition,1) || !SourcePaletteBootstrap.Literal(clear.Value,0) ||
-                       !SourcePaletteBootstrap.Literal(set.Value,1) || SourcePaletteBootstrap.Kind(set.Condition)!="binary" ||
-                       SourcePaletteBootstrap.Op(set.Condition)!="&&" || SourcePaletteBootstrap.Args(set.Condition) is not [var loPhase,var hiPhase] ||
-                       !SourcePaletteBootstrap.Compare(loPhase,">=","roundstate",0) || !SourcePaletteBootstrap.Compare(hiPhase,"<=","roundstate",1))
-                        throw new ArgumentException("Retained HUD root requires the complete ordered ordinary clear and ignore-hitpause opening interval.");
+                       !SourcePaletteBootstrap.Literal(set.Value,1) ||
+                       !(set.OwnedEffectSources is null?OpeningInterval(set.Condition):
+                         set.OwnedEffectSources.Count is >=1 and <=128 && OpeningOrOwnedEffect(set.Condition,out _)))
+                        throw new ArgumentException("Retained HUD root requires the complete ordered ordinary clear and ignore-hitpause opening interval or its complete source-owned effect gate.");
                     openingHudWrites=Array.AsReadOnly(writes);
                 }
                 continue;

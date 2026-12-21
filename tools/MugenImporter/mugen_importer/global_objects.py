@@ -80,6 +80,12 @@ def guard_ast(e,link,row,node,*,live_policy=None):
         (row['file'],row['line'])==tuple(link.opening_config.retained_bar_rows[-1][k] for k in ('file','line')) and e.kind=="interval" and e.value=="=[]"):
         subject,lo,hi=e.args
         return Expr("binary","&&",(Expr("binary",">=",(subject,lo)),Expr("binary","<=",(subject,hi))))
+    if e.kind=='call' and e.value=='numexplod' and link.opening_config and link.opening_config.retained_bar_rows:
+        from .global_effect_count import source_id
+        proved=link.opening_config.retained_bar_rows[-1]
+        eid=source_id(cond(proved))
+        if eid is not None and (row['file'],row['line'])==(proved['file'],proved['line']) and e.args==(constant(eid),):
+            return Expr('numexplod','',e.args)
     obj=helper_ref(e)
     if obj:
         sid,ref=obj

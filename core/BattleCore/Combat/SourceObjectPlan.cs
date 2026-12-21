@@ -228,7 +228,13 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Native source integers require a bound authored root mode consumer.");
             if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
             var p=list[0].Program;
-            foreach(var w in scope.Writes){ValidateScopeExpression(scope,p,w.Condition,liveRootHold:!w.IgnoreHitPause);ValidateScopeExpression(scope,p,w.Value);}
+            foreach(var w in scope.Writes){
+                // The count license belongs to this complete source predicate, never to the seat or to a whole program.
+                // BindOpeningPaletteProviders and the later actual-fighter bind check the writer identity and its full source corpus.
+                ValidateScopeExpression(scope,p,w.Condition,liveRootHold:!w.IgnoreHitPause,
+                    ownedEffectPredicate:w.OwnedEffectSources is {Count:>0} && OpeningOrOwnedEffect(w.Condition,out _));
+                ValidateScopeExpression(scope,p,w.Value);
+            }
             foreach(var g in scope.Guards)ValidateScopeExpression(scope,p,g.Condition);
             var globals=ordered.Where(r=>r.OwnerSeat==scope.Seat && r.Phase==SourceObjectSpawnRule.Timing.GlobalTick).ToArray();
             if(scope.Writes.Count>0 && globals.Any(r=>r.Order is null))throw new ArgumentException("Ordered global writes require ordered creation sites.");
@@ -361,6 +367,7 @@ public sealed partial class SourceObjectPlan
     internal void ValidateRoster(FightRoster roster)
     {
         ValidateNativeActionScopes(roster);
+        ValidateOwnedEffectSources(roster);
         if(_defs.Values.Any(d=>d.HitOverride is not null) && new[]{roster.Player1,roster.Player2}.Any(f=>
             f.Moves.Any(m=>m.Attacks.Count>0 && (m.SourceProgram is null || m.Attacks.Any(a=>a.SourceHitAttr is null)))))
             throw new ArgumentException("HitOverride matching requires actual source posture and explicit incoming HitDef attributes.");

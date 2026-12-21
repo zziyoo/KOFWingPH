@@ -25,6 +25,7 @@ public sealed class IsolatedSourceObjectPlan
             throw new ArgumentException("Source object plan requires its original isolated fighter in the same seat.");
         _plan.ValidateRootTransfers(roster);
         _plan.ValidateNativeActionScopes(roster);
+        _plan.ValidateOwnedEffectSources(roster);
         return _plan;
     }
 }
@@ -51,6 +52,8 @@ public static class SourceObjectPlanLoader
         try {
             var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit,targetStateDomains:transferDomains,automaticPrograms:[p1?.Fighter.SourceNeutral,p2?.Fighter.SourceNeutral]);
             plan.BindPairedFighters(p1?.Fighter,p2?.Fighter);
+            if(p1 is not null)plan.ValidateOwnedEffectSources(p1.Fighter,0);
+            if(p2 is not null)plan.ValidateOwnedEffectSources(p2.Fighter,1);
             if(p1?.Fighter.SourceNeutral?.RootModeSlots.Count>0)plan.ValidateAutomaticRoster(p1.Fighter,0);
             if(p2?.Fighter.SourceNeutral?.RootModeSlots.Count>0)plan.ValidateAutomaticRoster(p2.Fighter,1);
             return new(plan,p1?.Fighter,p2?.Fighter);
@@ -88,9 +91,13 @@ public static class SourceObjectPlanLoader
                 if(version==2 && (root.TryGetProperty("rootPaletteBootstrap",out _) || root.TryGetProperty("rootNativeIntegers",out _) || root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
                     IEnumerable<JsonElement> Optional(string key)=>root.TryGetProperty(key,out _)?Items(root,key).ToArray():Array.Empty<JsonElement>();
                     var writes=Optional("globalControllers").Select(r=>{
-                        Fields(r,"order","kind","slot","condition","value","ignoreHitPause");
+                        Fields(r,"order","kind","slot","condition","value","ignoreHitPause","ownedEffectSources");
+                        var effects=r.TryGetProperty("ownedEffectSources",out _)?Items(r,"ownedEffectSources").Take(129).Select(item=>{
+                            Fields(item,"state","controller","animation");
+                            return new SourceOwnedEffectSite(Int(item,"state"),Int(item,"controller"),Int(item,"animation"));
+                        }).ToArray():null;
                         return new SourceRootWrite(Int(r,"order"),Text(r,"kind") switch {"VarSet"=>false,"VarAdd"=>true,_=>throw new ArgumentException("Unsupported global controller.")},
-                            Text(r,"slot"),r.GetProperty("condition"),r.GetProperty("value"),r.GetProperty("ignoreHitPause").GetBoolean());
+                            Text(r,"slot"),r.GetProperty("condition"),r.GetProperty("value"),r.GetProperty("ignoreHitPause").GetBoolean()){OwnedEffectSources=effects};
                     });
                     var guards=Optional("commandGuards").Select(r=>{
                         Fields(r,"commandId","condition");return new SourceCommandGuard(Text(r,"commandId"),r.GetProperty("condition"));

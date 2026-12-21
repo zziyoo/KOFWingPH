@@ -2,9 +2,10 @@
 import re
 
 from .combat_profile import constant
-from .expressions import Expr,parse_expression
+from .expressions import Expr
 from .source_objects import clean, cond, expect, variable
 from .source_global_bank import slot_ref
+from . import global_effect_count as effect_count
 
 
 def is_bar(row):
@@ -46,7 +47,7 @@ def retained_writers(link,slot,row):
     expect(clear["type"]=="varset" and zero=="0" and cz=="0" and cond(clear)==constant(1),
            clear,"variable","retained HUD root must first execute its ordinary unconditional zero writer")
     expect(enable["type"]=="varset" and one=="1" and ez=="1" and
-           cond(enable)==parse_expression("roundstate=[0,1]"),enable,"trigger",
+           (cond(enable)==effect_count.OPEN or effect_count.source_id(cond(enable)) is not None),enable,"trigger",
            "retained HUD root requires the complete eligible opening interval; additional or unknown source providers remain unlinked")
     return (clear,enable)
 

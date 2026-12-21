@@ -5,7 +5,10 @@ using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Combat;
 
 /// <summary>Typed -2 bank writes. Slot declarations authorize storage, not a starting value.</summary>
-public sealed record SourceRootWrite(int Order,bool Add,string Slot,JsonElement Condition,JsonElement Value,bool IgnoreHitPause=false);
+public sealed record SourceRootWrite(int Order,bool Add,string Slot,JsonElement Condition,JsonElement Value,bool IgnoreHitPause=false){
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SourceOwnedEffectSite>? OwnedEffectSources {get;init;}
+}
 public sealed record SourceCommandGuard(string CommandId,JsonElement Condition);
 public sealed class SourceRootScope
 {
@@ -20,7 +23,7 @@ public sealed class SourceRootScope
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
         Seat=seat;Slots=Array.AsReadOnly(slots.Take(101).Order(StringComparer.Ordinal).ToArray());
-        Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone()}).OrderBy(w=>w.Order).ToArray());
+        Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
         NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;
         if(Slots.Count>100 || Slots.Any(s=>!SourceControllerProgram.IsSourceVariable(s)) || Slots.Distinct().Count()!=Slots.Count ||
@@ -103,12 +106,14 @@ public sealed partial class SourceObjectPlan
             catch(SourceObjectReadException){return false;} // unknown operand rejects this candidate, never zero
         };
     }
-    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false){
+    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false){
         if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro);
         Walk(e);
         void Walk(JsonElement n){
             if(n.ValueKind==JsonValueKind.Array){foreach(var v in n.EnumerateArray())Walk(v);return;}
             if(n.ValueKind!=JsonValueKind.Object)return;
+            if(global && !ownedEffectPredicate && n.TryGetProperty("kind",out var effect) && effect.GetString()=="numexplod")
+                throw new ArgumentException("Global NumExplod needs its own source-proved retained writer predicate; other writes, spawn eligibility and CMD guards are not action-local operations.");
             if(n.TryGetProperty("kind",out var k)&&k.GetString() is ("rootedge" or "rootclockedge") && global && liveRootHold){
                 int bit=1<<(scope??throw new ArgumentException("Missing root edge scope.")).Seat;
                 BufferedRootSeatMask |= bit;
