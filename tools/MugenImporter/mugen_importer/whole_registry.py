@@ -657,6 +657,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     from .source_transfer_graph import inventory as transfer_inventory
     transfers=transfer_inventory(original_ir)
     if transfers:report['targetStateTransfers']=transfers
+    from .native_winner_fragments import diagnose
+    native_winners=diagnose(original_ir,object_link)
+    if native_winners:report['nativeWinnerFragments']=native_winners
     evidence=collect(original_ir,sources)
     if evidence['reads']:
         report['objectDependencies']=evidence

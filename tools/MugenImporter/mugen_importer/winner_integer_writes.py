@@ -2,30 +2,37 @@
 from .expressions import Expr
 from .source_objects import clean,clauses,cond,expect,literal,variable
 
+def lower_local(c,order):
+    """Compile the immutable operation; establishing a root host and state duration is a separate step."""
+    expect(c['type']=='varset',c,'winnerRoot','unsupported controller in a settled winner root')
+    v=clean(c,{'v','value',*(k for k,_ in c['entries'] if k.startswith('var('))})
+    slot,raw,keys=variable(c,v)
+    expect({k for k in v if not k.startswith('trigger')}-{'type','persistent','ignorehitpause'}==keys and
+           v.get('persistent','1')=='1' and raw=='1',c,'variable','requires repeatable literal integer VarSet = 1')
+    terms=clauses(cond(c),'&&');eligible=[t for t in terms if t==Expr('symbol','wintime')]
+    windows=[t for t in terms if t.kind=='interval' and t.value=='=[]' and t.args[0]==Expr('symbol','time')]
+    expect(len(terms)==2 and len(eligible)==1 and len(windows)==1,c,'trigger',
+           'timed winner writes require actual WinTime and an inclusive root state Time interval')
+    lo,hi=windows[0].args[1:]
+    expect(lo.kind==hi.kind=='number',c,'trigger','winner local clock bounds must be source literals')
+    a=literal(lo.value,c,'trigger');b=literal(hi.value,c,'trigger')
+    expect(0<=a<=b,c,'trigger','winner local clock bounds must be ordered nonnegative integers')
+    return dict(controller=order,slot=int(slot[4:-1]),first=a,last=b,value=1)
+
+
 def collect(owner,domain,selector,duration):
     rows=[]
     for order,c in enumerate(owner['controllers']):
         if c['type']=='helper':continue
-        expect(c['type']=='varset',c,'winnerRoot','unsupported controller in a settled winner root')
-        v=clean(c,{'v','value',*(k for k,_ in c['entries'] if k.startswith('var('))})
-        slot,raw,keys=variable(c,v)
-        expect({k for k in v if not k.startswith('trigger')}-{'type','persistent','ignorehitpause'}==keys and
-               v.get('persistent','1')=='1' and raw=='1',c,'variable','requires repeatable literal integer VarSet = 1')
-        n=int(slot[4:-1])
-        expect(n in domain.get('rootIntegerSlots',()) and domain.get('rootOpeningConfigHelper') is not None and
+        op=lower_local(c,order)
+        expect(op['slot'] in domain.get('rootIntegerSlots',()) and domain.get('rootOpeningConfigHelper') is not None and
                selector is not None and 'TimeOver' in selector.wire['finishKinds'],c,'variable',
                'timed winner write has no authoritative timeout selector or opted-in native integer corpus')
-        terms=clauses(cond(c),'&&');eligible=[t for t in terms if t==Expr('symbol','wintime')]
-        windows=[t for t in terms if t.kind=='interval' and t.value=='=[]' and t.args[0]==Expr('symbol','time')]
-        expect(len(terms)==2 and len(eligible)==1 and len(windows)==1,c,'trigger',
-               'timed winner writes require actual WinTime and an inclusive root state Time interval')
-        lo,hi=windows[0].args[1:]
-        expect(lo.kind==hi.kind=='number',c,'trigger','winner local clock bounds must be source literals')
-        a=literal(lo.value,c,'trigger');b=literal(hi.value,c,'trigger')
-        expect(0<=a<=b<=duration-selector.wire['decisionTick']-2 and len(rows)<16,c,'trigger',
+        expect(op['last']<=duration-selector.wire['decisionTick']-2 and len(rows)<16,c,'trigger',
                'winner interval must fit its actual selected branch execution clock')
-        rows.append(dict(controller=order,slot=n,first=a,last=b,value=1))
+        rows.append(op)
     return rows
+
 
 def owns(link,state,row,slot):
     if not link.winner:return False
