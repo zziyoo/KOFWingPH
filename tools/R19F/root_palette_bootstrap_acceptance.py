@@ -120,6 +120,10 @@ pos=0,9999
 pausemovetime=2147483647
 supermovetime=2147483647
 """
+                    if case.endswith("-zero-budget"):
+                        cfg=cfg.replace("pausemovetime=2147483647","pausemovetime=0").replace("supermovetime=2147483647","supermovetime=0")
+                    if case.endswith("-split-budget"):
+                        cfg=cfg.replace("supermovetime=2147483647","supermovetime=0")
                     creator=creator+cfg if case=="input-preintro-config-reverse" else cfg+creator
                 text=text.replace("[Statedef -1]",creator+"[Statedef -1]")
                 text=text.split("[State 17, initially enter source AIR]")[0]
@@ -304,6 +308,36 @@ type=VarSet
 trigger1=Time>=2
 var(4)={last}
 """
+                    if case.startswith("input-preintro-config-global-bars-"):
+                        kind=case.removeprefix("input-preintro-config-global-bars-")
+                        text=text.replace("[Statedef -1]", """[State -2, actual HUD enable]
+type=VarSet
+triggerall=RoundState=2
+trigger1=GameTime>=12
+var(25)=1
+[State -2, actual HUD disable]
+type=VarSet
+triggerall=RoundState=2
+trigger1=GameTime>=18
+var(25)=0
+[Statedef -1]""",1)
+                        if kind=="round-carry":text=text.replace("intpersistindex=31","intpersistindex=25")
+                        if kind=="late-action-writer":
+                            text=text.replace("[State 410, actual action exit]","[State -2, this row is really in an action]\ntype=VarSet\ntrigger1=1\nvar(25)=0\n[State 410, actual action exit]",1)
+                        if kind=="born-only":
+                            text=text.replace("trigger1=GameTime>=12\nvar(25)=1","trigger1=GameTime>=12\nvar(25)=0",1)
+                        predicate={"local":"Var(25)=1","opponent":"Enemy,Var(25)=1",
+                                   "undeclared":"Root,Var(50)=1",
+                                   "threshold":"Root,Var(25)>=1"}.get(kind,"Root,Var(25)=1")
+                        extra={"enabled":"enabled=1","combined":"flag2=NoShadow",
+                               "persistent":"persistent=0"}.get(kind,"")
+                        text+=f"""[State -2, label only; executing object owns this source row]
+type=AssertSpecial
+trigger1={predicate}
+flag=NoBarDisplay
+ignorehitpause=1
+{extra}
+"""
                     if own_projection or own_hit_eligibility:
                         first_flag="globalnoshadow" if case.endswith("-global") else "NoShadow"
                         trigger="Time=0" if case.endswith("-late") else "1"
@@ -420,6 +454,7 @@ flag2=NoShadow
     domain=json.loads((base/"domain.json").read_text())
     domain["rootPaletteBootstrap"]=77
     if config:domain["rootOpeningConfigHelper"]=94
+    if case.startswith("input-preintro-config-global-bars-"):domain["rootIntegerSlots"]=[25,30,31]
     if dynamic:domain["rootOpeningRetirement"]=True
     if parent_writes and case!="input-preintro-config-parent-non-native":
         domain["rootIntegerSlots"]=[31,33] if case=="input-preintro-config-parent-mode-owner" else [28,31,33]

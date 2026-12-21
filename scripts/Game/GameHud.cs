@@ -96,6 +96,7 @@ public sealed partial class GameHud : Control
     private readonly Font _bold;
     private readonly Font _extra;
 
+    private Control _fightBars = null!;
     private TextureRect _p1Portrait = null!;
     private TextureRect _p2Portrait = null!;
     private Label _p1Name = null!;
@@ -157,6 +158,8 @@ public sealed partial class GameHud : Control
 
     private void Build()
     {
+        _fightBars=new Control { MouseFilter=MouseFilterEnum.Ignore, Size=new Vector2(1280,720) };
+        AddChild(_fightBars);
         var topShade = new ColorRect
         {
             Color = new Color(0.01f, 0.015f, 0.03f, 0.52f),
@@ -218,6 +221,11 @@ public sealed partial class GameHud : Control
         AddChild(_p2Team);
         _p1Team.Visible = false;
         _p2Team.Visible = false;
+        // Pair-owned game data stays live while its drawing group is hidden.
+        // Combo, banners, mode notifications, training, MAX feedback and pause are separate.
+        foreach(Control member in new Control[] {topShade,_p1Portrait,_p2Portrait,_p1Name,_p2Name,_p1Mode,_p2Mode,_p1Bar,_p2Bar,
+            _p1Power,_p2Power,_p1MaxBar,_p2MaxBar,_p1Max,_p2Max,_p1Pips,_p2Pips,_timer,_p1Team,_p2Team})
+            member.Reparent(_fightBars,false);
         _p1TeamLabels = new Label[3];
         _p2TeamLabels = new Label[3];
         for (int i = 0; i < 3; i++)
@@ -463,6 +471,8 @@ public sealed partial class GameHud : Control
     private void UpdateCommon(BattleState? state, int p1Wins, int p2Wins, int winsToTake,
         int remainingFrames, string roundText)
     {
+        _fightBars.Visible=state?.SourceObjects?.BarAssertion is null;
+        _round.Visible=TrainingMode || _fightBars.Visible; // persistent match counter, not round announcements
         _round.Text = TrainingMode ? L10n.T("hud.training") : roundText;
         if (TrainingMode)
         {

@@ -961,6 +961,12 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                    c,'helper','nested creator was not lowered at its actual source site')
             continue # emitted once via verified exact parent instance
         if kind=='assertspecial' and link.schema_version==2:
+            from .global_bar_assertion import is_bar,lower as lower_bar
+            if is_bar(c):
+                expect(independently_born() and not actor_hit and not input_enabled and len(scope_rows or [obj])==1,c,'flag','global HUD assertion needs a direct independently clocked neutral helper')
+                predicate=lower_bar(link,c,target)
+                parsed.append((c,kind,predicate,None,{'nobardisplay':constant(1).document()}))
+                continue
             from .object_obligations import flag_semantics
             fields=clean(c,{'flag','flag2','flag3'})
             flags={value.lower() for key,value in fields.items() if key in ('flag','flag2','flag3')}

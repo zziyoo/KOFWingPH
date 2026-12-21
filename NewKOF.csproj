@@ -25,6 +25,7 @@
   <ItemGroup>
     <!-- 表现层源码：仅 scripts 目录。 -->
     <Compile Include="scripts\**\*.cs" />
+    <Compile Include="tests\GodotHudAcceptance\F59HudProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
   </ItemGroup>
 
   <ItemGroup>

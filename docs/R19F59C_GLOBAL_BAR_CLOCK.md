@@ -1,4 +1,4 @@
-# F59C0: native global HUD assertion clock (reference only)
+# F59C: native global HUD assertion clock and opt-in game presentation
 
 A source label is not a state owner. The current research row is a
 controller of a helper's own enclosing Statedef, guarded by a same-seat
@@ -38,7 +38,7 @@ It is **not** a full engine or a measurement of Windows/Godot visuals.
   program, a tick with no firing, and a stale previous-tick observation.
   Unsupported redirected/enabled/compound cases must not silently link.
 
-## Current limit
+## Historical F59C0 evidence boundary
 
 14/14 reference probe checks. The root integer bank in this original
 fixture is a harness input, **not proof that any real character's root
@@ -50,3 +50,43 @@ acceptance or the set of linked real characters in this checkpoint.
 The next gate is an original ZIP with actual provider writes, a
 source loader and drawable HUD projection using the same accepted plan;
 real multi-site writers and their upstream dependencies stay open.
+
+## F59C1 controlled original data
+
+A genuine ZIP fixture uses different helper/slot numbers and a deliberately
+misleading controller label. Two real source-global writes drive the same-seat
+native integer to one and back to zero. The unified converter emits a root
+read at the helper controller, not a constant or a move-entry event.
+Only the normal positive single-flag assertion, exact own root integer == 1,
+and the separately proved direct neutral configuration helper with an explicit
+clock, freshly reset round integer and binary, live-phase global writers are in this gate. A retained integer or an unmodeled writer in an intro, root action, or parent-slot program cannot be assumed zero. Unknown/extra flags, scope
+substitutions, unproven writers and unrelated helper programs cannot link.
+Neither all source assertions nor actual private root-slot providers are closed.
+
+BattleCore commits a one-tick global observation with an actual executing
+instance as witness. The current producer's source row and actor clock are
+validated on resume. Snapshots carrying it use an orthogonal +5120000 format;
+old snapshots are unchanged. The world never advances a held neutral helper
+just because IgnoreHitPause was present. This neutral body cannot *acquire*
+its own contact hitstop; tests of its root's hitstop are not evidence that an
+attacking/hittable producer is supported. Combo, banners, pause and training
+stay outside the visual bar group; scores, bars and their own child visibility
+are restored without re-creating the nodes.
+
+To perform an actual Godot node projection check, generate the original fixture
+with `python tools/R19F/root_palette_bootstrap_acceptance.py --out <new-dir> --case input-preintro-config-global-bars-owned`.
+In an isolated source checkout using Godot 4.7.2 Mono, run
+`dotnet build NewKOF.csproj -p:NewKofHudAcceptance=true` (Debug), then
+`godot --headless --path . res://tests/GodotHudAcceptance/F59HudProbe.tscn -- <new-dir>/generated`.
+The probe drives real MatchSession, compiled source controllers and GameHud;
+no configuration is installed. It exits nonzero on a wrong draw eligibility
+and prints `F59_GLOBAL_BARS_HUD_PASS` on success. Headless node checks are
+not physical GPU/Vulkan image acceptance.
+
+
+The official Linux Godot 4.7.2 stable Mono headless engine (ed1daf0bf)
+ran the generated original configuration through a real scheduled match and the
+existing HUD. Across 28 live ticks the actual visibility of eight fight-screen
+nodes and three independent overlays passed 308/308 checks, including six hidden
+ticks followed by 18 visible ticks. This is not a private character, a physical
+Vulkan screenshot, a Windows acceptance result or a fully closed real provider.

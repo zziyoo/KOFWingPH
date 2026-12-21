@@ -194,6 +194,11 @@ public sealed partial class SourceObjectPlan
             _openingProviders.Add(seat,new(rule,meta,selectedModes,inputWindow,config,retirement));
         }
         foreach(var def in _defs.Values) {
+            if(def.Programs.Any(p=>p.BarController.HasValue) &&
+               (!_rules.Any(r=>r.TargetDefinitionId==def.Id) ||
+                _rules.Where(r=>r.TargetDefinitionId==def.Id).Any(r=>r.OwnerSeat is not int owner ||
+                    !_openingProviders.TryGetValue(owner,out var proof) || !ReferenceEquals(proof.Config?.Rule,r))))
+                throw new ArgumentException("Global bar assertion requires an exact independently clocked configuration owner on each seat.");
             if(def.Programs.Any(p=>p.UsesOpeningStart) &&
                !_openingProviders.Values.Any(p=>p.Retirement is not null && p.Rule.TargetDefinitionId==def.Id))
                 throw new ArgumentException("Physical Start is only admitted by an actual ordered opening decision.");

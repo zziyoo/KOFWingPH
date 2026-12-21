@@ -19,7 +19,7 @@ public sealed class R19F55OpeningInputTests
     private static readonly Lazy<SourceObjectPlanDocument> Inert=new(()=>Generate("one"));
     private static readonly Lazy<SourceObjectPlanDocument> Zero=new(()=>Generate("input-zero-clock"));
 
-    private static SourceObjectPlanDocument Generate(string variant,bool dropOpeningControlProof=false)
+    internal static SourceObjectPlanDocument Generate(string variant,bool dropOpeningControlProof=false)
     {
         var root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
         var path=Path.Combine(root,"build/validation/f55",Guid.NewGuid().ToString("N"));

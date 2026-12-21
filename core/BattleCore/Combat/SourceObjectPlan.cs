@@ -73,6 +73,10 @@ public sealed class SourceObjectDefinition
                 throw new ArgumentException("Source contact filter exceeds its owning state's lifetime or identity.");
             program.ValidateObjectLogic(input,actor:combat?.Phases[0]);
         }
+        if(Programs.Any(p=>p.BarController.HasValue) && (!persistentLifetime || !program.BarController.HasValue ||
+            input is not null || combat is not null || phases is not null || Machine?.States.Count>1 ||
+            program.Controllers.Any(c=>c.Kind is "changestate" or "selfstate" or "terminal")))
+            throw new ArgumentException("Global bar owner must be one persistent neutral, independently clocked source helper.");
         if((program.OwnProjection is not null || Machine?.States.Values.Any(e=>e.Program.OwnProjection is not null)==true) &&
            (!persistentLifetime || input is not null || combat is not null || phases is not null ||
             Machine?.States.Count>1 || program.InitialStateType!="S" || program.InitialMoveType!="I" ||
@@ -416,6 +420,13 @@ public sealed partial class SourceObjectPlan
     {
         if(state is null)return;
         if(state.PhaseModel!=PhaseModel || state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel || state.FloatMotionModel!=_floatMotionModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if(state.BarAssertion is {} bar) {
+            var producer=state.Instances.FirstOrDefault(i=>i.InstanceId==bar.Emitter);
+            if(producer is null || !_defs.TryGetValue(producer.DefinitionId,out var hud) ||
+               !IsOpeningConfigProvider(producer) || hud.Program.BarController is not int site ||
+               producer.StateTicks<=0 || site>=producer.Execution.FiredTicks.Count || producer.Execution.FiredTicks[site]!=producer.StateTicks-1)
+                throw new ArgumentException("HUD assertion witness is not an executed eligible configuration controller.");
+        }
         if((_scopes.Count==0)!=(state.RootVariables is null) || state.RootVariables is {} banks && Enumerable.Range(0,2)
             .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false)) ||
                 _scopes.GetValueOrDefault(seat)?.NativeIntegers?.Keys.Any(key=>!banks[seat].ContainsKey(key))==true))
@@ -619,6 +630,7 @@ public sealed partial class SourceObjectPlan
         var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):
             knockoutCarry is null?state.SourceObjects:KeepKnockoutCarry(state.SourceObjects,knockoutCarry);
         var signals=new List<SourceObjectSignal>();
+        SourceBarAssertion? bars=null;
         bool roundNotOver=false,roundNotSkip=false;
         var discarded=new HashSet<int>();
         var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
@@ -765,11 +777,11 @@ public sealed partial class SourceObjectPlan
                 Create(site,born.OwnerSeat,next[born.OwnerSeat],init);
         }
         if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
-        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {Explods=effects.Commit(state.Frame,next,survivors,pause),PhaseModel=PhaseModel,Signals=signals.Count==0?null:signals.AsReadOnly(),Assertions=roundNotOver||roundNotSkip?new(state.Frame,roundNotOver,roundNotSkip):null};
+        return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {Explods=effects.Commit(state.Frame,next,survivors,pause),PhaseModel=PhaseModel,BarAssertion=bars,Signals=signals.Count==0?null:signals.AsReadOnly(),Assertions=roundNotOver||roundNotSkip?new(state.Frame,roundNotOver,roundNotSkip):null};
 
         SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
         {
-            void Assert(string flag){if(flag=="roundnotover")roundNotOver=true;else if(flag=="roundnotskip")roundNotSkip=true;}
+            void Assert(string flag){if(flag=="roundnotover")roundNotOver=true;else if(flag=="roundnotskip")roundNotSkip=true;else if(flag=="nobardisplay")bars??=new(state.Frame,receiver.InstanceId);}
             int MatchPhase()=>openingPhase??(state.RoundOutro.IsActive?(state.RoundOutro.WinnerTick.HasValue?4:3):2);
             var bank=banks?[receiver.OwnerSeat];
             int HelperCount(int id)=>survivors.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id))+
@@ -888,6 +900,6 @@ public sealed partial class SourceObjectPlan
         return(birth||allowed,!birth&&allowed,c);
     }
 
-    internal SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && state.Signals is null && state.Assertions is null && (state.Explods is null || state.Explods.Instances.Count==0) && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
+    internal SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && state.Signals is null && state.Assertions is null && state.BarAssertion is null && (state.Explods is null || state.Explods.Instances.Count==0) && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
         ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:OwnedRootBanks(state),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel) {Explods=state.Explods?.Finish(),PhaseModel=state.PhaseModel};
 }

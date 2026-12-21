@@ -61,6 +61,26 @@ public sealed partial class SourceObjectPlan
                 if(filter.Schedule.LocalTick is not null)throw new ArgumentException("Opening configuration requires unconditional own NotHitBy.");
                 continue;
             }
+            if(p.BarController==site) {
+                var hudSlot=p.BarRootSlot!;
+                var scope=_scopes[seat];
+                var writes=scope.Writes.Where(w=>w.Slot==hudSlot).ToArray();
+                var owned=_rules.Where(r=>r.OwnerSeat==seat).Select(r=>r.TargetDefinitionId).ToHashSet(StringComparer.Ordinal);
+                int before;
+                do {
+                    before=owned.Count;
+                    foreach(var siteRule in _rules)
+                        if(siteRule.ParentDefinitionId is {} parentId && owned.Contains(parentId))owned.Add(siteRule.TargetDefinitionId);
+                } while(owned.Count!=before);
+                if(scope.NativeIntegers is not {} native || !native.Keys.Contains(hudSlot) ||
+                   !native.Slots.Any(index=>index<native.PersistFrom && SourceRootIntegerBank.Key(index)==hudSlot) ||
+                   !writes.Any(w=>SourcePaletteBootstrap.Literal(w.Value,1)) ||
+                   writes.Any(w=>w.Add || !(SourcePaletteBootstrap.Literal(w.Value,0) || SourcePaletteBootstrap.Literal(w.Value,1))) ||
+                   owned.SelectMany(id=>_defs[id].Programs).SelectMany(q=>q.Controllers)
+                       .Any(row=>(row.Kind is "parentvarset" or "parentvaradd") && row.Values.ContainsKey(hudSlot)))
+                    throw new ArgumentException("Global bar assertion needs an actual binary same-seat root writer with native initialization.");
+                continue;
+            }
             bool unconditional=SourcePaletteBootstrap.Literal(c.Condition,1);
             bool exact=SourcePaletteBootstrap.TryTime(c.Condition,out int tick) && tick is >=0 and <=3600;
             bool after=SourcePaletteBootstrap.Kind(c.Condition)=="binary" && SourcePaletteBootstrap.Op(c.Condition)==">=" &&

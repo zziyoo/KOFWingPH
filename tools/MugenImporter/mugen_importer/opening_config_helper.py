@@ -86,6 +86,10 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
     native={f'var({n})' for n in link.native_integers['slots']}
     for row in body['controllers']:
         if row['type']=='assertspecial':
+            from .global_bar_assertion import is_bar,guard
+            if is_bar(row):
+                guard(link,row) # Recheck actual roots and providers during lowering.
+                continue
             from .own_projection import prove as own_projection_proof
             expect(not own_projection,row,"flag","configuration helper admits one own projection assertion pair")
             own_projection_proof(link,row,target,configuration=True)

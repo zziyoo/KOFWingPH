@@ -44,6 +44,17 @@ public sealed class SourceControllerProgram
     internal bool HasTargetSelectionId=>Controllers.Any(c=>c.Kind=="hitdef" && c.Values.ContainsKey("id"));
     internal int TargetSelectionId(SourceActionState? action)=>action is {ActiveHitDef:>=0} && action.ActiveHitDef<Controllers.Count &&
         Controllers[action.ActiveHitDef].Values.TryGetValue("id",out var id)?Number(id):0;
+    private static bool TryBarGuard(JsonElement condition,out string? slot) {
+        slot=null;
+        if(SourcePaletteBootstrap.Kind(condition)!="binary" || SourcePaletteBootstrap.Op(condition)!="=" ||
+           SourcePaletteBootstrap.Args(condition) is not [var lhs,var rhs] || !SourcePaletteBootstrap.Literal(rhs,1) ||
+           SourcePaletteBootstrap.Kind(lhs)!="rootvar" || SourcePaletteBootstrap.Op(lhs)!="var" ||
+           SourcePaletteBootstrap.Args(lhs) is not [var n,var lo,var hi] || !Literal(n,out int index) || index is <0 or >=60 ||
+           !SourcePaletteBootstrap.Literal(lo,0) || !SourcePaletteBootstrap.Literal(hi,1))return false;
+        slot=SourceRootIntegerBank.Key(index);return true;
+    }
+    internal string? BarRootSlot {get;}
+    internal int? BarController {get;}
     public int Animation { get; }
     internal int? RootNeutralReturn {get;}
     internal bool HasUnprovedNeutralReturnVelocity => InitialVelocityX!=FixedPoint.Zero || InitialVelocityY!=FixedPoint.Zero ||
@@ -258,7 +269,7 @@ public sealed class SourceControllerProgram
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
-                    : kind=="hitdef" ? p.Name is "disable" or "keepstate" or "id" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip" or "invisible" or "noshadow"
+                    : kind=="hitdef" ? p.Name is "disable" or "keepstate" or "id" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip" or "invisible" or "noshadow" or "nobardisplay"
                     : kind=="nothitby" ? _objectProgram && p.Name is "slot" or "duration" or "stateMask" or "classMask"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
@@ -299,6 +310,12 @@ public sealed class SourceControllerProgram
             if(kind is "selfstate" or "changestate" && !values.ContainsKey("target")) throw new ArgumentException("Object state target requires a nonnegative literal.");
             if(kind=="assertspecial" && (values.Count==0 || values.Values.Any(flag=>flag.GetProperty("kind").GetString()!="number" || flag.GetProperty("value").GetString()!="1")))
                 throw new ArgumentException("Invalid supported AssertSpecial flag.");
+            if(kind=="assertspecial" && values.ContainsKey("nobardisplay")) {
+                if(BarController.HasValue || values.Count!=1 || persistent!=1 ||
+                   !TryBarGuard(condition,out string? key))
+                    throw new ArgumentException("NoBarDisplay requires one positive repeating same-root integer equality controller.");
+                BarController=controllers.Count;BarRootSlot=key;
+            }
             if(kind=="assertspecial" && (values.ContainsKey("invisible") || values.ContainsKey("noshadow"))) {
                 if(OwnProjection is not null || !_objectProgram || values.Count!=2 ||
                    !values.ContainsKey("invisible") || !values.ContainsKey("noshadow") ||
@@ -1091,7 +1108,7 @@ public sealed class SourceControllerProgram
             foreach(var a in e.GetProperty("args").EnumerateArray())ActorExpr(a,capture);
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "nothitby" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn"))
+            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "nothitby" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn") && !(c.Kind=="assertspecial" && c.Values.ContainsKey("nobardisplay")))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
             foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString() is not ("fixed" or "float32"))Check(e);
@@ -1143,8 +1160,8 @@ public sealed class SourceControllerProgram
             fired[i]=instance.StateTicks;
             // Own visibility and a proved one-tick hit slot read this per-actor firing.
             // They do not send a state or assertion to any other actor.
-            if(c.Kind=="assertspecial")foreach(var flag in c.Values.Keys.Where(k=>k is "roundnotover" or "roundnotskip")) {
-                if(assert is null)throw new InvalidOperationException("Round assertion needs a source phase sink.");assert(flag);
+            if(c.Kind=="assertspecial")foreach(var flag in c.Values.Keys.Where(k=>k is "roundnotover" or "roundnotskip" or "nobardisplay")) {
+                if(assert is null)throw new InvalidOperationException("Global assertion needs its per-tick execution sink.");assert(flag);
             }
             if(c.Kind=="bindtoroot") {
                 if(space is null)throw new InvalidOperationException("BindToRoot needs independent helper coordinates.");
