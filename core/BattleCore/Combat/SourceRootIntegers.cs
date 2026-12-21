@@ -56,7 +56,7 @@ public sealed partial class SourceObjectPlan
                     banks[seat][key]=globals.View.RootVariables![seat][key];
         return new(previous.PlanFingerprint,previous.NextInstanceId,previous.Instances,previous.InputModel,previous.CombatModel,
             banks,previous.PauseClockModel,previous.SpaceModel,previous.MachineModel,previous.FloatMotionModel) {
-            PhaseModel=previous.PhaseModel,Explods=previous.Explods,Signals=previous.Signals,Assertions=previous.Assertions};
+            PhaseModel=previous.PhaseModel,Explods=previous.Explods,Signals=previous.Signals,Assertions=previous.Assertions,BarAssertion=previous.BarAssertion};
     }
     internal SourceObjectsState BirthRootIntegerDomain(SourceObjectsState? previous,SourceObjectPlan? previousPlan,int carryMask)
     {

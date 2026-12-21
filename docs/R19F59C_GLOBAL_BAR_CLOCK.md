@@ -64,9 +64,7 @@ substitutions, unproven writers and unrelated helper programs cannot link.
 Neither all source assertions nor actual private root-slot providers are closed.
 
 BattleCore commits a one-tick global observation with an actual executing
-instance as witness. The current producer's source row and actor clock are
-validated on resume. Snapshots carrying it use an orthogonal +5120000 format;
-old snapshots are unchanged. The world never advances a held neutral helper
+instance as witness. Each emitting instance records the actual world tick as well as the existing local source-controller clock. The observed first emitter must match the source row, local execution and this committed world tick. Freezing a local clock does not permit reattaching its last event to another world tick. Removing the aggregate observation from a firing frame is also rejected. Snapshots carrying instance evidence use an orthogonal +5120000 format; old plans without an emitter retain their previous envelopes. The world never advances a held neutral helper
 just because IgnoreHitPause was present. This neutral body cannot *acquire*
 its own contact hitstop; tests of its root's hitstop are not evidence that an
 attacking/hittable producer is supported. Combo, banners, pause and training
@@ -106,3 +104,16 @@ owner-scoped effect counts, other root variables, opponent selection, and
 local action writers are live dependencies. Same-number helper-local integers
 do not provide the root slot. The controlled fixture intentionally does not
 claim this more general writer corpus or the following audio controller.
+
+
+A whole-suite red exposed a separate construction-order regression: the generic
+one-state/no-machine constructor examined its not-yet-assigned Program property
+even without a bar row. The check now uses the already validated constructor
+argument and optional state machine. A minimal legacy program is covered
+separately from the multi-state import fixture.
+
+The checkpoint consistency test begins with a real firing frame, then holds its
+source clock through ordinary, super and overlapping pause, on both seats. The
+held frame must not accept the old emitter relabeled to the new world tick; the
+firing frame cannot drop its observation, even with a downgraded wire tag.
+This checks actual source/clock consistency and replay, not tamper-proof storage.

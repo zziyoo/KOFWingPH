@@ -10,13 +10,24 @@ namespace NewKOF.BattleCore.Tests;
 
 public sealed class R19F59GlobalBarsTests
 {
+    [Fact]
+    public void OldSingleStateNonMachineObjectKeepsItsVerifiedProgramWithoutBarSemantics() {
+        using var json=System.Text.Json.JsonDocument.Parse("""
+        {"format":1,"state":73,"animation":88,"frameStarts":[0],"initialStateType":"S","initialMoveType":"I",
+         "initialVariables":{},"attackOwners":[],"controllers":[]}
+        """);
+        var original=SourceControllerProgram.Parse(json.RootElement,0,5);
+        var ordinary=new SourceObjectDefinition("OwnedPlain",91,original);
+        Assert.Same(original,ordinary.Program);Assert.Null(ordinary.Machine);
+        Assert.Null(ordinary.Program.BarController);
+    }
     private static readonly Lazy<SourceObjectPlanDocument> Active=new(()=>R19F55OpeningInputTests.Generate("input-preintro-config-global-bars-owned"));
     private static readonly Lazy<SourceObjectPlanDocument> Control=new(()=>R19F55OpeningInputTests.Generate("input-preintro-config"));
     private static readonly Lazy<SourceObjectPlanDocument> Zero=new(()=>R19F55OpeningInputTests.Generate("input-preintro-config-global-bars-zero-budget"));
     private static readonly Lazy<SourceObjectPlanDocument> Split=new(()=>R19F55OpeningInputTests.Generate("input-preintro-config-global-bars-split-budget"));
     private static BattleState Start()=>new(0,[FighterState.Create(0,1000,-160,Facing.Right),FighterState.Create(1,1000,160,Facing.Left)],BattleState.CurrentStateVersion,roundTimerRemainingFrames:300);
-    private static (BattleSimulation,BattleState) Open(bool p1,bool p2,SourceObjectPlanDocument? overrideP1=null) {
-        var a=overrideP1??(p1?Active.Value:Control.Value);var b=p2?Active.Value:Control.Value;
+    private static (BattleSimulation,BattleState) Open(bool p1,bool p2,SourceObjectPlanDocument? overrideP1=null,SourceObjectPlanDocument? overrideP2=null) {
+        var a=overrideP1??(p1?Active.Value:Control.Value);var b=overrideP2??(p2?Active.Value:Control.Value);
         var roster=new FightRoster(a.Fighter,b.Fighter);
         var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),
             sourceObjects:SourceObjectPlanLoader.Load(a,b)!.ForRoster(roster),
@@ -73,6 +84,31 @@ public sealed class R19F59GlobalBarsTests
         Assert.Equal(age+(expected?1:0),after.SourceObjects.Instances.Single(i=>i.InstanceId==previous.Emitter).StateTicks);
         Assert.Equal(1,after.SourceObjects.RootVariables![0]["var(25)"]);
     }
+    [Theory]
+    [InlineData(0,"ordinary")][InlineData(1,"ordinary")][InlineData(0,"super")]
+    [InlineData(1,"super")][InlineData(0,"overlap")][InlineData(1,"overlap")]
+    public void ARealHeldWorldTickCannotAcquireThePriorLocalTickOrEraseItsActualEmission(int seat,string freeze) {
+        var (sim,on)=Open(seat==0,seat==1,seat==0?Zero.Value:null,seat==1?Zero.Value:null);
+        while(on.Frame<14)on=Tick(sim,on);
+        var previous=on.SourceObjects!.BarAssertion;Assert.NotNull(previous);
+        var paused=new BattleState(on.Frame,on.Fighters,on.StateVersion,on.Round,on.Projectiles,on.NextProjectileId,
+            on.RoundTimerRemainingFrames,on.PendingThrow,freeze is "ordinary" or "overlap"?new ScriptedPauseState(2,0,true):on.ScriptedPause,
+            on.ThrowLock,freeze is "super" or "overlap"?new SuperPauseState(0,2,0):on.SuperPause,on.RoundOutro,on.SourceObjects);
+        var off=Tick(sim,paused);
+        Assert.Null(off.SourceObjects!.BarAssertion);
+        var actual=JsonNode.Parse(BattleCheckpoint.Write(on))!;
+        int featureFormat=(int)actual["Format"]!;
+        var held=JsonNode.Parse(BattleCheckpoint.Write(off))!;
+        held["SourceObjects"]!["BarAssertion"]=actual["SourceObjects"]!["BarAssertion"]!.DeepClone();
+        held["SourceObjects"]!["BarAssertion"]!["Frame"]=off.Frame-1;held["Format"]=featureFormat;
+        Reject(held,off.Frame);
+        actual["SourceObjects"]!.AsObject().Remove("BarAssertion");
+        Reject(actual,on.Frame);
+        actual["Format"]=featureFormat-5120000;Reject(actual,on.Frame);
+        void Reject(JsonNode j,int frame)=>Assert.ThrowsAny<Exception>(()=>sim.Step(
+            BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(j.ToJsonString())),FrameInput.Empty(frame)));
+    }
+
     [Fact]
     public void AStaleOrUnattributedHudCheckpointIsNotLegal() {
         var (sim,state)=Open(true,false);

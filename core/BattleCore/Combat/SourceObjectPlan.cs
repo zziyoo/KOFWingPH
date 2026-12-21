@@ -73,7 +73,7 @@ public sealed class SourceObjectDefinition
                 throw new ArgumentException("Source contact filter exceeds its owning state's lifetime or identity.");
             program.ValidateObjectLogic(input,actor:combat?.Phases[0]);
         }
-        if(Programs.Any(p=>p.BarController.HasValue) && (!persistentLifetime || !program.BarController.HasValue ||
+        if((program.BarController.HasValue || Machine?.States.Values.Any(entry=>entry.Program.BarController.HasValue)==true) && (!persistentLifetime || !program.BarController.HasValue ||
             input is not null || combat is not null || phases is not null || Machine?.States.Count>1 ||
             program.Controllers.Any(c=>c.Kind is "changestate" or "selfstate" or "terminal")))
             throw new ArgumentException("Global bar owner must be one persistent neutral, independently clocked source helper.");
@@ -516,6 +516,9 @@ public sealed partial class SourceObjectPlan
             if(current.OwnProjection is {} projection &&
                item.Execution.FiredTicks[projection.Controller]!=projection.ExpectedFiring(item.StateTicks))
                 throw new ArgumentException("Object projection firing is not consistent with its own authored clock.");
+            if(item.LastBarEmissionFrame.HasValue && (!IsOpeningConfigProvider(item) || current.BarController is not int hudSite ||
+               item.Execution.FiredTicks[hudSite]<0))
+                throw new ArgumentException("HUD world-frame evidence is not attached to its executed source program.");
             if(current.OwnHitFilter is {} filter && item.Execution.FiredTicks[filter.Schedule.Controller]!=
                filter.ExpectedFiring(item.StateTicks))
                 throw new ArgumentException("Object hit-slot firing is not consistent with its own authored clock.");
@@ -630,7 +633,7 @@ public sealed partial class SourceObjectPlan
         var prior=executionPhase is {} phase && state.SourceObjects is {} phaseBefore?PhasePopulation(phaseBefore,phase):
             knockoutCarry is null?state.SourceObjects:KeepKnockoutCarry(state.SourceObjects,knockoutCarry);
         var signals=new List<SourceObjectSignal>();
-        SourceBarAssertion? bars=null;
+        HashSet<int>? firedBars=null;
         bool roundNotOver=false,roundNotSkip=false;
         var discarded=new HashSet<int>();
         var banks=_scopes.Count==0?null:CopyBanks(global?.View??prior);
@@ -777,11 +780,20 @@ public sealed partial class SourceObjectPlan
                 Create(site,born.OwnerSeat,next[born.OwnerSeat],init);
         }
         if(retired is not null)survivors.RemoveAll(i=>retired.Contains(i.InstanceId));
+        SourceBarAssertion? bars=null;
+        if(firedBars is not null) {
+            for(int index=0;index<survivors.Count;index++) {
+                var actor=survivors[index];
+                if(!firedBars.Contains(actor.InstanceId))continue;
+                survivors[index]=actor with {LastBarEmissionFrame=state.Frame};
+                bars??=new(state.Frame,actor.InstanceId);
+            }
+        }
         return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {Explods=effects.Commit(state.Frame,next,survivors,pause),PhaseModel=PhaseModel,BarAssertion=bars,Signals=signals.Count==0?null:signals.AsReadOnly(),Assertions=roundNotOver||roundNotSkip?new(state.Frame,roundNotOver,roundNotSkip):null};
 
         SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
         {
-            void Assert(string flag){if(flag=="roundnotover")roundNotOver=true;else if(flag=="roundnotskip")roundNotSkip=true;else if(flag=="nobardisplay")bars??=new(state.Frame,receiver.InstanceId);}
+            void Assert(string flag){if(flag=="roundnotover")roundNotOver=true;else if(flag=="roundnotskip")roundNotSkip=true;else if(flag=="nobardisplay")(firedBars??=[]).Add(receiver.InstanceId);}
             int MatchPhase()=>openingPhase??(state.RoundOutro.IsActive?(state.RoundOutro.WinnerTick.HasValue?4:3):2);
             var bank=banks?[receiver.OwnerSeat];
             int HelperCount(int id)=>survivors.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id))+

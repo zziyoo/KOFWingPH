@@ -21,6 +21,9 @@ public sealed record SourceObjectInstance(int InstanceId, int SourceId, string D
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? SpawnSite = null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceObjectSpace? Space = null)
 {
+    // Local state time can stay fixed through hitstop/pause. The actual world
+    // tick of the latest positive firing cannot be inferred from that clock.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? LastBarEmissionFrame {get;init;}
     // Combat bodies retain the existing collision-authoritative pose. Never serialize two competing coordinates.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceObjectPhases? Continuation {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootBinding? RootBinding {get;init;}
@@ -144,13 +147,19 @@ public sealed class SourceObjectsState
     internal void ValidateFrame(int frame,IReadOnlyList<FighterState> fighters)
     {
         Explods?.ValidateFrame(frame,fighters);
+        int? expectedBarEmitter=null;
         foreach(var i in Instances) {
+            if(i.LastBarEmissionFrame is int stamp) {
+                if(stamp<i.CreatedFrame || stamp>=frame)throw new ArgumentException("Invalid HUD emitter world tick.");
+                if(stamp==frame-1)expectedBarEmitter??=i.InstanceId;
+            }
             if(i.Continuation is {} phases && (!PhaseModel || !phases.HasFlag(SourceObjectPhases.Battle) || ((int)phases&~7)!=0 ||
                 i.Combat is not null || i.Input is not null || i.ParentInstanceId.HasValue) ||
                 i.RootBinding is {} b && (!PhaseModel || b.Remaining < -1 || b.Facing is < -1 or > 1 || Math.Abs((long)b.X)>1000000 || Math.Abs((long)b.Y)>1000000))
                 throw new ArgumentException("Invalid source object phase or binding checkpoint.");
         }
-        if(BarAssertion is {} bar && (bar.Frame!=frame-1 || !Instances.Any(i=>i.InstanceId==bar.Emitter)))throw new ArgumentException("Invalid per-tick global bar assertion.");
+        if(BarAssertion?.Emitter!=expectedBarEmitter || BarAssertion is {} bar && bar.Frame!=frame-1)
+            throw new ArgumentException("Per-tick global bar assertion differs from the actual world-tick firing.");
         if(Assertions is {} flags && (!PhaseModel || flags.Frame!=frame-1))throw new ArgumentException("Invalid source per-tick assertions.");
         if(Signals is {} events && (!PhaseModel || events.Count>128 || events.Any(e=>e.Frame!=frame-1 || e.InstanceId<1 || e.InstanceId>=NextInstanceId ||
             e.Seat is not (0 or 1) || e.Group<0 || e.Number<0 || e.Channel is < -1 or > 31 || e.Controller is < 0 or >127)))
