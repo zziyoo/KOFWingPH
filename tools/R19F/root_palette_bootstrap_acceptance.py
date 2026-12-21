@@ -41,6 +41,8 @@ def generate(out: Path, case="one"):
     direct_projection=case.startswith("input-preintro-config-direct-projection-")
     own_hit_eligibility=case.startswith("input-preintro-config-not-hit-by-")
     count_case=case.removeprefix("input-preintro-config-global-bars-retained-count-") if case.startswith("input-preintro-config-global-bars-retained-count-") else None
+    screen_case=count_case[7:] if count_case and count_case.startswith("screen-") else None
+    if screen_case:count_case="active"
     local_power={
         "input-preintro-config-power-true":"(3**5)=243",
         "input-preintro-config-power-false":"(3**5)=244",
@@ -78,6 +80,20 @@ def generate(out: Path, case="one"):
                     raw+=b"\n[Begin Action 9905]\n"+(b"1800,0,0,0,-1\n" if case=="input-preintro-config-visible" or own_projection else b"-1,0,0,0,-1\n")
                 if opening_input:raw=raw.replace(b"[Begin Action 9904]\n",b"[Begin Action 9904]\nLoopStart\n")
                 if count_case:raw+=b"\n[Begin Action 3391]\n1800,0,0,0,2\n1800,1,0,0,3\n[Begin Action 3392]\n1800,2,0,0,2\n1800,4,0,0,-1\n"
+                if screen_case:
+                    raw=raw.replace(b"1800,0,0,0,2\n1800,1,0,0,3\n[Begin Action 3392]\n1800,2,0,0,2\n1800,4,0,0,-1",b"1800,0,22,84,2\n1800,1,24,85,3\n[Begin Action 3392]\n1800,2,18,39,2\n1800,4,22,84,-1")
+                    if screen_case.startswith("air-loop-"):
+                        kind,position=screen_case.split("-")[2:]
+                        action,first,last=(b"3391",b"1800,0,22,84,2",b"1800,1,24,85,3") if kind=="finite" else (b"3392",b"1800,2,18,39,2",b"1800,4,22,84,-1")
+                        assert position in ("first","second","end")
+                        marker=first if position=="first" else last
+                        replacement=marker+b"\nLoopStart" if position=="end" else b"LoopStart\n"+marker
+                        assert raw.count(marker)==1;raw=raw.replace(marker,replacement,1)
+                    if screen_case=="air-extra":raw=raw.replace(b"1800,2,18,39,2",b"1800,2,18,39,2,,AS140D100")
+                    if screen_case=="air-flip":raw=raw.replace(b"1800,2,18,39,2",b"1800,2,18,39,2,H")
+                    if screen_case=="air-interpolate":raw=raw.replace(b"1800,2,18,39,2",b"Interpolate Offset\n1800,2,18,39,2")
+                if screen_case: # Both empty trailing AIR fields are omissions, not authored blend/rotation.
+                    raw=raw.replace(b"1800,1,24,85,3\n",b"1800,1,24,85,3,,\n")
                 if nested_projection or direct_projection:raw+=b"\n[Begin Action 9906]\n1800,0,0,0,-1\n"
             elif key.endswith(".cns"):
                 text=raw.decode()
@@ -463,6 +479,9 @@ flag2=NoShadow
                 if count_case:
                     from source_effect_count_fixture import compose
                     text=compose(text,count_case)
+                    if screen_case:
+                        from source_screen_effect_fixture import constrain
+                        text=constrain(text,"projected" if screen_case.startswith("air-") else screen_case)
                 raw=text.encode()
             new.writestr(key,raw)
         new.writestr("Neutral/warm.act",bytes(v for n in range(256) for v in (n,n//3,n//6)))
@@ -479,7 +498,7 @@ flag2=NoShadow
     fighter_id="ReturnPilotReplacement" if case=="input-preintro-replacement" else "ReturnPilot"
     cmd=[sys.executable,"-m","mugen_importer.combat","--archive",str(archive),"--def-file","lantern.def",
         "--source-domain",str(domain_path),"--policy",str(base/"clock"/"base"/"policy.json"),"--fighter-id",fighter_id,
-        "--visual-id",f"owned-f54-palette-bootstrap-{selected}","--load-resources","--output",str(target)]
+        "--visual-id",("visual" if screen_case else f"owned-f54-palette-bootstrap-{selected}"),"--load-resources","--output",str(target)]
     if case!="missing-selection":cmd+=["--act-selection",str(selected)]
     subprocess.run(cmd,cwd=ROOT,env={**os.environ,"PYTHONPATH":str(ROOT/"tools/MugenImporter")},check=not config)
     return target

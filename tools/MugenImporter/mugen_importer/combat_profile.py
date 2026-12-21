@@ -384,8 +384,8 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 if key not in variables:raise ValueError('source write target must be declared mutable: '+key)
                 values={key:runtime_document(lower(value),variables)}
             elif kind in ('explod','removeexplod') and 'effectLowerer' in profile:
-                from .source_explods import FIELDS
-                allowed=FIELDS if kind=='explod' else {'id'}
+                from .source_explods import accepted_fields
+                allowed=accepted_fields(kind,row)
                 values=profile['effectLowerer'](c)
             elif kind=='helper' and 'objectCreationLowerer' in profile:
                 from .helper_presentation import ACTION_FIELDS

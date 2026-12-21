@@ -947,7 +947,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             parsed.append((c,kind,cond(c),None,{key:constant(v).document() for key,v in {'group':group,'number':number,'channel':channel}.items()}));continue
         if kind in ("explod","removeexplod") and link.schema_version==2:
             from .source_explods import lower
-            parsed.append((c,kind,cond(c),None,lower(c,action_rows,link)))
+            parsed.append((c,kind,cond(c),None,lower(c,action_rows,link,helper=True)))
             continue
         if kind=='targetdrop' and link.schema_version==2:
             from .source_targets import drop_values

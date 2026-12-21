@@ -22,7 +22,7 @@ public sealed class SourceExplodFrame
         _live.Count(e => e.Owner == owner && (sourceId < 0 || e.SourceId == sourceId));
 
     internal void Create(SourceExplodOwner owner, string? definition, int state, int site, int frame,
-        IReadOnlyDictionary<string,int> values, SourceObjectSpace pose, Facing facing)
+        IReadOnlyDictionary<string,int> values, SourceObjectSpace pose, Facing facing,SourceScreenLeftTop? screen=null)
     {
         if (_live.Count >= SourceExplodsState.Capacity || _next == int.MaxValue)
             throw new InvalidOperationException("Explod allocation budget exceeded.");
@@ -30,17 +30,21 @@ public sealed class SourceExplodFrame
         int V(string key)=>values[key];
         int id=V("id"),target=V("target"),length=V("length"),loop=V("loopstart");
         bool hold=values.ContainsKey("terminalhold");
+        if((target==3)!=(screen!=null))throw new InvalidOperationException("Screen Explod requires a compiled projection.");
+        if(screen!=null){pose=new(0,0,0,0);facing=Facing.Right;}
         _enabled = true;
         _live.Add(new(_next++,owner,id,state,site,definition,frame,V("anim"),length,loop,V("removetime"),0,
             pose.X+FixedPoint.FromInt(V("x"))*(facing==Facing.Right?1:-1),pose.Y-FixedPoint.FromInt(V("y")),V("facing")==1?facing:Flip(facing),facing,V("facing"),target,target==0?owner.HelperId:null,
-            V("bindtime"),V("x"),V("y"),V("pausemovetime"),V("supermovetime"),V("ignorehitpause")!=0) {TerminalHold=hold,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
+            V("bindtime"),V("x"),V("y"),V("pausemovetime"),V("supermovetime"),V("ignorehitpause")!=0) {TerminalHold=hold,ScreenLeftTop=screen,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
     }
     internal static void ValidateOperands(IReadOnlyDictionary<string,int> values)
     {
         int V(string key) => values[key];
         int id=V("id"), target=V("target"), length=V("length"), loop=V("loopstart");
         if (values.TryGetValue("terminalhold",out int held) && (held!=1 || loop!=0) || id < 0 || V("anim") < 0 || length is < 1 or > 3600 || loop < 0 || loop >= length ||
-            V("removetime") < -2 || V("bindtime") < -1 || target is < 0 or > 2 ||
+            V("removetime") < -2 || V("bindtime") < -1 || target is < 0 or > 3 ||
+            SourceScreenLeftTop.Fields.Any(k=>values.ContainsKey(k)!=(target==3)) ||
+            target==3 && (loop!=0 || V("screenlocalcoord")!=320 || !SourceScreenLeftTop.Valid(V("screenscalex"),V("screenscaley")) || V("bindtime")!=-1 || V("x")!=0 || V("y")!=0 || V("facing")!=1) ||
             V("facing") is not (-1 or 1) || V("ignorehitpause") is not (0 or 1) ||
             V("x") is < -1000000 or > 1000000 || V("y") is < -1000000 or > 1000000 ||
             V("pausemovetime") < -2 || V("supermovetime") < -2)
@@ -79,7 +83,7 @@ public sealed class SourceExplodFrame
                 (pause&SourceObjectPause.Scripted)!=0 && e.PauseMoveTime>=0 && e.Time>=e.PauseMoveTime;
             bool frozen=(pause&SourceObjectPause.MaxActivation)!=0 || blocked || hitstop && !e.IgnoreHitPause;
             bool birth=e.CreatedFrame==frame;
-            if (birth || !frozen && e.BindTime!=0) {
+            if (e.ScreenLeftTop is null && (birth || !frozen && e.BindTime!=0)) {
                 SourceObjectSpace? basis;
                 Facing direction;
                 if(e.BindTarget==0 && e.BindHelperId.HasValue) {

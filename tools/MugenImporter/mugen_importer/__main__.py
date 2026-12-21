@@ -6,7 +6,7 @@ import re
 import zipfile
 from pathlib import Path
 from .air import parse_air
-from .atlas import Atlas
+from .atlas import Atlas,DEFAULT_ATLAS_SIZE
 from .pcx import decode_pcx, read_act
 from .sff import read_sff
 
@@ -28,7 +28,7 @@ def member(archive, suffix, required=True):
         raise ValueError(f'ZIP member too large: {suffix}')
     return archive.read(info)
 
-def run(zip_path, output, character, act='act/act01.act', atlas_size=2048,
+def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATLAS_SIZE,
         sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy',selected_act=None, *, verified_width=None):
     if not re.fullmatch(r'[a-z0-9_-]+', character):
         raise ValueError('character ID must contain only lowercase ASCII letters, digits, _ or -')
@@ -134,7 +134,7 @@ def main():
     parser.add_argument('--sff', default='.sff', help='unique ZIP member suffix')
     parser.add_argument('--air', default='.air', help='unique ZIP member suffix')
     parser.add_argument('--def-file', default='.def', help='unique ZIP member suffix')
-    parser.add_argument('--atlas-size', type=int, default=2048)
+    parser.add_argument('--atlas-size', type=int, default=DEFAULT_ATLAS_SIZE)
     parser.add_argument('--palette-policy', choices=['legacy', 'character'], default='legacy')
     args = parser.parse_args()
     run(args.zip_path, args.output, args.character, args.act, args.atlas_size,

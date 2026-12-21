@@ -16,14 +16,15 @@ internal sealed class MugenSpriteVisual
     private readonly Dictionary<string, (SpriteClipBinding Clip, ActionData Action, SpriteTimeline Timeline)> _clips;
     private readonly HashSet<string> _reported = new(StringComparer.Ordinal);
     private readonly JsonElement[] _sprites;
+    private readonly (string? Sff,string? Act) _assetIdentity;
     private readonly Dictionary<int, Texture2D> _textures = new();
     private readonly HashSet<int> _missingPages = new();
     private readonly Func<string, Texture2D?> _loadTexture;
     private Rect2? _visibleLocalRect;
-    private sealed record ActionData(JsonElement[] Frames, int LoopStart, bool HasExplicitLoopStart);
-    private sealed record ManifestData(int Localcoord, JsonElement[] Sprites, Dictionary<int, ActionData> Actions);
+    private sealed record ActionData(JsonElement[] Frames, int LoopStart, bool HasExplicitLoopStart,bool Ambiguous=false);
+    private sealed record ManifestData(int Localcoord, JsonElement[] Sprites, Dictionary<int, ActionData> Actions,(string? Sff,string? Act) Sources);
     private sealed record SpriteTemplate(float Scale, SpriteBinding Binding,
-        Dictionary<int, ActionData> Actions, JsonElement[] Sprites);
+        Dictionary<int, ActionData> Actions, JsonElement[] Sprites,(string? Sff,string? Act) Sources);
     private static readonly object TemplateLock = new();
     private static readonly Dictionary<string, (ulong ManifestTime, ulong BindingTime,
         long ManifestSize, long BindingSize, SpriteTemplate Template)> TemplateByDirectory =
@@ -91,11 +92,48 @@ internal sealed class MugenSpriteVisual
 
     // A held source effect must project its own actual AIR, never a synthetic timeout
     // or a similarly named looping clip. Check once, before creating its visual node.
+    private static readonly string[] ScreenFrameKeys=["group","image","x","y","time"];
     internal void ValidateEffectClock(string clip,NewKOF.BattleCore.State.SourceExplodInstance effect)
     {
         if(!_clips.TryGetValue(clip,out var data))throw new InvalidOperationException("Missing Explod AIR: "+clip);
         var frames=data.Action.Frames;
         bool actualHeld=frames.Length>0 && frames[^1].GetProperty("time").GetInt32()==-1;
+        if(effect.ScreenLeftTop is {} screen) {
+            if(effect.LoopStart!=0 || !Mathf.IsEqualApprox(_scale,320f/screen.SourceWidth) || _binding.Scale!=1 || _binding.OffsetX!=0 || _binding.OffsetY!=0 ||
+               data.Clip.Action!=effect.Animation || !data.Clip.MoveClock || data.Clip.Loop==effect.TerminalHold ||
+               data.Clip.StartTick!=0 || data.Clip.FirstFrame!=0 || data.Clip.LastFrame!=null ||
+               data.Clip.FrameSchedule!=null || data.Clip.OffsetX!=0 || data.Clip.OffsetY!=0 ||
+               data.Clip.SilhouetteColor!=null || data.Clip.Layer!=0 || data.Action.HasExplicitLoopStart || data.Action.Ambiguous || actualHeld!=effect.TerminalHold)
+                throw new InvalidOperationException("Unproved screen Explod binding: "+clip);
+            var sourceLayout=new byte[checked(64+frames.Length*48)];
+            bool Digest(string? hex,int offset){
+                if(hex?.Length!=64 || !hex.All(Uri.IsHexDigit))return false;
+                Convert.FromHexString(hex).CopyTo(sourceLayout,offset);return true;
+            }
+            if(!Digest(_assetIdentity.Sff,0) || _assetIdentity.Act!=null && !Digest(_assetIdentity.Act,32))
+                throw new InvalidOperationException("Stale screen Explod asset identity: "+clip);
+            int ticks=0;
+            for(int i=0;i<frames.Length;i++){
+                var f=frames[i];int duration=f.GetProperty("time").GetInt32();
+                if((effect.TerminalHold && i==frames.Length-1)?duration!=-1:duration is <1 or >3600)
+                    throw new InvalidOperationException("Unproved screen Explod time: "+clip);
+                if(f.EnumerateObject().Any(p=>p.Name is not ("group" or "image" or "x" or "y" or "time" or "flip" or "sprite_index")) || f.GetProperty("flip").GetString()!="" || !f.GetProperty("sprite_index").TryGetInt32(out int idx) ||
+                    idx<0 || idx>=_sprites.Length || f.GetProperty("group").GetInt32()<0 || f.GetProperty("image").GetInt32()<0 ||
+                    _sprites[idx].GetProperty("group").GetInt32()!=f.GetProperty("group").GetInt32() ||
+                    _sprites[idx].GetProperty("image").GetInt32()!=f.GetProperty("image").GetInt32())
+                    throw new InvalidOperationException("Unproved screen Explod sprite: "+clip);
+                int pos=64+i*48;
+                foreach(var key in ScreenFrameKeys){
+                    System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(sourceLayout.AsSpan(pos,4),f.GetProperty(key).GetInt32());pos+=4;
+                }
+                var record=_sprites[idx];var region=record.GetProperty("region");
+                foreach(int v in new[]{record.GetProperty("origin_x").GetInt32(),record.GetProperty("origin_y").GetInt32(),region.GetProperty("w").GetInt32(),region.GetProperty("h").GetInt32(),region.GetProperty("page").GetInt32(),region.GetProperty("x").GetInt32(),region.GetProperty("y").GetInt32()}){
+                    System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(sourceLayout.AsSpan(pos,4),v);pos+=4;
+                }
+                ticks=checked(ticks+Math.Max(1,duration));
+            }
+            if(ticks!=effect.AnimationLength || !string.Equals(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(sourceLayout)),screen.AirLayout,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Stale screen Explod source elements: "+clip);
+        }
         if(!actualHeld && !effect.TerminalHold)return; // preserve certified finite-only presentations
         if(!effect.TerminalHold || !actualHeld || data.Clip.Action!=effect.Animation ||
             !data.Clip.MoveClock || data.Clip.Loop || data.Clip.StartTick!=0 ||
@@ -149,9 +187,9 @@ internal sealed class MugenSpriteVisual
     }
 
     private MugenSpriteVisual(Node2D root, string directory, float scale,
-        SpriteBinding binding, Dictionary<int, ActionData> actions, JsonElement[] sprites, Func<string, Texture2D?> loadTexture)
+        SpriteBinding binding, Dictionary<int, ActionData> actions, JsonElement[] sprites,(string? Sff,string? Act) sources, Func<string, Texture2D?> loadTexture)
     {
-        _directory = directory; _scale = scale * (float)binding.Scale; _binding = binding; _sprites = sprites; _loadTexture = loadTexture;
+        _directory = directory; _scale = scale * (float)binding.Scale; _binding = binding; _sprites = sprites; _assetIdentity=sources; _loadTexture = loadTexture;
         _clips = new(StringComparer.Ordinal);
         foreach (var (name, clip) in binding.Clips)
         {
@@ -174,7 +212,7 @@ internal sealed class MugenSpriteVisual
         _directory = source._directory;
         _scale = source._scale;
         _binding = source._binding;
-        _sprites = source._sprites;
+        _sprites = source._sprites; _assetIdentity=source._assetIdentity;
         _loadTexture = source._loadTexture;
         _clips = source._clips;
         (_sprite, _flashMaterial) = CreateSprite(root, additive);
@@ -219,7 +257,7 @@ internal sealed class MugenSpriteVisual
         {
             SpriteTemplate template = LoadTemplate(directory, bindingPath, manifestPath, fighterId);
             var visual = new MugenSpriteVisual(root, directory, template.Scale, template.Binding,
-                template.Actions, template.Sprites, loadTexture ?? LoadProjectTexture);
+                template.Actions, template.Sprites, template.Sources, loadTexture ?? LoadProjectTexture);
             PerfProbe.End("sprite-bind-parse", perfParse,
                 $"dir={fighterId} actions={template.Actions.Count} sprites={template.Sprites.Length} clips={visual._clips.Count}");
             return visual;
@@ -401,9 +439,12 @@ internal sealed class MugenSpriteVisual
                 bool declared=marker.ValueKind!=JsonValueKind.Null;
                 int loop=declared?marker.GetInt32():0;
                 if (loop >= frames.Length) loop = 0;
-                actions.TryAdd(a.GetProperty("action").GetInt32(), new ActionData(frames,loop,declared));
+                int id=a.GetProperty("action").GetInt32();
+                if(!actions.TryAdd(id,new ActionData(frames,loop,declared)))actions[id]=actions[id] with {Ambiguous=true};
             }
-            manifest = new ManifestData(localcoord, sprites, actions);
+            string? Asset(string k)=>rootData.TryGetProperty("sources",out var info) && info.ValueKind==JsonValueKind.Object &&
+                info.TryGetProperty(k,out var value) && value.ValueKind==JsonValueKind.String?value.GetString():null;
+            manifest = new ManifestData(localcoord,sprites,actions,(Asset("sff_sha256"),Asset("act_sha256")));
             lock (TemplateLock)
             {
                 ManifestByHash[manifestHash] = manifest;
@@ -419,7 +460,7 @@ internal sealed class MugenSpriteVisual
                 BindingByDirectory[bindingPath] = (bindingTime, bindingSize, binding);
             }
         }
-        var template = new SpriteTemplate(320f / manifest.Localcoord, binding, manifest.Actions, manifest.Sprites);
+        var template = new SpriteTemplate(320f / manifest.Localcoord, binding, manifest.Actions, manifest.Sprites, manifest.Sources);
         lock (TemplateLock)
         {
             TemplateByDirectory[directory] = (manifestTime, bindingTime, manifestSize, bindingSize, template);

@@ -18,6 +18,17 @@ public sealed record SourceExplodProgress(int LastAdvanceFrame,int SkippedBefore
     }
 }
 
+/// <summary>Opt-in screen projection. Its logical anchor is the fight screen top-left,
+/// never a world/camera or fighter coordinate. Both axis values are exact multiples of 1/1024.</summary>
+public sealed record SourceScreenLeftTop(int ScaleX1024,int ScaleY1024,int SourceWidth,string AirLayout) {
+    public const int Unit=1024, Maximum=2048*Unit;
+    internal static readonly string[] AirWords=Enumerable.Range(0,8).Select(i=>"screenair"+i).ToArray();
+    internal static readonly HashSet<string> Fields=new(AirWords.Concat(["screenscalex","screenscaley","screenlocalcoord"]),StringComparer.Ordinal);
+    internal static SourceScreenLeftTop From(IReadOnlyDictionary<string,int> v)=>new(v["screenscalex"],v["screenscaley"],v["screenlocalcoord"],
+        string.Concat(AirWords.Select(k=>unchecked((uint)v[k]).ToString("x8",System.Globalization.CultureInfo.InvariantCulture))));
+    internal bool IsValid()=>Valid(ScaleX1024,ScaleY1024) && SourceWidth==320 && AirLayout is {Length:64} && AirLayout.All(c=>c is >= '0' and <= '9' or >= 'a' and <= 'f');
+    public static bool Valid(int x,int y)=>x is >0 and <=Maximum && y is >0 and <=Maximum;
+}
 /// <summary>Source AIR length and loop boundary are compiled data, independent of a visual node.</summary>
 public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owner, int SourceId,
     int SourceState, int ControllerSite, string? CreatorDefinition, int CreatedFrame,
@@ -30,6 +41,8 @@ public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owne
     public bool TerminalHold { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceExplodProgress? HeldProgress {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceScreenLeftTop? ScreenLeftTop {get;init;}
     [JsonIgnore] public int AnimationTick => Time == 0 ? 0 : TerminalHold ? Math.Min(Time-1,AnimationLength-1) :
         Time - 1 < AnimationLength ? Time - 1 : LoopStart + (Time - 1 - LoopStart) % (AnimationLength - LoopStart);
 }
@@ -56,7 +69,11 @@ public sealed class SourceExplodsState
                 e.Animation < 0 || e.AnimationLength is < 1 or > 3600 || e.LoopStart < 0 || e.LoopStart >= e.AnimationLength ||
                 e.TerminalHold && e.LoopStart!=0 || e.TerminalHold!=(e.HeldProgress!=null) ||
                 e.RemoveTime < -2 || e.Time < 0 || (e.RemoveTime>=0 && e.Time>Math.Max(1,e.RemoveTime)) ||
-                (e.RemoveTime==-2 && !e.TerminalHold && e.Time>e.AnimationLength) || e.BindTime < -1 || e.BindTarget is < 0 or > 2 ||
+                (e.RemoveTime==-2 && !e.TerminalHold && e.Time>e.AnimationLength) || e.BindTime < -1 || e.BindTarget is < 0 or > 3 ||
+                (e.BindTarget==3)!=(e.ScreenLeftTop is not null) || e.ScreenLeftTop is {} screen &&
+                (!screen.IsValid() || e.LoopStart!=0 || e.BindTime!=-1 || e.BindHelperId!=null ||
+                 e.OffsetX!=0 || e.OffsetY!=0 || e.Facing!=Facing.Right || e.AnchorFacing!=Facing.Right || e.FacingFactor!=1 ||
+                 e.X!=FixedPoint.Zero || e.Y!=FixedPoint.Zero) ||
                 e.BindHelperId is <= 0 || e.Facing is not (Facing.Left or Facing.Right) || e.AnchorFacing is not (Facing.Left or Facing.Right) || e.FacingFactor is not (-1 or 1) ||
                 e.OffsetX is < -1000000 or > 1000000 || e.OffsetY is < -1000000 or > 1000000 ||
                 e.PauseMoveTime < -2 || e.SuperMoveTime < -2 ||

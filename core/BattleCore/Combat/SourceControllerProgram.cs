@@ -14,7 +14,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed class SourceControllerProgram
 {
     public sealed record Controller(string Kind, JsonElement Condition, int Persistent,
-        bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values);
+        bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values) { internal SourceScreenLeftTop? Screen {get;init;} }
     /// <summary>Motion instruction (source velocity / position) in the same ordered program as other instructions.</summary>
     public sealed record MotionController(string Kind, JsonElement Condition, int Persistent,
         bool IgnoreHitPause, IReadOnlyDictionary<string,JsonElement> Values);
@@ -265,7 +265,7 @@ public sealed class SourceControllerProgram
                     values.Add(p.Name,p.Value);
                     continue;
                 }
-                bool allowed=kind=="targetbind"? !_objectProgram && p.Name is "id" or "index" or "time" or "x" or "y" : kind=="targetstate"? !_objectProgram && p.Name is "value" or "id" or "index" : kind=="targetdrop" ? p.Name is "excludeid" or "keepone" : _objectProgram && kind=="bindtoroot" ? p.Name is "time" or "x" or "y" or "facing" : _objectProgram && kind=="playsnd" ? p.Name is "group" or "number" or "channel" : kind=="explod" ? ExplodFields.Contains(p.Name) || p.Name=="terminalhold" : kind=="removeexplod" ? p.Name=="id" : kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
+                bool allowed=kind=="targetbind"? !_objectProgram && p.Name is "id" or "index" or "time" or "x" or "y" : kind=="targetstate"? !_objectProgram && p.Name is "value" or "id" or "index" : kind=="targetdrop" ? p.Name is "excludeid" or "keepone" : _objectProgram && kind=="bindtoroot" ? p.Name is "time" or "x" or "y" or "facing" : _objectProgram && kind=="playsnd" ? p.Name is "group" or "number" or "channel" : kind=="explod" ? ExplodFields.Contains(p.Name) || p.Name=="terminalhold" || SourceScreenLeftTop.Fields.Contains(p.Name) : kind=="removeexplod" ? p.Name=="id" : kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
@@ -301,7 +301,15 @@ public sealed class SourceControllerProgram
                 throw new ArgumentException("BindToRoot needs proved time, facing and source offsets.");
             if(_objectProgram && kind=="playsnd" && (values.Count!=3 || values.Values.Any(v=>!Literal(v,out _)) || Number(values["group"])<0 || Number(values["number"])<0 || Number(values["channel"]) is < -1 or >31))
                 throw new ArgumentException("Object PlaySnd requires a bounded literal owned sound and channel.");
-            if(kind=="explod")SourceExplodFrame.ValidateOperands(values.ToDictionary(p=>p.Key,p=>Number(p.Value)));
+            SourceScreenLeftTop? screen=null;
+            if(kind=="explod"){
+                var operands=values.ToDictionary(p=>p.Key,p=>Number(p.Value));SourceExplodFrame.ValidateOperands(operands);
+                if(operands["target"]==3){
+                    if(c.GetProperty("ignoreHitPause").GetBoolean() && operands["ignorehitpause"]==0)
+                        throw new ArgumentException("Screen Explod cannot separate explicit controller and effect ignorehitpause.");
+                    screen=SourceScreenLeftTop.From(operands);
+                }
+            }
             if(kind=="removeexplod" && (!values.TryGetValue("id",out var removeId) || !Literal(removeId,out int rid) || rid < -1))
                 throw new ArgumentException("RemoveExplod requires a literal ID or wildcard -1.");
             if(kind=="helper" && (!values.ContainsKey("site") || !values.ContainsKey("x") || !values.ContainsKey("y") || !values.ContainsKey("facing") ||
@@ -346,7 +354,7 @@ public sealed class SourceControllerProgram
                 continue;
             }
             schedule.Add(controllers.Count);
-            controllers.Add(new(kind,condition,persistent,c.GetProperty("ignoreHitPause").GetBoolean(),new ReadOnlyDictionary<string,JsonElement>(values)));
+            controllers.Add(new(kind,condition,persistent,c.GetProperty("ignoreHitPause").GetBoolean(),new ReadOnlyDictionary<string,JsonElement>(values)){Screen=screen});
             if (controllers.Count>128) throw new ArgumentException("Source controller budget exceeded.");
         }
         _schedule=schedule.ToArray();
@@ -1216,7 +1224,7 @@ public sealed class SourceControllerProgram
     {
         if(effects is null || frame<0)throw new InvalidOperationException("Source effect requires its linked frame transaction.");
         if(c.Kind=="removeexplod")effects.Remove(owner,ctx.Eval(c.Values["id"]).Integer);
-        else effects.Create(owner,definition,State,site,frame,c.Values.ToDictionary(p=>p.Key,p=>ctx.Eval(p.Value).Integer),pose,facing);
+        else effects.Create(owner,definition,State,site,frame,c.Values.ToDictionary(p=>p.Key,p=>ctx.Eval(p.Value).Integer),pose,facing,c.Screen);
     }
 
     private readonly int _totalFrames;
