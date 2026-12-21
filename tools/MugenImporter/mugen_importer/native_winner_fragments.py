@@ -130,7 +130,7 @@ def _possible_objects(states,link):
         for nxt in outgoing[prev]-bodies:bodies.add(nxt);todo.append(nxt)
     return bodies
 
-def diagnose(ir,link):
+def diagnose(ir,link,policy=None):
     # Explicit NewKOF winner profiles already have their own source/assembly contracts.
     authored=link.winner if link is not None else None
     covered={(st["file"],st["line"]) for st,_,_ in authored.roots} if authored else set()
@@ -198,6 +198,13 @@ def diagnose(ir,link):
                 'edges':[{'state':n,'selectedDefinitionCount':freq[n],'closed':False} for n in sorted(set(targets)|set(ranges))],
                 'unresolved':(['incoming-slot-value','short-circuit-input-and-random-order','redirects-and-other-writers'] if slot is not None else [])+
                     ['actual-entry-and-owner','prior-controller-side-effects','transition-eligibility']})
+            if slot is not None and policy is not None:
+                from .native_winner_prefix import prove
+                analyzed=prove(s,j,slot,base,earlier,link,policy)
+                if analyzed is not None:
+                    route=routes[-1];route['orderedCommandRandomProgram']=analyzed
+                    if analyzed['status']=='proved-local-only':
+                        route['unresolved']=['live-command-results-and-current-shared-rng' if k=='short-circuit-input-and-random-order' else k for k in route['unresolved']]
     return {'schemaVersion':1,'scope':'non-installable-local-controller-products','products':products,'rejected':refused,
         'predecessors':routes,'counts':{'locallyGeneratedControllers':len(products),'distinctSourceStatesWithLocalControllers':len({p['owner']['state'] for p in products}),
             'wholeStatesGeneratedByFragments':0,'dependencyClosedNativeControllers':0,'linkedNativeControllers':0,'coreVerifiedNativeControllers':0,'windowsVerifiedNativeControllers':0}}

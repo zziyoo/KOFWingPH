@@ -26,6 +26,10 @@ def program(checked):
         if git("rev-parse",path).strip()!=blob:
             raise ValueError(f"wrong reference blob for {name}")
         texts[name] = git("show",path).splitlines()
+    return program_from_sources(texts)
+
+
+def program_from_sources(texts):
     def take(name,a,b):
         return "\n".join(texts[name][a-1:b])+"\n"
     def src(name):

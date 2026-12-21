@@ -658,7 +658,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     transfers=transfer_inventory(original_ir)
     if transfers:report['targetStateTransfers']=transfers
     from .native_winner_fragments import diagnose
-    native_winners=diagnose(original_ir,object_link)
+    native_winners=diagnose(original_ir,object_link,policy)
     if native_winners:report['nativeWinnerFragments']=native_winners
     evidence=collect(original_ir,sources)
     if evidence['reads']:

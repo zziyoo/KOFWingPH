@@ -31,6 +31,16 @@ def run(archive,definition,policy,domain,want,palette):
             'observedTargets':e['observedTargets'],'candidateTargetsFromRanges':e['candidateTargetsFromRanges'],'sourceRelation':e['sourceRelation'],'exhaustive':e['exhaustive'],'unresolved':e['unresolved'],
             'precedingControllerKinds':[p['kind'] for p in e['throughSite']],
             'otherPotentialWriters':histogram(p['scope']+':'+p['actorRole']+':'+p['kind'] for p in e['otherPotentialWriters'])})
+        if 'orderedCommandRandomProgram' in e:
+            q=e['orderedCommandRandomProgram']
+            if q['status']=='proved-local-only':
+                summarized[-1]['orderedPrefix']={'status':q['status'],'sourceLines':[r['controllerLine'] for r in q['rows']],
+                    'commandBindingLines':[r['commandSite']['line'] for r in q['rows']],'buttons':[r['button'] for r in q['rows']],
+                    'qualifyingCommandMasks':q['closedEffectiveHeldMasks'],'drawsIfNoCommand':q['emptyCommandSetDraws'],
+                    'writes':[r['write'] for r in q['rows']],'moduli':[r['modulo'] for r in q['rows']],'residues':[r['equals'] for r in q['rows']],
+                    'unmatchedPreservesIncoming':True,'directLaterWriteSites':q['directLaterWriteSites'],'executable':False}
+            else:summarized[-1]['orderedPrefix']={'status':'refused','field':q['field']}
+
     return {'inputSHA256':dict(zip(['archive','policy','sourceDomain'],hashes)),'archiveDependencyGaps':len(missing),
         'counts':v.get('counts',{'locallyGeneratedControllers':0,'distinctSourceStatesWithLocalControllers':0,'wholeStatesGeneratedByFragments':0,'dependencyClosedNativeControllers':0,'linkedNativeControllers':0,
             'coreVerifiedNativeControllers':0,'windowsVerifiedNativeControllers':0}),
