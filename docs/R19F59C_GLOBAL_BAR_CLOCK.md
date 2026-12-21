@@ -90,3 +90,19 @@ existing HUD. Across 28 live ticks the actual visibility of eight fight-screen
 nodes and three independent overlays passed 308/308 checks, including six hidden
 ticks followed by 18 visible ticks. This is not a private character, a physical
 Vulkan screenshot, a Windows acceptance result or a fully closed real provider.
+
+The additional genuine archive with the same assertion in two controllers
+exposed a source-vs-loader mismatch: before the source identity check the
+converter emitted a plan with zero gaps although the typed loader rejects the
+second writer. Both layers now refuse the duplicate and the source CLI keeps
+the blocking controller's location. Two different **seats/instances** remain
+legal and are covered by the runtime OR test.
+
+Private, read-only source metadata: the actual integer slot is at or beyond
+the DEF-selected CNS persistence threshold, and must **not** be reset by this
+gate. Its reset-to-zero source controller and conditional write-one controller
+are ordered but have different hitpause eligibility. Opening/round result,
+owner-scoped effect counts, other root variables, opponent selection, and
+local action writers are live dependencies. Same-number helper-local integers
+do not provide the root slot. The controlled fixture intentionally does not
+claim this more general writer corpus or the following audio controller.

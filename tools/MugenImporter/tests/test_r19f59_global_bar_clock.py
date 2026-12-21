@@ -24,7 +24,7 @@ class SourceGlobalBarClockTests(unittest.TestCase):
             self.assertTrue(any(e["kind"]=="asserts-global-hud" for e in report["objectGraph"]["edges"]))
 
     def test_unsupported_guard_provider_or_controller_flags_do_not_emit_a_plan(self):
-        for suffix in ("local","opponent","undeclared","threshold","enabled","combined","persistent","late-action-writer","born-only","round-carry"):
+        for suffix in ("local","opponent","undeclared","threshold","enabled","combined","persistent","late-action-writer","born-only","round-carry","repeated"):
             with self.subTest(suffix=suffix),tempfile.TemporaryDirectory() as tmp:
                 out=generate(Path(tmp)/"case","input-preintro-config-global-bars-"+suffix)
                 self.assertFalse((out/"source-object-plan.json").exists())

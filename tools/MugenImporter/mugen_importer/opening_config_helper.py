@@ -82,12 +82,14 @@ def prove(link, source_id, palette_target, owner, palette_creator, rows):
     expect(axis.get("type","S")=="S" and axis.get("movetype","I")=="I" and axis.get("physics","N")=="N"
            and axis.get("ctrl")=="0" and set(axis)<={"type","movetype","physics","anim","ctrl","sprpriority"},
            body,"statedef","opening configuration requires a control-locked idle own state")
-    amounts={}; ready=set(); parent={}; expressions={}; own_projection=False; own_hit_filter=False
+    amounts={}; ready=set(); parent={}; expressions={}; own_projection=False; own_hit_filter=False; global_bars=False
     native={f'var({n})' for n in link.native_integers['slots']}
     for row in body['controllers']:
         if row['type']=='assertspecial':
             from .global_bar_assertion import is_bar,guard
             if is_bar(row):
+                expect(not global_bars,row,"flag","configuration helper admits one global bar assertion")
+                global_bars=True
                 guard(link,row) # Recheck actual roots and providers during lowering.
                 continue
             from .own_projection import prove as own_projection_proof

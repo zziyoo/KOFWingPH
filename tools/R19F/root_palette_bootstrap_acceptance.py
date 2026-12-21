@@ -331,13 +331,14 @@ var(25)=0
                                    "threshold":"Root,Var(25)>=1"}.get(kind,"Root,Var(25)=1")
                         extra={"enabled":"enabled=1","combined":"flag2=NoShadow",
                                "persistent":"persistent=0"}.get(kind,"")
-                        text+=f"""[State -2, label only; executing object owns this source row]
+                        bar_row=f"""[State -2, label only; executing object owns this source row]
 type=AssertSpecial
 trigger1={predicate}
 flag=NoBarDisplay
 ignorehitpause=1
 {extra}
 """
+                        text+=bar_row*(2 if kind=="repeated" else 1)
                     if own_projection or own_hit_eligibility:
                         first_flag="globalnoshadow" if case.endswith("-global") else "NoShadow"
                         trigger="Time=0" if case.endswith("-late") else "1"
