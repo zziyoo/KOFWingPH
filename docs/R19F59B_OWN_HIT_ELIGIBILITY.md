@@ -78,7 +78,13 @@ object attacks are refused instead of quietly omitting or overriding
 the hit. This does not reject the actual authored source HitDef capture.
 Likewise, a separately configured local get-hit corpus cannot be mixed
 with this bridge by explicitly disabling Target tracking. Neither rule
-changes a legacy-only roster. Throws, projectiles, reversals, live Target
+changes a legacy-only roster. The typed roster also refuses an active root or
+object HitDef with `keepstate=1` before the first frame: B2 has neither a
+local get-hit library for its receiver nor an object-to-root KeepState adapter.
+An explicit zero and an omitted field retain ordinary behavior. The existing
+F44-C3 root-to-owned-receiver case still uses its original library. The raw
+importer already refused this unsupported authored field in both B2 roles.
+Throws, projectiles, reversals, live Target
 mixing, helper-to-helper contacts, and native birth-frame contact are
 separate dependencies, not equivalent to this proof.
 

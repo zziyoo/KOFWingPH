@@ -361,7 +361,15 @@ public sealed partial class SourceObjectPlan
             f.Moves.Any(m=>m.Attacks.Count>0 && (m.SourceProgram is null || m.Attacks.Any(a=>a.SourceHitAttr is null)))))
             throw new ArgumentException("HitOverride matching requires actual source posture and explicit incoming HitDef attributes.");
         if(HasOwnMeleeContactFilter) {
-            var rootAttacks=new[]{roster.Player1,roster.Player2}.SelectMany(f=>f.Moves).SelectMany(m=>m.Attacks);
+            // F44-C3 may keep a receiver with its own proved get-hit library. B2 excludes
+            // that library and has no object-to-root adapter. Inspect the controllers that
+            // actually own contact, on both seats and on every combat body, before stepping.
+            var rootMoves=new[]{roster.Player1,roster.Player2}.SelectMany(f=>f.Moves);
+            if(rootMoves.Any(m=>m.SourceProgram is {} p && p.AttackOwners.Any(p.HitDefKeepsReceiverState)) ||
+               _defs.Values.Any(d=>d.Combat?.Phases.Any(p=>p.SourceHitDefController is int site &&
+                   d.Program.HitDefKeepsReceiverState(site))==true))
+                throw new ArgumentException("Own pre-contact NotHitBy cannot pair with KeepState on a root or object HitDef.");
+            var rootAttacks=rootMoves.SelectMany(m=>m.Attacks);
             var objectAttacks=_defs.Values.Where(d=>d.Combat is not null).SelectMany(d=>d.Combat!.Phases).SelectMany(p=>p.Attacks);
             if(rootAttacks.Concat(objectAttacks).Any(a=>a.DynamicDamage is not null || a.DynamicGuardDamage is not null ||
                     a.RetainedHitDef is not null || a.DamageAfterPriorContact.HasValue || a.CounterDamage.HasValue))

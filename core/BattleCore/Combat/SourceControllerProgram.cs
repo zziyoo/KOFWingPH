@@ -343,8 +343,9 @@ public sealed class SourceControllerProgram
     }
 
     internal bool CapturesHitDef(int controller) => _activationCapture[controller];
-    internal bool KeepsReceiverState(SourceActionState? active)=>active?.ActiveHitDef is >=0 &&
-        active.ActiveHitDef<Controllers.Count && Controllers[active.ActiveHitDef].Values.TryGetValue("keepstate",out var value) && Number(value)==1;
+    internal bool HitDefKeepsReceiverState(int site)=>site>=0 && site<Controllers.Count &&
+        Controllers[site].Values.TryGetValue("keepstate",out var value) && Number(value)==1;
+    internal bool KeepsReceiverState(SourceActionState? active)=>active is not null && HitDefKeepsReceiverState(active.ActiveHitDef);
     internal IReadOnlyList<string> ParentVariableSlots => Controllers.Where(c=>c.Kind is "parentvarset" or "parentvaradd")
         .SelectMany(c=>c.Values.Keys).Distinct(StringComparer.Ordinal).ToArray();
     internal bool IsSourceAttackLive(SourceActionState? active,int index)

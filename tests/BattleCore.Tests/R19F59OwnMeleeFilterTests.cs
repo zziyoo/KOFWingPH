@@ -152,6 +152,41 @@ public sealed class R19F59OwnMeleeFilterTests
             new BattleSimulation(roster,sourceObjects:mixed,manageSourceTargets:false)).Message);
     }
 
+    // Typed plans may be assembled without running the raw CNS importer. A literal
+    // keepstate=1 is supported by F44-C3's local receiver library, not by B2.
+    [Theory][InlineData(0,false)][InlineData(1,false)][InlineData(0,true)][InlineData(1,true)]
+    public void KeepStateIsRejectedDuringB2RosterAssemblyInEitherDirection(int seat,bool outgoing)
+    {
+        var ordinary=R19F44C3ContactResultsTests.Sourced();
+        BattleSimulation Make(int keep)
+        {
+            var root=ordinary;
+            var definitions=new List<SourceObjectDefinition>{Body(true)};
+            var sites=new List<SourceObjectSpawnRule>{SourceObjectSpawnRule.OnRoundStart(1-seat,"body")};
+            if(outgoing) {
+                var fields=new Dictionary<string,object>{{"damage",N(4)},{"keepstate",N(keep)}};
+                var controller=new {kind="hitdef",condition=Expr("binary","=",Expr("symbol","time"),N(1)),
+                    persistent=1,ignoreHitPause=false,values=fields};
+                var program=SourceControllerProgram.ParseObject(JsonSerializer.SerializeToElement(new {format=1,state=702,
+                    animation=802,frameStarts=new[]{0},initialStateType="S",initialMoveType="I",
+                    initialVariables=new Dictionary<string,int>(),attackOwners=Array.Empty<int>(),controllers=new[]{controller}}),20);
+                definitions.Add(new("other",92,program,combat:new(24,[new(0,702,802,[new(-5,5,0,20)],
+                    [new(10,18,7,8,1,3,damage:0)],sourceHitDefController:0)])));
+                sites.Add(SourceObjectSpawnRule.OnRoundStart(seat,"other"));
+            } else {
+                var move=ordinary.Moves.Single();
+                var doc=System.Text.Json.Nodes.JsonNode.Parse(move.SourceProgram!.ToJson())!;
+                doc["controllers"]![0]!["values"]!["keepstate"]=JsonSerializer.SerializeToNode(N(keep));
+                var program=SourceControllerProgram.Parse(JsonSerializer.SerializeToElement(doc),1,18);
+                root=new("root-keep",[new("strike",[],InputBits.LightPunch)],
+                    [new("strike","strike",1,5,12,attacks:move.Attacks,sourceProgram:program)]);
+            }
+            return new(new FightRoster(seat==0?root:ordinary,seat==1?root:ordinary),sourceObjects:new(definitions,sites));
+        }
+        Assert.NotNull(Make(0));
+        Assert.Contains("KeepState",Assert.Throws<ArgumentException>(()=>Make(1)).Message);
+    }
+
     [Theory][InlineData(8,false)][InlineData(1,true)]
     public void CannotQuietlyAddThrowsOrStackALegacyWindow(int mask,bool staticFilter)=>
         Assert.Throws<ArgumentException>(()=>Body(true,mask,staticFilter));
