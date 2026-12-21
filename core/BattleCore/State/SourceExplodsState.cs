@@ -9,6 +9,15 @@ public sealed record SourceExplodRemoval(int InstanceId, SourceExplodExit Reason
 /// <summary>Creator identity is exact: a helper's effects do not become its root's effects.</summary>
 public readonly record struct SourceExplodOwner(int Seat, int RootId, int? HelperId = null);
 
+/// <summary>Last genuinely advancing world frame and non-advancing interval before it.
+/// Trailing frozen frames do not mutate this witness. No historical clock is invented for old finite clips.</summary>
+public sealed record SourceExplodProgress(int LastAdvanceFrame,int SkippedBeforeAdvance) {
+    internal SourceExplodProgress Advance(int worldFrame) {
+        if(worldFrame<=LastAdvanceFrame)throw new InvalidOperationException("Explod clock did not advance to a later world frame.");
+        return new(worldFrame,checked((int)((long)SkippedBeforeAdvance+worldFrame-LastAdvanceFrame-1)));
+    }
+}
+
 /// <summary>Source AIR length and loop boundary are compiled data, independent of a visual node.</summary>
 public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owner, int SourceId,
     int SourceState, int ControllerSite, string? CreatorDefinition, int CreatedFrame,
@@ -17,7 +26,11 @@ public sealed record SourceExplodInstance(int InstanceId, SourceExplodOwner Owne
     int BindTime, int OffsetX, int OffsetY, int PauseMoveTime, int SuperMoveTime,
     bool IgnoreHitPause)
 {
-    [JsonIgnore] public int AnimationTick => Time == 0 ? 0 :
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TerminalHold { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceExplodProgress? HeldProgress {get;init;}
+    [JsonIgnore] public int AnimationTick => Time == 0 ? 0 : TerminalHold ? Math.Min(Time-1,AnimationLength-1) :
         Time - 1 < AnimationLength ? Time - 1 : LoopStart + (Time - 1 - LoopStart) % (AnimationLength - LoopStart);
 }
 
@@ -41,7 +54,9 @@ public sealed class SourceExplodsState
                 e.Owner.Seat is not (0 or 1) || e.Owner.RootId < 0 || e.Owner.HelperId is <= 0 ||
                 e.SourceState < 0 || e.ControllerSite is < 0 or > 127 || e.CreatedFrame < 0 ||
                 e.Animation < 0 || e.AnimationLength is < 1 or > 3600 || e.LoopStart < 0 || e.LoopStart >= e.AnimationLength ||
-                e.RemoveTime < -2 || e.Time < 0 || e.BindTime < -1 || e.BindTarget is < 0 or > 2 ||
+                e.TerminalHold && e.LoopStart!=0 || e.TerminalHold!=(e.HeldProgress!=null) ||
+                e.RemoveTime < -2 || e.Time < 0 || (e.RemoveTime>=0 && e.Time>Math.Max(1,e.RemoveTime)) ||
+                (e.RemoveTime==-2 && !e.TerminalHold && e.Time>e.AnimationLength) || e.BindTime < -1 || e.BindTarget is < 0 or > 2 ||
                 e.BindHelperId is <= 0 || e.Facing is not (Facing.Left or Facing.Right) || e.AnchorFacing is not (Facing.Left or Facing.Right) || e.FacingFactor is not (-1 or 1) ||
                 e.OffsetX is < -1000000 or > 1000000 || e.OffsetY is < -1000000 or > 1000000 ||
                 e.PauseMoveTime < -2 || e.SuperMoveTime < -2 ||
@@ -63,9 +78,15 @@ public sealed class SourceExplodsState
 
     internal void ValidateFrame(int frame, IReadOnlyList<FighterState> fighters)
     {
-        foreach (var e in Instances)
+        foreach (var e in Instances) {
             if (e.CreatedFrame >= frame || e.Time > frame - e.CreatedFrame || fighters[e.Owner.Seat].Id != e.Owner.RootId)
                 throw new ArgumentException("Explod checkpoint exceeds its creator or logical clock.");
+            if(e.HeldProgress is {} clock &&
+                (clock.LastAdvanceFrame>=frame || clock.LastAdvanceFrame<e.CreatedFrame-1 || clock.SkippedBeforeAdvance<0 ||
+                 (e.Time==0 && (clock.LastAdvanceFrame!=e.CreatedFrame-1 || clock.SkippedBeforeAdvance!=0)) ||
+                 (long)clock.LastAdvanceFrame-e.CreatedFrame+1-clock.SkippedBeforeAdvance!=e.Time))
+                throw new ArgumentException("Held Explod age disagrees with its observed world clock.");
+        }
     }
 
     internal SourceExplodsState Finish() => new(NextInstanceId, [],

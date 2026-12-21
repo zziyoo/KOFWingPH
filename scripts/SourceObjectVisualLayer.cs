@@ -11,13 +11,16 @@ internal sealed partial class SourceObjectVisualLayer : Node2D
     private readonly Dictionary<int,Entry> _entries=new();
     private readonly Dictionary<int,Entry> _explods=new();
     public void Apply(SourceObjectPlan plan,BattleState state,FighterVisual? p1,FighterVisual? p2,Vector2 origin,bool audit)
+        => ApplySprites(plan,state,p1?.SpriteSource,p2?.SpriteSource,origin,audit);
+
+    internal void ApplySprites(SourceObjectPlan plan,BattleState state,MugenSpriteVisual? p1,MugenSpriteVisual? p2,Vector2 origin,bool audit)
     {
         var poses=plan.VisualPoses(state);
         foreach(int id in _entries.Keys.Where(id=>!poses.Any(p=>p.InstanceId==id)).ToArray())Remove(id);
         foreach(var p in poses) {
             string clip=$"sourceObject_{p.Animation}";
             if(!_entries.TryGetValue(p.InstanceId,out var entry)) {
-                var source=(p.OwnerSeat==0?p1:p2)?.SpriteSource;
+                var source=p.OwnerSeat==0?p1:p2;
                 if(source is null || !source.HasClip(clip))throw new InvalidOperationException($"Object {p.DefinitionId} requires authored clip {clip} in its owner's visual binding.");
                 var root=new Node2D {Name=$"SourceObject{p.InstanceId}"};
                 AddChild(root); _entries.Add(p.InstanceId,entry=new(root,source.CreateCompanion(root)));
@@ -38,8 +41,9 @@ internal sealed partial class SourceObjectVisualLayer : Node2D
         foreach(var e in effects) {
             string clip=$"sourceExplod_{e.Animation}";
             if(!_explods.TryGetValue(e.InstanceId,out var entry)) {
-                var source=(e.Owner.Seat==0?p1:p2)?.SpriteSource;
+                var source=e.Owner.Seat==0?p1:p2;
                 if(source is null || !source.HasClip(clip))throw new InvalidOperationException($"Explod requires authored clip {clip}.");
+                source.ValidateEffectClock(clip,e);
                 var root=new Node2D {Name=$"SourceExplod{e.InstanceId}"};AddChild(root);
                 _explods.Add(e.InstanceId,entry=new(root,source.CreateCompanion(root)));
             }

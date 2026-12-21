@@ -265,7 +265,7 @@ public sealed class SourceControllerProgram
                     values.Add(p.Name,p.Value);
                     continue;
                 }
-                bool allowed=kind=="targetbind"? !_objectProgram && p.Name is "id" or "index" or "time" or "x" or "y" : kind=="targetstate"? !_objectProgram && p.Name is "value" or "id" or "index" : kind=="targetdrop" ? p.Name is "excludeid" or "keepone" : _objectProgram && kind=="bindtoroot" ? p.Name is "time" or "x" or "y" or "facing" : _objectProgram && kind=="playsnd" ? p.Name is "group" or "number" or "channel" : kind=="explod" ? ExplodFields.Contains(p.Name) : kind=="removeexplod" ? p.Name=="id" : kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
+                bool allowed=kind=="targetbind"? !_objectProgram && p.Name is "id" or "index" or "time" or "x" or "y" : kind=="targetstate"? !_objectProgram && p.Name is "value" or "id" or "index" : kind=="targetdrop" ? p.Name is "excludeid" or "keepone" : _objectProgram && kind=="bindtoroot" ? p.Name is "time" or "x" or "y" or "facing" : _objectProgram && kind=="playsnd" ? p.Name is "group" or "number" or "channel" : kind=="explod" ? ExplodFields.Contains(p.Name) || p.Name=="terminalhold" : kind=="removeexplod" ? p.Name=="id" : kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
@@ -294,7 +294,7 @@ public sealed class SourceControllerProgram
             if(kind=="targetstate" && (values.Count!=3 || _objectProgram || c.GetProperty("ignoreHitPause").GetBoolean() || !GuardedHelperTransfer(condition,Number(values["id"]),Number(values["index"]))))throw new ArgumentException("Missing TargetState contract or unproven action phase.");
             if(kind=="targetdrop" && (values.TryGetValue("excludeid",out var excluded)?Number(excluded):-1)>=0 &&
                 (!values.TryGetValue("keepone",out var keepOne) || Number(keepOne)==1))throw new ArgumentException("TargetDrop random keepone selection is not admitted.");
-            if(kind=="explod" && (!ExplodFields.SetEquals(values.Keys) || values.Any(v=>!Literal(v.Value,out _))))
+            if(kind=="explod" && (!ExplodFields.IsSubsetOf(values.Keys) || values.Any(v=>!Literal(v.Value,out _))))
                 throw new ArgumentException("Explod requires all compiled literal operands and AIR metadata.");
             if(kind=="bindtoroot" && (values.Count!=4 || values.Values.Any(v=>!Literal(v,out _)) || Number(values["time"]) < -1 ||
                 Number(values["facing"]) is < -1 or >1 || Math.Abs((long)Number(values["x"]))>1000000 || Math.Abs((long)Number(values["y"]))>1000000))

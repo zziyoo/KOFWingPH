@@ -20,7 +20,7 @@ internal sealed class MugenSpriteVisual
     private readonly HashSet<int> _missingPages = new();
     private readonly Func<string, Texture2D?> _loadTexture;
     private Rect2? _visibleLocalRect;
-    private sealed record ActionData(JsonElement[] Frames, int LoopStart);
+    private sealed record ActionData(JsonElement[] Frames, int LoopStart, bool HasExplicitLoopStart);
     private sealed record ManifestData(int Localcoord, JsonElement[] Sprites, Dictionary<int, ActionData> Actions);
     private sealed record SpriteTemplate(float Scale, SpriteBinding Binding,
         Dictionary<int, ActionData> Actions, JsonElement[] Sprites);
@@ -87,6 +87,28 @@ internal sealed class MugenSpriteVisual
                 throw new InvalidOperationException($"Missing winner root sprite for {branch.Clip} element {i+1}.");
         }
         if(offset!=branch.TotalFrames)throw new InvalidOperationException($"Stale winner root AIR duration in {branch.Clip}.");
+    }
+
+    // A held source effect must project its own actual AIR, never a synthetic timeout
+    // or a similarly named looping clip. Check once, before creating its visual node.
+    internal void ValidateEffectClock(string clip,NewKOF.BattleCore.State.SourceExplodInstance effect)
+    {
+        if(!_clips.TryGetValue(clip,out var data))throw new InvalidOperationException("Missing Explod AIR: "+clip);
+        var frames=data.Action.Frames;
+        bool actualHeld=frames.Length>0 && frames[^1].GetProperty("time").GetInt32()==-1;
+        if(!actualHeld && !effect.TerminalHold)return; // preserve certified finite-only presentations
+        if(!effect.TerminalHold || !actualHeld || data.Clip.Action!=effect.Animation ||
+            !data.Clip.MoveClock || data.Clip.Loop || data.Clip.StartTick!=0 ||
+            data.Clip.FirstFrame!=0 || data.Clip.LastFrame.HasValue || data.Clip.FrameSchedule!=null ||
+            data.Action.HasExplicitLoopStart || effect.LoopStart!=0)
+            throw new InvalidOperationException("Explod held-tail presentation is not its compiled AIR: "+clip);
+        int span=1; // one addressable sample for the final unbounded element
+        for(int i=0;i<frames.Length-1;i++) {
+            int duration=frames[i].GetProperty("time").GetInt32();
+            if(duration<=0 || duration>3600)throw new InvalidOperationException("Unproved Explod AIR timing: "+clip);
+            span=checked(span+duration);
+        }
+        if(span!=effect.AnimationLength)throw new InvalidOperationException("Stale Explod held-tail span: "+clip);
     }
 
     public int ClipDuration(string clip) => _clips.TryGetValue(clip, out var value)
@@ -375,9 +397,11 @@ internal sealed class MugenSpriteVisual
             {
                 JsonElement[] frames = a.GetProperty("frames").EnumerateArray().Select(x => x.Clone()).ToArray();
                 if (frames.Length == 0) continue;
-                int loop = a.GetProperty("loop_start").ValueKind == JsonValueKind.Null ? 0 : a.GetProperty("loop_start").GetInt32();
+                var marker=a.GetProperty("loop_start");
+                bool declared=marker.ValueKind!=JsonValueKind.Null;
+                int loop=declared?marker.GetInt32():0;
                 if (loop >= frames.Length) loop = 0;
-                actions.TryAdd(a.GetProperty("action").GetInt32(), new ActionData(frames, loop));
+                actions.TryAdd(a.GetProperty("action").GetInt32(), new ActionData(frames,loop,declared));
             }
             manifest = new ManifestData(localcoord, sprites, actions);
             lock (TemplateLock)

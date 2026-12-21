@@ -29,12 +29,27 @@ def sff():
     return bytes(result)
 
 
-def generate(out,visual_id='lantern-pilot-component',*,static_creator_presentation=False,explods=False):
+def generate(out,visual_id='lantern-pilot-component',*,static_creator_presentation=False,explods=False,held_explods=False):
     out.mkdir(parents=True,exist_ok=False)
     archive=out/'lantern-pilot-owned.zip'
     with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
         for path in sorted(FIX.glob('*')):
-            if explods and path.name=='lantern.cns':
+            if held_explods and path.name=='lantern.cns':
+                code=path.read_text()
+                def effect(action):
+                    return f'[State 0, original spark]\ntype=Explod\ntrigger1=time=0\nanim={action}\nid=46\npostype=p1\nownpal=1\n'
+                def remove():
+                    return '[State 0, original release]\ntype=RemoveExplod\ntrigger1=time=0\nid=46\n'
+                for marker,ops in [('[State 410, source offset bank]',effect(3311)+effect(3312)),
+                                   ('[State 411, move during action]',remove()),
+                                   ('[State 701, source acceleration]',effect(3312)),
+                                   ('[State 703, source floor placement]',remove())]:
+                    code=code.replace(marker,ops+marker)
+                z.writestr('LanternPilot/'+path.name,code)
+            elif held_explods and path.name=='lantern.air':
+                z.writestr('LanternPilot/'+path.name,path.read_text()+'\n[Begin Action 3311]\n1800,0,0,0,2\n1800,1,0,0,3\n'+
+                    '[Begin Action 3312]\n1800,3,0,0,3\n1800,2,0,0,2\n1800,4,0,0,-1\n')
+            elif explods and path.name=='lantern.cns':
                 code=path.read_text()
                 fx='[State {state}, original source effect]\ntype=Explod\ntrigger1=time=0\nanim=3300\nid=88\npos=4,-20\nbindtime=2\nremovetime=5\nownpal=1\n'
                 for state,marker in [(410,'[State 410, source offset bank]'),(701,'[State 701, source acceleration]'),(702,'[State 702, different source acceleration]')]:
@@ -70,4 +85,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--static-creator-presentation',action='store_true',help='author distinct Helper labels with independent embedded palettes before import')
     p.add_argument('--explods',action='store_true')
-    a=p.parse_args();print(generate(a.out,static_creator_presentation=a.static_creator_presentation,explods=a.explods))
+    p.add_argument('--held-explods',action='store_true')
+    a=p.parse_args();print(generate(a.out,visual_id='visual' if a.held_explods else 'lantern-pilot-component',static_creator_presentation=a.static_creator_presentation,explods=a.explods,held_explods=a.held_explods))

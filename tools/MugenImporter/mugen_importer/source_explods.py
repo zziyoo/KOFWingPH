@@ -30,8 +30,13 @@ def lower(row, actions, link):
     matches=actions.get(animation,())
     expect(len(matches)==1,row,'anim','Explod AIR is missing or ambiguous')
     action=matches[0];durations=[f['time'] for f in action['frames']]
-    expect(durations and all(0<t<=3600 for t in durations) and sum(durations)<=3600,
-           row,'anim','Explod requires a bounded positive AIR cycle')
+    held=bool(durations and durations[-1]==-1)
+    # Length encodes addressable sample ticks, not a timeout for a held AIR tail.
+    sample=[*durations[:-1],1] if held else durations
+    expect(sample and all(0<t<=3600 for t in sample) and sum(sample)<=3600,
+           row,'anim','Explod requires a bounded positive AIR prefix and a positive last element or final -1')
+    expect(not held or action['loop_start'] is None,row,'anim',
+           'Explicit LoopStart with held final AIR element is not certified')
     expect(not any(collision_boxes(action,1)) and not any(collision_boxes(action,2)),row,'anim',
            'Explod must not silently discard authored collision boxes')
     expect(fields.get('postype','p1').lower() in ('p1','p2'),row,'postype',
@@ -42,14 +47,15 @@ def lower(row, actions, link):
     values={k:literal(fields.get(k,str(default)),row,k) for k,default in
             [('facing',1),('bindtime',1),('removetime',-2),('pausemovetime',0),('supermovetime',0)]}
     values['id']=literal(fields.get('id'),row,'id','Explod requires an explicit nonnegative owned source ID')
-    values.update(anim=animation,length=sum(durations),loopstart=sum(durations[:action['loop_start'] or 0]),
+    values.update(anim=animation,length=sum(sample),loopstart=sum(sample[:action['loop_start'] or 0]),
                   x=literal(parts[0],row,'pos'),y=literal(parts[1],row,'pos'),
                   target=0 if fields.get('postype','p1').lower()=='p1' else 2,
                   ignorehitpause=int(fields.get('ignorehitpause','1')))
     expect(values['id']>=0 and values['facing'] in (-1,1) and values['bindtime']>=-1 and
            values['removetime']>=-2 and values['pausemovetime']>=-2 and values['supermovetime']>=-2 and
            all(abs(values[k])<=1000000 for k in ('x','y')),row,'explod','Explod operand outside its proved runtime domain')
-    clip={'action':animation,'clock':'move','loop':True,'layer':0}
+    if held:values['terminalhold']=1
+    clip={'action':animation,'clock':'move','loop':not held,'layer':0}
     name=f'sourceExplod_{animation}'
     expect(name not in link.clips or link.clips[name]==clip,row,'anim','conflicting Explod presentation resource')
     link.clips[name]=clip

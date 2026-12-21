@@ -29,16 +29,17 @@ public sealed class SourceExplodFrame
         ValidateOperands(values);
         int V(string key)=>values[key];
         int id=V("id"),target=V("target"),length=V("length"),loop=V("loopstart");
+        bool hold=values.ContainsKey("terminalhold");
         _enabled = true;
         _live.Add(new(_next++,owner,id,state,site,definition,frame,V("anim"),length,loop,V("removetime"),0,
             pose.X+FixedPoint.FromInt(V("x"))*(facing==Facing.Right?1:-1),pose.Y-FixedPoint.FromInt(V("y")),V("facing")==1?facing:Flip(facing),facing,V("facing"),target,target==0?owner.HelperId:null,
-            V("bindtime"),V("x"),V("y"),V("pausemovetime"),V("supermovetime"),V("ignorehitpause")!=0));
+            V("bindtime"),V("x"),V("y"),V("pausemovetime"),V("supermovetime"),V("ignorehitpause")!=0) {TerminalHold=hold,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
     }
     internal static void ValidateOperands(IReadOnlyDictionary<string,int> values)
     {
         int V(string key) => values[key];
         int id=V("id"), target=V("target"), length=V("length"), loop=V("loopstart");
-        if (id < 0 || V("anim") < 0 || length is < 1 or > 3600 || loop < 0 || loop >= length ||
+        if (values.TryGetValue("terminalhold",out int held) && (held!=1 || loop!=0) || id < 0 || V("anim") < 0 || length is < 1 or > 3600 || loop < 0 || loop >= length ||
             V("removetime") < -2 || V("bindtime") < -1 || target is < 0 or > 2 ||
             V("facing") is not (-1 or 1) || V("ignorehitpause") is not (0 or 1) ||
             V("x") is < -1000000 or > 1000000 || V("y") is < -1000000 or > 1000000 ||
@@ -65,7 +66,7 @@ public sealed class SourceExplodFrame
             // Reference update removes before advancing, after all player controllers have run.
             // A one-tick effect therefore remains queryable in the next controller pass.
             if (e.CreatedFrame < frame && (e.RemoveTime>=0 && e.Time>=e.RemoveTime ||
-                e.RemoveTime==-2 && e.Time>=e.AnimationLength)) {
+                e.RemoveTime==-2 && !e.TerminalHold && e.Time>=e.AnimationLength)) {
                 Retire(e,e.RemoveTime==-2?SourceExplodExit.AnimationEnd:SourceExplodExit.Lifetime);continue;
             }
             var sourceHelpers=_start?.SourceObjects?.Instances??helpers;
@@ -95,7 +96,7 @@ public sealed class SourceExplodFrame
                 }
             }
             if(frozen){_live[_live.IndexOf(previous)]=e;continue;}
-            e=e with {Time=checked(e.Time+1),BindTime=e.BindTime>0?e.BindTime-1:e.BindTime};
+            e=e with {Time=checked(e.Time+1),HeldProgress=e.HeldProgress?.Advance(frame),BindTime=e.BindTime>0?e.BindTime-1:e.BindTime};
             _live[_live.IndexOf(previous)]=e;
         }
         return new(_next,_live,_removed);
