@@ -156,6 +156,7 @@ public sealed class FighterDefinition
     /// <exception cref="ArgumentException">ID 为空 / 指令 ID 重复 / 招式 ID 重复 /
     /// 招式引用了指令表中不存在的 CommandId。</exception>
     public SourceRootNeutralProgram? SourceNeutral {get;}
+    internal SourceWinnerClockCorpus? WinnerClockCorpus {get;}
     public FighterDefinition(
         string fighterId,
         IReadOnlyList<CommandDefinition> commands,
@@ -180,7 +181,7 @@ public sealed class FighterDefinition
         OriginalPushDefinition? originalPush = null,
         bool continueGroundGuardWhileHeld = false,
         bool useStandardActionBuffer = false,
-        FighterAiHints? aiHints = null, SourceRootNeutralProgram? sourceNeutral = null)
+        FighterAiHints? aiHints = null, SourceRootNeutralProgram? sourceNeutral = null,SourceWinnerClockCorpus? winnerClockCorpus=null)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -190,6 +191,8 @@ public sealed class FighterDefinition
         FighterId = fighterId;
         AiHints = aiHints;
         SourceNeutral=sourceNeutral;
+        WinnerClockCorpus=winnerClockCorpus;
+        if(winnerClockCorpus is not null && sourceNeutral?.RequiresRootProvider!=true)throw new ArgumentException("Winner clock source receipt requires an actual retained root bank.");
         if(sourceNeutral?.RequiresRootProvider==true && moves.Any(m=>m.SuperPause?.MoveTimeFrames>0))
             throw new ArgumentException("Movable SuperPause for a source automatic root or mode is not proved.");
         if(sourceNeutral?.Automatic is {Length:>0} dispatch){

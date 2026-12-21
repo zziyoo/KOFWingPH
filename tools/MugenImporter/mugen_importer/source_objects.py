@@ -125,6 +125,7 @@ class ObjectLink:
     prefix_copies: list = field(default_factory=list)
     move_guards: dict = field(default_factory=dict)
     winner: "Winner | None" = None
+    winner_result_slot: str | None = None
     native_state: int | None = None
     schema_version: int = 1
     source_locations: dict = field(default_factory=dict)
@@ -382,7 +383,13 @@ class ObjectLink:
             if self.winner and self.winner.wait:
                 report["sourceObjectPlan"]["winnerWaitFor"]={"sourceId":self.winner.wait.source_id}
             if self.winner and self.winner.roots:
-                report["sourceObjectPlan"]["winnerRootBranches"]=[track for _,_,track in self.winner.roots]
+                tracks=[track for _,_,track in self.winner.roots]
+                report["sourceObjectPlan"]["winnerRootBranches"]=tracks
+                if self.winner_result_slot is not None:
+                    report["sourceObjectPlan"]["winnerClockEndpoints"]={"anchor":self.winner.state,"terminal":self.winner.terminal}
+                    fighter["winnerClockSource"]={"anchor":self.winner.state,"terminal":self.winner.terminal,
+                        "branches":[{"branch":t["branch"],"state":owner["number"],"animation":t["animation"],
+                                     "writes":deepcopy(t.get("timeWinIntegerWrites",[]))} for owner,_,t in self.winner.roots]}
             if self.root_ranges:
                 report["sourceObjectPlan"].update(rootVariableSlots=sorted(self.root_ranges),globalControllers=self.global_controllers)
             if self.native_integers is not None:
@@ -565,6 +572,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 from .object_phases import parent_intervals
                 parent_intervals(link,state_rows)
     if link.winner:
+        from .winner_integer_writes import bind
+        bind(link)
         link.node("settled-winner-event","authored-NewKOF-round-event",winner_outro.markers(link.original)[0])
         link.edge("opens-settled-winner-anchor","settled-winner-event",f"state:{winner}",winner_outro.markers(link.original)[0],"entry","post-KO/settled")
         for _,row,track in link.winner.roots:

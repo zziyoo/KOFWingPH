@@ -16,6 +16,8 @@ namespace NewKOF.BattleCore.Data;
 /// </summary>
 public sealed class FighterDocumentDto
 {
+    [JsonPropertyName("winnerClockSource")]
+    public System.Text.Json.JsonElement? WinnerClockSource {get;set;}
     [JsonPropertyName("sourceNeutral")]
     public System.Text.Json.JsonElement? SourceNeutral {get;set;}
     [JsonPropertyName("schemaVersion")]

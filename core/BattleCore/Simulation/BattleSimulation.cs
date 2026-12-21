@@ -491,6 +491,9 @@ public sealed partial class BattleSimulation
         // ── 第 1-2 阶段：逐角色「识别 → 状态机 → 运动」──
         Int128 separation = (Int128)state.Fighters[0].PositionX.RawValue - state.Fighters[1].PositionX.RawValue;
         FixedPoint opponentDistance = FixedPoint.FromRaw((long)Int128.Min(Int128.Abs(separation), long.MaxValue));
+        if(state.RoundOutro.IsActive && _sourceObjects?.HasResultBankHosts==true &&
+           !state.SuperPause.IsActive && !state.ScriptedPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state))
+            state=WithSourceObjectDomain(state,_sourceObjects.PrepareWinnerIntegerGlobals(state),state.StateVersion);
         var globalFrame=!roundOutroPending && !state.SuperPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state) ?
             _sourceObjects?.BeginGlobals(state,input):null;
         var candidates = new FighterCandidate[state.Fighters.Count];

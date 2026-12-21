@@ -78,6 +78,8 @@ def lower(link,row,target):
             if written!=slot:continue
             # Local object data is not a root write.
             if in_helper and writer["type"] in ("varset","varadd"):continue
+            from .winner_integer_writes import owns
+            if owns(link,owner,writer,slot):continue # same retained slot, later authored winner-state phase
             expect(owner["number"]==-2 and writer["type"]=="varset" and value in ("0","1") and
                    any((w["file"],w["line"])==(writer["file"],writer["line"]) for w,_,_,_ in link.global_pending),writer,"variable",
                    "global HUD root slot has a writer outside the closed native global VarSet corpus")

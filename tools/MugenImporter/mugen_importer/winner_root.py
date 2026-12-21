@@ -66,10 +66,13 @@ def prove(link,decl,selector,state_rows,actions,domain,duration,anchor,round_end
             starts.append(total);total+=time
         expect(selector.wire['decisionTick']+1+total<=duration,owner,'anim',
                'entire finite root pose or first terminal sample must fit after the decision and before phase exit')
-        expect(bool(owner['controllers']) and all(c['type']=='helper' for c in owner['controllers']),
+        from .winner_integer_writes import collect
+        writes=collect(owner,domain,selector,duration)
+        expect(any(c['type']=='helper' for c in owner['controllers']),
                owner,'winnerRoot','winner root supports only literal AIR-spawned Helper controllers')
         names.add(key);owners.add(n);animations.add(animation)
         track={'branch':key,'sourceState':n,'animation':animation,'totalFrames':total,'frameStarts':starts}
+        if writes:track['timeWinIntegerWrites']=writes
         if held:track['terminalHold']=True
         result.append((owner,row,track))
     expect(names==selector.branches(),decl,'winnerRoot','winner root branches and selector branches must match exactly')

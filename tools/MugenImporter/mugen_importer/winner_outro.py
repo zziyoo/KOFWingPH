@@ -26,6 +26,8 @@ def fields(row, required, optional=()):
 class Winner:
     state:int
     duration:int
+    terminal:int
+    composed_return:bool
     rules:dict
     receipt:dict
     round_end:bool
@@ -40,6 +42,9 @@ class Winner:
 def prove(link, state_rows, actions, domain, policy):
     markers_=markers(link.original)
     if not markers_:
+        if 'winnerReturnTerminal' in domain:
+            row=next(iter(link.original['states']),{'file':'<source-domain>','line':0})
+            expect(False,row,'winnerReturnTerminal','winner-only native terminal has no actual winner anchor')
         winner_selector.prove(link,None,policy)  # Do not silently ignore orphan selector declarations.
         for orphan in winner_root.sections(link.original):
             expect(False,orphan,'winnerRoot','winner root needs a source-authored winner anchor')
@@ -71,7 +76,16 @@ def prove(link, state_rows, actions, domain, policy):
     exit_=controls[-1]
     exit_data=fields(exit_,('type','trigger1','value','ctrl'))
     end=literal(exit_data['value'],exit_,'value')
-    expect(end>=0 and domain['nativeTerminals'].get(str(end))=='Standing' and end not in state_rows and
+    isolated=domain.get('winnerReturnTerminal')
+    if isolated is not None:
+        expect(isolated=={str(end):'Standing'} and has_roots,exit_,'winnerReturnTerminal',
+               'a winner-only terminal must be the actual declared winner root exit; not a general native standing')
+        for st in link.original['states']:
+            for ct in st['controllers']:
+                if ct['file']==exit_['file'] and ct['line']==exit_['line']:continue
+                expect(end not in ct['stateDependencies'],ct,'winnerReturnTerminal',
+                       'winner-only native return is also used by another controller')
+    expect(end>=0 and (isolated or domain['nativeTerminals']).get(str(end))=='Standing' and end not in state_rows and
            exit_data['ctrl']=='1',exit_,'value','requires an unshadowed native Standing handoff, not a source action')
     duration=clock(exit_,'time')
     expect(1<=duration<=(link.round_exit['maximumTicks'] if link.round_exit else 120),exit_,'trigger1','winner duration exceeds its proved finite phase policy')
@@ -89,7 +103,7 @@ def prove(link, state_rows, actions, domain, policy):
     owned_ids=set()
     target_numbers=set()
     branch_births=[]
-    creators=[(c,track) for branch_owner,_,track in roots for c in branch_owner['controllers']] if roots else [(c,None) for c in controls[:-1]]
+    creators=[(c,track) for branch_owner,_,track in roots for c in branch_owner['controllers'] if c['type']=='helper'] if roots else [(c,None) for c in controls[:-1]]
     for c,track in creators:
         required=('type','trigger1','id','stateno','pos','postype')+(('winnerbranch',) if selector and not track else ())
         d=fields(c,required,('persistent','keyctrl','helpertype','pausemovetime','supermovetime','name','ownpal'))
@@ -177,7 +191,7 @@ def prove(link, state_rows, actions, domain, policy):
                                  for owner,row,track in roots]
     if wait:
         receipt['waitForHelper']=wait.receipt
-    return Winner(state,duration,out,receipt,round_end,selector,roots,wait)
+    return Winner(state,duration,end,isolated is not None,out,receipt,round_end,selector,roots,wait)
 
 
 def require_sprites(link, state_rows):

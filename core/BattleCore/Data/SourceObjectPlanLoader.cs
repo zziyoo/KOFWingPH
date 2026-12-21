@@ -26,6 +26,7 @@ public sealed class IsolatedSourceObjectPlan
         _plan.ValidateRootTransfers(roster);
         _plan.ValidateNativeActionScopes(roster);
         _plan.ValidateOwnedEffectSources(roster);
+        for(int seat=0;seat<2;seat++)_plan.ValidateWinnerSourceCorpus(roster.Fighter(seat),seat);
         return _plan;
     }
 }
@@ -44,16 +45,16 @@ public static class SourceObjectPlanLoader
         var scopes=new List<SourceRootScope>();
         var winnerSelectors=new List<SourceWinnerSelector>();
         var winnerRootBranches=new List<SourceWinnerRootBranch>();
-        var winnerWaits=new List<SourceWinnerWaitFor>();
+        var winnerWaits=new List<SourceWinnerWaitFor>();var resultBankSeats=new List<(int Seat,int Anchor,int Terminal)>();
         SourceRoundExitPolicy? roundExit=null;
         ReadSeat(0,p1); ReadSeat(1,p2);
         if(transferDomains.Count>0 && (p1?.Fighter.SourceNeutral is not null || p2?.Fighter.SourceNeutral is not null))
             throw new ArgumentException("A source root-neutral program cannot use a paired target-state domain.");
         try {
-            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit,targetStateDomains:transferDomains,automaticPrograms:[p1?.Fighter.SourceNeutral,p2?.Fighter.SourceNeutral]);
+            var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit,targetStateDomains:transferDomains,automaticPrograms:[p1?.Fighter.SourceNeutral,p2?.Fighter.SourceNeutral],resultBankSeats:resultBankSeats);
             plan.BindPairedFighters(p1?.Fighter,p2?.Fighter);
-            if(p1 is not null)plan.ValidateOwnedEffectSources(p1.Fighter,0);
-            if(p2 is not null)plan.ValidateOwnedEffectSources(p2.Fighter,1);
+            if(p1 is not null){plan.ValidateOwnedEffectSources(p1.Fighter,0);plan.ValidateWinnerSourceCorpus(p1.Fighter,0);}
+            if(p2 is not null){plan.ValidateOwnedEffectSources(p2.Fighter,1);plan.ValidateWinnerSourceCorpus(p2.Fighter,1);}
             if(p1?.Fighter.SourceNeutral?.RootModeSlots.Count>0)plan.ValidateAutomaticRoster(p1.Fighter,0);
             if(p2?.Fighter.SourceNeutral?.RootModeSlots.Count>0)plan.ValidateAutomaticRoster(p2.Fighter,1);
             return new(plan,p1?.Fighter,p2?.Fighter);
@@ -74,7 +75,13 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","rootPaletteBootstrap","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","rootPaletteBootstrap","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                if(root.TryGetProperty("winnerClockEndpoints",out var endpoints)){
+                    Fields(endpoints,"anchor","terminal");
+                    if(doc.Fighter.WinnerClockCorpus is not {} source || source.Anchor!=Int(endpoints,"anchor") || source.Terminal!=Int(endpoints,"terminal"))
+                        throw new ArgumentException("Winner root lifecycle belongs to another source fighter.");
+                    resultBankSeats.Add((seat,source.Anchor,source.Terminal));
+                }else if(doc.Fighter.WinnerClockCorpus is not null)throw new ArgumentException("Missing source winner lifecycle endpoints.");
                 if(root.TryGetProperty("roundExit",out var exitPolicyRow)) {
                     Fields(exitPolicyRow,"nominalTicks","maximumTicks","fadeTicks","skipAfterTicks");
                     var candidate=new SourceRoundExitPolicy(Int(exitPolicyRow,"nominalTicks"),Int(exitPolicyRow,"maximumTicks"),Int(exitPolicyRow,"fadeTicks"),Int(exitPolicyRow,"skipAfterTicks"));
@@ -146,13 +153,18 @@ public static class SourceObjectPlanLoader
                     var body=Items(root,"winnerRootBranches").Take(18).ToArray();
                     if(body.Length is <1 or >17)throw new ArgumentException("Winner root AIR needs 1..17 explicit branches.");
                     foreach(var r in body){
-                        Fields(r,"branch","sourceState","animation","totalFrames","frameStarts","terminalHold");
+                        Fields(r,"branch","sourceState","animation","totalFrames","frameStarts","terminalHold","timeWinIntegerWrites");
+                        IEnumerable<SourceWinnerIntegerWrite>? writes=null;
+                        if(r.TryGetProperty("timeWinIntegerWrites",out _))writes=Items(r,"timeWinIntegerWrites").Select(w=>{
+                            Fields(w,"controller","slot","first","last","value");
+                            return new SourceWinnerIntegerWrite(Int(w,"controller"),Int(w,"slot"),Int(w,"first"),Int(w,"last"),Int(w,"value"));
+                        });
                         bool terminal=r.TryGetProperty("terminalHold",out var value) ? value.ValueKind switch {
                             JsonValueKind.True=>true, JsonValueKind.False=>false,
                             _=>throw new ArgumentException("Winner root AIR terminalHold must be a literal boolean.")
                         } : false;
                         winnerRootBranches.Add(new(seat,Text(r,"branch"),Int(r,"sourceState"),Int(r,"animation"),Int(r,"totalFrames"),
-                            Items(r,"frameStarts").Select(f=>f.GetInt32()),terminal,roundExit is not null));
+                            Items(r,"frameStarts").Select(f=>f.GetInt32()),terminal,roundExit is not null,writes));
                     }
                 }
                 if(root.TryGetProperty("winnerWaitFor",out var wait)){

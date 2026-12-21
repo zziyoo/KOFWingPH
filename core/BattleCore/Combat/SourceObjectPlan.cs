@@ -209,7 +209,7 @@ public sealed partial class SourceObjectPlan
         IEnumerable<SourceObjectCommandRoute>? commandRoutes=null,IEnumerable<SourceRootScope>? rootScopes=null,
         IEnumerable<SourceWinnerSelector>? winnerSelectors=null,IEnumerable<SourceWinnerRootBranch>? winnerRootBranches=null,
         IEnumerable<SourceWinnerWaitFor>? winnerWaits=null,SourceRoundExitPolicy? roundExit=null,IEnumerable<SourceTransferDomain>? targetStateDomains=null,
-        IReadOnlyList<SourceRootNeutralProgram?>? automaticPrograms=null)
+        IReadOnlyList<SourceRootNeutralProgram?>? automaticPrograms=null,IEnumerable<(int Seat,int Anchor,int Terminal)>? resultBankSeats=null)
     {
         if(maxObjects is <1 or >SourceObjectsState.MaxSupportedInstances || controllerBudget is <1 or >16384 ||
             spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
@@ -312,6 +312,7 @@ public sealed partial class SourceObjectPlan
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
         BindOpeningPaletteProviders();
+        BindWinnerIntegerWrites(resultBankSeats??[]);
         ValidateKnockoutCarries(winnerWaits??[]);
         ValidatePhasePrograms();
         var routes=(commandRoutes??Array.Empty<SourceObjectCommandRoute>()).Take(129).ToArray();
@@ -338,6 +339,7 @@ public sealed partial class SourceObjectPlan
         if(list.Any(d=>d.WinnerUntilRoundEnd))config=new {model=config,winnerUntilRoundEnd=list.Where(d=>d.WinnerUntilRoundEnd).Select(d=>d.Id).Order(StringComparer.Ordinal)};
         if(_scopes.Count!=0)config=new {model=config,rootScopes=_scopes.OrderBy(x=>x.Key).Select(x=>x.Value)};
         if(list.Any(d=>d.Presentation))config=new {model=config,presentation=list.Where(d=>d.Presentation).Select(d=>d.Id).Order(StringComparer.Ordinal)};
+        if(HasResultBankHosts)config=new {model=config,resultBankHosts=_resultBankSeat,resultBankAnchor=_resultBankAnchor,resultBankTerminal=_resultBankTerminal};
         if(_winnerSelectors.Any(s=>s is not null))config=new {model=config,winnerSelectors=_winnerSelectors};
         if(HasWinnerRootPresentation)config=new {model=config,winnerRootBranches=
             _winnerRootBranches.SelectMany(seat=>seat.Values.OrderBy(r=>r.Branch,StringComparer.Ordinal))};
@@ -368,6 +370,7 @@ public sealed partial class SourceObjectPlan
     {
         ValidateNativeActionScopes(roster);
         ValidateOwnedEffectSources(roster);
+        for(int seat=0;seat<2;seat++)ValidateWinnerSourceCorpus(roster.Fighter(seat),seat);
         if(_defs.Values.Any(d=>d.HitOverride is not null) && new[]{roster.Player1,roster.Player2}.Any(f=>
             f.Moves.Any(m=>m.Attacks.Count>0 && (m.SourceProgram is null || m.Attacks.Any(a=>a.SourceHitAttr is null)))))
             throw new ArgumentException("HitOverride matching requires actual source posture and explicit incoming HitDef attributes.");

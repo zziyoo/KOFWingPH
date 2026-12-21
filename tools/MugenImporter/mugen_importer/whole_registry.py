@@ -95,7 +95,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -115,6 +115,12 @@ def _scope(domain):
         n=domain['rootNeutralState']
         if type(n) is not int or not 0<=n<=9_999_999 or terminals!={str(n):'Standing'} or postures!=['S'] or domain.get('sourceObjects',{}).get('targetStateRuntime'):
             raise ValueError('source root neutral needs its explicit bounded standing terminal and a non-paired domain')
+    if 'winnerReturnTerminal' in domain:
+        arm=domain['winnerReturnTerminal']
+        if ('rootNeutralState' not in domain or 'rootIntegerSlots' not in domain or
+            not isinstance(arm,dict) or len(arm)!=1 or
+            not all(re.fullmatch(r'0|[1-9][0-9]{0,6}',str(n)) and target=='Standing' and n not in terminals for n,target in arm.items())):
+            raise ValueError('isolated winner return must name one distinct native Standing; it cannot expand battle move terminals')
     if 'rootIntegerSlots' in domain:
         slots=domain['rootIntegerSlots'];model=domain.get('sourceObjects')
         if ('rootNeutralState' not in domain or not isinstance(model,dict) or model.get('schemaVersion')!=2 or
