@@ -1,5 +1,6 @@
 """Read AIR actions in source order, preserving collision declarations as reference."""
 import re
+from .source_text import source_lines
 
 _ACTION = re.compile(r'^\[\s*begin\s+action\s+(-?\d+)\s*\]$', re.I)
 _CLSN = re.compile(r'^clsn[12](?:default)?(?:\s*\[\s*\d+\s*\])?\s*[:=]', re.I)
@@ -8,7 +9,7 @@ _CLSN = re.compile(r'^clsn[12](?:default)?(?:\s*\[\s*\d+\s*\])?\s*[:=]', re.I)
 def parse_air(text):
     actions, diagnostics, seen = [], [], set()
     current = None
-    for line_no, raw in enumerate(text.splitlines(), 1):
+    for line_no, raw in enumerate(source_lines(text), 1):
         line = raw.split(';', 1)[0].strip()
         if not line:
             continue

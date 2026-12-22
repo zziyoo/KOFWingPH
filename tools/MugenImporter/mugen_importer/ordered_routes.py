@@ -6,6 +6,7 @@ from .combat import frac, number, command
 from .combat_profile import ast_document, constant
 from .expressions import Expr, evaluate
 from .source_motion import fixed_point_raw
+from .source_text import source_lines
 
 SCALE=65536
 CONTACT={'movehit':'hit','moveguarded':'guard','movecontact':'contact'}
@@ -22,7 +23,7 @@ def source_constants(ir,sources):
     for row in ir['otherSections']:
         section=row['title']
         if section not in ('size','velocity'):continue
-        section_lines=sources[row['file']].splitlines()
+        section_lines=source_lines(sources[row['file']])
         lines=defaultdict(list)
         for i in range(row['line'],len(section_lines)):
             code=section_lines[i].partition(';')[0].strip()

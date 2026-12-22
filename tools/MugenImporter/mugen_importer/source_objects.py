@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from .winner_outro import Winner
 import hashlib
 import re
+from .source_text import source_lines
 
 from .combat import frac, rectangle
 from .combat_profile import ast_document, constant, lower_expression, runtime_document, split_values
@@ -165,7 +166,7 @@ class ObjectLink:
     def animation(self,anim):
         key=f"air:{anim}"
         if key not in self.nodes:
-            first=next((i for i,line in enumerate(self.air.splitlines(),1) if
+            first=next((i for i,line in enumerate(source_lines(self.air),1) if
                         re.fullmatch(r"\s*\[\s*Begin\s+Action\s+"+str(anim)+r"\s*\]\s*",
                                      line.partition(";")[0],re.I)),None)
             self.nodes[key]={"id":key,"kind":"air-action","animation":anim,"site":{

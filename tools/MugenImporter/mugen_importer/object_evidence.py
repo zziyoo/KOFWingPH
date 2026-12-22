@@ -8,6 +8,7 @@ determine every record.
 """
 from collections import defaultdict
 import re
+from .source_text import source_lines
 
 _STRING=re.compile(r'"[^"\r\n]*"')
 _READ=re.compile(r'\bhelper\s*\(\s*(\d+)\s*\)\s*,\s*(f?var)\s*\(\s*(\d+)\s*\)',re.I)
@@ -24,14 +25,13 @@ def site(c,state):
     return dict(state=state,file=c['file'],line=c['line'],type=c['type'])
 
 def locations(text):
-    # The legacy IR counts Unicode splitlines(), including U+0085, which is
-    # common when an old multi-byte archive is losslessly decoded as Latin-1.
-    # Source editors count CR/LF. Keep both rather than silently changing IR.
+    # IR and physical positions now use the same CR/LF boundaries. Keep the
+    # existing mapping API so diagnostics do not need a second provenance path.
     physical=1
     physical_by_ir={}
     fields={}
     anchor=None
-    for index,raw in enumerate(text.splitlines(keepends=True),1):
+    for index,raw in enumerate(source_lines(text,keepends=True),1):
         physical_by_ir[index]=physical
         line=raw.partition(';')[0].strip()
         if line.startswith('['):

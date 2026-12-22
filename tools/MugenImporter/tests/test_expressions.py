@@ -71,6 +71,13 @@ class SourceExpressionTests(unittest.TestCase):
         self.assertEqual(1,evaluate(parse_expression('AnimElem = 3, >= 0'),{'animelemtime(3)':2}))
         with self.assertRaises(ExpressionError):parse_expression('AnimElem = (1+2)')
 
+    def test_legacy_animelem_comma_defaults_to_equality_without_consuming_an_operand(self):
+        for offset in (-3,0,5):
+            self.assertEqual(parse_expression(f'AnimElem=7,={offset}'),parse_expression(f'AnimElem=7,{offset}'))
+            for age in (-4,-3,0,1,5,6):
+                self.assertEqual(int(age==offset),evaluate(parse_expression(f'AnimElem=7,{offset}'),{'animelemtime(7)':age}))
+        with self.assertRaises(ExpressionError):parse_expression('AnimElem=7,unproved')
+
     def test_float_arithmetic_rounds_at_source_single_precision_boundaries(self):
         self.assertEqual(Fraction(5033165,16777216),self.value('0.1+0.2'))
         for text in ('1.0 & 1','2147483647+1'):

@@ -93,8 +93,8 @@ def parse_expression(text):
                 if not element.isdigit():raise ExpressionError('legacy AnimElem requires an integer literal')
                 comparison='=';offset='0'
                 if peek()==',':
-                    take();comparison=take()
-                    if comparison not in ('=','!=','<','>','<=','>='):raise ExpressionError('invalid AnimElem clock comparison')
+                    take()
+                    if peek() in ('=','!=','<','>','<=','>='):comparison=take()
                     sign=take() if peek() in ('+','-') else ''
                     offset=sign+take()
                     if not re.fullmatch(r'[+-]?\d+',offset):raise ExpressionError('legacy AnimElem requires an integer clock literal')

@@ -40,6 +40,10 @@ jobs:
           python tools/R19F/reference_native_winner_prefix.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" | tee "$RUNNER_TEMP/native-winner-prefix.log"
           PYTHONPATH=tools/MugenImporter python -B -m unittest discover -s tools/MugenImporter/tests -p test_r19f59_native_winner_prefix.py -v > "$RUNNER_TEMP/native-winner-prefix-zip.log" 2>&1
           python tools/R19F/reference_shared_random.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/shared-random-reference.json"
+          python tools/R19F/reference_source_lines.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/source-lines-reference.json"
+          python tools/R19F/reference_legacy_animelem.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" | tee "$RUNNER_TEMP/legacy-animelem-reference.log"
+          python tools/R19F/source_text_acceptance.py --out "$RUNNER_TEMP/legacy-source"
+          dotnet run --project tools/R19F/ComponentReplay -c Release -- "$RUNNER_TEMP/legacy-source/generated" | tee "$RUNNER_TEMP/legacy-source-core.log"
           python tools/R19F/shared_random_acceptance.py --out "$RUNNER_TEMP/shared-random"
           dotnet run --project tools/R19F/SharedRandomReplay -c Release -- "$RUNNER_TEMP/shared-random-reference.json" "$RUNNER_TEMP/shared-random/generated" | tee "$RUNNER_TEMP/shared-random-core.log"
           python tools/R19F/reference_f34_explods.py "$RUNNER_TEMP/reference"
@@ -75,6 +79,10 @@ jobs:
             ${{ runner.temp }}/native-winner-prefix.log
             ${{ runner.temp }}/native-winner-prefix-zip.log
             ${{ runner.temp }}/shared-random-reference.json
+            ${{ runner.temp }}/source-lines-reference.json
+            ${{ runner.temp }}/legacy-animelem-reference.log
+            ${{ runner.temp }}/legacy-source-core.log
+            ${{ runner.temp }}/legacy-source/generated/core-execution.json
             ${{ runner.temp }}/shared-random-core.log
             ${{ runner.temp }}/shared-random/generated/shared-random-runtime-receipt.json
           retention-days: 14

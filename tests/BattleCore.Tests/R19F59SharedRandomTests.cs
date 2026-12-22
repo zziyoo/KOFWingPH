@@ -18,7 +18,7 @@ public sealed class R19F59SharedRandomTests
     static object At(int n)=>E("binary","=",S("time"),N(n));
     static object Row(string slot,object value,object? condition=null,bool ignore=false)=>new {
         kind="varset",condition=condition??N(1),persistent=1,ignoreHitPause=ignore,values=new Dictionary<string,object>{{slot,value}}};
-    static object Document(object[] rows,bool helper=false)=>new {format=1,state=678,animation=22,
+    static object Document(object[] rows,bool helper=false,int state=678)=>new {format=1,state,animation=22,
         frameStarts=new[]{0},initialMoveType=helper?"I":"A",initialStateType="S",
         initialVariables=new Dictionary<string,int>{{"var(3)",-17},{"var(8)",0},{"var(9)",0}},
         attackOwners=Array.Empty<int>(),controllers=rows};
@@ -104,6 +104,49 @@ public sealed class R19F59SharedRandomTests
         Assert.Equal(6,state.SourceRandom!.Value.Draws);
         Assert.Equal(new[]{532,218},state.SourceObjects!.Instances.Select(i=>i.Execution.Variables["var(8)"]));
         Assert.Equal(new[]{0,755},state.Fighters.Select(i=>i.SourceAction!.Variables["var(8)"]));
+    }
+
+    [Fact] public void PreContactActivationConsumesItsOrderedDrawsOnceWhenTheCommitReusesIt(){
+        var hit=new {kind="hitdef",condition=At(1),persistent=0,ignoreHitPause=false,
+            values=new Dictionary<string,object>{{"damage",E("binary","+",E("binary","%",S("random"),N(20)),N(1))}}};
+        var p=SourceControllerProgram.ParseObject(JsonSerializer.SerializeToElement(Document([
+            Row("var(8)",S("random"),At(1)),hit,Row("var(9)",S("random"),At(1))],true)),9);
+        var actor=new SourceObjectDefinition("activation",91,p,combat:new(24,
+            [new(0,678,22,[new(-5,5,0,50)],[new(9,28,11,14,1,3,damage:887,hitstopFrames:0)],1)]));
+        var f=Fighter();var plan=new SourceObjectPlan([actor],[SourceObjectSpawnRule.OnRoundStart(0,"activation")]);
+        var sim=new BattleSimulation(new FightRoster(f,f),sourceObjects:plan,sourceRandomSeed:1);
+        var state=Start();
+        for(int i=0;i<3;i++)state=Step(sim,state);
+        var item=Assert.Single(state.SourceObjects!.Instances);
+        Assert.Equal(3,state.SourceRandom!.Value.Draws);
+        Assert.Equal(0,item.Execution.Variables["var(8)"]);Assert.Equal(755,item.Execution.Variables["var(9)"]);
+        Assert.Equal(12,item.Execution.EvaluatedHitDef!.Value.Damage);
+        var resumed=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+        var other=new BattleSimulation(new FightRoster(f,f),sourceObjects:plan,sourceRandomSeed:997);
+        for(int i=0;i<4;i++){
+            state=Step(sim,state);resumed=Step(other,resumed);
+            Assert.Equal(3,state.SourceRandom!.Value.Draws);
+            Assert.Equal(BattleCheckpoint.Write(state),BattleCheckpoint.Write(resumed));
+        }
+    }
+
+    [Fact] public void StateTransferKeepsTheIncomingBankAndCursorAndCutsOffTheOldSuffix(){
+        var change=new {kind="changestate",condition=At(0),persistent=1,ignoreHitPause=false,
+            values=new Dictionary<string,object>{{"target",N(679)}}};
+        var first=SourceControllerProgram.ParseObject(JsonSerializer.SerializeToElement(Document([
+            Row("var(8)",S("random")),change,Row("var(9)",S("random"))],true)),9);
+        var next=SourceControllerProgram.ParseObject(JsonSerializer.SerializeToElement(Document([
+            Row("var(9)",S("random"),At(0)),Row("var(3)",S("random"),At(0))],true,679)),9);
+        var actor=new SourceObjectDefinition("transfer",91,first,persistentLifetime:true,
+            header:new("S","I","N"),states:[new(next,new("S","I","N"))]);
+        var f=Fighter();var plan=new SourceObjectPlan([actor],[SourceObjectSpawnRule.OnRoundStart(0,"transfer")]);
+        var sim=new BattleSimulation(new FightRoster(f,f),sourceObjects:plan,sourceRandomSeed:1);
+        var state=Step(sim,Step(sim,Start()));var item=Assert.Single(state.SourceObjects!.Instances);
+        Assert.Equal(679,item.StateNumber);Assert.Equal(1,item.StateTicks);Assert.Equal(3,state.SourceRandom!.Value.Draws);
+        Assert.Equal(new[]{0,131,755},new[]{item.Execution.Variables["var(8)"],item.Execution.Variables["var(9)"],item.Execution.Variables["var(3)"]});
+        var restored=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+        var replay=new BattleSimulation(new FightRoster(f,f),sourceObjects:plan,sourceRandomSeed:997);
+        Assert.Equal(BattleCheckpoint.Write(Step(sim,state)),BattleCheckpoint.Write(Step(replay,restored)));
     }
 
     [Fact] public void MatchRoundBoundaryCarriesTheCommittedStreamAndRestartUsesANewBirth(){

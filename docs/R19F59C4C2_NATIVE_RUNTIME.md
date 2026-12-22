@@ -16,6 +16,10 @@ Two compiler issues encountered by a true original ZIP were fixed generically: `
 
 ## Evidence at this checkpoint
 
+The shared-stream checkpoint `540929d` passed [cloud run 51020330365](https://github.com/zziyoo/KOFWingPH/actions/runs/51020330365): core 5213/5313 with the same 100 historical failures; Python 442 passed, 47 unchanged skips and the unchanged Linux URI failure (490 total). Exact ZIPs, all new reference/runtime probes and the existing Godot headless regressions passed. The subsequent local full run is 5215/5315, with all 100 historical failure names, exception messages and project frames unchanged. Activation and state-transfer tests bring the local shared-stream class to 14/14; they verify that pre-contact caching does not consume again at commit and that a real state transfer preserves bank/cursor while cutting off the old suffix.
+
+The tests establish the admitted BattleCore execution order. Native referee entry, native actor/global scheduling parity, VarRandom controllers and other native random consumers are still separate obligations; the existing authored presentation selector and legacy damage adapters are not evidence of their closure.
+
 - Unmodified C4C1 reference rerun: **288** native dispatch checks, **7,476** grouped compiler/VM checks, **2,048** actual public CMD transitions. These are reference-method fixtures, not a reference-engine match.
 - New pinned Go execution exports **24,576** actual RNG observations across six initial seeds. The C# stream matches every value and internal seed.
 - A real original DEF/CNS/AIR/SFF ZIP passes the unified CLI without editing its generated sidecar. Actual MatchSession tests cover either seat/both seats and both spatial orientations: **6/6**, reference-matched root/helper consumption, **234** complete checkpoint replay frames in newly constructed simulations. Source-clocked births execute their admitted time-zero body after older objects; newborn CMD sampling is still separate.
@@ -27,6 +31,16 @@ Raw logs, reference observations, original generated ZIPs, per-failure compariso
 
 ## Fresh real-source inventory
 
+### Subsequent parser corrections
+
+The whole-source recheck found that Python Unicode `splitlines()` was splitting losslessly decoded legacy byte `0x85` inside quoted CMD names. CNS/CMD/DEF, AIR, route locations and provenance now share physical CR/LF line boundaries. This preserves the complete name and prevents nonphysical separators from inventing sections. The pinned public source's actual line functions pass 37 authored byte/Unicode cases; old physical provenance tests remain unchanged and pass.
+
+The native compiler also accepts an omitted equality operator after the comma in legacy `AnimElem = n, offset`. The parser now preserves that actual comparison instead of refusing it. Twenty-one pinned compiler comparison cases use literal-token hosts; no full reference match is claimed. A true original ZIP combines the legacy name and comma-default animation condition, runs through the unified resource CLI, and passes actual MatchSession 4/4 with 356 byte-identical resumed frames. Eight archived exact ZIP product sets are still byte-identical. No generated sidecar is patched.
+
+Against the same C4C1 compiler and identical audit inputs, these corrections remove 10 condition-parse issue sites and 3 normalized diagnostic groups. Current condition-parsed unique states are **255**, remaining condition-parse sites **5**, and diagnostic groups **73**. The remaining parsed-condition gaps involve native attribute-list/redirect syntax. Full programs, closed states, complete object graphs, linked characters and real-character runs have not increased. The table below includes these subsequent corrections.
+
+The committed [100-name core failure inventory](r19f59c4c1/core-historical-failures.json) and [Python historical outcomes](r19f59c4c1/python-historical-outcomes.json) preserve test IDs and reasons independently of expiring cloud artifacts. Complete raw traces and comparison receipts remain in the local/CI evidence directories.
+
 `source_progress.py` recompiles the whole selected authorized archive with each compiler. It emits metadata only; comparison rejects different archive, selected DEF, policy or source-domain hashes. This comparison uses C4C1 `9812866` and the current compiler, not old prose counts.
 
 Archive SHA-256 `299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698`; policy `5e87a5dfa07a92119ecf7cff6a8574dce6fe4806ebc9a72b0fa25ef89d091216`; DEF default ACT. The recreated canonical source-domain bytes hash to `4601275c059750abd64a52335fa9f4bbd2086017be4d8c3e9bda75320afaa4f6`. This differs from the historical C4B domain-file hash; both current comparison runs use the identical recreated bytes. This is not claimed as a recheck of that unavailable historical domain file's byte identity.
@@ -35,17 +49,18 @@ Archive SHA-256 `299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff469
 |---|---:|
 | Nonnegative source heads / distinct IDs | 260 / 258 → unchanged |
 | Header-parsed distinct states | 258 → 258 |
-| Unique states with all controller conditions parsed, excluding duplicate owners | 254 → 254 |
+| Unique states with all controller conditions parsed, excluding duplicate owners | 254 → 255 |
 | Local state programs / local native winner controllers | 1 / 4 → 1 / 4 |
 | Complete generated state-body programs, without entry/resource closure | 1 → 1 |
 | Dependency-closed states | 0 → 0 |
 | Complete object graphs | 0/23 → 0/23 |
 | Final real characters linked / actually run | 0 / 0 → 0 / 0 |
-| Current normalized diagnostic root groups | 76 → 76 |
-| Removed real-source diagnostic groups / newly closed states | 0 / 0 |
+| Current normalized diagnostic root groups | 76 → 73 |
+| Condition-parse issue sites | 15 → 5 |
+| Removed real-source diagnostic groups / newly closed states | 3 / 0 |
 
-The two additional source heads are duplicate IDs 190 and 191, not two new states. Fifteen condition-parse issue sites belong to global states or two object owners. Header inventory is not successful expression/controller conversion. The one generated body program is still the old object-local 187 product; the four native controller fragments are not four generated states. The new original RNG configuration is deliberately not credited to these real-source rows.
+The two additional source heads are duplicate IDs 190 and 191, not two new states. Header inventory is not successful expression/controller conversion. The one generated body program is still the old object-local 187 product; the four native controller fragments are not four generated states. The new original RNG configuration is deliberately not credited to these real-source rows.
 
-The 76 current diagnostic groups are classified as parser 7, expression/controller semantics 25, runtime 3, global/cross-object 31, entry/transition 7, resource 3. No group is first reported in the attack/interaction or reference-only buckets. **Zero in such a bucket does not mean support or sufficient reference evidence**: these are current first-failure diagnostics, and earlier blockers prevent examination of many downstream controllers. The full source inventory still contains attacks, borrowed states, throw interactions and unsupported effects. Group IDs and potential affected object graphs give a reproducible triage order, not a promise that one fix closes a group or graph.
+The 73 current diagnostic groups are classified as parser 5, expression/controller semantics 23, runtime 2, global/cross-object 33, entry/transition 7, resource 3. No group is first reported in the attack/interaction or reference-only buckets. **Zero in such a bucket does not mean support or sufficient reference evidence**: these are current first-failure diagnostics, and earlier blockers prevent examination of many downstream controllers. The full source inventory still contains attacks, borrowed states, throw interactions and unsupported effects. Group IDs and potential affected object graphs give a reproducible triage order, not a promise that one fix closes a group or graph.
 
 The immediate shared dependencies remain native root state entry/ownership and bank lifetime; native effective CMD/inputWait/pause clocks; ordered global and selected-state execution with all pre-transition effects; native successor/resource closure. The shared RNG is a prerequisite, not a replacement for those obligations. Continue along these dependencies toward a full character rather than adding isolated winner-controller samples.

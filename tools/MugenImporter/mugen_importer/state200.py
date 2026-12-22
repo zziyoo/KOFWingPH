@@ -13,6 +13,7 @@ from pathlib import Path
 from .__main__ import localcoord
 from .action_audit import audit_assets
 from .air import parse_air
+from .source_text import source_lines
 
 
 SOURCE_SHA256 = '299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698'
@@ -48,7 +49,7 @@ def require(condition, message):
 
 def read_sections(source):
     sections = []
-    for line_no, raw in enumerate(source.splitlines(), 1):
+    for line_no, raw in enumerate(source_lines(source), 1):
         line = raw.partition(';')[0].strip()
         if line.startswith('['):
             sections.append(Section(line[1:-1].strip().lower(), line_no))

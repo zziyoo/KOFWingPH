@@ -11,6 +11,7 @@ from .state200 import read_sections, collision_boxes
 from .air import parse_air
 from .expressions import evaluate, parse_expression, trigger_expression, ExpressionError
 from .source_ir import build_ir, source_sections
+from .source_text import source_lines
 
 
 def integer(text, context=None):
@@ -22,7 +23,7 @@ def integer(text, context=None):
 
 def validate_air_subset(text, action_id):
     active=False
-    for raw in text.splitlines():
+    for raw in source_lines(text):
         value=raw.partition(';')[0].strip()
         if not value:continue
         match=re.fullmatch(r'\[\s*begin\s+action\s+(-?\d+)\s*\]',value,re.I)

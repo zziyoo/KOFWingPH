@@ -2,6 +2,7 @@
 import hashlib,re,struct
 from fractions import Fraction
 from .combat_profile import split_values
+from .source_text import source_lines
 
 def sprite_axes(link):
     from .sff import read_sff
@@ -44,7 +45,7 @@ def lower(row,fields,action,link):
     try:axes=sprite_axes(link)
     except ValueError as error:require(False,'anim',str(error))
     layout.extend(link._screen_asset_identity)
-    for raw in link.air.splitlines():
+    for raw in source_lines(link.air):
         line=raw.partition(';')[0].strip()
         if not line:continue
         if line.startswith('['):
