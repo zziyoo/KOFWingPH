@@ -1,0 +1,284 @@
+{
+  "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "sourceBlobSha1Verified": {
+    "image.go": "7db22faf80ebd5ca7a7fec528c5355628d578a2e",
+    "render.go": "94118c3c496dc2d4f035b1b96db8a6db63076066",
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "compiler_functions.go": "59d2e42218b59e916875348ceba8140f5f42ae17",
+    "anim.go": "5c9d9c061f2e47d33d06b25bb32fb76bbf4543f6",
+    "common.go": "a741eab79603480e04b31b126971a21dcec71e7c"
+  },
+  "anchors": [
+    {
+      "name": "image.palfx_def_defaults",
+      "file": "image.go",
+      "ok": true
+    },
+    {
+      "name": "image.refresh_before_timers",
+      "file": "image.go",
+      "ok": true
+    },
+    {
+      "name": "image.default_identity_sample",
+      "file": "image.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.palfx_requires_ownpal_and_clears",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.palfx_param_scaling_and_clamp",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "char.actionFinish_local_gate",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.explod_gate",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.helper_ownpal_copy_vs_alias",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.explod_ownpal_init_refresh",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.round_reset_owner_vs_helper",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.getPalfx_parent_fallback",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "system.global_palfx_steps_unconditionally",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.match_reset_clears_globals",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.statedef_anim_omitted_or_minus_one_no_change",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.state_files_sorted_and_stcommon_last",
+      "file": "compiler.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.first_positive_definition_wins",
+      "file": "compiler.go",
+      "ok": true
+    }
+  ],
+  "cases": [
+    {
+      "name": "default_inactive",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "default_values",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "static_param_units",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "static_effective_after_step",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "invertblend_lower_clamp",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "time_one_visible_with_zero_remaining",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "time_one_disables_on_next_step",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "time_zero_disables_and_samples_identity",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "time_negative_is_indefinite",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "controller_replace_clears_prior_fields",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "time_zero_clears_active_effect",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "sin_cycle_side_and_ratios",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "sin_first_refresh_phase",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "sin_second_refresh_values",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "sin_second_tick_advance",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "sin_cycle_two_quarter_phase",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "stack_own_and_all",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "own_disabled_uses_all_directly",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "ignore_all_palfx_bypasses_global",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "all_disabled_uses_own_only",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "helper_ownpal_independent_at_birth",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "helper_ownpal_not_affected_by_later_parent",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "helper_shared_aliases_parent",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "helper_shared_sees_parent_effect_write",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "helper_shared_cannot_run_palfx_controller",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "explod_ownpal_birth_refresh_no_tick",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "explod_ownpal_isolated_after_birth",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "explod_ownpal_step_decrements",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "pause_freezes_local_but_global_steps",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "pause_freezes_explod",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "tickNextFrame_gate_freezes_explod",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "round_reset_clears_owner_defaults",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "round_reset_owner_inactive_after_step",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "round_reset_helper_drops_palette",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "match_reset_global_inactive",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    }
+  ],
+  "summary": "SUMMARY passed=35 failed=0",
+  "gradeCounts": {
+    "native-function-measured": 20,
+    "static-source-anchor-plus-model": 15
+  },
+  "gradeDefinitions": {
+    "native-function-measured": "Extracted pinned PalFX functions (newPalFX/refresh/step/sample/clear/getFinalPalFx/runSub) are executed directly by the Go harness.",
+    "static-source-anchor-plus-model": "Hand-written original harness models Char/Explod/System ownership, gating or reset flow using pinned source anchors; only the called PalFX primitives are native, not the engine lifecycle."
+  },
+  "passed": 35,
+  "failed": 0
+}

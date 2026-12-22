@@ -1,0 +1,563 @@
+{
+  "definition": "B1.5泰利（98版）/Terry-KOF98.def",
+  "files": {
+    "name": "\"Terry Bogard\"",
+    "displayname": "\"    Terry'98\"",
+    "author": "\"ikaruga\"",
+    "versiondate": "05,27,2018",
+    "mugenversion": "1.0",
+    "pal.defaults": "4",
+    "localcoord": "320"
+  },
+  "fileOrder": [
+    "B1.5泰利（98版）/Terry.cns",
+    "B1.5泰利（98版）/Terry-N.cns",
+    "B1.5泰利（98版）/Terry-S.cns",
+    "B1.5泰利（98版）/Terry-H.cns",
+    "B1.5泰利（98版）/Terry-2-3.cns",
+    "B1.5泰利（98版）/Helper.cns",
+    "B1.5泰利（98版）/Config.cns",
+    "B1.5泰利（98版）/Member.cns",
+    "B1.5泰利（98版）/Terry.cmd",
+    "B1.5泰利（98版）/common_kof.cns"
+  ],
+  "summary": {
+    "stateDefinitionHeads": 263,
+    "distinctStateIds": 261,
+    "duplicateStateIds": {
+      "190": 2,
+      "191": 2
+    },
+    "controllerCount": 2824,
+    "palFxSiteCount": 9,
+    "palFxOwnerStates": [
+      -2,
+      189,
+      5120,
+      5201,
+      5210,
+      5616
+    ],
+    "palFxOwnersReachableFromOpening": [
+      5120,
+      5201
+    ],
+    "literalReachableFrom5900": [
+      0,
+      190,
+      191,
+      192,
+      193,
+      194,
+      195,
+      5050,
+      5100,
+      5101,
+      5110,
+      5120,
+      5150,
+      5201,
+      5900
+    ],
+    "predecessorsOf189": [
+      181,
+      182,
+      183,
+      184
+    ],
+    "state189ReachableFromOpening": false,
+    "openingControllerCount": 8,
+    "var39": {
+      "writes": 1,
+      "localReads": 2,
+      "redirectedReads": 16,
+      "unknownReads": 0
+    }
+  },
+  "palFxSites": [
+    {
+      "member": "B1.5泰利（98版）/Terry.cns",
+      "headerLine": 746,
+      "typeLine": 747,
+      "state": 189,
+      "kind": "palfx",
+      "titlePresent": true,
+      "parameters": {
+        "add": "0,0,0",
+        "time": "1"
+      },
+      "parameterValuesStatic": true,
+      "triggers": {
+        "groupCounts": {
+          "trigger1": 1
+        },
+        "symbols": [
+          "time"
+        ],
+        "stringLiterals": 0,
+        "literalOnly": false
+      },
+      "ownerReachableFromOpening": false
+    },
+    {
+      "member": "B1.5泰利（98版）/Terry-2-3.cns",
+      "headerLine": 372,
+      "typeLine": 373,
+      "state": -2,
+      "kind": "palfx",
+      "titlePresent": true,
+      "parameters": {
+        "time": "1",
+        "add": "60,60,60"
+      },
+      "parameterValuesStatic": true,
+      "triggers": {
+        "groupCounts": {
+          "trigger1": 1,
+          "triggerall": 1
+        },
+        "symbols": [
+          "gametime",
+          "var"
+        ],
+        "stringLiterals": 0,
+        "literalOnly": false
+      },
+      "ownerReachableFromOpening": false
+    },
+    {
+      "member": "B1.5泰利（98版）/Terry-2-3.cns",
+      "headerLine": 1480,
+      "typeLine": 1481,
+      "state": -2,
+      "kind": "palfx",
+      "titlePresent": true,
+      "parameters": {
+        "add": "100,0,110",
+        "mul": "220,220,220",
+        "time": "5"
+      },
+      "parameterValuesStatic": true,
+      "triggers": {
+        "groupCounts": {
+          "trigger1": 1,
+          "triggerall": 1
+        },
+        "symbols": [
+          "authorname",
+          "enemy",
+          "fvar"
+        ],
+        "stringLiterals": 1,
+        "literalOnly": false
+      },
+      "ownerReachableFromOpening": false
+    },
+    {
+      "member": "B1.5泰利（98版）/Terry-2-3.cns",
+      "headerLine": 1540,
+      "typeLine": 1541,
+      "state": -2,
+      "kind": "palfx",
+      "titlePresent": true,
+      "parameters": {
+        "add": "-50,150,150",
+        "time": "1"
+      },
+      "parameterValuesStatic": true,
+      "triggers": {
+        "groupCounts": {
+          "trigger1": 1,
+          "triggerall": 5
+        },
+        "symbols": [
+          "authorname",
+          "enemy",
+          "fvar",
+          "name",
+          "numenemy",
+          "simul",
+          "teammode"
+        ],
+        "stringLiterals": 2,
+        "literalOnly": false
+      },
+      "ownerReachableFromOpening": false
+    },
+    {
+      "member": "B1.5泰利（98版）/Terry-2-3.cns",
+      "headerLine": 1909,
+      "typeLine": 1910,
+      "state": -2,
+      "kind": "palfx",
+      "titlePresent": true,
+      "parameters": {
+        "time": "8",
+        "add": "255,0,0"
+      },
+      "parameterValuesStatic": true,
+      "triggers": {
+        "groupCounts": {
+          "trigger1": 3,
+          "triggerall": 1
+        },
+        "symbols": [
+          "authorname",
+          "enemy",
+          "fvar",
+          "gametime",
+          "name"
+        ],
+        "stringLiterals": 2,
+        "literalOnly": false
+      },
+      "ownerReachableFromOpening": false
+    },
+    {
+      "member": "B1.5泰利（98版）/common_kof.cns",
+      "headerLine": 2221,
+      "typeLine": 2222,
+      "state": 5120,
+      "kind": "palfx",
+      "titlePresent": true,
+      "parameters": {
+        "time": "1"
+      },
+      "parameterValuesStatic": true,
+      "triggers": {
+        "groupCounts": {
+          "trigger1": 1
+        },
+        "symbols": [
+          "time"
+        ],
+        "stringLiterals": 0,
+        "literalOnly": false
+      },
+      "ownerReachableFromOpening": true
+    },
+    {
+      "member": "B1.5泰利（98版）/common_kof.cns",
+      "headerLine": 2357,
+      "typeLine": 2358,
+      "state": 5201,
+      "kind": "palfx",
+      "titlePresent": true,
+      "parameters": {
+        "time": "1"
+      },
+      "parameterValuesStatic": true,
+      "triggers": {
+        "groupCounts": {
+          "trigger1": 1
+        },
+        "symbols": [
+          "time"
+        ],
+        "stringLiterals": 0,
+        "literalOnly": false
+      },
+      "ownerReachableFromOpening": true
+    },
+    {
+      "member": "B1.5泰利（98版）/common_kof.cns",
+      "headerLine": 2408,
+      "typeLine": 2409,
+      "state": 5210,
+      "kind": "palfx",
+      "titlePresent": true,
+      "parameters": {
+        "time": "3",
+        "add": "128,128,128"
+      },
+      "parameterValuesStatic": true,
+      "triggers": {
+        "groupCounts": {
+          "trigger1": 1
+        },
+        "symbols": [
+          "time"
+        ],
+        "stringLiterals": 0,
+        "literalOnly": false
+      },
+      "ownerReachableFromOpening": false
+    },
+    {
+      "member": "B1.5泰利（98版）/common_kof.cns",
+      "headerLine": 3130,
+      "typeLine": 3131,
+      "state": 5616,
+      "kind": "palfx",
+      "titlePresent": true,
+      "parameters": {
+        "time": "1"
+      },
+      "parameterValuesStatic": true,
+      "triggers": {
+        "groupCounts": {
+          "trigger1": 1
+        },
+        "symbols": [
+          "time"
+        ],
+        "stringLiterals": 0,
+        "literalOnly": false
+      },
+      "ownerReachableFromOpening": false
+    }
+  ],
+  "opening": {
+    "state": 5900,
+    "definitions": [
+      {
+        "number": 5900,
+        "line": 3977,
+        "member": "B1.5泰利（98版）/common_kof.cns"
+      }
+    ],
+    "controllers": [
+      {
+        "headerLine": 3980,
+        "type": "changeanim",
+        "parameters": {
+          "value": "1"
+        }
+      },
+      {
+        "headerLine": 3986,
+        "type": "explod",
+        "parameters": {
+          "anim": "8001",
+          "id": "78000",
+          "ontop": "1",
+          "postype": "left",
+          "scale": "500.0,10.0",
+          "ownpal": "1",
+          "bindtime": "-1",
+          "ignorehitpause": "1"
+        }
+      },
+      {
+        "headerLine": 4000,
+        "type": "varrangeset",
+        "parameters": {
+          "value": "0"
+        }
+      },
+      {
+        "headerLine": 4005,
+        "type": "varrangeset",
+        "parameters": {
+          "fvalue": "0"
+        }
+      },
+      {
+        "headerLine": 4013,
+        "type": "lifeset",
+        "parameters": {
+          "value": "0"
+        }
+      },
+      {
+        "headerLine": 4019,
+        "type": "varset",
+        "writes": {
+          "var(39)": "1"
+        },
+        "triggers": {
+          "groupCounts": {
+            "trigger1": 3,
+            "trigger2": 2,
+            "trigger3": 2,
+            "triggerall": 1
+          },
+          "symbols": [
+            "authorname",
+            "enemy",
+            "life",
+            "p2name",
+            "roundsexisted",
+            "time",
+            "var"
+          ],
+          "stringLiterals": 4,
+          "literalOnly": false
+        }
+      },
+      {
+        "headerLine": 4031,
+        "type": "lifeset",
+        "parameters": {
+          "value": "LifeMax"
+        }
+      },
+      {
+        "headerLine": 4038,
+        "type": "changestate",
+        "literalTarget": 190
+      }
+    ]
+  },
+  "var39": {
+    "writes": [
+      {
+        "member": "B1.5泰利（98版）/common_kof.cns",
+        "line": 4019,
+        "state": 5900,
+        "value": "1",
+        "scope": "local"
+      }
+    ],
+    "localReads": [
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 42,
+        "state": -2,
+        "controller": "lifeset",
+        "field": "trigger1"
+      },
+      {
+        "member": "B1.5泰利（98版）/common_kof.cns",
+        "line": 4019,
+        "state": 5900,
+        "controller": "varset",
+        "field": "triggerall"
+      }
+    ],
+    "redirectedReads": [
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1592,
+        "state": -2,
+        "controller": "lifeadd",
+        "field": "trigger1",
+        "redirectScope": "enemy(0)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1592,
+        "state": -2,
+        "controller": "lifeadd",
+        "field": "trigger1",
+        "redirectScope": "enemy(0)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1592,
+        "state": -2,
+        "controller": "lifeadd",
+        "field": "trigger1",
+        "redirectScope": "enemy(0)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1592,
+        "state": -2,
+        "controller": "lifeadd",
+        "field": "trigger1",
+        "redirectScope": "enemy(0)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1592,
+        "state": -2,
+        "controller": "lifeadd",
+        "field": "trigger2",
+        "redirectScope": "enemy(1)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1592,
+        "state": -2,
+        "controller": "lifeadd",
+        "field": "trigger2",
+        "redirectScope": "enemy(1)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1592,
+        "state": -2,
+        "controller": "lifeadd",
+        "field": "trigger2",
+        "redirectScope": "enemy(1)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1592,
+        "state": -2,
+        "controller": "lifeadd",
+        "field": "trigger2",
+        "redirectScope": "enemy(1)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1611,
+        "state": -2,
+        "controller": "poweradd",
+        "field": "trigger1",
+        "redirectScope": "enemy(0)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1611,
+        "state": -2,
+        "controller": "poweradd",
+        "field": "trigger1",
+        "redirectScope": "enemy(0)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1611,
+        "state": -2,
+        "controller": "poweradd",
+        "field": "trigger1",
+        "redirectScope": "enemy(0)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1611,
+        "state": -2,
+        "controller": "poweradd",
+        "field": "trigger1",
+        "redirectScope": "enemy(0)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1611,
+        "state": -2,
+        "controller": "poweradd",
+        "field": "trigger2",
+        "redirectScope": "enemy(1)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1611,
+        "state": -2,
+        "controller": "poweradd",
+        "field": "trigger2",
+        "redirectScope": "enemy(1)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1611,
+        "state": -2,
+        "controller": "poweradd",
+        "field": "trigger2",
+        "redirectScope": "enemy(1)"
+      },
+      {
+        "member": "B1.5泰利（98版）/Terry-2-3.cns",
+        "line": 1611,
+        "state": -2,
+        "controller": "poweradd",
+        "field": "trigger2",
+        "redirectScope": "enemy(1)"
+      }
+    ],
+    "unknownReads": []
+  },
+  "archiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+  "archiveBytes": 4977789,
+  "definitionSha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+}
