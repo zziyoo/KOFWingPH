@@ -33,6 +33,7 @@ public readonly record struct SourceMatchContext(int RoundNumber,int P1Wins,int 
     // Only an authoritative match supplies these. A standalone round number
     // or an unrelated match selector does not establish team-side age.
     internal SourceTeamRoundAges? TeamRoundAges {get;init;}
+    internal SourceEntryLifeRules? EntryLifeRules {get;init;}
     public bool WillEnd(RoundOutcome outcome)=>RoundNumber>=MaxRounds ||
         P1Wins+(outcome==RoundOutcome.P1Win?1:0)>=RoundsToWin || P2Wins+(outcome==RoundOutcome.P2Win?1:0)>=RoundsToWin;
     public void Validate()

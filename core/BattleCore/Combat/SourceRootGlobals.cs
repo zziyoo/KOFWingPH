@@ -44,7 +44,7 @@ public sealed partial class SourceObjectPlan
     internal bool UsesBufferedRootCommand => BufferedRootSeatMask!=0;
     private readonly Dictionary<int,SourceRootScope> _scopes=new();
     private readonly Dictionary<int,GlobalSite[]> _sites=new();
-    internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int InitialScans,int?[]? EntryAir=null)
+    internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int InitialScans,int?[]? EntryAir=null,FighterState[]? EntryRoots=null)
     {
         internal int Scans {get;private set;}=InitialScans;
         internal void Charge(int budget){
@@ -88,17 +88,27 @@ public sealed partial class SourceObjectPlan
         }
         // Every admitted early route requires ctrl, which the real reset clears.
         // All operands here are own-seat and cross-seat/P2 dependencies are not admitted.
-        int?[]? entryAir=null;
+        int?[]? entryAir=null;FighterState[]? entryRoots=HasNativeEntryLife?state.Fighters.ToArray():null;
         for(int seat=0;seat<2;seat++)if(state.Fighter(seat).PendingNativeRoundAir.HasValue){
             var entry=NativeEntry(seat)??throw new ArgumentException("Unowned native root entry.");
             if(ages is not {} age)throw new ArgumentException("Native entry needs authoritative per-side age.");
-            var steps=entry.AnimationSteps;int at=0,active=entry.FirstAnimation;
-            for(int i=0;i<=entry.Writes.Count;i++) {
-                while(steps is not null && at<steps.Count && steps[at].BeforeWrite==i){
+            var steps=entry.AnimationSteps;var lives=entry.LifeSteps;int at=0,lp=0,active=entry.FirstAnimation;
+            void Animate(int count,int boundary){
+                while(steps is not null && at<count && at<steps.Count && steps[at].BeforeWrite==boundary){
                     if(++scans>_controllerBudget)throw new InvalidOperationException("Source entry animation budget exceeded.");
-                    var a=steps[at++];if(banks[seat][SourceRootIntegerBank.Key(a.Slot)]==a.EqualsValue && active!=a.Animation)
-                        active=a.Animation;
+                    var a=steps[at++];var f=(entryRoots??state.Fighters.ToArray())[seat];
+                    bool lifeOK=!a.LifeEquals.HasValue || f.Health==a.LifeEquals;
+                    bool aliveOK=!a.AliveEquals.HasValue || f.SourceEntryLife is {} life && !life.KnockedOut==a.AliveEquals;
+                    if(banks[seat][SourceRootIntegerBank.Key(a.Slot)]==a.EqualsValue && active!=a.Animation && lifeOK && aliveOK)active=a.Animation;
                 }
+            }
+            for(int i=0;i<=entry.Writes.Count;i++) {
+                while(lives is not null && lp<lives.Count && lives[lp].BeforeWrite==i){
+                    var l=lives[lp++];Animate(l.BeforeAnimation,i);
+                    if(++scans>_controllerBudget)throw new InvalidOperationException("Source opening life budget exceeded.");
+                    if((seat==0?age.P1:age.P2)==0)ApplyOpeningLife(entryRoots!,seat,l.Value=="maximum");
+                }
+                Animate(steps?.Count??0,i);
                 if(i==entry.Writes.Count)break;
                 var row=entry.Writes[i];
                 if(++scans>_controllerBudget)throw new InvalidOperationException("Source native entry controller budget exceeded.");
@@ -107,7 +117,7 @@ public sealed partial class SourceObjectPlan
             }
             if(steps is not null)(entryAir??=new int?[2])[seat]=active;
         }
-        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir);
+        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir,entryRoots);
     }
     private static Dictionary<string,int>[] CopyBanks(SourceObjectsState? domain)=>Enumerable.Range(0,2).Select(seat=>
         domain?.RootVariables is {} banks ? new Dictionary<string,int>(banks[seat],StringComparer.Ordinal):new(StringComparer.Ordinal)).ToArray();

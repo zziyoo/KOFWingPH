@@ -39,6 +39,7 @@ public sealed class MatchSession
     private readonly bool _roundEndOutro;
     private readonly Func<FightRoster,SourceObjectPlan?>? _sourceObjectsForRoster;
     private readonly int? _sourceRandomSeed;
+    private readonly SourceEntryLifeRules _sourceEntryLifeRules;
 
     private BattleSession? _roundSession;
     private FightRoster? _roundRoster;
@@ -77,7 +78,7 @@ public sealed class MatchSession
         Func<FightRoster, StageDefinition>? stageFactory = null,
         TrainingRules? trainingRules = null,
         bool roundEndOutro = false,
-        Func<FightRoster,SourceObjectPlan?>? sourceObjectsForRoster = null,int? sourceRandomSeed=null)
+        Func<FightRoster,SourceObjectPlan?>? sourceObjectsForRoster = null,int? sourceRandomSeed=null,SourceEntryLifeRules? sourceEntryLifeRules=null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(rosterFactory);
@@ -97,6 +98,7 @@ public sealed class MatchSession
         _roundEndOutro = roundEndOutro;
         _sourceObjectsForRoster = sourceObjectsForRoster;
         _sourceRandomSeed=sourceRandomSeed;
+        _sourceEntryLifeRules=sourceEntryLifeRules??new();
         State = MatchState.NotStarted(rules);
         State.Validate();
     }
@@ -115,7 +117,7 @@ public sealed class MatchSession
     /// <summary>Authoritative ordinary two-side host context for this active round, including independent replay.</summary>
     public SourceMatchContext CurrentSourceRound => State.IsRoundLive
         ? new SourceMatchContext(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds) {
-            TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed)}
+            TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed),EntryLifeRules=_sourceEntryLifeRules}
         : throw new InvalidOperationException("No active source match round.");
 
     /// <summary>当前回合的权威战斗状态（过渡/终局时为 null）。</summary>

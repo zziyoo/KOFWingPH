@@ -10,7 +10,14 @@ public sealed record SourceEntryWrite(int First,int Last,int Operand,bool Floati
         return Enumerable.Range(First,Last-First+1).Select(n=>FormattableString.Invariant($"{(Floating?"fvar":"var")}({n})"));
     }
 }
-public sealed record SourceEntryAnimation(int BeforeWrite,int Slot,int EqualsValue,int Animation);
+public sealed record SourceEntryAnimation(int BeforeWrite,int Slot,int EqualsValue,int Animation)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? LifeEquals {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? AliveEquals {get;init;}
+}
+public sealed record SourceEntryLife(int BeforeWrite,int BeforeAnimation,string Value);
 public sealed class SourceNativeRoundEntry
 {
     public int FirstAnimation {get;}
@@ -19,18 +26,33 @@ public sealed class SourceNativeRoundEntry
     // Omit this optional field from the legacy plan identity when no entry animation was authored.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceEntryAnimation>? AnimationSteps {get;}
-    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null) {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SourceEntryLife>? LifeSteps {get;}
+    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null) {
         FirstAnimation=first;Target=target;Writes=Array.AsReadOnly(writes.Take(33).ToArray());
         if(first<0 || target is <0 or >9999999 or 5900 || Writes.Count is <1 or >32)throw new ArgumentException("Unproved native root entry.");
         foreach(var w in Writes)_=w.Keys();
         if(animations is not null) {
             var a=animations.Take(33).ToArray();
             if(a.Length==0 || Writes.Count+a.Length>32 || a.Any(r=>r.BeforeWrite<0 || r.BeforeWrite>Writes.Count ||
-                r.Slot is <0 or >=60 || r.EqualsValue is <0 or >9999999 || r.Animation is <0 or >9999999) ||
+                r.Slot is <0 or >=60 || r.EqualsValue is <0 or >9999999 || r.Animation is <0 or >9999999 || r.LifeEquals<0) ||
                 a.Zip(a.Skip(1)).Any(pair=>pair.First.BeforeWrite>pair.Second.BeforeWrite))
                 throw new ArgumentException("Unproved native root animation order or guard.");
             AnimationSteps=Array.AsReadOnly(a);
         }
+        if(life is not null){
+            var rows=life.Take(33).ToArray();var a=AnimationSteps??[];
+            if(rows.Length<2 || Writes.Count+a.Count+rows.Length>32 || rows[0].Value!="zero" || rows[^1].Value!="maximum" ||
+                rows.Any(r=>r.Value is not ("zero" or "maximum") || r.BeforeWrite<0 || r.BeforeWrite>Writes.Count ||
+                    r.BeforeAnimation<0 || r.BeforeAnimation>a.Count ||
+                    r.BeforeAnimation>0 && a[r.BeforeAnimation-1].BeforeWrite>r.BeforeWrite ||
+                    r.BeforeAnimation<a.Count && a[r.BeforeAnimation].BeforeWrite<r.BeforeWrite) ||
+                rows.Zip(rows.Skip(1)).Any(p=>p.First.BeforeWrite>p.Second.BeforeWrite || p.First.BeforeAnimation>p.Second.BeforeAnimation))
+                throw new ArgumentException("Unproved opening life order or incomplete zero/restore pass.");
+            LifeSteps=Array.AsReadOnly(rows);
+        }
+        if(AnimationSteps?.Any(a=>a.LifeEquals.HasValue || a.AliveEquals.HasValue)==true && LifeSteps is null)
+            throw new ArgumentException("Opening Life/Alive reads require the proved life domain.");
     }
     internal static bool OwnEarlyCondition(System.Text.Json.JsonElement expr){
         var kind=expr.GetProperty("kind").GetString();var value=expr.GetProperty("value").GetString();
@@ -53,4 +75,28 @@ public sealed partial class SourceObjectPlan
 {
     internal SourceNativeRoundEntry? NativeEntry(int seat)=>_scopes.GetValueOrDefault(seat)?.RoundEntry;
     internal bool HasNativeEntries=>_scopes.Values.Any(s=>s.RoundEntry is not null);
+    internal bool HasNativeEntryLife=>_scopes.Values.Any(s=>s.RoundEntry?.LifeSteps is not null);
+
+    /// <summary>Bounded own-root zero/maximum LifeSet. Call only inside an admitted opening pass;
+    /// array indices carry the native team-indexed outcome effects.</summary>
+    public static void ApplyOpeningLife(FighterState[] roots,int seat,bool maximum,bool roundNoDamage=false){
+        ArgumentNullException.ThrowIfNull(roots);
+        if(roots.Length!=2 || seat is <0 or >1)throw new ArgumentException("Opening life requires exactly two ordinary roots.");
+        foreach(var root in roots){root.Validate();(root.SourceEntryLife??throw new ArgumentException("Missing opening life domain.")).Validate(root.MaxHealth);}
+        var f=roots[seat];var own=f.SourceEntryLife??throw new ArgumentException("Missing own opening life domain.");
+        if(!own.KnockedOut && roundNoDamage)return;
+        int life=maximum?f.MaxHealth:0,red=own.RedLife,other=seat^1;
+        var opponent=roots[other].SourceEntryLife??throw new ArgumentException("Missing indexed opening life effects.");
+        if(life==0){
+            if(!own.KnockedOut)opponent=opponent with {WinType=6}; // own root, own idle source library
+            red=0;
+        }
+        // This scoped domain proves the fresh native get-hit source is -2.
+        if(seat!=(own.GetHitPlayerNo&1))opponent=opponent with {LastHitter=own.GetHitPlayerNo};
+        if(!own.RedLifeEnabled)red=life;
+        roots[seat]=f with {Health=life,SourceEntryLife=own with {RedLife=red}};
+        roots[other]=roots[other] with {SourceEntryLife=opponent};
+        // LifeShare has only this root as a recipient in the admitted ordinary 1v1 host.
+        // LifeSet itself never sets KO; a restored positive root reaches the later KO pass.
+    }
 }

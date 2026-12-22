@@ -49,6 +49,8 @@ jobs:
           python tools/R19F/reference_var_random.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/var-random-reference.json"
           python tools/R19F/var_random_acceptance.py --out "$RUNNER_TEMP/var-random"
           dotnet run --project tools/R19F/SharedRandomReplay -c Release -- "$RUNNER_TEMP/shared-random-reference.json" "$RUNNER_TEMP/var-random/generated" "$RUNNER_TEMP/var-random-reference.json" | tee "$RUNNER_TEMP/var-random-core.log"
+          python tools/R19F/reference_root_entry_life.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/root-entry-life-reference.json"
+          dotnet run --project tools/R19F/OpeningLifeReplay -c Release -- "$RUNNER_TEMP/root-entry-life-reference.json" | tee "$RUNNER_TEMP/root-entry-life-core.log"
           python tools/R19F/reference_f34_explods.py "$RUNNER_TEMP/reference"
           python tools/R19F/reference_f33_postko_helper.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
           python tools/R19F/reference_f33_winner_exit.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
@@ -91,4 +93,6 @@ jobs:
             ${{ runner.temp }}/var-random-reference.json
             ${{ runner.temp }}/var-random-core.log
             ${{ runner.temp }}/var-random/generated/var-random-runtime-receipt.json
+            ${{ runner.temp }}/root-entry-life-reference.json
+            ${{ runner.temp }}/root-entry-life-core.log
           retention-days: 14

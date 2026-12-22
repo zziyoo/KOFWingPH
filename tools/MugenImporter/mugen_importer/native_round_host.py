@@ -49,6 +49,13 @@ def round_host_audit(ir,air_text=None):
                 'admittedRootWindow':[0,59],'sourceStateExecuted':False,'linkedFromThisEvidence':False})
         if footprints:out['ownedRangeStorageEvidence']=footprints
     if len(states)==1:
+        from .native_entry_life import parse as parse_life
+        life=[]
+        for order,c in enumerate(states[0]['controllers']):
+            value=parse_life(c)
+            if value is not None:life.append(dict(controller=order,line=c['line'],value=value,
+                guard='RoundsExisted=0 AND Time=0',sourceStateExecuted=False,linkedFromThisEvidence=False))
+        if life:out['ownedLifeEvidence']=life
         from .native_entry_animation import parse,layouts,literal_air
         rows=[];raw=None
         for order,c in enumerate(states[0]['controllers']):
@@ -59,6 +66,8 @@ def round_host_audit(ir,air_text=None):
             r=dict(line=c['line'],controller=order,whenOwnedIntSlot=step['slot'],equals=step['equals'],
                    whenCurrentAnimationDiffers=n,changeTo=n,parsedAIRDeclarations=len(found),
                    sourceStateExecuted=False,linkedFromThisEvidence=False)
+            for name in ('lifeEquals','aliveEquals'):
+                if name in step:r[name]=step[name]
             if len(found)==1:
                 if air_text is not None:
                     if raw is None:raw=layouts(air_text)

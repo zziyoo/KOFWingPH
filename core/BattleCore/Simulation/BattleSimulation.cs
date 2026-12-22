@@ -63,12 +63,21 @@ public sealed partial class BattleSimulation
         if(_sourceObjects?.HasNativeRootIntegers!=true || state.SourceObjects is not null)return state;
         if(state.Frame!=0 || state.Round.IsFinished || state.RoundOutro.IsActive)
             throw new ArgumentException("A missing native root integer domain can only be seeded at fresh root birth.");
+        if(state.Fighters.Any(f=>f.SourceEntryLife is not null))
+            throw new ArgumentException("An existing opening life domain cannot be reseeded without its root bank.");
         var domain=_sourceObjects.BirthRootIntegerDomain(previous?.SourceObjects,previousPlan,carryMask);
         IReadOnlyList<FighterState>? roots=null;
         if(_sourceObjects.HasNativeEntries){
             if(_training is not null || _sourceMatch.TeamRoundAges is not {} ages)throw new ArgumentException("Native entry requires an ordinary authoritative two-root round.");
             roots=state.Fighters.Select((f,seat)=>_sourceObjects.NativeEntry(seat) is {} entry
                 ? f with {PendingNativeRoundAir=entry.FirstAnimation,PendingNativeRoundContext=new(_sourceMatch.RoundNumber,ages.P1,ages.P2)}:f).ToArray();
+            if(_sourceObjects.HasNativeEntryLife){
+                if(_sourceMatch.EntryLifeRules is not {} life)throw new NotSupportedException("Opening LifeSet requires an ordinary 1v1 match host; Turns/Tag are not supported.");
+                roots=roots.Select((f,seat)=>{
+                    int health=(seat==0?ages.P1:ages.P2)>0?f.MaxHealth:f.Health;
+                    return f with {Health=health,SourceEntryLife=SourceEntryLifeState.Birth(health,life.RedLifeEnabled,life.LifeShare)};
+                }).ToArray();
+            }
         }
         var born=WithSourceObjectDomain(state,domain,domain.SnapshotVersion,roots);
         return _sourceObjects.UsesBufferedRootCommand?SampleSourceRootCommands(born,FrameInput.Empty(born.Frame),true):born;
@@ -366,8 +375,13 @@ public sealed partial class BattleSimulation
     {
         ArgumentNullException.ThrowIfNull(state);
         state=InitializeNativeRootRound(state);
+        SourceEntryLifeState.ValidateRound(state);
         for(int seat=0;seat<2;seat++){
             var f=state.Fighter(seat);var nativeEntry=_sourceObjects?.NativeEntry(seat);
+            if((_sourceObjects?.HasNativeEntryLife==true)!=(f.SourceEntryLife is not null) || f.SourceEntryLife is {} life &&
+                (_sourceMatch.EntryLifeRules is not {} rules || rules.RedLifeEnabled!=life.RedLifeEnabled || rules.LifeShare!=life.LifeShare))
+                throw new ArgumentException("Missing or mismatched ordinary opening life context.");
+            f.SourceEntryLife?.Validate(f.MaxHealth);
             if(f.PendingNativeRoundAir!=((state.Frame==0)?nativeEntry?.FirstAnimation:null))
                 throw new ArgumentException("Mismatched native 5900 selection and owner.");
             if(f.PendingNativeRoundAir.HasValue!=(f.PendingNativeRoundContext is not null) || f.PendingNativeRoundContext is {} key &&
@@ -545,6 +559,7 @@ public sealed partial class BattleSimulation
             state=WithSourceObjectDomain(state,_sourceObjects.PrepareWinnerIntegerGlobals(state),state.StateVersion);
         var globalFrame=!roundOutroPending && !state.SuperPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state) ?
             _sourceObjects?.BeginGlobals(state,input,_sourceMatch.TeamRoundAges):null;
+        if(globalFrame?.EntryRoots is {} entryRoots)state=WithSourceObjectDomain(state,state.SourceObjects!,state.StateVersion,entryRoots);
         var candidates = new FighterCandidate[state.Fighters.Count];
         var frozenThisFrame = new bool[candidates.Length];
         SuperPauseState? superPauseRequest = null;

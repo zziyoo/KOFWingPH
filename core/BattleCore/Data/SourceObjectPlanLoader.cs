@@ -123,13 +123,18 @@ public static class SourceObjectPlanLoader
                     }
                     SourceNativeRoundEntry? entry=null;
                     if(root.TryGetProperty("nativeRoundEntry",out var e)){
-                        Fields(e,"firstAnimation","target","writes","animationSteps");
+                        Fields(e,"firstAnimation","target","writes","animationSteps","lifeSteps");
                         entry=new(Int(e,"firstAnimation"),Int(e,"target"),Items(e,"writes").Select(w=>{
                             Fields(w,"first","last","operand","floating","firstTeamRound");
                             return new SourceEntryWrite(Int(w,"first"),Int(w,"last"),Int(w,"operand"),w.GetProperty("floating").GetBoolean(),w.GetProperty("firstTeamRound").GetBoolean());
                         }),e.TryGetProperty("animationSteps",out _)?Items(e,"animationSteps").Select(r=>{
-                            Fields(r,"beforeWrite","slot","equals","animation");
-                            return new SourceEntryAnimation(Int(r,"beforeWrite"),Int(r,"slot"),Int(r,"equals"),Int(r,"animation"));
+                            Fields(r,"beforeWrite","slot","equals","animation","lifeEquals","aliveEquals");
+                            return new SourceEntryAnimation(Int(r,"beforeWrite"),Int(r,"slot"),Int(r,"equals"),Int(r,"animation")) {
+                                LifeEquals=r.TryGetProperty("lifeEquals",out _)?Int(r,"lifeEquals"):null,
+                                AliveEquals=r.TryGetProperty("aliveEquals",out var alive)?alive.GetBoolean():null};
+                        }):null,e.TryGetProperty("lifeSteps",out _)?Items(e,"lifeSteps").Select(r=>{
+                            Fields(r,"beforeWrite","beforeAnimation","value");
+                            return new SourceEntryLife(Int(r,"beforeWrite"),Int(r,"beforeAnimation"),r.GetProperty("value").GetString()!);
                         }):null);
                         entry.Bind(native,doc.Fighter.SourceNeutral);
                     }

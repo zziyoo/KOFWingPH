@@ -16,16 +16,30 @@ def parse(c):
     def positive(n,limit):
         if n.kind=='number' and re.fullmatch(r'(?:0|[1-9][0-9]{0,6})',n.value) and int(n.value)<=limit:return int(n.value)
     slot=None; expected=None; notcurrent=False
-    if len(terms)!=2:return None
+    life=None;alive=None
+    if not 2<=len(terms)<=4:return None
     for term in terms:
+        if term==Expr('symbol','alive'):
+            if alive is not None:return None
+            alive=True;continue
+        if term==Expr('unary','!',(Expr('symbol','alive'),)):
+            if alive is not None:return None
+            alive=False;continue
         if term.kind!='binary' or len(term.args)!=2:return None
         a,b=term.args
-        if term.value=='!=' and a==Expr('symbol','anim') and positive(b,9999999)==anim:notcurrent=True
+        if term.value=='!=' and a==Expr('symbol','anim') and positive(b,9999999)==anim:
+            if notcurrent:return None
+            notcurrent=True
         elif term.value=='=' and a.kind=='call' and a.value=='var' and len(a.args)==1:
+            if slot is not None:return None
             slot=positive(a.args[0],59);expected=positive(b,9999999)
+        elif term.value=='=' and a==Expr('symbol','life') and life is None:
+            life=positive(b,9999999)
+            if life is None:return None
         else:return None
     if None in (slot,expected) or not notcurrent:return None
-    return dict(slot=slot,equals=expected,animation=anim)
+    return dict(slot=slot,equals=expected,animation=anim,
+                **({} if life is None else {'lifeEquals':life}),**({} if alive is None else {'aliveEquals':alive}))
 
 def layouts(text):
     """Keep only the physical AIR body; a normalized parsed frame omits native visual modifiers."""
