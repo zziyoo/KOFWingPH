@@ -27,12 +27,21 @@ def main():
         if not a.reuse_full_tests:run(root,['dotnet','test','tests/BattleCore.Tests','-c','Release','--logger','trx;LogFileName=core.trx','--results-directory',str(out/tag)],out/tag/'core.log',True)
         trx=ET.parse(out/tag/'core.trx');results=trx.findall('.//{*}UnitTestResult')
         assert len(results)>4600 and all(r.get('outcome') in ('Passed','Failed') for r in results)
-        issues={r.get('testName'):normalize(r.find('.//{*}Message').text or '') for r in results if r.get('outcome')=='Failed'}
+        issues={r.get('testName'):{key:normalize(r.find('.//{*}'+key).text or '') if r.find('.//{*}'+key) is not None else ''
+                    for key in ('Message','StackTrace')} for r in results if r.get('outcome')=='Failed'}
+        assert len(issues)==sum(r.get('outcome')=='Failed' for r in results),'duplicate failed test names'
+        (out/tag/'core-failures.json').write_text(json.dumps(issues,indent=2),encoding='utf-8')
         core[tag]=issues;counts[tag]={'corePassed':len(results)-len(issues),'coreTotal':len(results),'coreFailed':len(issues)}
         if not a.reuse_full_tests:run(root,[sys.executable,str(ROOT/'tools/R19F/capture_python_tests.py'),'--root',str(root),'--out',str(out/tag/'python.json')],out/tag/'python-console.log')
         python[tag]=json.loads((out/tag/'python.json').read_text())
         counts[tag].update(pythonPassed=python[tag]['passed'],pythonTotal=python[tag]['total'],pythonSkipped=len(python[tag]['skips']),pythonFailed=len(python[tag]['failures']))
-    assert core['baseline']==core['candidate'],'new/changed core failures: '+str(set(core['baseline'])^set(core['candidate']))
+    comparison={'core':{k:core['baseline'].get(k)==core['candidate'].get(k) for k in sorted(core['baseline'].keys()|core['candidate'].keys())},
+                'pythonFailures':{k:normalize(python['baseline']['failures'].get(k,''))==normalize(python['candidate']['failures'].get(k,''))
+                                  for k in sorted(python['baseline']['failures'].keys()|python['candidate']['failures'].keys())},
+                'pythonSkips':{k:python['baseline']['skips'].get(k)==python['candidate']['skips'].get(k)
+                               for k in sorted(python['baseline']['skips'].keys()|python['candidate']['skips'].keys())}}
+    (out/'failure-comparison.json').write_text(json.dumps(comparison,indent=2),encoding='utf-8')
+    assert core['baseline']==core['candidate'],'new/changed core failures: '+str([k for k,v in comparison['core'].items() if not v])
     assert {k:normalize(v) for k,v in python['baseline']['failures'].items()}=={k:normalize(v) for k,v in python['candidate']['failures'].items()},'changed Python failures'
     assert {k:normalize(v) for k,v in python['baseline']['skips'].items()}=={k:normalize(v) for k,v in python['candidate']['skips'].items()},'changed Python skips'
     run(ROOT,['dotnet','test','tests/BattleCore.Tests','-c','Release','--no-build','--filter','FullyQualifiedName~R19F','--logger','trx;LogFileName=objects.trx','--results-directory',str(out/'objects')],out/'objects.log')
@@ -56,6 +65,7 @@ def main():
             receipts.append(json.loads((folder/'generated'/receipt).read_text()))
         assert receipts[0]==receipts[1],label+' original runtime receipt changed'
         regressions[label]={'cases':len(receipts[1]['cases']),'restoredFrames':sum(c.get('exactRestoredFrames',c.get('exact',0)) for c in receipts[1]['cases'])}
+    run(ROOT,[sys.executable,'tools/R19F/exact_zip_regression.py','--reference',str(out/'baseline'),'--out',str(out/'exact-zips')],out/'exact-zips.log')
     for tag,root in [('baseline',baseline),('candidate',ROOT)]:
         folder=out/tag/'f27'
         run(root,[sys.executable,'tools/R19F/act_selection_acceptance.py','--out',str(folder)],out/tag/'f27-generate.log')

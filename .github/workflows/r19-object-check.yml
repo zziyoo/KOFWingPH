@@ -1,4 +1,4 @@
-name: R19 F34-F38 Linux acceptance
+name: R19 source runtime acceptance
 on:
   workflow_dispatch:
   push:
@@ -26,16 +26,19 @@ jobs:
       - name: Install pinned dependencies and baseline
         run: |
           python -m pip install Pillow==12.3.0
-          git worktree add --detach "$RUNNER_TEMP/baseline" c1ffc1a6f6d893e5cddd4c71612003bf39c24e8e
+          git worktree add --detach "$RUNNER_TEMP/baseline" cd3ea46ae1ea6f3ad6c59b4a59807d45165feb64
           git init "$RUNNER_TEMP/reference"
           git -C "$RUNNER_TEMP/reference" remote add origin https://github.com/ikemen-engine/Ikemen-GO.git
           git -C "$RUNNER_TEMP/reference" fetch --depth 1 origin 5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0
+          git -C "$RUNNER_TEMP/reference" checkout --detach FETCH_HEAD
           curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_linux_x86_64.zip -o "$RUNNER_TEMP/godot.zip"
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
       - name: Baseline, BattleCore, Python, object and original complete-chain regressions
         run: python tools/R19F/acceptance_suite.py --baseline "$RUNNER_TEMP/baseline" --out "$RUNNER_TEMP/acceptance"
       - name: Fixed public semantic probes
         run: |
+          python tools/R19F/reference_native_winner_prefix.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" | tee "$RUNNER_TEMP/native-winner-prefix.log"
+          PYTHONPATH=tools/MugenImporter python -B -m unittest discover -s tools/MugenImporter/tests -p test_r19f59_native_winner_prefix.py -v > "$RUNNER_TEMP/native-winner-prefix-zip.log" 2>&1
           python tools/R19F/reference_f34_explods.py "$RUNNER_TEMP/reference"
           python tools/R19F/reference_f33_postko_helper.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
           python tools/R19F/reference_f33_winner_exit.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
@@ -66,4 +69,6 @@ jobs:
             ${{ runner.temp }}/f33-scene
             ${{ runner.temp }}/godot-base-import.log
             ${{ runner.temp }}/godot-c1-import.log
+            ${{ runner.temp }}/native-winner-prefix.log
+            ${{ runner.temp }}/native-winner-prefix-zip.log
           retention-days: 14

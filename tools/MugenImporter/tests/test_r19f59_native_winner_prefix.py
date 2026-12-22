@@ -6,11 +6,13 @@ from mugen_importer.native_winner_prefix import apply_proved_prefix
 
 def build(base,out,variant):
     pairs=[('amber','y',2),('pearl','x',0),('cobalt','a',1)]
+    if variant=='four':pairs=[('river','b',3),('orchid','a',1),('ocean','x',0),('lantern','y',2)]
+    count=len(pairs)
     def st(n):return f'[Statedef {n}]\ntype=S\nmovetype=I\nphysics=N\n'
     def ct(kind,body):return '[State -2, not the owner]\ntype='+kind+'\n'+body+'\n'
     prefix=st(1268);neg=' && '.join(f'command!="{name} level"' for name,_,_ in pairs)
     for i,(name,key,value) in enumerate(pairs):
-        primary=f'command="{name} level"';g='trigger2='+neg;random=f'trigger2=Random%3={i}'
+        primary=f'command="{name} level"';g='trigger2='+neg;random=f'trigger2=Random%{count}={i}'
         if variant=='missing-negative' and i==1:g='trigger2=command!="amber level" && command!="cobalt level"'
         if variant=='pre-draw' and i==2:g,random=random,g
         if variant=='duplicate-command' and i==2:primary='command="pearl level"'
@@ -18,7 +20,7 @@ def build(base,out,variant):
         prefix+=ct('VarSet',f'trigger1={primary}\n{g}\n{random}\nv=8\nvalue={value}'+extra)
     if variant=='later-write':prefix+=ct('VarSet','trigger1=Time=0\nv=8\nvalue=17')
     prefix+=ct('ChangeState','trigger1=WinTime\ntrigger1=Time=0\nvalue=1370+Var(8)')
-    for n in (0,1,2):
+    for n in range(count):
         prefix+=st(1370+n)+ct('VarSet','trigger1=WinTime\ntrigger1=Time=[3,6]\nv=16\nvalue=1')
     commands='[Defaults]\ncommand.time=15\ncommand.buffer.time='+('2' if variant=='long-buffer' else '1')+'\n[Remap]\nx=x\ny=y\na=a\nb=b\n'
     if variant=='default-switch-explicit-size':commands=commands.replace('[Remap]', 'command.buffer.shared=1\n[Remap]')
@@ -62,6 +64,35 @@ def build(base,out,variant):
 
 
 class NativeWinnerPrefix(unittest.TestCase):
+    def test_four_controller_source_zip_preserves_each_independent_draw_and_incoming_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t=Path(tmp);base=t/'base';generate(base,'input-preintro-config-global-bars-retained-count-screen-wide')
+            route=build(base,t/'four','four');proof=route['orderedCommandRandomProgram']
+            self.assertEqual('proved-local-only',proof['status'])
+            self.assertEqual((15,4),(proof['closedEffectiveHeldMasks'],proof['emptyCommandSetDraws']))
+            self.assertEqual([3,1,0,2],[r['write'] for r in proof['rows']])
+            self.assertEqual(['D','B','A','C'],[r['button'] for r in proof['rows']])
+            self.assertEqual([0,1,2,3],[r['ordinal'] for r in proof['rows']])
+            self.assertEqual(4,len({r['commandSite']['line'] for r in proof['rows']}))
+            names=[r['command'] for r in proof['rows']]
+            for bits in itertools.product((False,True),repeat=4):
+                if not any(bits):continue
+                def unexpected_draw():raise AssertionError('effective holds must short circuit RNG')
+                rows=[i for i,b in enumerate(bits) if b]
+                self.assertEqual((proof['rows'][rows[-1]]['write'],0,rows),
+                    apply_proved_prefix(proof,dict(zip(names,bits)),-2147483648,unexpected_draw))
+            unchanged=multiple=0
+            for seq in itertools.product(range(4),repeat=4):
+                for incoming in (-2147483648,-19,2147483647):
+                    stream=iter(seq);rows=[i for i,v in enumerate(seq) if i==v]
+                    expected=proof['rows'][rows[-1]]['write'] if rows else incoming
+                    self.assertEqual((expected,4,rows),apply_proved_prefix(proof,dict.fromkeys(names,False),incoming,lambda:next(stream)))
+                    with self.assertRaises(StopIteration):next(stream)
+                unchanged+=not rows;multiple+=len(rows)>1
+            self.assertGreater(unchanged,0);self.assertGreater(multiple,0)
+            self.assertFalse(route['exhaustive'])
+            self.assertIn('live-command-results-and-current-shared-rng',route['unresolved'])
+
     def test_true_source_cli_separates_eligible_input_from_raw_buttons(self):
         with tempfile.TemporaryDirectory() as tmp:
             t=Path(tmp);base=t/'base';generate(base,'input-preintro-config-global-bars-retained-count-screen-wide')
