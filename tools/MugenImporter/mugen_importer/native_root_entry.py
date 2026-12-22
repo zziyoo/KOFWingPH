@@ -59,10 +59,13 @@ def prove(link,domain,states,actions,policy,air_text):
     except SourceGap as err:expect(False,target,'nativeRoundEntry',str(err))
     expect(birth['action']==first and dict(target['entries']).get('anim',str(first))==str(first),target,'nativeRoundEntry','neutral birth binding must match actual zero/least native AIR')
     ops=inspect_local_ranges({'states':[s]}) or {'products':[]}
-    ops={x['controller']:x for x in ops['products']};writes=[];animation_steps=[];life_steps=[]
+    ops={x['controller']:x for x in ops['products']};writes=[];animation_steps=[];life_steps=[];effect_steps=[]
     from .native_entry_animation import parse as parse_animation,layouts,literal_air
     raw_layout=None
     for order,c in enumerate(s['controllers'][:-1]):
+        if c['type']=='explod':
+            from .native_entry_effect import lower as lower_effect
+            effect_steps.append(dict(beforeInstruction=len(writes)+len(animation_steps)+len(life_steps),**lower_effect(c,actions,link,owner_state=s['number'])));continue
         if c['type']=='lifeset':
             from .native_entry_life import parse as parse_life
             value=parse_life(c)
@@ -90,6 +93,9 @@ def prove(link,domain,states,actions,policy,air_text):
         expect(len(life_steps)>=2 and life_steps[0]['value']=='zero' and life_steps[-1]['value']=='maximum' and
                len(writes)+len(animation_steps)+len(life_steps)<=32,s,'nativeRoundEntry','incomplete bounded LifeSet zero/restore pass')
         result['lifeSteps']=life_steps
+    if effect_steps:
+        expect(len(writes)+len(animation_steps)+len(life_steps)+len(effect_steps)<=32,s,'nativeRoundEntry','opening controller budget exceeded')
+        result['effectSteps']=effect_steps
     expect(life_steps or not any('lifeEquals' in a or 'aliveEquals' in a for a in animation_steps),s,'nativeRoundEntry','opening Life/Alive has no admitted provider')
     return result
 

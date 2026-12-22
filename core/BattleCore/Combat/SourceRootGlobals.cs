@@ -51,7 +51,7 @@ public sealed partial class SourceObjectPlan
             if(++Scans>budget)throw new InvalidOperationException("Source automatic controller budget exceeded.");
         }
     }
-    internal GlobalFrame? BeginGlobals(BattleState state,FrameInput input,SourceTeamRoundAges? ages=null)
+    internal GlobalFrame? BeginGlobals(BattleState state,FrameInput input,SourceTeamRoundAges? ages=null,SourceExplodFrame? effects=null,int? roundNo=null)
     {
         if(_scopes.Count==0)return null;
         var prior=state.SourceObjects;
@@ -92,29 +92,36 @@ public sealed partial class SourceObjectPlan
         for(int seat=0;seat<2;seat++)if(state.Fighter(seat).PendingNativeRoundAir.HasValue){
             var entry=NativeEntry(seat)??throw new ArgumentException("Unowned native root entry.");
             if(ages is not {} age)throw new ArgumentException("Native entry needs authoritative per-side age.");
-            var steps=entry.AnimationSteps;var lives=entry.LifeSteps;int at=0,lp=0,active=entry.FirstAnimation;
-            void Animate(int count,int boundary){
-                while(steps is not null && at<count && at<steps.Count && steps[at].BeforeWrite==boundary){
-                    if(++scans>_controllerBudget)throw new InvalidOperationException("Source entry animation budget exceeded.");
-                    var a=steps[at++];var f=(entryRoots??state.Fighters.ToArray())[seat];
+            var steps=entry.AnimationSteps;int active=entry.FirstAnimation,index=0,ep=0;
+            void EmitEffects(){
+                while(entry.EffectSteps is {} emissions && ep<emissions.Count && emissions[ep].BeforeInstruction==index){
+                    if(effects is null || roundNo is not (>=1 and <=15))throw new ArgumentException("Opening Explod requires the current effect transaction and authoritative round.");
+                    if(++scans>_controllerBudget)throw new InvalidOperationException("Source entry effect budget exceeded.");
+                    int site=index+ep;var e=emissions[ep++];var root=(entryRoots??state.Fighters.ToArray())[seat];
+                    var owner=new SourceExplodOwner(seat,root.Id);
+                    if(e.Eligible(roundNo.Value,seat==0?age.P1:age.P2,effects,owner))
+                        effects.Create(owner,null,5900,site,state.Frame,e.Operands,new(root.PositionX,root.PositionY,0,0),root.Facing,e.Controller.Screen);
+                }
+            }
+            foreach(var instruction in entry.Instructions()){
+                EmitEffects();
+                if(++scans>_controllerBudget)throw new InvalidOperationException("Source native entry controller budget exceeded.");
+                if(instruction.Kind=="animation"){
+                    var a=steps![instruction.Index];var f=(entryRoots??state.Fighters.ToArray())[seat];
                     bool lifeOK=!a.LifeEquals.HasValue || f.Health==a.LifeEquals;
                     bool aliveOK=!a.AliveEquals.HasValue || f.SourceEntryLife is {} life && !life.KnockedOut==a.AliveEquals;
                     if(banks[seat][SourceRootIntegerBank.Key(a.Slot)]==a.EqualsValue && active!=a.Animation && lifeOK && aliveOK)active=a.Animation;
-                }
-            }
-            for(int i=0;i<=entry.Writes.Count;i++) {
-                while(lives is not null && lp<lives.Count && lives[lp].BeforeWrite==i){
-                    var l=lives[lp++];Animate(l.BeforeAnimation,i);
-                    if(++scans>_controllerBudget)throw new InvalidOperationException("Source opening life budget exceeded.");
+                }else if(instruction.Kind=="life"){
+                    var l=entry.LifeSteps![instruction.Index];
                     if((seat==0?age.P1:age.P2)==0)ApplyOpeningLife(entryRoots!,seat,l.Value=="maximum");
+                }else{
+                    var row=entry.Writes[instruction.Index];
+                    if(!row.FirstTeamRound || (seat==0?age.P1:age.P2)==0)
+                        foreach(var k in row.Keys())WriteBank(banks[seat],k,row.Operand,false);
                 }
-                Animate(steps?.Count??0,i);
-                if(i==entry.Writes.Count)break;
-                var row=entry.Writes[i];
-                if(++scans>_controllerBudget)throw new InvalidOperationException("Source native entry controller budget exceeded.");
-                if(row.FirstTeamRound && (seat==0?age.P1:age.P2)!=0)continue;
-                foreach(var k in row.Keys())WriteBank(banks[seat],k,row.Operand,false);
+                index++;
             }
+            EmitEffects();
             if(steps is not null)(entryAir??=new int?[2])[seat]=active;
         }
         return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir,entryRoots);

@@ -28,7 +28,9 @@ public sealed class SourceNativeRoundEntry
     public IReadOnlyList<SourceEntryAnimation>? AnimationSteps {get;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceEntryLife>? LifeSteps {get;}
-    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null) {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SourceEntryEffect>? EffectSteps {get;}
+    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null) {
         FirstAnimation=first;Target=target;Writes=Array.AsReadOnly(writes.Take(33).ToArray());
         if(first<0 || target is <0 or >9999999 or 5900 || Writes.Count is <1 or >32)throw new ArgumentException("Unproved native root entry.");
         foreach(var w in Writes)_=w.Keys();
@@ -53,6 +55,30 @@ public sealed class SourceNativeRoundEntry
         }
         if(AnimationSteps?.Any(a=>a.LifeEquals.HasValue || a.AliveEquals.HasValue)==true && LifeSteps is null)
             throw new ArgumentException("Opening Life/Alive reads require the proved life domain.");
+        if(effects is not null){
+            var e=effects.Take(33).ToArray();int count=Instructions().Count();
+            if(e.Length==0 || count+e.Length>32 || e.Any(r=>r.BeforeInstruction<0 || r.BeforeInstruction>count) ||
+                e.Zip(e.Skip(1)).Any(p=>p.First.BeforeInstruction>p.Second.BeforeInstruction))
+                throw new ArgumentException("Unproved native entry effect order or budget.");
+            EffectSteps=Array.AsReadOnly(e);
+        }
+    }
+    internal IEnumerable<(string Kind,int Index)> Instructions(){
+        int at=0,lp=0;var steps=AnimationSteps;var lives=LifeSteps;
+        for(int i=0;i<=Writes.Count;i++){
+            while(lives is not null && lp<lives.Count && lives[lp].BeforeWrite==i){
+                var life=lives[lp];
+                while(steps is not null && at<life.BeforeAnimation && steps[at].BeforeWrite==i)yield return("animation",at++);
+                yield return("life",lp++);
+            }
+            while(steps is not null && at<steps.Count && steps[at].BeforeWrite==i)yield return("animation",at++);
+            if(i<Writes.Count)yield return("write",i);
+        }
+    }
+    internal SourceControllerProgram.Controller? EffectController(int sourceSite){
+        if(EffectSteps is not null)for(int i=0;i<EffectSteps.Count;i++)
+            if(EffectSteps[i].BeforeInstruction+i==sourceSite)return EffectSteps[i].Controller;
+        return null;
     }
     internal static bool OwnEarlyCondition(System.Text.Json.JsonElement expr){
         var kind=expr.GetProperty("kind").GetString();var value=expr.GetProperty("value").GetString();

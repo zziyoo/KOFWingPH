@@ -123,7 +123,7 @@ public static class SourceObjectPlanLoader
                     }
                     SourceNativeRoundEntry? entry=null;
                     if(root.TryGetProperty("nativeRoundEntry",out var e)){
-                        Fields(e,"firstAnimation","target","writes","animationSteps","lifeSteps");
+                        Fields(e,"firstAnimation","target","writes","animationSteps","lifeSteps","effectSteps");
                         entry=new(Int(e,"firstAnimation"),Int(e,"target"),Items(e,"writes").Select(w=>{
                             Fields(w,"first","last","operand","floating","firstTeamRound");
                             return new SourceEntryWrite(Int(w,"first"),Int(w,"last"),Int(w,"operand"),w.GetProperty("floating").GetBoolean(),w.GetProperty("firstTeamRound").GetBoolean());
@@ -135,6 +135,10 @@ public static class SourceObjectPlanLoader
                         }):null,e.TryGetProperty("lifeSteps",out _)?Items(e,"lifeSteps").Select(r=>{
                             Fields(r,"beforeWrite","beforeAnimation","value");
                             return new SourceEntryLife(Int(r,"beforeWrite"),Int(r,"beforeAnimation"),r.GetProperty("value").GetString()!);
+                        }):null,e.TryGetProperty("effectSteps",out _)?Items(e,"effectSteps").Select(r=>{
+                            Fields(r,"beforeInstruction","condition","values");
+                            return new SourceEntryEffect(Int(r,"beforeInstruction"),r.GetProperty("condition"),
+                                r.GetProperty("values").EnumerateObject().ToDictionary(p=>p.Name,p=>p.Value,StringComparer.Ordinal));
                         }):null);
                         entry.Bind(native,doc.Fighter.SourceNeutral);
                     }

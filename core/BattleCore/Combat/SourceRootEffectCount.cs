@@ -27,6 +27,9 @@ public sealed partial class SourceObjectPlan
 
     internal void ValidateOwnedEffectSources(FighterDefinition fighter,int seat){
         if(!_scopes.TryGetValue(seat,out var scope))return;
+        // This check is shared by sidecar registration, roster binding and direct simulation.
+        if(scope.RoundEntry?.EffectSteps is not null && fighter.Moves.Any(m=>m.SourceProgram?.State==5900))
+            throw new ArgumentException("An ordinary source move cannot alias its own native entry effect state.");
         foreach(var row in scope.Writes){
             if(row.OwnedEffectSources is not {} sources)continue;
             if(!_openingProviders.TryGetValue(seat,out var opening) || opening.Config?.OpeningHudWrites.LastOrDefault()!=row ||

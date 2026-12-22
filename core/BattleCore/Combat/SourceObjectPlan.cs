@@ -462,12 +462,18 @@ public sealed partial class SourceObjectPlan
             throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
         foreach(var effect in state.Explods?.Instances??[]) {
             SourceControllerProgram? source=null;
+            SourceControllerProgram.Controller? c=null;
             if(effect.CreatorDefinition is {} name) {
                 if(!_defs.TryGetValue(name,out var creator) || effect.Owner.HelperId>=state.NextInstanceId)
                     throw new ArgumentException("Unknown Explod helper creator.");
                 source=creator.Programs.FirstOrDefault(p=>p.State==effect.SourceState);
             } else _rootEffectPrograms.TryGetValue((effect.Owner.Seat,effect.SourceState),out source);
-            if(source is null || effect.ControllerSite>=source.Controllers.Count || source.Controllers[effect.ControllerSite] is not {Kind:"explod"} c)
+            if(source is not null && effect.ControllerSite<source.Controllers.Count && source.Controllers[effect.ControllerSite] is {Kind:"explod"} declared)c=declared;
+            if(effect.CreatorDefinition is null && effect.SourceState==5900 && NativeEntry(effect.Owner.Seat)?.EffectController(effect.ControllerSite) is {} opening){
+                if(effect.CreatedFrame!=0)throw new ArgumentException("Native entry effects must retain their actual fresh-round birth frame.");
+                c=opening;
+            }
+            if(c is null)
                 throw new ArgumentException("Unknown Explod creation site.");
             int V(string key)=>int.Parse(c.Values[key].GetProperty("value").GetString()!,System.Globalization.CultureInfo.InvariantCulture);
             if(effect.ScreenLeftTop!=c.Screen ||

@@ -557,8 +557,9 @@ public sealed partial class BattleSimulation
         if(state.RoundOutro.IsActive && _sourceObjects?.HasResultBankHosts==true &&
            !state.SuperPause.IsActive && !state.ScriptedPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state))
             state=WithSourceObjectDomain(state,_sourceObjects.PrepareWinnerIntegerGlobals(state),state.StateVersion);
+        var effectFrame=_sourceObjects is null?null:new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var globalFrame=!roundOutroPending && !state.SuperPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state) ?
-            _sourceObjects?.BeginGlobals(state,input,_sourceMatch.TeamRoundAges):null;
+            _sourceObjects?.BeginGlobals(state,input,_sourceMatch.TeamRoundAges,effectFrame,_sourceMatch.RoundNumber):null;
         if(globalFrame?.EntryRoots is {} entryRoots)state=WithSourceObjectDomain(state,state.SourceObjects!,state.StateVersion,entryRoots);
         var candidates = new FighterCandidate[state.Fighters.Count];
         var frozenThisFrame = new bool[candidates.Length];
@@ -1268,7 +1269,6 @@ public sealed partial class BattleSimulation
 
         // Source displacements must enter the same wall/push pass as native displacement.
         // Both seats' committed input, identity and elapsed time are visible before either runs.
-        var effectFrame=_sourceObjects is null?null:new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var actionCreations=_sourceObjects is null?null:new List<SourceActionCreation>();
         FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame,targets,!roundOutroPending,superPauseRequest?.IsActive==true,random,globalFrame?.EntryAir) : null;
 
