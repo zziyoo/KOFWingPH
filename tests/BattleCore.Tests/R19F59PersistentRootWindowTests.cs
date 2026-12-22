@@ -10,6 +10,7 @@ using Xunit;
 namespace NewKOF.BattleCore.Tests;
 public class R19F59PersistentRootWindowTests
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string,string> RawFighters=new();
     private static SourceObjectPlanDocument Build(string variant){
         string root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
         var dir=Path.Combine(root,"build/validation/root-window",Guid.NewGuid().ToString("N"));
@@ -18,7 +19,8 @@ public class R19F59PersistentRootWindowTests
         using var proc=Process.Start(info)!;var std=proc.StandardOutput.ReadToEnd();var err=proc.StandardError.ReadToEnd();
         Assert.True(proc.WaitForExit(90000)&&proc.ExitCode==0,std+err);
         string Read(string f)=>File.ReadAllText(Path.Combine(dir,"generated",f));
-        return new(FighterDataLoader.Load(Read("fighter.json")),Read("source-object-plan.json"),variant);
+        RawFighters[variant]=Read("fighter.json");
+        return new(FighterDataLoader.Load(RawFighters[variant]),Read("source-object-plan.json"),variant);
     }
     private static readonly Lazy<SourceObjectPlanDocument> Full=new(()=>Build("full")), Small=new(()=>Build("sparse"));
     [Theory][InlineData("var(2٣)")][InlineData("fvar(3٩)")][InlineData("var(2３)")]
@@ -28,6 +30,15 @@ public class R19F59PersistentRootWindowTests
         j["rootVariableSlots"]!.AsArray().Add(spelling);
         var writers=j["globalControllers"]!.AsArray();var w=writers[0]!.DeepClone();w["order"]=77;w["slot"]=spelling;writers.Add(w);
         Assert.ThrowsAny<ArgumentException>(()=>SourceObjectPlanLoader.Load(c with{Json=j.ToJsonString()},null));
+    }
+    [Theory][InlineData("var(2٣)")][InlineData("fvar(3٩)")][InlineData("var(2３)")][InlineData("var(23)\n")]
+    public void RawRootMoveCannotBypassTheExtendedRootScope(string spelling)
+    {
+        var c=Small.Value;var fighter=JsonNode.Parse(RawFighters["sparse"])!;
+        fighter["moves"]![0]!["sourceProgram"]!["initialVariables"]![spelling]=432;
+        var raw=FighterDataLoader.LoadDocument(fighter.ToJsonString(),"authored fixture").Definition;
+        var doc=c with{Fighter=raw}; var roster=new FightRoster(raw,raw);
+        Assert.ThrowsAny<ArgumentException>(()=>SourceObjectPlanLoader.Load(doc,doc)!.ForRoster(roster));
     }
     [Fact] public void HitstopDoesNotRefillOrAdvanceTheOtherRootsWindow()
     {

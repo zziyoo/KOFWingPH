@@ -52,7 +52,8 @@ public sealed partial class SourceObjectPlan
     {
         foreach(var (seat,scope) in _scopes)if(scope.NativeIntegers is {} native)
             foreach(var move in roster.Fighter(seat).Moves)
-                if(move.SourceProgram?.InitialVariables.Keys.Any(native.ContainsAlias)==true)
+                if(move.SourceProgram?.InitialVariables.Keys.Any(k=>native.ContainsAlias(k) ||
+                    native.FloatSlots?.Any(n=>n>=40)==true && !SourceSparseRootBank.Cell(k,out _,out _))==true)
                     throw new ArgumentException("Action-local writer aliases the persistent root bank for "+move.MoveId);
     }
 
