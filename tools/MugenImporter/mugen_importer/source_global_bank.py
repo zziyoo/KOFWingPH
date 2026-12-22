@@ -12,6 +12,7 @@ def slot_ref(e):
 
 def root_assignment(row,fields,admitted_float):
     """Bounded owner only: keep helper and historical untyped writers unchanged."""
+    if not admitted_float:return variable(row,fields)  # keep legacy semantics and original blocker grouping
     keys=[k for k in fields if re.fullmatch(r'fvar\(\d+\)',k)]
     if not keys and 'fv' not in fields:return variable(row,fields)
     field='fv' if 'fv' in fields else (keys[0] if len(keys)==1 else '')
