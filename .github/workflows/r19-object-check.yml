@@ -39,6 +39,9 @@ jobs:
         run: |
           python tools/R19F/reference_native_winner_prefix.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" | tee "$RUNNER_TEMP/native-winner-prefix.log"
           PYTHONPATH=tools/MugenImporter python -B -m unittest discover -s tools/MugenImporter/tests -p test_r19f59_native_winner_prefix.py -v > "$RUNNER_TEMP/native-winner-prefix-zip.log" 2>&1
+          python tools/R19F/reference_shared_random.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/shared-random-reference.json"
+          python tools/R19F/shared_random_acceptance.py --out "$RUNNER_TEMP/shared-random"
+          dotnet run --project tools/R19F/SharedRandomReplay -c Release -- "$RUNNER_TEMP/shared-random-reference.json" "$RUNNER_TEMP/shared-random/generated" | tee "$RUNNER_TEMP/shared-random-core.log"
           python tools/R19F/reference_f34_explods.py "$RUNNER_TEMP/reference"
           python tools/R19F/reference_f33_postko_helper.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
           python tools/R19F/reference_f33_winner_exit.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
@@ -71,4 +74,7 @@ jobs:
             ${{ runner.temp }}/godot-c1-import.log
             ${{ runner.temp }}/native-winner-prefix.log
             ${{ runner.temp }}/native-winner-prefix-zip.log
+            ${{ runner.temp }}/shared-random-reference.json
+            ${{ runner.temp }}/shared-random-core.log
+            ${{ runner.temp }}/shared-random/generated/shared-random-runtime-receipt.json
           retention-days: 14

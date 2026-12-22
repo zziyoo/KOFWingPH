@@ -86,6 +86,7 @@ public sealed class SourceControllerProgram
     // interleaves them in source order (negative entries are complemented motion slots).
     private readonly int[] _schedule;
     internal JsonElement Document=>_document;
+    internal bool UsesRandom {get;private set;}
     internal bool UsesObjectWinKO { get; private set; }
     public string ToJson() => _document.GetRawText();
     private static readonly Regex Variable = new(@"^(?:var\((?:[0-5]?\d)\)|fvar\((?:[0-3]?\d)\))$",RegexOptions.CultureInvariant);
@@ -503,6 +504,7 @@ public sealed class SourceControllerProgram
                 "assign" => args.Length==2 && args[0].GetProperty("kind").GetString()=="symbol" && InitialVariables.ContainsKey(args[0].GetProperty("value").GetString()!),
                 _ => false };
             if (!valid) throw new ArgumentException("Unsupported lowered source expression: "+kind+"/"+value);
+            if(kind=="symbol" && value=="random")UsesRandom=true;
             if(kind=="currenthelpervar")UsesCurrentHelperRead=true;
             if(kind=="command" && value=="pressStart")UsesOpeningStart=true;
             if(kind=="parentvar")_parentReads.Add(value+"("+Number(args[0]).ToString(CultureInfo.InvariantCulture)+")");
@@ -646,6 +648,7 @@ public sealed class SourceControllerProgram
         private readonly int _seat;
         private readonly bool _objectLogic;
         private readonly InputBits _physicalPressed;
+        internal SourceRandomFrame? Random {get;init;}
         internal SourceTargetFrame? Targets {get;init;}
         internal SourceTargetIdentity? TargetOwner {get;init;}
         internal ObjectSpaceContext? Space {get;init;}
@@ -728,7 +731,7 @@ public sealed class SourceControllerProgram
                     _target.SourceAction is {} targetSource && targetSource.MoveId==_target.MoveId && targetSource.StartedFrame==_target.MoveStartedFrame
                         ? targetSource.MoveType : (_target.LogicState is FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.AirAttack?"A":"I")),
                 "hitpausetime"=>new(_fighter.HitstopRemainingFrames),
-                "random"=>new((int)(((uint)_fighter.MoveStartedFrame*1664525u+(uint)_fighter.Id*1013904223u+(uint)_tick*22695477u)%1000)),
+                "random"=>new((Random??throw new InvalidOperationException("Source Random requires the current shared match stream.")).Next()),
                 _=>throw new InvalidOperationException("Unresolved lowered source symbol.") };
         }
         public Value Eval(JsonElement n) {
@@ -877,7 +880,7 @@ public sealed class SourceControllerProgram
         Advance(fighter,target,frozen,out dx,out dy,out _);
 
     public FighterState Advance(FighterState fighter,FighterState target,bool frozen,out FixedPoint dx,out FixedPoint dy,
-        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0,Action<SourceActionCreation>? create=null,SourceExplodFrame? effects=null,int frame=-1,SourceTargetFrame? targets=null)
+        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0,Action<SourceActionCreation>? create=null,SourceExplodFrame? effects=null,int frame=-1,SourceTargetFrame? targets=null,SourceRandomFrame? random=null)
     {
         var previous=fighter.SourceAction;
         bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
@@ -908,7 +911,7 @@ public sealed class SourceControllerProgram
         EvaluatedSourceHitDef? capture=entered?null:previous!.EvaluatedHitDef;
         int tick=fighter.MoveElapsedFrames;
         var ctx=new ProgramContext(this,fighter,target,tick,vars,entered?InitialMoveType:previous!.MoveType,
-            entered?InitialStateType:previous!.StateType,objects,ownerSeat) {Targets=targets,TargetOwner=targets?.Owner(ownerSeat),Effects=effects,EffectOwner=new(ownerSeat,fighter.Id)};
+            entered?InitialStateType:previous!.StateType,objects,ownerSeat) {Random=random,Targets=targets,TargetOwner=targets?.Owner(ownerSeat),Effects=effects,EffectOwner=new(ownerSeat,fighter.Id)};
         foreach(int slot in _schedule) {
             if(slot<0) {
                 int m=~slot;var instr=MotionControllers[m];
@@ -1109,7 +1112,7 @@ public sealed class SourceControllerProgram
         }
         void ActorExpr(JsonElement e,bool capture) {
             string k=e.GetProperty("kind").GetString()!,v=e.GetProperty("value").GetString()!;
-            if(k=="symbol" && v!="time" && !InitialVariables.ContainsKey(v) ||
+            if(k=="symbol" && v is not ("time" or "random") && !InitialVariables.ContainsKey(v) ||
                 k is not ("number" or "symbol" or "bounded" or "call" or "binary" or "unary" or "group" or "numtarget" or "targetread")
                     && !(capture && k=="rootvar"))
                 throw new ArgumentException("Unproved independent attack-actor expression: "+k+"/"+v);
@@ -1125,7 +1128,7 @@ public sealed class SourceControllerProgram
         {
             string kind=e.GetProperty("kind").GetString()!, value=e.GetProperty("value").GetString()!;
             if((kind=="gethitvar" || kind=="symbol" && value=="alive") && !hitCapable || kind=="assign" || kind=="command" && input is null || kind=="symbol" &&
-                value is not ("winko" or "wintime" or "roundstate" or "matchover" or "alive" or "time" or "animtime" or "anim" or "palno" or "stateno" or "statetype" or "movetype" or "ctrl") &&
+                value is not ("winko" or "wintime" or "roundstate" or "matchover" or "alive" or "time" or "animtime" or "anim" or "palno" or "stateno" or "statetype" or "movetype" or "ctrl" or "random") &&
                 !SpaceSymbol(value) && !InitialVariables.ContainsKey(value) && !value.StartsWith("animelemtime(",StringComparison.Ordinal))
                 throw new ArgumentException("Unresolved neutral object expression: "+value);
             foreach(var a in e.GetProperty("args").EnumerateArray())Check(a);
@@ -1143,14 +1146,14 @@ public sealed class SourceControllerProgram
 
     internal SourceActionState AdvanceObjectLogic(SourceObjectInstance instance,RelativeInput? sampled,
         InputBits physicalPressed,SourceObjectInputProfile? input,SourceObjectsState? objects,
-        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false,SourceExplodFrame? effects=null,int frame=-1,Func<int,int>? helperCount=null,Action<int,int,int,int,int>? signal=null,int matchPhase=2,bool timeWon=false,Action<string>? assert=null,bool matchOver=false,SourceTargetFrame? targets=null,int? sourcePalette=null,Func<int,string,int>? readCurrentHelper=null)
+        Action<string,int,bool> writeParent,HashSet<string>? latched,Action<bool,int>? transfer=null,ObjectSpaceContext? space=null,IReadOnlyDictionary<string,int>? rootBank=null,Func<string,int>? readParent=null,bool knockoutWon=false,SourceExplodFrame? effects=null,int frame=-1,Func<int,int>? helperCount=null,Action<int,int,int,int,int>? signal=null,int matchPhase=2,bool timeWon=false,Action<string>? assert=null,bool matchOver=false,SourceTargetFrame? targets=null,int? sourcePalette=null,Func<int,string,int>? readCurrentHelper=null,SourceRandomFrame? random=null)
     {
         var previous=instance.Execution;
         if(instance.StateTicks==0 && _initialSourceVelocity is {} sourceVelocity)space!.WriteSourceVelocity(sourceVelocity.X,sourceVelocity.Y,"velset");
         else if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Targets=targets,TargetOwner=targets?.Owner(instance),HitReceiver=instance,MoveType=previous.MoveType,Space=space,Bank=rootBank,ReadParent=readParent,ReadCurrentHelper=readCurrentHelper,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,SourcePalette=sourcePalette,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Random=random,Targets=targets,TargetOwner=targets?.Owner(instance),HitReceiver=instance,MoveType=previous.MoveType,Space=space,Bank=rootBank,ReadParent=readParent,ReadCurrentHelper=readCurrentHelper,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,SourcePalette=sourcePalette,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
         int active=previous.ActiveHitDef;
         var capture=previous.EvaluatedHitDef;
         bool terminal=false;

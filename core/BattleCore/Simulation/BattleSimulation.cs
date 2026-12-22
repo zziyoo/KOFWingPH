@@ -59,6 +59,7 @@ public sealed partial class BattleSimulation
 {
     internal BattleState InitializeNativeRootRound(BattleState state,BattleState? previous=null,SourceObjectPlan? previousPlan=null,int carryMask=0)
     {
+        state=InitializeSourceRandom(state,previous);
         if(_sourceObjects?.HasNativeRootIntegers!=true || state.SourceObjects is not null)return state;
         if(state.Frame!=0 || state.Round.IsFinished || state.RoundOutro.IsActive)
             throw new ArgumentException("A missing native root integer domain can only be seeded at fresh root birth.");
@@ -70,7 +71,7 @@ public sealed partial class BattleSimulation
         new(state.Frame,state.Fighters,version,state.Round,state.Projectiles,state.NextProjectileId,
             state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,domain) {
             TargetAcquisitions=state.TargetAcquisitions,SourceTargets=state.SourceTargets,SourceTargetedBy=state.SourceTargetedBy,
-            SourceTargetRoundSerial=state.SourceTargetRoundSerial,SourceTargetSelection=state.SourceTargetSelection};
+            SourceTargetRoundSerial=state.SourceTargetRoundSerial,SourceTargetSelection=state.SourceTargetSelection,SourceRandom=state.SourceRandom};
     internal bool RequiresTeamOpening=>_sourceObjects?.HasTeamPreIntroBootstrap==true;
     internal SourceOpeningTimeline BuildTeamOpening(BattleState state,int preIntro,int intro)
     {
@@ -98,6 +99,7 @@ public sealed partial class BattleSimulation
     internal BattleStepResult SampleOpeningInput(BattleState state, FrameInput input,SourceOpeningTimeline? timeline=null)
     {
         state=InitializeNativeRootRound(state);
+        var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
         if (input.Frame != state.Frame) throw new ArgumentException("Opening input frame mismatch.");
         if(RequiresTeamOpening!=(timeline is not null))
             throw new ArgumentException("Source pre-intro needs the authoritative match opening timeline.");
@@ -119,13 +121,13 @@ public sealed partial class BattleSimulation
                 useCommandPriority: definition.UseCommandPriority, globalPaused: true,
                 actionBufferFrames: cap, actionInputLocked: true, airActionInputLocked: true) };
         }
-        var openingObjects=_sourceObjects?.AdvanceOpeningPalette(state,input,_stage,timeline?.PhaseAt(state.Frame)??1,ages)??state.SourceObjects;
+        var openingObjects=_sourceObjects?.AdvanceOpeningPalette(state,input,_stage,timeline?.PhaseAt(state.Frame)??1,ages,random)??state.SourceObjects;
         int version=ReferenceEquals(openingObjects,state.SourceObjects)?state.StateVersion:openingObjects?.SnapshotVersion??state.StateVersion;
         var next = new BattleState(checked(state.Frame + 1), fighters, version, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
             state.ScriptedPause, state.ThrowLock, state.SuperPause, state.RoundOutro, openingObjects);
-        next=next with {TargetAcquisitions=state.TargetAcquisitions,SourceOpening=timeline};
-        return FinishTargetEnvelope(state,new(state.Frame, next.Frame, input, next));
+        next=next with {TargetAcquisitions=state.TargetAcquisitions,SourceOpening=timeline,SourceRandom=state.SourceRandom};
+        return CommitSourceRandom(FinishTargetEnvelope(state,new(state.Frame, next.Frame, input, next)),random);
     }
     private BattleState SampleSourceRootCommands(BattleState state,FrameInput input,bool reset)
     {
@@ -146,7 +148,7 @@ public sealed partial class BattleSimulation
         return new BattleState(state.Frame,[Sample(0),Sample(1)],state.StateVersion,state.Round,state.Projectiles,state.NextProjectileId,
             state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,state.SourceObjects) {
                 TargetAcquisitions=state.TargetAcquisitions,SourceTargets=state.SourceTargets,SourceTargetedBy=state.SourceTargetedBy,
-                SourceTargetSelection=state.SourceTargetSelection,SourceTargetRoundSerial=state.SourceTargetRoundSerial};
+                SourceTargetSelection=state.SourceTargetSelection,SourceTargetRoundSerial=state.SourceTargetRoundSerial,SourceRandom=state.SourceRandom};
     }
     private readonly FightRoster _roster;
     private readonly StageDefinition _stage;
@@ -169,6 +171,16 @@ public sealed partial class BattleSimulation
     private readonly bool _playRoundEndOutro;
     private readonly int _winnerRoundNumber;
     private readonly SourceMatchContext _sourceMatch;
+    private readonly int? _sourceRandomSeed;
+
+    internal BattleState InitializeSourceRandom(BattleState state,BattleState? previous=null)
+    {
+        if(state.SourceRandom is {} present){present.Validate();return state;}
+        if(previous?.SourceRandom is {} carried){carried.Validate();return state with {SourceRandom=carried};}
+        if(_sourceRandomSeed is not int seed)return state;
+        if(state.Frame!=0)throw new ArgumentException("Shared source RNG must begin at match birth or a complete checkpoint.");
+        return state with {SourceRandom=SourceRandomState.Begin(seed)};
+    }
     private bool SourceExitForced(BattleState s)=>s.RoundOutro.SourceExit is {} c && _sourceObjects?.RoundExit is {} p &&
         (s.Frame-c.LastProgressFrame>=SourceRoundExitPolicy.StallTicks || c.ActiveTicks>=p.MaximumTicks);
     private const int MaxRoundOutroFrames = 240;
@@ -180,10 +192,12 @@ public sealed partial class BattleSimulation
     /// <param name="training">可选训练规则；null 保持所有历史战斗路径逐位不变。</param>
     public BattleSimulation(FightRoster? roster = null, StageDefinition? stage = null,
         TrainingRules? training = null, bool playRoundEndOutro = false, SourceObjectPlan? sourceObjects = null,
-        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false,bool? manageSourceTargets=null,bool manageSourceTargetSelection=false)
+        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false,bool? manageSourceTargets=null,bool manageSourceTargetSelection=false,int? sourceRandomSeed=null)
     {
         _recordTargetAcquisitions=recordTargetAcquisitions;
         _roster = roster ?? FightRoster.CreateEmpty();
+        bool needsRandom=new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram?.UsesRandom==true)) || sourceObjects?.UsesRandom==true;
+        _sourceRandomSeed=sourceRandomSeed??(needsRandom?System.Security.Cryptography.RandomNumberGenerator.GetInt32(1,int.MaxValue):null);
         bool needsTargetPair=new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram?.Controllers.Any(c=>c.Kind is "targetstate" or "targetbind")==true));
         if(needsTargetPair && sourceObjects is null)
             throw new ArgumentException("Source TargetState/TargetBind requires a validated recipient/corpus pair.",nameof(sourceObjects));
@@ -331,6 +345,19 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        state=InitializeSourceRandom(state);
+        var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
+        var result=StepWithSourceRandom(state,input,random);
+        return CommitSourceRandom(result,random);
+    }
+
+    private static BattleStepResult CommitSourceRandom(BattleStepResult result,SourceRandomFrame? random)=>
+        random is null?result:new(result.FrameBefore,result.FrameAfter,result.Input,result.State with {SourceRandom=random.State},
+            result.Contacts,result.Events,result.EventAnchors,result.ContactBoxes,result.ObjectContacts,result.TargetAcquisitions);
+
+    private BattleStepResult StepWithSourceRandom(BattleState state,FrameInput input,SourceRandomFrame? random)
+    {
+        ArgumentNullException.ThrowIfNull(state);
         state=InitializeNativeRootRound(state);
         if(RequiresTeamOpening) {
             if(_training is not null || _sourceMatch.TeamRoundAges is null)
@@ -357,12 +384,12 @@ public sealed partial class BattleSimulation
         if(!_recordTargetAcquisitions) {
             if(state.TargetAcquisitions is not null)
                 throw new ArgumentException("Acquisition checkpoint requires its experimental recording mode.");
-            return FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY,_sourceObjects):null));
+            return FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY,_sourceObjects):null,random));
         }
         if(state.TargetAcquisitions is null && state.Frame != 0)
             throw new ArgumentException("Acquisition recording must begin with a fresh round or its complete checkpoint.");
         state.TargetAcquisitions?.Validate(state.Frame);
-        var step=FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY,_sourceObjects):null));
+        var step=FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY,_sourceObjects):null,random));
         var archive=(state.TargetAcquisitions??new TargetAcquisitionState([])).Append(step.TargetAcquisitions);
         archive.Validate(step.State.Frame);
         var committed=step.State with {TargetAcquisitions=archive};
@@ -370,7 +397,7 @@ public sealed partial class BattleSimulation
             step.EventAnchors,step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions);
     }
 
-    private BattleStepResult StepCore(BattleState state, FrameInput input,SourceTargetFrame? targets)
+    private BattleStepResult StepCore(BattleState state, FrameInput input,SourceTargetFrame? targets,SourceRandomFrame? random)
     {
         ArgumentNullException.ThrowIfNull(state);
         if ((state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) &&
@@ -479,8 +506,8 @@ public sealed partial class BattleSimulation
             var reasons = SourceObjectPause.Scripted |
                 (state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None) |
                 (IsMaxActivationScreenFrozen(_roster,state)?SourceObjectPause.MaxActivation:SourceObjectPause.None);
-            var pausedObjects=state.RoundOutro.SourceExit is not null ? _sourceObjects!.AdvancePaused(state,fighters,input,reasons,_stage) : (state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) ? state.SourceObjects :
-                _sourceObjects?.AdvancePaused(state,fighters,input,reasons,_stage)??state.SourceObjects;
+            var pausedObjects=state.RoundOutro.SourceExit is not null ? _sourceObjects!.AdvancePaused(state,fighters,input,reasons,_stage,random:random) : (state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) ? state.SourceObjects :
+                _sourceObjects?.AdvancePaused(state,fighters,input,reasons,_stage,random:random)??state.SourceObjects;
             var frozen = new BattleState(frameAfter, fighters, pausedObjects?.PhaseModel==true?BattleState.SourceObjectPhasesVersion:pausedObjects?.Explods is not null?BattleState.SourceExplodsVersion:state.StateVersion, state.Round,
                 state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
                 state.ScriptedPause with { IsActive = false, BufferSourceCommandsThisTick=false }, state.ThrowLock,
@@ -1178,7 +1205,7 @@ public sealed partial class BattleSimulation
         if (!roundOutroPending &&
             (IsMaxActivationFreezeTick(_roster.Fighter(0), candidates[0].MoveId, candidates[0].MoveElapsedFrames) ||
              IsMaxActivationFreezeTick(_roster.Fighter(1), candidates[1].MoveId, candidates[1].MoveElapsedFrames)))
-            return CommitMaxActivationPause(state, input, candidates);
+            return CommitMaxActivationPause(state, input, candidates,random);
 
         for (int i = 0; i < candidates.Length; i++)
         {
@@ -1205,7 +1232,7 @@ public sealed partial class BattleSimulation
         // Both seats' committed input, identity and elapsed time are visible before either runs.
         var effectFrame=_sourceObjects is null?null:new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var actionCreations=_sourceObjects is null?null:new List<SourceActionCreation>();
-        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame,targets,!roundOutroPending,superPauseRequest?.IsActive==true) : null;
+        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame,targets,!roundOutroPending,superPauseRequest?.IsActive==true,random) : null;
 
         // ── 第 3 阶段：场地边界（D70）——双方候选统一钳制（含空中）。
         // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
@@ -1387,7 +1414,7 @@ public sealed partial class BattleSimulation
         var targetActionRoots=TracksTargets(state)?nextFighters.ToArray():Array.Empty<FighterState>();
         targets?.Roots(nextFighters);
         var objectCombat=!roundOutroPending ? PrepareObjectCombat(state,
-            state.SuperPause.IsActive || superPauseRequest?.IsActive==true,globalFrame,input,targets) : null;
+            state.SuperPause.IsActive || superPauseRequest?.IsActive==true,globalFrame,input,targets,random) : null;
         ApplyCombatSettlement(state.Frame, nextFighters, contacts, candidates, outcomes,
             state.PendingThrow is null && !lockActiveThisFrame && !strikeClash?objectCombat:null,frozenThisFrame);
         if(objectCombat is not null)CommitObjectReceipts(objectCombat,outcomes,nextFighters);
@@ -1573,9 +1600,9 @@ public sealed partial class BattleSimulation
         if(state.RoundOutro.SourceExit is not null && _sourceObjects is not null) {
             if(state.RoundOutro.WinnerTick is int phaseTick && phaseTick<_sourceObjects.WinnerDuration(state.RoundOutro.WinnerSeat!.Value,state.RoundOutro.Reason) &&
                 sourceProgress && !frozenThisFrame[state.RoundOutro.WinnerSeat.Value])
-                phaseObjects=_sourceObjects.AdvanceWinnerOutro(state,nextFighters,state.RoundOutro.WinnerSeat.Value,phaseTick,state.RoundOutro.WinnerBranch?.Branch,_stage);
+                phaseObjects=_sourceObjects.AdvanceWinnerOutro(state,nextFighters,state.RoundOutro.WinnerSeat.Value,phaseTick,state.RoundOutro.WinnerBranch?.Branch,_stage,random);
             else phaseObjects=_sourceObjects.AdvancePhase(state,nextFighters,state.RoundOutro.WinnerTick.HasValue?SourceObjectPhases.WinnerOutro:SourceObjectPhases.RoundOutro,_stage,
-                state.SuperPause.IsActive?SourceObjectPause.Super:state.ScriptedPause.IsActive?SourceObjectPause.Scripted:SourceObjectPause.None);
+                state.SuperPause.IsActive?SourceObjectPause.Super:state.ScriptedPause.IsActive?SourceObjectPause.Scripted:SourceObjectPause.None,random);
         }
         bool outroActionsStopped = RoundOutroActionsStopped(nextFighters, projectileStep.Projectiles);
         RoundState nextRound;
@@ -1811,10 +1838,10 @@ public sealed partial class BattleSimulation
             if (state.RoundOutro.WinnerTick is not int elapsed)
                 nextObjects=_sourceObjects!.BeginWinnerDomain(nextObjects);
             else if(winnerStep)
-                nextObjects=_sourceObjects!.AdvanceWinnerOutro(verdictSourceState,nextFighters,nextOutro.WinnerSeat!.Value,elapsed,nextOutro.WinnerBranch?.Branch,_stage);
+                nextObjects=_sourceObjects!.AdvanceWinnerOutro(verdictSourceState,nextFighters,nextOutro.WinnerSeat!.Value,elapsed,nextOutro.WinnerBranch?.Branch,_stage,random);
         }
         else if(nextOutro.IsActive && _sourceObjects?.HasPhaseContinuations==true)
-            nextObjects=_sourceObjects.AdvancePhase(verdictSourceState,nextFighters,SourceObjectPhases.RoundOutro,_stage);
+            nextObjects=_sourceObjects.AdvancePhase(verdictSourceState,nextFighters,SourceObjectPhases.RoundOutro,_stage,random:random);
         else if(nextOutro.KnockoutWaitSourceId.HasValue)
             nextObjects=_sourceObjects!.AdvanceKnockoutCarry(verdictSourceState,nextFighters,nextOutro,_stage);
         else if(!nextRound.IsFinished && (koDetected || roundOutroPending || nextOutro.IsActive) && nextObjects?.Explods is not null)
@@ -1823,11 +1850,11 @@ public sealed partial class BattleSimulation
             nextObjects = _sourceObjects?.Finish(nextObjects);
         else if (_sourceObjects is not null)
             nextObjects = !state.SuperPause.IsActive && nextSuperPause.IsActive && globalFrame is not null
-                ? _sourceObjects.CommitPauseEntryGlobals(state,nextFighters,input,_stage,globalFrame,actionCreations,effectFrame)
+                ? _sourceObjects.CommitPauseEntryGlobals(state,nextFighters,input,_stage,globalFrame,actionCreations,effectFrame,random)
                 : state.SuperPause.IsActive || nextSuperPause.IsActive
-                ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super,_stage,requestedSuper:!state.SuperPause.IsActive,effects:effectFrame)
+                ? _sourceObjects.AdvancePaused(state,nextFighters,input,SourceObjectPause.Super,_stage,requestedSuper:!state.SuperPause.IsActive,effects:effectFrame,random:random)
                 : _sourceObjects.Advance(state,nextFighters,input,stage:_stage,resolvedBodies:objectCombat?.Bodies,preparedActivations:objectCombat?.Activated,activationScans:objectCombat?.Scans??0,global:globalFrame,actionCreations:actionCreations,effects:effectFrame,preparedActors:objectCombat?.Actors,incomingHits:objectCombat?.IncomingHits,targets:targets,
-                    interruptedBinders:(outcomes[0] is not null?1:0)|(outcomes[1] is not null?2:0));
+                    interruptedBinders:(outcomes[0] is not null?1:0)|(outcomes[1] is not null?2:0),random:random);
         if (nextOutro.SelectorDomain)
             snapshotVersion=BattleState.WinnerSelectorStateVersion;
         else if (nextOutro.WinnerTick.HasValue)
@@ -1900,7 +1927,7 @@ public sealed partial class BattleSimulation
         SourceVelocityX=FixedPoint.Zero,SourceVelocityY=FixedPoint.Zero,SourceVelocitySet=false
     };
 
-    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain,List<SourceActionCreation>? actionCreations,SourceExplodFrame? effects,SourceTargetFrame? targets,bool neutralEligible,bool pauseStarting)
+    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain,List<SourceActionCreation>? actionCreations,SourceExplodFrame? effects,SourceTargetFrame? targets,bool neutralEligible,bool pauseStarting,SourceRandomFrame? random)
     {
         var views=new FighterState[candidates.Length];
         for(int i=0;i<views.Length;i++) {
@@ -1921,12 +1948,12 @@ public sealed partial class BattleSimulation
                 // The outgoing animation boundary may write shared variables; it is not a second
                 // movement tick and its terminal request does not belong to the incoming move.
                 var boundary=boundaryProgram.Advance(before with { MoveElapsedFrames=old.TotalFrames },target,false,out _,out _,out _,
-                    sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame,targets);
+                    sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame,targets,random);
                 fighter=fighter with { SourceAction=boundary.SourceAction,SourceVelocityX=boundary.SourceVelocityX,
                     SourceVelocityY=boundary.SourceVelocityY,SourceVelocitySet=boundary.SourceVelocitySet };
             }
             if(fighter.IsInMove && definition.FindMoveById(fighter.MoveId!)?.SourceProgram is {} program) {
-                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn,sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame,targets);
+                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn,sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame,targets,random);
                 ref var c=ref candidates[i];
                 c.SourceNoAutoTurn=noAutoTurn;
                 Int128 motionX=(Int128)dx.RawValue*(c.Facing==Facing.Right ? 1 : -1);
@@ -2133,7 +2160,7 @@ public sealed partial class BattleSimulation
         ? fighter.Movement.Advance(input, frame) : fighter.MovementInput;
 
     private BattleStepResult CommitMaxActivationPause(BattleState state, FrameInput input,
-        FighterCandidate[] candidates)
+        FighterCandidate[] candidates,SourceRandomFrame? random)
     {
         var next = new FighterState[candidates.Length];
         var events = new List<BattleEvent>(2);
@@ -2207,7 +2234,7 @@ public sealed partial class BattleSimulation
         }
         var reasons=SourceObjectPause.MaxActivation |
             (state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None);
-        var pausedObjects=_sourceObjects?.AdvancePaused(state,next,input,reasons,_stage)??state.SourceObjects;
+        var pausedObjects=_sourceObjects?.AdvancePaused(state,next,input,reasons,_stage,random:random)??state.SourceObjects;
         var committed = new BattleState(state.Frame + 1, next, pausedObjects?.PhaseModel==true?BattleState.SourceObjectPhasesVersion:pausedObjects?.Explods is not null?BattleState.SourceExplodsVersion:state.StateVersion, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
             state.ScriptedPause, state.ThrowLock, AdvanceSuperPause(state.SuperPause), state.RoundOutro, pausedObjects);

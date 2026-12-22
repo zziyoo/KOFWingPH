@@ -40,9 +40,9 @@ public sealed partial class SourceObjectPlan
                 Explods=before.Explods,PhaseModel=before.PhaseModel };
     }
     internal SourceObjectsState? AdvancePhase(BattleState state,IReadOnlyList<FighterState> next,
-        SourceObjectPhases phase,StageDefinition stage,SourceObjectPause pause=0) =>
+        SourceObjectPhases phase,StageDefinition stage,SourceObjectPause pause=0,SourceRandomFrame? random=null) =>
         state.SourceObjects is null?null:Advance(state,next,new FrameInput(state.Frame,0,0),pause,
-            allowSpawns:false,stage:stage,executionPhase:phase,matchOver:state.RoundOutro.SourceExit?.MatchOver??false);
+            allowSpawns:false,stage:stage,executionPhase:phase,matchOver:state.RoundOutro.SourceExit?.MatchOver??false,random:random);
 
     internal static SourceObjectsState ClearBattleHelpers(SourceObjectsState before) =>
         new(before.PlanFingerprint,before.NextInstanceId,[],before.InputModel,before.CombatModel,

@@ -1,5 +1,5 @@
 """Same-owner object program graph. No global/root state substitution."""
-from .expressions import parse_expression
+from .expressions import Expr,parse_expression
 from .source_ir import state_header_axes
 from .source_objects import ObjectGap,cond,expect,literal
 
@@ -413,7 +413,18 @@ def object_invariants(rows, link, version):
             try:
                 if c['type'] != 'varset':
                     raise ValueError('slot can accumulate')
-                stable[slot].append(integer_constant(parse_expression(raw), version))
+                expr=parse_expression(raw)
+                if any(n==Expr('symbol','random') for n in expr.walk()):
+                    # A native sample has an exact value envelope, not a compile-time value.
+                    # Prove only expressions without reads of another slot/actor here.
+                    from .combat_profile import runtime_document
+                    expect(all(n.kind not in ('assign','redirect') and
+                               (n.kind!='symbol' or n.value=='random') and
+                               (n.kind!='call' or n.value in ('abs','ifelse','cond')) for n in expr.walk()),
+                           c,'value','random writer has an unproved nonlocal interval')
+                    _,span=runtime_document(expr,{},return_bounds=True,wide_integer=True)
+                    stable[slot].extend(span)
+                else:stable[slot].append(integer_constant(expr, version))
             except ValueError:
                 unknown.add(slot)
     for body in link.original['states']:
@@ -471,6 +482,7 @@ def object_value(raw, sid, row, link, initial, invariants, version):
                 raise ValueError('dynamic floating-point object values require a proved typed runtime')
             if node.kind == 'binary' and node.value == '**' and version not in ('1.0', '1.1'):
                 raise ValueError('runtime power requires a proved source dialect')
+            if node==Expr('symbol','random'):return node
             if node.kind in ('assign', 'symbol'):
                 raise ValueError('unproved runtime object value: '+node.value)
             return Expr(node.kind, node.value, tuple(bind(child) for child in node.args))

@@ -903,6 +903,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         from .object_states import object_invariants,object_value
         source_version=link.original.get('sourceInfo',{}).get('mugenversion')
         invariants=object_invariants(scope_rows or [obj],link,source_version)
+        # This is one native instance bank, not a new bank at each state head.
+        # A proved slot's birth value is zero even in a state that does not write it.
+        # Its first state's actual writes still execute in source order.
+        for slot in invariants:initial.setdefault(slot,0)
     from .source_targets import uses_target
     def target_operand(raw):
         try:return uses_target(parse_expression(raw))

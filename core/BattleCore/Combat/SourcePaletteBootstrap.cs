@@ -235,7 +235,7 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("The required authored opening palette helper has not completed for this root.");
     }
     internal SourceObjectsState? AdvanceOpeningPalette(BattleState state,FrameInput input,StageDefinition stage,
-        int matchPhase=1,SourceTeamRoundAges? ages=null)
+        int matchPhase=1,SourceTeamRoundAges? ages=null,SourceRandomFrame? random=null)
     {
         if(!HasOpeningPaletteBootstrap)return state.SourceObjects;
         if(state.SuperPause.IsActive || state.ScriptedPause.IsActive){
@@ -279,7 +279,7 @@ public sealed partial class SourceObjectPlan
             _combatModel,authoredBanks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {
                 Explods=prior.Explods,PhaseModel=prior.PhaseModel,Signals=prior.Signals,Assertions=prior.Assertions,BarAssertion=prior.BarAssertion};
         var after=Advance(state,state.Fighters,input,allowSpawns:false,stage:stage,
-            global:new(view,accepted,scans),openingPhase:matchPhase);
+            global:new(view,accepted,scans),openingPhase:matchPhase,random:random);
         if(after.Instances.Any(i=>!IsOpeningConfigProvider(i) && (!IsOpeningProvider(i) || !_openingProviders[i.OwnerSeat].InputWindow)))
             throw new InvalidOperationException("Opening palette helper did not complete its authored lifetime.");
         return after;

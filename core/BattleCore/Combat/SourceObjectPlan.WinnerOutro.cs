@@ -172,6 +172,6 @@ public sealed partial class SourceObjectPlan
     }
 
     internal SourceObjectsState AdvanceWinnerOutro(BattleState state,IReadOnlyList<FighterState> next,
-        int seat,int tick,string? branch,StageDefinition stage) => Advance(state,next,new FrameInput(state.Frame,0,0),
-            allowSpawns:false,stage:stage,global:WinnerLocalBindings(state,seat,tick,branch),winnerFrame:(seat,tick,branch),matchOver:state.RoundOutro.SourceExit?.MatchOver??false);
+        int seat,int tick,string? branch,StageDefinition stage,SourceRandomFrame? random=null) => Advance(state,next,new FrameInput(state.Frame,0,0),
+            allowSpawns:false,stage:stage,global:WinnerLocalBindings(state,seat,tick,branch),winnerFrame:(seat,tick,branch),matchOver:state.RoundOutro.SourceExit?.MatchOver??false,random:random);
 }

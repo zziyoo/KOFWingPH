@@ -24,7 +24,7 @@ public sealed partial class BattleSimulation
         internal readonly int[] RootHitstop=new int[2];
     }
 
-    private ObjectCombatFrame? PrepareObjectCombat(BattleState state,bool superPaused,SourceObjectPlan.GlobalFrame? globals,FrameInput input,SourceTargetFrame? targets)
+    private ObjectCombatFrame? PrepareObjectCombat(BattleState state,bool superPaused,SourceObjectPlan.GlobalFrame? globals,FrameInput input,SourceTargetFrame? targets,SourceRandomFrame? random)
     {
         if(superPaused || _sourceObjects is null || state.SourceObjects is not {CombatModel:true} domain)
             return null;
@@ -51,7 +51,7 @@ public sealed partial class BattleSimulation
                     view.Actors.Add(item.InstanceId,item);
                     continue;
                 }
-                var hitActor=_sourceObjects.AdvanceHitActor(item,domain,state.Fighters,_stage,state.Frame,ref view.Scans,targets);
+                var hitActor=_sourceObjects.AdvanceHitActor(item,domain,state.Fighters,_stage,state.Frame,ref view.Scans,targets,random);
                 view.Actors.Add(item.InstanceId,hitActor);
                 if(hitActor is null)continue;
                 var b=hitActor.Combat!.Value;
@@ -93,7 +93,7 @@ public sealed partial class BattleSimulation
             if(_sourceObjects.NeedsOwnPreContactPass(actor) ||
                phase.SourceHitDefController.HasValue && tick==phase.Attacks.Min(a=>a.FirstActiveFrame)) {
                 if(actor.StateTicks!=tick)throw new InvalidOperationException("Object attack and local controller clocks diverged.");
-                var executed=_sourceObjects.PrepareActivation(actor,globals?.View??domain,ref view.Scans,targets);
+                var executed=_sourceObjects.PrepareActivation(actor,globals?.View??domain,ref view.Scans,targets,random);
                 view.Activated.Add(actor.InstanceId,executed);
                 if(executed.TerminalRequested)continue;
                 actor=actor with {Execution=executed};

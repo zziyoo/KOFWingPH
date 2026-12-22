@@ -143,6 +143,7 @@ public sealed class BattleSession
         CurrentState = initialState ?? BattleState.CreateDefault();
         Scheduler = scheduler ?? new FixedStepScheduler();
         _simulation = simulation ?? new BattleSimulation();
+        CurrentState=_simulation.InitializeSourceRandom(CurrentState);
         _initialFrame = CurrentState.Frame;
         _frameCommitted = frameCommitted;
         _eventsCommitted = eventsCommitted;

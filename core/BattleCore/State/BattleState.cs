@@ -12,6 +12,7 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
+    public SourceRandomState? SourceRandom {get;init;}
     /// <summary>Experimental historical facts only. No active Target lifetime is exposed.</summary>
     public TargetAcquisitionState? TargetAcquisitions { get; init; }
     /// <summary>Retained ordinary target relations. Null denotes a legacy snapshot without this domain.</summary>

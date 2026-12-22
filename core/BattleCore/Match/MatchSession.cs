@@ -38,6 +38,7 @@ public sealed class MatchSession
     private readonly TrainingRules? _trainingRules;
     private readonly bool _roundEndOutro;
     private readonly Func<FightRoster,SourceObjectPlan?>? _sourceObjectsForRoster;
+    private readonly int? _sourceRandomSeed;
 
     private BattleSession? _roundSession;
     private FightRoster? _roundRoster;
@@ -76,7 +77,7 @@ public sealed class MatchSession
         Func<FightRoster, StageDefinition>? stageFactory = null,
         TrainingRules? trainingRules = null,
         bool roundEndOutro = false,
-        Func<FightRoster,SourceObjectPlan?>? sourceObjectsForRoster = null)
+        Func<FightRoster,SourceObjectPlan?>? sourceObjectsForRoster = null,int? sourceRandomSeed=null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(rosterFactory);
@@ -95,6 +96,7 @@ public sealed class MatchSession
         _trainingRules = trainingRules;
         _roundEndOutro = roundEndOutro;
         _sourceObjectsForRoster = sourceObjectsForRoster;
+        _sourceRandomSeed=sourceRandomSeed;
         State = MatchState.NotStarted(rules);
         State.Validate();
     }
@@ -259,7 +261,7 @@ public sealed class MatchSession
         var simulation=new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
             playRoundEndOutro: _roundEndOutro, sourceObjects: sourcePlan,
             winnerRoundNumber:State.RoundNumber,sourceMatch:new SourceMatchContext(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds){
-                TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed)});
+                TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed)},sourceRandomSeed:_sourceRandomSeed);
         int carry=0;
         if(previous is not null && _roundRoster is {} priorRoster)
             for(int seat=0;seat<2;seat++)

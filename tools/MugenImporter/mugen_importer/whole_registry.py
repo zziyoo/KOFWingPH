@@ -13,7 +13,7 @@ import re
 from .action_profile import compile_finite_profile
 from .combat import command as compile_input
 from .combat_profile import compile_battle_profile
-from .expressions import evaluate, trigger_expression
+from .expressions import evaluate, parse_expression, trigger_expression
 from .source_ir import build_ir
 from .source_motion import compile_motion_profile
 
@@ -55,9 +55,15 @@ def _variables(state, allow_object_payload=False, root_slots=()):
     for c in state['controllers']:
         row = dict(c['entries'])
         assignments = {key for key in row if VARIABLE.fullmatch(key)}
-        if c['type'] in ('varset','varadd') and 'v' in row:
-            possible={'var('+row['v']+')'}
+        if c['type'] in ('varset','varadd') and ('v' in row or 'fv' in row):
+            family='var' if 'v' in row else 'fvar'
+            try:index=evaluate(parse_expression(row.get('v',row.get('fv'))),{})
+            except ValueError as error:raise SourceGap(c,'variable','unproved source write index') from error
+            if type(index) is not int or not 0<=index<(60 if family=='var' else 40):
+                raise SourceGap(c,'variable','invalid source write index')
+            possible={f'{family}({index})'}
         else:possible=set()
+        assignments |= possible
         def canonical_slot(spelling):
             m=VARIABLE.fullmatch(spelling)
             return f"{m[1].lower()}({int(m[2])})" if m else spelling
@@ -67,7 +73,6 @@ def _variables(state, allow_object_payload=False, root_slots=()):
         for key,value in c['entries']:
             if allow_object_payload and c['type']=='hitdef' and key in ('damage','pausetime','guard.pausetime'):
                 from .combat_profile import split_values
-                from .expressions import parse_expression
                 def local_symbols(node):
                     if node.kind=='redirect':return # object scope is separately checked by the F6 lowerer
                     if node.kind=='call' and node.value in ('var','fvar') and len(node.args)==1 and node.args[0].kind=='number':
