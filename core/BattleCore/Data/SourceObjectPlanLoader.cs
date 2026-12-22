@@ -123,11 +123,14 @@ public static class SourceObjectPlanLoader
                     }
                     SourceNativeRoundEntry? entry=null;
                     if(root.TryGetProperty("nativeRoundEntry",out var e)){
-                        Fields(e,"firstAnimation","target","writes");
+                        Fields(e,"firstAnimation","target","writes","animationSteps");
                         entry=new(Int(e,"firstAnimation"),Int(e,"target"),Items(e,"writes").Select(w=>{
                             Fields(w,"first","last","operand","floating","firstTeamRound");
                             return new SourceEntryWrite(Int(w,"first"),Int(w,"last"),Int(w,"operand"),w.GetProperty("floating").GetBoolean(),w.GetProperty("firstTeamRound").GetBoolean());
-                        }));
+                        }),e.TryGetProperty("animationSteps",out _)?Items(e,"animationSteps").Select(r=>{
+                            Fields(r,"beforeWrite","slot","equals","animation");
+                            return new SourceEntryAnimation(Int(r,"beforeWrite"),Int(r,"slot"),Int(r,"equals"),Int(r,"animation"));
+                        }):null);
                         entry.Bind(native,doc.Fighter.SourceNeutral);
                     }
                     scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry));

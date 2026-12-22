@@ -1255,7 +1255,7 @@ public sealed partial class BattleSimulation
         // Both seats' committed input, identity and elapsed time are visible before either runs.
         var effectFrame=_sourceObjects is null?null:new SourceExplodFrame(state.SourceObjects?.Explods,state);
         var actionCreations=_sourceObjects is null?null:new List<SourceActionCreation>();
-        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame,targets,!roundOutroPending,superPauseRequest?.IsActive==true,random) : null;
+        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame,targets,!roundOutroPending,superPauseRequest?.IsActive==true,random,globalFrame?.EntryAir) : null;
 
         // ── 第 3 阶段：场地边界（D70）——双方候选统一钳制（含空中）。
         // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
@@ -1951,7 +1951,7 @@ public sealed partial class BattleSimulation
         SourceVelocityX=FixedPoint.Zero,SourceVelocityY=FixedPoint.Zero,SourceVelocitySet=false
     };
 
-    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain,List<SourceActionCreation>? actionCreations,SourceExplodFrame? effects,SourceTargetFrame? targets,bool neutralEligible,bool pauseStarting,SourceRandomFrame? random)
+    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain,List<SourceActionCreation>? actionCreations,SourceExplodFrame? effects,SourceTargetFrame? targets,bool neutralEligible,bool pauseStarting,SourceRandomFrame? random,int?[]? entryAir)
     {
         var views=new FighterState[candidates.Length];
         for(int i=0;i<views.Length;i++) {
@@ -2024,7 +2024,7 @@ public sealed partial class BattleSimulation
                     // not the synthetic visual standing clip. Startup/native returns
                     // outside an authored motion use the explicitly linked birth AIR.
                     var leaving=before.MoveId is string priorMove?definition.FindMoveByIdOrNull(priorMove)?.SourceProgram:null;
-                    var idle=before.SourceNeutral??rootNeutral.Seed(state.Frame,leaving?.Animation,before.MoveElapsedFrames);
+                    var idle=before.SourceNeutral??(entryAir?[i] is int activeAir?rootNeutral.SeedAfterEntryAnimation(state.Frame,activeAir):rootNeutral.Seed(state.Frame,leaving?.Animation,before.MoveElapsedFrames));
                     if(!pauseStarting) {
                         var progress=rootNeutral.Step(idle,sourceDomain?.RootVariables?[i]);
                         idle=progress.State;

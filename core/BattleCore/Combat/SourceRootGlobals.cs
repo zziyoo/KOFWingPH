@@ -44,7 +44,7 @@ public sealed partial class SourceObjectPlan
     internal bool UsesBufferedRootCommand => BufferedRootSeatMask!=0;
     private readonly Dictionary<int,SourceRootScope> _scopes=new();
     private readonly Dictionary<int,GlobalSite[]> _sites=new();
-    internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int InitialScans)
+    internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int InitialScans,int?[]? EntryAir=null)
     {
         internal int Scans {get;private set;}=InitialScans;
         internal void Charge(int budget){
@@ -88,16 +88,26 @@ public sealed partial class SourceObjectPlan
         }
         // Every admitted early route requires ctrl, which the real reset clears.
         // All operands here are own-seat and cross-seat/P2 dependencies are not admitted.
+        int?[]? entryAir=null;
         for(int seat=0;seat<2;seat++)if(state.Fighter(seat).PendingNativeRoundAir.HasValue){
             var entry=NativeEntry(seat)??throw new ArgumentException("Unowned native root entry.");
             if(ages is not {} age)throw new ArgumentException("Native entry needs authoritative per-side age.");
-            foreach(var row in entry.Writes){
+            var steps=entry.AnimationSteps;int at=0,active=entry.FirstAnimation;
+            for(int i=0;i<=entry.Writes.Count;i++) {
+                while(steps is not null && at<steps.Count && steps[at].BeforeWrite==i){
+                    if(++scans>_controllerBudget)throw new InvalidOperationException("Source entry animation budget exceeded.");
+                    var a=steps[at++];if(banks[seat][SourceRootIntegerBank.Key(a.Slot)]==a.EqualsValue && active!=a.Animation)
+                        active=a.Animation;
+                }
+                if(i==entry.Writes.Count)break;
+                var row=entry.Writes[i];
                 if(++scans>_controllerBudget)throw new InvalidOperationException("Source native entry controller budget exceeded.");
                 if(row.FirstTeamRound && (seat==0?age.P1:age.P2)!=0)continue;
                 foreach(var k in row.Keys())WriteBank(banks[seat],k,row.Operand,false);
             }
+            if(steps is not null)(entryAir??=new int?[2])[seat]=active;
         }
-        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans);
+        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir);
     }
     private static Dictionary<string,int>[] CopyBanks(SourceObjectsState? domain)=>Enumerable.Range(0,2).Select(seat=>
         domain?.RootVariables is {} banks ? new Dictionary<string,int>(banks[seat],StringComparer.Ordinal):new(StringComparer.Ordinal)).ToArray();

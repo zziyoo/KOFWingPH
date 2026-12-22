@@ -117,6 +117,13 @@ public sealed class SourceRootNeutralProgram
                     !(active.Ticks==0 && clock==0 && active.AnimationTick==0)))
             throw new ArgumentException("Checkpoint root-neutral state does not match its authored program.");
     }
+    // Native reset selected this AIR, but no action/draw tick has elapsed: the
+    // target state executes its own Time=0 controllers in the very same actionRun.
+    internal SourceRootNeutralState SeedAfterEntryAnimation(int frame,int active) {
+        if(!HasAnimation(active))throw new ArgumentException("Missing root entry AIR.");
+        int animation=InheritAnimation?active:InitialAnimation;
+        return new(_fingerprint,State,0,animation,0,frame){AirControlTick=SourceAirClock?0:null};
+    }
     internal SourceRootNeutralState Seed(int frame,int? previousAnimation,int previousAnimationTick)
     {
         bool inherit=InheritAnimation && previousAnimation.HasValue && HasAnimation(previousAnimation.Value);

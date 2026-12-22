@@ -376,6 +376,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                                 'source neutral explicit -1 entry routes need an ordered proof, including automatic routes')
             source_neutral,neutral_air,neutral_excluded,neutral_standing,neutral_birth,neutral_clock=lower_neutral(
                 source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'],object_link)
+            if object_link and object_link.round_entry:
+                neutral_air.update(op['animation'] for op in object_link.round_entry.get('animationSteps',()))
             air_data(source[0],actions,neutral_air,finite_clock=neutral_clock is not None)  # local proof before lowering dependent moves
         except (SourceGap,ValueError) as e:
             source_neutral=None
@@ -713,7 +715,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             'wholeLocalProgram':bool(local),'controllerWrites':len(local['writes']) if local else 0,
             'dependencyClosed':linked,'finalLinked':linked,'coreVerified':False,'windowsVerified':False}
     from .native_round_host import round_host_audit
-    round_host=round_host_audit(original_ir)
+    round_host=round_host_audit(original_ir,air)
     if round_host:report['nativeRoundHostEvidence']=round_host
     evidence=collect(original_ir,sources)
     if evidence['reads']:

@@ -59,15 +59,29 @@ def prove(link,domain,states,actions,policy,air_text):
     except SourceGap as err:expect(False,target,'nativeRoundEntry',str(err))
     expect(birth['action']==first and dict(target['entries']).get('anim',str(first))==str(first),target,'nativeRoundEntry','neutral birth binding must match actual zero/least native AIR')
     ops=inspect_local_ranges({'states':[s]}) or {'products':[]}
-    ops={x['controller']:x for x in ops['products']};writes=[]
+    ops={x['controller']:x for x in ops['products']};writes=[];animation_steps=[]
+    from .native_entry_animation import parse as parse_animation,layouts,literal_air
+    raw_layout=None
     for order,c in enumerate(s['controllers'][:-1]):
+        if c['type']=='changeanim':
+            step=parse_animation(c)
+            expect(step is not None,c,'nativeRoundEntry','unproved own ChangeAnim guard, source owner or AIR value')
+            expect(step['slot'] in domain['rootIntegerSlots'] and len(actions.get(step['animation'],()))==1,
+                   c,'nativeRoundEntry','ChangeAnim requires an owned source integer and an actual unambiguous AIR')
+            if raw_layout is None:raw_layout=layouts(air_text)
+            expect(literal_air(raw_layout,step['animation'],actions[step['animation']][0]),c,'nativeRoundEntry',
+                   'selected source AIR has unproved interpolation, blend, transform, geometry, number spelling or element')
+            animation_steps.append(dict(beforeWrite=len(writes),**step)); continue
         op=ops.get(order)
         expect(op is not None and op['cardinality']>0,c,'nativeRoundEntry','unsupported or unproved startup controller/guard/range')
         floating=op['bank']!='int';allowed=domain.get('rootFloatSlots' if floating else 'rootIntegerSlots',[])
         expect(all(i in allowed for i in range(op['first'],op['last']+1)),c,'nativeRoundEntry','native range would write undeclared root cells')
         writes.append(dict(first=op['first'],last=op['last'],operand=op['operand'],floating=floating,
                            firstTeamRound=op['guard']!='unconditional'))
-    return dict(firstAnimation=first,target=neutral,writes=writes)
+    expect(writes,s,'nativeRoundEntry','requires an independently owned entry range')
+    result=dict(firstAnimation=first,target=neutral,writes=writes)
+    if animation_steps:result['animationSteps']=animation_steps
+    return result
 
 def initial_cells(entry):
     for op in (entry or {}).get('writes',()):

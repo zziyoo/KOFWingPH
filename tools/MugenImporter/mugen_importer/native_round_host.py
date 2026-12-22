@@ -12,7 +12,7 @@ def persistence(rows,field):
     if not re.fullmatch(r'[0-9]{1,10}',value) or int(value)>2147483647:raise ValueError('unproved nonnegative int32 '+field)
     return int(value),'authored'
 
-def round_host_audit(ir):
+def round_host_audit(ir,air_text=None):
     states=[s for s in ir['states'] if s['number']==5900]
     if not states:return None
     info=ir.get('sourceInfo',{});member=info.get('characterCnsMember')
@@ -48,4 +48,24 @@ def round_host_audit(ir):
                 'operand':op['operand'],'guard':op['guard'],'resettable':reset,'retainedIfSameActor':op['cardinality']-reset,
                 'admittedRootWindow':[0,59],'sourceStateExecuted':False,'linkedFromThisEvidence':False})
         if footprints:out['ownedRangeStorageEvidence']=footprints
+    if len(states)==1:
+        from .native_entry_animation import parse,layouts,literal_air
+        rows=[];raw=None
+        for order,c in enumerate(states[0]['controllers']):
+            step=parse(c)
+            if step is None:continue
+            n=step['animation'];found=[a for a in ir.get('actions',()) if a['action']==n]
+            # This row is only a local instruction, not a license to skip other controllers.
+            r=dict(line=c['line'],controller=order,whenOwnedIntSlot=step['slot'],equals=step['equals'],
+                   whenCurrentAnimationDiffers=n,changeTo=n,parsedAIRDeclarations=len(found),
+                   sourceStateExecuted=False,linkedFromThisEvidence=False)
+            if len(found)==1:
+                if air_text is not None:
+                    if raw is None:raw=layouts(air_text)
+                    r['literalAIRBodySupported']=literal_air(raw,n,found[0])
+                times=[f['time'] for f in found[0]['frames']]
+                r.update(parsedElements=len(times))
+                if times and all(t>0 for t in times):r['parsedPositiveDuration']=sum(times)
+            rows.append(r)
+        if rows:out['ownedAnimationEvidence']=rows
     return out
