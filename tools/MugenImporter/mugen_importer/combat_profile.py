@@ -376,7 +376,12 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             persistent=integer(row.get('persistent','1'));pause=integer(row.get('ignorehitpause','0'))
             if (persistent not in (0,1) and not (kind=='helper' and 2<=persistent<=128)) or pause not in (0,1):raise ValueError('unmapped persistent/ignorehitpause semantics')
             common={'type','persistent','ignorehitpause',*[k for k in row if k.startswith('trigger')]};values={};allowed=set()
-            if kind=='varrandom':
+            if kind=='varrangeset':
+                from .native_range_set import literal_range_set
+                op=literal_range_set(row)
+                if not all(s in variables for s in op.slots):raise ValueError('VarRangeSet may not write an undeclared slot')
+                allowed={'first','last',op.field};values=op.document()
+            elif kind=='varrandom':
                 from .native_random import literal_var_random
                 key,value,_=literal_var_random(row)
                 if key not in variables:raise ValueError('source write target must be declared mutable: '+key)
@@ -475,7 +480,11 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 if pause:raise ValueError('paused contact reset needs an explicit contact policy')
             elif kind!='null':raise ValueError('unmapped body controller: '+kind)
             if set(row)-common-allowed:raise ValueError('unmapped controller fields: '+','.join(sorted(set(row)-common-allowed)))
-            predicate=runtime_document(condition,variables,predicate=True)
+            # This side-age condition is backed by MatchSession, not an input constant or Time=0.
+            first_round=Expr('binary','=',(Expr('symbol','roundsexisted'),Expr('number','0')))
+            if kind=='varrangeset' and ast_document(c['condition'])==first_round:
+                predicate=first_round.document()
+            else:predicate=runtime_document(condition,variables,predicate=True)
             if profile.get('pairedTargetBindEnabled'):
                 from .source_target_bind import prove_state_reads
                 prove_state_reads(predicate,values)

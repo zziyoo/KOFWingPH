@@ -112,6 +112,11 @@ public sealed class MatchSession
 
     /// <summary>当前回合的 BattleSession（过渡/终局/未开始时为 null）。</summary>
     public BattleSession? CurrentRound => _roundSession;
+    /// <summary>Authoritative ordinary two-side host context for this active round, including independent replay.</summary>
+    public SourceMatchContext CurrentSourceRound => State.IsRoundLive
+        ? new SourceMatchContext(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds) {
+            TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed)}
+        : throw new InvalidOperationException("No active source match round.");
 
     /// <summary>当前回合的权威战斗状态（过渡/终局时为 null）。</summary>
     public BattleState? CurrentBattleState => _roundSession?.CurrentState;
@@ -260,8 +265,7 @@ public sealed class MatchSession
         var sourcePlan=_sourceObjectsForRoster?.Invoke(roster);
         var simulation=new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
             playRoundEndOutro: _roundEndOutro, sourceObjects: sourcePlan,
-            winnerRoundNumber:State.RoundNumber,sourceMatch:new SourceMatchContext(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds){
-                TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed)},sourceRandomSeed:_sourceRandomSeed);
+            winnerRoundNumber:State.RoundNumber,sourceMatch:CurrentSourceRound,sourceRandomSeed:_sourceRandomSeed);
         int carry=0;
         if(previous is not null && _roundRoster is {} priorRoster)
             for(int seat=0;seat<2;seat++)

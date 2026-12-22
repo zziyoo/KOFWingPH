@@ -188,6 +188,11 @@ public sealed class FighterDefinition
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentNullException.ThrowIfNull(moves);
 
+        var sources=moves.Select(m=>m?.SourceProgram).OfType<SourceControllerProgram>().ToArray();
+        var rangeSlots=sources.SelectMany(p=>p.OwnedRangeSlots).ToHashSet(StringComparer.Ordinal);
+        if(rangeSlots.Count!=0 && sources.SelectMany(p=>p.InitialVariables.Keys).Any(k=>
+            k!=SourceControllerProgram.NormalizedRangeSlot(k) && rangeSlots.Contains(SourceControllerProgram.NormalizedRangeSlot(k))))
+            throw new ArgumentException("Cross-action source range overlaps a padded variable alias.");
         FighterId = fighterId;
         AiHints = aiHints;
         SourceNeutral=sourceNeutral;

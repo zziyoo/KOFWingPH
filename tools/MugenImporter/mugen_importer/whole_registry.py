@@ -51,11 +51,16 @@ def _variables(state, allow_object_payload=False, root_slots=()):
     A literal VarSet at tick zero (or unconditionally) provides a source proof.
     """
     ready = set()
+    range_slots=set()
     used = set()
     for c in state['controllers']:
         row = dict(c['entries'])
         assignments = {key for key in row if VARIABLE.fullmatch(key)}
-        if c['type']=='varrandom':
+        if c['type']=='varrangeset':
+            from .native_range_set import literal_range_set
+            try:possible=set(literal_range_set(row).slots);range_slots.update(possible)
+            except ValueError as error:raise SourceGap(c,'variable',str(error)) from error
+        elif c['type']=='varrandom':
             from .native_random import literal_var_random
             try:possible={literal_var_random(row)[0]}
             except ValueError as error:raise SourceGap(c,'variable',str(error)) from error
@@ -96,7 +101,9 @@ def _variables(state, allow_object_payload=False, root_slots=()):
         if missing:
             raise SourceGap(c, 'variable', 'requires cross-action variable state: '+', '.join(sorted(missing)))
         used |= refs | assignments
-        if c['type'] in ('varset','varrandom'):
+        if any(k!=canonical_slot(k) and canonical_slot(k) in range_slots for k in used):
+            raise SourceGap(c,'variable','padded variable alias overlaps an owned VarRangeSet write')
+        if c['type'] in ('varset','varrandom','varrangeset'):
             conditions = [re.sub(r'\s+', '',v.lower()) for k,v in c['entries'] if k.startswith('trigger')]
             if conditions in (['time=0'], ['1']):
                 ready |= assignments
@@ -502,6 +509,25 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
 
     # Resolve claims before insertion: an ambiguous pair invalidates BOTH owners.
     blocked=set(products) if unknown_globals else set()
+    # Action banks are inherited by later moves. A padded key in another
+    # move must not become a second dictionary slot for the same numeric index.
+    range_claims=defaultdict(set);padded_claims=defaultdict(set)
+    for owner,(product,_,__) in products.items():
+        for move in product.get('moves',[]):
+            program=move.get('sourceProgram',{})
+            for key in program.get('initialVariables',{}):
+                normalized=re.sub(r'\(0([0-9])\)',r'(\1)',key)
+                if key!=normalized:padded_claims[normalized].add(owner)
+            for controller in program.get('controllers',[]):
+                if controller['kind']!='varrangeset':continue
+                values=controller['values'];lo=int(values['first']['value']);hi=int(values['last']['value'])
+                if lo<0:continue
+                family='var' if 'value' in values else 'fvar'
+                for index in range(lo,hi+1):range_claims[f'{family}({index})'].add(owner)
+    for key in sorted(range_claims.keys() & padded_claims.keys()):
+        owners=range_claims[key]|padded_claims[key];blocked.update(owners)
+        for owner in sorted(owners):
+            gaps.append({**SourceGap(states[owner][0],'variable','cross-action padded variable alias overlaps range slot '+key).gap,'state':owner})
     if ordered and object_link:blocked.update(unclosed)
     if unknown_globals:
         for n in sorted(blocked):
@@ -669,6 +695,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     from .native_winner_fragments import diagnose
     native_winners=diagnose(original_ir,object_link,policy)
     if native_winners:report['nativeWinnerFragments']=native_winners
+    from .native_range_set import inspect_local_ranges
+    local_ranges=inspect_local_ranges(original_ir)
+    if local_ranges:report['localRangeControllers']=local_ranges
     evidence=collect(original_ir,sources)
     if evidence['reads']:
         report['objectDependencies']=evidence

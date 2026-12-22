@@ -76,6 +76,7 @@ public sealed class SourceControllerProgram
     internal bool SourceFloatMotion {get;}
     private readonly (uint X,uint Y)? _initialSourceVelocity;
     public IReadOnlyDictionary<string,int> InitialVariables { get; }
+    internal bool NeedsTeamRangeAge {get;}
     /// <summary>Format 1 payloads and sound bindings use ordinary-controller slots, not motion slots.</summary>
     public IReadOnlyList<int> AttackOwners { get; }
     public IReadOnlyList<Controller> Controllers { get; }
@@ -90,6 +91,8 @@ public sealed class SourceControllerProgram
     internal bool UsesObjectWinKO { get; private set; }
     public string ToJson() => _document.GetRawText();
     private static readonly Regex Variable = new(@"^(?:var\((?:[0-5]?\d)\)|fvar\((?:[0-3]?\d)\))$",RegexOptions.CultureInvariant);
+    private static readonly Regex ExecutionVariable = new(@"^(?:f?var)\((?:[0-9]|[1-5][0-9])\)$",RegexOptions.CultureInvariant);
+    internal static bool IsExecutionVariable(string key) => IsSourceVariable(key) || key is not null && ExecutionVariable.IsMatch(key);
     internal static bool IsSourceVariable(string key) => key is not null && Variable.IsMatch(key);
     private static readonly HashSet<string> Symbols = new(StringComparer.Ordinal) {
         "time","animtime","anim","stateno","ctrl","movetype","statetype","movehit","moveguarded",
@@ -193,7 +196,7 @@ public sealed class SourceControllerProgram
         }
         var variables=new Dictionary<string,int>(StringComparer.Ordinal);
         foreach(var p in _document.GetProperty("initialVariables").EnumerateObject()) {
-            if (!Variable.IsMatch(p.Name) || !variables.TryAdd(p.Name,ExactVariable(p.Name,p.Value.GetInt32())))
+            if (!IsExecutionVariable(p.Name) || !variables.TryAdd(p.Name,ExactVariable(p.Name,p.Value.GetInt32())))
                 throw new ArgumentException("Invalid or duplicate source variable.");
         }
         InitialVariables=new ReadOnlyDictionary<string,int>(variables);
@@ -205,7 +208,7 @@ public sealed class SourceControllerProgram
             string kind=c.GetProperty("kind").GetString()!;
             if(neutralProgram && kind is not ("changeanim" or "velset" or "null"))
                 throw new ArgumentException("Unsupported root-neutral controller: "+kind);
-            if (!neutralProgram && kind is not ("varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop" or "targetstate" or "targetbind"))
+            if (!neutralProgram && kind is not ("varrangeset" or "varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop" or "targetstate" or "targetbind"))
                 if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn" or "bindtoroot" or "nothitby"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
             if(kind is "targetdrop" or "targetstate" or "targetbind")UsesTargetConsumers=true;
@@ -214,7 +217,9 @@ public sealed class SourceControllerProgram
             int persistent=c.GetProperty("persistent").GetInt32();
             if (persistent is not (0 or 1) && !(kind=="helper" && persistent is >=2 and <=128)) throw new ArgumentException("Unsupported source persistence.");
             JsonElement condition=c.GetProperty("condition");
-            if(ValidateExpression(condition)!="int")throw new ArgumentException("Source condition must be numeric.");
+            bool ownTeamRange=!_objectProgram && !neutralProgram && kind=="varrangeset" && NeutralComparison(condition,"roundsexisted","=","0");
+            if(ownTeamRange)NeedsTeamRangeAge=true;
+            if(ValidateExpression(condition,global:ownTeamRange)!="int")throw new ArgumentException("Source condition must be numeric.");
             var values=new Dictionary<string,JsonElement>(StringComparer.Ordinal);
             if(neutralProgram) {
                 foreach(var p in c.GetProperty("values").EnumerateObject()) {
@@ -267,6 +272,7 @@ public sealed class SourceControllerProgram
                     continue;
                 }
                 bool allowed=kind=="targetbind"? !_objectProgram && p.Name is "id" or "index" or "time" or "x" or "y" : kind=="targetstate"? !_objectProgram && p.Name is "value" or "id" or "index" : kind=="targetdrop" ? p.Name is "excludeid" or "keepone" : _objectProgram && kind=="bindtoroot" ? p.Name is "time" or "x" or "y" or "facing" : _objectProgram && kind=="playsnd" ? p.Name is "group" or "number" or "channel" : kind=="explod" ? ExplodFields.Contains(p.Name) || p.Name=="terminalhold" || SourceScreenLeftTop.Fields.Contains(p.Name) : kind=="removeexplod" ? p.Name=="id" : kind=="helper" ? !_objectProgram && p.Name is "site" or "x" or "y" or "facing"
+                    : kind=="varrangeset" ? p.Name is "first" or "last" or "value" or "fvalue"
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
@@ -286,6 +292,15 @@ public sealed class SourceControllerProgram
                         !(p.Name=="movetype" ? new[]{"A","I"} : UsesAirPhysics ? new[]{"A"} : new[]{"S","C"}).Contains(p.Value.GetProperty("value").GetString()))
                         throw new ArgumentException("Unsupported state type value.");
                 } else if(category!="int")throw new ArgumentException("Source numeric controller value required.");
+            }
+            if(kind=="varrangeset") {
+                if(values.Count!=3 || !values.TryGetValue("first",out var low) || !values.TryGetValue("last",out var high) ||
+                   !Literal(low,out int first) || !Literal(high,out int last) || !values.TryGetValue("value",out var raw) && !values.TryGetValue("fvalue",out raw) ||
+                   !Literal(raw,out int scalar) || first>=0 && first<=last && last>=60 ||
+                   values.ContainsKey("fvalue") && Math.Abs((long)scalar)>16_777_216)
+                    throw new ArgumentException("Unsupported source VarRangeSet operands or range.");
+                foreach(var slotName in RangeSlots(values))if(!variables.ContainsKey(slotName))
+                    throw new ArgumentException("Missing owned VarRangeSet slot "+slotName);
             }
             if(kind=="targetbind" && (values.Count!=5 || _objectProgram || c.GetProperty("ignoreHitPause").GetBoolean() ||
                 Number(values["id"])<0 || Number(values["index"]) is <0 or >127 || Number(values["time"]) is <1 or >60 ||
@@ -359,6 +374,11 @@ public sealed class SourceControllerProgram
             if (controllers.Count>128) throw new ArgumentException("Source controller budget exceeded.");
         }
         _schedule=schedule.ToArray();
+        var rangeSlots=controllers.Where(c=>c.Kind=="varrangeset").SelectMany(c=>RangeSlots(c.Values)).ToHashSet(StringComparer.Ordinal);
+        if(rangeSlots.Count!=0 && variables.Keys.Any(k=>k!=NormalizedRangeSlot(k) && rangeSlots.Contains(NormalizedRangeSlot(k))))
+            throw new ArgumentException("Ambiguous padded source variable alias in a range program.");
+        if(variables.Keys.Any(k=>!IsSourceVariable(k) && !rangeSlots.Contains(k)))
+            throw new ArgumentException("Extended own float slots require a proved source range writer.");
         Controllers=controllers.AsReadOnly();
         MotionControllers=motion.AsReadOnly();
         var owners=_document.GetProperty("attackOwners").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
@@ -883,11 +903,13 @@ public sealed class SourceControllerProgram
         Advance(fighter,target,frozen,out dx,out dy,out _);
 
     public FighterState Advance(FighterState fighter,FighterState target,bool frozen,out FixedPoint dx,out FixedPoint dy,
-        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0,Action<SourceActionCreation>? create=null,SourceExplodFrame? effects=null,int frame=-1,SourceTargetFrame? targets=null,SourceRandomFrame? random=null)
+        out bool noAutoTurn,SourceObjectsState? objects=null,int ownerSeat=0,Action<SourceActionCreation>? create=null,SourceExplodFrame? effects=null,int frame=-1,SourceTargetFrame? targets=null,SourceRandomFrame? random=null,int? sourceTeamAge=null)
     {
         var previous=fighter.SourceAction;
         bool entered=previous is null || previous.MoveId!=fighter.MoveId || previous.StartedFrame!=fighter.MoveStartedFrame;
         previous?.Validate();
+        if(NeedsTeamRangeAge && (sourceTeamAge is null or <0 or >=15 || !entered && previous!.RangeTeamAge!=sourceTeamAge))
+            throw new ArgumentException("Source VarRangeSet requires its authoritative round/seat context at resume.");
         if(!entered && (previous!.FiredTicks.Count!=Controllers.Count || previous.MotionFiredTicks.Count!=MotionControllers.Count ||
             InitialVariables.Keys.Any(k=>!previous.Variables.ContainsKey(k))))
             throw new ArgumentException("Source snapshot does not match its controller program.");
@@ -914,7 +936,7 @@ public sealed class SourceControllerProgram
         EvaluatedSourceHitDef? capture=entered?null:previous!.EvaluatedHitDef;
         int tick=fighter.MoveElapsedFrames;
         var ctx=new ProgramContext(this,fighter,target,tick,vars,entered?InitialMoveType:previous!.MoveType,
-            entered?InitialStateType:previous!.StateType,objects,ownerSeat) {Random=random,Targets=targets,TargetOwner=targets?.Owner(ownerSeat),Effects=effects,EffectOwner=new(ownerSeat,fighter.Id)};
+            entered?InitialStateType:previous!.StateType,objects,ownerSeat) {RoundsExisted=sourceTeamAge,Random=random,Targets=targets,TargetOwner=targets?.Owner(ownerSeat),Effects=effects,EffectOwner=new(ownerSeat,fighter.Id)};
         foreach(int slot in _schedule) {
             if(slot<0) {
                 int m=~slot;var instr=MotionControllers[m];
@@ -995,6 +1017,7 @@ public sealed class SourceControllerProgram
             else if(c.Kind=="movehitreset") { epoch++;ctx.ContactCleared=true; }
             else if(c.Kind=="assertspecial")noAutoTurn=true;
             else if(c.Kind=="terminal") { terminal=true;break; }
+            else if(c.Kind=="varrangeset")WriteRange(c,ctx);
             else if(c.Kind is "varset" or "varadd") {
                 WriteVariable(c,ctx);
             } else if(c.Kind=="statetypeset") {
@@ -1019,7 +1042,7 @@ public sealed class SourceControllerProgram
         var advanced=fighter with {
             SourceVelocityX=vx,SourceVelocityY=vy,SourceVelocitySet=vset,
             SourceAction=new SourceActionState(fighter.MoveId,fighter.MoveStartedFrame,vars,fired,
-                active,ctx.MoveType,ctx.StateType,epoch,motionFired) { TerminalRequested=terminal,EvaluatedHitDef=capture,RepeatCounters=repeats is null?null:Array.AsReadOnly(repeats) } };
+                active,ctx.MoveType,ctx.StateType,epoch,motionFired) { TerminalRequested=terminal,EvaluatedHitDef=capture,RangeTeamAge=NeedsTeamRangeAge?sourceTeamAge:null,RepeatCounters=repeats is null?null:Array.AsReadOnly(repeats) } };
         return ctx.ContactCleared
             ? advanced with { HitConfirmFrame=-1, BlockConfirmFrame=-1, LastContactMoveTick=null }
             : advanced;
@@ -1049,6 +1072,20 @@ public sealed class SourceControllerProgram
     private static bool ShouldRun(Controller c,ProgramContext ctx,int fired,bool frozen) =>
         (!frozen || c.IgnoreHitPause) && (c.Persistent!=0 || fired<0) && ctx.Eval(c.Condition).Truth;
 
+    internal IEnumerable<string> OwnedRangeSlots=>Controllers.Where(c=>c.Kind=="varrangeset").SelectMany(c=>RangeSlots(c.Values));
+    internal static string NormalizedRangeSlot(string key)=>Regex.Replace(key,@"\(0([0-9])\)","($1)",RegexOptions.CultureInvariant);
+    private static IEnumerable<string> RangeSlots(IReadOnlyDictionary<string,JsonElement> values) {
+        int first=Number(values["first"]),last=Number(values["last"]);
+        if(first<0 || first>last) yield break;
+        string family=values.ContainsKey("value")?"var":"fvar";
+        for(int index=first;index<=last;index++)yield return $"{family}({index})";
+    }
+    private static void WriteRange(Controller c,ProgramContext ctx)
+    {
+        // Admitted bounds are literals. Evaluate the scalar once even for an empty range.
+        int value=ctx.Eval(c.Values.TryGetValue("value",out var v)?v:c.Values["fvalue"]).Integer;
+        foreach(var slot in RangeSlots(c.Values))ctx.Vars[slot]=value;
+    }
     private static void WriteVariable(Controller c,ProgramContext ctx)
     {
         var p=c.Values.Single();int value=ExactVariable(p.Key,ctx.Eval(p.Value).Integer);
@@ -1086,6 +1123,8 @@ public sealed class SourceControllerProgram
         if(input?.FaceOpponent==true && Controllers.Any(c=>c.Kind=="assertspecial"))
             throw new ArgumentException("An explicit NoAutoTurn requires the object's independent facing model.");
         if(input is not null)foreach(var binding in input.ActiveChannels){
+            if(Controllers.Any(c=>c.Kind=="varrangeset" && RangeSlots(c.Values).Contains(binding.Slot)))
+                throw new ArgumentException("VarRangeSet must not overwrite a physical input latch.");
             var sets=Controllers.Where(c=>c.Kind=="varset" && c.Values.ContainsKey(binding.Slot)).ToArray();
             var edge=input.Channels is null?"press":binding.Edge;
             if(!_objectProgram || !InitialVariables.TryGetValue(binding.Slot,out int initial) || initial!=0 ||
@@ -1122,7 +1161,7 @@ public sealed class SourceControllerProgram
             foreach(var a in e.GetProperty("args").EnumerateArray())ActorExpr(a,capture);
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "nothitby" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn") && !(c.Kind=="assertspecial" && c.Values.ContainsKey("nobardisplay")))
+            if(c.Kind is not ("null" or "varrangeset" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "nothitby" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn") && !(c.Kind=="assertspecial" && c.Values.ContainsKey("nobardisplay")))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition);
             foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString() is not ("fixed" or "float32"))Check(e);
@@ -1209,6 +1248,7 @@ public sealed class SourceControllerProgram
                 }
                 else space.Add(Axis("x"),Axis("y"));
             }
+            if(c.Kind=="varrangeset")WriteRange(c,ctx);
             if(c.Kind is "parentvarset" or "parentvaradd") {
                 var p=c.Values.Single();
                 writeParent(p.Key,ctx.Eval(p.Value).Integer,c.Kind=="parentvaradd");
@@ -1320,6 +1360,7 @@ public sealed record SourceActionState
     public int StartedFrame { get; }
     public IReadOnlyDictionary<string,int> Variables { get; }
     public IReadOnlyList<int> FiredTicks { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? RangeTeamAge {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<int>? RepeatCounters {get;init;}
     public int ActiveHitDef { get; init; }
     public string MoveType { get; init; }
@@ -1346,13 +1387,13 @@ public sealed record SourceActionState
         MotionFiredTicks=Array.AsReadOnly((motionFiredTicks??Array.Empty<int>()).ToArray());
     }
     public bool Equals(SourceActionState? other) => other is not null && MoveId==other.MoveId &&
-        StartedFrame==other.StartedFrame && ActiveHitDef==other.ActiveHitDef && MoveType==other.MoveType && StateType==other.StateType &&
+        RangeTeamAge==other.RangeTeamAge && StartedFrame==other.StartedFrame && ActiveHitDef==other.ActiveHitDef && MoveType==other.MoveType && StateType==other.StateType &&
         (RepeatCounters is null ? other.RepeatCounters is null : other.RepeatCounters is not null && RepeatCounters.SequenceEqual(other.RepeatCounters)) &&
         ContactEpoch==other.ContactEpoch && TerminalRequested==other.TerminalRequested && EvaluatedHitDef==other.EvaluatedHitDef && MotionFiredTicks.SequenceEqual(other.MotionFiredTicks) &&
         Variables.OrderBy(p=>p.Key,StringComparer.Ordinal).SequenceEqual(other.Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)) && FiredTicks.SequenceEqual(other.FiredTicks);
     public override int GetHashCode() {
         var hash=new HashCode();hash.Add(MoveId);hash.Add(StartedFrame);hash.Add(ActiveHitDef);hash.Add(MoveType);hash.Add(StateType);
-        hash.Add(ContactEpoch);hash.Add(TerminalRequested);hash.Add(EvaluatedHitDef);
+        hash.Add(RangeTeamAge);hash.Add(ContactEpoch);hash.Add(TerminalRequested);hash.Add(EvaluatedHitDef);
         foreach(var p in Variables.OrderBy(p=>p.Key,StringComparer.Ordinal)){hash.Add(p.Key);hash.Add(p.Value);}
         if(RepeatCounters is not null)foreach(int counter in RepeatCounters)hash.Add(counter);
         foreach(int tick in FiredTicks)hash.Add(tick);
@@ -1360,13 +1401,14 @@ public sealed record SourceActionState
         return hash.ToHashCode();
     }
     public void Validate(bool persistentObject=false,bool unarmedActor=false) {
+        if(RangeTeamAge is <0 or >=15)throw new ArgumentException("Invalid source range team age.");
         if(RepeatCounters is not null && (RepeatCounters.Count!=FiredTicks.Count || RepeatCounters.Any(c=>c is <0 or >128)))throw new ArgumentException("Invalid source repeat counters.");
         if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t< -1 || !persistentObject && t>3600) ||
             MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t is < -1 or >3600) ||
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") && !(persistentObject && MoveType=="H") ||
             StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I" && !(persistentObject && (MoveType=="H" || unarmedActor && MoveType=="A"))) ||
             ContactEpoch<0 || ContactEpoch>3600 ||
-            Variables.Count>100 || Variables.Any(p=>!Regex.IsMatch(p.Key,@"^(var\(([0-5]?\d)\)|fvar\(([0-3]?\d)\))$",RegexOptions.CultureInvariant) ||
+            Variables.Count>120 || Variables.Any(p=>!SourceControllerProgram.IsExecutionVariable(p.Key) ||
                 p.Key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)p.Value)>16_777_216))
             throw new ArgumentException("Invalid source controller snapshot.");
         EvaluatedHitDef?.Validate(this);

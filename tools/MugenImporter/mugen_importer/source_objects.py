@@ -1054,7 +1054,21 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             # Turn stanza to be before all input evaluation; raw input uses phase-entry facing.
             expect(not parsed,c,"turn","object turn must appear before input controllers")
             face=True;continue
-        if kind=='varrandom':
+        if kind=='varrangeset':
+            from .native_range_set import literal_range_set
+            try:operation=literal_range_set(dict(c['entries']))
+            except ValueError as error:raise ObjectGap(c,'value',str(error)) from error
+            clean(c,{'first','last',operation.field})
+            def unpad(key):return re.sub(r'\(0([0-9])\)',r'(\1)',key)
+            expect(not any(k!=unpad(k) and unpad(k) in operation.slots for k in invariants),c,'variable','padded variable alias overlaps a range writer')
+            expect(link.schema_version==2 and all(slot in invariants for slot in operation.slots),c,'variable','VarRangeSet needs proved instance-owned slots')
+            expect(not set(operation.slots)&set(latch_scope or physical),c,'variable','VarRangeSet may not overwrite an input latch')
+            for slot in operation.slots:
+                bounds[slot].append(operation.value)
+                link.node(f'slot:{sid}:{slot}','object-variable',c,sourceId=sid,slot=slot)
+                link.edge('writes-object-variable',f'object:{target}',f'slot:{sid}:{slot}',c,operation.field,'late-phase')
+            parsed.append((c,kind,cond(c),None,operation.document()))
+        elif kind=='varrandom':
             from .native_random import literal_var_random
             clean(c,{'v','range'})
             try:slot,value,value_bounds=literal_var_random(dict(c['entries']))
@@ -1158,7 +1172,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","nothitby","explod","removeexplod","bindtoroot","playsnd","targetdrop") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        values=value if kind in ("varrangeset","hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","nothitby","explod","removeexplod","bindtoroot","playsnd","targetdrop") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         if actor_own_filter is not None:
             from .own_hit_eligibility import verify_contact_program_row
             verify_contact_program_row(c,kind,lowered,values,initial)

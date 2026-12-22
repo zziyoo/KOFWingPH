@@ -64,6 +64,7 @@ def collect(ir,report,fingerprints):
                   'completeObjectGraphs':sum(g['dependencyClosed'] for g in graphs),'objectGraphs':len(graphs),
                   'finalLinkedCharacters':int(linked),'runtimeVerifiedRealCharacters':0,
                   'independentDiagnosticRootGroups':len(groups),'parseIssueSites':len(issues)},
+        **({'localRangeControllers':report['localRangeControllers']} if report.get('localRangeControllers') else {}),
         'stateSets':{'conditionParsed':sorted(parsed),'localPrograms':sorted(local),'completePrograms':sorted(complete),
                      'dependencyClosed':ids('dependencyClosed')},
         'duplicateStateHeads':{str(n):count for n,count in sorted(numbers.items()) if count>1},

@@ -1948,12 +1948,12 @@ public sealed partial class BattleSimulation
                 // The outgoing animation boundary may write shared variables; it is not a second
                 // movement tick and its terminal request does not belong to the incoming move.
                 var boundary=boundaryProgram.Advance(before with { MoveElapsedFrames=old.TotalFrames },target,false,out _,out _,out _,
-                    sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame,targets,random);
+                    sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame,targets,random,_sourceMatch.TeamRoundAges?.ForSeat(i));
                 fighter=fighter with { SourceAction=boundary.SourceAction,SourceVelocityX=boundary.SourceVelocityX,
                     SourceVelocityY=boundary.SourceVelocityY,SourceVelocitySet=boundary.SourceVelocitySet };
             }
             if(fighter.IsInMove && definition.FindMoveById(fighter.MoveId!)?.SourceProgram is {} program) {
-                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn,sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame,targets,random);
+                fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn,sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame,targets,random,_sourceMatch.TeamRoundAges?.ForSeat(i));
                 ref var c=ref candidates[i];
                 c.SourceNoAutoTurn=noAutoTurn;
                 Int128 motionX=(Int128)dx.RawValue*(c.Facing==Facing.Right ? 1 : -1);

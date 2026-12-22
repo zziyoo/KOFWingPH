@@ -411,7 +411,11 @@ def object_invariants(rows, link, version):
                 except ValueError:return {}
                 continue
             if c['type']=='varrangeset':
-                return {}
+                from .native_range_set import literal_range_set
+                try:operation=literal_range_set(dict(c['entries']))
+                except ValueError:return {}
+                for slot in operation.slots:stable[slot].append(operation.value)
+                continue
             if c['type'] not in ('varset', 'varadd'):
                 continue
             try:
