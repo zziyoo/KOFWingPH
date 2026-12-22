@@ -706,6 +706,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     from .native_range_set import inspect_local_ranges
     local_ranges=inspect_local_ranges(original_ir)
     if local_ranges:report['localRangeControllers']=local_ranges
+    if domain.get('nativeRoundEntry'):
+        local=object_link.round_entry if object_link else None
+        linked=bool(report.get('sourceObjectPlan',{}).get('nativeRoundEntry')) and not report['gaps'] and 'sourceNeutral' in fighter
+        report['nativePositiveEntryCoverage']={'sourceHeadCount':sum(s['number']==5900 for s in original_ir['states']),
+            'wholeLocalProgram':bool(local),'controllerWrites':len(local['writes']) if local else 0,
+            'dependencyClosed':linked,'finalLinked':linked,'coreVerified':False,'windowsVerified':False}
     from .native_round_host import round_host_audit
     round_host=round_host_audit(original_ir)
     if round_host:report['nativeRoundHostEvidence']=round_host

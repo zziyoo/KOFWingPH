@@ -23,7 +23,7 @@ public sealed class SourceNativeRoundEntry
     internal static bool OwnEarlyCondition(System.Text.Json.JsonElement expr){
         var kind=expr.GetProperty("kind").GetString();var value=expr.GetProperty("value").GetString();
         return kind switch {
-            "number"=>true,"symbol"=>value=="gametime",
+            "number"=>true,
             "rootvar"=>value is "var" or "fvar",
             "binary" or "group" or "unary"=>expr.GetProperty("args").EnumerateArray().All(OwnEarlyCondition),
             _=>false

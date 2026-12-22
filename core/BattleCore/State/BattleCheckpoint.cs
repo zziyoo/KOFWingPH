@@ -132,6 +132,10 @@ public static class BattleCheckpoint
 
     private static void ValidateOpening(BattleState state)
     {
+        if(state.Fighters.Any(f=>f.PendingNativeRoundAir.HasValue!=(f.PendingNativeRoundContext is not null) ||
+            f.PendingNativeRoundContext is {} k && !k.IsValid) ||
+            state.Fighters.Where(f=>f.PendingNativeRoundContext is not null).Select(f=>f.PendingNativeRoundContext).Distinct().Count()>1)
+            throw new ArgumentException("Missing or inconsistent native round birth key.");
         if(state.Fighters.Any(f=>f.PendingNativeRoundAir.HasValue) && (state.Frame!=0 || state.Round.IsFinished || state.SourceObjects?.RootVariables is null ||
             state.Fighters.Any(f=>f.PendingNativeRoundAir is <0 || f.PendingNativeRoundAir.HasValue && (f.MoveId is not null || f.SourceNeutral is not null || f.LogicState!=NewKOF.BattleCore.Combat.FighterLogicState.Standing))))
             throw new ArgumentException("Invalid native positive-state selection checkpoint.");

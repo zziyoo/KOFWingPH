@@ -33,6 +33,26 @@ public sealed class R19F59NativeRoundEntryTests
         raw["Format"]=raw["Format"]!.GetValue<int>()-81920000;
         Assert.Throws<System.Text.Json.JsonException>(()=>BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(raw.ToJsonString())));
     }
+    [Theory][InlineData("RoundStart")][InlineData("GlobalTick")]
+    public void UntestedEarlyCreationCannotBeSmuggledInTheWirePlan(string phase)
+    {
+        var c=Owned.Value;var raw=System.Text.Json.Nodes.JsonNode.Parse(c.Json)!;
+        var r=raw["spawnRules"]![0]!.DeepClone().AsObject();r.Remove("rootMoveId");r.Remove("controllerSite");r["phase"]=phase;
+        if(phase=="GlobalTick"){r["order"]=99;r["ignoreHitPause"]=false;r["condition"]=System.Text.Json.Nodes.JsonNode.Parse("""{"kind":"number","value":"1","args":[]}""");}
+        raw["spawnRules"]!.AsArray().Add(r);
+        Assert.ThrowsAny<ArgumentException>(()=>SourceObjectPlanLoader.Load(c with {Json=raw.ToJsonString()},null));
+    }
+    [Fact] public void PendingCheckpointMatchesActualTeamAgesAndNonTrainingHost()
+    {
+        var c=Owned.Value;var ro=new FightRoster(c.Fighter,c.Fighter);var plan=SourceObjectPlanLoader.Load(c,c)!.ForRoster(ro);
+        var m=new MatchSession(new MatchRules(roundTimeSeconds:1),(_,_)=>ro,sourceObjectsForRoster:_=>plan);
+        m.StartMatch();var first=BattleCheckpoint.Read(BattleCheckpoint.Write(m.CurrentBattleState!));
+        Assert.ThrowsAny<ArgumentException>(()=>new BattleSimulation(ro,sourceObjects:plan,sourceMatch:m.CurrentSourceRound,
+              training:new TrainingRules()).Step(first,FrameInput.Empty(0)));
+        m.StepExact(60);m.StartNextRound();
+        Assert.ThrowsAny<ArgumentException>(()=>new BattleSimulation(ro,sourceObjects:plan,sourceMatch:m.CurrentSourceRound,
+              winnerRoundNumber:2).Step(first,FrameInput.Empty(0)));
+    }
     [Theory][InlineData(0,false)][InlineData(1,false)][InlineData(0,true)]
     public void NativeRootIsSelectedAtBirthNotDispatchedUntilItsFirstOrdinaryTick(int seat,bool both)
     {

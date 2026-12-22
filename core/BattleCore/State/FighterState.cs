@@ -102,6 +102,8 @@ public readonly record struct FighterState(
     public SourceRootNeutralState? SourceNeutral {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? PendingNativeRoundAir {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeRoundBirthKey? PendingNativeRoundContext {get;init;}
     // F41 only: eight raw local attack samples, one nibble per simulation tick.
     // Independent of recognizer candidates, consumption, facing and action buffer settings.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -583,3 +585,8 @@ public readonly record struct FighterState(
 
 /// <summary>A disabled strike group and its confirmation on the effective clock of the owning move.</summary>
 public readonly record struct ReversalConfirmation(int Frame, int MoveTick, int Group);
+
+public sealed record NativeRoundBirthKey(int RoundNumber,int P1SideAge,int P2SideAge)
+{
+    internal bool IsValid=>RoundNumber is >=1 and <=15 && P1SideAge==RoundNumber-1 && P2SideAge==RoundNumber-1;
+}

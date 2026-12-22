@@ -34,7 +34,6 @@ def prove(link,domain,states,actions,policy,air_text):
                 if n==-2:
                     expect(c['type'] in ('varset','varadd'),c,'nativeRoundEntry','unproved startup negative-state ordering')
                     expect(all(node.kind in ('number','binary','unary','group') or
-                        node.kind=='symbol' and node.value=='gametime' or
                         node.kind=='call' and node.value in ('var','fvar') for node in cond(c).walk()),
                         c,'nativeRoundEntry','early guard could observe a different player, positive state or animation')
 
@@ -46,6 +45,7 @@ def prove(link,domain,states,actions,policy,air_text):
     ids=[]
     for line in air_text.splitlines():
         decl=line.split(';',1)[0].strip()
+        expect(re.match(r'copy\s+action(?:\s|$)',decl,re.I) is None,s,'nativeRoundEntry','unproved Copy Action body in source AIR table')
         if not decl.startswith('['):continue
         header=re.fullmatch(r'\[\s*begin\s+action\s+([0-9]{1,9})\s*\]',decl,re.I)
         expect(header is not None,s,'nativeRoundEntry','unproved source AIR table declaration')

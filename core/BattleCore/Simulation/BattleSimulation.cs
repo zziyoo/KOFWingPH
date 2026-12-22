@@ -66,9 +66,9 @@ public sealed partial class BattleSimulation
         var domain=_sourceObjects.BirthRootIntegerDomain(previous?.SourceObjects,previousPlan,carryMask);
         IReadOnlyList<FighterState>? roots=null;
         if(_sourceObjects.HasNativeEntries){
-            if(_training is not null || _sourceMatch.TeamRoundAges is null)throw new ArgumentException("Native entry requires an ordinary authoritative two-root round.");
+            if(_training is not null || _sourceMatch.TeamRoundAges is not {} ages)throw new ArgumentException("Native entry requires an ordinary authoritative two-root round.");
             roots=state.Fighters.Select((f,seat)=>_sourceObjects.NativeEntry(seat) is {} entry
-                ? f with {PendingNativeRoundAir=entry.FirstAnimation}:f).ToArray();
+                ? f with {PendingNativeRoundAir=entry.FirstAnimation,PendingNativeRoundContext=new(_sourceMatch.RoundNumber,ages.P1,ages.P2)}:f).ToArray();
         }
         var born=WithSourceObjectDomain(state,domain,domain.SnapshotVersion,roots);
         return _sourceObjects.UsesBufferedRootCommand?SampleSourceRootCommands(born,FrameInput.Empty(born.Frame),true):born;
@@ -370,6 +370,10 @@ public sealed partial class BattleSimulation
             var f=state.Fighter(seat);var nativeEntry=_sourceObjects?.NativeEntry(seat);
             if(f.PendingNativeRoundAir!=((state.Frame==0)?nativeEntry?.FirstAnimation:null))
                 throw new ArgumentException("Mismatched native 5900 selection and owner.");
+            if(f.PendingNativeRoundAir.HasValue!=(f.PendingNativeRoundContext is not null) || f.PendingNativeRoundContext is {} key &&
+                (_training is not null || !key.IsValid || _sourceMatch.TeamRoundAges is not {} actual || key.RoundNumber!=_sourceMatch.RoundNumber ||
+                 key.P1SideAge!=actual.P1 || key.P2SideAge!=actual.P2))
+                throw new ArgumentException("Selected native entry requires its original ordinary team-side round.");
             if(f.PendingNativeRoundAir.HasValue && (_sourceMatch.TeamRoundAges is null || state.PendingThrow is not null ||
                 state.ScriptedPause.IsActive || state.SuperPause.IsActive || IsMaxActivationScreenFrozen(_roster,state) ||
                 state.Round.IsFinished || state.RoundOutro.IsActive || f.HitstopRemainingFrames!=0 || f.LogicState!=FighterLogicState.Standing ||
@@ -1308,7 +1312,7 @@ public sealed partial class BattleSimulation
 
             nextFighters[i] = (sourceTicks?[i] ?? fighter) with
             {
-                PendingNativeRoundAir=null,
+                PendingNativeRoundAir=null,PendingNativeRoundContext=null,
                 LogicState = candidates[i].LogicState,
                 MoveId = candidates[i].MoveId,
                 PhaseRemainingFrames = candidates[i].PhaseRemainingFrames,

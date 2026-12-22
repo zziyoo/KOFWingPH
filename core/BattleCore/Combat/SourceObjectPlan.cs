@@ -230,6 +230,8 @@ public sealed partial class SourceObjectPlan
             var p=list[0].Program;
             if(scope.RoundEntry is {} entry){
                 entry.Bind(scope.NativeIntegers,_automaticPrograms[scope.Seat]);
+                if(ordered.Any(r=>r.OwnerSeat==scope.Seat && r.Phase is SourceObjectSpawnRule.Timing.RoundStart or SourceObjectSpawnRule.Timing.GlobalTick))
+                    throw new ArgumentException("Unproved early object creation before native 5900.");
                 if(scope.Writes.Any(w=>!SourceNativeRoundEntry.OwnEarlyCondition(w.Condition) || !SourceNativeRoundEntry.OwnEarlyCondition(w.Value)))
                     throw new ArgumentException("Unproved root-global observation before native 5900.");
             }

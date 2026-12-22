@@ -1,5 +1,5 @@
 """Owned controlled full positive-state entry, separate from playables or private assets."""
-import argparse,json,os,subprocess,sys,zipfile
+import argparse,json,os,re,subprocess,sys,zipfile
 from pathlib import Path
 from root_round_host_acceptance import generate as predecessor
 from component_acceptance import ROOT
@@ -47,10 +47,14 @@ ctrl=1
             b=old.read(member)
             if member=='Neutral/lantern.cns':
                 b=b.decode().replace('Anim=9000','Anim=0').rstrip()+'\n'+body
+                if case!='match-clock':b=re.sub(r'GameTime>=\d+', 'Var(20)=1',b,flags=re.I)
                 if case=='ungated':b=b.replace('ctrl && command=', 'command=')
                 b=b.encode()
             if member=='Neutral/lantern.air':
                 if case=='negative-fallback':b+=b'\n[Begin Action -2]\n1800,0,0,0,2\n'
+                elif case.startswith('copy-body-'):
+                    copy={'copy-body-missing':b'CoPy AcTiOn 47285', 'copy-body-self':b'COPY ACTION 0','copy-body-known':b'Copy Action 1810'}[case]
+                    b+=b'\n[Begin Action 0]\n'+copy+b'  ; does not fall through to the next sprite\n1800,0,0,0,2\n'
                 elif case=='copy-air':b+=b'\n[Copy Action 0,1810]\n'
                 else:b+=b'\n[Begin Action 0]\n1800,0,0,0,2\n'
             new.writestr(member,b)
