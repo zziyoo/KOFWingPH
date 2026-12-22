@@ -27,7 +27,7 @@ def root_assignment(row,fields,admitted_float):
 def explicit_value(e,row):
     # Return the actual AST as well as its mathematical bounds proof. The
     # executable never substitutes this range proof for the authored expression.
-    if e.kind=='number' and re.fullmatch(r'\d{1,10}',e.value):
+    if e.kind=='number' and re.fullmatch(r'[0-9]{1,10}',e.value):
         val=int(e.value)
     elif e.kind=='unary' and e.value in ('+','-') and len(e.args)==1:
         val=explicit_value(e.args[0],row)*(-1 if e.value=='-' else 1)

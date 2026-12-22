@@ -31,7 +31,7 @@ def expect(ok, row, field, reason):
 
 
 def literal(text, row, field, reason="literal source integer required"):
-    expect(isinstance(text,str) and re.fullmatch(r"-?\d{1,9}", text),row,field,reason)
+    expect(isinstance(text,str) and re.fullmatch(r"-?[0-9]{1,9}", text),row,field,reason)
     return int(text)
 
 
@@ -55,14 +55,14 @@ def clock(row, symbol):
 
 def variable(row, values):
     expect(("v" in values) != ("fv" in values) or len(
-        [k for k in values if re.fullmatch(r"var\(\d+\)",k)]) == 1,
+        [k for k in values if re.fullmatch(r"var\([0-9]+\)",k)]) == 1,
            row,"variable","one declared integer object variable required")
     if "v" in values and "fv" not in values:
         slot=literal(values["v"],row,"v")
         expr=values.get("value")
         keys={"v","value"}
     else:
-        refs=[k for k in values if re.fullmatch(r"var\(\d+\)",k)]
+        refs=[k for k in values if re.fullmatch(r"var\([0-9]+\)",k)]
         expect(len(refs)==1,row,"variable","unsupported float or indirect object slot")
         slot=int(refs[0][4:-1])
         expr=values[refs[0]]

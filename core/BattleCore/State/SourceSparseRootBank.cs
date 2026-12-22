@@ -29,7 +29,7 @@ internal sealed class SourceSparseRootBank : IReadOnlyDictionary<string,int>
             value.ToString("X15",CultureInfo.InvariantCulture)!=s)throw new ArgumentException("Invalid persistent root presence bitmap.");
         return value;
     }
-    internal static bool High(string key)=>Cell(key,out var f,out int i)&&f&&i>=40;
+    internal static bool High(string key)=>key.Length==8 && key[5] is '4' or '5' && key[6] is >='0' and <='9' && key[7]==')' && key.StartsWith("fvar(",StringComparison.Ordinal);
     internal SourceSparseRootBank(IReadOnlyDictionary<string,int> bank,SourceRootPresence? supplied){
         if(supplied is not null){_ints=Parse(supplied.IntegerCells);_floats=Parse(supplied.FloatCells);}
         if(bank.Count>120)throw new ArgumentException("Oversized persistent root storage.");

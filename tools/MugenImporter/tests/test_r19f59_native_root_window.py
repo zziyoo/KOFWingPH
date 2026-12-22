@@ -18,7 +18,7 @@ class NativePersistentWindow(unittest.TestCase):
       self.assertFalse(span['sourceStateExecuted'] or span['linkedFromThisEvidence'])
 
  def test_unproved_source_indices_cannot_be_normalized_into_native_slots(self):
-  for case in ('nonascii-high','nonascii-low','unknown-high','raw-alias'):
+  for case in ('nonascii-high','nonascii-low','unknown-high','raw-alias','integer-unicode-dest','indexed-unicode-dest','unicode-value','unicode-predicate'):
    with self.subTest(case=case),tempfile.TemporaryDirectory() as t:
     p=generate(Path(t)/'case',case);r=json.loads((p/'import-report.json').read_text())
     self.assertTrue(r['gaps']);self.assertFalse((p/'source-object-plan.json').exists())

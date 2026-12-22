@@ -27,6 +27,10 @@ def generate(out,case='full'):
                 t=t[:a]+ops+t[z:]
                 reads={'nonascii-high':'５９','nonascii-low':'٢٩','unknown-high':'60'}
                 if case in reads:t=t.replace('trigger1=fvar(59)=59','trigger1=fvar('+reads[case]+')=59')
+                if case=='integer-unicode-dest':t=t.replace('var(23)=7','var(２３)=7')
+                if case=='indexed-unicode-dest':t=t.replace('var(23)=7','v=٢٣\nvalue=7')
+                if case=='unicode-predicate':t=t.replace('trigger1=fvar(59)=59','trigger1=fvar(59)=５９')
+                if case=='unicode-value':t=t.replace('var(23)=7','var(23)=７')
                 if case=='raw-alias':t=t.replace('[Statedef -1]','[State -2, noncanonical root writer]\ntype=VarSet\ntrigger1=1\nfvar(059)=12\n[Statedef -1]')
                 b=t.encode()
             new.writestr(member,b)
