@@ -10,6 +10,19 @@ def slot_ref(e):
         e.args[0].kind=='number' and re.fullmatch(r'\d{1,2}',e.args[0].value)):
         return f'{e.value}({int(e.args[0].value)})'
 
+def root_assignment(row,fields,admitted_float):
+    """Bounded owner only: keep helper and historical untyped writers unchanged."""
+    keys=[k for k in fields if re.fullmatch(r'fvar\(\d+\)',k)]
+    if not keys and 'fv' not in fields:return variable(row,fields)
+    field='fv' if 'fv' in fields else (keys[0] if len(keys)==1 else '')
+    index=fields.get('fv','') if field=='fv' else field[5:-1]
+    expect(bool(re.fullmatch(r'[0-9]{1,2}',index)) and int(index) in admitted_float,row,'variable','unproved or unowned float root slot')
+    expr=fields.get('value') if field=='fv' else fields[field]
+    expect(row['type']=='varset' and isinstance(expr,str) and
+           re.fullmatch(r'-?[0-9]{1,8}',expr) and abs(int(expr))<=2**24,row,'value',
+           'float root writes require an exactly represented literal; arithmetic writers are not admitted')
+    return f'fvar({int(index)})',expr,({'fv','value'} if field=='fv' else {field})
+
 def explicit_value(e,row):
     # Return the actual AST as well as its mathematical bounds proof. The
     # executable never substitutes this range proof for the authored expression.
@@ -37,6 +50,8 @@ def read(e,link,row,field,node,phase):
 
 def collect(link,rows,normalized):
     native={f"var({n})":(0,0) for n in (link.native_integers or {}).get("slots",())}
+    floats=(link.native_integers or {}).get("floatSlots",())
+    native.update({f"fvar({n})":(0,0) for n in floats})
     if link.opening_config is not None:native.update(link.opening_config.parent_slots)
     if link.palette_value_range is not None:
         name,values=link.palette_value_range;native[name]=values
@@ -51,7 +66,7 @@ def collect(link,rows,normalized):
         link.global_order[(row['file'],row['line'])]=order
         if row['type'] not in ('varset','varadd'):continue
         with link.checking('global-writer'):
-            env=dict(row['entries']);slot,raw,keys=variable(row,env)
+            env=dict(row['entries']);slot,raw,keys=root_assignment(row,env,floats)
             keys|={'type','ignorehitpause','persistent'}
             leaves=[k for k,_ in row['entries'] if not re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)]
             expect(set(leaves)<=keys and len(leaves)==len(set(leaves)),row,'variable','unmapped/duplicate global writer fields')

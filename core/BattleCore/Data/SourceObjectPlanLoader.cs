@@ -113,11 +113,13 @@ public static class SourceObjectPlanLoader
                     if(root.TryGetProperty("rootNativeIntegers",out var nativeRow)) {
                         if(doc.Fighter.SourceNeutral is not {} neutral)
                             throw new ArgumentException("Native source integers require an explicit source root-neutral owner.");
-                        Fields(nativeRow,"slots","persistFrom");
+                        Fields(nativeRow,"slots","persistFrom","floatSlots","floatPersistFrom");
                         string corpus=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
                             doc.Fighter.FighterId, root, neutral=neutral.AutomaticIdentity, moves=doc.Fighter.Moves
                                 .OrderBy(m=>m.MoveId,StringComparer.Ordinal).Select(m=>new {m.MoveId,m.CommandId,m.TotalFrames, program=m.SourceProgram?.ToJson()}) })));
-                        native=new(Items(nativeRow,"slots").Select(r=>r.GetInt32()),Int(nativeRow,"persistFrom"),corpus);
+                        native=new(Items(nativeRow,"slots").Select(r=>r.GetInt32()),Int(nativeRow,"persistFrom"),corpus,
+                            nativeRow.TryGetProperty("floatSlots",out _)?Items(nativeRow,"floatSlots").Select(r=>r.GetInt32()):null,
+                            nativeRow.TryGetProperty("floatPersistFrom",out _)?Int(nativeRow,"floatPersistFrom"):null);
                     }
                     scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening));
                 }

@@ -224,10 +224,16 @@ public sealed partial class SourceObjectPlan
         _defs=new ReadOnlyDictionary<string,SourceObjectDefinition>(list.ToDictionary(d=>d.Id,StringComparer.Ordinal));
         foreach(var scope in rootScopes??[]) {
             if(scope.NativeIntegers is {} native &&
-               _automaticPrograms[scope.Seat]?.RootModeSlots.Intersect(native.Keys).Any()!=true)
+               _automaticPrograms[scope.Seat]?.RootModeSlots.Intersect(native.Slots.Select(SourceRootIntegerBank.Key)).Any()!=true)
                 throw new ArgumentException("Native source integers require a bound authored root mode consumer.");
             if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
             var p=list[0].Program;
+            if(scope.NativeIntegers?.FloatSlots is {} floated){
+                var ownedFloats=floated.Select(n=>FormattableString.Invariant($"fvar({n})")).ToHashSet(StringComparer.Ordinal);
+                if(ownedFloats.Any(k=>!scope.Writes.Any(w=>w.Slot==k))) throw new ArgumentException("Source float storage needs its authored root writer.");
+                foreach(var w in scope.Writes.Where(w=>ownedFloats.Contains(w.Slot)))
+                    if(w.Add || !SourceRootIntegerBank.SafeFloatWrite(w.Value))throw new ArgumentException("Root float birth supports exact integral literal stores only.");
+            }
             foreach(var w in scope.Writes){
                 // The count license belongs to this complete source predicate, never to the seat or to a whole program.
                 // BindOpeningPaletteProviders and the later actual-fighter bind check the writer identity and its full source corpus.

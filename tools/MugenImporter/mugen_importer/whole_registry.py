@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -143,6 +143,11 @@ def _scope(domain):
             not isinstance(slots,list) or not 0<len(slots)<=60 or
             any(type(n) is not int or not 0<=n<60 for n in slots) or len(set(slots))!=len(slots)):
             raise ValueError('native root integers need unique bounded slots in an isolated source root-neutral v2 domain')
+    if 'rootFloatSlots' in domain:
+        slots=domain['rootFloatSlots']
+        if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=40 or
+            any(type(n) is not int or not 0<=n<40 for n in slots) or len(set(slots))!=len(slots)):
+            raise ValueError('typed root float storage needs a proved root owner and unique bounded slots')
     if 'rootPaletteBootstrap' in domain and ('rootIntegerSlots' not in domain or type(domain['rootPaletteBootstrap']) is not int or not 0<=domain['rootPaletteBootstrap']<=2_147_483_647):
         raise ValueError('opening source palette bootstrap needs a literal helper ID and owned integers')
     if 'rootOpeningConfigHelper' in domain and ('rootPaletteBootstrap' not in domain or
@@ -698,6 +703,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     from .native_range_set import inspect_local_ranges
     local_ranges=inspect_local_ranges(original_ir)
     if local_ranges:report['localRangeControllers']=local_ranges
+    from .native_round_host import round_host_audit
+    round_host=round_host_audit(original_ir)
+    if round_host:report['nativeRoundHostEvidence']=round_host
     evidence=collect(original_ir,sources)
     if evidence['reads']:
         report['objectDependencies']=evidence

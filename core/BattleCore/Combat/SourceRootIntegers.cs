@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Combat;
 
@@ -7,15 +8,39 @@ public sealed class SourceRootIntegerBank
 {
     public IReadOnlyList<int> Slots {get;}
     public int PersistFrom {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<int>? FloatSlots {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? FloatPersistFrom {get;}
     internal string CorpusIdentity {get;}
-    internal SourceRootIntegerBank(IEnumerable<int> slots,int persistFrom,string corpusIdentity)
+    internal SourceRootIntegerBank(IEnumerable<int> slots,int persistFrom,string corpusIdentity,IEnumerable<int>? floatSlots=null,int? floatPersistFrom=null)
     {
         var s=slots.Take(61).Order().ToArray();
         if(s.Length is <1 or >60 || s.Any(n=>n is <0 or >=60) || s.Distinct().Count()!=s.Length || persistFrom is <0 or >60)
             throw new ArgumentException("Invalid native source integer storage or round reset boundary.");
+        if((floatSlots is null)!=(floatPersistFrom is null))throw new ArgumentException("Incomplete native float policy.");
+        if(floatSlots is not null){
+            var f=floatSlots.Take(41).Order().ToArray();
+            if(f.Length is <1 or >40 || f.Any(i=>i is <0 or >=40) || f.Distinct().Count()!=f.Length || floatPersistFrom is <0 or >40)
+                throw new ArgumentException("Invalid bounded source float storage.");
+            FloatSlots=Array.AsReadOnly(f);FloatPersistFrom=floatPersistFrom;
+        }
         Slots=Array.AsReadOnly(s);PersistFrom=persistFrom;CorpusIdentity=corpusIdentity;
     }
-    internal IEnumerable<string> Keys=>Slots.Select(Key);
+    internal IEnumerable<(string Key,bool Persists)> Cells=>Slots.Select(n=>(Key(n),n>=PersistFrom))
+        .Concat((FloatSlots??[]).Select(n=>(FormattableString.Invariant($"fvar({n})"),n>=FloatPersistFrom!.Value)));
+    internal IEnumerable<string> Keys=>Cells.Select(c=>c.Key);
+    internal static bool SafeFloatWrite(System.Text.Json.JsonElement node) {
+        if(node.GetProperty("kind").GetString()=="unary" && node.GetProperty("value").GetString()=="-" && node.GetProperty("args").GetArrayLength()==1)
+            node=node.GetProperty("args")[0];
+        return node.GetProperty("kind").GetString()=="number" && node.GetProperty("args").GetArrayLength()==0 &&
+            int.TryParse(node.GetProperty("value").GetString(),NumberStyles.None,CultureInfo.InvariantCulture,out var n) && n<=16777216;
+    }
+    internal bool ContainsAlias(string s){
+        bool f=s.StartsWith("fvar(",StringComparison.Ordinal);
+        int offset=f?5:4;
+        return (f||s.StartsWith("var(",StringComparison.Ordinal)) && s.EndsWith(')') &&
+            int.TryParse(s.AsSpan(offset,s.Length-offset-1),NumberStyles.None,CultureInfo.InvariantCulture,out int n)
+            && (f?FloatSlots?.Contains(n)==true:Slots.Contains(n));
+    }
     internal static string Key(int slot)=>FormattableString.Invariant($"var({slot})");
 }
 
@@ -26,9 +51,7 @@ public sealed partial class SourceObjectPlan
     {
         foreach(var (seat,scope) in _scopes)if(scope.NativeIntegers is {} native)
             foreach(var move in roster.Fighter(seat).Moves)
-                if(move.SourceProgram?.InitialVariables.Keys.Any(k=>k.StartsWith("var(",StringComparison.Ordinal) &&
-                    k.EndsWith(')') && int.TryParse(k.AsSpan(4,k.Length-5),NumberStyles.None,CultureInfo.InvariantCulture,
-                        out int index) && native.Slots.Contains(index))==true)
+                if(move.SourceProgram?.InitialVariables.Keys.Any(native.ContainsAlias)==true)
                     throw new ArgumentException("Action-local writer aliases the persistent root bank for "+move.MoveId);
     }
 
@@ -39,9 +62,8 @@ public sealed partial class SourceObjectPlan
         var banks=CopyBanks(null);
         foreach(var (seat,scope) in _scopes)
             if(scope.NativeIntegers is {} native)
-                foreach(var slot in native.Slots) {
-                    string key=SourceRootIntegerBank.Key(slot);
-                    bool retain=!newRound || (carryMask&(1<<seat))!=0 && slot>=native.PersistFrom;
+                foreach(var (key,persists) in native.Cells) {
+                    bool retain=!newRound || (carryMask&(1<<seat))!=0 && persists;
                     banks[seat].Add(key,retain && previous?.RootVariables?[seat].TryGetValue(key,out int value)==true?value:0);
                 }
         return banks;

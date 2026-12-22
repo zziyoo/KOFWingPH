@@ -24,14 +24,14 @@ def declare(link, domain, rows):
     raw=values[0] if values else '2147483647'
     expect(re.fullmatch(r'[0-9]{1,10}',raw) is not None and int(raw)<=2147483647,
            where,'IntPersistIndex','native IntPersistIndex needs a proved nonnegative int32')
-    from .source_global_bank import slot_ref
-    used=set()
+    from .source_global_bank import slot_ref,root_assignment
+    used=set();root_writes=set()
     for root in rows.get(-2,[]):
         for ctl in root['controllers']:
             if ctl['type'] in ('varset','varadd'):
-                try:slot,_,_=variable(ctl,dict(ctl['entries']))
+                try:slot,_,_=root_assignment(ctl,dict(ctl['entries']),domain.get('rootFloatSlots',[]))
                 except ObjectGap:continue # regular controller gate reports this
-                used.add(slot)
+                used.add(slot);root_writes.add(slot)
     for root in rows.get(domain['rootNeutralState'],[]):
         for ctl in root['controllers']:
             for k,v in ctl['entries']:
@@ -54,3 +54,13 @@ def declare(link, domain, rows):
     link.native_integers={'slots':sorted(selected),'persistFrom':min(int(raw),60)}
     link.native_integer_proof={**link.native_integers,'origin':'authored' if values else 'source-default',
                                'sourceIntPersistIndex':int(raw),'file':member,'line':sections[0]['line'] if sections else None}
+
+    floats=domain.get('rootFloatSlots')
+    if floats is not None:
+        from .native_round_host import persistence
+        try:value,origin=persistence(sections,'floatpersistindex')
+        except ValueError as error:raise ObjectGap(where,'FloatPersistIndex',str(error)) from error
+        expect(all(f'fvar({n})' in root_writes for n in floats),anchor,'rootFloatSlots','unproved float slot has no authored root reference')
+        extra=dict(floatSlots=sorted(floats),floatPersistFrom=min(40,int(value)))
+        link.native_integers.update(extra)
+        link.native_integer_proof.update(extra,sourceFloatPersistIndex=int(value),floatOrigin=origin)
