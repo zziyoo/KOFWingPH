@@ -229,6 +229,8 @@ public sealed partial class SourceObjectPlan
             if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
             var p=list[0].Program;
             if(scope.NativeIntegers?.FloatSlots is {} floated){
+                if(scope.Slots.Any(k=>scope.NativeIntegers.ContainsAlias(k) && !scope.NativeIntegers.Keys.Contains(k,StringComparer.Ordinal)))
+                    throw new ArgumentException("A padded root selector aliases a native cell in a typed root scope.");
                 var ownedFloats=floated.Select(n=>FormattableString.Invariant($"fvar({n})")).ToHashSet(StringComparer.Ordinal);
                 if(ownedFloats.Any(k=>!scope.Writes.Any(w=>w.Slot==k))) throw new ArgumentException("Source float storage needs its authored root writer.");
                 foreach(var w in scope.Writes.Where(w=>ownedFloats.Contains(w.Slot)))
@@ -295,6 +297,10 @@ public sealed partial class SourceObjectPlan
                 parentDef.Combat is null && ordered.Any(r=>r.TargetDefinitionId==origin && r.Space is null))
                 throw new ArgumentException("P1-relative birth requires a known space at every possible parent creation site.");
             var writes=target.Programs.SelectMany(p=>p.ParentVariableSlots).Distinct(StringComparer.Ordinal).ToArray();
+            if(rule.ParentDefinitionId is null && rule.OwnerSeat is int owner &&
+                _scopes.GetValueOrDefault(owner)?.NativeIntegers?.FloatSlots is {} rootFloats &&
+                rootFloats.Any(n=>writes.Contains(FormattableString.Invariant($"fvar({n})"))))
+                throw new ArgumentException("Unproved direct helper write to a persistent source root float.");
             var accessed=writes.Concat(target.Programs.SelectMany(p=>p.ParentReads)).Distinct(StringComparer.Ordinal).ToArray();
             if(rule.ParentDefinitionId is { } parent) {
                 if(!_defs.TryGetValue(parent,out var def) || !def.PersistentLifetime && rule.CompletedParentTicks>=def.Program.TotalFrames)

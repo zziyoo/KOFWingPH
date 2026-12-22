@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Data;
 using NewKOF.BattleCore.Match;
@@ -22,6 +23,30 @@ public sealed class R19F59RootRoundHostTests
         return new(FighterDataLoader.Load(read("fighter.json")),read("source-object-plan.json"),name);
     }
     private static readonly Lazy<SourceObjectPlanDocument> Persist=new(()=>Generate("persistent")),Reset=new(()=>Generate("default"));
+    [Fact]
+    public void RawTypedRootScopeCannotSplitOneCellIntoAPaddedAlias()
+    {
+        var owned=Persist.Value;var wire=JsonNode.Parse(owned.Json)!.AsObject();
+        var native=wire["rootNativeIntegers"]!.AsObject();
+        native["floatSlots"]!.AsArray().Add(3);wire["rootVariableSlots"]!.AsArray().Add("fvar(3)");wire["rootVariableSlots"]!.AsArray().Add("fvar(03)");
+        foreach(var k in new[]{"fvar(3)","fvar(03)"}) {
+            var globals=wire["globalControllers"]!.AsArray();var w=globals[globals.Count-1]!.DeepClone();
+            w["slot"]=k;w["order"]=globals.Max(z=>z!["order"]!.GetValue<int>())+1;globals.Add(w);
+        }
+        var forged=owned with{Json=wire.ToJsonString()};
+        Assert.Contains("padded",Assert.ThrowsAny<ArgumentException>(()=>SourceObjectPlanLoader.Load(forged,null)).Message,StringComparison.OrdinalIgnoreCase);
+    }
+    [Theory][InlineData("parentvarset")][InlineData("parentvaradd")]
+    public void RawDirectChildCannotMutateAnExactRootFloatCell(string kind)
+    {
+        var owned=Persist.Value;var wire=JsonNode.Parse(owned.Json)!.AsObject();
+        foreach(var d in wire["definitions"]!.AsArray()) {
+            var row=JsonNode.Parse("""{"kind":"test","condition":{"kind":"number","value":"1","args":[]},"persistent":1,"ignoreHitPause":false,"values":{"fvar(19)":{"kind":"number","value":"77","args":[]}}}""")!;
+            row["kind"]=kind;d!["program"]!["controllers"]!.AsArray().Insert(0,row);
+        }
+        var forged=owned with{Json=wire.ToJsonString()};
+        Assert.Contains("direct helper",Assert.ThrowsAny<ArgumentException>(()=>SourceObjectPlanLoader.Load(forged,null)).Message,StringComparison.OrdinalIgnoreCase);
+    }
     [Theory][InlineData(0)][InlineData(1)]
     public void OwnRootBanksResetAfterBothSeatsFinishAndBeforeTheNextRoundTicks(int retained)
     {
