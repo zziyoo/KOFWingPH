@@ -1,0 +1,3887 @@
+{
+  "schemaVersion": 1,
+  "tool": "R19C historical test reproducibility check",
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "system": "Windows",
+    "python": "3.14.3",
+    "machine": "AMD64",
+    "checkout": "<checkout>",
+    "pillow": "12.1.1",
+    "dotnet": "10.0.403",
+    "terryArchive": {
+      "path": "local-mugen/terry.zip",
+      "present": false,
+      "matchesPublishedSha256": false
+    }
+  },
+  "coreFailures": {
+    "receipt": {
+      "candidateCommit": "9812866905f58330b5bcbd4fb6522a0df73816f6",
+      "platform": "Windows",
+      "sdk": "10.0.403",
+      "passed": 5201,
+      "failed": 100,
+      "total": 5301,
+      "sameNamesMessagesAndNormalizedStacks": true
+    },
+    "classification": {
+      "privateFixtureMissing": 100,
+      "environmentLimit": 0,
+      "realDefectInHistoricalSet": 0,
+      "unclassified": 0
+    },
+    "targets": [
+      {
+        "path": "data/characters/terry98-mvp-d-default/manifest.json",
+        "failures": 21,
+        "exists": false,
+        "categories": [
+          "private-fixture-missing"
+        ],
+        "classes": [
+          "BusterWhiffAnimationTests",
+          "PlayerMaxActivationImmunityTests"
+        ]
+      },
+      {
+        "path": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "failures": 21,
+        "exists": false,
+        "categories": [
+          "private-fixture-missing"
+        ],
+        "classes": [
+          "BusterWhiffAnimationTests",
+          "PlayerMaxActivationImmunityTests"
+        ]
+      },
+      {
+        "path": "data/characters/terry98-stage32-default/default.fighter.json",
+        "failures": 8,
+        "exists": false,
+        "categories": [
+          "private-fixture-missing"
+        ],
+        "classes": [
+          "PowerTests"
+        ]
+      },
+      {
+        "path": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "failures": 15,
+        "exists": false,
+        "categories": [
+          "private-fixture-missing"
+        ],
+        "classes": [
+          "ThrowTimelineTests"
+        ]
+      },
+      {
+        "path": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "failures": 21,
+        "exists": false,
+        "categories": [
+          "private-fixture-missing"
+        ],
+        "classes": [
+          "Stage32StrongInputTests",
+          "Stage32StrongTackleTests"
+        ]
+      },
+      {
+        "path": "data/imported-characters/terry98-stage32-tackle-r1/mode2.fighter.json",
+        "failures": 2,
+        "exists": false,
+        "categories": [
+          "private-fixture-missing"
+        ],
+        "classes": [
+          "Stage32StrongInputTests",
+          "Stage32StrongTackleTests"
+        ]
+      },
+      {
+        "path": "data/imported-characters/terry98-stage33-wave-r1/default.fighter.json",
+        "failures": 1,
+        "exists": false,
+        "categories": [
+          "private-fixture-missing"
+        ],
+        "classes": [
+          "Stage33Mode2WaveTests"
+        ]
+      },
+      {
+        "path": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "failures": 11,
+        "exists": false,
+        "categories": [
+          "private-fixture-missing"
+        ],
+        "classes": [
+          "Stage33Mode2WaveTests"
+        ]
+      }
+    ],
+    "rows": [
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: HeavyPunch, scenario: \"both-miss\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: HeavyPunch, scenario: \"first-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: HeavyPunch, scenario: \"first-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: HeavyPunch, scenario: \"second-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: HeavyPunch, scenario: \"second-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: LightPunch, scenario: \"both-miss\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: LightPunch, scenario: \"first-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: LightPunch, scenario: \"first-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: LightPunch, scenario: \"second-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: LightPunch, scenario: \"second-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: HeavyPunch, scenario: \"both-miss\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: HeavyPunch, scenario: \"first-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: HeavyPunch, scenario: \"first-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: HeavyPunch, scenario: \"second-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: HeavyPunch, scenario: \"second-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: LightPunch, scenario: \"both-miss\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: LightPunch, scenario: \"first-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: LightPunch, scenario: \"first-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: LightPunch, scenario: \"second-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: LightPunch, scenario: \"second-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: HeavyPunch, scenario: \"both-miss\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: HeavyPunch, scenario: \"first-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: HeavyPunch, scenario: \"first-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: HeavyPunch, scenario: \"second-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: HeavyPunch, scenario: \"second-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: LightPunch, scenario: \"both-miss\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: LightPunch, scenario: \"first-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: LightPunch, scenario: \"first-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: LightPunch, scenario: \"second-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: LightPunch, scenario: \"second-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: HeavyPunch, scenario: \"both-miss\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: HeavyPunch, scenario: \"first-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: HeavyPunch, scenario: \"first-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: HeavyPunch, scenario: \"second-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: HeavyPunch, scenario: \"second-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: LightPunch, scenario: \"both-miss\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: LightPunch, scenario: \"first-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: LightPunch, scenario: \"first-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: LightPunch, scenario: \"second-guard\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: LightPunch, scenario: \"second-hit\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.PlayerMaxActivationImmunityTests.BurstDurationMatchesEveryAuthoredVisualFrame_WithoutChangingCostOrMoveLength(mode: \"default\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-default/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.PlayerMaxActivationImmunityTests.BurstDurationMatchesEveryAuthoredVisualFrame_WithoutChangingCostOrMoveLength(mode: \"mode2\")",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-mvp-d-mode2/manifest.json",
+        "exceptionType": "FileNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.PowerTests.CloseTwoHitHeavyPunch_GrantsSixPowerPerHit",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-stage32-default/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.PowerTests.CrouchHeavyPunch_GrantsSixPower",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-stage32-default/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.PowerTests.GuardedLightPunch_GrantsOriginalGuardPower",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-stage32-default/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.PowerTests.ImportedPowerValues_MatchOriginalExpressions",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-stage32-default/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.PowerTests.LightPunchHit_GrantsOriginalGetAndGivePower",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-stage32-default/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.PowerTests.PowerClampsAtOriginalMaximum",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-stage32-default/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.PowerTests.PowerIsDeterministicAcrossRuns",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-stage32-default/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.PowerTests.WhiffedPunch_GrantsNoPower",
+        "category": "private-fixture-missing",
+        "target": "data/characters/terry98-stage32-default/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(elapsed: 17, allowed: False)",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(elapsed: 18, allowed: True)",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(elapsed: 19, allowed: True)",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(elapsed: 20, allowed: False)",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.CancelRoutesReachTheStrongTackleOnlyWhereAuthored",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.HelperClockSurvivesHitPauseAndFreezesDuringGlobalPause",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.HitPauseInputStartsTheStrongTackleAfterThaw",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(elapsed: 3, allowed: False)",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(elapsed: 4, allowed: True)",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(elapsed: 5, allowed: True)",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(elapsed: 6, allowed: True)",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(elapsed: 7, allowed: False)",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.ModeTwoHasNoStrongRouteFromTheSameGesture",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.ReversedRisingUpperCanCancelIntoTheStrongTackle",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.StrongAndWeakTackleCompeteOnTheButton",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.StrongCommandMatchesTheAuditedContract",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongInputTests.StrongGestureRequiresTheCompletedMotionInsideTheAuditedWindow",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.BoundaryTickDoesNotConsumeTheGroundCommand",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.GeneratedProfilePublishesTheAuditedStrongContract",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.LateContactSettlesTheRetainedGenerationPayload",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.ModeTwoProfileKeepsTheStrongTackleOut",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.StrongCommandStartsTheMoveFromTheNativeMotion",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.StrongFlightReachesTheFloorExactlyOnTheLastAirTick",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.DefaultProfileDoesNotReceiveTheMode2Wave",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/default.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.GeneratedMode2ProfilePublishesTheAuditedWaveContract",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.HeavyPunchWaveCancelUsesTheAudited215Window",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.LightPunchWaveCancelUsesTheAudited205Window",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.LiveProjectileBlocksTheNextWaveUntilItIsGone",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.MirrorWaveSpawnsBehindTheFacedDirection",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.SpawnTickContactDealsNativeWeakDamageAndRemovesNextTick",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.StandingBackGuardsTheNativeProjectileForNineChip",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.TwoMode2ProjectilesCancelEachOther",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.WaveCancelIsRejectedAfterThe205Window",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.WaveSpawnsTheNativeProjectileAtTickFourteen",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.WaveTravelsToTheNativeEdgeBoundAndDisappears",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json",
+        "exceptionType": "json",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5CandidateProfile_LoadsBothTimelineThrows",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryAirborneTarget_IsRejectedAndFallsBack",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryBothThrows_ClashWithoutDamage",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryFarInput_FallsBackToStandHeavyPunch",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryGuardingTarget_IsStillThrown",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryKickThrow_MatchesObservedDynamicDamageAndTiming",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryPunchThrow_MatchesObservedDynamicDamageAndTiming",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowAtBodyDistanceElevenPointFive_FallsBack",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowAtBodyDistanceTen_StartsThrow",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowAtStageEdge_ClampsBoundVictim",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowKO_ClearsLockAndEndsRound",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowSnapshot_ContinuesWithoutRepeatingDamage",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrow_DoesNotGrantMeter",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrow_TechUsesOriginalNineTickWindow",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      },
+      {
+        "test": "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5ThrowDamageExpression_PreservesOriginalOrderAndObservedValues",
+        "category": "private-fixture-missing",
+        "target": "data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json",
+        "exceptionType": "DirectoryNotFoundException",
+        "targetExists": false
+      }
+    ]
+  },
+  "pythonSkips": {
+    "receipt": {
+      "candidateCommit": "9812866905f58330b5bcbd4fb6522a0df73816f6",
+      "windows": {
+        "passed": 440,
+        "skipped": 47,
+        "failed": 0,
+        "total": 487
+      },
+      "linux": {
+        "passed": 439,
+        "skipped": 47,
+        "failed": 1,
+        "total": 487
+      },
+      "skipCount": 47
+    },
+    "environment": {
+      "gateVariable": "NEWKOF_TERRY_AUDIT",
+      "gateSet": false,
+      "gateDirectoryExists": false,
+      "gatePointsInsideCheckout": false
+    },
+    "classification": {
+      "privateFixtureMissing": 47,
+      "environmentLimit": 0,
+      "realDefectInHistoricalSet": 0,
+      "unclassified": 0
+    },
+    "modules": [
+      "test_action_assets",
+      "test_action_combat",
+      "test_action_profile",
+      "test_state_crouch_light_kick",
+      "test_state_forward_light_punch",
+      "test_state_ground_blowback",
+      "test_state_rising_tackle",
+      "test_state_rising_upper",
+      "test_state_standing_heavy_kicks",
+      "test_state_standing_light_kicks",
+      "test_state_sweep_wave"
+    ],
+    "rows": [
+      {
+        "test": "test_action_assets.RealActionAssetsTests.test_missing_voice_is_a_failure_not_an_optional_default_sound",
+        "module": "test_action_assets",
+        "historicalReason": "requires authorized real resources",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_action_assets.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "checkout",
+            "path": "tests/fixtures/real-action/generated"
+          },
+          {
+            "root": "checkout",
+            "path": "data/characters/terry98-mvp-d-mode2"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "checkout",
+            "path": "tests/fixtures/real-action/generated",
+            "presentAtCheckout": true,
+            "presentInGateDir": null,
+            "existsAtReadLocation": true
+          },
+          {
+            "root": "checkout",
+            "path": "data/characters/terry98-mvp-d-mode2",
+            "presentAtCheckout": true,
+            "presentInGateDir": null,
+            "existsAtReadLocation": true
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_action_assets.RealActionAssetsTests.test_real_air_sprite_indexes_textures_and_original_sound_resolve",
+        "module": "test_action_assets",
+        "historicalReason": "requires authorized real resources",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_action_assets.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "checkout",
+            "path": "tests/fixtures/real-action/generated"
+          },
+          {
+            "root": "checkout",
+            "path": "data/characters/terry98-mvp-d-mode2"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "checkout",
+            "path": "tests/fixtures/real-action/generated",
+            "presentAtCheckout": true,
+            "presentInGateDir": null,
+            "existsAtReadLocation": true
+          },
+          {
+            "root": "checkout",
+            "path": "data/characters/terry98-mvp-d-mode2",
+            "presentAtCheckout": true,
+            "presentInGateDir": null,
+            "existsAtReadLocation": true
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_action_assets.RealActionAssetsTests.test_unrelated_authorized_archive_cannot_supply_mismatched_frames",
+        "module": "test_action_assets",
+        "historicalReason": "requires authorized real resources",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_action_assets.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "checkout",
+            "path": "tests/fixtures/real-action/generated"
+          },
+          {
+            "root": "checkout",
+            "path": "data/characters/terry98-mvp-d-mode2"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "checkout",
+            "path": "tests/fixtures/real-action/generated",
+            "presentAtCheckout": true,
+            "presentInGateDir": null,
+            "existsAtReadLocation": true
+          },
+          {
+            "root": "checkout",
+            "path": "data/characters/terry98-mvp-d-mode2",
+            "presentAtCheckout": true,
+            "presentInGateDir": null,
+            "existsAtReadLocation": true
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_action_assets.RealActionAssetsTests.test_voice_identity_cannot_be_deleted_or_replaced_by_another_existing_sample",
+        "module": "test_action_assets",
+        "historicalReason": "requires authorized real resources",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_action_assets.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "checkout",
+            "path": "tests/fixtures/real-action/generated"
+          },
+          {
+            "root": "checkout",
+            "path": "data/characters/terry98-mvp-d-mode2"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "checkout",
+            "path": "tests/fixtures/real-action/generated",
+            "presentAtCheckout": true,
+            "presentInGateDir": null,
+            "existsAtReadLocation": true
+          },
+          {
+            "root": "checkout",
+            "path": "data/characters/terry98-mvp-d-mode2",
+            "presentAtCheckout": true,
+            "presentInGateDir": null,
+            "existsAtReadLocation": true
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_action_combat.CombatActionTests.test_real_ordinary_attack_is_generated_from_source_not_existing_move",
+        "module": "test_action_combat",
+        "historicalReason": "authorized archive required",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_action_combat.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_action_profile.RealSourceActionTests.test_real_source_taunt_is_complete_only_in_explicit_human_neutral_profile",
+        "module": "test_action_profile",
+        "historicalReason": "requires authorized real archive",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_action_profile.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_crouch_light_kick.OriginalCrouchLightKickTests.test_action_geometry_comes_from_430_instead_of_the_sweep",
+        "module": "test_state_crouch_light_kick",
+        "historicalReason": "requires the local original Terry archive and manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_crouch_light_kick.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage24-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_crouch_light_kick.OriginalCrouchLightKickTests.test_body_rejects_measured_reactions_that_disagree_with_the_source",
+        "module": "test_state_crouch_light_kick",
+        "historicalReason": "requires the local original Terry archive and manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_crouch_light_kick.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage24-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_crouch_light_kick.OriginalCrouchLightKickTests.test_cmd_chain_windows_use_air_elements_and_wave_only_has_natural_permission",
+        "module": "test_state_crouch_light_kick",
+        "historicalReason": "requires the local original Terry archive and manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_crouch_light_kick.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage24-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_crouch_light_kick.OriginalCrouchLightKickTests.test_ground_low_contact_does_not_import_the_trip",
+        "module": "test_state_crouch_light_kick",
+        "historicalReason": "requires the local original Terry archive and manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_crouch_light_kick.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage24-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_crouch_light_kick.OriginalCrouchLightKickTests.test_mode2_reserves_the_motion_only_on_natural_ground_entry",
+        "module": "test_state_crouch_light_kick",
+        "historicalReason": "requires the local original Terry archive and manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_crouch_light_kick.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage24-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_crouch_light_kick.OriginalCrouchLightKickTests.test_normal_routes_use_the_audited_window_and_never_grant_430_wave_cancel",
+        "module": "test_state_crouch_light_kick",
+        "historicalReason": "requires the local original Terry archive and manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_crouch_light_kick.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage24-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_crouch_light_kick.OriginalCrouchLightKickTests.test_real_light_kick_replaces_reservation_with_both_ground_reactions",
+        "module": "test_state_crouch_light_kick",
+        "historicalReason": "requires the local original Terry archive and manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_crouch_light_kick.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage24-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage24-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_forward_light_punch.OriginalForwardLightPunchTests.test_audits_state_300_body_and_command",
+        "module": "test_state_forward_light_punch",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_forward_light_punch.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage27-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_forward_light_punch.OriginalForwardLightPunchTests.test_build_replaces_placeholder_and_binds_the_real_move",
+        "module": "test_state_forward_light_punch",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_forward_light_punch.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage27-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_forward_light_punch.OriginalForwardLightPunchTests.test_helper_latch_and_decay_are_the_pinned_source_blocks",
+        "module": "test_state_forward_light_punch",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_forward_light_punch.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage27-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_forward_light_punch.OriginalForwardLightPunchTests.test_rejects_unverified_native_reference",
+        "module": "test_state_forward_light_punch",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_forward_light_punch.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage27-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_forward_light_punch.OriginalForwardLightPunchTests.test_wave_exit_is_default_only_and_requires_contact",
+        "module": "test_state_forward_light_punch",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_forward_light_punch.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage27-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage27-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_ground_blowback.OriginalGroundBlowbackTests.test_audits_raw_combo_and_state_time_instead_of_element_numbers",
+        "module": "test_state_ground_blowback",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_ground_blowback.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage28-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_ground_blowback.OriginalGroundBlowbackTests.test_audits_the_main_cns_move_body_and_air_geometry",
+        "module": "test_state_ground_blowback",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_ground_blowback.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage28-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_ground_blowback.OriginalGroundBlowbackTests.test_back_knuckle_respects_mid_guard_through_the_blowback_chain",
+        "module": "test_state_ground_blowback",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_ground_blowback.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage28-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_ground_blowback.OriginalGroundBlowbackTests.test_build_adds_body_and_separates_verified_routes_in_both_modes",
+        "module": "test_state_ground_blowback",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_ground_blowback.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage28-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_ground_blowback.OriginalGroundBlowbackTests.test_frozen_command_replacement_preserves_candidate_order",
+        "module": "test_state_ground_blowback",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_ground_blowback.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage28-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_ground_blowback.OriginalGroundBlowbackTests.test_profile_rejects_incomplete_or_conflicting_evidence",
+        "module": "test_state_ground_blowback",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_ground_blowback.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage28-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage28-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_rising_tackle.OriginalRisingTackleTests.test_generated_profile_preserves_source_routes_and_landing_clock",
+        "module": "test_state_rising_tackle",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_rising_tackle.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage30-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage30-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage30-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage30-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_rising_tackle.OriginalRisingTackleTests.test_original_state_and_air_timing",
+        "module": "test_state_rising_tackle",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_rising_tackle.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage30-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage30-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage30-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage30-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_rising_tackle.OriginalRisingTackleTests.test_state310_reversal_permission_is_a_distinct_exit",
+        "module": "test_state_rising_tackle",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_rising_tackle.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage30-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage30-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage30-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage30-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_rising_upper.OriginalRisingUpperTests.test_audits_every_static_permission_and_natural_limit",
+        "module": "test_state_rising_upper",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_rising_upper.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage29-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_rising_upper.OriginalRisingUpperTests.test_audits_stationary_state_and_two_boxes_under_one_hitdef",
+        "module": "test_state_rising_upper",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_rising_upper.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage29-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_rising_upper.OriginalRisingUpperTests.test_body_only_profile_uses_only_verified_entry_windows",
+        "module": "test_state_rising_upper",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_rising_upper.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage29-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_rising_upper.OriginalRisingUpperTests.test_build_preserves_single_contact_and_mode_specific_wave_permissions",
+        "module": "test_state_rising_upper",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_rising_upper.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage29-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_rising_upper.OriginalRisingUpperTests.test_only_replaces_the_310_reservation_and_converts_all_proven_sources",
+        "module": "test_state_rising_upper",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_rising_upper.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage29-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_rising_upper.OriginalRisingUpperTests.test_production_profile_rejects_missing_or_conflicting_native_proof",
+        "module": "test_state_rising_upper",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_rising_upper.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage29-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_rising_upper.OriginalRisingUpperTests.test_rejects_an_unreviewed_placeholder_source",
+        "module": "test_state_rising_upper",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_rising_upper.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage29-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage29-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_heavy_kicks.OriginalStandingHeavyKickTests.test_mode2_enables_audited_ground_guard_without_importing_projectile_rules",
+        "module": "test_state_standing_heavy_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_heavy_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage26-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_heavy_kicks.OriginalStandingHeavyKickTests.test_only_near_can_cancel_and_unverified_paths_are_rejected",
+        "module": "test_state_standing_heavy_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_heavy_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage26-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_heavy_kicks.OriginalStandingHeavyKickTests.test_parses_deferred_blowback_and_throw_chords_from_the_source",
+        "module": "test_state_standing_heavy_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_heavy_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage26-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_heavy_kicks.OriginalStandingHeavyKickTests.test_parses_the_two_far_actions_and_one_shared_near_action",
+        "module": "test_state_standing_heavy_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_heavy_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage26-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_heavy_kicks.OriginalStandingHeavyKickTests.test_preserves_original_precedence_and_no_early_normal_transition",
+        "module": "test_state_standing_heavy_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_heavy_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage26-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_heavy_kicks.OriginalStandingHeavyKickTests.test_rejects_ungrouped_or_unfrozen_position_scripts",
+        "module": "test_state_standing_heavy_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_heavy_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage26-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_heavy_kicks.OriginalStandingHeavyKickTests.test_rejects_unproved_position_step_and_reaction_disagreement",
+        "module": "test_state_standing_heavy_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_heavy_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage26-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_heavy_kicks.OriginalStandingHeavyKickTests.test_replaces_reservation_and_keeps_mode_specific_bodies_and_old_recovery",
+        "module": "test_state_standing_heavy_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_heavy_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage26-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage26-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_light_kicks.OriginalStandingLightKickTests.test_derives_distinct_air_timelines_and_shared_damage_from_original",
+        "module": "test_state_standing_light_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_light_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage25-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_light_kicks.OriginalStandingLightKickTests.test_keeps_distinct_source_windows_and_rejects_unobserved_far_routes",
+        "module": "test_state_standing_light_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_light_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage25-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_light_kicks.OriginalStandingLightKickTests.test_rejects_trace_contract_with_wrong_push_or_unverified_wave",
+        "module": "test_state_standing_light_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_light_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage25-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_standing_light_kicks.OriginalStandingLightKickTests.test_replaces_standing_reservation_and_keeps_near_before_far",
+        "module": "test_state_standing_light_kicks",
+        "historicalReason": "requires the local Terry ZIP and Manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_standing_light_kicks.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98-stage25-final"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json",
+          "data/imported-characters/terry98-stage25-final"
+        ],
+        "runnableNow": false
+      },
+      {
+        "test": "test_state_sweep_wave.StateSweepWaveTests.test_original_audit_preserves_ground_tech_reaction_and_input",
+        "module": "test_state_sweep_wave",
+        "historicalReason": "requires the local original Terry archive and manifest",
+        "category": "private-fixture-gated",
+        "sourceFile": "tools/MugenImporter/tests/test_state_sweep_wave.py",
+        "sourceFilePresent": true,
+        "envGateStillPresent": true,
+        "requiredInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          }
+        ],
+        "resolvedInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json",
+            "presentAtCheckout": false,
+            "presentInGateDir": false,
+            "existsAtReadLocation": false
+          }
+        ],
+        "missingInputs": [
+          {
+            "root": "gate-dir",
+            "path": "local-mugen/terry.zip"
+          },
+          {
+            "root": "gate-dir",
+            "path": "data/imported-characters/terry98/manifest.json"
+          }
+        ],
+        "missingInputsAtCheckout": [
+          "local-mugen/terry.zip",
+          "data/imported-characters/terry98/manifest.json"
+        ],
+        "runnableNow": false
+      }
+    ]
+  },
+  "linuxFailure": {
+    "receipt": {
+      "test": "test_action_audit.AuditTests.test_preview_contains_frames_and_uses_manifest_atlas",
+      "type": "AssertionError",
+      "reason": "Expected Windows file:///C:/assets/ URI; Linux Path resolution treats C: as a relative path.",
+      "completeTraceSHA256": "a3386346ef4750d2816cf6cb3e86f32532ac92c7d0b1d837c2712b690b18d308"
+    },
+    "category": "environment-limit",
+    "reasonClass": "OS-specific path serialization (Windows drive letter URI expected on every platform)",
+    "assertionStillPresent": true,
+    "currentPlatform": "Windows",
+    "currentPlatformExpectedOutcome": "pass",
+    "rows": [
+      {
+        "test": "test_action_audit.AuditTests.test_preview_contains_frames_and_uses_manifest_atlas",
+        "category": "environment-limit",
+        "sourceFile": "tools/MugenImporter/tests/test_action_audit.py",
+        "sourceFilePresent": true
+      }
+    ]
+  },
+  "totals": {
+    "historicalIssues": 148,
+    "privateFixtureMissing": 147,
+    "environmentLimit": 1,
+    "realDefectInHistoricalSet": 0,
+    "unclassified": 0,
+    "scope": "Counts classify only the 148 historical receipt items (100 core failures, 47 Python skips, 1 Linux failure); this is not an overall code-quality or defect-rate verdict."
+  }
+}
