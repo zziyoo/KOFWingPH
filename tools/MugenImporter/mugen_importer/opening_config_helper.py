@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import re
 
 from .combat_profile import constant, runtime_document
-from .expressions import Expr, ExpressionError, parse_expression
+from .expressions import Expr, ExpressionError, parse_expression, requires_live_hitdefattr
 from .source_coordinates import base_mugen1
 from .source_objects import ObjectGap, clauses, clean, cond, expect, literal, variable
 
@@ -147,6 +147,8 @@ def redirect(raw,proof,row):
         e=parse_expression(raw) if isinstance(raw,str) else raw
     except ExpressionError as error:
         raise ObjectGap(row,"value","unparsed source opening capture expression: "+str(error)) from error
+    if requires_live_hitdefattr(e):
+        raise ObjectGap(row,"value","opening capture expression needs a live HitDefAttr provider")
     if e.kind!="redirect" or len(e.args)!=2 or (e.args[0].kind,e.args[0].value)!=("call","helper"):
         return None
     selector,reference=e.args

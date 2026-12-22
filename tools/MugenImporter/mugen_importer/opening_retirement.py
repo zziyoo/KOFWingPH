@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 
 from .combat_profile import constant
-from .expressions import Expr, ExpressionError, parse_expression
+from .expressions import Expr, ExpressionError, parse_expression, requires_live_hitdefattr
 from .opening_config_helper import redirect
 from .source_objects import ObjectGap, clean, cond, expect, literal, variable
 
@@ -26,9 +26,12 @@ def site(row):
 
 def source_predicate(row,field,raw):
     try:
-        return parse_expression(raw)
+        expr = parse_expression(raw)
     except ExpressionError as error:
         raise ObjectGap(row,field,"unparsed source opening retirement predicate: "+str(error)) from error
+    if requires_live_hitdefattr(expr):
+        raise ObjectGap(row,field,"opening retirement predicate needs a live HitDefAttr provider")
+    return expr
 
 
 def start_command(link,row,raw,owner_state):

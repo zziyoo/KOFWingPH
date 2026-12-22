@@ -5,7 +5,7 @@ No source execution and no character/state dispatch. Unmapped semantics fail clo
 from copy import deepcopy
 from fractions import Fraction
 import re
-from .expressions import Expr,evaluate,ExpressionError
+from .expressions import Expr,evaluate,ExpressionError,is_attr_comparison
 from .source_ir import selected_state
 from .state200 import Section,collision_boxes
 from .combat import fields,command,rectangle,frac
@@ -16,6 +16,7 @@ def ast_document(doc):
 def key_of(n):
     if n.kind=='call' and n.value in ('var','fvar','helper') and len(n.args)==1:
         return n.value+'('+str(evaluate(n.args[0],{}))+')'
+    if n.kind=='symbol' and n.value=='hitdefattr':raise ExpressionError('bare HitDefAttr cannot be an external constant')
     if n.kind=='symbol':return n.value
     if n.kind=='redirect':return key_of(n.args[0])+','+key_of(n.args[1])
     raise ExpressionError('unmapped external reference')
@@ -29,6 +30,8 @@ def constant(value):
     raise ValueError('unsupported source constant')
 
 def lower_expression(n,constants,variables,externals):
+    if is_attr_comparison(n) or n==Expr('symbol','hitdefattr'):
+        raise ValueError('HitDefAttr needs a live subject, MoveType and native attack mask; no BattleCore lowering')
     from .source_targets import query
     target=query(n)
     if target is not n:return target
@@ -109,6 +112,7 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
     from .source_explods import query
     expr=query(rewrite(expr))
     for n in expr.walk():
+        if n==Expr('symbol','hitdefattr'):raise ValueError('HitDefAttr has no live BattleCore provider')
         if n.kind=='number' and not re.fullmatch(r'-?\d+',n.value):raise ValueError('dynamic float expression requires exact runtime lowering')
         if n.kind=='symbol' and n.value not in RUNTIME_SYMBOLS and n.value not in variables and not re.fullmatch(r'animelemtime\([1-9]\d*\)',n.value):
             raise ValueError('unsupported dynamic source condition: '+n.value)

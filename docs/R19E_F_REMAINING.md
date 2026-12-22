@@ -1,5 +1,7 @@
 # R19-E/F：已验收范围、对象证据与待办
 
+- **R19-C HitDefAttr integration** ([contract](R19C_HITDEFATTR_LITERAL.md), [72 diagnostic groups / validation](r19c/hitdefattr-dependency-groups.json)). The five parse sites now pass. This is parsing plus offline fact evaluation, not a live target-attribute provider. Same-source: 256/258 condition-parsed states, one local state program, zero dependency-closed states, 0/23 closed object graphs and zero linked or running real characters.
+
 - **C4C2 D3: [bounded root-entry foreground Explod](R19F59C4C2_ROOT_ENTRY_EFFECT.md).** The ordinary entry can now emit an owned left-screen effect; same-source Terry is still blocked by dynamic palette state. No complete real character or object graph was added.
 
 - **C4C2 D2：[普通 1v1 开场生命结算](R19F59C4C2_ROOT_ENTRY_LIFE.md)。** 有界零血／实际 LifeMax 按源序与动画、根写入交错；中间 Life=0 时 Alive 仍真。原生初始 get-hit 来源 -2、WinType、红血与不对称 lastHitter 保留于快照。新增专项 17/17，核心同机 5278/5378，100 项历史失败逐项不变；Python 同机默认 GBK 465/513，47 跳过及同一平台环境失败不变。真实原包仅识别两条局部生命指令，仍为 73 诊断组、5 解析缺口、0/23 完整对象图、0 整人物链接／运行。下一项沿前序 Explod、4019 未证明身份条件／写入和真实 190 入口推进；保护调度、额外同队共血、Turns／Tag 与战斗期完整受击链未据此验收。

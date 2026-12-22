@@ -1,0 +1,5 @@
+; Original minimal fixture: no-space comma mask in an object state VarSet.
+[State 30100, Facing Reset]
+type = VarSet
+trigger2 = !enemynear(var(1)),hitdefattr = A,NA,SA,HA
+var(2) = 0

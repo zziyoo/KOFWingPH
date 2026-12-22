@@ -1,0 +1,5 @@
+; Original minimal fixture: mixed-case redirect and no-space mask in an object state.
+[State 30100, Facing Set]
+type = VarSet
+trigger1 = enemynear(var(1)),hitdefattr = A,NA,SA,HA
+var(2) = 1
