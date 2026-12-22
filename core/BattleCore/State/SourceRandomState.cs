@@ -42,4 +42,16 @@ public sealed class SourceRandomFrame
     public SourceRandomState State {get;private set;}
     public SourceRandomFrame(SourceRandomState state){state.Validate();State=state;}
     public int Next(){var next=State.Next();State=next.State;return next.Value;}
+
+    /// <summary>Pinned RandI, including reversed/equal and wide signed ranges.
+    /// Preserve its int32 division/overflow rules; a singleton still draws once.</summary>
+    public int NextRange(int x,int y){
+        var next=State.Next();State=next.State;
+        int lo=Math.Min(x,y),hi=Math.Max(x,y);
+        long span=(long)hi-lo;
+        if(span>int.MaxValue)return checked((int)(lo+(long)State.Seed*span/int.MaxValue));
+        int width=unchecked((int)span+1);
+        int divisor=unchecked(int.MaxValue/width+1);
+        return unchecked(lo+State.Seed/divisor);
+    }
 }

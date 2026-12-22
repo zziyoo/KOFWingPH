@@ -112,8 +112,10 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
         if n.kind=='number' and not re.fullmatch(r'-?\d+',n.value):raise ValueError('dynamic float expression requires exact runtime lowering')
         if n.kind=='symbol' and n.value not in RUNTIME_SYMBOLS and n.value not in variables and not re.fullmatch(r'animelemtime\([1-9]\d*\)',n.value):
             raise ValueError('unsupported dynamic source condition: '+n.value)
-        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','numexplod','rootvar','parentvar','bounded','numtarget','targetread','gethitvar'):
+        if n.kind not in ('number','string','symbol','unary','binary','group','call','assign','command','objectvar','objectstate','numhelper','numexplod','rootvar','parentvar','bounded','numtarget','targetread','gethitvar','randomrange'):
             raise ValueError('unsupported dynamic expression node: '+n.kind)
+        if n.kind=='randomrange' and (n.value!='' or len(n.args)!=2 or any(a.kind!='number' or a.args or not -2147483648<=int(a.value)<=2147483647 for a in n.args)):
+            raise ValueError('VarRandom requires two literal int32 endpoints')
         if n.kind=='call' and n.value not in ('ifelse','cond','abs'):raise ValueError('unsupported dynamic function: '+n.value)
         if n.kind=='binary' and n.value not in ('+','-','*','/','%','**','=','!=','<','>','<=','>=','&&','||','^^','&','|','^'):
             raise ValueError('unsupported dynamic operator: '+n.value)
@@ -154,6 +156,7 @@ def runtime_document(expr,variables,predicate=False,required_range=None,*,return
             if n.value.startswith('animelemtime('):return (-3600,3600)
             return full
         if n.kind=='bounded':return (int(n.args[1].value),int(n.args[2].value))
+        if n.kind=='randomrange':return tuple(sorted(int(a.value) for a in n.args))
         args=[bounds(a) for a in n.args];op=n.value
         if n.kind=='assign':value=args[1]
         elif n.kind=='command':value=(0,1)
@@ -373,7 +376,12 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             persistent=integer(row.get('persistent','1'));pause=integer(row.get('ignorehitpause','0'))
             if (persistent not in (0,1) and not (kind=='helper' and 2<=persistent<=128)) or pause not in (0,1):raise ValueError('unmapped persistent/ignorehitpause semantics')
             common={'type','persistent','ignorehitpause',*[k for k in row if k.startswith('trigger')]};values={};allowed=set()
-            if kind in ('varset','varadd'):
+            if kind=='varrandom':
+                from .native_random import literal_var_random
+                key,value,_=literal_var_random(row)
+                if key not in variables:raise ValueError('source write target must be declared mutable: '+key)
+                allowed={'v','range'};values={key:runtime_document(value,variables)};kind='varset'
+            elif kind in ('varset','varadd'):
                 keys=[k for k in row if re.fullmatch(r'(?:var|fvar)\(\d+\)',k)]
                 if keys:
                     if len(keys)!=1:raise ValueError('one source variable write required')

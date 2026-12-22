@@ -501,10 +501,11 @@ public sealed class SourceControllerProgram
                 "numexplod" => args.Length==1 && value=="" && Literal(args[0],out int eid) && eid>=-1,
                 "numhelper" => args.Length==1 && value=="" && Nonnegative(args[0]),
                 "bounded" => args.Length==3 && value=="" && Limits(args[1],args[2]),
+                "randomrange" => args.Length==2 && value=="" && Literal(args[0],out _) && Literal(args[1],out _),
                 "assign" => args.Length==2 && args[0].GetProperty("kind").GetString()=="symbol" && InitialVariables.ContainsKey(args[0].GetProperty("value").GetString()!),
                 _ => false };
             if (!valid) throw new ArgumentException("Unsupported lowered source expression: "+kind+"/"+value);
-            if(kind=="symbol" && value=="random")UsesRandom=true;
+            if(kind=="randomrange" || kind=="symbol" && value=="random")UsesRandom=true;
             if(kind=="currenthelpervar")UsesCurrentHelperRead=true;
             if(kind=="command" && value=="pressStart")UsesOpeningStart=true;
             if(kind=="parentvar")_parentReads.Add(value+"("+Number(args[0]).ToString(CultureInfo.InvariantCulture)+")");
@@ -543,6 +544,7 @@ public sealed class SourceControllerProgram
             if(kind=="string")return(0,0);
             if(kind=="gethitvar")return(op=="hittime"?-1:0,op=="hittime"?3600:op=="hitshaketime"?60:1);
             var operands=n.GetProperty("args");
+            if(kind=="randomrange")return(Math.Min(Number(operands[0]),Number(operands[1])),Math.Max(Number(operands[0]),Number(operands[1])));
             if(kind is "objectvar" or "currenthelpervar")return(Number(operands[2]),Number(operands[3]));
             if(kind is "rootvar" or "parentvar" or "objectstate" or "bounded")return(Number(operands[1]),Number(operands[2]));
             if(kind is "numhelper" or "numexplod")return(0,SourceObjectsState.MaxSupportedInstances);
@@ -737,6 +739,7 @@ public sealed class SourceControllerProgram
         public Value Eval(JsonElement n) {
             string k=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             var a=n.GetProperty("args");
+            if(k=="randomrange")return new((Random??throw new InvalidOperationException("VarRandom requires the current shared match stream.")).NextRange(Number(a[0]),Number(a[1])));
             if(k is "numtarget" or "targetread") {
                 var frame=Targets??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"source controller phase has no complete Target domain");
                 var owner=TargetOwner??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"source instance owner is not bound");
@@ -1113,7 +1116,7 @@ public sealed class SourceControllerProgram
         void ActorExpr(JsonElement e,bool capture) {
             string k=e.GetProperty("kind").GetString()!,v=e.GetProperty("value").GetString()!;
             if(k=="symbol" && v is not ("time" or "random") && !InitialVariables.ContainsKey(v) ||
-                k is not ("number" or "symbol" or "bounded" or "call" or "binary" or "unary" or "group" or "numtarget" or "targetread")
+                k is not ("number" or "symbol" or "bounded" or "call" or "binary" or "unary" or "group" or "numtarget" or "targetread" or "randomrange")
                     && !(capture && k=="rootvar"))
                 throw new ArgumentException("Unproved independent attack-actor expression: "+k+"/"+v);
             foreach(var a in e.GetProperty("args").EnumerateArray())ActorExpr(a,capture);

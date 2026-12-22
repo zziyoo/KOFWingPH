@@ -15,6 +15,7 @@ public sealed class R19F59SharedRandomTests
     static object E(string kind,string value,params object[] args)=>new {kind,value,args};
     static object N(int n)=>E("number",n.ToString());
     static object S(string n)=>E("symbol",n);
+    static object R(int lo,int hi)=>E("randomrange","",N(lo),N(hi));
     static object At(int n)=>E("binary","=",S("time"),N(n));
     static object Row(string slot,object value,object? condition=null,bool ignore=false)=>new {
         kind="varset",condition=condition??N(1),persistent=1,ignoreHitPause=ignore,values=new Dictionary<string,object>{{slot,value}}};
@@ -93,6 +94,33 @@ public sealed class R19F59SharedRandomTests
         Assert.Equal(755,state.Fighter(0).SourceAction!.Variables["var(3)"]);
     }
 
+    [Fact] public void VarRandomSharesTriggerDrawsAndOrderedOverwritesAndSingletonConsumesDuringHitPause(){
+        var f=Fighter([
+            Row("var(3)",R(int.MinValue,int.MaxValue),E("group","&&",N(0),S("random"))),
+            Row("var(8)",R(0,1000),At(0)),Row("var(9)",R(7,7),ignore:true),
+            Row("var(8)",S("random"),At(0))]);
+        var sim=new BattleSimulation(new FightRoster(f,f),sourceRandomSeed:1);
+        var state=Step(sim,Start(),InputBits.LightPunch);
+        Assert.Equal(3,state.SourceRandom!.Value.Draws);
+        Assert.Equal(-17,state.Fighter(0).SourceAction!.Variables["var(3)"]);
+        Assert.Equal(755,state.Fighter(0).SourceAction!.Variables["var(8)"]);
+        Assert.Equal(7,state.Fighter(0).SourceAction!.Variables["var(9)"]);
+        state=new(state.Frame,[state.Fighter(0) with {HitstopRemainingFrames=3},state.Fighter(1)],
+            state.StateVersion,sourceObjects:state.SourceObjects){SourceRandom=state.SourceRandom};
+        var restored=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+        var replay=new BattleSimulation(new FightRoster(f,f),sourceRandomSeed:997);
+        var after=Step(sim,state);
+        Assert.Equal(4,after.SourceRandom!.Value.Draws);Assert.Equal(984943658,after.SourceRandom.Value.Seed);
+        Assert.Equal(755,after.Fighter(0).SourceAction!.Variables["var(8)"]);
+        Assert.Equal(7,after.Fighter(0).SourceAction!.Variables["var(9)"]);
+        Assert.Equal(BattleCheckpoint.Write(after),BattleCheckpoint.Write(Step(replay,restored)));
+    }
+
+    [Fact] public void VarRandomRejectsNonliteralEndpointsBeforeAnySimulationDraw(){
+        foreach(var value in new[]{E("randomrange","",N(0),S("random")),E("randomrange","",N(0)),E("randomrange","other",N(0),N(1))})
+            Assert.Throws<ArgumentException>(()=>Fighter([Row("var(8)",value)]));
+    }
+
     [Fact] public void ExistingNeutralObjectsConsumeTheSameStreamAfterRoots(){
         var f=Fighter();var objectProgram=SourceControllerProgram.ParseObject(JsonSerializer.SerializeToElement(Document(
             [Row("var(8)",S("random"))],true)),9);
@@ -106,9 +134,10 @@ public sealed class R19F59SharedRandomTests
         Assert.Equal(new[]{0,755},state.Fighters.Select(i=>i.SourceAction!.Variables["var(8)"]));
     }
 
-    [Fact] public void PreContactActivationConsumesItsOrderedDrawsOnceWhenTheCommitReusesIt(){
+    [Theory][InlineData(false)][InlineData(true)]
+    public void PreContactActivationConsumesItsOrderedDrawsOnceWhenTheCommitReusesIt(bool useVarRandom){
         var hit=new {kind="hitdef",condition=At(1),persistent=0,ignoreHitPause=false,
-            values=new Dictionary<string,object>{{"damage",E("binary","+",E("binary","%",S("random"),N(20)),N(1))}}};
+            values=new Dictionary<string,object>{{"damage",useVarRandom?R(1,20):E("binary","+",E("binary","%",S("random"),N(20)),N(1))}}};
         var p=SourceControllerProgram.ParseObject(JsonSerializer.SerializeToElement(Document([
             Row("var(8)",S("random"),At(1)),hit,Row("var(9)",S("random"),At(1))],true)),9);
         var actor=new SourceObjectDefinition("activation",91,p,combat:new(24,
@@ -120,7 +149,7 @@ public sealed class R19F59SharedRandomTests
         var item=Assert.Single(state.SourceObjects!.Instances);
         Assert.Equal(3,state.SourceRandom!.Value.Draws);
         Assert.Equal(0,item.Execution.Variables["var(8)"]);Assert.Equal(755,item.Execution.Variables["var(9)"]);
-        Assert.Equal(12,item.Execution.EvaluatedHitDef!.Value.Damage);
+        Assert.Equal(useVarRandom?3:12,item.Execution.EvaluatedHitDef!.Value.Damage);
         var resumed=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
         var other=new BattleSimulation(new FightRoster(f,f),sourceObjects:plan,sourceRandomSeed:997);
         for(int i=0;i<4;i++){

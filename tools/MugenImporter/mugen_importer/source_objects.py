@@ -1054,7 +1054,18 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             # Turn stanza to be before all input evaluation; raw input uses phase-entry facing.
             expect(not parsed,c,"turn","object turn must appear before input controllers")
             face=True;continue
-        if kind in ("varset","varadd","parentvarset","parentvaradd"):
+        if kind=='varrandom':
+            from .native_random import literal_var_random
+            clean(c,{'v','range'})
+            try:slot,value,value_bounds=literal_var_random(dict(c['entries']))
+            except ValueError as error:raise ObjectGap(c,'value',str(error)) from error
+            expect(link.schema_version==2 and slot in invariants,c,'variable',
+                   'VarRandom requires a proved instance-wide integer bank')
+            bounds[slot].extend(value_bounds)
+            parsed.append((c,'varset',cond(c),slot,value))
+            link.node(f"slot:{sid}:{slot}","object-variable",c,sourceId=sid,slot=slot)
+            link.edge('writes-object-variable',f'object:{target}',f'slot:{sid}:{slot}',c,'range','late-phase')
+        elif kind in ("varset","varadd","parentvarset","parentvaradd"):
             values=dict(c["entries"]);slot,raw,allowed=variable(c,values);clean(c,allowed)
             if kind=="varset":
                 if link.schema_version==2:

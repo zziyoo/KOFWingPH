@@ -46,6 +46,9 @@ jobs:
           dotnet run --project tools/R19F/ComponentReplay -c Release -- "$RUNNER_TEMP/legacy-source/generated" | tee "$RUNNER_TEMP/legacy-source-core.log"
           python tools/R19F/shared_random_acceptance.py --out "$RUNNER_TEMP/shared-random"
           dotnet run --project tools/R19F/SharedRandomReplay -c Release -- "$RUNNER_TEMP/shared-random-reference.json" "$RUNNER_TEMP/shared-random/generated" | tee "$RUNNER_TEMP/shared-random-core.log"
+          python tools/R19F/reference_var_random.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/var-random-reference.json"
+          python tools/R19F/var_random_acceptance.py --out "$RUNNER_TEMP/var-random"
+          dotnet run --project tools/R19F/SharedRandomReplay -c Release -- "$RUNNER_TEMP/shared-random-reference.json" "$RUNNER_TEMP/var-random/generated" "$RUNNER_TEMP/var-random-reference.json" | tee "$RUNNER_TEMP/var-random-core.log"
           python tools/R19F/reference_f34_explods.py "$RUNNER_TEMP/reference"
           python tools/R19F/reference_f33_postko_helper.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
           python tools/R19F/reference_f33_winner_exit.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
@@ -85,4 +88,7 @@ jobs:
             ${{ runner.temp }}/legacy-source/generated/core-execution.json
             ${{ runner.temp }}/shared-random-core.log
             ${{ runner.temp }}/shared-random/generated/shared-random-runtime-receipt.json
+            ${{ runner.temp }}/var-random-reference.json
+            ${{ runner.temp }}/var-random-core.log
+            ${{ runner.temp }}/var-random/generated/var-random-runtime-receipt.json
           retention-days: 14

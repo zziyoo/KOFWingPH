@@ -402,7 +402,15 @@ def object_invariants(rows, link, version):
     unknown = set()
     for row in rows:
         for c in row['controllers']:
-            if c['type'] in ('varrandom', 'varrangeset') or (c.get('condition') and any(n.kind == 'assign' for n in cond(c).walk())):
+            if c.get('condition') and any(n.kind=='assign' for n in cond(c).walk()):return {}
+            if c['type']=='varrandom':
+                from .native_random import literal_var_random
+                try:
+                    slot,_,span=literal_var_random(dict(c['entries']))
+                    stable[slot].extend(span)
+                except ValueError:return {}
+                continue
+            if c['type']=='varrangeset':
                 return {}
             if c['type'] not in ('varset', 'varadd'):
                 continue

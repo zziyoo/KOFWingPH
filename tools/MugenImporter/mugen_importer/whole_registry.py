@@ -55,7 +55,11 @@ def _variables(state, allow_object_payload=False, root_slots=()):
     for c in state['controllers']:
         row = dict(c['entries'])
         assignments = {key for key in row if VARIABLE.fullmatch(key)}
-        if c['type'] in ('varset','varadd') and ('v' in row or 'fv' in row):
+        if c['type']=='varrandom':
+            from .native_random import literal_var_random
+            try:possible={literal_var_random(row)[0]}
+            except ValueError as error:raise SourceGap(c,'variable',str(error)) from error
+        elif c['type'] in ('varset','varadd') and ('v' in row or 'fv' in row):
             family='var' if 'v' in row else 'fvar'
             try:index=evaluate(parse_expression(row.get('v',row.get('fv'))),{})
             except ValueError as error:raise SourceGap(c,'variable','unproved source write index') from error
@@ -92,7 +96,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
         if missing:
             raise SourceGap(c, 'variable', 'requires cross-action variable state: '+', '.join(sorted(missing)))
         used |= refs | assignments
-        if c['type'] == 'varset':
+        if c['type'] in ('varset','varrandom'):
             conditions = [re.sub(r'\s+', '',v.lower()) for k,v in c['entries'] if k.startswith('trigger')]
             if conditions in (['time=0'], ['1']):
                 ready |= assignments
