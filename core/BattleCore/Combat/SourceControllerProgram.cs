@@ -118,7 +118,7 @@ public sealed class SourceControllerProgram
     private static bool SpaceSymbol(string? name)=>name is "p2behind" or "p2behindlegacy" or "facing" or "posy" or "posysign" or "velysign";
     private static bool CopiesRootX(JsonElement value)=>value.ValueKind==JsonValueKind.Object && value.TryGetProperty("kind",out var k) &&
         k.GetString()=="rootpos" && value.GetProperty("value").GetString()=="x" && value.GetProperty("args").GetArrayLength()==0;
-    private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false,bool neutralProgram=false,bool finiteNeutralClock=false)
+    private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false,bool neutralProgram=false,bool finiteNeutralClock=false,bool linkedObjectMember=false)
     {
         _totalFrames=totalFrames;_objectProgram=objectProgram;
         _document=document.Clone();
@@ -377,7 +377,7 @@ public sealed class SourceControllerProgram
         var rangeSlots=controllers.Where(c=>c.Kind=="varrangeset").SelectMany(c=>RangeSlots(c.Values)).ToHashSet(StringComparer.Ordinal);
         if(rangeSlots.Count!=0 && variables.Keys.Any(k=>k!=NormalizedRangeSlot(k) && rangeSlots.Contains(NormalizedRangeSlot(k))))
             throw new ArgumentException("Ambiguous padded source variable alias in a range program.");
-        if(variables.Keys.Any(k=>!IsSourceVariable(k) && !rangeSlots.Contains(k)))
+        if(!linkedObjectMember && variables.Keys.Any(k=>!IsSourceVariable(k) && !rangeSlots.Contains(k)))
             throw new ArgumentException("Extended own float slots require a proved source range writer.");
         Controllers=controllers.AsReadOnly();
         MotionControllers=motion.AsReadOnly();
@@ -1346,6 +1346,9 @@ public sealed class SourceControllerProgram
         return (ctx.CurrentAnimation!.Value,changed,stop);
     }
 
+    // This temporary member must be checked at the same owner machine's construction boundary.
+    internal static SourceControllerProgram ParseLinkedObjectMember(JsonElement document,int total) =>
+        new(document,0,total,objectProgram:true,linkedObjectMember:true);
     public static SourceControllerProgram ParseObject(JsonElement document,int total) =>
         new(document,0,total,objectProgram:true);
     internal bool IsObjectProgram => _objectProgram;

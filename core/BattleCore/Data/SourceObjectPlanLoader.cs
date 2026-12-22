@@ -220,7 +220,10 @@ public static class SourceObjectPlanLoader
                         if(lifetime is not ("Persistent" or "WinnerUntilRoundEnd"))
                             throw new ArgumentException("Unsupported source object lifetime.");
                     }
-                    var program=SourceControllerProgram.ParseObject(row.GetProperty("program"),Int(row,"totalFrames"));
+                    bool linkedMember=row.TryGetProperty("states",out var moreStates) && moreStates.GetArrayLength()>0;
+                    if(linkedMember && !row.TryGetProperty("headerAxes",out _))throw new ArgumentException("Linked source object ranges require a whole object state machine.");
+                    var program=linkedMember ? SourceControllerProgram.ParseLinkedObjectMember(row.GetProperty("program"),Int(row,"totalFrames")) :
+                        SourceControllerProgram.ParseObject(row.GetProperty("program"),Int(row,"totalFrames"));
                     SourceObjectInputProfile? input=null;
                     if(row.TryGetProperty("input",out var binding)) {
                         bool multiple=binding.TryGetProperty("channels",out _);
@@ -247,7 +250,7 @@ public static class SourceObjectPlanLoader
                     SourceObjectStateEntry? entry=row.TryGetProperty("headerAxes",out var axes)?new(program,Header(axes)):null;
                     var extra=row.TryGetProperty("states",out _) ? Items(row,"states").Select(x=>{
                         Fields(x,"totalFrames","program","headerAxes");
-                        return new SourceObjectStateEntry(SourceControllerProgram.ParseObject(x.GetProperty("program"),Int(x,"totalFrames")),Header(x.GetProperty("headerAxes")));
+                        return new SourceObjectStateEntry(SourceControllerProgram.ParseLinkedObjectMember(x.GetProperty("program"),Int(x,"totalFrames")),Header(x.GetProperty("headerAxes")));
                     }).ToArray() : null;
                     var stateCombat=row.TryGetProperty("stateCombat",out _)?Items(row,"stateCombat").Select(track=>{
                         Fields(track,"state","animation","elements","attacks","sourceHitDefController");

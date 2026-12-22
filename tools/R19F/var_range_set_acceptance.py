@@ -13,6 +13,7 @@ def generate(out,*,root_rows=None,helper_rows=None,second_root_rows=None,allow_g
         row('VarRangeSet','first=7\nlast=9\nvalue=13'),row('VarRangeSet','first=8\nlast=8\nfvalue=5'),
         row('VarSet','v=8\nvalue=15','var(8)=13')])
     h=helper_rows if helper_rows is not None else ''.join([
+        row('VarRangeSet','fvalue=0'),row('VarRangeSet','first=59\nlast=59\nfvalue=17'),
         row('VarRangeSet','first=2\nlast=3\nvalue=21'),row('VarRangeSet','first=2\nlast=3\nfvalue=-9')])
     with zipfile.ZipFile(out/'original/lantern-pilot-owned.zip') as z,zipfile.ZipFile(archive,'x') as target:
         for name in z.namelist():

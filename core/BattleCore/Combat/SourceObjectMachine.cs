@@ -36,6 +36,11 @@ internal sealed class SourceObjectMachine
         var rows=additional.Prepend(entry).Take(129).ToArray();
         if(rows.Length>128 || rows.Length>1 && !persistent)
             throw new ArgumentException("Multi-state logic objects require a persistent lifetime and at most 128 states.");
+        var ownerRangeSlots=rows.SelectMany(r=>r.Program.OwnedRangeSlots).ToHashSet(StringComparer.Ordinal);
+        foreach(var slot in rows.SelectMany(r=>r.Program.InitialVariables.Keys).Distinct(StringComparer.Ordinal))
+            if(!SourceControllerProgram.IsSourceVariable(slot) && !ownerRangeSlots.Contains(slot) ||
+               slot!=SourceControllerProgram.NormalizedRangeSlot(slot) && ownerRangeSlots.Contains(SourceControllerProgram.NormalizedRangeSlot(slot)))
+                throw new ArgumentException("Unowned or ambiguous range slot within this object state machine.");
         var states=new Dictionary<int,SourceObjectStateEntry>();
         foreach(var row in rows) {
             var p=row.Program;
