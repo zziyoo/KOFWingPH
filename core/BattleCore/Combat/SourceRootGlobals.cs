@@ -28,6 +28,8 @@ public sealed class SourceRootScope
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
         RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;
         var extended=(nativeIntegers?.FloatSlots??[]).Where(i=>i>=40).Select(i=>FormattableString.Invariant($"fvar({i})")).ToHashSet(StringComparer.Ordinal);
+        if(extended.Count!=0 && Slots.Any(s=>!SourceSparseRootBank.Cell(s,out _,out _)))
+            throw new ArgumentException("An extended root domain requires canonical numeric cell names.");
         if(Slots.Count>100+extended.Count || Slots.Any(s=>!SourceControllerProgram.IsSourceVariable(s) && !extended.Contains(s)) || Slots.Distinct().Count()!=Slots.Count ||
            Writes.Count>128 || Writes.Any(w=>w.Order<0 || !Slots.Contains(w.Slot)) || Guards.Count>128 ||
            NativeIntegers?.Keys.Any(k=>!Slots.Contains(k))==true || Guards.Any(g=>string.IsNullOrWhiteSpace(g.CommandId)) || Guards.Select(g=>g.CommandId).Distinct().Count()!=Guards.Count)

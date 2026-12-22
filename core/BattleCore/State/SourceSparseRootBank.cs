@@ -36,19 +36,16 @@ internal sealed class SourceSparseRootBank : IReadOnlyDictionary<string,int>
         var physical=new SortedDictionary<string,int>(StringComparer.Ordinal);
         foreach(var (key,value) in bank){
             bool canonical=Cell(key,out bool f,out int i);
-            if(!SourceControllerProgram.IsSourceVariable(key) && !canonical || SourceControllerProgram.ExactVariable(key,value)!=value)
+            if(!canonical || SourceControllerProgram.ExactVariable(key,value)!=value)
                 throw new ArgumentException("Invalid persistent root cell.");
-            if(canonical){
-                ulong bit=1UL<<i;
-                if(supplied is not null && ((f?_floats:_ints)&bit)==0)
-                    throw new ArgumentException("Stored root value has no declared cell.");
-                if(f)_floats|=bit;else _ints|=bit;
-            }
-            if(!canonical || value!=0)physical.Add(key,value);
+            ulong bit=1UL<<i;
+            if(supplied is not null && ((f?_floats:_ints)&bit)==0)
+                throw new ArgumentException("Stored root value has no declared cell.");
+            if(f)_floats|=bit;else _ints|=bit;
+            if(value!=0)physical.Add(key,value);
         }
         if((_floats>>40)==0)throw new ArgumentException("Compact root storage requires at least one extended float cell.");
-        int alias=physical.Keys.Count(k=>!Cell(k,out _,out _));
-        Count=BitOperations.PopCount(_ints)+BitOperations.PopCount(_floats)+alias;
+        Count=BitOperations.PopCount(_ints)+BitOperations.PopCount(_floats);
         if(Count>100+BitOperations.PopCount(_floats>>40))throw new ArgumentException("Invalid native root capacity.");
         Presence=new(_ints.ToString("X15",CultureInfo.InvariantCulture),_floats.ToString("X15",CultureInfo.InvariantCulture));
         Storage=new ReadOnlyDictionary<string,int>(physical);
@@ -60,7 +57,6 @@ internal sealed class SourceSparseRootBank : IReadOnlyDictionary<string,int>
             if((_ints&bit)!=0)yield return Name(false,i);
             if((_floats&bit)!=0)yield return Name(true,i);
         }
-        foreach(var k in Storage.Keys)if(!Cell(k,out _,out _))yield return k;
     }
     public IEnumerable<string> Keys=>Known().Order(StringComparer.Ordinal);
     public IEnumerable<int> Values=>Keys.Select(k=>this[k]);

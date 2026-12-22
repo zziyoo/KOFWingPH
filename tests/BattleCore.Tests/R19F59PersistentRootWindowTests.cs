@@ -21,6 +21,14 @@ public class R19F59PersistentRootWindowTests
         return new(FighterDataLoader.Load(Read("fighter.json")),Read("source-object-plan.json"),variant);
     }
     private static readonly Lazy<SourceObjectPlanDocument> Full=new(()=>Build("full")), Small=new(()=>Build("sparse"));
+    [Theory][InlineData("var(2٣)")][InlineData("fvar(3٩)")][InlineData("var(2３)")]
+    public void RawExtendedScopeCannotSmuggleADigitSpellingRejectedByTheSource(string spelling)
+    {
+        var c=Small.Value;var j=JsonNode.Parse(c.Json)!;
+        j["rootVariableSlots"]!.AsArray().Add(spelling);
+        var writers=j["globalControllers"]!.AsArray();var w=writers[0]!.DeepClone();w["order"]=77;w["slot"]=spelling;writers.Add(w);
+        Assert.ThrowsAny<ArgumentException>(()=>SourceObjectPlanLoader.Load(c with{Json=j.ToJsonString()},null));
+    }
     [Fact] public void HitstopDoesNotRefillOrAdvanceTheOtherRootsWindow()
     {
         var c=Full.Value;var ro=new FightRoster(c.Fighter,c.Fighter);var p=SourceObjectPlanLoader.Load(c,c)!.ForRoster(ro);
@@ -43,7 +51,9 @@ public class R19F59PersistentRootWindowTests
         var m=new MatchSession(new MatchRules(),(_,_)=>ro,sourceObjectsForRoster:_=>p);m.StartMatch();
         var seed=BattleCheckpoint.Write(m.CurrentBattleState!);
         var raw=JsonNode.Parse(seed)!;raw["SourceObjects"]!["RootVariables"]![0]!["fvar(59)"]=0;
-        Assert.ThrowsAny<Exception>(()=>BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(raw.ToJsonString())));
+        Assert.Throws<System.Text.Json.JsonException>(()=>BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(raw.ToJsonString())));
+        var ghost=JsonNode.Parse(seed)!;ghost["SourceObjects"]!["RootVariables"]![1]!["var(2٣)"]=2783;
+        Assert.ThrowsAny<ArgumentException>(()=>BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(ghost.ToJsonString())));
         var missing=JsonNode.Parse(seed)!;var mask=missing["SourceObjects"]!["RootPresence"]![0]!;
         mask["FloatCells"]="7FFFFFFFFFFFFFF";
         var loaded=BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(missing.ToJsonString()));
