@@ -25,7 +25,8 @@ def declare(link, domain, rows):
     expect(re.fullmatch(r'[0-9]{1,10}',raw) is not None and int(raw)<=2147483647,
            where,'IntPersistIndex','native IntPersistIndex needs a proved nonnegative int32')
     from .source_global_bank import slot_ref,root_assignment
-    used=set();root_writes=set()
+    from .native_root_entry import initial_cells
+    used={k for k,_ in initial_cells(link.round_entry)};root_writes=set(used)
     for root in rows.get(-2,[]):
         for ctl in root['controllers']:
             if ctl['type'] in ('varset','varadd'):

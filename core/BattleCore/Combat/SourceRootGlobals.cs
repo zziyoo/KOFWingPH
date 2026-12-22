@@ -18,14 +18,15 @@ public sealed class SourceRootScope
     public IReadOnlyList<SourceCommandGuard> Guards {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIntegerBank? NativeIntegers {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourcePaletteBootstrap? OpeningPalette {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceNativeRoundEntry? RoundEntry {get;}
     public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards,
-        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null)
+        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
         Seat=seat;Slots=Array.AsReadOnly(slots.Take(101).Order(StringComparer.Ordinal).ToArray());
         Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
-        NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;
+        RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;
         if(Slots.Count>100 || Slots.Any(s=>!SourceControllerProgram.IsSourceVariable(s)) || Slots.Distinct().Count()!=Slots.Count ||
            Writes.Count>128 || Writes.Any(w=>w.Order<0 || !Slots.Contains(w.Slot)) || Guards.Count>128 ||
            NativeIntegers?.Keys.Any(k=>!Slots.Contains(k))==true || Guards.Any(g=>string.IsNullOrWhiteSpace(g.CommandId)) || Guards.Select(g=>g.CommandId).Distinct().Count()!=Guards.Count)
@@ -47,7 +48,7 @@ public sealed partial class SourceObjectPlan
             if(++Scans>budget)throw new InvalidOperationException("Source automatic controller budget exceeded.");
         }
     }
-    internal GlobalFrame? BeginGlobals(BattleState state,FrameInput input)
+    internal GlobalFrame? BeginGlobals(BattleState state,FrameInput input,SourceTeamRoundAges? ages=null)
     {
         if(_scopes.Count==0)return null;
         var prior=state.SourceObjects;
@@ -80,6 +81,17 @@ public sealed partial class SourceObjectPlan
                 if(++scans>_controllerBudget)throw new InvalidOperationException("Source -1 controller budget exceeded.");
                 if(!banks[seat].TryGetValue(w.Source,out int actual))throw new InvalidOperationException("Missing -1 prefix provider: "+w.Source);
                 WriteBank(banks[seat],w.Slot,actual,false);
+            }
+        }
+        // Every admitted early route requires ctrl, which the real reset clears.
+        // All operands here are own-seat and cross-seat/P2 dependencies are not admitted.
+        for(int seat=0;seat<2;seat++)if(state.Fighter(seat).PendingNativeRoundAir.HasValue){
+            var entry=NativeEntry(seat)??throw new ArgumentException("Unowned native root entry.");
+            if(ages is not {} age)throw new ArgumentException("Native entry needs authoritative per-side age.");
+            foreach(var row in entry.Writes){
+                if(++scans>_controllerBudget)throw new InvalidOperationException("Source native entry controller budget exceeded.");
+                if(row.FirstTeamRound && (seat==0?age.P1:age.P2)!=0)continue;
+                foreach(var k in row.Keys())WriteBank(banks[seat],k,row.Operand,false);
             }
         }
         return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans);

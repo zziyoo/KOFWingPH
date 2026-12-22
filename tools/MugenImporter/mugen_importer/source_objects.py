@@ -114,6 +114,7 @@ class ObjectLink:
     global_order: dict = field(default_factory=dict)
     global_controllers: list = field(default_factory=list)
     root_ranges: dict = field(default_factory=dict)
+    round_entry: dict | None = None
     native_integers: dict | None = None
     native_integer_proof: dict | None = None
     palette_bootstrap: dict | None = None
@@ -393,6 +394,8 @@ class ObjectLink:
                                      "writes":deepcopy(t.get("timeWinIntegerWrites",[]))} for owner,_,t in self.winner.roots]}
             if self.root_ranges:
                 report["sourceObjectPlan"].update(rootVariableSlots=sorted(self.root_ranges),globalControllers=self.global_controllers)
+            if self.round_entry is not None:
+                report["sourceObjectPlan"]["nativeRoundEntry"]=self.round_entry
             if self.native_integers is not None:
                 report["sourceObjectPlan"]["rootNativeIntegers"]=self.native_integers
             if self.palette_bootstrap is not None:
@@ -563,6 +566,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     if link.schema_version==2:
         from . import source_global_bank as bank
         from . import source_root_integers,source_palette_bootstrap
+        if domain.get('nativeRoundEntry'):
+            from .native_root_entry import prove
+            with link.checking("native-round-entry"):link.round_entry=prove(link,domain,state_rows,action_rows,policy,air)
         with link.checking("native-root-integers"):
             source_root_integers.declare(link,domain,state_rows)
         with link.checking("opening-palette-bootstrap"):
@@ -846,7 +852,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         if link.winner:
             with link.checking("winner-resources"):
                 winner_outro.require_sprites(link,state_rows)
-    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start and s["number"] not in winner_states]
+    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start and s["number"] not in winner_states and not (link.round_entry and s["number"]==5900)]
     return link
 
 

@@ -100,6 +100,8 @@ public readonly record struct FighterState(
     public SourceActionState? SourceAction { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceRootNeutralState? SourceNeutral {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? PendingNativeRoundAir {get;init;}
     // F41 only: eight raw local attack samples, one nibble per simulation tick.
     // Independent of recognizer candidates, consumption, facing and action buffer settings.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

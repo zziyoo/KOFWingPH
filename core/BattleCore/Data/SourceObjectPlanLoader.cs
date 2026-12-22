@@ -75,7 +75,7 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","rootPaletteBootstrap","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
                 if(root.TryGetProperty("winnerClockEndpoints",out var endpoints)){
                     Fields(endpoints,"anchor","terminal");
                     if(doc.Fighter.WinnerClockCorpus is not {} source || source.Anchor!=Int(endpoints,"anchor") || source.Terminal!=Int(endpoints,"terminal"))
@@ -95,7 +95,7 @@ public static class SourceObjectPlanLoader
                 var opening=root.TryGetProperty("rootPaletteBootstrap",out var openingRow)?SourcePaletteBootstrap.Read(openingRow):null;
                 if(opening!=doc.Fighter.SourceNeutral?.OpeningPalette)
                     throw new ArgumentException("Opening palette provider differs between its fighter and source plan.");
-                if(version==2 && (root.TryGetProperty("rootPaletteBootstrap",out _) || root.TryGetProperty("rootNativeIntegers",out _) || root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
+                if(version==2 && (root.TryGetProperty("nativeRoundEntry",out _) || root.TryGetProperty("rootPaletteBootstrap",out _) || root.TryGetProperty("rootNativeIntegers",out _) || root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
                     IEnumerable<JsonElement> Optional(string key)=>root.TryGetProperty(key,out _)?Items(root,key).ToArray():Array.Empty<JsonElement>();
                     var writes=Optional("globalControllers").Select(r=>{
                         Fields(r,"order","kind","slot","condition","value","ignoreHitPause","ownedEffectSources");
@@ -121,7 +121,16 @@ public static class SourceObjectPlanLoader
                             nativeRow.TryGetProperty("floatSlots",out _)?Items(nativeRow,"floatSlots").Select(r=>r.GetInt32()):null,
                             nativeRow.TryGetProperty("floatPersistFrom",out _)?Int(nativeRow,"floatPersistFrom"):null);
                     }
-                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening));
+                    SourceNativeRoundEntry? entry=null;
+                    if(root.TryGetProperty("nativeRoundEntry",out var e)){
+                        Fields(e,"firstAnimation","target","writes");
+                        entry=new(Int(e,"firstAnimation"),Int(e,"target"),Items(e,"writes").Select(w=>{
+                            Fields(w,"first","last","operand","floating","firstTeamRound");
+                            return new SourceEntryWrite(Int(w,"first"),Int(w,"last"),Int(w,"operand"),w.GetProperty("floating").GetBoolean(),w.GetProperty("firstTeamRound").GetBoolean());
+                        }));
+                        entry.Bind(native,doc.Fighter.SourceNeutral);
+                    }
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry));
                 }
                 if(root.TryGetProperty("winnerSelector",out var selector)) {
                     try {

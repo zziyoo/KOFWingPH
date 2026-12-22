@@ -1,0 +1,75 @@
+"""Bounded engine-selected positive root entry; never treats a generic state as an intro."""
+import re
+from .expressions import Expr
+from .source_objects import expect,cond
+from .native_range_set import inspect_local_ranges
+from .root_neutral import standing_birth
+from .whole_registry import SourceGap
+
+def control_required(e):
+    if e==Expr('symbol','ctrl'):return True
+    if e.kind not in ('group','binary'):return False
+    if e.value=='&&':return any(control_required(x) for x in e.args)
+    if e.value=='||':return all(control_required(x) for x in e.args)
+    return False
+
+def prove(link,domain,states,actions,policy,air_text):
+    anchor=link.original['states'][0]
+    def unique(key):
+        rows=states.get(key,[])
+        expect(len(rows)==1,anchor,'nativeRoundEntry','missing or ambiguous source root state '+str(key))
+        return rows[0]
+    s=unique(5900)
+    neutral=domain['rootNeutralState']
+    target=unique(neutral)
+    expect(neutral!=5900 and domain.get('nativeRoundStartState') is None,s,'nativeRoundEntry','ambiguous root lifecycle owner')
+    expect([(k,v.upper()) for k,v in s['entries']]==[('type','S')],s,'nativeRoundEntry','unproved source entry header effects')
+    expect(1<len(s['controllers'])<=33,s,'nativeRoundEntry','requires a bounded nonempty writer prefix and static exit')
+    end=s['controllers'][-1]; fields=dict(end['entries'])
+    expect(end['type']=='changestate' and len(fields)==len(end['entries'])==4 and {k:v.lower() for k,v in fields.items()}=={'type':'changestate','trigger1':'1','value':str(neutral),'ctrl':'1'},end,'nativeRoundEntry','needs a final unconditional change to its authored neutral with ctrl=1')
+    for n,rows in states.items():
+        if n in (-4,-3):expect(not any(r['controllers'] for r in rows),s,'nativeRoundEntry','unproved early global owner')
+        for r in rows:
+            for c in r['controllers']:
+                if n==-2:
+                    expect(c['type'] in ('varset','varadd'),c,'nativeRoundEntry','unproved startup negative-state ordering')
+                    expect(all(node.kind in ('number','binary','unary','group') or
+                        node.kind=='symbol' and node.value=='gametime' or
+                        node.kind=='call' and node.value in ('var','fvar') for node in cond(c).walk()),
+                        c,'nativeRoundEntry','early guard could observe a different player, positive state or animation')
+
+                if n==-1:expect(c['type']=='changestate' and control_required(cond(c)),c,'nativeRoundEntry','earlier command or automatic entry can preempt root bootstrap')
+                if r!=s:expect(5900 not in c.get('stateDependencies',[]),c,'nativeRoundEntry','other source transfer can enter the native bootstrap')
+    # Do not infer the full table from just headers the generic AIR reader recognized.
+    # Unknown clone/Copy Action, signed-but-unsupported keys, or duplicate headers can
+    # change zero/least selection. Refuse ambiguity rather than choosing a positive fallback.
+    ids=[]
+    for line in air_text.splitlines():
+        decl=line.split(';',1)[0].strip()
+        if not decl.startswith('['):continue
+        header=re.fullmatch(r'\[\s*begin\s+action\s+([0-9]{1,9})\s*\]',decl,re.I)
+        expect(header is not None,s,'nativeRoundEntry','unproved source AIR table declaration')
+        ids.append(int(header[1]))
+    expect(len(set(ids))==len(ids) and set(ids)=={n for n,rows in actions.items() if rows},s,'nativeRoundEntry','conflicting or incomplete AIR table for native birth')
+
+    expect(bool(ids),s,'nativeRoundEntry','no source AIR at root selection')
+    first=0 if 0 in ids else min(ids)
+    expect(first>=0 and len(actions[first])==1,s,'nativeRoundEntry','source start animation is ambiguous or unavailable')
+    try:birth=standing_birth(target,policy)
+    except SourceGap as err:expect(False,target,'nativeRoundEntry',str(err))
+    expect(birth['action']==first and dict(target['entries']).get('anim',str(first))==str(first),target,'nativeRoundEntry','neutral birth binding must match actual zero/least native AIR')
+    ops=inspect_local_ranges({'states':[s]}) or {'products':[]}
+    ops={x['controller']:x for x in ops['products']};writes=[]
+    for order,c in enumerate(s['controllers'][:-1]):
+        op=ops.get(order)
+        expect(op is not None and op['cardinality']>0,c,'nativeRoundEntry','unsupported or unproved startup controller/guard/range')
+        floating=op['bank']!='int';allowed=domain.get('rootFloatSlots' if floating else 'rootIntegerSlots',[])
+        expect(all(i in allowed for i in range(op['first'],op['last']+1)),c,'nativeRoundEntry','native range would write undeclared root cells')
+        writes.append(dict(first=op['first'],last=op['last'],operand=op['operand'],floating=floating,
+                           firstTeamRound=op['guard']!='unconditional'))
+    return dict(firstAnimation=first,target=neutral,writes=writes)
+
+def initial_cells(entry):
+    for op in (entry or {}).get('writes',()):
+        for n in range(op['first'],op['last']+1):
+            yield ('fvar' if op['floating'] else 'var')+'('+str(n)+')',op['operand']

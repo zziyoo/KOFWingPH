@@ -53,6 +53,10 @@ def collect(link,rows,normalized):
     native={f"var({n})":(0,0) for n in (link.native_integers or {}).get("slots",())}
     floats=(link.native_integers or {}).get("floatSlots",())
     native.update({f"fvar({n})":(0,0) for n in floats})
+    if link.round_entry:
+        from .native_root_entry import initial_cells
+        for key,v in initial_cells(link.round_entry):
+            lo,hi=native.get(key,(0,0));native[key]=min(lo,v),max(hi,v)
     if link.opening_config is not None:native.update(link.opening_config.parent_slots)
     if link.palette_value_range is not None:
         name,values=link.palette_value_range;native[name]=values

@@ -228,11 +228,16 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Native source integers require a bound authored root mode consumer.");
             if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
             var p=list[0].Program;
+            if(scope.RoundEntry is {} entry){
+                entry.Bind(scope.NativeIntegers,_automaticPrograms[scope.Seat]);
+                if(scope.Writes.Any(w=>!SourceNativeRoundEntry.OwnEarlyCondition(w.Condition) || !SourceNativeRoundEntry.OwnEarlyCondition(w.Value)))
+                    throw new ArgumentException("Unproved root-global observation before native 5900.");
+            }
             if(scope.NativeIntegers?.FloatSlots is {} floated){
                 if(scope.Slots.Any(k=>scope.NativeIntegers.ContainsAlias(k) && !scope.NativeIntegers.Keys.Contains(k,StringComparer.Ordinal)))
                     throw new ArgumentException("A padded root selector aliases a native cell in a typed root scope.");
                 var ownedFloats=floated.Select(n=>FormattableString.Invariant($"fvar({n})")).ToHashSet(StringComparer.Ordinal);
-                if(ownedFloats.Any(k=>!scope.Writes.Any(w=>w.Slot==k))) throw new ArgumentException("Source float storage needs its authored root writer.");
+                if(ownedFloats.Any(k=>!scope.Writes.Any(w=>w.Slot==k) && scope.RoundEntry?.Writes.Any(w=>w.Keys().Contains(k))!=true)) throw new ArgumentException("Source float storage needs its authored root writer.");
                 foreach(var w in scope.Writes.Where(w=>ownedFloats.Contains(w.Slot)))
                     if(w.Add || !SourceRootIntegerBank.SafeFloatWrite(w.Value))throw new ArgumentException("Root float birth supports exact integral literal stores only.");
             }

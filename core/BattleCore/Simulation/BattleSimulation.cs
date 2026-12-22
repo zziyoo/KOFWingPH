@@ -64,11 +64,17 @@ public sealed partial class BattleSimulation
         if(state.Frame!=0 || state.Round.IsFinished || state.RoundOutro.IsActive)
             throw new ArgumentException("A missing native root integer domain can only be seeded at fresh root birth.");
         var domain=_sourceObjects.BirthRootIntegerDomain(previous?.SourceObjects,previousPlan,carryMask);
-        var born=WithSourceObjectDomain(state,domain,domain.SnapshotVersion);
+        IReadOnlyList<FighterState>? roots=null;
+        if(_sourceObjects.HasNativeEntries){
+            if(_training is not null || _sourceMatch.TeamRoundAges is null)throw new ArgumentException("Native entry requires an ordinary authoritative two-root round.");
+            roots=state.Fighters.Select((f,seat)=>_sourceObjects.NativeEntry(seat) is {} entry
+                ? f with {PendingNativeRoundAir=entry.FirstAnimation}:f).ToArray();
+        }
+        var born=WithSourceObjectDomain(state,domain,domain.SnapshotVersion,roots);
         return _sourceObjects.UsesBufferedRootCommand?SampleSourceRootCommands(born,FrameInput.Empty(born.Frame),true):born;
     }
-    private static BattleState WithSourceObjectDomain(BattleState state,SourceObjectsState domain,int version) =>
-        new(state.Frame,state.Fighters,version,state.Round,state.Projectiles,state.NextProjectileId,
+    private static BattleState WithSourceObjectDomain(BattleState state,SourceObjectsState domain,int version,IReadOnlyList<FighterState>? roots=null) =>
+        new(state.Frame,roots??state.Fighters,version,state.Round,state.Projectiles,state.NextProjectileId,
             state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,domain) {
             TargetAcquisitions=state.TargetAcquisitions,SourceTargets=state.SourceTargets,SourceTargetedBy=state.SourceTargetedBy,
             SourceTargetRoundSerial=state.SourceTargetRoundSerial,SourceTargetSelection=state.SourceTargetSelection,SourceRandom=state.SourceRandom};
@@ -100,6 +106,7 @@ public sealed partial class BattleSimulation
     {
         state=InitializeNativeRootRound(state);
         var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
+        if(_sourceObjects?.HasNativeEntries==true)throw new NotSupportedException("Synthetic pre-fight input ticks are not a native 5900 actionRun host.");
         if (input.Frame != state.Frame) throw new ArgumentException("Opening input frame mismatch.");
         if(RequiresTeamOpening!=(timeline is not null))
             throw new ArgumentException("Source pre-intro needs the authoritative match opening timeline.");
@@ -359,6 +366,17 @@ public sealed partial class BattleSimulation
     {
         ArgumentNullException.ThrowIfNull(state);
         state=InitializeNativeRootRound(state);
+        for(int seat=0;seat<2;seat++){
+            var f=state.Fighter(seat);var nativeEntry=_sourceObjects?.NativeEntry(seat);
+            if(f.PendingNativeRoundAir!=((state.Frame==0)?nativeEntry?.FirstAnimation:null))
+                throw new ArgumentException("Mismatched native 5900 selection and owner.");
+            if(f.PendingNativeRoundAir.HasValue && (_sourceMatch.TeamRoundAges is null || state.PendingThrow is not null ||
+                state.ScriptedPause.IsActive || state.SuperPause.IsActive || IsMaxActivationScreenFrozen(_roster,state) ||
+                state.Round.IsFinished || state.RoundOutro.IsActive || f.HitstopRemainingFrames!=0 || f.LogicState!=FighterLogicState.Standing ||
+                f.MoveId is not null || f.SourceAction is not null || f.SourceNeutral is not null || f.Health<=0 ||
+                f.PositionY!=FixedPoint.Zero || f.VelocityX!=FixedPoint.Zero || f.VelocityY!=FixedPoint.Zero))
+                throw new ArgumentException("Native entry needs the proved unpaused, immobile live root birth.");
+        }
         if(RequiresTeamOpening) {
             if(_training is not null || _sourceMatch.TeamRoundAges is null)
                 throw new ArgumentException("Source pre-intro gameplay requires its authoritative team-side match context.");
@@ -522,7 +540,7 @@ public sealed partial class BattleSimulation
            !state.SuperPause.IsActive && !state.ScriptedPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state))
             state=WithSourceObjectDomain(state,_sourceObjects.PrepareWinnerIntegerGlobals(state),state.StateVersion);
         var globalFrame=!roundOutroPending && !state.SuperPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state) ?
-            _sourceObjects?.BeginGlobals(state,input):null;
+            _sourceObjects?.BeginGlobals(state,input,_sourceMatch.TeamRoundAges):null;
         var candidates = new FighterCandidate[state.Fighters.Count];
         var frozenThisFrame = new bool[candidates.Length];
         SuperPauseState? superPauseRequest = null;
@@ -746,7 +764,8 @@ public sealed partial class BattleSimulation
             var priorityRecognition=objectChoices is null ? recognition : recognition.WithStepObjectCandidates(objectChoices);
             var sourceGate=!roundOutroPending?_sourceObjects?.CommandGate(state,i,globalFrame):null;
             if(sourceGate is not null)priorityRecognition=priorityRecognition.WithStepGate(sourceGate);
-            FighterActionTick tick = FighterStateMachine.Tick(
+            bool nativeEntryTick=fighter.PendingNativeRoundAir.HasValue;
+            FighterActionTick tick = nativeEntryTick?new(FighterLogicState.Standing,null,0,recognition,null):FighterStateMachine.Tick(
                 fighter.LogicState,
                 fighter.MoveId,
                 fighter.PhaseRemainingFrames,
@@ -783,7 +802,7 @@ public sealed partial class BattleSimulation
             if(objectChoices is not null)
                 tick=tick with {Recognition=tick.Recognition.WithoutStepObjectCandidates(objectChoices)};
 
-            bool automaticReturn=globalFrame is not null && definition.SourceNeutral?.Automatic.Length>0 &&
+            bool automaticReturn=nativeEntryTick || globalFrame is not null && definition.SourceNeutral?.Automatic.Length>0 &&
                 _sourceObjects!.AutomaticReturn(state,i,definition,globalFrame,tick);
             if(automaticReturn)tick=new(FighterLogicState.Standing,null,0,recognition,null);
             bool latched = fighter.InputFollowUpLatched;
@@ -1289,6 +1308,7 @@ public sealed partial class BattleSimulation
 
             nextFighters[i] = (sourceTicks?[i] ?? fighter) with
             {
+                PendingNativeRoundAir=null,
                 LogicState = candidates[i].LogicState,
                 MoveId = candidates[i].MoveId,
                 PhaseRemainingFrames = candidates[i].PhaseRemainingFrames,

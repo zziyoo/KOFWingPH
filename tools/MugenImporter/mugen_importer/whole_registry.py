@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -143,6 +143,9 @@ def _scope(domain):
             not isinstance(slots,list) or not 0<len(slots)<=60 or
             any(type(n) is not int or not 0<=n<60 for n in slots) or len(set(slots))!=len(slots)):
             raise ValueError('native root integers need unique bounded slots in an isolated source root-neutral v2 domain')
+    if 'nativeRoundEntry' in domain and (domain['nativeRoundEntry'] is not True or 'rootIntegerSlots' not in domain
+                                            or 'rootOpeningConfigHelper' in domain or 'rootPaletteBootstrap' in domain):
+        raise ValueError('source native round entry requires its own root owner and no competing opening host')
     if 'rootFloatSlots' in domain:
         slots=domain['rootFloatSlots']
         if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=40 or

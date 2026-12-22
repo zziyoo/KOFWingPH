@@ -78,7 +78,7 @@ public static class BattleCheckpoint
         (state.SourceOpening is null?0:SourceOpeningFormatOffset)+(state.SourceObjects?.Instances.Any(i=>i.LastBarEmissionFrame.HasValue)==true?GlobalBarsFormatOffset:0)+
         (state.SourceObjects?.Explods?.Instances.Any(e=>e.TerminalHold)==true?HeldExplodFormatOffset:0)+
         (state.SourceObjects?.Explods?.Instances.Any(e=>e.ScreenLeftTop!=null)==true?ScreenExplodFormatOffset:0)+
-        (state.SourceRandom.HasValue?SourceRandomFormatOffset:0);
+        (state.SourceRandom.HasValue?SourceRandomFormatOffset:0)+(state.Fighters.Any(f=>f.PendingNativeRoundAir.HasValue)?81920000:0);
     private static int BaseFormat(BattleState state) => state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
         state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
@@ -132,6 +132,9 @@ public static class BattleCheckpoint
 
     private static void ValidateOpening(BattleState state)
     {
+        if(state.Fighters.Any(f=>f.PendingNativeRoundAir.HasValue) && (state.Frame!=0 || state.Round.IsFinished || state.SourceObjects?.RootVariables is null ||
+            state.Fighters.Any(f=>f.PendingNativeRoundAir is <0 || f.PendingNativeRoundAir.HasValue && (f.MoveId is not null || f.SourceNeutral is not null || f.LogicState!=NewKOF.BattleCore.Combat.FighterLogicState.Standing))))
+            throw new ArgumentException("Invalid native positive-state selection checkpoint.");
         state.SourceOpening?.Validate(state);
         if(state.SourceObjects?.Instances.Any(i=>i.Input?.HeldNativeStart==true)==true &&
            state.SourceOpening?.OrderedRetirement!=true)
@@ -140,6 +143,7 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(int? format, int? stateVersion)
     {
+        if(format is >=81920001 and <=163833313)format-=81920000;
         if(format is >=40960001 and <=81913313)format-=SourceRandomFormatOffset;
         if(format is >=20480001 and <=40953313)format-=ScreenExplodFormatOffset;
         if(format is >=10240001 and <=20473313)format-=HeldExplodFormatOffset;
