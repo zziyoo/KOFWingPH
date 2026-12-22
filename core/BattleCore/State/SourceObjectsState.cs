@@ -67,7 +67,9 @@ public sealed class SourceObjectsState
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool InputModel { get; }
 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool CombatModel { get; }
-    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<IReadOnlyDictionary<string,int>>? RootVariables {get;}
+    [JsonPropertyName("RootVariables"),JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<IReadOnlyDictionary<string,int>>? RootStorage {get;}
+    [JsonIgnore] public IReadOnlyList<IReadOnlyDictionary<string,int>>? RootVariables {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceRootPresence?>? RootPresence {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool PauseClockModel {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool SpaceModel {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool MachineModel {get;}
@@ -76,6 +78,9 @@ public sealed class SourceObjectsState
         InputModel ? BattleState.SourceObjectInputStateVersion : BattleState.SourceObjectsStateVersion;
 
     public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel=false,bool combatModel=false,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootVariables=null,bool pauseClockModel=false,bool spaceModel=false,bool machineModel=false,bool floatMotionModel=false)
+        :this(planFingerprint,nextInstanceId,instances,inputModel,combatModel,rootVariables,pauseClockModel,spaceModel,machineModel,floatMotionModel,null){}
+    [JsonConstructor]
+    public SourceObjectsState(string planFingerprint,int nextInstanceId,IReadOnlyList<SourceObjectInstance> instances,bool inputModel,bool combatModel,IReadOnlyList<IReadOnlyDictionary<string,int>>? rootStorage,bool pauseClockModel,bool spaceModel,bool machineModel,bool floatMotionModel,IReadOnlyList<SourceRootPresence?>? rootPresence)
     {
         ArgumentNullException.ThrowIfNull(instances);
         if(planFingerprint is not { Length:64 } || !planFingerprint.All(c=>c is >='0' and <='9' or >='A' and <='F'))
@@ -133,13 +138,27 @@ public sealed class SourceObjectsState
             }
             seen.Add(item.InstanceId,item);last=item.InstanceId;
         }
-        if(rootVariables is not null) {
-            if(rootVariables.Count!=2 || rootVariables.Any(b=>b is null || b.Count>100 || b.Any(k=>
-                !SourceControllerProgram.IsSourceVariable(k.Key) || SourceControllerProgram.ExactVariable(k.Key,k.Value)!=k.Value)))
-                throw new ArgumentException("Invalid per-seat root variables.");
-            RootVariables=Array.AsReadOnly(rootVariables.Select(b=>(IReadOnlyDictionary<string,int>)
-                new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(new SortedDictionary<string,int>(
-                    b.ToDictionary(x=>x.Key,x=>x.Value),StringComparer.Ordinal))).ToArray());
+        if(rootPresence is not null && (rootStorage is null || rootPresence.Count!=2 || rootPresence.All(p=>p is null)))
+            throw new ArgumentException("Invalid typed root presence declaration.");
+        if(rootStorage is not null) {
+            if(rootStorage.Count!=2 || rootStorage.Any(b=>b is null))throw new ArgumentException("Invalid per-seat root variables.");
+            var logical=new IReadOnlyDictionary<string,int>[2];var physical=new IReadOnlyDictionary<string,int>[2];
+            var masks=new SourceRootPresence?[2];
+            for(int seat=0;seat<2;seat++){
+                var bank=rootStorage[seat];var supplied=rootPresence?[seat];
+                if(supplied is not null || bank is SourceSparseRootBank || bank.Keys.Any(SourceSparseRootBank.High)){
+                    var sparse=bank as SourceSparseRootBank;
+                    if(sparse is null || supplied is not null)sparse=new SourceSparseRootBank(bank,supplied);
+                    logical[seat]=sparse;physical[seat]=sparse.Storage;masks[seat]=sparse.Presence;
+                } else {
+                    if(bank.Count>100 || bank.Any(k=>!SourceControllerProgram.IsSourceVariable(k.Key) || SourceControllerProgram.ExactVariable(k.Key,k.Value)!=k.Value))
+                        throw new ArgumentException("Invalid per-seat root variables.");
+                    logical[seat]=physical[seat]=new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(new SortedDictionary<string,int>(
+                        bank.ToDictionary(x=>x.Key,x=>x.Value),StringComparer.Ordinal));
+                }
+            }
+            RootVariables=Array.AsReadOnly(logical);RootStorage=Array.AsReadOnly(physical);
+            if(masks.Any(p=>p is not null))RootPresence=Array.AsReadOnly(masks);
         }
         FloatMotionModel=floatMotionModel;MachineModel=machineModel;SpaceModel=spaceModel;PauseClockModel=pauseClockModel;PlanFingerprint=planFingerprint;NextInstanceId=nextInstanceId;InputModel=inputModel;CombatModel=combatModel;Instances=Array.AsReadOnly(copy);
     }

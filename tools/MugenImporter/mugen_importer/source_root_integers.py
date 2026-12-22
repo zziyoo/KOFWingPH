@@ -62,6 +62,6 @@ def declare(link, domain, rows):
         try:value,origin=persistence(sections,'floatpersistindex')
         except ValueError as error:raise ObjectGap(where,'FloatPersistIndex',str(error)) from error
         expect(all(f'fvar({n})' in root_writes for n in floats),anchor,'rootFloatSlots','unproved float slot has no authored root reference')
-        extra=dict(floatSlots=sorted(floats),floatPersistFrom=min(40,int(value)))
+        extra=dict(floatSlots=sorted(floats),floatPersistFrom=min(60 if max(floats)>=40 else 40,int(value)))
         link.native_integers.update(extra)
         link.native_integer_proof.update(extra,sourceFloatPersistIndex=int(value),floatOrigin=origin)

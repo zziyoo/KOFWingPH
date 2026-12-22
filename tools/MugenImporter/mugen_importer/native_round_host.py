@@ -32,4 +32,20 @@ def round_host_audit(ir):
         out['heads'].append({'file':s['file'],'line':s['line'],'controllers':[
             {'order':i,'line':c['line'],'type':c['type'],'staticTargets':c.get('stateDependencies',[])}
             for i,c in enumerate(s['controllers'])]})
+    # Local, source-backed ownership footprint, not execution of this state. The host
+    # threshold decides carry across rounds; later RangeSet(first team round) is a
+    # separate event and does not mean these slots unconditionally retain their values.
+    if len(states)==1 and not out.get('policyBlocker'):
+        from .native_range_set import inspect_local_ranges
+        ranges=inspect_local_ranges({'states':states})
+        footprints=[]
+        for op in (ranges or {}).get('products',[]):
+            if not op['cardinality'] or op['first']<0 or op['last']>=60:continue
+            bank=op['bank']
+            threshold=out['persistence']['intpersistindex' if bank=='int' else 'floatpersistindex']['thresholdExclusive']
+            reset=max(0,min(op['last']+1,threshold)-op['first'])
+            footprints.append({'line':op['line'],'controller':op['controller'],'bank':bank,'first':op['first'],'last':op['last'],
+                'operand':op['operand'],'guard':op['guard'],'resettable':reset,'retainedIfSameActor':op['cardinality']-reset,
+                'admittedRootWindow':[0,59],'sourceStateExecuted':False,'linkedFromThisEvidence':False})
+        if footprints:out['ownedRangeStorageEvidence']=footprints
     return out

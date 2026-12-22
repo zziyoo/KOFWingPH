@@ -5,7 +5,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceEntryWrite(int First,int Last,int Operand,bool Floating,bool FirstTeamRound)
 {
     internal IEnumerable<string> Keys(){
-        if(First<0 || Last<First || Last>=(Floating?40:60) || Floating && Math.Abs((long)Operand)>16_777_216)
+        if(First<0 || Last<First || Last>=60 || Floating && Math.Abs((long)Operand)>16_777_216)
             throw new ArgumentException("Unproved native root entry range.");
         return Enumerable.Range(First,Last-First+1).Select(n=>FormattableString.Invariant($"{(Floating?"fvar":"var")}({n})"));
     }

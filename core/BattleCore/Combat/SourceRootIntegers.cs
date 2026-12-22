@@ -18,8 +18,9 @@ public sealed class SourceRootIntegerBank
             throw new ArgumentException("Invalid native source integer storage or round reset boundary.");
         if((floatSlots is null)!=(floatPersistFrom is null))throw new ArgumentException("Incomplete native float policy.");
         if(floatSlots is not null){
-            var f=floatSlots.Take(41).Order().ToArray();
-            if(f.Length is <1 or >40 || f.Any(i=>i is <0 or >=40) || f.Distinct().Count()!=f.Length || floatPersistFrom is <0 or >40)
+            var f=floatSlots.Take(61).Order().ToArray();
+            int window=f.Any(i=>i>=40)?60:40;
+            if(f.Length is <1 or >60 || f.Any(i=>i is <0 or >=60) || f.Distinct().Count()!=f.Length || floatPersistFrom<0 || floatPersistFrom>window)
                 throw new ArgumentException("Invalid bounded source float storage.");
             FloatSlots=Array.AsReadOnly(f);FloatPersistFrom=floatPersistFrom;
         }

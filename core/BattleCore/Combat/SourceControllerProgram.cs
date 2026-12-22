@@ -480,7 +480,7 @@ public sealed class SourceControllerProgram
         foreach(var p in row.EnumerateObject()) if (!names.Contains(p.Name) || !seen.Add(p.Name))
             throw new ArgumentException("Unknown or duplicate source program field: "+p.Name);
     }
-    private string ValidateExpression(JsonElement root,bool global=false) {
+    private string ValidateExpression(JsonElement root,bool global=false,bool ownedRootRead=false) {
         int count=0;
         void Visit(JsonElement n,int depth) {
             if (++count>256 || depth>32) throw new ArgumentException("Source expression budget exceeded.");
@@ -511,7 +511,7 @@ public sealed class SourceControllerProgram
                     Literal(args[1],out int flags) && flags is >=1 and <=3 && Literal(args[2],out int gate) && gate is (0 or 1) && value is ("A" or "B" or "C" or "D"),
                 "rootedge" => global && args.Length==1 && Literal(args[0],out int window) && window is >=1 and <=7 && value is ("A" or "B" or "C" or "D"),
                 "rootheld" => global && args.Length==0 && value is ("A" or "B" or "C" or "D"),
-                "rootvar" or "parentvar" => (kind!="parentvar" || _objectProgram && !global) && args.Length==3 && (value is "var" or "fvar") && Literal(args[0],out int rootSlot) && rootSlot>=0 && rootSlot<(value=="var"?60:40) && Limits(args[1],args[2]),
+                "rootvar" or "parentvar" => (kind!="parentvar" || _objectProgram && !global) && args.Length==3 && (value is "var" or "fvar") && Literal(args[0],out int rootSlot) && rootSlot>=0 && rootSlot<(value=="var" || kind=="rootvar" && global && ownedRootRead?60:40) && Limits(args[1],args[2]),
                 "objectvar" => args.Length==4 && (value is "var" or "fvar") && Nonnegative(args[0]) &&
                     Literal(args[1],out int slot) && slot>=0 && slot<(value=="var"?60:40) && Limits(args[2],args[3]),
                 "currenthelpervar" => _objectProgram && !global && args.Length==4 && value=="var" &&
@@ -839,9 +839,9 @@ public sealed class SourceControllerProgram
     }
     // Global controller guards reuse the same checked AST; action-local time, variables,
     // random, and side-effecting assignments cannot be smuggled into this context.
-    internal void ValidateGlobalGuard(JsonElement e,bool liveRootHold=false,bool teamPreIntro=false)
+    internal void ValidateGlobalGuard(JsonElement e,bool liveRootHold=false,bool teamPreIntro=false,bool ownedRootRead=false)
     {
-        if(ValidateExpression(e,global:true)!="int")throw new ArgumentException("Global guard must be numeric.");
+        if(ValidateExpression(e,global:true,ownedRootRead:ownedRootRead)!="int")throw new ArgumentException("Global guard must be numeric.");
         Check(e);
         void Check(JsonElement n) {
             var kind=n.GetProperty("kind").GetString(); var op=n.GetProperty("value").GetString();

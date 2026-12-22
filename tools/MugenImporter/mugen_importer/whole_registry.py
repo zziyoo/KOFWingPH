@@ -148,8 +148,8 @@ def _scope(domain):
         raise ValueError('source native round entry requires its own root owner and no competing opening host')
     if 'rootFloatSlots' in domain:
         slots=domain['rootFloatSlots']
-        if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=40 or
-            any(type(n) is not int or not 0<=n<40 for n in slots) or len(set(slots))!=len(slots)):
+        if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=60 or
+            any(type(n) is not int or not 0<=n<60 for n in slots) or len(set(slots))!=len(slots)):
             raise ValueError('typed root float storage needs a proved root owner and unique bounded slots')
     if 'rootPaletteBootstrap' in domain and ('rootIntegerSlots' not in domain or type(domain['rootPaletteBootstrap']) is not int or not 0<=domain['rootPaletteBootstrap']<=2_147_483_647):
         raise ValueError('opening source palette bootstrap needs a literal helper ID and owned integers')

@@ -23,11 +23,12 @@ public sealed class SourceRootScope
         SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
-        Seat=seat;Slots=Array.AsReadOnly(slots.Take(101).Order(StringComparer.Ordinal).ToArray());
+        Seat=seat;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
         Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
         RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;
-        if(Slots.Count>100 || Slots.Any(s=>!SourceControllerProgram.IsSourceVariable(s)) || Slots.Distinct().Count()!=Slots.Count ||
+        var extended=(nativeIntegers?.FloatSlots??[]).Where(i=>i>=40).Select(i=>FormattableString.Invariant($"fvar({i})")).ToHashSet(StringComparer.Ordinal);
+        if(Slots.Count>100+extended.Count || Slots.Any(s=>!SourceControllerProgram.IsSourceVariable(s) && !extended.Contains(s)) || Slots.Distinct().Count()!=Slots.Count ||
            Writes.Count>128 || Writes.Any(w=>w.Order<0 || !Slots.Contains(w.Slot)) || Guards.Count>128 ||
            NativeIntegers?.Keys.Any(k=>!Slots.Contains(k))==true || Guards.Any(g=>string.IsNullOrWhiteSpace(g.CommandId)) || Guards.Select(g=>g.CommandId).Distinct().Count()!=Guards.Count)
             throw new ArgumentException("Duplicate, invalid, or undeclared root control.");
@@ -119,7 +120,7 @@ public sealed partial class SourceObjectPlan
         };
     }
     private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false){
-        if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro);
+        if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro,scope?.NativeIntegers?.FloatSlots?.Any(i=>i>=40)==true);
         Walk(e);
         void Walk(JsonElement n){
             if(n.ValueKind==JsonValueKind.Array){foreach(var v in n.EnumerateArray())Walk(v);return;}

@@ -7,7 +7,7 @@ from . import global_objects
 
 def slot_ref(e):
     if (e.kind=='call' and e.value in ('var','fvar') and len(e.args)==1 and
-        e.args[0].kind=='number' and re.fullmatch(r'\d{1,2}',e.args[0].value)):
+        e.args[0].kind=='number' and re.fullmatch(r'[0-9]{1,2}',e.args[0].value)):
         return f'{e.value}({int(e.args[0].value)})'
 
 def root_assignment(row,fields,admitted_float):
