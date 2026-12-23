@@ -29,6 +29,7 @@ public sealed class SourceRootNeutralProgram
     internal SourcePaletteBootstrap? OpeningPalette {get;}
     private bool SourceAirClock {get;}
     internal bool HasFiniteSourceAirClock=>SourceAirClock;
+    internal bool UsesNativeOpeningRandom {get;}
     // A separate stationary intro shares actual AIR identities/geometry with
     // the authored State 0; a borrowed or retimed cursor cannot be admitted.
     internal bool AirIsContainedIn(SourceRootNeutralProgram other)=>_air.All(entry=>
@@ -44,19 +45,24 @@ public sealed class SourceRootNeutralProgram
     public bool InheritAnimation {get;}
     internal bool UsesImmobileStandingPhysics => Program.InitialPhysics=="S";
     internal bool HasAnimation(int animation)=>_air.ContainsKey(animation);
-    private SourceRootNeutralProgram(JsonElement row)
+    private SourceRootNeutralProgram(JsonElement row,bool allowNativeOpeningRandom)
     {
         bool automatic=row.TryGetProperty("automaticEntries",out var entries);
         bool prefix=row.TryGetProperty("minusOnePrefix",out var copies);
         bool stationary=row.TryGetProperty("immobileStandFriction",out var friction);
         bool airClock=row.TryGetProperty("sourceAirClock",out var finite);
         bool opening=row.TryGetProperty("openingPaletteProvider",out var openingProvider);
+        bool random=row.TryGetProperty("openingOwnRandom",out var randomMarker);
+        if(random&&(!allowNativeOpeningRandom||randomMarker.ValueKind!=JsonValueKind.True))
+            throw new ArgumentException("Own random is scoped to the actual initial native opening state.");
+        UsesNativeOpeningRandom=random;
         var fields=new List<string> {"state","initialAnimation","inheritAnimation","program","animations"};
         if(automatic)fields.Add("automaticEntries");
         if(prefix && automatic)fields.Add("minusOnePrefix");
         if(stationary)fields.Add("immobileStandFriction");
         if(airClock)fields.Add("sourceAirClock");
         if(opening)fields.Add("openingPaletteProvider");
+        if(random)fields.Add("openingOwnRandom");
         Fields(row,fields.ToArray());
         OpeningPalette=opening?SourcePaletteBootstrap.Read(openingProvider):null;
         State=row.GetProperty("state").GetInt32();InitialAnimation=row.GetProperty("initialAnimation").GetInt32();
@@ -64,8 +70,10 @@ public sealed class SourceRootNeutralProgram
         Automatic=automatic?SourceRootAutomatic.Read(entries,State):[];
         InheritAnimation=row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock=airClock && finite.ValueKind==JsonValueKind.True;
-        Program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"),SourceAirClock);
-        RootModeSlots=Array.AsReadOnly(Program.NeutralModeSlots.ToArray());
+        Program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"),SourceAirClock,UsesNativeOpeningRandom);
+        RootModeSlots=Array.AsReadOnly(Program.NeutralModeSlots.Concat(Program.NeutralRandomSlots).Distinct(StringComparer.Ordinal).ToArray());
+        if(UsesNativeOpeningRandom!=Program.UsesRandom || UsesNativeOpeningRandom&&(!SourceAirClock||!Program.NeutralRandomSlots.Any()))
+            throw new ArgumentException("Missing exact native opening random controller proof.");
         if(OpeningPalette is {} openingSpec && !RootModeSlots.Contains(SourceRootIntegerBank.Key(openingSpec.ModeSlot)))
             throw new ArgumentException("Opening palette metadata requires the real owned mode selector.");
         if(airClock!=SourceAirClock || SourceAirClock!=(RootModeSlots.Count>0 || Program.NeutralReadsAirClock))
@@ -104,7 +112,7 @@ public sealed class SourceRootNeutralProgram
         _air=new ReadOnlyDictionary<int,Air>(air);
         _fingerprint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(row))));
     }
-    internal static SourceRootNeutralProgram Parse(JsonElement row)=>new(row);
+    internal static SourceRootNeutralProgram Parse(JsonElement row,bool allowNativeOpeningRandom=false)=>new(row,allowNativeOpeningRandom);
     private static void Fields(JsonElement row,params string[] keys)
     {
         if(row.ValueKind!=JsonValueKind.Object || row.EnumerateObject().Count()!=keys.Length ||
@@ -145,11 +153,12 @@ public sealed class SourceRootNeutralProgram
     // A terminating source ChangeState transfers this exact prepared cursor
     // instead of drawing/advancing both the old and new state in one actor tick.
     internal readonly record struct PreparedFiniteAir(int Animation,int DisplayedTick,int ControlTick,bool StopVelocity);
-    internal PreparedFiniteAir PrepareFinite(SourceRootNeutralState current,IReadOnlyDictionary<string,int>? bank)
+    internal PreparedFiniteAir PrepareFinite(SourceRootNeutralState current,IReadOnlyDictionary<string,int>? bank,
+        SourceRandomFrame? random=null,Action<string,int>? writeRoot=null)
     {
         Validate(current);
         int raw=current.AirControlTick??throw new ArgumentException("Opening transfer requires its exact finite AIR cursor.");
-        var (next,reset,clear)=Program.AdvanceNeutral(current.Ticks,current.Animation,bank,a=>_air[a].Total,raw);
+        var (next,reset,clear)=Program.AdvanceNeutral(current.Ticks,current.Animation,bank,a=>_air[a].Total,raw,random,writeRoot);
         return new(next,reset?0:current.AnimationTick,reset?0:raw,clear);
     }
 
@@ -178,10 +187,11 @@ public sealed class SourceRootNeutralProgram
             AnimationTick=draw,AirControlTick=draw+1},prepared.StopVelocity);
     }
 
-    internal (SourceRootNeutralState State,bool StopVelocity) Step(SourceRootNeutralState current,IReadOnlyDictionary<string,int>? bank)
+    internal (SourceRootNeutralState State,bool StopVelocity) Step(SourceRootNeutralState current,IReadOnlyDictionary<string,int>? bank,
+        SourceRandomFrame? random=null,Action<string,int>? writeRoot=null)
     {
         if(current.AirControlTick.HasValue) {
-            var prepared=PrepareFinite(current,bank);
+            var prepared=PrepareFinite(current,bank,random,writeRoot);
             // The engine presents this element before advancing. At a finite
             // boundary the control clock reaches Total once, then wraps/increments.
             return CommitPreparedFinite(current,prepared);

@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -157,6 +157,8 @@ def _scope(domain):
         raise ValueError('authored opening exit requires its separate linked native state and explicit opt-in')
     if 'nativeOpeningSuccessor' in domain and (domain['nativeOpeningSuccessor'] is not True or domain.get('nativeOpeningExit') is not True):
         raise ValueError('native opening successor requires the explicitly authored exit domain')
+    if 'nativeOpeningOwnRandom' in domain and (domain['nativeOpeningOwnRandom'] is not True or 'nativeOpeningState' not in domain):
+        raise ValueError('native opening own random requires the explicitly owned distinct source state and host')
     if 'rootFloatSlots' in domain:
         slots=domain['rootFloatSlots']
         if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=60 or
@@ -824,6 +826,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 'localSemantics':ids if generated else [],'locallyGenerated':ids if generated else [],
                 'intraArchiveDependencyClosed':linked and generated,'requiresOpeningHost':True,
                 'dependencyClosed':False,'finalLinked':False,'coreVerified':False,'windowsVerified':False}
+            if generated and local['openingNeutral'].get('openingOwnRandom'):
+                report['nativeOpeningStateCoverage']['ownRandomAtEntry']=True
+                report['nativeOpeningStateCoverage']['ownRandomRanges']={key:list(ends) for key,ends in sorted(object_link.native_opening_random_ranges.items())}
             if generated and local.get('openingSuccessor'):
                 report['nativeOpeningStateCoverage']['authoredExitTarget']=local['openingSuccessor']['state']
             if generated and 'openingExitTick' in local:

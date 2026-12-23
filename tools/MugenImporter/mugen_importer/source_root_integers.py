@@ -40,6 +40,14 @@ def declare(link, domain, rows):
                 used.add(slot);root_writes.add(slot)
     for root in [*rows.get(domain['rootNeutralState'],[]),*rows.get(domain.get('nativeOpeningState'),[])]:
         for ctl in root['controllers']:
+            if root['number']==domain.get('nativeOpeningState') and domain.get('nativeOpeningOwnRandom') is True and ctl['type']=='varrandom':
+                from .native_random import opening_var_random
+                try:slot,_,(lo,hi)=opening_var_random(ctl)
+                except ValueError as error:raise ObjectGap(ctl,'varrandom',str(error)) from error
+                expect(slot in {f'var({n})' for n in selected},ctl,'varrandom','own opening random write is not in the declared native root bank')
+                used.add(slot);root_writes.add(slot)
+                old=link.native_opening_random_ranges.get(slot,(lo,hi))
+                link.native_opening_random_ranges[slot]=(min(old[0],lo),max(old[1],hi))
             for k,v in ctl['entries']:
                 if not(k.startswith('trigger') or ctl['type']=='changeanim' and k=='value'):continue
                 try:used.update(slot_ref(n) for n in parse_expression(v).walk())

@@ -659,7 +659,7 @@ public sealed partial class SourceObjectPlan
         _defs[item.DefinitionId].StateCombat?.GetValueOrDefault(item.StateNumber)?.Phase??BodyProfile(item)!.Phase(item.Combat!.Value.Tick);
     internal bool HasHitStates(SourceObjectInstance item)=>_defs[item.DefinitionId].HasHitStates;
     internal bool UsesTargetConsumers=>_defs.Values.Any(d=>d.Programs.Any(p=>p.UsesTargetConsumers));
-    internal bool UsesRandom=>_defs.Values.Any(d=>d.Programs.Any(p=>p.UsesRandom));
+    internal bool UsesRandom=>_defs.Values.Any(d=>d.Programs.Any(p=>p.UsesRandom))||HasNativeOpeningRandom;
     internal int TargetSelectionId(SourceObjectInstance item)=>(_defs[item.DefinitionId].Machine is null?_defs[item.DefinitionId].Program:CurrentMachine(_defs[item.DefinitionId],item).States[item.StateNumber].Program).TargetSelectionId(item.Execution);
     internal SourceObjectHitOverride? HitOverride(SourceObjectInstance item)=>_defs[item.DefinitionId].HitOverride;
     internal bool KeepsReceiverState(SourceObjectInstance item)=>_defs[item.DefinitionId].Program.KeepsReceiverState(item.Execution);

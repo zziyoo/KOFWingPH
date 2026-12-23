@@ -224,6 +224,25 @@ public sealed partial class SourceObjectPlan
         }
         return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir,entryRoots,paletteUpdates);
     }
+    internal bool HasNativeOpeningRandom=>_scopes.Values.Any(s=>s.RoundEntry?.OpeningNeutral?.UsesNativeOpeningRandom==true);
+    // The global frame is an uncommitted transaction. Its own bank clones are
+    // shared by the ordered initial state controllers; never mutate a snapshot.
+    internal Dictionary<string,int>[] NativeOpeningBanks(GlobalFrame frame)=>CopyBanks(frame.View);
+    internal void WriteNativeOpeningRandom(GlobalFrame frame,int seat,Dictionary<string,int> bank,string slot,int value){
+        var scope=_scopes[seat];var source=scope.RoundEntry?.OpeningNeutral;
+        if(source?.UsesNativeOpeningRandom!=true || !source.Program.NeutralRandomSlots.Contains(slot,StringComparer.Ordinal) ||
+           scope.NativeIntegers?.Keys.Contains(slot)!=true || !bank.ContainsKey(slot))
+            throw new ArgumentException("Unowned or uninitialized native opening random write.");
+        frame.Charge(_controllerBudget);WriteBank(bank,slot,value,false);
+    }
+    internal GlobalFrame CommitNativeOpeningBanks(GlobalFrame frame,Dictionary<string,int>[] banks){
+        var v=frame.View;
+        if(v.Instances.Count!=0||frame.Accepted.Count!=0||!HasNativeOpeningRandom)
+            throw new ArgumentException("Native opening root-bank transaction cannot adopt an unproved object context.");
+        return frame with {View=new SourceObjectsState(v.PlanFingerprint,v.NextInstanceId,v.Instances,
+            v.InputModel,v.CombatModel,banks,v.PauseClockModel,v.SpaceModel,v.MachineModel,v.FloatMotionModel)};
+    }
+
     private static Dictionary<string,int>[] CopyBanks(SourceObjectsState? domain)=>Enumerable.Range(0,2).Select(seat=>
         domain?.RootVariables is {} banks ? new Dictionary<string,int>(banks[seat],StringComparer.Ordinal):new(StringComparer.Ordinal)).ToArray();
     private void ExecuteGlobalWrite(SourceControllerProgram program,SourceRootWrite write,BattleState state,int seat,

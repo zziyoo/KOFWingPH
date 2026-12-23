@@ -42,13 +42,16 @@ def prove(link,domain,states,actions,policy,object_states):
     try:
         def lower_body(source):
             program,needed,excluded,standing,birth,clock=lower(source,actions,policy,
-                link.original.get('sourceInfo',{}),link.original['otherSections'],link)
+                link.original.get('sourceInfo',{}),link.original['otherSections'],link,
+                opening_own_random=source is body and domain.get('nativeOpeningOwnRandom') is True)
             # No extra presentation side effects. Root-only IsHelper remains
             # an actual false native condition, not an erased active control.
             expect(clock is not None and not any(r['kind']!='root-false-ishelper' for r in excluded),
                    source,'nativeOpeningState','distinct opening requires the finite exact source AIR clock and no extra presentation history')
             return program,needed
         program,needed=lower_body(body)
+        if domain.get('nativeOpeningOwnRandom') is True:
+            expect(program.get('openingOwnRandom') is True,row,'nativeOpeningOwnRandom','explicit source-owned initial random domain has no proved VarRandom')
         next_program=None
         if successor is not None:
             next_program,next_air=lower_body(successor)

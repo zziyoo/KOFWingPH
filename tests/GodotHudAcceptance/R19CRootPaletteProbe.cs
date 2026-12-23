@@ -43,7 +43,8 @@ public partial class R19CRootPaletteProbe:Node {
         var args=OS.GetCmdlineUserArgs();
         bool independent=args.Length==3&&args[2]=="independent-helper";
         bool animationEnd=args.Length==3&&args[2]=="native-opening-anim-exit";
-        bool successor=args.Length==3&&args[2]=="native-opening-successor";
+        bool openingRandom=args.Length==3&&args[2]=="native-opening-random";
+        bool successor=openingRandom||args.Length==3&&args[2]=="native-opening-successor";
         bool openingHost=animationEnd||successor||args.Length==3&&(args[2]=="native-opening"||args[2]=="native-opening-state"||args[2]=="native-opening-exit");
         bool native=args.Length==3&&(args[2]=="native-entry"||openingHost);
         bool authored=args.Length==3&&(args[2]=="authored"||independent||native);
@@ -51,7 +52,7 @@ public partial class R19CRootPaletteProbe:Node {
         var packs=new[]{Load(args[0],0,authored),Load(args[1],1,authored)};
         var roster=new FightRoster(packs[0].Doc.Fighter,packs[1].Doc.Fighter);
         var plan=SourceObjectPlanLoader.Load(packs[0].Doc,packs[1].Doc)!.ForRoster(roster);
-        if(native){RunNative(plan,roster,packs,openingHost,animationEnd,successor);return;}
+        if(native){RunNative(plan,roster,packs,openingHost,animationEnd,successor,openingRandom);return;}
         var sim=new BattleSimulation(roster,sourceObjects:plan,sourceMatch:authored?new SourceMatchContext(1,0,0,2,5){SourceGameTimeBase=0}:null);
         var state=BattleState.CreateDefault();
         if(independent){RunIndependent(plan,sim,state,packs);return;}
@@ -117,9 +118,9 @@ public partial class R19CRootPaletteProbe:Node {
         layer.Clear();
         GD.Print($"R19C_ROOT_PALETTE_PASS independentHelpers={posesChecked} simultaneous=2,1 coloredPoseSamples={colored[0]},{colored[1]} restored={restores} retired=true screenPixelsVerified=false");
     }
-    private void RunNative(SourceObjectPlan plan,FightRoster roster,Pack[] packs,bool openingHost,bool animationEnd,bool successor){
+    private void RunNative(SourceObjectPlan plan,FightRoster roster,Pack[] packs,bool openingHost,bool animationEnd,bool successor,bool openingRandom){
         var layer=new SourceObjectVisualLayer();AddChild(layer);
-        var match=new MatchSession(new(roundTimeSeconds:1),(_,_)=>roster,sourceObjectsForRoster:_=>plan);
+        var match=new MatchSession(new(roundTimeSeconds:1),(_,_)=>roster,sourceObjectsForRoster:_=>plan,sourceRandomSeed:openingRandom?1:null);
         match.StartMatch();
         int colorSamples=0,effectSamples=0,coloredEffects=0,restores=0;
         int preIntro=animationEnd||successor?8:3;int openingTicks=openingHost?preIntro+2:0;
@@ -167,6 +168,14 @@ public partial class R19CRootPaletteProbe:Node {
             match.RoundInputBuffer.Sample(InputBits.None,InputBits.None);
             Check(match.Advance(FixedStepScheduler.FixedStepSeconds)==1,"actual native scheduler failed to commit one tick");
             var state=match.CurrentBattleState!;
+            if(openingRandom){
+                Check(state.SourceRandom?.Draws==4&&state.SourceRandom.Value.Seed==984943658,
+                    "actual opening random cursor drew again or diverged");
+                Check(state.SourceObjects!.RootVariables![0]["var(17)"]==0&&state.SourceObjects.RootVariables[1]["var(17)"]==2,
+                    "actual opening own root bank lost a draw");
+                if(i==0)Check(state.Fighter(0).SourceNeutral!.Animation==9902&&state.Fighter(1).SourceNeutral!.Animation==9900,
+                    "actual opening sprite AIR did not read the immediately preceding own draw");
+            }
             if(openingHost && i<openingTicks){
                 Check(state.RoundTimerRemainingFrames==60&&state.SourceOpening?.NativeRootExecution==true&&
                     Enumerable.Range(0,2).All(seat=>{
@@ -202,9 +211,15 @@ public partial class R19CRootPaletteProbe:Node {
         match.StartNextRound();Check(match.CurrentSourceRound.SourceGameTimeBase==60+openingTicks,"native round clock was restarted");
         if(openingHost)match.BeginNativeSourceOpening(preIntro,2);
         match.StepExact(1);Draw();
+        if(openingRandom){
+            var carried=match.CurrentBattleState!;
+            Check(carried.SourceRandom?.Draws==8&&carried.SourceRandom.Value.Seed==1457850878&&
+                carried.SourceObjects!.RootVariables![0]["var(17)"]==1&&carried.SourceObjects.RootVariables[1]["var(17)"]==0&&
+                carried.Fighters.All(f=>f.SourceNeutral!.Animation==9902),"actual second-round source random stream did not carry and run new entry draws");
+        }
         Check(colorSamples==4&&effectSamples==3&&coloredEffects==2&&restores==61+openingTicks,"incomplete native root color and independent screen effect matrix");
         Check(match.CurrentBattleState!.Fighters.All(f=>f.SourceLocalPaletteFx is null),"GameTime palette repeated at second native round");
         layer.Clear();
-        GD.Print($"R19C_ROOT_PALETTE_PASS nativeRootColors={colorSamples} independentOpeningEffects={effectSamples} coloredOwnerEffects={coloredEffects} restored={restores} secondRoundGameTime={60+openingTicks} openingTicks={openingTicks} authoredOpeningStates={openingStates[0]},{openingStates[1]} authoredExitTicks={string.Join(",",openingExits.Select(t=>t?.ToString()??"-"))} observedAnimEndTicks={string.Join(",",observedAnimationExits.Select(t=>t?.ToString()??"-"))} authoredOpeningSuccessors={exitTargets[0]},{exitTargets[1]} screenPixelsVerified=false");
+        GD.Print($"R19C_ROOT_PALETTE_PASS nativeRootColors={colorSamples} independentOpeningEffects={effectSamples} coloredOwnerEffects={coloredEffects} restored={restores} secondRoundGameTime={60+openingTicks} openingTicks={openingTicks} authoredOpeningStates={openingStates[0]},{openingStates[1]} authoredExitTicks={string.Join(",",openingExits.Select(t=>t?.ToString()??"-"))} observedAnimEndTicks={string.Join(",",observedAnimationExits.Select(t=>t?.ToString()??"-"))} authoredOpeningSuccessors={exitTargets[0]},{exitTargets[1]} openingRandomDraws={match.CurrentBattleState!.SourceRandom?.Draws??0} screenPixelsVerified=false");
     }
 }

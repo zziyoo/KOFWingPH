@@ -52,7 +52,7 @@ public sealed class SourceNativeRoundEntry
            openingExitTick.HasValue&&openingExitOnAnimEnd || openingExitTick is <0 or >3600 ||
            Writes.Count is <1 or >32)throw new ArgumentException("Unproved native root entry.");
         OpeningNeutralDocument=openingNeutral?.Clone();OpeningExitTick=openingExitTick;OpeningExitOnAnimEnd=openingExitOnAnimEnd;
-        if(OpeningNeutralDocument is {} intro)OpeningNeutral=SourceRootNeutralProgram.Parse(intro);
+        if(OpeningNeutralDocument is {} intro)OpeningNeutral=SourceRootNeutralProgram.Parse(intro,allowNativeOpeningRandom:true);
         OpeningSuccessorDocument=openingSuccessor?.Clone();
         if(OpeningSuccessorDocument is {} next){
             OpeningSuccessor=SourceRootNeutralProgram.Parse(next);

@@ -118,7 +118,7 @@ public sealed class SourceControllerProgram
     private static bool SpaceSymbol(string? name)=>name is "p2behind" or "p2behindlegacy" or "facing" or "posy" or "posysign" or "velysign";
     private static bool CopiesRootX(JsonElement value)=>value.ValueKind==JsonValueKind.Object && value.TryGetProperty("kind",out var k) &&
         k.GetString()=="rootpos" && value.GetProperty("value").GetString()=="x" && value.GetProperty("args").GetArrayLength()==0;
-    private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false,bool neutralProgram=false,bool finiteNeutralClock=false,bool linkedObjectMember=false)
+    private SourceControllerProgram(JsonElement document, int attackCount, int totalFrames,bool objectProgram=false,bool neutralProgram=false,bool finiteNeutralClock=false,bool linkedObjectMember=false,bool nativeOpeningOwnRandom=false)
     {
         _totalFrames=totalFrames;_objectProgram=objectProgram;
         _document=document.Clone();
@@ -206,7 +206,7 @@ public sealed class SourceControllerProgram
         foreach(var c in _document.GetProperty("controllers").EnumerateArray()) {
             Only(c,"kind","condition","persistent","ignoreHitPause","values");
             string kind=c.GetProperty("kind").GetString()!;
-            if(neutralProgram && kind is not ("changeanim" or "velset" or "null"))
+            if(neutralProgram && kind is not ("changeanim" or "velset" or "null") && !(nativeOpeningOwnRandom&&kind=="varset"))
                 throw new ArgumentException("Unsupported root-neutral controller: "+kind);
             if (!neutralProgram && kind is not ("varrangeset" or "varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop" or "targetstate" or "targetbind"))
                 if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn" or "bindtoroot" or "nothitby"))
@@ -225,13 +225,18 @@ public sealed class SourceControllerProgram
                 foreach(var p in c.GetProperty("values").EnumerateObject()) {
                     bool sourceSelector=kind=="changeanim" && p.Name=="animation" && finiteNeutralClock &&
                         NeutralSelector(p.Value) && ValidateExpression(p.Value)=="int";
-                    if(!sourceSelector && !Literal(p.Value,out _) || !values.TryAdd(p.Name,p.Value))
+                    bool openingRandom=nativeOpeningOwnRandom&&kind=="varset"&&p.Name.StartsWith("var(",StringComparison.Ordinal)&&Variable.IsMatch(p.Name)&&
+                        p.Value.GetProperty("kind").GetString()=="randomrange"&&ValidateExpression(p.Value)=="int";
+                    if(!sourceSelector && !openingRandom && !Literal(p.Value,out _) || !values.TryAdd(p.Name,p.Value))
                         throw new ArgumentException("Root-neutral operands must be unique proved values.");
                 }
                 if(persistent!=1 || c.GetProperty("ignoreHitPause").GetBoolean() || !NeutralPredicate(condition,finiteNeutralClock) ||
                     (kind=="changeanim" && (values.Count!=1 || !values.TryGetValue("animation",out var n) ||
                         (Literal(n,out var animation)?animation is <0 or >9_999_999:!finiteNeutralClock || !NeutralSelector(n)))) ||
                     (kind=="null" && values.Count!=0) ||
+                    (kind=="varset" && (!nativeOpeningOwnRandom || values.Count!=1 || !NeutralComparison(condition,"time","=","0") ||
+                        values.Any(p=>!p.Key.StartsWith("var(",StringComparison.Ordinal)||!Variable.IsMatch(p.Key)||
+                            p.Value.GetProperty("kind").GetString()!="randomrange"))) ||
                     (kind=="velset" && (values.Count!=2 || !values.TryGetValue("x",out var x) || Number(x)!=0 ||
                         !values.TryGetValue("y",out var y) || Number(y)!=0 || !NeutralComparison(condition,"time","=","0"))))
                     throw new ArgumentException("Unproved root-neutral motion, pause or animation semantics.");
@@ -1315,8 +1320,8 @@ public sealed class SourceControllerProgram
     }
 
     private readonly int _totalFrames;
-    internal static SourceControllerProgram ParseNeutral(JsonElement document,bool finiteClock) {
-        var p=new SourceControllerProgram(document,0,1,neutralProgram:true,finiteNeutralClock:finiteClock);
+    internal static SourceControllerProgram ParseNeutral(JsonElement document,bool finiteClock,bool nativeOpeningOwnRandom=false) {
+        var p=new SourceControllerProgram(document,0,1,neutralProgram:true,finiteNeutralClock:finiteClock,nativeOpeningOwnRandom:nativeOpeningOwnRandom);
         if(p.Controllers.Count>64 || p.Controllers.Count(c=>c.Kind=="velset")!=1)
             throw new ArgumentException("Too many root-neutral controllers.");
         return p;
@@ -1363,6 +1368,7 @@ public sealed class SourceControllerProgram
         Where(n=>n.GetProperty("kind").GetString()=="rootvar").
         Select(n=>"var("+Number(n.GetProperty("args")[0]).ToString(CultureInfo.InvariantCulture)+")").
         Distinct(StringComparer.Ordinal);
+    internal IEnumerable<string> NeutralRandomSlots=>Controllers.Where(c=>c.Kind=="varset").SelectMany(c=>c.Values.Keys).Distinct(StringComparer.Ordinal);
     internal IEnumerable<JsonElement> NeutralExpressions=>Controllers.Select(c=>c.Condition).Concat(
         Controllers.Where(c=>c.Kind=="changeanim").Select(c=>c.Values["animation"]));
     internal IEnumerable<int> NeutralAnimations => Controllers.Where(c=>c.Kind=="changeanim").SelectMany(c=>{
@@ -1370,10 +1376,11 @@ public sealed class SourceControllerProgram
         return Literal(n,out int i)?new[]{i}:new[]{Number(n.GetProperty("args")[1]),Number(n.GetProperty("args")[2])};
     });
     internal (int Animation,bool Changed,bool StopVelocity) AdvanceNeutral(int time,int animation,
-        IReadOnlyDictionary<string,int>? bank=null,Func<int,int>? airDuration=null,int currentAirTick=0)
+        IReadOnlyDictionary<string,int>? bank=null,Func<int,int>? airDuration=null,int currentAirTick=0,
+        SourceRandomFrame? random=null,Action<string,int>? writeRoot=null)
     {
         var ctx=new ProgramContext(this,default,default,time,new(StringComparer.Ordinal),"I","S",null,0) {
-            CurrentAnimation=animation,Bank=bank,CurrentNeutralAnimTime=airDuration is null?null:currentAirTick-airDuration(animation)
+            CurrentAnimation=animation,Bank=bank,Random=random,CurrentNeutralAnimTime=airDuration is null?null:currentAirTick-airDuration(animation)
         };
         bool changed=false,stop=false;
         foreach(var c in Controllers)if(ctx.Eval(c.Condition).Truth) {
@@ -1383,6 +1390,10 @@ public sealed class SourceControllerProgram
                 if(airDuration is not null)ctx.CurrentNeutralAnimTime=-airDuration(next);
             }
             else if(c.Kind=="velset")stop=true;
+            else if(c.Kind=="varset"){
+                if(writeRoot is null || random is null)throw new ArgumentException("Native opening VarRandom needs its actual shared stream and own bank write transaction.");
+                var operand=c.Values.Single();writeRoot(operand.Key,ctx.Eval(operand.Value).Integer);
+            }
         }
         return (ctx.CurrentAnimation!.Value,changed,stop);
     }

@@ -114,6 +114,7 @@ class ObjectLink:
     global_order: dict = field(default_factory=dict)
     global_controllers: list = field(default_factory=list)
     root_ranges: dict = field(default_factory=dict)
+    native_opening_random_ranges: dict = field(default_factory=dict)
     root_identity: dict | None = None
     identity_pair: bool = False
     root_palette_enabled: bool = False

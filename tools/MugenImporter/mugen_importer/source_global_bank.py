@@ -57,6 +57,12 @@ def collect(link,rows,normalized):
         from .native_root_entry import initial_cells
         for key,v in initial_cells(link.round_entry):
             lo,hi=native.get(key,(0,0));native[key]=min(lo,v),max(hi,v)
+    # Initial native opening random writers are discovered before *any*
+    # checked readers lower their root bounds. Include birth values and
+    # global writes as usual; never substitute sampled values or int32-wide
+    # defaults for these actual literal RandI endpoint domains.
+    for key,(lo,hi) in link.native_opening_random_ranges.items():
+        old=native.get(key,(0,0));native[key]=(min(old[0],lo),max(old[1],hi))
     if link.opening_config is not None:native.update(link.opening_config.parent_slots)
     if link.palette_value_range is not None:
         name,values=link.palette_value_range;native[name]=values

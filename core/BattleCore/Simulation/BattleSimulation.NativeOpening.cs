@@ -102,14 +102,18 @@ public sealed partial class BattleSimulation
         if(global.Accepted.Count!=0)
             throw new NotSupportedException("Active object births during native opening are not yet proved.");
         var roots=global.EntryRoots??state.Fighters.ToArray();
+        var openingBanks=plan.HasNativeOpeningRandom?plan.NativeOpeningBanks(global):null;
         for(int seat=0;seat<2;seat++){
             var before=state.Fighter(seat);var definition=_roster.Fighter(seat);var neutral=NativeOpeningProgram(seat,before.SourceNeutral?.State);
             var cursor=before.SourceNeutral??neutral.SeedAfterEntryAnimation(state.Frame,
                 global.EntryAir?[seat]??before.PendingNativeRoundAir??throw new ArgumentException("Missing native entry animation."));
-            var bank=global.View.RootVariables?[seat];var entry=plan.NativeEntry(seat)!;
+            IReadOnlyDictionary<string,int>? bank=openingBanks?[seat]??global.View.RootVariables?[seat];
+            var entry=plan.NativeEntry(seat)!;
+            Action<string,int>? writeRoot=neutral.UsesNativeOpeningRandom?
+                (slot,value)=>plan.WriteNativeOpeningRandom(global,seat,openingBanks![seat],slot,value):null;
             (SourceRootNeutralState State,bool StopVelocity) stepped;
             if(cursor.State==entry.Target&&cursor.State!=0&&(entry.OpeningExitTick.HasValue||entry.OpeningExitOnAnimEnd)){
-                var prepared=neutral.PrepareFinite(cursor,bank);
+                var prepared=neutral.PrepareFinite(cursor,bank,random,writeRoot);
                 bool end=entry.OpeningExitOnAnimEnd&&neutral.IsExactAnimEnd(prepared.Animation,prepared.ControlTick);
                 if(entry.OpeningExitTick==cursor.Ticks||end){
                     NativeOpeningAnimExitReceipt? receipt=end?new(cursor.State,state.Frame,prepared.Animation,prepared.ControlTick):null;
@@ -117,7 +121,7 @@ public sealed partial class BattleSimulation
                     cursor=neutral.SeedAfterNativeOpeningTransfer(state.Frame,prepared,receipt);
                     stepped=neutral.Step(cursor,bank);
                 }else stepped=neutral.CommitPreparedFinite(cursor,prepared);
-            }else stepped=neutral.Step(cursor,bank);
+            }else stepped=neutral.Step(cursor,bank,random,writeRoot);
             var recognized=before.RecognitionState.Advance(input.ForPlayer(seat),before.Facing,state.Frame,seat,definition.Commands,
                 useCommandPriority:definition.UseCommandPriority,globalPaused:true,actionBufferFrames:_roster.ActionBufferFramesFor(seat),
                 actionInputLocked:true,airActionInputLocked:true);
@@ -125,6 +129,7 @@ public sealed partial class BattleSimulation
                 Recognition=recognized,SourceLocalPaletteFx=plan.HasRootPalette(seat)?
                     SourceLocalPaletteFx.Advance(before.SourceLocalPaletteFx,global.PaletteUpdates?[seat]):null};
         }
+        if(openingBanks is not null)global=plan.CommitNativeOpeningBanks(global,openingBanks);
         var objects=plan.Advance(state,roots,input,allowSpawns:false,stage:_stage,global:global,effects:effects,random:random);
         if(objects.Instances.Count!=0)throw new NotSupportedException("Native opening cannot silently run unsupported objects.");
         var next=new BattleState(checked(state.Frame+1),roots,objects.SnapshotVersion,state.Round,state.Projectiles,

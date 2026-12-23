@@ -74,7 +74,7 @@ def standing_birth(row, policy):
     return {'action':action,'clip':clip,'origin':origin}
 
 
-def lower(row, actions, policy, info, sections=(), link=None):
+def lower(row, actions, policy, info, sections=(), link=None, *, opening_own_random=False):
     def fail(at, key, why):
         raise SourceGap(at,key,'source neutral: '+why)
     def number(at,key,s):
@@ -98,7 +98,7 @@ def lower(row, actions, policy, info, sections=(), link=None):
            {'action':number(row,'anim',head['anim']),'clip':None,'origin':'authored-state-header'})
     if head.get('anim')=='-1':birth['headerAnimation']='explicit-minus-one'
     initial=birth['action']
-    program=[];ignored=[];needed={initial};slots=set();native_clock=False
+    program=[];ignored=[];needed={initial};slots=set();native_clock=False;random_slots=set()
     for c in row['controllers']:
         kind=c['type'];f=dict(c['entries'])
         # Same trigger1 entries are conjunctions in the source parser; controller
@@ -143,6 +143,17 @@ def lower(row, actions, policy, info, sections=(), link=None):
                 if keys!={'x','y'} or f.get('x')!='0' or f.get('y')!='0' or condition!=parse_expression('time=0'):
                     fail(c,'velset','velset requires explicit both-axis zero at entry')
                 operands={'x':constant(0).document(),'y':constant(0).document()}
+        elif kind=='varrandom' and opening_own_random:
+            from .native_random import opening_var_random
+            try:slot,value,ends=opening_var_random(c)
+            except ValueError as error:fail(c,'varrandom',str(error))
+            if link is None or link.native_integers is None or slot not in {f'var({n})' for n in link.native_integers['slots']} or not mode_initializer(link,slot):
+                fail(c,'varrandom','native opening random requires a proved initialized own root integer bank')
+            bounds=link.native_opening_random_ranges.get(slot)
+            if bounds is None or not bounds[0]<=ends[0]<=ends[1]<=bounds[1]:
+                fail(c,'varrandom','missing exact earlier source range inventory for the own random write')
+            kind='varset';native_clock=True;slots.add(slot);random_slots.add(slot)
+            operands={slot:runtime_document(value,{})}
         elif kind=='null' and not set(fields)-common:
             operands={}
         else:fail(c,kind,'unproved controller '+kind)
@@ -163,6 +174,7 @@ def lower(row, actions, policy, info, sections=(), link=None):
     result=dict(state=row['number'],initialAnimation=initial,inheritAnimation=inherit_anim,
                 program=dict(format=1,state=row['number'],animation=initial,frameStarts=[0],
                              initialMoveType='I',initialStateType='S',initialVariables={},attackOwners=[],controllers=program))
+    if random_slots:result['openingOwnRandom']=True
     if standing is not None:
         result['program']['initialPhysics']='S'
         result['immobileStandFriction']=standing['friction']
