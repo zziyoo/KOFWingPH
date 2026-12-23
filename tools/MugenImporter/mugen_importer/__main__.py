@@ -29,7 +29,7 @@ def member(archive, suffix, required=True):
     return archive.read(info)
 
 def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATLAS_SIZE,
-        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy',selected_act=None, *, verified_width=None, proved_air_selection=None):
+        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy',selected_act=None, *, verified_width=None, proved_air_selection=None, proved_sff_selection=None):
     if not re.fullmatch(r'[a-z0-9_-]+', character):
         raise ValueError('character ID must contain only lowercase ASCII letters, digits, _ or -')
     if verified_width is not None and (type(verified_width) is not int or not 1 <= verified_width <= 8192):
@@ -76,13 +76,26 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATL
         air_text,actual_selection=select_equivalent_air_blocks(decode(air_bytes))
         if actual_selection is None or actual_selection!=proved_air_selection:
             raise ValueError('AIR selection receipt does not match the original archive')
+    proved_unused=set()
+    if proved_sff_selection is not None:
+        from .combat import decode
+        from .sff import prove_unreferenced_first_keys
+        # Match the actual archived source, not the default Latin-1 visual
+        # decoder's projection when the unified importer used another encoding.
+        source_air=air_text if proved_air_selection is not None else decode(air_bytes)
+        actual=prove_unreferenced_first_keys(sprites,source_air)
+        if actual is None or actual!=proved_sff_selection:
+            raise ValueError('SFF selection receipt does not match the original archive')
+        proved_unused={(r['group'],r['image']) for r in actual['keys']}
+        air_text=source_air
     actions, diagnostics = parse_air(air_text)
     atlas = Atlas(output, atlas_size)
     records, keys, shared_palette = [], {}, None
     for i, sprite in enumerate(sprites):
         key = (sprite.group, sprite.image)
         if key in keys:
-            diagnostics.append(f'duplicate sprite {key[0]},{key[1]} at {i}; first index {keys[key]} used')
+            if key not in proved_unused:
+                diagnostics.append(f'duplicate sprite {key[0]},{key[1]} at {i}; first index {keys[key]} used')
         else:
             keys[key] = i
         if sprite.linked_to is not None:
@@ -124,6 +137,8 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATL
                 'sprites': records, 'actions': actions, 'diagnostics': diagnostics}
     if proved_air_selection is not None:
         manifest['sourceAirSelection']=proved_air_selection
+    if proved_sff_selection is not None:
+        manifest['sourceSffSelection']=proved_sff_selection
     if selected_act is not None:
         manifest['paletteSelection']=selected_act.receipt()
     if palette_policy != 'legacy':

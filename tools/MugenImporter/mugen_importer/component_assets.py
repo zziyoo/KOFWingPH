@@ -47,12 +47,27 @@ def export(archive, output, sources, provenance, fighter, binding, report):
         required.add(action)
     air_selection=report.get('sourceAirSelection')
     selection_args={'proved_air_selection':air_selection} if air_selection is not None else {}
+    # Authorize the narrow unused-key proof from the exact bound archive and
+    # effective AIR; the visual decoder independently derives the same receipt.
+    from .air import select_equivalent_air_blocks
+    from .sff import read_sff,prove_unreferenced_first_keys
+    with zipfile.ZipFile(archive) as z:
+        effective_air=decode(z.read(air_name))
+    if air_selection is not None:
+        effective_air,actual_air=select_equivalent_air_blocks(effective_air)
+        if actual_air!=air_selection:
+            raise ValueError('resource AIR selection differs from source analysis')
+    sff_selection=prove_unreferenced_first_keys(read_sff(sprite_source[1]),effective_air)
+    if sff_selection is not None:
+        selection_args['proved_sff_selection']=sff_selection
     decode_assets(archive,output,binding['visualId'],act='',sff_suffix=sprite_source[0],air_suffix=air_name,def_suffix=definition,
                   palette_policy='source-v1-selected' if selected else 'legacy',selected_act=selected,verified_width=verified_width,
                   **selection_args)
     manifest=json.loads((output/'manifest.json').read_text())
     if manifest.get('sourceAirSelection')!=air_selection:
         raise ValueError('resource AIR selection receipt differs from the source program')
+    if manifest.get('sourceSffSelection')!=sff_selection:
+        raise ValueError('resource SFF selection receipt differs from the source program')
     actions={a['action']:a for a in manifest['actions']}
     sprites=manifest['sprites'];references=0;pages=set()
     for action in required:
@@ -89,6 +104,7 @@ def export(archive, output, sources, provenance, fighter, binding, report):
              'actions':sorted(required),'resolvedFrameReferences':references,'decodedPages':len(pages),'pageSha256':files,
              'runtimeLoadedPages':0,'runtimeVerified':False}
     if sound_hashes:receipt['sourceObjectSounds']=sound_hashes
+    if sff_selection is not None:receipt['sourceSffSelection']=sff_selection
     if selected is not None:
         if manifest['sources']['act_sha256']!=selected.receipt()['actSha256']:
             raise ValueError('decoded atlas ACT fingerprint does not match its selection')
