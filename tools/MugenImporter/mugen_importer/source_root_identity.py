@@ -43,7 +43,7 @@ def identity_subject(expr,*,opening=False):
     return actor,selector,literal
 
 
-def predicate(expr,link,row,node,*,opening=False):
+def predicate(expr,link,row,node,*,opening=False,phase=None):
     from .source_objects import expect
     subject=identity_subject(expr,opening=opening)
     if subject is None:return None
@@ -56,7 +56,7 @@ def predicate(expr,link,row,node,*,opening=False):
     key='source-root-identity:'+selector
     if key not in link.nodes:
         link.node(key,'root-identity-provider',row,selector=selector,pairedProviderRequired=opening or actor=='enemy')
-    link.edge('reads-root-identity',node,key,row,'trigger','native-5900/before-write' if opening else 'pre-CMD/live-bound-root')
+    link.edge('reads-root-identity',node,key,row,'trigger',phase or ('native-5900/before-write' if opening else 'pre-CMD/live-bound-root'))
     if opening or actor=='enemy':link.identity_pair=True
     comparison=Expr('identityeq',selector,(Expr('identityliteral',literal.value),))
     return comparison if expr.value=='=' else Expr('unary','!', (comparison,))

@@ -57,7 +57,7 @@ public sealed partial class BattleSimulation
             _sourceObjects.NativeEntry(seat)!.OpeningNeutral?.IsExactAnimEnd(receipt.Animation,receipt.ControlTick)!=true)
             throw new ArgumentException("Animation-end transfer receipt does not match the actual source AIR clock.");
         for(int seat=0;seat<2;seat++)if(state.Fighter(seat).SourceNeutral?.NativeOpeningBranchReceipt is {} branch)
-            (_sourceObjects.NativeEntry(seat)!.OpeningBranches??throw new ArgumentException("Unowned native branch receipt.")).Verify(branch);
+            (_sourceObjects.NativeEntry(seat)!.OpeningBranches??throw new ArgumentException("Unowned native branch receipt.")).Verify(branch,_sourceObjects.NativeOpeningBranchIdentityMatcher(seat));
         if(state.Frame<=timeline.TotalTicks){
             foreach(int seat in Enumerable.Range(0,2)){
                 var f=state.Fighter(seat);var neutral=NativeOpeningProgram(seat,f.SourceNeutral?.State);
@@ -121,7 +121,7 @@ public sealed partial class BattleSimulation
             (SourceRootNeutralState State,bool StopVelocity) stepped;
             if(cursor.State==entry.Target&&entry.OpeningBranches is {} branches&&cursor.Ticks==branches.Tick){
                 var prepared=neutral.PrepareFinite(cursor,bank,random,writeRoot);
-                var receipt=branches.Choose(state.Frame,cursor.Ticks,bank,()=>plan.ChargeNativeOpeningBranch(global));
+                var receipt=branches.Choose(state.Frame,cursor.Ticks,bank,()=>plan.ChargeNativeOpeningBranch(global),plan.NativeOpeningBranchIdentityMatcher(seat));
                 if(receipt.Index>=0){
                     neutral=NativeOpeningProgram(seat,receipt.TargetState);
                     cursor=neutral.SeedAfterNativeOpeningTransfer(state.Frame,prepared) with {NativeOpeningBranchReceipt=receipt};

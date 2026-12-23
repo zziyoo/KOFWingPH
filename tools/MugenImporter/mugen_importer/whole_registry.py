@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','nativeOpeningBranches','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','nativeOpeningBranches','nativeOpeningBranchIdentity','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -162,6 +162,8 @@ def _scope(domain):
     if 'nativeOpeningBranches' in domain and (domain['nativeOpeningBranches'] is not True or 'nativeOpeningState' not in domain or
             'nativeOpeningExit' in domain or 'nativeOpeningSuccessor' in domain):
         raise ValueError('ordered native opening branches require a distinct opening host with no competing single-exit domain')
+    if 'nativeOpeningBranchIdentity' in domain and (domain['nativeOpeningBranchIdentity'] is not True or domain.get('nativeOpeningBranches') is not True):
+        raise ValueError('native opening branch identity needs the explicitly owned ordered branch table')
     if 'rootFloatSlots' in domain:
         slots=domain['rootFloatSlots']
         if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=60 or
@@ -839,6 +841,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             if generated and local.get('openingBranches'):
                 report['nativeOpeningStateCoverage']['authoredBranchTick']=local['openingBranches']['tick']
                 report['nativeOpeningStateCoverage']['orderedBranchTargets']=[b['target'] for b in local['openingBranches']['rows']]
+                if local['openingBranches'].get('identity'):
+                    report['nativeOpeningStateCoverage']['immutableBranchIdentity']=True
             if generated and 'openingExitTick' in local:
                 report['nativeOpeningStateCoverage']['authoredExitTick']=local['openingExitTick']
             if generated and local.get('openingExitOnAnimEnd') is True:

@@ -1362,7 +1362,18 @@ public sealed class SourceControllerProgram
         foreach(var node in expression.GetProperty("args").EnumerateArray())
             foreach(var descendant in NeutralNodes(node))yield return descendant;
     }
-    internal IEnumerable<string> ValidateNativeOpeningBranch(JsonElement condition,int tick){
+    private static bool OpeningBranchPredicate(JsonElement n,bool allowIdentity){
+        string? k=n.GetProperty("kind").GetString(),v=n.GetProperty("value").GetString();
+        var a=n.GetProperty("args");
+        if(k=="identityeq")return allowIdentity;
+        if(k=="unary"&&v=="!")return allowIdentity&&a.GetArrayLength()==1&&a[0].GetProperty("kind").GetString()=="identityeq";
+        if(k is "group" or "binary"&&v is "&&" or "||")
+            return a.GetArrayLength()==2&&a.EnumerateArray().All(child=>OpeningBranchPredicate(child,allowIdentity));
+        return NeutralPredicate(n,true);
+    }
+    internal static bool HasNativeOpeningBranchIdentity(JsonElement condition)=>NeutralNodes(condition)
+        .Any(n=>n.GetProperty("kind").GetString()=="identityeq");
+    internal IEnumerable<string> ValidateNativeOpeningBranch(JsonElement condition,int tick,bool allowIdentity=false){
         bool MandatoryTime(JsonElement n){
             if(NeutralComparison(n,"time","=",tick.ToString(CultureInfo.InvariantCulture)))return true;
             string? kind=n.GetProperty("kind").GetString(),value=n.GetProperty("value").GetString();
@@ -1370,17 +1381,17 @@ public sealed class SourceControllerProgram
             return (kind is "binary" or "group"&&value=="&&" || kind=="group"&&a.GetArrayLength()==1)&&
                 a.EnumerateArray().Any(MandatoryTime);
         }
-        if(!NeutralPredicate(condition,true)||!MandatoryTime(condition)||
+        if(!OpeningBranchPredicate(condition,allowIdentity)||!MandatoryTime(condition)||
            NeutralNodes(condition).Any(n=>n.GetProperty("kind").GetString()=="symbol"&&n.GetProperty("value").GetString()!="time")||
-           ValidateExpression(condition)!="int")
-            throw new ArgumentException("Unproved same-Time own integer native opening branch condition.");
+           ValidateExpression(condition,global:allowIdentity,entryIdentity:allowIdentity)!="int")
+            throw new ArgumentException("Unproved same-Time own native opening branch condition.");
         return NeutralNodes(condition).Where(n=>n.GetProperty("kind").GetString()=="rootvar")
             .Select(n=>SourceRootIntegerBank.Key(Number(n.GetProperty("args")[0]))).Distinct(StringComparer.Ordinal);
     }
-    internal bool EvaluateNativeOpeningBranch(JsonElement condition,int tick,IReadOnlyDictionary<string,int> bank){
-        // The very same typed expression evaluator, without RNG or external
-        // actor/animation operands in this proved branch predicate.
-        var ctx=new ProgramContext(this,default,default,tick,new(StringComparer.Ordinal),"I","S",null,0){Bank=bank};
+    internal bool EvaluateNativeOpeningBranch(JsonElement condition,int tick,IReadOnlyDictionary<string,int> bank,Func<string,string,bool>? identityMatch=null){
+        // The same typed evaluator without RNG or mutable external actors;
+        // optional identities belong to the authoritative paired entry host.
+        var ctx=new ProgramContext(this,default,default,tick,new(StringComparer.Ordinal),"I","S",null,0){Bank=bank,IdentityMatch=identityMatch};
         return ctx.Eval(condition).Truth;
     }
 

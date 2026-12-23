@@ -43,7 +43,7 @@ public partial class R19CRootPaletteProbe:Node {
         var args=OS.GetCmdlineUserArgs();
         bool independent=args.Length==3&&args[2]=="independent-helper";
         bool animationEnd=args.Length==3&&args[2]=="native-opening-anim-exit";
-        bool orderedBranches=args.Length==3&&args[2]=="native-opening-branches";
+        bool orderedBranches=args.Length==3&&(args[2]=="native-opening-branches"||args[2]=="native-opening-branch-identity");
         bool openingRandom=orderedBranches||args.Length==3&&args[2]=="native-opening-random";
         bool successor=openingRandom||args.Length==3&&args[2]=="native-opening-successor";
         bool openingHost=animationEnd||successor||args.Length==3&&(args[2]=="native-opening"||args[2]=="native-opening-state"||args[2]=="native-opening-exit");

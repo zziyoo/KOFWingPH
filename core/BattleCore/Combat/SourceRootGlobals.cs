@@ -69,6 +69,7 @@ public sealed partial class SourceObjectPlan
     }
     private int _identityOpponentConsumers;
     private int _entryIdentityConsumers;
+    private int _openingBranchIdentityConsumers;
     private readonly Func<string,string,bool>?[] _entryIdentityMatchers=new Func<string,string,bool>?[2];
     private readonly Func<string,string,bool>?[] _identityMatchers=new Func<string,string,bool>?[2];
     private void ValidateRootIdentityProviders(){
@@ -78,8 +79,14 @@ public sealed partial class SourceObjectPlan
         if(_entryIdentityConsumers!=0 && Enumerable.Range(0,2).Any(seat=>
             _scopes.GetValueOrDefault(seat) is not {RoundEntry:not null,Identity:not null}))
             throw new ArgumentException("Native entry identity needs both native root entry providers.");
+        for(int seat=0;seat<2;seat++)
+            if(_scopes.GetValueOrDefault(seat)?.RoundEntry?.OpeningBranches?.UsesIdentity==true)
+                _openingBranchIdentityConsumers|=1<<seat;
+        if(_openingBranchIdentityConsumers!=0&&Enumerable.Range(0,2).Any(seat=>
+            _scopes.GetValueOrDefault(seat) is not {RoundEntry:{OpeningHost:true},Identity:not null}))
+            throw new ArgumentException("Native opening branch identity needs both authored native root providers.");
         for(int seat=0;seat<2;seat++){
-            if((_entryIdentityConsumers&(1<<seat))!=0){
+            if(((_entryIdentityConsumers|_openingBranchIdentityConsumers)&(1<<seat))!=0){
                 int boundSeat=seat;
                 _entryIdentityMatchers[seat]=(selector,literal)=>EntryIdentityMatches(boundSeat,selector,literal);
             }
@@ -96,6 +103,8 @@ public sealed partial class SourceObjectPlan
             if(scope.Identity is {} id && !string.Equals(id.FighterId,roster.Fighter(scope.Seat).FighterId,StringComparison.Ordinal))
                 throw new ArgumentException("Source root identity belongs to a different roster fighter.");
     }
+    internal Func<string,string,bool>? NativeOpeningBranchIdentityMatcher(int seat)=>
+        (_openingBranchIdentityConsumers&(1<<seat))!=0?_entryIdentityMatchers[seat]:null;
     private bool IdentityMatches(int seat,string selector,string literal){
         int actor=selector.StartsWith("enemy.",StringComparison.Ordinal)?1-seat:seat;
         var target=_scopes.GetValueOrDefault(actor)?.Identity??throw new InvalidOperationException("Missing bound source root identity.");

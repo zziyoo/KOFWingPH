@@ -10,7 +10,7 @@ def prove(link,domain,states,actions,policy,object_states):
     expect(link.round_entry is not None and link.round_entry.get('openingHost') is True and
            link.round_entry['target']==n and len(rows)==1 and n not in object_states,
            anchor,'nativeOpeningState','distinct opening program needs its exact native source entry and sole root ownership')
-    row=rows[0];body=row;exit_row=None;exit_tick=None;exit_anim_end=False;target=0;successor=None;branch_rows=[];branch_owners=[];branch_sites=[];branch_tick=None
+    row=rows[0];body=row;exit_row=None;exit_tick=None;exit_anim_end=False;target=0;successor=None;branch_rows=[];branch_owners=[];branch_sites=[];branch_tick=None;branch_identity=False
     if domain.get('nativeOpeningExit') is True:
         expect(bool(row['controllers']),row,'nativeOpeningExit','missing actual terminating opening controller')
         exit_row=row['controllers'][-1];fields=dict(exit_row['entries']);test=cond(exit_row)
@@ -41,7 +41,8 @@ def prove(link,domain,states,actions,policy,object_states):
         body={**row,'controllers':row['controllers'][:-1]}
     if domain.get('nativeOpeningBranches') is True:
         from .native_opening_branches import prove_suffix
-        body,branch_tick,branch_rows,branch_owners,branch_sites=prove_suffix(link,row,states,object_states)
+        body,branch_tick,branch_rows,branch_owners,branch_sites,branch_identity=prove_suffix(link,row,states,object_states,
+            allow_identity=domain.get('nativeOpeningBranchIdentity') is True)
     try:
         def lower_body(source):
             program,needed,excluded,standing,birth,clock=lower(source,actions,policy,
@@ -78,6 +79,7 @@ def prove(link,domain,states,actions,policy,object_states):
     if branch_programs:
         link.round_entry['openingBranches']={'tick':branch_tick,'rows':branch_rows,
             'states':[{**p,'animations':list(animations.values())} for p in branch_programs]}
+        if branch_identity:link.round_entry['openingBranches']['identity']=True
         for i,(site,branch) in enumerate(zip(branch_sites,branch_rows)):
             link.edge('authored-opening-transfer',f'state:{n}',f"state:{branch['target']}",site,'value',f'pre-FIGHT/source-order/{i}')
     if exit_row is not None:
