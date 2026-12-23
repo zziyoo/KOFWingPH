@@ -761,7 +761,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             'locallyGenerated':[neutral_state] if source_neutral is not None else [],
             'dependencyClosed':[neutral_state] if neutral_animations and not identity_pair else [],
             'finalLinked':[neutral_state] if neutral_animations and not identity_pair else [],
-            'coreVerified':[],'windowsVerified':[],'unreachableControllers':neutral_excluded}
+            'coreVerified':[],'windowsVerified':[],'unreachableControllers':[x for x in neutral_excluded if x['kind']!='afterimage-time-one-default-zero-draw']}
+        # A reached controller proved observationally inert is not unreachable.
+        # Publish this certificate only for the fully linked source corpus.
+        no_visible=[x for x in neutral_excluded if x['kind']=='afterimage-time-one-default-zero-draw']
+        if no_visible and not report['gaps']:
+            report['rootNeutralCoverage']['provedPresentationNoOp']=no_visible
         if identity_pair:report['rootNeutralCoverage']['intraArchiveDependencyClosed']=[neutral_state] if neutral_animations else []
         if neutral_standing is not None:
             report['rootNeutralCoverage']['standingPhysics']=neutral_standing

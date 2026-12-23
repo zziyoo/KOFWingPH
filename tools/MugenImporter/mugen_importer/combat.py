@@ -695,6 +695,9 @@ def apply_archive_gaps(fighter, binding, report, missing):
     report['unroutedStates']=list(report['coverage']['parsed'])
     report.update(convertedStates=[],installedInFighter=[])
     fighter.update(moves=[],commands=[])
+    # Archive/resource failures invalidate a complete-corpus certificate even
+    # when the source-only registry previously proved its local projection.
+    report.get('rootNeutralCoverage',{}).pop('provedPresentationNoOp',None)
     if fighter.pop('sourceNeutral',None) is not None:
         r=report['rootNeutralCoverage']
         r['dependencyClosed']=r['finalLinked']=[]

@@ -57,6 +57,9 @@ jobs:
           python tools/R19F/reference_f34_explods.py "$RUNNER_TEMP/reference"
           python tools/R19F/reference_f33_postko_helper.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
           python tools/R19F/reference_f33_winner_exit.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
+          GO111MODULE=off GOPROXY=off GOTOOLCHAIN=local python -B tools/R19C_AfterImageAudit/afterimage_reference_probe.py --reference "$RUNNER_TEMP/reference" --output "$RUNNER_TEMP/native-neutral-afterimage-reference.json"
+          cmp tools/R19C_AfterImageAudit/afterimage_reference_evidence.json "$RUNNER_TEMP/native-neutral-afterimage-reference.json"
+          python -B -m unittest discover -s tools/R19C_AfterImageAudit -p 'test_*.py' -v > "$RUNNER_TEMP/native-neutral-afterimage-evidence.log" 2>&1
       - name: Exact Godot SDK build
         run: dotnet build NewKOF.csproj -c Debug -p:NewKofPaletteAcceptance=true
       - name: Actual Linux Godot headless presentation
@@ -109,6 +112,8 @@ jobs:
             ${{ runner.temp }}/var-random/generated/var-random-runtime-receipt.json
             ${{ runner.temp }}/root-entry-life-reference.json
             ${{ runner.temp }}/root-entry-life-core.log
+            ${{ runner.temp }}/native-neutral-afterimage-reference.json
+            ${{ runner.temp }}/native-neutral-afterimage-evidence.log
           retention-days: 14
 
   historical_import:

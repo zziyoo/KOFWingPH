@@ -110,6 +110,9 @@ def lower(row, actions, policy, info, sections=(), link=None):
         common={'type','persistent','ignorehitpause'}
         if f.get('persistent','1')!='1' or f.get('ignorehitpause','0')!='0':
             fail(c,'pause','unsupported persistence or ignorehitpause')
+        if kind=='afterimage':
+            from .native_neutral_afterimage import prove
+            ignored.append(prove(row,c,condition,link));continue
         if kind=='destroyself':
             if condition!=parse_expression('ishelper') or set(fields)-common:
                 fail(c,'destroyself','destroyself is excluded only by an exact root-false IsHelper condition')
