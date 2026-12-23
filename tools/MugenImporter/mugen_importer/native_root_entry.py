@@ -38,9 +38,11 @@ def prove(link,domain,states,actions,policy,air_text):
         for r in rows:
             for c in r['controllers']:
                 if n==-2:
-                    expect(c['type'] in ('varset','varadd'),c,'nativeRoundEntry','unproved startup negative-state ordering')
+                    palette=c['type']=='palfx' and link.root_palette_enabled
+                    expect(c['type'] in ('varset','varadd') or palette,c,'nativeRoundEntry','unproved startup negative-state ordering')
                     expect(all(node.kind in ('number','binary','unary','group') or
-                        node.kind=='call' and node.value in ('var','fvar') for node in cond(c).walk()),
+                        node.kind=='call' and node.value in ('var','fvar') or
+                        palette and node.kind=='symbol' and node.value=='gametime' for node in cond(c).walk()),
                         c,'nativeRoundEntry','early guard could observe a different player, positive state or animation')
 
                 if n==-1:expect(c['type']=='changestate' and control_required(cond(c)),c,'nativeRoundEntry','earlier command or automatic entry can preempt root bootstrap')

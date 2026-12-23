@@ -271,9 +271,14 @@ public sealed partial class SourceObjectPlan
             if(sites.Any(x=>x.Order<0)||sites.Select(x=>x.Order).Distinct().Count()!=sites.Length)throw new ArgumentException("Invalid or ambiguous global control order.");
             _sites.Add(scope.Seat,sites);
         }
-        if(HasRootPalettes && (_scopes.Values.Any(s=>s.RoundEntry is not null || s.OpeningPalette is not null || s.NativeIntegers is not null) ||
-            _automaticPrograms.Any(p=>p is not null) || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true))
-            throw new ArgumentException("Static root PalFX first requires the ordinary source battle host.");
+        if(HasRootPalettes){
+            bool native=_scopes.Values.Any(s=>s.RoundEntry is not null);
+            if(_scopes.Values.Any(s=>s.OpeningPalette is not null) || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true ||
+               (!native && (_scopes.Values.Any(s=>s.NativeIntegers is not null) || _automaticPrograms.Any(p=>p is not null))) ||
+               (native && (_scopes.Values.Any(s=>(s.PaletteWrites is not null || s.NativeIntegers is not null) && s.RoundEntry is null) ||
+                 Enumerable.Range(0,2).Any(seat=>_automaticPrograms[seat] is not null && _scopes.GetValueOrDefault(seat)?.RoundEntry is null))))
+                throw new ArgumentException("Static root PalFX requires the ordinary battle or separately bound native entry host.");
+        }
         ValidateRootIdentityProviders();
         foreach(var selector in winnerSelectors??[]) {
             if(_winnerSelectors[selector.Seat] is not null)

@@ -5,6 +5,7 @@ using NewKOF;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Data;
 using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Match;
 using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
@@ -41,11 +42,13 @@ public partial class R19CRootPaletteProbe:Node {
     private void Run(){
         var args=OS.GetCmdlineUserArgs();
         bool independent=args.Length==3&&args[2]=="independent-helper";
-        bool authored=args.Length==3&&(args[2]=="authored"||independent);
+        bool native=args.Length==3&&args[2]=="native-entry";
+        bool authored=args.Length==3&&(args[2]=="authored"||independent||native);
         Check(args.Length==2||authored,"two original packages required");
         var packs=new[]{Load(args[0],0,authored),Load(args[1],1,authored)};
         var roster=new FightRoster(packs[0].Doc.Fighter,packs[1].Doc.Fighter);
         var plan=SourceObjectPlanLoader.Load(packs[0].Doc,packs[1].Doc)!.ForRoster(roster);
+        if(native){RunNative(plan,roster,packs);return;}
         var sim=new BattleSimulation(roster,sourceObjects:plan,sourceMatch:authored?new SourceMatchContext(1,0,0,2,5){SourceGameTimeBase=0}:null);
         var state=BattleState.CreateDefault();
         if(independent){RunIndependent(plan,sim,state,packs);return;}
@@ -110,5 +113,46 @@ public partial class R19CRootPaletteProbe:Node {
         Check(layer.GetChildren().OfType<Node2D>().All(root=>!root.Visible),"retired visible source Helper leaked");
         layer.Clear();
         GD.Print($"R19C_ROOT_PALETTE_PASS independentHelpers={posesChecked} simultaneous=2,1 coloredPoseSamples={colored[0]},{colored[1]} restored={restores} retired=true screenPixelsVerified=false");
+    }
+    private void RunNative(SourceObjectPlan plan,FightRoster roster,Pack[] packs){
+        var layer=new SourceObjectVisualLayer();AddChild(layer);
+        var match=new MatchSession(new(roundTimeSeconds:1),(_,_)=>roster,sourceObjectsForRoster:_=>plan);
+        match.StartMatch();
+        int colorSamples=0,effectSamples=0,coloredEffects=0,restores=0;
+        void Draw(){
+            var state=BattleCheckpoint.Read(BattleCheckpoint.Write(match.CurrentBattleState!));restores++;
+            for(int i=0;i<2;i++){
+                var pack=packs[i];var f=state.Fighter(i);pack.Actual.Apply(f,state.Frame);
+                var fx=f.SourceLocalPaletteFx;
+                Check(pack.Material.GetShaderParameter("source_palfx").AsBool()==(fx is not null),"native root color projection mismatch");
+                if(fx is not null){
+                    Check(pack.Actual.SpriteSource!.VisibleWorldRect.HasValue,"missing actual native root sprite");
+                    var add=new Vector3(fx.Add.R/255f,fx.Add.G/255f,fx.Add.B/255f);
+                    var mul=new Vector3(fx.Mul.R/256f,fx.Mul.G/256f,fx.Mul.B/256f);
+                    Check(pack.Material.GetShaderParameter("source_palette_add").AsVector3().IsEqualApprox(add)&&
+                          pack.Material.GetShaderParameter("source_palette_mul").AsVector3().IsEqualApprox(mul),"native root color values differ");
+                    colorSamples++;
+                }
+            }
+            layer.Apply(plan,state,packs[0].Actual,packs[1].Actual,Vector2.Zero,false);
+            foreach(var e in state.SourceObjects?.Explods?.Instances??[]){
+                Check(e.ScreenLeftTop is not null&&e.SourceState==5900,"unexpected native effect owner");
+                var canvas=layer.GetNode<CanvasLayer>("SourceScreenForeground");
+                var root=canvas.GetNode<Node2D>("SourceExplod"+e.InstanceId);
+                var sprite=root.GetChildren().OfType<Sprite2D>().Single();
+                Check(root.Visible&&sprite.Visible&&sprite.Texture is not null,"missing actual independently authored opening sprite");
+                Check(!((ShaderMaterial)sprite.Material!).GetShaderParameter("source_palfx").AsBool(),"native ownpal=1 opening effect inherited root tint");
+                effectSamples++;
+                if(state.Fighter(e.Owner.Seat).SourceLocalPaletteFx is not null)coloredEffects++;
+            }
+        }
+        for(int i=0;i<60;i++){match.StepExact(1);Draw();}
+        Check(match.State.Phase==MatchPhase.BetweenRounds,"native host did not finish the first original round");
+        match.StartNextRound();Check(match.CurrentSourceRound.SourceGameTimeBase==60,"native round clock was restarted");
+        match.StepExact(1);Draw();
+        Check(colorSamples==4&&effectSamples==3&&coloredEffects==2&&restores==61,"incomplete native root color and independent screen effect matrix");
+        Check(match.CurrentBattleState!.Fighters.All(f=>f.SourceLocalPaletteFx is null),"GameTime palette repeated at second native round");
+        layer.Clear();
+        GD.Print($"R19C_ROOT_PALETTE_PASS nativeRootColors={colorSamples} independentOpeningEffects={effectSamples} coloredOwnerEffects={coloredEffects} restored={restores} secondRoundGameTime=60 screenPixelsVerified=false");
     }
 }

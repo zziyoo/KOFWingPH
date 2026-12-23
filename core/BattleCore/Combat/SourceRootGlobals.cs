@@ -248,6 +248,8 @@ public sealed partial class SourceObjectPlan
         void Visit(JsonElement n){
             string? kind=n.GetProperty("kind").GetString(),value=n.GetProperty("value").GetString();
             if(kind=="identityeq")return; // exact literal already validated
+            if(scope.RoundEntry is not null && kind=="symbol" && value=="gametime")
+                throw new ArgumentException("Native root palette requires the authoritative GameTime clock, not the legacy round-local alias.");
             bool supported=kind switch {
                 "number" or "rootvar"=>true,
                 "symbol"=>value is "gametime" or "sourcegametime",
@@ -267,8 +269,9 @@ public sealed partial class SourceObjectPlan
             if(n.ValueKind!=JsonValueKind.Object)return;
             if(n.TryGetProperty("kind",out var clockKind) && clockKind.GetString()=="symbol" &&
                 n.GetProperty("value").GetString()=="sourcegametime"){
-                if(!global || scope?.PaletteWrites is null || scope.RoundEntry is not null || scope.OpeningPalette is not null)
-                    throw new ArgumentException("Authoritative source GameTime first requires the ordinary root palette global domain.");
+                if(!global || scope?.PaletteWrites is null || scope.OpeningPalette is not null ||
+                    scope.RoundEntry is not null && scope.NativeIntegers is null)
+                    throw new ArgumentException("Authoritative source GameTime requires the independently bound root palette global domain.");
                 RequiresSourceGameTime=true;
             }
             if(n.TryGetProperty("kind",out var identityKind) && identityKind.GetString()=="identityeq"){

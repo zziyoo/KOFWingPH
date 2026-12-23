@@ -9,11 +9,17 @@ FIELDS={'type','time','add','mul','persistent','ignorehitpause'}
 
 def prove_scope(link,domain):
     anchor=link.original['states'][0]
+    native=domain.get('nativeRoundEntry') is True
     expect(link.schema_version==2 and not any(k in domain for k in (
-        'nativeRoundEntry','nativeRoundStartState','rootNeutralState','rootNativeIntegers',
-        'rootIntegerSlots','rootFloatSlots','rootPaletteBootstrap','rootOpeningConfigHelper',
+        'nativeRoundStartState','rootNativeIntegers','rootPaletteBootstrap','rootOpeningConfigHelper',
         'rootOpeningRetirement','winnerReturnTerminal','targetStateRuntime','hitStateObjects','attackStateObjects')),
-        anchor,'rootPalette','root PalFX first requires the ordinary isolated root-only source domain')
+        anchor,'rootPalette','root PalFX requires an ordinary or independently proved native entry source domain')
+    if native:
+        expect('rootNeutralState' in domain and 'rootIntegerSlots' in domain,anchor,'rootPalette',
+               'native root local PalFX requires the actual owned native root cell and neutral domain')
+    else:
+        expect(not any(k in domain for k in ('nativeRoundEntry','rootNeutralState','rootIntegerSlots','rootFloatSlots')),
+               anchor,'rootPalette','unproved root local PalFX lifecycle')
     try:base_mugen1(link.original.get('sourceInfo',{}))
     except ValueError as error:raise ObjectGap(anchor,'rootPalette',str(error)) from error
     # The real shader is the proved normal-blend static RGB projection.
@@ -31,7 +37,7 @@ def prove_scope(link,domain):
             if c['type'] in ('allpalfx','bgpalfx','remappal','remapsprite','modifyplayer'):
                 expect(False,c,'rootPalette','unproved global or palette index behavior: '+c['type'])
             if c['type']=='palfx' and s['number']!=-2:
-                expect(False,c,'rootPalette','this source PalFX scope requires the ordinary root global owner')
+                expect(False,c,'rootPalette','this source PalFX scope requires the actual root global owner')
 
 
 def literal(raw,row,field,minimum,maximum):
@@ -64,7 +70,9 @@ def lower_writers(link,normalized):
             node=link.node(f"root-palette:{row['file']}:{row['line']}",'root-local-palette-writer',row,order=order)
             predicate=guard_ast(cond(row),link,row,node,identity_writer=True)
             def check(e):
-                if e.kind=='identityeq':return
+                if e.kind=='identityeq':
+                    expect(link.round_entry is None,row,'trigger','unproved native pre-entry identity palette predicate')
+                    return
                 allowed=(e.kind in ('number','rootvar') or e.kind=='symbol' and e.value=='sourcegametime' or
                          e.kind=='unary' and e.value=='!' or e.kind in ('group','binary') and
                          e.value in ('&&','||','=','!=','<','<=','>','>='))
