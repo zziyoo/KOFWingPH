@@ -27,3 +27,7 @@ Two independent review failures were reproduced before repair: the whole-charact
 4. With the authorized pinned public sources, run `reference_owned_effect_count.py` and `reference_screen_explods.py` in `tools/R19F`, providing their `--source` and `--go` arguments. No private original files or generated art accompany this change.
 
 Next: prove the actual dynamic palette behavior or leave it blocked; independent root-entry variable and downstream 190 dependencies remain. Do not promote the opening, the character or the formal package on the basis of this stage.
+
+## Owned-count selector regression
+
+The pinned [compiler's one-argument reader](https://github.com/ikemen-engine/Ikemen-GO/blob/5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0/src/compiler.go#L1140-L1159) uses the optional default only when no opening parenthesis is present; [NumExplod supplies -1](https://github.com/ikemen-engine/Ikemen-GO/blob/5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0/src/compiler.go#L3408-L3412). In the unified opening fixture, bare `NumExplod` and explicit `NumExplod(-1)` now produce the same two creator-scoped wildcard predicates. Empty parentheses, dynamic or multiple operands, a selector below -1, and a computed opening selector stay blocked with a source location and without publishing a runtime plan. Nonnegative literal IDs are unchanged. This fixes selector admission only: no change to runtime counts, seat ownership, palettes, or real-character dependency closure.

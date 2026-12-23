@@ -13,10 +13,20 @@ def accepted_fields(kind,fields):
 
 def query(expr):
     if expr.kind=='call' and expr.value=='numexplod':
-        if len(expr.args)>1 or expr.args and (expr.args[0].kind!='number' or
-                not expr.args[0].value.lstrip('-').isdigit() or int(expr.args[0].value)<-1):
-            raise ValueError('NumExplod requires one literal ID or an omitted wildcard')
-        return Expr('numexplod','',expr.args or (constant(-1),))
+        # The reference oneArg default applies to the bare trigger, not empty parentheses.
+        error = 'NumExplod requires a bare trigger, -1, or one nonnegative literal ID'
+        if len(expr.args) != 1:
+            raise ValueError(error)
+        arg = expr.args[0]
+        # Source negative literals are a unary operator and a number in the IR.
+        # Admit the wildcard without folding variable reads or computed expressions.
+        if arg.kind == 'unary' and arg.value == '-' and len(arg.args) == 1:
+            magnitude = arg.args[0]
+            if magnitude.kind == 'number' and not magnitude.args and magnitude.value.isdecimal() and int(magnitude.value) == 1:
+                arg = constant(-1)
+        if arg.kind != 'number' or arg.args or not (arg.value == '-1' or arg.value.isdecimal()):
+            raise ValueError(error)
+        return Expr('numexplod', '', (arg,))
     if expr.kind=='symbol' and expr.value=='numexplod':return Expr('numexplod','',(constant(-1),))
     return Expr(expr.kind,expr.value,tuple(query(a) for a in expr.args))
 

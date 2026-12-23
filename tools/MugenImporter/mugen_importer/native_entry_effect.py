@@ -13,7 +13,7 @@ def lower(c,actions,link,*,owner_state):
         # The shared selector normalizer reports unsupported NumExplod arguments with
         # ValueError. Preserve the source site and keep unrelated proof obligations running.
         from .source_objects import ObjectGap
-        raise ObjectGap(c,'trigger','NumExplod requires one literal ID or an omitted wildcard') from error
+        raise ObjectGap(c,'trigger',str(error)) from error
     def check(n,depth=0):
         expect(depth<=16,c,'trigger','opening effect predicate depth exceeded')
         if n.kind=='number':

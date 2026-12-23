@@ -23,6 +23,9 @@ ignorehitpause=1
 '''
     if case=='world':effect=effect.replace('postype=left','postype=p1').replace('ontop=1\n','').replace('scale=500.0,10.0\n','')
     if case=='first':effect=effect.replace('RoundNo!=1','RoundNo=1')
+    selectors={'barecount':'NumExplod','explicitwildcard':'NumExplod(-1)','emptycount':'NumExplod()',
+               'belowwildcard':'NumExplod(-2)','computedwildcard':'NumExplod(0-1)'}
+    if case in selectors:effect=effect.replace('NumExplod(71329)',selectors[case])
     if case=='varcount':effect=effect.replace('NumExplod(71329)','NumExplod(var(1))')
     if case=='twocount':effect=effect.replace('NumExplod(71329)','NumExplod(1,2)')
     if case=='redirect':effect=effect.replace('NumExplod(71329)','enemy,NumExplod(71329)')
