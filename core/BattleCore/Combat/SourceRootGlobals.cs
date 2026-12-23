@@ -54,6 +54,7 @@ public sealed partial class SourceObjectPlan
     internal bool UsesBufferedRootCommand => BufferedRootSeatMask!=0;
     private readonly Dictionary<int,SourceRootScope> _scopes=new();
     private readonly Dictionary<int,GlobalSite[]> _sites=new();
+    internal bool RequiresSourceGameTime {get;private set;}
     internal bool HasRootPalette(int seat)=>_scopes.GetValueOrDefault(seat)?.PaletteWrites is not null;
     private bool HasRootPalettes=>_scopes.Values.Any(s=>s.PaletteWrites is not null);
     private void ValidateRootPaletteRoster(FightRoster roster){
@@ -249,7 +250,7 @@ public sealed partial class SourceObjectPlan
             if(kind=="identityeq")return; // exact literal already validated
             bool supported=kind switch {
                 "number" or "rootvar"=>true,
-                "symbol"=>value=="gametime",
+                "symbol"=>value is "gametime" or "sourcegametime",
                 "group"=>value is "&&" or "||","unary"=>value=="!",
                 "binary"=>value is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||",
                 _=>false};
@@ -264,6 +265,12 @@ public sealed partial class SourceObjectPlan
         void Walk(JsonElement n){
             if(n.ValueKind==JsonValueKind.Array){foreach(var v in n.EnumerateArray())Walk(v);return;}
             if(n.ValueKind!=JsonValueKind.Object)return;
+            if(n.TryGetProperty("kind",out var clockKind) && clockKind.GetString()=="symbol" &&
+                n.GetProperty("value").GetString()=="sourcegametime"){
+                if(!global || scope?.PaletteWrites is null || scope.RoundEntry is not null || scope.OpeningPalette is not null)
+                    throw new ArgumentException("Authoritative source GameTime first requires the ordinary root palette global domain.");
+                RequiresSourceGameTime=true;
+            }
             if(n.TryGetProperty("kind",out var identityKind) && identityKind.GetString()=="identityeq"){
                 if(!global || !rootIdentityPredicate || scope?.Identity is null ||
                     scope.RoundEntry is not null || scope.OpeningPalette is not null)

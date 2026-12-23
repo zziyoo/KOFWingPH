@@ -65,7 +65,7 @@ def lower_writers(link,normalized):
             predicate=guard_ast(cond(row),link,row,node,identity_writer=True)
             def check(e):
                 if e.kind=='identityeq':return
-                allowed=(e.kind in ('number','rootvar') or e.kind=='symbol' and e.value=='gametime' or
+                allowed=(e.kind in ('number','rootvar') or e.kind=='symbol' and e.value=='sourcegametime' or
                          e.kind=='unary' and e.value=='!' or e.kind in ('group','binary') and
                          e.value in ('&&','||','=','!=','<','<=','>','>='))
                 expect(allowed,row,'trigger','unproved root PalFX clock, variable or actor predicate')

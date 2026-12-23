@@ -109,6 +109,8 @@ def guard_ast(e,link,row,node,*,live_policy=None,identity_writer=False):
     if e.kind=='number':
         literal(e.value,row,'trigger')
         return e
+    if e.kind=='symbol' and e.value=='gametime' and link.palette_pending:
+        return Expr('symbol','sourcegametime')
     if e.kind=='symbol' and (e.value in ('alive','ishelper','gametime') or
        e.value=='roundstate' and link.palette_bootstrap is not None):return e
     if e==Expr('symbol','roundsexisted') and (link.palette_bootstrap or {}).get('firstTeamSidePreIntro'):

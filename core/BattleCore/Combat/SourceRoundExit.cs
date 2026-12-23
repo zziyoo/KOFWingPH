@@ -34,11 +34,15 @@ public readonly record struct SourceMatchContext(int RoundNumber,int P1Wins,int 
     // or an unrelated match selector does not establish team-side age.
     internal SourceTeamRoundAges? TeamRoundAges {get;init;}
     internal SourceEntryLifeRules? EntryLifeRules {get;init;}
+    /// <summary>Authoritative initial source clock plus prior committed round ticks.
+    /// The caller may supply a measured original screenpack origin, never infer it
+    /// from a source literal. Null has no exact GameTime lease.</summary>
+    public int? SourceGameTimeBase {get;init;}
     public bool WillEnd(RoundOutcome outcome)=>RoundNumber>=MaxRounds ||
         P1Wins+(outcome==RoundOutcome.P1Win?1:0)>=RoundsToWin || P2Wins+(outcome==RoundOutcome.P2Win?1:0)>=RoundsToWin;
     public void Validate()
     {
-        if(RoundNumber is <1 or >15 || RoundsToWin is <1 or >15 || MaxRounds< RoundNumber || MaxRounds<RoundsToWin || MaxRounds>15 ||
+        if(SourceGameTimeBase is <0 || RoundNumber is <1 or >15 || RoundsToWin is <1 or >15 || MaxRounds< RoundNumber || MaxRounds<RoundsToWin || MaxRounds>15 ||
             P1Wins<0 || P2Wins<0 || P1Wins>=RoundsToWin || P2Wins>=RoundsToWin || P1Wins+P2Wins>=RoundNumber || TeamRoundAges is {} ages &&
             (ages.P1!=RoundNumber-1 || ages.P2!=RoundNumber-1))
             throw new ArgumentException("Invalid match context for a source verdict.");

@@ -60,6 +60,7 @@ public sealed partial class BattleSimulation
     internal BattleState InitializeNativeRootRound(BattleState state,BattleState? previous=null,SourceObjectPlan? previousPlan=null,int carryMask=0)
     {
         state=InitializeSourceRandom(state,previous);
+        state=InitializeSourceGameTime(state);
         if(_sourceObjects?.HasNativeRootIntegers!=true || state.SourceObjects is not null)return state;
         if(state.Frame!=0 || state.Round.IsFinished || state.RoundOutro.IsActive)
             throw new ArgumentException("A missing native root integer domain can only be seeded at fresh root birth.");
@@ -86,7 +87,7 @@ public sealed partial class BattleSimulation
         new(state.Frame,roots??state.Fighters,version,state.Round,state.Projectiles,state.NextProjectileId,
             state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,domain) {
             TargetAcquisitions=state.TargetAcquisitions,SourceTargets=state.SourceTargets,SourceTargetedBy=state.SourceTargetedBy,
-            SourceTargetRoundSerial=state.SourceTargetRoundSerial,SourceTargetSelection=state.SourceTargetSelection,SourceRandom=state.SourceRandom};
+            SourceTargetRoundSerial=state.SourceTargetRoundSerial,SourceTargetSelection=state.SourceTargetSelection,SourceRandom=state.SourceRandom,SourceGameTimeBase=state.SourceGameTimeBase};
     internal bool RequiresTeamOpening=>_sourceObjects?.HasTeamPreIntroBootstrap==true;
     internal SourceOpeningTimeline BuildTeamOpening(BattleState state,int preIntro,int intro)
     {
@@ -142,7 +143,8 @@ public sealed partial class BattleSimulation
         var next = new BattleState(checked(state.Frame + 1), fighters, version, state.Round,
             state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames, state.PendingThrow,
             state.ScriptedPause, state.ThrowLock, state.SuperPause, state.RoundOutro, openingObjects);
-        next=next with {TargetAcquisitions=state.TargetAcquisitions,SourceOpening=timeline,SourceRandom=state.SourceRandom};
+        next=next with {TargetAcquisitions=state.TargetAcquisitions,SourceOpening=timeline,SourceRandom=state.SourceRandom,SourceGameTimeBase=state.SourceGameTimeBase};
+        next.ValidateSourceGameTime();
         return CommitSourceRandom(FinishTargetEnvelope(state,new(state.Frame, next.Frame, input, next)),random);
     }
     private BattleState SampleSourceRootCommands(BattleState state,FrameInput input,bool reset)
@@ -164,7 +166,7 @@ public sealed partial class BattleSimulation
         return new BattleState(state.Frame,[Sample(0),Sample(1)],state.StateVersion,state.Round,state.Projectiles,state.NextProjectileId,
             state.RoundTimerRemainingFrames,state.PendingThrow,state.ScriptedPause,state.ThrowLock,state.SuperPause,state.RoundOutro,state.SourceObjects) {
                 TargetAcquisitions=state.TargetAcquisitions,SourceTargets=state.SourceTargets,SourceTargetedBy=state.SourceTargetedBy,
-                SourceTargetSelection=state.SourceTargetSelection,SourceTargetRoundSerial=state.SourceTargetRoundSerial,SourceRandom=state.SourceRandom};
+                SourceTargetSelection=state.SourceTargetSelection,SourceTargetRoundSerial=state.SourceTargetRoundSerial,SourceRandom=state.SourceRandom,SourceGameTimeBase=state.SourceGameTimeBase};
     }
     private readonly FightRoster _roster;
     private readonly StageDefinition _stage;
@@ -188,6 +190,20 @@ public sealed partial class BattleSimulation
     private readonly int _winnerRoundNumber;
     private readonly SourceMatchContext _sourceMatch;
     private readonly int? _sourceRandomSeed;
+
+    private BattleState InitializeSourceGameTime(BattleState state){
+        if(_sourceObjects?.RequiresSourceGameTime!=true){
+            if(state.SourceGameTimeBase.HasValue)
+                throw new ArgumentException("Authoritative source GameTime checkpoint needs its exact source domain.");
+            return state;
+        }
+        int origin=_sourceMatch.SourceGameTimeBase??throw new ArgumentException("Authoritative source GameTime needs its supplied match clock origin.");
+        if(state.SourceGameTimeBase is null){
+            if(state.Frame!=0)throw new ArgumentException("Missing mid-round source GameTime origin in checkpoint.");
+            state=state with {SourceGameTimeBase=origin};
+        }else if(state.SourceGameTimeBase!=origin)throw new ArgumentException("Source GameTime checkpoint belongs to another match clock.");
+        state.ValidateSourceGameTime();return state;
+    }
 
     internal BattleState InitializeSourceRandom(BattleState state,BattleState? previous=null)
     {
@@ -247,6 +263,9 @@ public sealed partial class BattleSimulation
         _winnerRoundNumber=winnerRoundNumber;
         _sourceMatch=sourceMatch??new(winnerRoundNumber,0,0,2,Math.Max(5,winnerRoundNumber));_sourceMatch.Validate();
         _sourceObjects?.ValidateRoster(_roster);
+        if(_sourceObjects?.RequiresSourceGameTime==true && !_sourceMatch.SourceGameTimeBase.HasValue)
+            throw new ArgumentException("Authoritative source GameTime requires an explicit match clock origin.");
+
         for(int seat=0;seat<2;seat++)if(_roster.Fighter(seat).SourceNeutral?.RequiresRootProvider==true){
             if(_sourceObjects is null)throw new ArgumentException("Automatic root entry or mode requires its source provider plan.");
             _sourceObjects.ValidateAutomaticRoster(_roster.Fighter(seat),seat);
@@ -361,10 +380,14 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
-        state=InitializeSourceRandom(state);
+        state=InitializeSourceGameTime(InitializeSourceRandom(state));
         var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
-        var result=StepWithSourceRandom(state,input,random);
-        return CommitSourceRandom(result,random);
+        var result=CommitSourceRandom(StepWithSourceRandom(state,input,random),random);
+        if(!state.SourceGameTimeBase.HasValue)return result;
+        var next=result.State with {SourceGameTimeBase=state.SourceGameTimeBase};
+        next.ValidateSourceGameTime();
+        return new(result.FrameBefore,result.FrameAfter,result.Input,next,result.Contacts,result.Events,result.EventAnchors,
+            result.ContactBoxes,result.ObjectContacts,result.TargetAcquisitions);
     }
 
     private static BattleStepResult CommitSourceRandom(BattleStepResult result,SourceRandomFrame? random)=>

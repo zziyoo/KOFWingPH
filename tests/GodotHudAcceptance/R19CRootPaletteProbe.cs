@@ -46,7 +46,7 @@ public partial class R19CRootPaletteProbe:Node {
         var packs=new[]{Load(args[0],0,authored),Load(args[1],1,authored)};
         var roster=new FightRoster(packs[0].Doc.Fighter,packs[1].Doc.Fighter);
         var plan=SourceObjectPlanLoader.Load(packs[0].Doc,packs[1].Doc)!.ForRoster(roster);
-        var sim=new BattleSimulation(roster,sourceObjects:plan);
+        var sim=new BattleSimulation(roster,sourceObjects:plan,sourceMatch:authored?new SourceMatchContext(1,0,0,2,5){SourceGameTimeBase=0}:null);
         var state=BattleState.CreateDefault();
         if(independent){RunIndependent(plan,sim,state,packs);return;}
         var companionRoot=new Node2D();AddChild(companionRoot);

@@ -13,6 +13,13 @@ namespace NewKOF.BattleCore.State;
 public sealed record BattleState
 {
     public SourceRandomState? SourceRandom {get;init;}
+    /// <summary>Explicit source match/screenpack clock origin plus committed
+    /// previous round ticks. Null retains historical round-local source semantics.</summary>
+    public int? SourceGameTimeBase {get;init;}
+    internal void ValidateSourceGameTime(){
+        if(SourceGameTimeBase is int origin && (origin<0 || (long)origin+Frame>int.MaxValue))
+            throw new ArgumentException("Source GameTime outside the proved nonnegative int32 host clock.");
+    }
     /// <summary>Experimental historical facts only. No active Target lifetime is exposed.</summary>
     public TargetAcquisitionState? TargetAcquisitions { get; init; }
     /// <summary>Retained ordinary target relations. Null denotes a legacy snapshot without this domain.</summary>

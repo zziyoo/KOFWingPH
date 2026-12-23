@@ -52,6 +52,9 @@ public sealed class MatchSession
     /// 回调里启动下一回合/重开/返回选人会与正在收尾的批次竞争，必须在入口显式拒绝，
     /// 而不是依赖偶然的调用顺序。
     /// </summary>
+    private readonly int _sourceGameTimeOrigin;
+    private int _roundSourceGameTimeBase;
+    private bool _currentRoundExactGameTime;
     private bool _publishing;
 
     /// <param name="rules">比赛规则（不可变，重开时保留）。</param>
@@ -78,7 +81,7 @@ public sealed class MatchSession
         Func<FightRoster, StageDefinition>? stageFactory = null,
         TrainingRules? trainingRules = null,
         bool roundEndOutro = false,
-        Func<FightRoster,SourceObjectPlan?>? sourceObjectsForRoster = null,int? sourceRandomSeed=null,SourceEntryLifeRules? sourceEntryLifeRules=null)
+        Func<FightRoster,SourceObjectPlan?>? sourceObjectsForRoster = null,int? sourceRandomSeed=null,SourceEntryLifeRules? sourceEntryLifeRules=null,int sourceGameTimeOrigin=0)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(rosterFactory);
@@ -99,6 +102,8 @@ public sealed class MatchSession
         _sourceObjectsForRoster = sourceObjectsForRoster;
         _sourceRandomSeed=sourceRandomSeed;
         _sourceEntryLifeRules=sourceEntryLifeRules??new();
+        if(sourceGameTimeOrigin<0)throw new ArgumentOutOfRangeException(nameof(sourceGameTimeOrigin));
+        _sourceGameTimeOrigin=sourceGameTimeOrigin;
         State = MatchState.NotStarted(rules);
         State.Validate();
     }
@@ -117,7 +122,8 @@ public sealed class MatchSession
     /// <summary>Authoritative ordinary two-side host context for this active round, including independent replay.</summary>
     public SourceMatchContext CurrentSourceRound => State.IsRoundLive
         ? new SourceMatchContext(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds) {
-            TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed),EntryLifeRules=_sourceEntryLifeRules}
+            TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed),EntryLifeRules=_sourceEntryLifeRules,
+            SourceGameTimeBase=_currentRoundExactGameTime?_roundSourceGameTimeBase:null}
         : throw new InvalidOperationException("No active source match round.");
 
     /// <summary>当前回合的权威战斗状态（过渡/终局时为 null）。</summary>
@@ -265,6 +271,8 @@ public sealed class MatchSession
         FightRoster roster = _rosterFactory(State.P1FighterId, State.P2FighterId);
         BattleState initialState = _initialStateFactory(Rules);
         var sourcePlan=_sourceObjectsForRoster?.Invoke(roster);
+        _roundSourceGameTimeBase=previous is null?_sourceGameTimeOrigin:checked(_roundSourceGameTimeBase+previous.Frame);
+        _currentRoundExactGameTime=sourcePlan?.RequiresSourceGameTime==true;
         var simulation=new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
             playRoundEndOutro: _roundEndOutro, sourceObjects: sourcePlan,
             winnerRoundNumber:State.RoundNumber,sourceMatch:CurrentSourceRound,sourceRandomSeed:_sourceRandomSeed);

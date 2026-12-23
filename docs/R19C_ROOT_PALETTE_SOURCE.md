@@ -4,6 +4,12 @@ Published parent: eb06555c80b0973ff00f39aee839696afad0595b.
 The fixed reference remains Ikemen GO 5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0.
 The earlier runtime and normal-blend shader acceptance remain unchanged.
 
+**Clock clarification:** this historical first-round receipt used the
+previous round-local GameTime wire. A real second-round restart
+counterexample was subsequently identified and corrected for newly
+lowered source slots. See [authoritative source GameTime](R19C_AUTHORITATIVE_SOURCE_GAMETIME.md)
+for the actual match-origin clock and compatible checkpoints.
+
 ## Exact newly admitted scope
 
 An opt-in schema-2 source object domain uses `rootPaletteFxRuntime: true`.

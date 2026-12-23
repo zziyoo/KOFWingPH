@@ -511,7 +511,7 @@ public sealed class SourceControllerProgram
                 "gethitvar" => _objectProgram && !global && args.Length==0 && value is ("hittime" or "guarded" or "hitshaketime" or "isbound"),
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
-                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover" or "alive" or "palno") || global && (value is ("alive" or "ishelper" or "gametime" or "roundstate" or "roundsexisted") || entryIdentity && value is ("entrytime" or "entrylife")) || InitialVariables.ContainsKey(value) ||
+                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover" or "alive" or "palno") || global && (value is ("alive" or "ishelper" or "gametime" or "sourcegametime" or "roundstate" or "roundsexisted") || entryIdentity && value is ("entrytime" or "entrylife")) || InitialVariables.ContainsKey(value) ||
                     Regex.IsMatch(value,@"^animelemtime\([1-9]\d*\)$",RegexOptions.CultureInvariant) &&
                     int.TryParse(value[13..^1],out int index) && index<=FrameStarts.Count),
                 "unary" => args.Length==1 && value is "!" or "+" or "-" or "~",
@@ -703,6 +703,7 @@ public sealed class SourceControllerProgram
         internal Func<int,string,int>? ReadCurrentHelper {get;init;}
         internal Func<string,string,bool>? IdentityMatch {get;init;}
         internal int? CurrentEntryLife {get;init;}
+        internal int? ExactGameTime {get;init;}
         public readonly Dictionary<string,int> Vars;
         public int? CurrentAnimation {get;set;}
         public int? CurrentNeutralAnimTime {get;set;}
@@ -762,7 +763,7 @@ public sealed class SourceControllerProgram
                 "matchover"=>new(MatchOver?1:0),"roundstate"=>new(MatchPhase),
                 "roundsexisted"=>new(RoundsExisted??throw new InvalidOperationException("Missing authoritative team-side RoundsExisted.")),
                 "entrytime"=>new(CurrentEntryLife.HasValue?0:throw new InvalidOperationException("Missing native entry state clock.")),
-                "entrylife"=>new(CurrentEntryLife??throw new InvalidOperationException("Missing native entry life.")),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new((HitReceiver?.Combat?.Health??_fighter.Health)>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
+                "entrylife"=>new(CurrentEntryLife??throw new InvalidOperationException("Missing native entry life.")),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new((HitReceiver?.Combat?.Health??_fighter.Health)>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),"sourcegametime"=>new(ExactGameTime??throw new InvalidOperationException("Missing authoritative source GameTime host.")),
                 "time"=>new(_tick),"animtime"=>new(CurrentNeutralAnimTime??_program.AnimationTime(_tick)),"anim"=>new(CurrentAnimation??_program.Animation),"stateno"=>new(_program.State),
                 "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
                 "movehit"=>new(Contact(true)),"moveguarded"=>new(Contact(false)),"movecontact"=>new(Math.Max(Contact(true),Contact(false))),
@@ -882,7 +883,7 @@ public sealed class SourceControllerProgram
             bool ok=kind switch {
                 "rootheld" or "rootedge" or "rootclockedge"=>liveRootHold,
                 "number" or "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod" or "bounded"=>true,
-                "symbol"=>op is "alive" or "ishelper" or "gametime" or "roundstate" || teamPreIntro && op=="roundsexisted",
+                "symbol"=>op is "alive" or "ishelper" or "gametime" or "sourcegametime" or "roundstate" || teamPreIntro && op=="roundsexisted",
                 "group"=>true,"unary"=>op is "!" or "+" or "-",
                 "binary"=>op is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||" or "+" or "-" or "*" or "**",
                 _=>false };
@@ -898,7 +899,7 @@ public sealed class SourceControllerProgram
         Func<string,string,bool>? identityMatch=null,int? entryLife=null)
     {
         var ctx=new ProgramContext(this,state.Fighter(seat),state.Fighter(1-seat),state.Frame,
-            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,MatchPhase=matchPhase,RoundsExisted=roundsExisted,IdentityMatch=identityMatch,CurrentEntryLife=entryLife,EffectOwner=new(seat,state.Fighter(seat).Id)};
+            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,MatchPhase=matchPhase,RoundsExisted=roundsExisted,IdentityMatch=identityMatch,CurrentEntryLife=entryLife,ExactGameTime=state.SourceGameTimeBase is int origin?checked(origin+state.Frame):null,EffectOwner=new(seat,state.Fighter(seat).Id)};
         return ctx.Eval(e).Integer;
     }
     private int ElementClock(int tick)=>_animationLength is int length && tick>=length

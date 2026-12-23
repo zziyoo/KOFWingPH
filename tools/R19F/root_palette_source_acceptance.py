@@ -5,6 +5,15 @@ from root_palette_visual_acceptance import generate as root_only
 from root_identity_acceptance import generate as visible
 from component_acceptance import ROOT,FIX
 
+CLOCK_BANK='''[State -2, original clock bank reset]
+type=VarSet
+trigger1=1
+var(23)=0
+[State -2, original host clock predicate]
+type=VarSet
+trigger1=GameTime=0
+var(23)=9
+'''
 FIRST='''[State -2, authored local color]
 type=PalFX
 triggerall=var(20)=7
@@ -52,7 +61,7 @@ def generate(out,case='amber'):
                 marker='[Statedef -1]'
                 if case=='wrong-scope':
                     text=text.replace('[State 410, actual action exit]',first.replace('[State -2','[State 410')+'[State 410, actual action exit]')
-                else:text=text.replace(marker,first+second+marker)
+                else:text=text.replace(marker,CLOCK_BANK+first+second+marker)
                 if first_effect:text=text.replace('[State 410, actual action exit]',first_effect+'[State 410, actual action exit]')
                 b=text.encode()
             if name.endswith('/lantern.air') and case=='blend':

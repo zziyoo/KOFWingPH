@@ -11,6 +11,9 @@ class RootPaletteSourceTests(unittest.TestCase):
                 self.assertFalse(report['gaps'],report['gaps'])
                 plan=read(out,'source-object-plan.json');rows=plan['rootPaletteControllers']
                 self.assertEqual([2,1],[x['time'] for x in rows])
+                self.assertIn('"sourcegametime"',json.dumps(rows))
+                self.assertNotIn('"gametime"',json.dumps(plan))
+                self.assertIn('"sourcegametime"',json.dumps(plan["globalControllers"]))
                 self.assertEqual([0,40,0],rows[1]['add'])
                 self.assertEqual([256,256,256],rows[1]['mul'])
                 self.assertTrue(all(x['order']>max(c['order'] for c in plan['globalControllers']) for x in rows))
