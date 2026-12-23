@@ -19,14 +19,15 @@ public sealed class SourceRootScope
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIntegerBank? NativeIntegers {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourcePaletteBootstrap? OpeningPalette {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceNativeRoundEntry? RoundEntry {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIdentity? Identity {get;}
     public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards,
-        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null)
+        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
         Seat=seat;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
         Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
-        RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;
+        RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;Identity=identity;
         var extended=(nativeIntegers?.FloatSlots??[]).Where(i=>i>=40).Select(i=>FormattableString.Invariant($"fvar({i})")).ToHashSet(StringComparer.Ordinal);
         if(extended.Count!=0 && Slots.Any(s=>!SourceSparseRootBank.Cell(s,out _,out _)))
             throw new ArgumentException("An extended root domain requires canonical numeric cell names.");
@@ -44,6 +45,28 @@ public sealed partial class SourceObjectPlan
     internal bool UsesBufferedRootCommand => BufferedRootSeatMask!=0;
     private readonly Dictionary<int,SourceRootScope> _scopes=new();
     private readonly Dictionary<int,GlobalSite[]> _sites=new();
+    private int _identityOpponentConsumers;
+    private readonly Func<string,string,bool>?[] _identityMatchers=new Func<string,string,bool>?[2];
+    private void ValidateRootIdentityProviders(){
+        for(int seat=0;seat<2;seat++){
+            if((_identityOpponentConsumers&(1<<seat))!=0 && _scopes.GetValueOrDefault(1-seat)?.Identity is null)
+                throw new ArgumentException("Source enemy identity predicate needs both bound root providers.");
+            if(_scopes.GetValueOrDefault(seat)?.Identity is not null){
+                int boundSeat=seat;
+                _identityMatchers[seat]=(selector,literal)=>IdentityMatches(boundSeat,selector,literal);
+            }
+        }
+    }
+    private void ValidateRootIdentityRoster(FightRoster roster){
+        foreach(var scope in _scopes.Values)
+            if(scope.Identity is {} id && !string.Equals(id.FighterId,roster.Fighter(scope.Seat).FighterId,StringComparison.Ordinal))
+                throw new ArgumentException("Source root identity belongs to a different roster fighter.");
+    }
+    private bool IdentityMatches(int seat,string selector,string literal){
+        int actor=selector.StartsWith("enemy.",StringComparison.Ordinal)?1-seat:seat;
+        var target=_scopes.GetValueOrDefault(actor)?.Identity??throw new InvalidOperationException("Missing bound source root identity.");
+        return target.Matches(selector,literal);
+    }
     internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int InitialScans,int?[]? EntryAir=null,FighterState[]? EntryRoots=null)
     {
         internal int Scans {get;private set;}=InitialScans;
@@ -128,9 +151,9 @@ public sealed partial class SourceObjectPlan
     }
     private static Dictionary<string,int>[] CopyBanks(SourceObjectsState? domain)=>Enumerable.Range(0,2).Select(seat=>
         domain?.RootVariables is {} banks ? new Dictionary<string,int>(banks[seat],StringComparer.Ordinal):new(StringComparer.Ordinal)).ToArray();
-    private static void ExecuteGlobalWrite(SourceControllerProgram program,SourceRootWrite write,BattleState state,int seat,
+    private void ExecuteGlobalWrite(SourceControllerProgram program,SourceRootWrite write,BattleState state,int seat,
         Func<int,int> count,Dictionary<string,int> bank,InputBits input,int phase=2){
-        if(program.GlobalValue(write.Condition,state,seat,count,bank,input,matchPhase:phase)!=0)
+        if(program.GlobalValue(write.Condition,state,seat,count,bank,input,matchPhase:phase,identityMatch:_identityMatchers[seat])!=0)
             WriteBank(bank,write.Slot,program.GlobalValue(write.Value,state,seat,count,bank,matchPhase:phase),write.Add);
     }
     private static void WriteBank(Dictionary<string,int> bank,string slot,int value,bool add){
@@ -148,12 +171,19 @@ public sealed partial class SourceObjectPlan
             catch(SourceObjectReadException){return false;} // unknown operand rejects this candidate, never zero
         };
     }
-    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false){
+    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false,bool rootIdentityPredicate=false){
         if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro,scope?.NativeIntegers?.FloatSlots?.Any(i=>i>=40)==true);
         Walk(e);
         void Walk(JsonElement n){
             if(n.ValueKind==JsonValueKind.Array){foreach(var v in n.EnumerateArray())Walk(v);return;}
             if(n.ValueKind!=JsonValueKind.Object)return;
+            if(n.TryGetProperty("kind",out var identityKind) && identityKind.GetString()=="identityeq"){
+                if(!global || !rootIdentityPredicate || scope?.Identity is null ||
+                    scope.RoundEntry is not null || scope.OpeningPalette is not null)
+                    throw new ArgumentException("Identity predicates require a bound ordinary root-global writer.");
+                if(n.GetProperty("value").GetString()!.StartsWith("enemy.",StringComparison.Ordinal))
+                    _identityOpponentConsumers|=1<<scope.Seat;
+            }
             if(global && !ownedEffectPredicate && n.TryGetProperty("kind",out var effect) && effect.GetString()=="numexplod")
                 throw new ArgumentException("Global NumExplod needs its own source-proved retained writer predicate; other writes, spawn eligibility and CMD guards are not action-local operations.");
             if(n.TryGetProperty("kind",out var k)&&k.GetString() is ("rootedge" or "rootclockedge") && global && liveRootHold){

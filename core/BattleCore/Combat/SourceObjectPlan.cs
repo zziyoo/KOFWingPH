@@ -247,7 +247,8 @@ public sealed partial class SourceObjectPlan
                 // The count license belongs to this complete source predicate, never to the seat or to a whole program.
                 // BindOpeningPaletteProviders and the later actual-fighter bind check the writer identity and its full source corpus.
                 ValidateScopeExpression(scope,p,w.Condition,liveRootHold:!w.IgnoreHitPause,
-                    ownedEffectPredicate:w.OwnedEffectSources is {Count:>0} && OpeningOrOwnedEffect(w.Condition,out _));
+                    ownedEffectPredicate:w.OwnedEffectSources is {Count:>0} && OpeningOrOwnedEffect(w.Condition,out _),
+                    rootIdentityPredicate:true);
                 ValidateScopeExpression(scope,p,w.Value);
             }
             foreach(var g in scope.Guards)ValidateScopeExpression(scope,p,g.Condition);
@@ -257,6 +258,7 @@ public sealed partial class SourceObjectPlan
             if(sites.Any(x=>x.Order<0)||sites.Select(x=>x.Order).Distinct().Count()!=sites.Length)throw new ArgumentException("Invalid or ambiguous global control order.");
             _sites.Add(scope.Seat,sites);
         }
+        ValidateRootIdentityProviders();
         foreach(var selector in winnerSelectors??[]) {
             if(_winnerSelectors[selector.Seat] is not null)
                 throw new ArgumentException("Duplicate winner selector seat.");
@@ -388,6 +390,7 @@ public sealed partial class SourceObjectPlan
     internal void ValidateRoster(FightRoster roster)
     {
         ValidateNativeActionScopes(roster);
+        ValidateRootIdentityRoster(roster);
         ValidateOwnedEffectSources(roster);
         for(int seat=0;seat<2;seat++)ValidateWinnerSourceCorpus(roster.Fighter(seat),seat);
         if(_defs.Values.Any(d=>d.HitOverride is not null) && new[]{roster.Player1,roster.Player2}.Any(f=>

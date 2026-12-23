@@ -75,7 +75,7 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
                 if(root.TryGetProperty("winnerClockEndpoints",out var endpoints)){
                     Fields(endpoints,"anchor","terminal");
                     if(doc.Fighter.WinnerClockCorpus is not {} source || source.Anchor!=Int(endpoints,"anchor") || source.Terminal!=Int(endpoints,"terminal"))
@@ -95,7 +95,7 @@ public static class SourceObjectPlanLoader
                 var opening=root.TryGetProperty("rootPaletteBootstrap",out var openingRow)?SourcePaletteBootstrap.Read(openingRow):null;
                 if(opening!=doc.Fighter.SourceNeutral?.OpeningPalette)
                     throw new ArgumentException("Opening palette provider differs between its fighter and source plan.");
-                if(version==2 && (root.TryGetProperty("nativeRoundEntry",out _) || root.TryGetProperty("rootPaletteBootstrap",out _) || root.TryGetProperty("rootNativeIntegers",out _) || root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
+                if(version==2 && (root.TryGetProperty("rootIdentity",out _) || root.TryGetProperty("nativeRoundEntry",out _) || root.TryGetProperty("rootPaletteBootstrap",out _) || root.TryGetProperty("rootNativeIntegers",out _) || root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
                     IEnumerable<JsonElement> Optional(string key)=>root.TryGetProperty(key,out _)?Items(root,key).ToArray():Array.Empty<JsonElement>();
                     var writes=Optional("globalControllers").Select(r=>{
                         Fields(r,"order","kind","slot","condition","value","ignoreHitPause","ownedEffectSources");
@@ -142,7 +142,13 @@ public static class SourceObjectPlanLoader
                         }):null);
                         entry.Bind(native,doc.Fighter.SourceNeutral);
                     }
-                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry));
+                    SourceRootIdentity? identity=null;
+                    if(root.TryGetProperty("rootIdentity",out var rootIdentity)){
+                        Fields(rootIdentity,"name","authorName");
+                        identity=new(doc.Fighter.FighterId,rootIdentity.GetProperty("name").GetString()!,
+                            rootIdentity.GetProperty("authorName").GetString()!);
+                    }
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity));
                 }
                 if(root.TryGetProperty("winnerSelector",out var selector)) {
                     try {

@@ -487,6 +487,18 @@ public sealed class SourceControllerProgram
             Only(n,"kind","value","args");
             string kind=n.GetProperty("kind").GetString()!,value=n.GetProperty("value").GetString()!;
             var args=n.GetProperty("args").EnumerateArray().ToArray();
+            // Identity literals are not general source strings. Validate their
+            // exact AST only inside the bounded, root-global predicate.
+            if(kind=="identityeq"){
+                if(!global || args.Length!=1 || !SourceRootIdentity.ValidSelector(value))
+                    throw new ArgumentException("Unsupported source identity selector or context.");
+                var literal=args[0];Only(literal,"kind","value","args");
+                if(literal.GetProperty("kind").GetString()!="identityliteral" ||
+                   literal.GetProperty("args").GetArrayLength()!=0 ||
+                   !SourceRootIdentity.ValidText(literal.GetProperty("value").GetString()))
+                    throw new ArgumentException("Unproved source identity literal.");
+                return;
+            }
             if(_objectProgram && !global && kind=="symbol") {
                 if(SpaceSymbol(value))RequiresObjectSpace=true;
                 if(value=="winko")UsesObjectWinKO=true;
@@ -535,6 +547,7 @@ public sealed class SourceControllerProgram
         string Category(JsonElement n) {
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             if(kind=="targetread")return op is "movetype" or "statetype"?"string":"int";
+            if(kind=="identityeq")return "int";
             if(kind=="string")return "string";
             if(kind is "number" or "gethitvar")return "int";
             if(kind is "rootvar" or "objectvar" or "currenthelpervar" or "objectstate" or "numhelper" or "numexplod")return "int";
@@ -561,6 +574,7 @@ public sealed class SourceControllerProgram
             if(kind=="number"){long value=int.Parse(op,CultureInfo.InvariantCulture);return(value,value);}
             if(kind=="targetread")return op is "movetype" or "statetype"?(0,0):op=="life"?(0,int.MaxValue):(int.MinValue,int.MaxValue);
             if(kind=="numtarget")return(0,SourceObjectsState.MaxSupportedInstances+2);
+            if(kind=="identityeq")return(0,1);
             if(kind=="string")return(0,0);
             if(kind=="gethitvar")return(op=="hittime"?-1:0,op=="hittime"?3600:op=="hitshaketime"?60:1);
             var operands=n.GetProperty("args");
@@ -687,6 +701,7 @@ public sealed class SourceControllerProgram
         public IReadOnlyDictionary<string,int>? Bank {get;init;}
         internal Func<string,int>? ReadParent {get;init;}
         internal Func<int,string,int>? ReadCurrentHelper {get;init;}
+        internal Func<string,string,bool>? IdentityMatch {get;init;}
         public readonly Dictionary<string,int> Vars;
         public int? CurrentAnimation {get;set;}
         public int? CurrentNeutralAnimTime {get;set;}
@@ -759,6 +774,8 @@ public sealed class SourceControllerProgram
         public Value Eval(JsonElement n) {
             string k=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             var a=n.GetProperty("args");
+            if(k=="identityeq")return new((IdentityMatch??throw new InvalidOperationException("Missing bound source identity provider."))
+                (op,a[0].GetProperty("value").GetString()!)?1:0);
             if(k=="randomrange")return new((Random??throw new InvalidOperationException("VarRandom requires the current shared match stream.")).NextRange(Number(a[0]),Number(a[1])));
             if(k is "numtarget" or "targetread") {
                 var frame=Targets??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"source controller phase has no complete Target domain");
@@ -845,6 +862,7 @@ public sealed class SourceControllerProgram
         Check(e);
         void Check(JsonElement n) {
             var kind=n.GetProperty("kind").GetString(); var op=n.GetProperty("value").GetString();
+            if(kind=="identityeq")return; // validated exact local literal above
             bool ok=kind switch {
                 "rootheld" or "rootedge" or "rootclockedge"=>liveRootHold,
                 "number" or "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod" or "bounded"=>true,
@@ -860,10 +878,11 @@ public sealed class SourceControllerProgram
     {
         return GlobalValue(e,state,seat,count,null)!=0;
     }
-    internal int GlobalValue(JsonElement e,BattleState state,int seat,Func<int,int> count,IReadOnlyDictionary<string,int>? bank,InputBits? held=null,int matchPhase=2,int? roundsExisted=null)
+    internal int GlobalValue(JsonElement e,BattleState state,int seat,Func<int,int> count,IReadOnlyDictionary<string,int>? bank,InputBits? held=null,int matchPhase=2,int? roundsExisted=null,
+        Func<string,string,bool>? identityMatch=null)
     {
         var ctx=new ProgramContext(this,state.Fighter(seat),state.Fighter(1-seat),state.Frame,
-            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,MatchPhase=matchPhase,RoundsExisted=roundsExisted,EffectOwner=new(seat,state.Fighter(seat).Id)};
+            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,MatchPhase=matchPhase,RoundsExisted=roundsExisted,IdentityMatch=identityMatch,EffectOwner=new(seat,state.Fighter(seat).Id)};
         return ctx.Eval(e).Integer;
     }
     private int ElementClock(int tick)=>_animationLength is int length && tick>=length
