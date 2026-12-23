@@ -702,6 +702,7 @@ def apply_archive_gaps(fighter, binding, report, missing):
     report.pop('sourceObjectPlan',None)
     if 'nativePositiveEntryCoverage' in report:report['nativePositiveEntryCoverage'].update(dependencyClosed=False,finalLinked=False)
     if 'rootIdentityCoverage' in report:report['rootIdentityCoverage'].update(dependencyClosed=False,finalLinked=False)
+    if 'rootPaletteCoverage' in report:report['rootPaletteCoverage'].update(dependencyClosed=False,finalLinked=False,intraArchiveDependencyClosed=False)
     if 'winnerOutroLifecycle' in report:report['winnerOutroLifecycle']['finalLinked']=False
     if 'objectGraph' in report:report['objectGraph']['unresolved'].extend(missing)
     if 'objectComponents' in report:

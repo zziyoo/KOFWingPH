@@ -69,6 +69,8 @@ def collect(link,rows,normalized):
     pending=[]; ranges=dict(native); adds=[]
     for order,row in enumerate(g['controllers']):
         link.global_order[(row['file'],row['line'])]=order
+        if row['type']=='palfx' and link.root_palette_enabled:
+            link.palette_pending.append((row,order));continue
         if row['type'] not in ('varset','varadd'):continue
         with link.checking('global-writer'):
             env=dict(row['entries']);slot,raw,keys=root_assignment(row,env,floats)

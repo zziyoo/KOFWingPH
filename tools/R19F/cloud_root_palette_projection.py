@@ -9,11 +9,14 @@ from pathlib import Path
 from root_palette_visual_acceptance import generate
 from component_acceptance import ROOT
 
-def run(godot,out):
+def run(godot,out,authored=False):
     out=out.resolve();assert not out.is_relative_to(ROOT)
     out.mkdir(parents=True,exist_ok=False)
     scene='tests/GodotHudAcceptance/R19CRootPaletteProbe'
-    roots=[generate(out/case,case) for case in ('amber','cobalt')]
+    if authored:
+        from root_palette_source_acceptance import generate as source_generate
+        roots=[source_generate(out/case,case) for case in ('amber','cobalt')]
+    else:roots=[generate(out/case,case) for case in ('amber','cobalt')]
     host=out/'probe-project';host.mkdir()
     assembly=ROOT/'.godot/mono/temp/bin/Debug'
     assert (assembly/'NewKOF.dll').is_file()
@@ -33,13 +36,14 @@ def run(godot,out):
     with (out/'import.log').open('w') as log:
         subprocess.run([godot,'--headless','--editor','--import','--path',str(host)],env=env,check=True,stdout=log,stderr=subprocess.STDOUT,timeout=90)
     with (out/'probe.log').open('w') as log:
-        subprocess.run([godot,'--headless','--path',str(host),'--quit-after','60','--scene','res://'+scene+'.tscn','--',*[str(r) for r in roots]],
+        subprocess.run([godot,'--headless','--path',str(host),'--quit-after','60','--scene','res://'+scene+'.tscn','--',*[str(r) for r in roots],*(['authored'] if authored else [])],
                       env=env,check=True,stdout=log,stderr=subprocess.STDOUT,timeout=60)
     text=(out/'probe.log').read_text()
     assert 'R19C_ROOT_PALETTE_PASS' in text and not any(x.startswith(('ERROR:','SCRIPT ERROR:')) for x in text.splitlines()),text
     result={'version':version,'receipt':next(x for x in text.splitlines() if 'R19C_ROOT_PALETTE_PASS' in x),
-        'screenPixelsVerified':False,'windowsVerified':False}
+        'sourceAuthored':authored,'screenPixelsVerified':False,'windowsVerified':False}
     (out/'receipt.json').write_text(json.dumps(result,indent=2));return result
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--godot',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    a=p.parse_args();print(run(a.godot,a.out))
+    p.add_argument('--authored',action='store_true')
+    a=p.parse_args();print(run(a.godot,a.out,a.authored))

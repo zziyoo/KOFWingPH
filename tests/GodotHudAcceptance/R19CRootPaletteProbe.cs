@@ -18,15 +18,18 @@ public partial class R19CRootPaletteProbe:Node {
     private static object Tint(int t,int[] add,int[] mul)=>new{order=100,condition=E("binary","=",E("symbol","gametime"),E("number","0")),
         time=t,add,mul,ignoreHitPause=false};
     private static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
-    private Pack Load(string dir,int seat){
+    private Pack Load(string dir,int seat,bool authored){
         string Read(string name)=>System.IO.File.ReadAllText(System.IO.Path.Combine(dir,name));
         var f=FighterDataLoader.Load(Read("fighter.json"));
         var source=JsonNode.Parse(Read("source-object-plan.json"))!;
-        // Isolate the already validated runtime wire with actual authored sprite resources.
-        // This is a presentation fixture, not an importer result for source PalFX yet.
-        source["rootPaletteControllers"]=JsonSerializer.SerializeToNode(new[]{
-            seat==0?Tint(2,[20,-30,40],[128,256,64]):Tint(1,[-10,15,25],[256,128,128])
-        });
+        if(authored){
+            Check(source["rootPaletteControllers"]?.AsArray().Count==2,"actual source PalFX lowering missing");
+        }else{
+            // Retain the independent direct runtime-wire presentation fixture.
+            source["rootPaletteControllers"]=JsonSerializer.SerializeToNode(new[]{
+                seat==0?Tint(2,[20,-30,40],[128,256,64]):Tint(1,[-10,15,25],[256,128,128])
+            });
+        }
         using var binding=JsonDocument.Parse(Read("visual/binding.json"));
         string visual=binding.RootElement.GetProperty("visualId").GetString()!;
         var root=new Node2D();AddChild(root);var body=new ColorRect();root.AddChild(body);
@@ -36,8 +39,9 @@ public partial class R19CRootPaletteProbe:Node {
         return new(new(f,source.ToJsonString(),dir),form,material??throw new Exception("missing actual sprite material"));
     }
     private void Run(){
-        var args=OS.GetCmdlineUserArgs();Check(args.Length==2,"two original packages required");
-        var packs=new[]{Load(args[0],0),Load(args[1],1)};
+        var args=OS.GetCmdlineUserArgs();bool authored=args.Length==3&&args[2]=="authored";
+        Check(args.Length==2||authored,"two original packages required");
+        var packs=new[]{Load(args[0],0,authored),Load(args[1],1,authored)};
         var roster=new FightRoster(packs[0].Doc.Fighter,packs[1].Doc.Fighter);
         var plan=SourceObjectPlanLoader.Load(packs[0].Doc,packs[1].Doc)!.ForRoster(roster);
         var sim=new BattleSimulation(roster,sourceObjects:plan);
@@ -68,7 +72,8 @@ public partial class R19CRootPaletteProbe:Node {
             }
         }
         companion.Dispose();
-        Check(active==3 && cleared==5 && unchanged==3 && restores==4,"incomplete actual presentation matrix");
+        int expected=authored?4:3;
+        Check(active==expected && cleared==8-expected && unchanged==expected && restores==4,"incomplete actual presentation matrix");
         GD.Print($"R19C_ROOT_PALETTE_PASS active={active} cleared={cleared} repeated={unchanged} restored={restores} companionIndependent=true screenPixelsVerified=false");
     }
 }

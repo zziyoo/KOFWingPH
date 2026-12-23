@@ -116,6 +116,9 @@ class ObjectLink:
     root_ranges: dict = field(default_factory=dict)
     root_identity: dict | None = None
     identity_pair: bool = False
+    root_palette_enabled: bool = False
+    palette_pending: list = field(default_factory=list)
+    root_palette_writes: list = field(default_factory=list)
     round_entry: dict | None = None
     native_integers: dict | None = None
     native_integer_proof: dict | None = None
@@ -335,6 +338,12 @@ class ObjectLink:
                 for field,reason in failures:
                     report['gaps'].append(dict(file=info.get('definitionMember','DEF'),line=info.get('definitionInfoLine'),
                         section='info',field=field,expression=info.get(field),reason=reason,stage='targetStateDomain',severity='blocking'))
+        if self.root_palette_enabled and self.root_palette_writes:
+            from .root_palette_source import ownership_gap
+            reason=ownership_gap(self,moves)
+            if reason:
+                self.failure(ObjectGap(self.original["states"][0],"rootPalette",reason),"root-palette-ownership")
+                report["gaps"].append(self.gaps[-1])
         linked=not (report["gaps"] or self.gaps or len(root_closed)+int("sourceNeutral" in fighter)!=len(report["states"]))
         if not linked:
             report["status"]="incomplete"
@@ -408,6 +417,8 @@ class ObjectLink:
                                      "writes":deepcopy(t.get("timeWinIntegerWrites",[]))} for owner,_,t in self.winner.roots]}
             if self.root_ranges:
                 report["sourceObjectPlan"].update(rootVariableSlots=sorted(self.root_ranges),globalControllers=self.global_controllers)
+            if self.root_palette_writes:
+                report["sourceObjectPlan"]["rootPaletteControllers"]=self.root_palette_writes
             if self.round_entry is not None:
                 report["sourceObjectPlan"]["nativeRoundEntry"]=self.round_entry
             if self.native_integers is not None:
@@ -416,6 +427,10 @@ class ObjectLink:
                 report["sourceObjectPlan"]["rootPaletteBootstrap"]=self.palette_bootstrap
             active=[{"commandId":k,"condition":v} for k,v in guards.items() if v is not None]
             if active:report["sourceObjectPlan"]["commandGuards"]=active
+        if self.root_palette_enabled:
+            report["rootPaletteCoverage"]=dict(locallyGenerated=len(self.root_palette_writes),
+                dependencyClosed=linked and not self.identity_pair,finalLinked=linked and not self.identity_pair,
+                intraArchiveDependencyClosed=linked,coreVerified=False,windowsVerified=False)
         if self.root_identity is not None:
             report["rootIdentityCoverage"]={"localProvider":True,"peerRequired":self.identity_pair,
                 "dependencyClosed":linked and not self.identity_pair,"finalLinked":linked and not self.identity_pair,
@@ -470,6 +485,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             from .source_root_identity import valid_text
             expect(all(valid_text(v) for v in identity.values()),anchor,"rootIdentity","unproved root identity text")
             link.root_identity=dict(identity)
+    if domain.get("rootPaletteFxRuntime") is True:
+        link.root_palette_enabled=True
+        from .root_palette_source import prove_scope
+        with link.checking("root-palette-scope"):prove_scope(link,domain)
     link.hit_state_objects=set(domain.get("hitStateObjects",()))
     link.attack_state_objects=set(domain.get("attackStateObjects",()))
     link.transfer_runtime=domain.get("targetStateRuntime") is True
@@ -492,6 +511,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     with link.checking("winner-lifecycle"):
         link.winner=winner_outro.prove(link,state_rows,action_rows,domain,policy)
     winner=link.winner.state if link.winner else None
+    if link.root_palette_enabled and link.winner is not None:
+        link.failure(ObjectGap(ir["states"][0],"rootPalette","source root PalFX winner lifecycle is not yet proved"),"root-palette-scope")
     if link.root_identity is not None and link.winner is not None:
         link.failure(ObjectGap(ir["states"][0],"rootIdentity","winner root identity phases are not yet proved"),"root-identity")
         link.root_identity=None
@@ -660,7 +681,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                         global_objects.require_executable_cns_corpus(link)
                         cns_corpus_proved=True
                     link.nodes[key]["controllerPersistence"]=proof
-                if link.global_pending:rule["order"]=link.global_order[(c["file"],c["line"])]
+                if link.global_pending or link.palette_pending:rule["order"]=link.global_order[(c["file"],c["line"])]
             elif origin==start:
                 expect(phase==0,c,"trigger","native round-start create must be at time=0")
                 rule["phase"]="RoundStart"
@@ -854,6 +875,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         # An independently checked nested ParentVar may have revoked an object
         # variable range; never certify a global read using an earlier proof.
         bank.lower_writers(link,normalized,policy)
+        if link.root_palette_enabled:
+            from .root_palette_source import lower_writers as lower_palette
+            lower_palette(link,normalized)
         from .automatic_root import prefix as minus_one_prefix
         minus_one_prefix(link,domain,normalized)
         with link.checking("global-state"):
