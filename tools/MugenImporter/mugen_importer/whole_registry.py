@@ -219,6 +219,64 @@ def _shape(command):
             bool(command.get('matchHeldDirection')),command.get('chargeHoldFrames',0))
 
 
+def _first_entry_animation(state, ir, domain, routes):
+    """Equivalent local reset before any authored observation, not arbitrary inheritance.
+
+    The native -1 phase enters the new state, StateDef initializes when not
+    in hitpause, then current state controllers run. A first, unredirected
+    ChangeAnim at Time=0 uses the same local animation/sprite owner and
+    default element as StateDef anim=N. The bounded legacy neutral-entry
+    adapters cannot yet model other inherited playback heads.
+    """
+    def fail(row,reason):
+        raise SourceGap(row,'anim','unproved inherited animation entry: '+reason)
+    if domain.get('routeModel') or 'sourceObjects' in domain or 'rootNeutralState' in domain:
+        fail(state,'ordered, source-neutral or object-owned entry requires a separate clock proof')
+    if not routes:fail(state,'requires a literal root CMD entry')
+    route_sites={(r['file'],r['line']) for r in routes}
+    for route in routes:
+        fields=[k for k,v in route['entries'] if not k.startswith('trigger')]
+        if len(fields)!=len(set(fields)) or set(fields)-{'type','value'}:
+            fail(route,'entry affects animation/clock or has unsupported route fields')
+    # A generated neutral move is not evidence for a different entry phase.
+    # Refuse literal alternative owners and unproved dynamic targets rather
+    # than silently treating every path as the CMD entry.
+    for owner in ir['states']:
+        for c in owner['controllers']:
+            if c['type'] not in ('changestate','selfstate','targetstate','helper','runstate'):
+                continue
+            if owner['number']==-1 and (c['file'],c['line']) in route_sites:
+                continue
+            raw=dict(c['entries']).get('stateno' if c['type']=='helper' else 'value','')
+            if not re.fullmatch(r'-?[0-9]{1,10}',raw) or int(raw)==state['number']:
+                fail(c,'another possible state-entry owner has no compatible reset proof')
+    header=dict(state['entries'])
+    axes={'type','movetype','physics'}
+    numbers={'ctrl','sprpriority','facep2','poweradd','juggle','velset'}
+    if (len(header)!=len(state['entries']) or set(header)-axes-numbers-{'anim'} or
+       any(not re.fullmatch(r'[A-Za-z]',header[k]) for k in axes & header.keys()) or
+       any(not re.fullmatch(r'[+-]?\d+(?:\.\d+)?(?:\s*,\s*[+-]?\d+(?:\.\d+)?){0,2}',header[k])
+           for k in numbers & header.keys()) or header.get('facep2','0')!='0'):
+        fail(state,'source header is not a literal supported entry context')
+    if not state['controllers']:fail(state,'no authored first ChangeAnim')
+    first=state['controllers'][0]
+    fields=dict(first['entries'])
+    if (first['type']!='changeanim' or len(fields)!=len(first['entries']) or
+        set(fields)-{'type','trigger1','value','persistent','ignorehitpause'} or
+        first['condition']!=parse_expression('time=0').document() or
+        fields.get('persistent','1') not in ('0','1') or fields.get('ignorehitpause','0')!='0' or
+        not re.fullmatch(r'[0-9]{1,7}',fields.get('value',''))):
+        fail(first,'first controller must be a local literal ChangeAnim at exactly Time=0')
+    action=int(fields['value'])
+    projected={**state,'entries':[(k,v) for k,v in state['entries'] if k!='anim']+[('anim',str(action))],
+               'controllers':state['controllers'][1:]}
+    effective={**ir,'states':[projected if row is state else row for row in ir['states']]}
+    receipt={'rule':'first-local-time-zero-changeanim','action':action,'file':first['file'],'line':first['line'],
+             'header':'explicit-minus-one' if header.get('anim')=='-1' else 'omitted',
+             'scope':'proved-neutral-cmd-entry-reset'}
+    return effective,projected,receipt
+
+
 def compile_registered_character(sources, air, policy, domain, fighter_id, visual_id):
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,45}',fighter_id) or not re.fullmatch(r'[a-z0-9_-]+',visual_id):
         raise ValueError('invalid isolated character identity')
@@ -392,7 +450,13 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         try:
             if len(instances)!=1:
                 raise SourceGap(state,'statedef','ambiguous duplicate source state '+str(n))
+            lowering_ir=ir
+            if 'anim' not in header or header['anim']=='-1':
+                lowering_ir,projected,entry_animation=_first_entry_animation(state,ir,domain,routes[n])
+                header=dict(projected['entries'])
+                row['entryAnimation']=entry_animation
             anim=int(header['anim'])
+            if anim<0:raise SourceGap(state,'anim','negative AIR header requires explicit native animation semantics')
             if len(actions[anim])!=1:
                 raise SourceGap(state,'anim','missing or duplicated AIR action '+str(anim))
             compatible=[cap for cap in CAPABILITIES if cap.accepts(header,actions[anim][0])]
@@ -480,7 +544,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 profile.update(effectLowerer=lambda c:lower_effect(c,actions,object_link),objectOperandResolver=object_link.resolve_operand,rootObjectSlots=set(object_link.root_ranges),
                                objectCreationLowerer=lambda c,v:lower_action_object(object_link,n,c,v))
             if 'maximumLoopFrames' in domain:profile['maximumFrames']=domain['maximumLoopFrames']
-            f,b,report=capability.lower(ir,air,policy,profile,n,fighter_id,visual_id,
+            f,b,report=capability.lower(lowering_ir,air,policy,profile,n,fighter_id,visual_id,
                 **({'ordered':native_order} if ordered else {}))
             if report['gaps'] or len(f['moves'])!=1:
                 for gap in report['gaps']:
