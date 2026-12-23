@@ -281,6 +281,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,45}',fighter_id) or not re.fullmatch(r'[a-z0-9_-]+',visual_id):
         raise ValueError('invalid isolated character identity')
     postures,terminals=_scope(domain)
+    from .air import select_equivalent_air_blocks
+    air,air_selection=select_equivalent_air_blocks(air)
     ir,source_selection=select_archive_positive_states(build_ir(sources,air))
     from .winner_outro import markers
     from .winner_selector import sections as selector_sections
@@ -736,6 +738,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         status='incomplete' if gaps or len(closed)+bool(neutral_animations)!=len(states) else 'isolated-generated-pending-runtime-validation',
         releaseAccepted=False)
     if source_selection:report['sourceStateSelection']=source_selection
+    if air_selection:report['sourceAirSelection']=air_selection
     if ordered:
         report['characterConstants']={key:{**value,'value':frac(value['value'])} for key,value in constants.items()}
         report['routes']=[dict(kind=r['kind'],source=r['source'],target=r['target'],command=r['command'],

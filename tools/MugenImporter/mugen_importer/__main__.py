@@ -29,7 +29,7 @@ def member(archive, suffix, required=True):
     return archive.read(info)
 
 def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATLAS_SIZE,
-        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy',selected_act=None, *, verified_width=None):
+        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy',selected_act=None, *, verified_width=None, proved_air_selection=None):
     if not re.fullmatch(r'[a-z0-9_-]+', character):
         raise ValueError('character ID must contain only lowercase ASCII letters, digits, _ or -')
     if verified_width is not None and (type(verified_width) is not int or not 1 <= verified_width <= 8192):
@@ -69,7 +69,14 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATL
         if first_body is None or first_body.linked_to is not None or first_body.same_palette:
             raise ValueError('character palette policy requires an independent 0,0 sprite')
         character_palette = decode_pcx(first_body.pcx).palette
-    actions, diagnostics = parse_air(air_bytes.decode('latin1'))
+    air_text=air_bytes.decode('latin1')
+    if proved_air_selection is not None:
+        from .combat import decode
+        from .air import select_equivalent_air_blocks
+        air_text,actual_selection=select_equivalent_air_blocks(decode(air_bytes))
+        if actual_selection is None or actual_selection!=proved_air_selection:
+            raise ValueError('AIR selection receipt does not match the original archive')
+    actions, diagnostics = parse_air(air_text)
     atlas = Atlas(output, atlas_size)
     records, keys, shared_palette = [], {}, None
     for i, sprite in enumerate(sprites):
@@ -115,6 +122,8 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATL
                 'options': {'palette': act, 'atlas_size': atlas.size, 'sff_suffix': sff_suffix,
                             'air_suffix': air_suffix, 'def_suffix': def_suffix},
                 'sprites': records, 'actions': actions, 'diagnostics': diagnostics}
+    if proved_air_selection is not None:
+        manifest['sourceAirSelection']=proved_air_selection
     if selected_act is not None:
         manifest['paletteSelection']=selected_act.receipt()
     if palette_policy != 'legacy':

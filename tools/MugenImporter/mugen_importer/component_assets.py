@@ -45,9 +45,14 @@ def export(archive, output, sources, provenance, fighter, binding, report):
         if type(action) is not int:
             raise ValueError('invalid sprite clip action for '+name)
         required.add(action)
+    air_selection=report.get('sourceAirSelection')
+    selection_args={'proved_air_selection':air_selection} if air_selection is not None else {}
     decode_assets(archive,output,binding['visualId'],act='',sff_suffix=sprite_source[0],air_suffix=air_name,def_suffix=definition,
-                  palette_policy='source-v1-selected' if selected else 'legacy',selected_act=selected,verified_width=verified_width)
+                  palette_policy='source-v1-selected' if selected else 'legacy',selected_act=selected,verified_width=verified_width,
+                  **selection_args)
     manifest=json.loads((output/'manifest.json').read_text())
+    if manifest.get('sourceAirSelection')!=air_selection:
+        raise ValueError('resource AIR selection receipt differs from the source program')
     actions={a['action']:a for a in manifest['actions']}
     sprites=manifest['sprites'];references=0;pages=set()
     for action in required:
