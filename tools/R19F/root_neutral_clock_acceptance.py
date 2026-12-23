@@ -11,7 +11,7 @@ from component_acceptance import ROOT
 from root_neutral_acceptance import generate as birth
 
 
-def generate(out: Path, case="early"):
+def generate(out: Path, case="early", *, header_anim=None):
     out.mkdir(parents=True,exist_ok=False)
     base=birth(out/"base","birth-idle",standing=True).parent
     with zipfile.ZipFile(base/"original.zip") as z:
@@ -44,6 +44,10 @@ var(31)=1
             initialize+actual if case=="ordered-reader" else actual+initialize)
     head=source.split("[State 17, initial authored transition]")[0]
     assert head!=source
+    if header_anim is not None:
+        marker="[Statedef 17]\ntype=S\nphysics=S"
+        assert head.count(marker)==1
+        head=head.replace(marker,marker+"\nanim="+header_anim)
     source=head+"""[State 17, initially enter source AIR]
 type=ChangeAnim
 triggerall=Time=0

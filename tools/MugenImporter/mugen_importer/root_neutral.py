@@ -90,8 +90,13 @@ def lower(row, actions, policy, info, sections=(), link=None):
        head.get('type')!='S' or head.get('movetype','I')!='I' or head.get('physics') not in ('N','S') or head.get('sprpriority','0')!='0'):
         fail(row,'statedef','requires standing nonattacking N or proved immobile S and default layer (no inferred physics)')
     standing=immobile_standing_friction(row,info,sections) if head['physics']=='S' else None
-    birth=({'action':number(row,'anim',head['anim']),'clip':None,'origin':'authored-state-header'}
-           if 'anim' in head else standing_birth(row,policy))
+    # Native StateDef anim=-1 is the no-switch sentinel, not AIR -1.
+    # Use exactly the existing inheritance path; the standing birth binding
+    # is still required and the preserved runtime clock is never fabricated.
+    inherit_anim='anim' not in head or head.get('anim')=='-1'
+    birth=(standing_birth(row,policy) if inherit_anim else
+           {'action':number(row,'anim',head['anim']),'clip':None,'origin':'authored-state-header'})
+    if head.get('anim')=='-1':birth['headerAnimation']='explicit-minus-one'
     initial=birth['action']
     program=[];ignored=[];needed={initial};slots=set();native_clock=False
     for c in row['controllers']:
@@ -147,12 +152,12 @@ def lower(row, actions, policy, info, sections=(), link=None):
                             persistent=1,ignoreHitPause=False,values=operands))
     if sum(c['kind']=='velset' for c in program)!=1 or len(program)>64:
         fail(row,'velset','requires one explicit zero-velocity entry; residual source velocity is not modeled')
-    if not any(c['kind']=='changeanim' for c in program) and 'anim' not in head:
+    if not any(c['kind']=='changeanim' for c in program) and inherit_anim:
         fail(row,'anim','no authored standing animation assignment')
     if link and link.native_integers is not None and not slots.intersection(
             f'var({n})' for n in link.native_integers['slots']):
         fail(row,'rootIntegerSlots','native integer bank requires a real owned root-neutral mode read')
-    result=dict(state=row['number'],initialAnimation=initial,inheritAnimation='anim' not in head,
+    result=dict(state=row['number'],initialAnimation=initial,inheritAnimation=inherit_anim,
                 program=dict(format=1,state=row['number'],animation=initial,frameStarts=[0],
                              initialMoveType='I',initialStateType='S',initialVariables={},attackOwners=[],controllers=program))
     if standing is not None:
