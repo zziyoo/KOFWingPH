@@ -377,6 +377,12 @@ public sealed partial class BattleSimulation
         state=InitializeNativeRootRound(state);
         SourceEntryLifeState.ValidateRound(state);
         for(int seat=0;seat<2;seat++){
+            if(state.Fighter(seat).SourceLocalPaletteFx is not null &&
+                (_sourceObjects?.HasRootPalette(seat)!=true || state.SourceObjects is null))
+                throw new ArgumentException("Source local PalFX checkpoint requires its bound root plan.");
+            if(state.SuperPause.IsActive && state.SuperPause.Initiator==seat && state.SuperPause.MovetimeRemaining>0 &&
+               _sourceObjects?.HasRootPalette(seat)==true)
+                throw new ArgumentException("Movable own SuperPause root PalFX writer phase is unproved.");
             var f=state.Fighter(seat);var nativeEntry=_sourceObjects?.NativeEntry(seat);
             if((_sourceObjects?.HasNativeEntryLife==true)!=(f.SourceEntryLife is not null) || f.SourceEntryLife is {} life &&
                 (_sourceMatch.EntryLifeRules is not {} rules || rules.RedLifeEnabled!=life.RedLifeEnabled || rules.LifeShare!=life.LifeShare))
@@ -1911,6 +1917,14 @@ public sealed partial class BattleSimulation
                 (nextFighters[i].LogicState!=FighterLogicState.Standing || nextFighters[i].MoveId is not null || nextRound.IsFinished || nextOutro.IsActive ||
                  !_roster.Fighter(i).SourceNeutral!.AdmitsMotion(nextFighters[i])))
                 nextFighters[i]=nextFighters[i] with {SourceNeutral=null};
+        // This controller lifecycle is independent from action hitstop. Explicit
+        // scripted/MAX frozen paths return before this point; opponent SuperPause
+        // freezes the affected root. A newly committed normal tick samples before
+        // decrementing, just like the fixed native actor color timer.
+        if(_sourceObjects is not null)for(int seat=0;seat<2;seat++)
+            if(_sourceObjects.HasRootPalette(seat) && !state.SuperPause.Frozen(seat))
+                nextFighters[seat]=nextFighters[seat] with {SourceLocalPaletteFx=SourceLocalPaletteFx.Advance(
+                    state.Fighter(seat).SourceLocalPaletteFx,globalFrame?.PaletteUpdates?[seat])};
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
                 : projectileStep.Projectiles,

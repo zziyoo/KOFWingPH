@@ -99,7 +99,7 @@ public sealed partial class SourceObjectPlan
             }
             if(_sites[seat].TakeWhile(site=>site.Order<before).Any(site=>site.Write is {} write?
                 Reads(write.Condition) || Reads(write.Value) || write.Add && write.Slot==slot:
-                Reads(site.Spawn!.Condition!.Value)))
+                Reads(site.Palette?.Condition??site.Spawn!.Condition!.Value)))
                 throw new ArgumentException("Source reader precedes unconditional -2 root-neutral mode initializer: "+slot);
         }
         foreach(var condition in neutral.Program.NeutralExpressions)

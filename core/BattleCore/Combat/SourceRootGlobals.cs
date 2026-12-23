@@ -10,6 +10,7 @@ public sealed record SourceRootWrite(int Order,bool Add,string Slot,JsonElement 
     public IReadOnlyList<SourceOwnedEffectSite>? OwnedEffectSources {get;init;}
 }
 public sealed record SourceCommandGuard(string CommandId,JsonElement Condition);
+public sealed record SourceRootPaletteWrite(int Order,JsonElement Condition,SourcePaletteLiteral Tint,bool IgnoreHitPause);
 public sealed class SourceRootScope
 {
     public int Seat {get;}
@@ -20,14 +21,22 @@ public sealed class SourceRootScope
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourcePaletteBootstrap? OpeningPalette {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceNativeRoundEntry? RoundEntry {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIdentity? Identity {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceRootPaletteWrite>? PaletteWrites {get;}
     public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards,
-        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null)
+        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
         Seat=seat;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
         Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
         RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;Identity=identity;
+        if(paletteWrites is not null){
+            var rows=paletteWrites.Take(129).Select(w=>w with {Condition=w.Condition.Clone()}).OrderBy(w=>w.Order).ToArray();
+            if(rows.Length==0 || Writes.Count+rows.Length>128 || rows.Any(w=>w.Order<0 || w.Tint is null))
+                throw new ArgumentException("Invalid static root PalFX scope or controller budget.");
+            foreach(var row in rows)row.Tint.Validate();
+            PaletteWrites=Array.AsReadOnly(rows);
+        }
         var extended=(nativeIntegers?.FloatSlots??[]).Where(i=>i>=40).Select(i=>FormattableString.Invariant($"fvar({i})")).ToHashSet(StringComparer.Ordinal);
         if(extended.Count!=0 && Slots.Any(s=>!SourceSparseRootBank.Cell(s,out _,out _)))
             throw new ArgumentException("An extended root domain requires canonical numeric cell names.");
@@ -39,12 +48,19 @@ public sealed class SourceRootScope
 }
 public sealed partial class SourceObjectPlan
 {
-    private sealed record GlobalSite(int Order,SourceRootWrite? Write,SourceObjectSpawnRule? Spawn);
+    private sealed record GlobalSite(int Order,SourceRootWrite? Write,SourceObjectSpawnRule? Spawn,SourceRootPaletteWrite? Palette=null);
     internal int BufferedRootSeatMask {get; private set;}
     internal int ClockedRootSeatMask {get;private set;}
     internal bool UsesBufferedRootCommand => BufferedRootSeatMask!=0;
     private readonly Dictionary<int,SourceRootScope> _scopes=new();
     private readonly Dictionary<int,GlobalSite[]> _sites=new();
+    internal bool HasRootPalette(int seat)=>_scopes.GetValueOrDefault(seat)?.PaletteWrites is not null;
+    private bool HasRootPalettes=>_scopes.Values.Any(s=>s.PaletteWrites is not null);
+    private void ValidateRootPaletteRoster(FightRoster roster){
+        for(int seat=0;seat<2;seat++)if(HasRootPalette(seat) &&
+            roster.Fighter(seat).Moves.Any(m=>m.SuperPause?.MoveTimeFrames>0))
+            throw new ArgumentException("Root local PalFX first requires the ordinary nonmovable SuperPause scope.");
+    }
     private int _identityOpponentConsumers;
     private int _entryIdentityConsumers;
     private readonly Func<string,string,bool>?[] _entryIdentityMatchers=new Func<string,string,bool>?[2];
@@ -104,7 +120,8 @@ public sealed partial class SourceObjectPlan
         if(!found || scope.Identity is null)throw new ArgumentException("Native entry VarSet needs its proved identity predicate and provider.");
         _entryIdentityConsumers|=1<<scope.Seat;
     }
-    internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int InitialScans,int?[]? EntryAir=null,FighterState[]? EntryRoots=null)
+    internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int InitialScans,int?[]? EntryAir=null,FighterState[]? EntryRoots=null,
+        SourcePaletteLiteral?[]? PaletteUpdates=null)
     {
         internal int Scans {get;private set;}=InitialScans;
         internal void Charge(int budget){
@@ -121,6 +138,7 @@ public sealed partial class SourceObjectPlan
             throw new ArgumentException("Native entry P2 identity requires the fresh two-root selection host.");
         var banks=CopyBanks(prior);
         var yes=new HashSet<SourceObjectSpawnRule>();int scans=0;
+        SourcePaletteLiteral?[]? paletteUpdates=HasRootPalettes?new SourcePaletteLiteral?[2]:null;
         var program=_defs.First().Value.Program;
         for(int seat=0;seat<2;seat++){
             if(!_sites.TryGetValue(seat,out var sites) || state.Fighter(seat).Health<=0)continue;
@@ -128,10 +146,13 @@ public sealed partial class SourceObjectPlan
             int Count(int id)=>(prior?.CountOwned(seat,id)??0)+(id<=0?reserved.Values.Sum():reserved.GetValueOrDefault(id));
             int Eval(JsonElement node)=>program.GlobalValue(node,state,seat,Count,banks[seat]);
             foreach(var site in sites) {
-                if(state.Fighter(seat).HitstopRemainingFrames>0 && !(site.Write?.IgnoreHitPause??site.Spawn!.IgnoreHitPause))continue;
+                if(state.Fighter(seat).HitstopRemainingFrames>0 && !(site.Write?.IgnoreHitPause??site.Palette?.IgnoreHitPause??site.Spawn!.IgnoreHitPause))continue;
                 if(++scans>_controllerBudget)throw new InvalidOperationException("Source global controller budget exceeded.");
                 if(site.Write is {} w) {
                     ExecuteGlobalWrite(program,w,state,seat,Count,banks[seat],input.ForPlayer(seat));
+                }else if(site.Palette is {} palette){
+                    if(program.GlobalValue(palette.Condition,state,seat,Count,banks[seat],identityMatch:_identityMatchers[seat])!=0)
+                        paletteUpdates![seat]=palette.Tint; // complete replacement, last eligible source site wins
                 } else {
                     var r=site.Spawn!;if(IsOpeningSpawn(r) || Eval(r.Condition!.Value)==0)continue;
                     int id=_defs[r.TargetDefinitionId].SourceId;yes.Add(r);reserved[id]=reserved.GetValueOrDefault(id)+1;
@@ -193,7 +214,7 @@ public sealed partial class SourceObjectPlan
             EmitEffects();
             if(steps is not null)(entryAir??=new int?[2])[seat]=active;
         }
-        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir,entryRoots);
+        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir,entryRoots,paletteUpdates);
     }
     private static Dictionary<string,int>[] CopyBanks(SourceObjectsState? domain)=>Enumerable.Range(0,2).Select(seat=>
         domain?.RootVariables is {} banks ? new Dictionary<string,int>(banks[seat],StringComparer.Ordinal):new(StringComparer.Ordinal)).ToArray();
@@ -216,6 +237,22 @@ public sealed partial class SourceObjectPlan
             try{return program.GlobalValue(guard.Condition,state,seat,n=>committed?.CountOwned(seat,n)??0,committed?.RootVariables?[seat])!=0;}
             catch(SourceObjectReadException){return false;} // unknown operand rejects this candidate, never zero
         };
+    }
+    private void ValidatePaletteGuard(SourceRootScope scope,SourceControllerProgram program,JsonElement condition){
+        ValidateScopeExpression(scope,program,condition,rootIdentityPredicate:true);
+        void Visit(JsonElement n){
+            string? kind=n.GetProperty("kind").GetString(),value=n.GetProperty("value").GetString();
+            if(kind=="identityeq")return; // exact literal already validated
+            bool supported=kind switch {
+                "number" or "rootvar"=>true,
+                "symbol"=>value=="gametime",
+                "group"=>value is "&&" or "||","unary"=>value=="!",
+                "binary"=>value is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||",
+                _=>false};
+            if(!supported)throw new ArgumentException("Unproved static root PalFX predicate.");
+            foreach(var a in n.GetProperty("args").EnumerateArray())Visit(a);
+        }
+        Visit(condition);
     }
     private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false,bool rootIdentityPredicate=false){
         if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro,scope?.NativeIntegers?.FloatSlots?.Any(i=>i>=40)==true);

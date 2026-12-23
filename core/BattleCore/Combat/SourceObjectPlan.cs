@@ -253,13 +253,19 @@ public sealed partial class SourceObjectPlan
                     rootIdentityPredicate:true);
                 ValidateScopeExpression(scope,p,w.Value);
             }
+            foreach(var w in scope.PaletteWrites??[])ValidatePaletteGuard(scope,p,w.Condition);
             foreach(var g in scope.Guards)ValidateScopeExpression(scope,p,g.Condition);
             var globals=ordered.Where(r=>r.OwnerSeat==scope.Seat && r.Phase==SourceObjectSpawnRule.Timing.GlobalTick).ToArray();
-            if(scope.Writes.Count>0 && globals.Any(r=>r.Order is null))throw new ArgumentException("Ordered global writes require ordered creation sites.");
-            var sites=scope.Writes.Select(w=>new GlobalSite(w.Order,w,null)).Concat(globals.Select((r,i)=>new GlobalSite(r.Order??i,null,r))).OrderBy(x=>x.Order).ToArray();
+            if((scope.Writes.Count>0 || scope.PaletteWrites is not null) && globals.Any(r=>r.Order is null))throw new ArgumentException("Ordered global writes require ordered creation sites.");
+            var sites=scope.Writes.Select(w=>new GlobalSite(w.Order,w,null))
+                .Concat((scope.PaletteWrites??[]).Select(w=>new GlobalSite(w.Order,null,null,w)))
+                .Concat(globals.Select((r,i)=>new GlobalSite(r.Order??i,null,r))).OrderBy(x=>x.Order).ToArray();
             if(sites.Any(x=>x.Order<0)||sites.Select(x=>x.Order).Distinct().Count()!=sites.Length)throw new ArgumentException("Invalid or ambiguous global control order.");
             _sites.Add(scope.Seat,sites);
         }
+        if(HasRootPalettes && (_scopes.Values.Any(s=>s.RoundEntry is not null || s.OpeningPalette is not null || s.NativeIntegers is not null) ||
+            _automaticPrograms.Any(p=>p is not null) || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true))
+            throw new ArgumentException("Static root PalFX first requires the ordinary source battle host.");
         ValidateRootIdentityProviders();
         foreach(var selector in winnerSelectors??[]) {
             if(_winnerSelectors[selector.Seat] is not null)
@@ -393,6 +399,7 @@ public sealed partial class SourceObjectPlan
     {
         ValidateNativeActionScopes(roster);
         ValidateRootIdentityRoster(roster);
+        ValidateRootPaletteRoster(roster);
         ValidateOwnedEffectSources(roster);
         for(int seat=0;seat<2;seat++)ValidateWinnerSourceCorpus(roster.Fighter(seat),seat);
         if(_defs.Values.Any(d=>d.HitOverride is not null) && new[]{roster.Player1,roster.Player2}.Any(f=>

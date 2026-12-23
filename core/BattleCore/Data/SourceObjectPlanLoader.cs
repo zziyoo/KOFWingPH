@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Security.Cryptography;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
+using SourcePaletteRgb=NewKOF.BattleCore.State.SourcePaletteRgb;
 
 namespace NewKOF.BattleCore.Data;
 
@@ -75,7 +76,7 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
                 if(root.TryGetProperty("winnerClockEndpoints",out var endpoints)){
                     Fields(endpoints,"anchor","terminal");
                     if(doc.Fighter.WinnerClockCorpus is not {} source || source.Anchor!=Int(endpoints,"anchor") || source.Terminal!=Int(endpoints,"terminal"))
@@ -95,7 +96,7 @@ public static class SourceObjectPlanLoader
                 var opening=root.TryGetProperty("rootPaletteBootstrap",out var openingRow)?SourcePaletteBootstrap.Read(openingRow):null;
                 if(opening!=doc.Fighter.SourceNeutral?.OpeningPalette)
                     throw new ArgumentException("Opening palette provider differs between its fighter and source plan.");
-                if(version==2 && (root.TryGetProperty("rootIdentity",out _) || root.TryGetProperty("nativeRoundEntry",out _) || root.TryGetProperty("rootPaletteBootstrap",out _) || root.TryGetProperty("rootNativeIntegers",out _) || root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
+                if(version==2 && (root.TryGetProperty("rootPaletteControllers",out _) || root.TryGetProperty("rootIdentity",out _) || root.TryGetProperty("nativeRoundEntry",out _) || root.TryGetProperty("rootPaletteBootstrap",out _) || root.TryGetProperty("rootNativeIntegers",out _) || root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
                     IEnumerable<JsonElement> Optional(string key)=>root.TryGetProperty(key,out _)?Items(root,key).ToArray():Array.Empty<JsonElement>();
                     var writes=Optional("globalControllers").Select(r=>{
                         Fields(r,"order","kind","slot","condition","value","ignoreHitPause","ownedEffectSources");
@@ -106,6 +107,16 @@ public static class SourceObjectPlanLoader
                         return new SourceRootWrite(Int(r,"order"),Text(r,"kind") switch {"VarSet"=>false,"VarAdd"=>true,_=>throw new ArgumentException("Unsupported global controller.")},
                             Text(r,"slot"),r.GetProperty("condition"),r.GetProperty("value"),r.GetProperty("ignoreHitPause").GetBoolean()){OwnedEffectSources=effects};
                     });
+                    var palette=root.TryGetProperty("rootPaletteControllers",out _)?Items(root,"rootPaletteControllers").Select(r=>{
+                        Fields(r,"order","condition","time","add","mul","ignoreHitPause");
+                        SourcePaletteRgb Rgb(string key){
+                            var v=Items(r,key).Take(4).Select(c=>c.GetInt32()).ToArray();
+                            if(v.Length!=3)throw new ArgumentException("A static PalFX color requires exactly three literal RGB lanes.");
+                            return new(v[0],v[1],v[2]);
+                        }
+                        return new SourceRootPaletteWrite(Int(r,"order"),r.GetProperty("condition"),
+                            new(Int(r,"time"),Rgb("add"),Rgb("mul")),r.GetProperty("ignoreHitPause").GetBoolean());
+                    }):null;
                     var guards=Optional("commandGuards").Select(r=>{
                         Fields(r,"commandId","condition");return new SourceCommandGuard(Text(r,"commandId"),r.GetProperty("condition"));
                     });
@@ -149,7 +160,7 @@ public static class SourceObjectPlanLoader
                         identity=new(doc.Fighter.FighterId,rootIdentity.GetProperty("name").GetString()!,
                             rootIdentity.GetProperty("authorName").GetString()!);
                     }
-                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity));
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette));
                 }
                 if(root.TryGetProperty("winnerSelector",out var selector)) {
                     try {

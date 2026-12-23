@@ -70,7 +70,7 @@ public static class BattleCheckpoint
     private const int SourceEdgeFormatOffset=100;
     private const int AcquisitionFormatOffset = 10000;
     private const int SourceOpeningFormatOffset=2560000, GlobalBarsFormatOffset=5120000, HeldExplodFormatOffset=10240000, ScreenExplodFormatOffset=20480000;
-    private const int SourceRandomFormatOffset=40960000, NativeRootBirthFormatOffset=81920000, SparseRootFormatOffset=163840000, EntryLifeFormatOffset=327680000;
+    private const int SourceRandomFormatOffset=40960000, NativeRootBirthFormatOffset=81920000, SparseRootFormatOffset=163840000, EntryLifeFormatOffset=327680000, LocalPaletteFormatOffset=655360000;
     private static int FormatFor(BattleState state) => BaseFormat(state)+state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000+
         (state.TargetAcquisitions is null ? 0 : AcquisitionFormatOffset)+(state.SourceTargets is null?0:20000)+(state.SourceTargetRoundSerial is null?0:40000)+(state.SourceTargetSelection is null?0:80000)+
         (state.SourceObjects?.Instances.Any(i=>i.PendingTransfer is not null || i.Flow?.BorrowedCorpus is not null)==true?160000:0)+
@@ -79,7 +79,8 @@ public static class BattleCheckpoint
         (state.SourceObjects?.Explods?.Instances.Any(e=>e.TerminalHold)==true?HeldExplodFormatOffset:0)+
         (state.SourceObjects?.Explods?.Instances.Any(e=>e.ScreenLeftTop!=null)==true?ScreenExplodFormatOffset:0)+
         (state.SourceRandom.HasValue?SourceRandomFormatOffset:0)+(state.Fighters.Any(f=>f.PendingNativeRoundAir.HasValue)?NativeRootBirthFormatOffset:0)+(state.SourceObjects?.RootPresence is not null?SparseRootFormatOffset:0)+
-        (state.Fighters.Any(f=>f.SourceEntryLife is not null)?EntryLifeFormatOffset:0);
+        (state.Fighters.Any(f=>f.SourceEntryLife is not null)?EntryLifeFormatOffset:0)+
+        (state.Fighters.Any(f=>f.SourceLocalPaletteFx is not null)?LocalPaletteFormatOffset:0);
     private static int BaseFormat(BattleState state) => state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
         state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
@@ -149,6 +150,7 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(int? format, int? stateVersion)
     {
+        if(format is >=655360001 and <=1310713313)format-=LocalPaletteFormatOffset;
         if(format is >=327680001 and <=655353313)format-=EntryLifeFormatOffset;
         if(format is >=163840001 and <=327673313)format-=SparseRootFormatOffset;
         if(format is >=81920001 and <=163833313)format-=NativeRootBirthFormatOffset;

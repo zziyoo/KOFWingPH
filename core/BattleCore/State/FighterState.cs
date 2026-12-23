@@ -99,6 +99,8 @@ public readonly record struct FighterState(
 {
     public SourceActionState? SourceAction { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceLocalPaletteFx? SourceLocalPaletteFx {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceEntryLifeState? SourceEntryLife {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceRootNeutralState? SourceNeutral {get;init;}
@@ -224,6 +226,7 @@ public readonly record struct FighterState(
     {
         SourceAction?.Validate();
         SourceNeutral?.Validate();
+        SourceLocalPaletteFx?.Validate();
         if(SourceNeutral is not null && (LogicState!=FighterLogicState.Standing || MoveId is not null))
             throw new ArgumentException("Source root-neutral data requires a standing root outside an action.");
         if(SourceAction is { MoveId: not null } source && (!IsInMove || source.MoveId!=MoveId || source.StartedFrame!=MoveStartedFrame))
