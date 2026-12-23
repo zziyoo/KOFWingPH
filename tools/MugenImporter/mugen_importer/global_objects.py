@@ -8,7 +8,8 @@ def valid_domain(cfg):
     if not isinstance(cfg,dict) or type(cfg.get('schemaVersion')) is not int:return False
     if cfg['schemaVersion']==1:
         return set(cfg)=={'schemaVersion','nativeRoundStartState'} and type(cfg['nativeRoundStartState']) is int
-    return (cfg['schemaVersion']==2 and set(cfg)<={'schemaVersion','nativeRoundStartState','hitStateObjects','targetStateRuntime','attackStateObjects','targetBindRuntime'} and
+    return (cfg['schemaVersion']==2 and set(cfg)<={'schemaVersion','nativeRoundStartState','hitStateObjects','targetStateRuntime','attackStateObjects','targetBindRuntime','rootIdentityPredicates'} and
+            ('rootIdentityPredicates' not in cfg or cfg['rootIdentityPredicates'] is True) and
             ('targetBindRuntime' not in cfg or cfg['targetBindRuntime'] is True and cfg.get('targetStateRuntime') is True and bool(cfg.get('hitStateObjects'))) and
             ('targetStateRuntime' not in cfg or cfg['targetStateRuntime'] is True) and
             ('nativeRoundStartState' not in cfg or type(cfg['nativeRoundStartState']) is int and cfg['nativeRoundStartState']>=0) and
@@ -53,8 +54,12 @@ def creator_values(row, owner, source_info):
     if 'name' in env:expect(re.fullmatch(r'"[^"\n]{0,128}"',env['name']),row,'name','unmapped dynamic object label')
     return env
 
-def guard_ast(e,link,row,node,*,live_policy=None):
+def guard_ast(e,link,row,node,*,live_policy=None,identity_writer=False):
     from . import source_global_bank as bank
+    if identity_writer:
+        from .source_root_identity import predicate
+        identity=predicate(e,link,row,node)
+        if identity is not None:return identity
     if live_policy is not None:
         from .source_objects import command_ref
         from .source_cmd_hold import resolve_live
@@ -117,7 +122,7 @@ def guard_ast(e,link,row,node,*,live_policy=None):
     if ((e.kind=='unary' and e.value=='!' and len(e.args)==1) or
         (e.kind in ('binary','group') and e.value in ('&&','||') and len(e.args)>=2) or
         (e.kind=='binary' and e.value in ('=','!=','>','>=','<','<=') and len(e.args)==2)):
-        return Expr(e.kind,e.value,tuple(guard_ast(x,link,row,node,live_policy=live_policy) for x in e.args))
+        return Expr(e.kind,e.value,tuple(guard_ast(x,link,row,node,live_policy=live_policy,identity_writer=identity_writer) for x in e.args))
     raise ObjectGap(row,'trigger',f'unsupported global runtime expression {e.kind}/{e.value}')
 
 def global_rule(link,owner,ctrl,target,sid,rule,node):

@@ -11,7 +11,7 @@ def record(report):
     def group(root=(), obj=()):
         return {"root":sorted(set(root)), "object":sorted(set(obj))}
     local=group(c["generated"],c.get("objectGenerated",()))
-    linked=group(c["linked"] if report.get("targetStatePairing") else report["installedInFighter"],c.get("objectDependencyClosed",()))
+    linked=group(c["linked"] if report.get("targetStatePairing") or report.get("rootIdentityPairing") else report["installedInFighter"],c.get("objectDependencyClosed",()))
     root_issues=defaultdict(set)
     for gap in report["gaps"]:
         if "state" in gap:root_issues[gap["state"]].add(gap.get("field"))

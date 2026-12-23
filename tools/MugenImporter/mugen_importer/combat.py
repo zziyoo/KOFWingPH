@@ -115,11 +115,12 @@ def decode(data):
 
 class SourceInputs(dict):
     """Lossless source members plus separate DEF provenance; metadata is not executable CNS."""
-    def __init__(self,members,*,info,sprite_source=None,external_palette_fields=None,act_selection=None):
+    def __init__(self,members,*,info,sprite_source=None,external_palette_fields=None,act_selection=None,root_identity=None):
         super().__init__(members);self.source_info=dict(info)
         self.sprite_source=sprite_source
         self.external_palette_fields=external_palette_fields
         self.act_selection=act_selection
+        self.root_identity=root_identity
 
 
 def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
@@ -221,8 +222,11 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
                (section.title=='info' and k.startswith('pal.'))}))
         from .act_selection import select_act
         selected=select_act(archive,members,chosen,sections,act_request,act_occupied) if act_request is not None else None
+        from .source_root_identity import from_definition
+        identity=from_definition(info_sections,properties)
         return SourceInputs({n:decode(b) for n,b in inputs.items()}, info=properties,
-                            sprite_source=sprite_source,external_palette_fields=palette_fields,act_selection=selected),decode(anim),missing,{
+                            sprite_source=sprite_source,external_palette_fields=palette_fields,act_selection=selected,
+                            root_identity=identity),decode(anim),missing,{
             'zipSha256':hashlib.sha256(path.read_bytes()).hexdigest(),'definition':chosen.filename,'dependencies':dependencies,
             'definitionSha256':hashlib.sha256(archive.read(chosen)).hexdigest(),
             'memberSha256':{n:hashlib.sha256(b).hexdigest() for n,b in [*inputs.items(),(dependencies['anim'],anim)]}}
@@ -697,6 +701,7 @@ def apply_archive_gaps(fighter, binding, report, missing):
         binding['clips']={k:v for k,v in binding['clips'].items() if not k.startswith('sourceNeutral_')}
     report.pop('sourceObjectPlan',None)
     if 'nativePositiveEntryCoverage' in report:report['nativePositiveEntryCoverage'].update(dependencyClosed=False,finalLinked=False)
+    if 'rootIdentityCoverage' in report:report['rootIdentityCoverage'].update(dependencyClosed=False,finalLinked=False)
     if 'winnerOutroLifecycle' in report:report['winnerOutroLifecycle']['finalLinked']=False
     if 'objectGraph' in report:report['objectGraph']['unresolved'].extend(missing)
     if 'objectComponents' in report:

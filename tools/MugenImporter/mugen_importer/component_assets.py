@@ -12,8 +12,10 @@ def export(archive, output, sources, provenance, fighter, binding, report):
         raise ValueError('resource export requires a closed source plan and actual root actions')
     # Decode *local* authored resources for a paired candidate only after the
     # unchanged source-reference gate passes. This is not a cross-roster link.
-    scope='intraArchiveDependencyClosed' if (report.get('status')=='isolated-generated-requires-pair' and
-        'targetStateDomain' in report['sourceObjectPlan'] and report.get('targetStatePairing')=='required-at-roster-load') else 'dependencyClosed'
+    paired=report.get('status')=='isolated-generated-requires-pair' and (
+        ('targetStateDomain' in report['sourceObjectPlan'] and report.get('targetStatePairing')=='required-at-roster-load') or
+        ('rootIdentity' in report['sourceObjectPlan'] and report.get('rootIdentityPairing')=='required-at-roster-load'))
+    scope='intraArchiveDependencyClosed' if paired else 'dependencyClosed'
     if any(not c.get(scope,False) for c in report.get('objectComponents',{}).get('components',())):
         raise ValueError('object dependency or source resource references remain unclosed')
     if hashlib.sha256(archive.read_bytes()).hexdigest()!=provenance['zipSha256']:

@@ -114,6 +114,8 @@ class ObjectLink:
     global_order: dict = field(default_factory=dict)
     global_controllers: list = field(default_factory=list)
     root_ranges: dict = field(default_factory=dict)
+    root_identity: dict | None = None
+    identity_pair: bool = False
     round_entry: dict | None = None
     native_integers: dict | None = None
     native_integer_proof: dict | None = None
@@ -379,6 +381,18 @@ class ObjectLink:
                     row['intraArchiveClosed']=row['closed'];row['closed']=False
                 for row in report.get('routes',[]):
                     row['intraArchiveClosed']=row['closed'];row['closed']=False
+            if self.root_identity is not None:
+                report["sourceObjectPlan"]["rootIdentity"]=deepcopy(self.root_identity)
+                if self.identity_pair:
+                    report["rootIdentityPairing"]="required-at-roster-load"
+                    report["status"]="isolated-generated-requires-pair"
+                    coverage["intraArchiveRootClosed"]=coverage["dependencyClosed"]
+                    coverage["intraArchiveObjectClosed"]=coverage["objectDependencyClosed"]
+                    coverage.update(dependencyClosed=[],objectDependencyClosed=[],linked=[])
+                    for row in report["states"]:
+                        row["intraArchiveClosed"]=row["closed"];row["closed"]=False
+                    for row in report.get("routes",[]):
+                        row["intraArchiveClosed"]=row["closed"];row["closed"]=False
             if self.round_exit:report["sourceObjectPlan"]["roundExit"]=self.round_exit
             if self.winner and self.winner.selector:
                 report["sourceObjectPlan"]["winnerSelector"]=self.winner.selector.wire
@@ -402,6 +416,10 @@ class ObjectLink:
                 report["sourceObjectPlan"]["rootPaletteBootstrap"]=self.palette_bootstrap
             active=[{"commandId":k,"condition":v} for k,v in guards.items() if v is not None]
             if active:report["sourceObjectPlan"]["commandGuards"]=active
+        if self.root_identity is not None:
+            report["rootIdentityCoverage"]={"localProvider":True,"peerRequired":self.identity_pair,
+                "dependencyClosed":linked and not self.identity_pair,"finalLinked":linked and not self.identity_pair,
+                "coreVerified":False,"windowsVerified":False}
         if self.native_integer_proof is not None:
             report["rootNativeIntegerCoverage"]=self.native_integer_proof
         coverage["parsedAllSourceStates"]=sorted({s["number"] for s in self.original["states"] if s["number"]>=0})
@@ -418,7 +436,7 @@ class ObjectLink:
             report["winnerOutroLifecycle"]={**self.winner.receipt,"finalLinked":linked and not self.transfer_runtime}
         components=object_states.component_receipts(self,linked,root_closed)
         if components is not None:
-            if self.transfer_runtime and linked:
+            if (self.transfer_runtime or self.identity_pair) and linked:
                 for component in components['components']:
                     component['intraArchiveDependencyClosed']=component['dependencyClosed']
                     component.update(dependencyClosed=False,finalLinked=False)
@@ -434,6 +452,21 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     from .helper_presentation import HelperPresentation
     link=ObjectLink(deepcopy(ir),ir,sources,air)
     link.schema_version=domain["schemaVersion"]
+    if domain.get("rootIdentityPredicates") is True:
+        anchor=ir["states"][0]
+        with link.checking("root-identity"):
+            expect(link.schema_version==2 and not any(k in domain for k in (
+                "rootNeutralState","nativeRoundEntry","nativeRoundStartState","rootPaletteBootstrap",
+                "rootOpeningConfigHelper","rootOpeningRetirement","winnerReturnTerminal","targetStateRuntime")),
+                anchor,"rootIdentity","source root identity first requires the ordinary isolated two-root writer domain")
+            info=ir.get("sourceInfo",{})
+            identity=getattr(sources,"root_identity",None)
+            expect(bool(info.get("definitionMember")) and not info.get("coordinateScopeError") and
+                   isinstance(identity,dict) and set(identity)=={"name","authorName"},
+                   anchor,"rootIdentity","missing or unproved authored DEF name/author scope")
+            from .source_root_identity import valid_text
+            expect(all(valid_text(v) for v in identity.values()),anchor,"rootIdentity","unproved root identity text")
+            link.root_identity=dict(identity)
     link.hit_state_objects=set(domain.get("hitStateObjects",()))
     link.attack_state_objects=set(domain.get("attackStateObjects",()))
     link.transfer_runtime=domain.get("targetStateRuntime") is True
@@ -456,6 +489,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     with link.checking("winner-lifecycle"):
         link.winner=winner_outro.prove(link,state_rows,action_rows,domain,policy)
     winner=link.winner.state if link.winner else None
+    if link.root_identity is not None and link.winner is not None:
+        link.failure(ObjectGap(ir["states"][0],"rootIdentity","winner root identity phases are not yet proved"),"root-identity")
+        link.root_identity=None
     winner_states={n for n in state_rows if link.winner and link.winner.accepts_owner(n)}
     input_model={}
     normalized=set()
