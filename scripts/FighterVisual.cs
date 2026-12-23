@@ -310,6 +310,9 @@ public sealed class FighterVisual
             rotationDegrees: airTech is { SpriteClip: null } fallbackRoll ? fallbackRoll.FallbackRotationDegrees : 0) == true;
         if(fighter.SourceNeutral is not null && !usedSprite)
             throw new InvalidOperationException("Cannot render the linked source-neutral AIR.");
+        if(fighter.SourceLocalPaletteFx is not null && !usedSprite)
+            throw new InvalidOperationException("Cannot render a linked source PalFX without its authored sprite.");
+        _sprite?.SetSourceLocalPaletteFx(fighter.SourceLocalPaletteFx);
         if (_sprite is not null && SpriteAuditCost.Enabled())
             SpriteAuditCost.Print($"[SpriteRenderAudit] fighter={fighter.Id} logic={logicFrame} state={fighter.LogicState} sprite_selected={usedSprite} " +
                 _sprite.Describe(spriteClip, visualFrame, fighter.MoveElapsedFrames, fighter.IsInMove, moveId, fighter.LogicState.ToString()));
@@ -359,6 +362,7 @@ public sealed class FighterVisual
         _body.Visible=false;
         _heldHitFlash=_flash.ActiveAt(logicFrame);
         _heldMaxBlink=fighter.MaxModeRemainingFrames>0 && (logicFrame&1)==0;
+        _sprite.SetSourceLocalPaletteFx(fighter.SourceLocalPaletteFx);
         _sprite.SetFlash(_heldHitFlash);
         _sprite.SetMaxBlink(_heldMaxBlink);
         if(SpriteAuditCost.Enabled())

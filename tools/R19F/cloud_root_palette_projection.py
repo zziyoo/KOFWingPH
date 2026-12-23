@@ -1,0 +1,45 @@
+"""Actual pinned Godot Mono material/authoritative sprite path in a tiny test host.
+
+Build NewKOF.csproj Debug with NewKofPaletteAcceptance=true first.
+Only compiled assembly, generated original visuals, this probe and a minimal
+test scene are copied; never the full project or any private/source pack.
+"""
+import argparse,json,os,shutil,subprocess
+from pathlib import Path
+from root_palette_visual_acceptance import generate
+from component_acceptance import ROOT
+
+def run(godot,out):
+    out=out.resolve();assert not out.is_relative_to(ROOT)
+    out.mkdir(parents=True,exist_ok=False)
+    scene='tests/GodotHudAcceptance/R19CRootPaletteProbe'
+    roots=[generate(out/case,case) for case in ('amber','cobalt')]
+    host=out/'probe-project';host.mkdir()
+    assembly=ROOT/'.godot/mono/temp/bin/Debug'
+    assert (assembly/'NewKOF.dll').is_file()
+    shutil.copytree(assembly,host/'.godot/mono/temp/bin/Debug')
+    for root in roots:
+        meta=json.loads((root/'visual/binding.json').read_text())
+        shutil.copytree(root/'visual',host/'data/imported-characters'/meta['visualId'])
+    target=host/scene;target.parent.mkdir(parents=True)
+    for ext in ('.cs','.tscn'):shutil.copyfile(ROOT/(scene+ext),host/(scene+ext))
+    (host/'project.godot').write_text('config_version=5\n[application]\nconfig/name="NewKOF Palette Probe"\nrun/main_scene="res://'+scene+'.tscn"\n[dotnet]\nproject/assembly_name="NewKOF"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+    env={**os.environ,'GODOT_SILENCE_ROOT_WARNING':'1'}
+    for key,leaf in [('XDG_DATA_HOME','xdg-data'),('XDG_CONFIG_HOME','xdg-config'),('XDG_CACHE_HOME','xdg-cache')]:
+        folder=out/leaf;folder.mkdir();env[key]=str(folder)
+    if env.get('DOTNET_ROOT'):env['PATH']=env['DOTNET_ROOT']+os.pathsep+env['PATH']
+    godot=str(godot.resolve(strict=True));version=subprocess.check_output([godot,'--version'],env=env,text=True).strip()
+    assert version.startswith('4.7.2.stable.mono.'),version
+    with (out/'import.log').open('w') as log:
+        subprocess.run([godot,'--headless','--editor','--import','--path',str(host)],env=env,check=True,stdout=log,stderr=subprocess.STDOUT,timeout=90)
+    with (out/'probe.log').open('w') as log:
+        subprocess.run([godot,'--headless','--path',str(host),'--quit-after','60','--scene','res://'+scene+'.tscn','--',*[str(r) for r in roots]],
+                      env=env,check=True,stdout=log,stderr=subprocess.STDOUT,timeout=60)
+    text=(out/'probe.log').read_text()
+    assert 'R19C_ROOT_PALETTE_PASS' in text and not any(x.startswith(('ERROR:','SCRIPT ERROR:')) for x in text.splitlines()),text
+    result={'version':version,'receipt':next(x for x in text.splitlines() if 'R19C_ROOT_PALETTE_PASS' in x),
+        'screenPixelsVerified':False,'windowsVerified':False}
+    (out/'receipt.json').write_text(json.dumps(result,indent=2));return result
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--godot',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    a=p.parse_args();print(run(a.godot,a.out))

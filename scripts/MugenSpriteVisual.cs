@@ -2,6 +2,7 @@ using System.Text.Json;
 using Godot;
 using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.State;
 
 namespace NewKOF;
 
@@ -10,6 +11,7 @@ internal sealed class MugenSpriteVisual
 {
     private readonly Sprite2D _sprite;
     private readonly ShaderMaterial? _flashMaterial;
+    private (SourcePaletteRgb Add,SourcePaletteRgb Mul)? _sourcePalette;
     private readonly string _directory;
     private readonly float _scale;
     private readonly SpriteBinding _binding;
@@ -43,13 +45,19 @@ internal sealed class MugenSpriteVisual
             uniform bool flash = false;
             uniform bool max_blink = false;
             uniform vec4 silhouette : source_color = vec4(0.0);
+            uniform bool source_palfx = false;
+            uniform vec3 source_palette_add = vec3(0.0);
+            uniform vec3 source_palette_mul = vec3(1.0);
             void fragment() {
                 if (flash) {
                     COLOR.rgb = vec3(1.0);
                 } else if (silhouette.a > 0.0) {
                     COLOR.rgb = silhouette.rgb;
-                } else if (max_blink) {
-                    COLOR.rgb = min(COLOR.rgb + vec3(0.22), vec3(1.0));
+                } else {
+                    if (source_palfx) {
+                        COLOR.rgb = clamp((COLOR.rgb + source_palette_add) * source_palette_mul, vec3(0.0), vec3(1.0));
+                    }
+                    if (max_blink) COLOR.rgb = min(COLOR.rgb + vec3(0.22), vec3(1.0));
                 }
             }
             """
@@ -539,6 +547,21 @@ internal sealed class MugenSpriteVisual
     }
     public void SetFlash(bool enabled) => _flashMaterial?.SetShaderParameter("flash", enabled);
     public void SetMaxBlink(bool enabled) => _flashMaterial?.SetShaderParameter("max_blink", enabled);
+
+    // Palette samples are authoritative committed logic state; repeated draws and
+    // changes only to remaining time do not touch uniforms or advance it.
+    public void SetSourceLocalPaletteFx(SourceLocalPaletteFx? sample)
+    {
+        (SourcePaletteRgb Add,SourcePaletteRgb Mul)? next=sample is null?null:(sample.Add,sample.Mul);
+        if(_sourcePalette==next)return;
+        if(next is not null && _flashMaterial is null)throw new InvalidOperationException("Linked local source PalFX needs its sprite material.");
+        _sourcePalette=next;
+        _flashMaterial?.SetShaderParameter("source_palfx",next.HasValue);
+        if(next is {} lanes){
+            _flashMaterial!.SetShaderParameter("source_palette_add",new Vector3(lanes.Add.R/255f,lanes.Add.G/255f,lanes.Add.B/255f));
+            _flashMaterial.SetShaderParameter("source_palette_mul",new Vector3(lanes.Mul.R/256f,lanes.Mul.G/256f,lanes.Mul.B/256f));
+        }
+    }
 
     private bool Missing(string message)
     {

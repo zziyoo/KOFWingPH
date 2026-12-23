@@ -58,13 +58,14 @@ jobs:
           python tools/R19F/reference_f33_postko_helper.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
           python tools/R19F/reference_f33_winner_exit.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
       - name: Exact Godot SDK build
-        run: dotnet build NewKOF.csproj -c Debug
+        run: dotnet build NewKOF.csproj -c Debug -p:NewKofPaletteAcceptance=true
       - name: Actual Linux Godot headless presentation
         run: |
           GODOT_MONO="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot*_mono_linux.x86_64' | head -1)"
           test -n "$GODOT_MONO"
           chmod +x "$GODOT_MONO"
           python tools/R19F/cloud_runtime_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/runtime-scene"
+          python tools/R19F/cloud_root_palette_projection.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-palette-projection"
           python -B -m unittest discover -s .github/scripts -p 'test_*.py' -v
           "$GODOT_MONO" --headless --editor --import --path "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/godot-base-import.log" 2>&1
           python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/f31-scene"
@@ -79,6 +80,8 @@ jobs:
             ${{ runner.temp }}/runtime-scene/*/*.log
             ${{ runner.temp }}/runtime-scene/*.log
             ${{ runner.temp }}/runtime-scene/*receipt.json
+            ${{ runner.temp }}/root-palette-projection/*.log
+            ${{ runner.temp }}/root-palette-projection/receipt.json
             ${{ runner.temp }}/f31-scene
             ${{ runner.temp }}/f32-scene
             ${{ runner.temp }}/f33-scene
