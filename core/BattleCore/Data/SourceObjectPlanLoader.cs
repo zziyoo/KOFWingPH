@@ -134,9 +134,12 @@ public static class SourceObjectPlanLoader
                     }
                     SourceNativeRoundEntry? entry=null;
                     if(root.TryGetProperty("nativeRoundEntry",out var e)){
-                        Fields(e,"firstAnimation","target","writes","animationSteps","lifeSteps","effectSteps","openingHost","openingNeutral","openingExitTick");
+                        Fields(e,"firstAnimation","target","writes","animationSteps","lifeSteps","effectSteps","openingHost","openingNeutral","openingExitTick","openingExitOnAnimEnd");
                         if(e.TryGetProperty("openingHost",out var openingMarker) && openingMarker.ValueKind!=JsonValueKind.True)
                             throw new ArgumentException("Native opening host must be explicitly true or absent.");
+                        if(e.TryGetProperty("openingExitOnAnimEnd",out var animEndMarker) && animEndMarker.ValueKind!=JsonValueKind.True)
+                            throw new ArgumentException("Native animation-end exit must be explicitly true or absent.");
+
                         entry=new(Int(e,"firstAnimation"),Int(e,"target"),Items(e,"writes").Select(w=>{
                             Fields(w,"first","last","operand","floating","firstTeamRound","identityCondition");
                             return new SourceEntryWrite(Int(w,"first"),Int(w,"last"),Int(w,"operand"),w.GetProperty("floating").GetBoolean(),w.GetProperty("firstTeamRound").GetBoolean()){
@@ -155,7 +158,8 @@ public static class SourceObjectPlanLoader
                                 r.GetProperty("values").EnumerateObject().ToDictionary(p=>p.Name,p=>p.Value,StringComparer.Ordinal));
                         }):null,e.TryGetProperty("openingHost",out var entryOpeningHost)&&entryOpeningHost.GetBoolean(),
                             e.TryGetProperty("openingNeutral",out var openingNeutral)?openingNeutral:null,
-                            e.TryGetProperty("openingExitTick",out _)?Int(e,"openingExitTick"):null);
+                            e.TryGetProperty("openingExitTick",out _)?Int(e,"openingExitTick"):null,
+                            e.TryGetProperty("openingExitOnAnimEnd",out var animEndExit)&&animEndExit.GetBoolean());
                         entry.Bind(native,doc.Fighter.SourceNeutral);
                     }
                     SourceRootIdentity? identity=null;

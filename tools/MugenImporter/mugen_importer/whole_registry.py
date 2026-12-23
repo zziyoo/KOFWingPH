@@ -821,6 +821,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 'dependencyClosed':False,'finalLinked':False,'coreVerified':False,'windowsVerified':False}
             if generated and 'openingExitTick' in local:
                 report['nativeOpeningStateCoverage']['authoredExitTick']=local['openingExitTick']
+            if generated and local.get('openingExitOnAnimEnd') is True:
+                report['nativeOpeningStateCoverage']['authoredExitPredicate']='AnimTime=0'
     from .native_round_host import round_host_audit
     round_host=round_host_audit(original_ir,air)
     if round_host:report['nativeRoundHostEvidence']=round_host

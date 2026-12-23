@@ -433,6 +433,8 @@ public sealed partial class BattleSimulation
         }
         if(_sourceObjects?.RequiresNativeOpeningHost==true && state.SourceOpening?.NativeRootExecution!=true)
             throw new ArgumentException("Authored ctrl=0 native entry requires its retained real opening host schedule.");
+        if(state.SourceOpening?.NativeRootExecution!=true && state.Fighters.Any(f=>f.SourceNeutral?.NativeOpeningExitReceipt is not null))
+            throw new ArgumentException("Source animation-end receipt needs its actual native opening host.");
         SourceRootNeutralState?[]? nativeBoundarySeeds=null;
         if(state.SourceOpening is {NativeRootExecution:true} nativeOpening){
             RequireNativeOpeningContext(nativeOpening,state);

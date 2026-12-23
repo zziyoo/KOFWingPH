@@ -153,24 +153,38 @@ public sealed class SourceRootNeutralProgram
         return new(next,reset?0:current.AnimationTick,reset?0:raw,clear);
     }
 
-    internal SourceRootNeutralState SeedAfterNativeOpeningTransfer(int frame,PreparedFiniteAir active)
+    internal bool IsExactAnimEnd(int animation,int rawClock)=>SourceAirClock &&
+        _air.TryGetValue(animation,out var air) && !air.Held && rawClock==air.Total;
+
+    internal SourceRootNeutralState SeedAfterNativeOpeningTransfer(int frame,PreparedFiniteAir active,
+        NativeOpeningAnimExitReceipt? receipt=null)
     {
         if(!SourceAirClock || !HasAnimation(active.Animation))throw new ArgumentException("Missing exact opening transfer AIR.");
         var seed=InheritAnimation
             ?new SourceRootNeutralState(_fingerprint,State,0,active.Animation,active.DisplayedTick,frame){AirControlTick=active.ControlTick}
             :SeedAfterEntryAnimation(frame,active.Animation);
-        Validate(seed);return seed;
+        seed=seed with {NativeOpeningExitReceipt=receipt};Validate(seed);seed.Validate();return seed;
+    }
+
+    internal (SourceRootNeutralState State,bool StopVelocity) CommitPreparedFinite(SourceRootNeutralState current,PreparedFiniteAir prepared)
+    {
+        Validate(current);
+        if(!_air.TryGetValue(prepared.Animation,out var air) || !SourceAirClock || prepared.ControlTick<0 || prepared.ControlTick>air.Total ||
+            prepared.DisplayedTick<0 || prepared.DisplayedTick>=air.Total ||
+            prepared.ControlTick!=prepared.DisplayedTick+1 && !(prepared.ControlTick==0&&prepared.DisplayedTick==0))
+            throw new ArgumentException("Invalid prepared finite AIR cursor.");
+        int draw=air.Tick(prepared.ControlTick);
+        return (current with {Ticks=checked(current.Ticks+1),Animation=prepared.Animation,
+            AnimationTick=draw,AirControlTick=draw+1},prepared.StopVelocity);
     }
 
     internal (SourceRootNeutralState State,bool StopVelocity) Step(SourceRootNeutralState current,IReadOnlyDictionary<string,int>? bank)
     {
         if(current.AirControlTick.HasValue) {
             var prepared=PrepareFinite(current,bank);
-            int draw=_air[prepared.Animation].Tick(prepared.ControlTick);
             // The engine presents this element before advancing. At a finite
             // boundary the control clock reaches Total once, then wraps/increments.
-            return (current with {Ticks=checked(current.Ticks+1),Animation=prepared.Animation,
-                AnimationTick=draw,AirControlTick=draw+1},prepared.StopVelocity);
+            return CommitPreparedFinite(current,prepared);
         }
         Validate(current);
         var (animation,changed,stop)=Program.AdvanceNeutral(current.Ticks,current.Animation);

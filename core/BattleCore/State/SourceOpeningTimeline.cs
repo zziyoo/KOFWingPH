@@ -23,6 +23,13 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? P2NativeExitTick {get;init;}
     internal bool HasAuthoredEarlyExit=>P1NativeExitTick.HasValue || P2NativeExitTick.HasValue;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool P1NativeExitOnAnimEnd {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool P2NativeExitOnAnimEnd {get;init;}
+    internal bool HasAnimationEndExit=>P1NativeExitOnAnimEnd || P2NativeExitOnAnimEnd;
+    internal bool NativeAnimEndForSeat(int seat)=>seat switch {0=>P1NativeExitOnAnimEnd,1=>P2NativeExitOnAnimEnd,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
+
     internal int? NativeExitForSeat(int seat)=>seat switch {0=>P1NativeExitTick,1=>P2NativeExitTick,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
     internal (int State,int Entry) ExpectedNativeCursor(int seat,int frame)=>
         NativeExitForSeat(seat) is int tick && frame>tick?(0,tick):(NativeStateForSeat(seat),0);
@@ -40,12 +47,28 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
            !NativeRootExecution && DistinctNativeState || P1NativeOpeningState is <0 or >9_999_999 or 5900 ||
            P2NativeOpeningState is <0 or >9_999_999 or 5900 ||
            HasAuthoredEarlyExit && !NativeRootExecution || P1NativeExitTick.HasValue && P1NativeOpeningState==0 ||
-           P2NativeExitTick.HasValue && P2NativeOpeningState==0 || P1NativeExitTick is <0 or >3600 || P2NativeExitTick is <0 or >3600)
+           P2NativeExitTick.HasValue && P2NativeOpeningState==0 || P1NativeExitTick is <0 or >3600 || P2NativeExitTick is <0 or >3600 ||
+           HasAnimationEndExit&&!NativeRootExecution || P1NativeExitOnAnimEnd&&(P1NativeOpeningState==0||P1NativeExitTick.HasValue) ||
+           P2NativeExitOnAnimEnd&&(P2NativeOpeningState==0||P2NativeExitTick.HasValue))
             throw new ArgumentException("Invalid bounded source opening host header.");
     }
+    private bool MatchesOpeningCursor(FighterState f,int seat,int frame)
+    {
+        if(frame==0)return f.PendingNativeRoundAir.HasValue && f.SourceNeutral is null;
+        if(f.PendingNativeRoundAir.HasValue || f.SourceNeutral is not {} n || n.Ticks!=frame-n.EntryFrame)return false;
+        if(!NativeAnimEndForSeat(seat))return n.NativeOpeningExitReceipt is null &&
+            (n.State,n.EntryFrame)==ExpectedNativeCursor(seat,frame);
+        return n.State==NativeStateForSeat(seat)?n.EntryFrame==0&&n.NativeOpeningExitReceipt is null:
+            n.State==0&&n.NativeOpeningExitReceipt is {} receipt&&receipt.AtFrame<frame;
+    }
+
     internal void Validate(BattleState state)
     {
         ValidateHeader();
+        for(int seat=0;seat<2;seat++)if(state.Fighter(seat).SourceNeutral?.NativeOpeningExitReceipt is {} receipt &&
+            (!NativeRootExecution || !NativeAnimEndForSeat(seat) || receipt.FromState!=NativeStateForSeat(seat) || receipt.AtFrame>=TotalTicks))
+            throw new ArgumentException("Animation-end transfer receipt belongs to a different opening host.");
+
         if(NativeRootExecution && state.Frame>TotalTicks){
             if(state.SourceObjects?.RootVariables is null || state.Fighters.Any(f=>f.PendingNativeRoundAir.HasValue))
                 throw new ArgumentException("Completed native opening needs its retained root provider and completed entry.");
@@ -62,10 +85,7 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
         if(NativeRootExecution && (state.SourceObjects.Instances.Count!=0 || state.TargetAcquisitions is not null ||
             state.SourceTargets is not null || state.SourceTargetedBy is not null || state.SourceTargetRoundSerial.HasValue || state.SourceTargetSelection.HasValue ||
             state.Fighters.Select((f,seat)=>f.PositionY!=FixedPoint.Zero || f.MaxModeRemainingFrames!=0 ||
-                (state.Frame==0 ? !f.PendingNativeRoundAir.HasValue || f.SourceNeutral is not null :
-                    f.PendingNativeRoundAir.HasValue || f.SourceNeutral is not {} neutral ||
-                    (neutral.State,neutral.EntryFrame)!=ExpectedNativeCursor(seat,state.Frame) ||
-                    neutral.Ticks!=state.Frame-neutral.EntryFrame)).Any(invalid=>invalid)))
+                !MatchesOpeningCursor(f,seat,state.Frame)).Any(invalid=>invalid)))
             throw new ArgumentException("Native opening requires its actual immobile authored cursor and no other live domain.");
     }
 }

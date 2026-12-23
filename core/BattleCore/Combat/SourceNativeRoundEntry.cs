@@ -30,6 +30,8 @@ public sealed class SourceNativeRoundEntry
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? OpeningNeutralDocument {get;}
     internal SourceRootNeutralProgram? OpeningNeutral {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? OpeningExitTick {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OpeningExitOnAnimEnd {get;}
+
 
 
     public IReadOnlyList<SourceEntryWrite> Writes {get;}
@@ -40,12 +42,13 @@ public sealed class SourceNativeRoundEntry
     public IReadOnlyList<SourceEntryLife>? LifeSteps {get;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceEntryEffect>? EffectSteps {get;}
-    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null,bool openingHost=false,JsonElement? openingNeutral=null,int? openingExitTick=null) {
+    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null,bool openingHost=false,JsonElement? openingNeutral=null,int? openingExitTick=null,bool openingExitOnAnimEnd=false) {
         FirstAnimation=first;Target=target;OpeningHost=openingHost;Writes=Array.AsReadOnly(writes.Take(33).Select(w=>w with {IdentityCondition=w.IdentityCondition?.Clone()}).ToArray());
         if(first<0 || target is <0 or >9999999 or 5900 || openingNeutral.HasValue!=(openingHost && target!=0) ||
-           openingExitTick.HasValue&&!openingNeutral.HasValue || openingExitTick is <0 or >3600 ||
+           (openingExitTick.HasValue||openingExitOnAnimEnd)&&!openingNeutral.HasValue ||
+           openingExitTick.HasValue&&openingExitOnAnimEnd || openingExitTick is <0 or >3600 ||
            Writes.Count is <1 or >32)throw new ArgumentException("Unproved native root entry.");
-        OpeningNeutralDocument=openingNeutral?.Clone();OpeningExitTick=openingExitTick;
+        OpeningNeutralDocument=openingNeutral?.Clone();OpeningExitTick=openingExitTick;OpeningExitOnAnimEnd=openingExitOnAnimEnd;
         if(OpeningNeutralDocument is {} intro)OpeningNeutral=SourceRootNeutralProgram.Parse(intro);
         foreach(var w in Writes){
             _=w.Keys();

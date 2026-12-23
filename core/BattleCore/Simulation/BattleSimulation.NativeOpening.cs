@@ -28,7 +28,8 @@ public sealed partial class BattleSimulation
         state=InitializeNativeRootRound(state);
         var timeline=new SourceOpeningTimeline(preIntro,intro,_sourceMatch.RoundNumber,ages.P1,ages.P2){NativeRootExecution=true,
             P1NativeOpeningState=_sourceObjects!.NativeEntry(0)!.Target,P2NativeOpeningState=_sourceObjects.NativeEntry(1)!.Target,
-            P1NativeExitTick=_sourceObjects.NativeEntry(0)!.OpeningExitTick,P2NativeExitTick=_sourceObjects.NativeEntry(1)!.OpeningExitTick};
+            P1NativeExitTick=_sourceObjects.NativeEntry(0)!.OpeningExitTick,P2NativeExitTick=_sourceObjects.NativeEntry(1)!.OpeningExitTick,
+            P1NativeExitOnAnimEnd=_sourceObjects.NativeEntry(0)!.OpeningExitOnAnimEnd,P2NativeExitOnAnimEnd=_sourceObjects.NativeEntry(1)!.OpeningExitOnAnimEnd};
         timeline.Validate(state);
         _sourceObjects!.ValidateStart(state.SourceObjects);
         _nativeOpeningSchedule=timeline;
@@ -41,10 +42,14 @@ public sealed partial class BattleSimulation
             timeline.RoundNumber!=_sourceMatch.RoundNumber || timeline.P1RoundsExisted!=ages.P1 ||
             timeline.P2RoundsExisted!=ages.P2 ||
             Enumerable.Range(0,2).Any(seat=>timeline.NativeStateForSeat(seat)!=_sourceObjects!.NativeEntry(seat)!.Target ||
-                timeline.NativeExitForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitTick))
+                timeline.NativeExitForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitTick ||
+                timeline.NativeAnimEndForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitOnAnimEnd))
             throw new ArgumentException("Native opening cursor does not belong to its authoritative schedule.");
         timeline.Validate(state);
         _sourceObjects!.ValidateStart(state.SourceObjects);
+        for(int seat=0;seat<2;seat++)if(state.Fighter(seat).SourceNeutral?.NativeOpeningExitReceipt is {} receipt &&
+            _sourceObjects.NativeEntry(seat)!.OpeningNeutral?.IsExactAnimEnd(receipt.Animation,receipt.ControlTick)!=true)
+            throw new ArgumentException("Animation-end transfer receipt does not match the actual source AIR clock.");
         if(state.Frame<=timeline.TotalTicks){
             foreach(int seat in Enumerable.Range(0,2)){
                 var f=state.Fighter(seat);var neutral=NativeOpeningProgram(seat,f.SourceNeutral?.State);
@@ -98,13 +103,18 @@ public sealed partial class BattleSimulation
             var before=state.Fighter(seat);var definition=_roster.Fighter(seat);var neutral=NativeOpeningProgram(seat,before.SourceNeutral?.State);
             var cursor=before.SourceNeutral??neutral.SeedAfterEntryAnimation(state.Frame,
                 global.EntryAir?[seat]??before.PendingNativeRoundAir??throw new ArgumentException("Missing native entry animation."));
-            var bank=global.View.RootVariables?[seat];
-            if(cursor.State!=0 && plan.NativeEntry(seat)!.OpeningExitTick==cursor.Ticks){
+            var bank=global.View.RootVariables?[seat];var entry=plan.NativeEntry(seat)!;
+            (SourceRootNeutralState State,bool StopVelocity) stepped;
+            if(cursor.State!=0&&(entry.OpeningExitTick.HasValue||entry.OpeningExitOnAnimEnd)){
                 var prepared=neutral.PrepareFinite(cursor,bank);
-                neutral=definition.SourceNeutral!;
-                cursor=neutral.SeedAfterNativeOpeningTransfer(state.Frame,prepared);
-            }
-            var stepped=neutral.Step(cursor,bank);
+                bool end=entry.OpeningExitOnAnimEnd&&neutral.IsExactAnimEnd(prepared.Animation,prepared.ControlTick);
+                if(entry.OpeningExitTick==cursor.Ticks||end){
+                    NativeOpeningAnimExitReceipt? receipt=end?new(cursor.State,state.Frame,prepared.Animation,prepared.ControlTick):null;
+                    neutral=definition.SourceNeutral!;
+                    cursor=neutral.SeedAfterNativeOpeningTransfer(state.Frame,prepared,receipt);
+                    stepped=neutral.Step(cursor,bank);
+                }else stepped=neutral.CommitPreparedFinite(cursor,prepared);
+            }else stepped=neutral.Step(cursor,bank);
             var recognized=before.RecognitionState.Advance(input.ForPlayer(seat),before.Facing,state.Frame,seat,definition.Commands,
                 useCommandPriority:definition.UseCommandPriority,globalPaused:true,actionBufferFrames:_roster.ActionBufferFramesFor(seat),
                 actionInputLocked:true,airActionInputLocked:true);
