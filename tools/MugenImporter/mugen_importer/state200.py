@@ -52,7 +52,14 @@ def read_sections(source):
     for line_no, raw in enumerate(source_lines(source), 1):
         line = raw.partition(';')[0].strip()
         if line.startswith('['):
-            sections.append(Section(line[1:-1].strip().lower(), line_no))
+            title=line[1:-1].strip().lower()
+            # Native stateCompileCNS accepts any bracketed header starting
+            # exactly "[state ", even an empty label. Preserve its prefix
+            # rather than stripping it into the distinct "[state]" spelling,
+            # which does not denote a native state controller.
+            if title=='state' and line.lower().startswith('[state ') and line.endswith(']'):
+                title='state '
+            sections.append(Section(title, line_no))
         elif sections and '=' in line:
             key, _, value = line.partition('=')
             sections[-1].entries.append((key.strip().lower(), value.strip()))
