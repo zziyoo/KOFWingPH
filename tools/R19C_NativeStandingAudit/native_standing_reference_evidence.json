@@ -1,0 +1,217 @@
+{
+  "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "sourceBlobSha1Verified": {
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "compiler_functions.go": "59d2e42218b59e916875348ceba8140f5f42ae17",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029"
+  },
+  "anchors": [
+    {
+      "name": "bytecode.statedef_anim_optional_and_minus_one",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.statedef_velset_and_ctrl",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.state_init_runs_statedef_and_sets_types",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.new_state_defaults",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "char.action_run_global_then_state_controllers",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.clear_state_resets_to_state_zero",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.changestate_anim_and_ctrl_before_state_change",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.state_change1_resets_only_state_time",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.prepare_round_clears_caches_not_identity",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.action_prepare_hardcoded_basic_actions",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.tick_animation_action_gate",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "system.round_reset_clears_prepares_then_enters_5900",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.round_entry_first_anim_and_ctrl_zero",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.round_entry_lowest_action_fallback",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.intro_end_grant_ctrl_and_selfstate_zero",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.intro_end_alive_and_active_gate",
+      "file": "system.go",
+      "ok": true
+    }
+  ],
+  "cases": [
+    {
+      "name": "statedef_omitted_anim_does_not_call_change_anim",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "statedef_explicit_anim_calls_change_anim",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "statedef_anim_minus_one_skips_change",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "statedef_velset_sets_both_axes",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "statedef_velset_single_axis_sets_x_only",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "statedef_explicit_ctrl_sets_flag",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "statedef_missing_ctrl_keeps_inherited_flag",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "statedef_sprpriority_and_poweradd_apply",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "statedef_facep2_respects_nofacep2",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "model_state0_header_defaults_and_omitted_anim",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_state0_changeanim_gate_and_mode_variable",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_state0_velset_time_zero",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_state0_not_alive_redirects_5050",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_state0_helper_destroys_self",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_state0_afterimage_time_zero_request",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_state0_turn_condition",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_state0_ctrl_inherited_not_auto_granted",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_intro_end_selfstates_zero_with_ctrl_one",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_round_reset_enters_5900_with_first_anim_ctrl_zero",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_global_cmd_order_before_current_state",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_native_standing_lacks_state0_body_effects",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_native_standing_direct_reuse_is_header_only",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    }
+  ],
+  "summary": "SUMMARY passed=22 failed=0",
+  "gradeCounts": {
+    "native-function-measured": 9,
+    "static-source-anchor-plus-model": 13
+  },
+  "gradeDefinitions": {
+    "native-function-measured": "Unmodified pinned stateDef.Run executes the StateDef header handlers (anim/velset/ctrl/sprpriority/poweradd/facep2) on original synthetic parameters.",
+    "static-source-anchor-plus-model": "Original Go projection of State 0 controllers, intro-end entry, round reset, global/controller order and native Standing boundary using pinned source anchors; it is not a full engine or NewKOF runtime execution."
+  },
+  "fullEngineRun": false,
+  "nativeStandingRuntimeRun": false,
+  "passed": 22,
+  "failed": 0
+}
