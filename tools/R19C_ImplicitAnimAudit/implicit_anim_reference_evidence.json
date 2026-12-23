@@ -1,0 +1,252 @@
+{
+  "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "sourceBlobSha1Verified": {
+    "anim.go": "5c9d9c061f2e47d33d06b25bb32fb76bbf4543f6",
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "compiler_functions.go": "59d2e42218b59e916875348ceba8140f5f42ae17",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029"
+  },
+  "anchors": [
+    {
+      "name": "anim.table_get_shallow_copy",
+      "file": "anim.go",
+      "ok": true
+    },
+    {
+      "name": "anim.action_advances_curtime_and_wraps",
+      "file": "anim.go",
+      "ok": true
+    },
+    {
+      "name": "anim.set_anim_elem_resets_clock",
+      "file": "anim.go",
+      "ok": true
+    },
+    {
+      "name": "anim.reset_zeroes_playhead",
+      "file": "anim.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.statedef_anim_is_optional_state_param",
+      "file": "compiler.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.changestate_has_optional_anim_param",
+      "file": "compiler_functions.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.selfstate_reuses_changestate_params",
+      "file": "compiler_functions.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.statedef_anim_skips_minus_one",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.changestate_default_anim_minus_one",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.selfstate_default_anim_minus_one",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.state_init_runs_statedef_header",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "char.changestate_anim_runs_before_state_change",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.state_change2_runs_init",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.state_change1_resets_state_time_not_anim",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.change_anim_ex_assigns_fresh_animation",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.change_anim_negative_maps_to_zero_except_minus_two",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.get_anim_minus_one_none_minus_two_empty",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.action_run_globals_then_buffered_then_state",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.tick_anim_freeze_gate",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "system.round_entry_explicit_first_anim_and_ctrl_zero",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.round_entry_picks_lowest_available_action",
+      "file": "system.go",
+      "ok": true
+    }
+  ],
+  "cases": [
+    {
+      "name": "anim_action_advances_clock",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "anim_action_first_frame_boundary",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "anim_action_wraps_at_loopstart",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "anim_held_last_frame_stays",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "anim_set_anim_elem_recomputes_clock",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "anim_reset_zeroes_playhead",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "anim_table_get_is_fresh_copy",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "anim_same_number_get_restarts_from_fresh_copy",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "anim_table_template_playhead_untouched",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "model_omitted_header_keeps_anim_and_clock",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_explicit_header_switches_and_restarts",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_explicit_header_same_number_restarts",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_header_anim_minus_one_is_no_change",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_changestate_default_anim_no_change",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_changestate_anim_param_runs_before_state_header",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_changestate_explicit_anim_same_number_restarts",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_selfstate_uses_same_anim_rules",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_target_time_zero_controllers_run_same_tick",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_state_time_resets_anim_clock_continues",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_round_entry_explicit_first_anim_restarts",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_round_entry_requires_existing_action_zero",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_changeanim_controller_same_number_restarts",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_changeanim_negative_other_than_minus_two_maps_zero",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_anim_freeze_holds_animation_clock",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    }
+  ],
+  "summary": "SUMMARY passed=24 failed=0",
+  "gradeCounts": {
+    "native-function-measured": 9,
+    "static-source-anchor-plus-model": 15
+  },
+  "gradeDefinitions": {
+    "native-function-measured": "Unmodified pinned Animation methods (AnimationTable.get/Reset/Action/SetAnimElem/AnimTime/AnimElemTime) execute in the Go harness on synthetic frames.",
+    "static-source-anchor-plus-model": "Original harness projection of StateDef/ChangeState/SelfState/round-entry rules using pinned source anchors; it calls native table.get/Action where applicable and is not a full engine or renderer run."
+  },
+  "fullEngineRun": false,
+  "passed": 24,
+  "failed": 0
+}
