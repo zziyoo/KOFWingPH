@@ -323,8 +323,12 @@ public static class SourceObjectPlanLoader
                         if(Text(origin,"basis")!="Parent")throw new ArgumentException("Unsupported source birth basis.");
                         space=new(Int(origin,"x"),Int(origin,"y"),origin.TryGetProperty("facing",out var facing)?facing.GetInt32():1);
                     }
+                    bool independent=version==2 && r.TryGetProperty("paletteOwnership",out _);
+                    if(independent && Text(r,"paletteOwnership")!="independent")
+                        throw new ArgumentException("Only explicit independent Helper palette ownership is proved.");
                     void SiteFields(params string[] keys)=>Fields(r,[..keys,..(clock.HasValue?new[]{"pauseClock"}:Array.Empty<string>()),
-                        ..(space.HasValue?new[]{"space"}:Array.Empty<string>())]);
+                        ..(space.HasValue?new[]{"space"}:Array.Empty<string>()),
+                        ..(independent?new[]{"paletteOwnership"}:Array.Empty<string>())]);
                     switch(phase) {
                         case "RoundStart":
                             SiteFields("phase","targetDefinitionId");
@@ -358,6 +362,7 @@ public static class SourceObjectPlanLoader
                     }
                     if(space.HasValue)rules[^1]=rules[^1].WithSpace(space.Value);
                     if(clock.HasValue)rules[^1]=rules[^1].WithPauseClock(clock.Value);
+                    if(independent)rules[^1]=rules[^1].WithIndependentPalette();
                 }
                 foreach(var r in Items(root,"commandRoutes")) {
                     Fields(r,"sourceId","slot","commandId");

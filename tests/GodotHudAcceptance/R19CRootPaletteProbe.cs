@@ -39,13 +39,16 @@ public partial class R19CRootPaletteProbe:Node {
         return new(new(f,source.ToJsonString(),dir),form,material??throw new Exception("missing actual sprite material"));
     }
     private void Run(){
-        var args=OS.GetCmdlineUserArgs();bool authored=args.Length==3&&args[2]=="authored";
+        var args=OS.GetCmdlineUserArgs();
+        bool independent=args.Length==3&&args[2]=="independent-helper";
+        bool authored=args.Length==3&&(args[2]=="authored"||independent);
         Check(args.Length==2||authored,"two original packages required");
         var packs=new[]{Load(args[0],0,authored),Load(args[1],1,authored)};
         var roster=new FightRoster(packs[0].Doc.Fighter,packs[1].Doc.Fighter);
         var plan=SourceObjectPlanLoader.Load(packs[0].Doc,packs[1].Doc)!.ForRoster(roster);
         var sim=new BattleSimulation(roster,sourceObjects:plan);
         var state=BattleState.CreateDefault();
+        if(independent){RunIndependent(plan,sim,state,packs);return;}
         var companionRoot=new Node2D();AddChild(companionRoot);
         var companion=packs[0].Actual.SpriteSource!.CreateCompanion(companionRoot);
         var otherMaterial=(ShaderMaterial)companionRoot.GetChildren().OfType<Sprite2D>().Single().Material!;
@@ -75,5 +78,37 @@ public partial class R19CRootPaletteProbe:Node {
         int expected=authored?4:3;
         Check(active==expected && cleared==8-expected && unchanged==expected && restores==4,"incomplete actual presentation matrix");
         GD.Print($"R19C_ROOT_PALETTE_PASS active={active} cleared={cleared} repeated={unchanged} restored={restores} companionIndependent=true screenPixelsVerified=false");
+    }
+    private void RunIndependent(SourceObjectPlan plan,BattleSimulation sim,BattleState state,Pack[] packs){
+        var layer=new SourceObjectVisualLayer();AddChild(layer);
+        int[] max=[0,0];int[] colored=[0,0];int posesChecked=0,restores=0;
+        for(int i=0;i<60;i++){
+            var input=i==0?new FrameInput(state.Frame,InputBits.LightPunch,InputBits.HeavyPunch):FrameInput.Empty(state.Frame);
+            state=sim.Step(state,input).State;
+            state=BattleCheckpoint.Read(BattleCheckpoint.Write(state));restores++;
+            for(int seat=0;seat<2;seat++){
+                var f=state.Fighter(seat);packs[seat].Actual.Apply(f,state.Frame);
+                Check(packs[seat].Material.GetShaderParameter("source_palfx").AsBool()==(f.SourceLocalPaletteFx is not null),
+                    "root color differs from its real committed sample");
+            }
+            layer.Apply(plan,state,packs[0].Actual,packs[1].Actual,Vector2.Zero,false);
+            var poses=plan.VisualPoses(state);
+            foreach(var p in poses){
+                var root=layer.GetNode<Node2D>("SourceObject"+p.InstanceId);
+                var sprite=root.GetChildren().OfType<Sprite2D>().Single();
+                Check(root.Visible&&sprite.Visible&&sprite.Texture is not null,"missing actual visible authored Helper");
+                var material=(ShaderMaterial)sprite.Material!;
+                Check(!material.GetShaderParameter("source_palfx").AsBool(),"independently born visible Helper inherited its root tint");
+                if(state.Fighter(p.OwnerSeat).SourceLocalPaletteFx is not null)colored[p.OwnerSeat]++;
+                posesChecked++;
+            }
+            for(int seat=0;seat<2;seat++)max[seat]=Math.Max(max[seat],poses.Count(p=>p.OwnerSeat==seat));
+        }
+        Check(max.SequenceEqual(new[]{2,1})&&colored.All(n=>n>0)&&posesChecked>0&&restores==60,
+            "incomplete actual independent Helper birth and palette matrix");
+        Check(plan.VisualPoses(state).Count==0&&state.Fighters.All(f=>f.SourceLocalPaletteFx is null),"retired Helper or expired root tint retained");
+        Check(layer.GetChildren().OfType<Node2D>().All(root=>!root.Visible),"retired visible source Helper leaked");
+        layer.Clear();
+        GD.Print($"R19C_ROOT_PALETTE_PASS independentHelpers={posesChecked} simultaneous=2,1 coloredPoseSamples={colored[0]},{colored[1]} restored={restores} retired=true screenPixelsVerified=false");
     }
 }

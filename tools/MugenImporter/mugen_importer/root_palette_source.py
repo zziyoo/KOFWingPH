@@ -79,7 +79,9 @@ def lower_writers(link,normalized):
 
 def ownership_gap(link,moves):
     for d in link.all_definitions():
-        if d.get('presentation') or d.get('combat') or any(c['kind']=='explod'
+        births=[r for r in link.rules if r['targetDefinitionId']==d['id']]
+        independent=bool(births) and all(r.get('paletteOwnership')=='independent' for r in births)
+        if d.get('presentation') and not independent or d.get('combat') or any(c['kind']=='explod'
             for row in (d,*d.get('states',())) for c in row['program']['controllers']):
             return 'unproved root local palette ownership of a visual, combat or Explod object'
     if any(m.get('projectiles') or m.get('superPause',{}).get('movetime',0)>0 or

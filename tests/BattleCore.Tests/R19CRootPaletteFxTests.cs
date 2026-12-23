@@ -31,9 +31,15 @@ public class R19CRootPaletteFxTests
             globalControllers=new[]{new{order=0,kind="VarSet",slot="var(20)",condition=I(1),value=I(0),ignoreHitPause=false},
                 new{order=1,kind="VarSet",slot="var(20)",condition=T(0),value=I(1),ignoreHitPause=false}}
         })!.AsObject();
-        if(defect=="visible"){
+        if(defect is "visible" or "independent" or "shared" or "malformed" or "mixed"){
             p["definitions"]![0]!["presentation"]=true;
             p["spawnRules"]![0]!["space"]=JsonSerializer.SerializeToNode(new{basis="Parent",x=0,y=0});
+            if(defect!="visible")p["spawnRules"]![0]!["paletteOwnership"]=defect is "independent" or "mixed"?"independent":defect;
+            if(defect=="mixed"){
+                var alternative=p["spawnRules"]![0]!.DeepClone().AsObject();alternative.Remove("paletteOwnership");
+                alternative["order"]=11;alternative["condition"]=JsonSerializer.SerializeToNode(T(100));
+                p["spawnRules"]!.AsArray().Add(alternative);
+            }
         }
         if(active){
             p["rootPaletteControllers"]=JsonSerializer.SerializeToNode(new[]{
@@ -131,6 +137,20 @@ public class R19CRootPaletteFxTests
         // The peer's separately owned visual doesn't inherit this actor's local color.
         var sim=Sim(Doc(),Doc(active:false,second:true,defect:"visible"));
         var s=Next(sim,BattleState.CreateDefault());AssertFx(s,0,2,20,128);AssertFx(s,1,null);
+    }
+    [Fact]public void ProvedIndependentOwnVisualCanRunWithRootPaletteButUnknownOwnershipCannot(){
+        var a=Doc(defect:"independent");var b=Doc(second:true,defect:"independent");
+        var roster=new FightRoster(a.Fighter,b.Fighter);
+        var plan=SourceObjectPlanLoader.Load(a,b)!.ForRoster(roster);
+        var sim=new BattleSimulation(roster,sourceObjects:plan);var s=Next(sim,BattleState.CreateDefault());
+        AssertFx(s,0,2,20,128);AssertFx(s,1,1,20,128);
+        Assert.Equal(2,plan.VisualPoses(s).Count);
+        Assert.Equal(2,plan.VisualPoses(BattleCheckpoint.Read(BattleCheckpoint.Write(s))).Count);
+        foreach(var defect in new[]{"visible","shared","malformed"})
+            Assert.Throws<ArgumentException>(()=>Sim(Doc(defect:defect)));
+        Assert.Throws<ArgumentException>(()=>Sim(Doc(active:false,defect:"independent")));
+        var mixed=Assert.Throws<ArgumentException>(()=>Sim(Doc(defect:"mixed")));
+        Assert.Contains("palette ownership",mixed.Message,StringComparison.OrdinalIgnoreCase);
     }
     [Fact]public void RejectUnprovedPaletteOperandsAndMixedOrdering(){
         foreach(var defect in new[]{"time","count","multiply","order","p2","unknown"})

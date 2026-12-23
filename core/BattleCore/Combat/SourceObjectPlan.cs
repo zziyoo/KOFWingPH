@@ -147,6 +147,14 @@ public sealed class SourceObjectSpawnRule
         return result;
     }
 
+    /// <summary>Explicit independently owned color on the actual direct Helper birth.
+    /// Absence does not prove independence when the root has local PalFX.</summary>
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? PaletteOwnership {get;private set;}
+    internal SourceObjectSpawnRule WithIndependentPalette()
+    {
+        var result=(SourceObjectSpawnRule)MemberwiseClone();result.PaletteOwnership="independent";return result;
+    }
+
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceSpawnSpace? Space {get;private set;}
     public SourceObjectSpawnRule WithSpace(SourceSpawnSpace value)
     {
@@ -287,6 +295,12 @@ public sealed partial class SourceObjectPlan
             if(!_defs.ContainsKey(rule.TargetDefinitionId))
                 throw new ArgumentException("Unresolved literal source object target: "+rule.TargetDefinitionId);
             var target=_defs[rule.TargetDefinitionId];
+            if(rule.PaletteOwnership is not null &&
+                (rule.PaletteOwnership!="independent" || rule.OwnerSeat is not int paletteOwner ||
+                 !HasRootPalette(paletteOwner) || rule.ParentDefinitionId is not null ||
+                 rule.Phase is not (SourceObjectSpawnRule.Timing.GlobalTick or SourceObjectSpawnRule.Timing.RootController or SourceObjectSpawnRule.Timing.RootMoveEntry) ||
+                 target.Combat is not null || target.Programs.Any(p=>p.Controllers.Any(c=>c.Kind=="explod"))))
+                throw new ArgumentException("Unproved independently colored direct Helper birth.");
             if(rule.Condition is {} guard) {
                 var ownerScope=_scopes.GetValueOrDefault(rule.OwnerSeat!.Value);
                 ValidateScopeExpression(ownerScope,target.Program,guard,teamPreIntro:
@@ -337,8 +351,13 @@ public sealed partial class SourceObjectPlan
                 added=false;foreach(var r in ordered)
                     if(r.ParentDefinitionId is {} parent && reachable.Contains(parent))added|=reachable.Add(r.TargetDefinitionId);
             }while(added);
-            if(HasRootPalette(seat) && reachable.Any(id=>_defs[id].Presentation || _defs[id].Combat is not null ||
-                _defs[id].Programs.Any(p=>p.Controllers.Any(c=>c.Kind=="explod"))))
+            bool IndependentVisual(string id){
+                var births=ordered.Where(r=>r.TargetDefinitionId==id &&
+                    (r.OwnerSeat==seat || r.ParentDefinitionId is {} parent && reachable.Contains(parent))).ToArray();
+                return births.Length>0 && births.All(r=>r.PaletteOwnership=="independent");
+            }
+            if(HasRootPalette(seat) && reachable.Any(id=>_defs[id].Presentation && !IndependentVisual(id) ||
+                _defs[id].Combat is not null || _defs[id].Programs.Any(p=>p.Controllers.Any(c=>c.Kind=="explod"))))
                 throw new ArgumentException("Unproved source root palette ownership for a reachable visual, combat or Explod object.");
             foreach(var id in reachable)foreach(var p in _defs[id].Programs)ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);
         }

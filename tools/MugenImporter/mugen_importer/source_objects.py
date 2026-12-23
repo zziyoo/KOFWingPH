@@ -542,6 +542,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                     claims[int(value)].append(controller)
     admitted_sites={}
     presentation=HelperPresentation(link.original,sources) if link.schema_version==2 else None
+    authored_root_palette=link.root_palette_enabled and any(c['type']=='palfx'
+        for state in link.original['states'] if state['number']==-2 for c in state['controllers'])
     # Inventory every literal creation, even when the eventual body cannot lower.
     for s in link.ir["states"]:
         for c in s["controllers"]:
@@ -561,7 +563,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                     if meta:
                         link.creator_presentation[author_site]=meta
                     if 'ownpal' in value:
-                        meta['paletteMode']=presentation.palette(c,value['ownpal'])
+                        meta['paletteMode']=(presentation.independent_root_helper_palette(c,value['ownpal'])
+                            if authored_root_palette else presentation.palette(c,value['ownpal']))
                         selected=getattr(sources,'act_selection',None)
                         meta['paletteProof']='selected-static-act-sff-v1' if selected else 'embedded-static-sff-v1'
                         if selected is not None:
@@ -703,6 +706,11 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 rule.update(phase="RootMoveEntry",rootMoveId=f"{fighter_id}State{origin}")
             else:
                 raise ObjectGap(c,"trigger","unconverted global object creation cannot claim runtime closure")
+            if link.palette_pending and 'ownpal' in value:
+                expect(value['ownpal']=='1' and rule['phase'] in ('RootController','RootMoveEntry'),
+                       c,'ownpal','independent root PalFX Helper requires a proved direct authored action creator')
+                rule['paletteOwnership']='independent'
+                link.nodes[key]['paletteOwnership']='independent'
             if link.schema_version==2:
                 pause=global_objects.creator_clock(c)
                 if pause is not None:

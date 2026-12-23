@@ -9,11 +9,14 @@ from pathlib import Path
 from root_palette_visual_acceptance import generate
 from component_acceptance import ROOT
 
-def run(godot,out,authored=False):
+def run(godot,out,authored=False,independent=False):
     out=out.resolve();assert not out.is_relative_to(ROOT)
     out.mkdir(parents=True,exist_ok=False)
     scene='tests/GodotHudAcceptance/R19CRootPaletteProbe'
-    if authored:
+    if independent:
+        from root_palette_independent_helper_acceptance import generate as helper_generate
+        roots=[helper_generate(out/case,case) for case in ('amber','cobalt')]
+    elif authored:
         from root_palette_source_acceptance import generate as source_generate
         roots=[source_generate(out/case,case) for case in ('amber','cobalt')]
     else:roots=[generate(out/case,case) for case in ('amber','cobalt')]
@@ -26,6 +29,10 @@ def run(godot,out,authored=False):
         shutil.copytree(root/'visual',host/'data/imported-characters'/meta['visualId'])
     target=host/scene;target.parent.mkdir(parents=True)
     for ext in ('.cs','.tscn'):shutil.copyfile(ROOT/(scene+ext),host/(scene+ext))
+    if independent:
+        # Godot resolves the script path of this actual compiled Node2D subclass.
+        source=Path('scripts/SourceObjectVisualLayer.cs')
+        (host/source).parent.mkdir();shutil.copyfile(ROOT/source,host/source)
     (host/'project.godot').write_text('config_version=5\n[application]\nconfig/name="NewKOF Palette Probe"\nrun/main_scene="res://'+scene+'.tscn"\n[dotnet]\nproject/assembly_name="NewKOF"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
     env={**os.environ,'GODOT_SILENCE_ROOT_WARNING':'1'}
     for key,leaf in [('XDG_DATA_HOME','xdg-data'),('XDG_CONFIG_HOME','xdg-config'),('XDG_CACHE_HOME','xdg-cache')]:
@@ -36,14 +43,14 @@ def run(godot,out,authored=False):
     with (out/'import.log').open('w') as log:
         subprocess.run([godot,'--headless','--editor','--import','--path',str(host)],env=env,check=True,stdout=log,stderr=subprocess.STDOUT,timeout=90)
     with (out/'probe.log').open('w') as log:
-        subprocess.run([godot,'--headless','--path',str(host),'--quit-after','60','--scene','res://'+scene+'.tscn','--',*[str(r) for r in roots],*(['authored'] if authored else [])],
+        subprocess.run([godot,'--headless','--path',str(host),'--quit-after','60','--scene','res://'+scene+'.tscn','--',*[str(r) for r in roots],*(['independent-helper'] if independent else ['authored'] if authored else [])],
                       env=env,check=True,stdout=log,stderr=subprocess.STDOUT,timeout=60)
     text=(out/'probe.log').read_text()
     assert 'R19C_ROOT_PALETTE_PASS' in text and not any(x.startswith(('ERROR:','SCRIPT ERROR:')) for x in text.splitlines()),text
     result={'version':version,'receipt':next(x for x in text.splitlines() if 'R19C_ROOT_PALETTE_PASS' in x),
-        'sourceAuthored':authored,'screenPixelsVerified':False,'windowsVerified':False}
+        'sourceAuthored':authored or independent,'independentHelper':independent,'screenPixelsVerified':False,'windowsVerified':False}
     (out/'receipt.json').write_text(json.dumps(result,indent=2));return result
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--godot',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--authored',action='store_true')
-    a=p.parse_args();print(run(a.godot,a.out,a.authored))
+    modes=p.add_mutually_exclusive_group();modes.add_argument('--authored',action='store_true');modes.add_argument('--independent-helper',action='store_true')
+    a=p.parse_args();print(run(a.godot,a.out,a.authored,a.independent_helper))

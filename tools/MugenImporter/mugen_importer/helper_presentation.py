@@ -35,15 +35,23 @@ class HelperPresentation:
         expect(self._palette_gap is None, row, 'ownpal', self._palette_gap)
         return 'independent' if raw == '1' else 'shared'
 
+    def independent_root_helper_palette(self,row,raw):
+        # A fresh literal ownpal=1 Helper has its own identity color; the
+        # bounded root PalFX owner and the body still have to close separately.
+        expect(raw=='1',row,'ownpal','root PalFX requires explicit independent Helper color')
+        gap=self._static_palette_gap(independent_local_color=True)
+        expect(gap is None,row,'ownpal',gap)
+        return 'independent'
+
     def native_opening_explod_palette(self,row,raw):
         """The fixed native commitExplod owns a fresh color effect; only remap is inherited."""
         expect(raw in ('0','1'),row,'ownpal','Opening Explod ownpal requires a literal 0 or 1')
         ignore_local=raw=='1'
-        gap=self._static_palette_gap(independent_opening_explod=ignore_local)
+        gap=self._static_palette_gap(independent_local_color=ignore_local)
         expect(gap is None,row,'ownpal',gap)
         return sum(c['type']=='palfx' for c in self.controllers) if ignore_local else 0
 
-    def _static_palette_gap(self,*,independent_opening_explod=False):
+    def _static_palette_gap(self,*,independent_local_color=False):
         fields = getattr(self.sources, 'external_palette_fields', None)
         if fields is None:
             return 'ownpal requires proven DEF and embedded SFF palette provenance'
@@ -56,7 +64,7 @@ class HelperPresentation:
             # color definition. Its own source controller is still audited by
             # the actual owner/whole-character linker. Global tint, remap and
             # the unproved observations above remain strict.
-            if independent_opening_explod and c['type']=='palfx':continue
+            if independent_local_color and c['type']=='palfx':continue
             if c['type'] in PALETTE_CONTROLLERS:
                 return f"ownpal requires dynamic palette semantics: {c['type']} at {c['file']}:{c['line']}"
         sprite = getattr(self.sources, 'sprite_source', None)
