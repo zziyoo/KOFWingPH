@@ -9,11 +9,14 @@ from pathlib import Path
 from root_palette_visual_acceptance import generate
 from component_acceptance import ROOT
 
-def run(godot,out,authored=False,independent=False,native=False):
+def run(godot,out,authored=False,independent=False,native=False,opening=False):
     out=out.resolve();assert not out.is_relative_to(ROOT)
     out.mkdir(parents=True,exist_ok=False)
     scene='tests/GodotHudAcceptance/R19CRootPaletteProbe'
-    if native:
+    if opening:
+        from native_opening_host_acceptance import generate as opening_generate
+        roots=[opening_generate(out/case,case) for case in ('amber','cobalt')]
+    elif native:
         from native_entry_palette_acceptance import generate as native_generate
         roots=[native_generate(out/case,case) for case in ('amber','cobalt')]
     elif independent:
@@ -32,7 +35,7 @@ def run(godot,out,authored=False,independent=False,native=False):
         shutil.copytree(root/'visual',host/'data/imported-characters'/meta['visualId'])
     target=host/scene;target.parent.mkdir(parents=True)
     for ext in ('.cs','.tscn'):shutil.copyfile(ROOT/(scene+ext),host/(scene+ext))
-    if independent or native:
+    if independent or native or opening:
         # Godot resolves the script path of this actual compiled Node2D subclass.
         source=Path('scripts/SourceObjectVisualLayer.cs')
         (host/source).parent.mkdir();shutil.copyfile(ROOT/source,host/source)
@@ -46,14 +49,14 @@ def run(godot,out,authored=False,independent=False,native=False):
     with (out/'import.log').open('w') as log:
         subprocess.run([godot,'--headless','--editor','--import','--path',str(host)],env=env,check=True,stdout=log,stderr=subprocess.STDOUT,timeout=90)
     with (out/'probe.log').open('w') as log:
-        subprocess.run([godot,'--headless','--path',str(host),'--quit-after','60','--scene','res://'+scene+'.tscn','--',*[str(r) for r in roots],*(['native-entry'] if native else ['independent-helper'] if independent else ['authored'] if authored else [])],
+        subprocess.run([godot,'--headless','--path',str(host),'--quit-after','60','--scene','res://'+scene+'.tscn','--',*[str(r) for r in roots],*(['native-opening'] if opening else ['native-entry'] if native else ['independent-helper'] if independent else ['authored'] if authored else [])],
                       env=env,check=True,stdout=log,stderr=subprocess.STDOUT,timeout=60)
     text=(out/'probe.log').read_text()
     assert 'R19C_ROOT_PALETTE_PASS' in text and not any(x.startswith(('ERROR:','SCRIPT ERROR:')) for x in text.splitlines()),text
     result={'version':version,'receipt':next(x for x in text.splitlines() if 'R19C_ROOT_PALETTE_PASS' in x),
-        'sourceAuthored':authored or independent or native,'independentHelper':independent,'nativeEntry':native,'screenPixelsVerified':False,'windowsVerified':False}
+        'sourceAuthored':authored or independent or native or opening,'independentHelper':independent,'nativeEntry':native or opening,'nativeOpeningHost':opening,'screenPixelsVerified':False,'windowsVerified':False}
     (out/'receipt.json').write_text(json.dumps(result,indent=2));return result
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--godot',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    modes=p.add_mutually_exclusive_group();modes.add_argument('--authored',action='store_true');modes.add_argument('--independent-helper',action='store_true');modes.add_argument('--native-entry',action='store_true')
-    a=p.parse_args();print(run(a.godot,a.out,a.authored,a.independent_helper,a.native_entry))
+    modes=p.add_mutually_exclusive_group();modes.add_argument('--authored',action='store_true');modes.add_argument('--independent-helper',action='store_true');modes.add_argument('--native-entry',action='store_true');modes.add_argument('--native-opening',action='store_true')
+    a=p.parse_args();print(run(a.godot,a.out,a.authored,a.independent_helper,a.native_entry,a.native_opening))

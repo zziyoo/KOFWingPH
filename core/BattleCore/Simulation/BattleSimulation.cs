@@ -262,6 +262,9 @@ public sealed partial class BattleSimulation
             throw new ArgumentOutOfRangeException(nameof(winnerRoundNumber));
         _winnerRoundNumber=winnerRoundNumber;
         _sourceMatch=sourceMatch??new(winnerRoundNumber,0,0,2,Math.Max(5,winnerRoundNumber));_sourceMatch.Validate();
+        _nativeOpeningSchedule=_sourceMatch.NativeOpeningPlan;
+        if(_nativeOpeningSchedule is not null && _sourceObjects?.RequiresNativeOpeningHost!=true)
+            throw new ArgumentException("Native opening schedule needs its explicit source plan.");
         if(_sourceObjects?.RequiresNativePaletteHost==true && (_training is not null || _sourceMatch.TeamRoundAges is null))
             throw new ArgumentException("Native palette identity/topology requires the authoritative ordinary match host.");
         _sourceObjects?.ValidateRoster(_roster);
@@ -385,8 +388,10 @@ public sealed partial class BattleSimulation
         state=InitializeSourceGameTime(InitializeSourceRandom(state));
         var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
         var result=CommitSourceRandom(StepWithSourceRandom(state,input,random),random);
-        if(!state.SourceGameTimeBase.HasValue)return result;
-        var next=result.State with {SourceGameTimeBase=state.SourceGameTimeBase};
+        var nativeOpening=state.SourceOpening is {NativeRootExecution:true}?state.SourceOpening:null;
+        if(!state.SourceGameTimeBase.HasValue && nativeOpening is null)return result;
+        var next=result.State with {SourceGameTimeBase=state.SourceGameTimeBase,
+            SourceOpening=nativeOpening??result.State.SourceOpening};
         next.ValidateSourceGameTime();
         return new(result.FrameBefore,result.FrameAfter,result.Input,next,result.Contacts,result.Events,result.EventAnchors,
             result.ContactBoxes,result.ObjectContacts,result.TargetAcquisitions);
@@ -425,6 +430,13 @@ public sealed partial class BattleSimulation
                 f.MoveId is not null || f.SourceAction is not null || f.SourceNeutral is not null || f.Health<=0 ||
                 f.PositionY!=FixedPoint.Zero || f.VelocityX!=FixedPoint.Zero || f.VelocityY!=FixedPoint.Zero))
                 throw new ArgumentException("Native entry needs the proved unpaused, immobile live root birth.");
+        }
+        if(_sourceObjects?.RequiresNativeOpeningHost==true && state.SourceOpening?.NativeRootExecution!=true)
+            throw new ArgumentException("Authored ctrl=0 native entry requires its retained real opening host schedule.");
+        if(state.SourceOpening is {NativeRootExecution:true} nativeOpening){
+            RequireNativeOpeningContext(nativeOpening,state);
+            if(state.Frame<nativeOpening.TotalTicks)return StepNativeOpening(state,input,nativeOpening,random);
+            state=state with {SourceOpening=null}; // normal live phases; wrapper retains the host receipt
         }
         if(RequiresTeamOpening) {
             if(_training is not null || _sourceMatch.TeamRoundAges is null)

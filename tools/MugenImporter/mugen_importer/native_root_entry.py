@@ -32,7 +32,13 @@ def prove(link,domain,states,actions,policy,air_text):
            s,'nativeRoundEntry','unproved source entry header effects')
     expect(1<len(s['controllers'])<=33,s,'nativeRoundEntry','requires a bounded nonempty writer prefix and static exit')
     end=s['controllers'][-1]; fields=dict(end['entries'])
-    expect(end['type']=='changestate' and len(fields)==len(end['entries'])==4 and {k:v.lower() for k,v in fields.items()}=={'type':'changestate','trigger1':'1','value':str(neutral),'ctrl':'1'},end,'nativeRoundEntry','needs a final unconditional change to its authored neutral with ctrl=1')
+    opening=domain.get('nativeOpeningHost') is True
+    # The fixed reference ctrl() is not an intro lock. An actual pre-fight
+    # source pass must prove its own ctrl=0 exit and the engine's State 0
+    # boundary, not reuse the historical immediately playable ctrl=1 lane.
+    expect(not opening or neutral==0,end,'nativeOpeningHost','native opening host must reach actual source State 0')
+    expected_ctrl='0' if opening else '1'
+    expect(end['type']=='changestate' and len(fields)==len(end['entries'])==4 and {k:v.lower() for k,v in fields.items()}=={'type':'changestate','trigger1':'1','value':str(neutral),'ctrl':expected_ctrl},end,'nativeRoundEntry','needs a final unconditional change to its authored neutral with ctrl='+expected_ctrl)
     for n,rows in states.items():
         if n in (-4,-3):expect(not any(r['controllers'] for r in rows),s,'nativeRoundEntry','unproved early global owner')
         for r in rows:
@@ -102,6 +108,7 @@ def prove(link,domain,states,actions,policy,air_text):
                            firstTeamRound=op['guard']!='unconditional'))
     expect(writes,s,'nativeRoundEntry','requires an independently owned entry range')
     result=dict(firstAnimation=first,target=neutral,writes=writes)
+    if opening:result['openingHost']=True
     if animation_steps:result['animationSteps']=animation_steps
     if life_steps:
         expect(len(life_steps)>=2 and life_steps[0]['value']=='zero' and life_steps[-1]['value']=='maximum' and

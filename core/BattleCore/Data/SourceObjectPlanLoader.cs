@@ -134,7 +134,9 @@ public static class SourceObjectPlanLoader
                     }
                     SourceNativeRoundEntry? entry=null;
                     if(root.TryGetProperty("nativeRoundEntry",out var e)){
-                        Fields(e,"firstAnimation","target","writes","animationSteps","lifeSteps","effectSteps");
+                        Fields(e,"firstAnimation","target","writes","animationSteps","lifeSteps","effectSteps","openingHost");
+                        if(e.TryGetProperty("openingHost",out var openingMarker) && openingMarker.ValueKind!=JsonValueKind.True)
+                            throw new ArgumentException("Native opening host must be explicitly true or absent.");
                         entry=new(Int(e,"firstAnimation"),Int(e,"target"),Items(e,"writes").Select(w=>{
                             Fields(w,"first","last","operand","floating","firstTeamRound","identityCondition");
                             return new SourceEntryWrite(Int(w,"first"),Int(w,"last"),Int(w,"operand"),w.GetProperty("floating").GetBoolean(),w.GetProperty("firstTeamRound").GetBoolean()){
@@ -151,7 +153,7 @@ public static class SourceObjectPlanLoader
                             Fields(r,"beforeInstruction","condition","values");
                             return new SourceEntryEffect(Int(r,"beforeInstruction"),r.GetProperty("condition"),
                                 r.GetProperty("values").EnumerateObject().ToDictionary(p=>p.Name,p=>p.Value,StringComparer.Ordinal));
-                        }):null);
+                        }):null,e.TryGetProperty("openingHost",out var entryOpeningHost)&&entryOpeningHost.GetBoolean());
                         entry.Bind(native,doc.Fighter.SourceNeutral);
                     }
                     SourceRootIdentity? identity=null;

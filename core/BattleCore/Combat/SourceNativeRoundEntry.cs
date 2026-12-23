@@ -25,6 +25,8 @@ public sealed class SourceNativeRoundEntry
 {
     public int FirstAnimation {get;}
     public int Target {get;}
+    // Authored exit explicitly keeps ctrl=0 until the real opening host ends.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OpeningHost {get;}
     public IReadOnlyList<SourceEntryWrite> Writes {get;}
     // Omit this optional field from the legacy plan identity when no entry animation was authored.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -33,9 +35,9 @@ public sealed class SourceNativeRoundEntry
     public IReadOnlyList<SourceEntryLife>? LifeSteps {get;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceEntryEffect>? EffectSteps {get;}
-    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null) {
-        FirstAnimation=first;Target=target;Writes=Array.AsReadOnly(writes.Take(33).Select(w=>w with {IdentityCondition=w.IdentityCondition?.Clone()}).ToArray());
-        if(first<0 || target is <0 or >9999999 or 5900 || Writes.Count is <1 or >32)throw new ArgumentException("Unproved native root entry.");
+    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null,bool openingHost=false) {
+        FirstAnimation=first;Target=target;OpeningHost=openingHost;Writes=Array.AsReadOnly(writes.Take(33).Select(w=>w with {IdentityCondition=w.IdentityCondition?.Clone()}).ToArray());
+        if(first<0 || target is <0 or >9999999 or 5900 || openingHost && target!=0 || Writes.Count is <1 or >32)throw new ArgumentException("Unproved native root entry.");
         foreach(var w in Writes){
             _=w.Keys();
             if(w.IdentityCondition.HasValue && (w.Floating || w.FirstTeamRound || w.First!=w.Last))
@@ -108,6 +110,7 @@ public sealed partial class SourceObjectPlan
 {
     internal SourceNativeRoundEntry? NativeEntry(int seat)=>_scopes.GetValueOrDefault(seat)?.RoundEntry;
     internal bool HasNativeEntries=>_scopes.Values.Any(s=>s.RoundEntry is not null);
+    internal bool RequiresNativeOpeningHost=>_scopes.Values.Any(s=>s.RoundEntry?.OpeningHost==true);
     internal bool HasNativeEntryLife=>_scopes.Values.Any(s=>s.RoundEntry?.LifeSteps is not null);
 
     /// <summary>Bounded own-root zero/maximum LifeSet. Call only inside an admitted opening pass;

@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -146,6 +146,9 @@ def _scope(domain):
     if 'nativeRoundEntry' in domain and (domain['nativeRoundEntry'] is not True or 'rootIntegerSlots' not in domain
                                             or 'rootOpeningConfigHelper' in domain or 'rootPaletteBootstrap' in domain):
         raise ValueError('source native round entry requires its own root owner and no competing opening host')
+    if 'nativeOpeningHost' in domain and (domain['nativeOpeningHost'] is not True or domain.get('nativeRoundEntry') is not True or
+            domain.get('rootNeutralState')!=0 or 'winnerReturnTerminal' in domain or 'rootOpeningRetirement' in domain):
+        raise ValueError('native opening host requires its independently owned native entry and actual source State 0')
     if 'rootFloatSlots' in domain:
         slots=domain['rootFloatSlots']
         if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=60 or
@@ -792,10 +795,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         local=object_link.round_entry if object_link else None
         linked=bool(report.get('sourceObjectPlan',{}).get('nativeRoundEntry')) and not report['gaps'] and 'sourceNeutral' in fighter
         identity_pair=report.get('rootIdentityPairing')=='required-at-roster-load'
+        opening_host=domain.get('nativeOpeningHost') is True
         report['nativePositiveEntryCoverage']={'sourceHeadCount':sum(s['number']==5900 for s in original_ir['states']),
             'wholeLocalProgram':bool(local),'controllerWrites':len(local['writes']) if local else 0,
-            'dependencyClosed':linked and not identity_pair,'finalLinked':linked and not identity_pair,'coreVerified':False,'windowsVerified':False}
-        if identity_pair:report['nativePositiveEntryCoverage']['intraArchiveDependencyClosed']=linked
+            'dependencyClosed':linked and not identity_pair and not opening_host,'finalLinked':linked and not identity_pair and not opening_host,'coreVerified':False,'windowsVerified':False}
+        if identity_pair or opening_host:report['nativePositiveEntryCoverage']['intraArchiveDependencyClosed']=linked
+        if opening_host:report['nativePositiveEntryCoverage']['requiresOpeningHost']=True
     from .native_round_host import round_host_audit
     round_host=round_host_audit(original_ir,air)
     if round_host:report['nativeRoundHostEvidence']=round_host

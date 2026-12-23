@@ -34,6 +34,7 @@ public readonly record struct SourceMatchContext(int RoundNumber,int P1Wins,int 
     // or an unrelated match selector does not establish team-side age.
     internal SourceTeamRoundAges? TeamRoundAges {get;init;}
     internal SourceEntryLifeRules? EntryLifeRules {get;init;}
+    internal SourceOpeningTimeline? NativeOpeningPlan {get;init;}
     /// <summary>Authoritative initial source clock plus prior committed round ticks.
     /// The caller may supply a measured original screenpack origin, never infer it
     /// from a source literal. Null has no exact GameTime lease.</summary>
@@ -42,6 +43,12 @@ public readonly record struct SourceMatchContext(int RoundNumber,int P1Wins,int 
         P1Wins+(outcome==RoundOutcome.P1Win?1:0)>=RoundsToWin || P2Wins+(outcome==RoundOutcome.P2Win?1:0)>=RoundsToWin;
     public void Validate()
     {
+        if(NativeOpeningPlan is {} opening){
+            opening.ValidateHeader();
+            if(!opening.NativeRootExecution || TeamRoundAges is not {} openingAges || opening.RoundNumber!=RoundNumber ||
+                opening.P1RoundsExisted!=openingAges.P1 || opening.P2RoundsExisted!=openingAges.P2)
+                throw new ArgumentException("Native opening schedule does not belong to this authoritative match context.");
+        }
         if(SourceGameTimeBase is <0 || RoundNumber is <1 or >15 || RoundsToWin is <1 or >15 || MaxRounds< RoundNumber || MaxRounds<RoundsToWin || MaxRounds>15 ||
             P1Wins<0 || P2Wins<0 || P1Wins>=RoundsToWin || P2Wins>=RoundsToWin || P1Wins+P2Wins>=RoundNumber || TeamRoundAges is {} ages &&
             (ages.P1!=RoundNumber-1 || ages.P2!=RoundNumber-1))

@@ -7,6 +7,7 @@
 - [原生开场局部 PalFX](R19C_NATIVE_ENTRY_LOCAL_PALETTE.md) 与 [原生身份／普通双席拓扑](R19C_NATIVE_PALETTE_IDENTITY_TOPOLOGY.md)：真实 -2 局部颜色可在原生 5900 前执行，读取已绑定本席整数／精确整值浮点银行、跨回合权威 GameTime、明确不可变 DEF 身份及实际普通比赛 TeamMode/NumEnemy。独立 ownpal=1 的开场屏幕效果不继承根局部颜色；分离原生开场 P2 的既有受限身份取证。仍不支持任意动态选择、Turns/Tag、对象共享／局部 PalFX、其他根状态的颜色及完整实机。
 - [根身份开场](R19C_NATIVE_ENTRY_IDENTITY_IMPORT.md)、[权威 GameTime](R19C_AUTHORITATIVE_SOURCE_GAMETIME.md)、[独立 Helper 颜色](R19C_ROOT_PALETTE_INDEPENDENT_HELPER.md)、[原生无切换动画](R19C_STATEDEF_NO_SWITCH.md)、[实际入口首帧动画赋值](R19C_PROVED_ENTRY_ANIMATION_RESET.md) 均已分阶段验收。源重复 StateDef、AIR 等直接语义已按各自独立证据修正；不能据此消除全部省略 anim 或真实 State0 遮蔽阻塞。
 - [原生根中立 AfterImage 窄域证书](R19C_NATIVE_NEUTRAL_AFTERIMAGE.md)：仅实际封闭语料中唯一、明确 Time=0/time=1 本席默认效果，经固定原生队列函数验证无绘制请求；其他历史、续时、参数、外部共用脚本和任意拖影仍不支持。
+- [受限真实开场宿主](R19C_NATIVE_OPENING_HOST.md)：双席原生 5900→真实 State0 明确 ctrl=0 在实际开场逻辑帧执行，含 -2、独立特效和局部调色，FIGHT 首个实战帧不重置 State0，计时／输入／快照采用权威比赛宿主。仍不接入任意 190、开场动作、开放控制权、移动、伤害、对象或暂停脚本；不改正式角色路径。云端 Python 52/52，同机核心 5331/5431（100 历史夹具失败完全一致），Godot 真正开场／旧路径均过，未跑 Windows。
 - 下一步优先真实 State0 余下的呈现、控制权和状态切换证明（Turn、!alive→5050、动画／模式／ctrl 时序），以及 5900 到真实 190/后续开场状态的有序生命周期，而不是把原生中立适配器或独立局部产物当作整人物。然后沿共享状态图、全局控制器、对象等缺项推进；待获得授权再以同一原包和统一入口重新审计覆盖及实机。正式包、名册、用户设置、main 与草稿 PR 的合并状态保持不变，性能专项暂停。
 
 

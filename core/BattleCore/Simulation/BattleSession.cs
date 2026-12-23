@@ -60,6 +60,16 @@ public sealed class BattleSession
     public BattleState CurrentState { get; private set; }
 
     public BattleStepResult? LastCommittedStep { get; private set; }
+    internal bool HasNativeEntrySelection=>_simulation.HasNativeEntrySelection;
+    internal SourceOpeningTimeline BeginNativeOpening(int preIntro,int intro,InputBuffer buffer)
+    {
+        ThrowIfFaulted();ArgumentNullException.ThrowIfNull(buffer);
+        if(_initialFrame!=0 || CurrentState.Frame!=0 || Scheduler.TotalSteps!=0 || buffer.History.Count!=0 || CurrentState.SourceOpening is not null)
+            throw new ArgumentException("Native opening needs a fresh uncommitted round.");
+        var timeline=_simulation.BuildNativeOpening(CurrentState,preIntro,intro);
+        CurrentState=CurrentState with {SourceOpening=timeline};
+        return timeline;
+    }
 
     /// <summary>Commit at most eleven opening input samples before combat starts. Input-only
     /// ticks have their own frame numbers, keeping the recognizer, scheduler and replay aligned.</summary>

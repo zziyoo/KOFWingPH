@@ -55,6 +55,7 @@ public sealed class MatchSession
     private readonly int _sourceGameTimeOrigin;
     private int _roundSourceGameTimeBase;
     private bool _currentRoundExactGameTime;
+    private SourceOpeningTimeline? _roundNativeOpening;
     private bool _publishing;
 
     /// <param name="rules">比赛规则（不可变，重开时保留）。</param>
@@ -123,7 +124,7 @@ public sealed class MatchSession
     public SourceMatchContext CurrentSourceRound => State.IsRoundLive
         ? new SourceMatchContext(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds) {
             TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed),EntryLifeRules=_sourceEntryLifeRules,
-            SourceGameTimeBase=_currentRoundExactGameTime?_roundSourceGameTimeBase:null}
+            SourceGameTimeBase=_currentRoundExactGameTime?_roundSourceGameTimeBase:null,NativeOpeningPlan=_roundNativeOpening}
         : throw new InvalidOperationException("No active source match round.");
 
     /// <summary>当前回合的权威战斗状态（过渡/终局时为 null）。</summary>
@@ -228,7 +229,29 @@ public sealed class MatchSession
         EnsureNotPublishing(nameof(PrimeSourceOpeningInputs));
         if(!State.IsRoundLive || _roundSession is null || _trainingRules is not null)
             throw new InvalidOperationException("Source pre-intro requires an authoritative non-training match round.");
+        if(_roundSession.HasNativeEntrySelection){
+            ArgumentNullException.ThrowIfNull(preIntro);ArgumentNullException.ThrowIfNull(intro);
+            if(!_roundSession.Scheduler.IsPaused || preIntro.Concat(intro).Where((s,i)=>s.Frame!=i).Any())
+                throw new ArgumentException("Native opening samples need a fresh paused round and exact contiguous frame inputs.");
+            BeginNativeSourceOpening(preIntro.Count,intro.Count);
+            foreach(var sample in preIntro.Concat(intro)){
+                RoundInputBuffer.Sample(sample.Player1,sample.Player2);
+                _roundSession.StepExact(1,inputSource:RoundInputBuffer);
+            }
+            return;
+        }
         _roundSession.PrimeTeamOpeningInputs(preIntro,intro,RoundInputBuffer);
+    }
+
+    /// <summary>Bind a real authored ctrl=0 native State 0 opening before the
+    /// first committed tick. Normal scheduler/step and presentation observers
+    /// then advance the opening, preserving the match round timer.</summary>
+    public void BeginNativeSourceOpening(int preIntroTicks,int introTicks)
+    {
+        EnsureNotPublishing(nameof(BeginNativeSourceOpening));
+        if(!State.IsRoundLive || _roundSession is null || _trainingRules is not null)
+            throw new InvalidOperationException("Native opening requires its ordinary live match host.");
+        _roundNativeOpening=_roundSession.BeginNativeOpening(preIntroTicks,introTicks,RoundInputBuffer);
     }
 
     /// <summary>用当前回合专属输入缓冲显式推进指定帧数（测试/调试用）。</summary>
@@ -273,6 +296,7 @@ public sealed class MatchSession
         var sourcePlan=_sourceObjectsForRoster?.Invoke(roster);
         _roundSourceGameTimeBase=previous is null?_sourceGameTimeOrigin:checked(_roundSourceGameTimeBase+previous.Frame);
         _currentRoundExactGameTime=sourcePlan?.RequiresSourceGameTime==true;
+        _roundNativeOpening=null;
         var simulation=new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
             playRoundEndOutro: _roundEndOutro, sourceObjects: sourcePlan,
             winnerRoundNumber:State.RoundNumber,sourceMatch:CurrentSourceRound,sourceRandomSeed:_sourceRandomSeed);
@@ -303,6 +327,7 @@ public sealed class MatchSession
         _roundSession = null;
         _roundRoster = null;
         _roundSourcePlan = null;
+        _roundNativeOpening=null;
         RoundInputBuffer = new InputBuffer();
         _lastEvents = Array.Empty<MatchEvent>();
     }
