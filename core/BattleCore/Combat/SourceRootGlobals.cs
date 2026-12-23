@@ -57,9 +57,13 @@ public sealed partial class SourceObjectPlan
     internal bool HasRootPalette(int seat)=>_scopes.GetValueOrDefault(seat)?.PaletteWrites is not null;
     private bool HasRootPalettes=>_scopes.Values.Any(s=>s.PaletteWrites is not null);
     private void ValidateRootPaletteRoster(FightRoster roster){
-        for(int seat=0;seat<2;seat++)if(HasRootPalette(seat) &&
-            roster.Fighter(seat).Moves.Any(m=>m.SuperPause?.MoveTimeFrames>0))
-            throw new ArgumentException("Root local PalFX first requires the ordinary nonmovable SuperPause scope.");
+        for(int seat=0;seat<2;seat++)if(HasRootPalette(seat)){
+            var moves=roster.Fighter(seat).Moves;
+            if(moves.Any(m=>m.SuperPause?.MoveTimeFrames>0))
+                throw new ArgumentException("Root local PalFX first requires the ordinary nonmovable SuperPause scope.");
+            if(moves.Any(m=>m.Projectiles.Count>0 || m.SourceProgram?.Controllers.Any(c=>c.Kind=="explod")==true))
+                throw new ArgumentException("Unproved source root palette ownership for a projectile or action-created Explod.");
+        }
     }
     private int _identityOpponentConsumers;
     private int _entryIdentityConsumers;

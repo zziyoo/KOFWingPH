@@ -31,6 +31,10 @@ public class R19CRootPaletteFxTests
             globalControllers=new[]{new{order=0,kind="VarSet",slot="var(20)",condition=I(1),value=I(0),ignoreHitPause=false},
                 new{order=1,kind="VarSet",slot="var(20)",condition=T(0),value=I(1),ignoreHitPause=false}}
         })!.AsObject();
+        if(defect=="visible"){
+            p["definitions"]![0]!["presentation"]=true;
+            p["spawnRules"]![0]!["space"]=JsonSerializer.SerializeToNode(new{basis="Parent",x=0,y=0});
+        }
         if(active){
             p["rootPaletteControllers"]=JsonSerializer.SerializeToNode(new[]{
                 Tint(2,E("binary","=",Cell(20),I(1)),second?2:3,[20,30,-40],[128,192,256]),
@@ -120,6 +124,13 @@ public class R19CRootPaletteFxTests
         Assert.ThrowsAny<Exception>(()=>BattleCheckpoint.Read(Encoding.UTF8.GetBytes(json.ToJsonString())));
         m.StepExact(59);AssertFx(m.CurrentBattleState!,0,-1,30);m.StartNextRound();
         AssertFx(m.CurrentBattleState!,0,null);m.StepExact(1);AssertFx(m.CurrentBattleState!,0,2,20,128);
+    }
+    [Fact]public void UnprovedOwnedVisualCannotSilentlyOmitSharedLocalColor(){
+        var error=Assert.Throws<ArgumentException>(()=>Sim(Doc(defect:"visible")));
+        Assert.Contains("palette ownership",error.Message,StringComparison.OrdinalIgnoreCase);
+        // The peer's separately owned visual doesn't inherit this actor's local color.
+        var sim=Sim(Doc(),Doc(active:false,second:true,defect:"visible"));
+        var s=Next(sim,BattleState.CreateDefault());AssertFx(s,0,2,20,128);AssertFx(s,1,null);
     }
     [Fact]public void RejectUnprovedPaletteOperandsAndMixedOrdering(){
         foreach(var defect in new[]{"time","count","multiply","order","p2","unknown"})

@@ -337,6 +337,9 @@ public sealed partial class SourceObjectPlan
                 added=false;foreach(var r in ordered)
                     if(r.ParentDefinitionId is {} parent && reachable.Contains(parent))added|=reachable.Add(r.TargetDefinitionId);
             }while(added);
+            if(HasRootPalette(seat) && reachable.Any(id=>_defs[id].Presentation || _defs[id].Combat is not null ||
+                _defs[id].Programs.Any(p=>p.Controllers.Any(c=>c.Kind=="explod"))))
+                throw new ArgumentException("Unproved source root palette ownership for a reachable visual, combat or Explod object.");
             foreach(var id in reachable)foreach(var p in _defs[id].Programs)ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
