@@ -1,0 +1,210 @@
+{
+  "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "sourceBlobSha1Verified": {
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029"
+  },
+  "anchors": [
+    {
+      "name": "bytecode.string_eq_ne_case_insensitive",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.string_vs_nonstring_eq_false",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.string_pool_lowercases",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.p2name_uses_p2_gi_name_or_undefined",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.authorname_and_name_sources",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.p2name_trigger_symbol_mapped",
+      "file": "compiler.go",
+      "ok": true
+    },
+    {
+      "name": "char.p2_uses_enemy_near_p2list_zero",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.enemy_near_p2list_filters_and_sort",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.enemy_index_uses_sys_chars_order_and_root_only",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.p2_sort_distance_behind_buffer_and_id_tiebreak",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.is_enemy_teamside_standby_disabled",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.p2_list_cleared_on_position_and_round",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.info_loads_name_author_displayname_and_lower",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.modify_player_only_display_and_helper_name",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "char.prepare_round_keeps_identity_fields",
+      "file": "char.go",
+      "ok": true
+    }
+  ],
+  "cases": [
+    {
+      "name": "native_string_eq_case_insensitive",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "native_string_ne_case_insensitive",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "native_string_vs_number_eq_false_ne_true",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "native_undefined_vs_string_eq_false_ne_true",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "native_unicode_case_fold",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "native_string_pool_lower_list",
+      "ok": true,
+      "evidenceGrade": "native-function-measured"
+    },
+    {
+      "name": "model_two_seat_p2name_resolves_opponent_not_self",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_two_seat_authorname_distinct",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_redirect_wraps_only_second_argument",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_p2name_relative_to_redirect_target",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_p2name_uses_definition_name_not_displayname_or_helper_name",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_multi_enemy_p2_uses_nearest_with_behind_buffer",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_enemy_index_uses_player_slot_order_not_distance",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_p2_list_includes_player_type_helpers_but_root_enemy_does_not",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_p2_list_excludes_standby_and_over_ko",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_enemy_index_keeps_over_ko_and_excludes_standby",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_tie_breaks_by_character_id",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_missing_p2_returns_undefined_false_eq_true_ne",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_empty_author_matches_empty_string_literal",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_round_reset_clears_p2_cache_not_identity",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_modify_player_displayname_does_not_change_identity",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    },
+    {
+      "name": "model_displayname_trigger_is_separate_from_name",
+      "ok": true,
+      "evidenceGrade": "static-source-anchor-plus-model"
+    }
+  ],
+  "summary": "SUMMARY passed=22 failed=0",
+  "gradeCounts": {
+    "native-function-measured": 6,
+    "static-source-anchor-plus-model": 16
+  },
+  "gradeDefinitions": {
+    "native-function-measured": "Unmodified pinned StringPool/BytecodeValue/eq/ne execute on synthetic strings and numbers.",
+    "static-source-anchor-plus-model": "Original Go projection of p2name/authorname/enemy selection, redirect scope, multi-enemy ordering, cache/reset and mutation rules using pinned source anchors; native eq/ne are called for comparisons. Not a full engine run."
+  },
+  "fullEngineRun": false,
+  "passed": 22,
+  "failed": 0
+}
