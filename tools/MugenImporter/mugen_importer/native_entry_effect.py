@@ -31,4 +31,4 @@ def lower(c,actions,link,*,owner_state):
         return Expr(n.kind,n.value,args)
     lowered=check(expr)
     expect(sum(1 for _ in lowered.walk())<=64,c,'trigger','opening effect predicate budget exceeded')
-    return dict(condition=lowered.document(),values=effect_values({**c,'state':owner_state},actions,link))
+    return dict(condition=lowered.document(),values=effect_values({**c,'state':owner_state},actions,link,native_entry=True))

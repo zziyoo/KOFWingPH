@@ -35,7 +35,15 @@ class HelperPresentation:
         expect(self._palette_gap is None, row, 'ownpal', self._palette_gap)
         return 'independent' if raw == '1' else 'shared'
 
-    def _static_palette_gap(self):
+    def native_opening_explod_palette(self,row,raw):
+        """The fixed native commitExplod owns a fresh color effect; only remap is inherited."""
+        expect(raw in ('0','1'),row,'ownpal','Opening Explod ownpal requires a literal 0 or 1')
+        ignore_local=raw=='1'
+        gap=self._static_palette_gap(independent_opening_explod=ignore_local)
+        expect(gap is None,row,'ownpal',gap)
+        return sum(c['type']=='palfx' for c in self.controllers) if ignore_local else 0
+
+    def _static_palette_gap(self,*,independent_opening_explod=False):
         fields = getattr(self.sources, 'external_palette_fields', None)
         if fields is None:
             return 'ownpal requires proven DEF and embedded SFF palette provenance'
@@ -44,6 +52,11 @@ class HelperPresentation:
         for c in self.controllers:
             if any(key not in ('name','ownpal') and PALETTE_READ.search(value) for key,value in c['entries']):
                 return f"ownpal requires HelperVar(OwnPal) evaluation at {c['file']}:{c['line']}"
+            # A local actor PalFX cannot supply this independently born effect's
+            # color definition. Its own source controller is still audited by
+            # the actual owner/whole-character linker. Global tint, remap and
+            # the unproved observations above remain strict.
+            if independent_opening_explod and c['type']=='palfx':continue
             if c['type'] in PALETTE_CONTROLLERS:
                 return f"ownpal requires dynamic palette semantics: {c['type']} at {c['file']}:{c['line']}"
         sprite = getattr(self.sources, 'sprite_source', None)

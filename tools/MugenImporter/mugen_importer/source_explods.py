@@ -31,7 +31,7 @@ def query(expr):
     return Expr(expr.kind,expr.value,tuple(query(a) for a in expr.args))
 
 
-def lower(row, actions, link, *, helper=False):
+def lower(row, actions, link, *, helper=False,native_entry=False):
     from .source_objects import clean, expect, literal
     from .helper_presentation import HelperPresentation
     from .state200 import collision_boxes
@@ -57,7 +57,16 @@ def lower(row, actions, link, *, helper=False):
            'Explod must not silently discard authored collision boxes')
     expect(screen or fields.get('postype','p1').lower() in ('p1','p2'),row,'postype',
            'Explod screen/camera anchoring requires a separate proved coordinate space')
-    HelperPresentation(link.original,link.sources).palette(row,fields.get('ownpal','0'))
+    presentation=HelperPresentation(link.original,link.sources)
+    if native_entry:
+        expect(screen and not helper,row,'ownpal','Independent opening palette proof requires the actual native screen effect owner')
+        local_sites=presentation.native_opening_explod_palette(row,fields.get('ownpal','0'))
+        if local_sites:
+            proof=link.node(f"opening-explod-palette:{row['file']}:{row['line']}",'independent-opening-explod-palette',row,
+                localPalFxNotInherited=True,independentColorBirth=True,localActorPalFxSites=local_sites,
+                parentRemapStillRequired=True,globalColorStillRequired=True)
+            link.edge('reads-static-palette',f"state:{row['state']}",proof,row,'ownpal','native-entry/creation')
+    else:presentation.palette(row,fields.get('ownpal','0'))
     parts=split_values(fields.get('pos','0,0'))
     expect(len(parts)==2,row,'pos','Explod requires two literal source axes')
     values={k:literal(fields.get(k,str(default)),row,k) for k,default in
