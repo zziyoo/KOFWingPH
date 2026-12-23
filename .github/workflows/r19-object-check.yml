@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['codex/r19-c-real-action']
-    paths: ['core/**', 'scripts/**', 'tests/**', 'tools/**', '.github/workflows/r19-object-check.yml']
+    paths: ['core/**', 'scripts/**', 'tests/**', 'tools/**', '.github/scripts/**', '.github/workflows/r19-object-check.yml']
 jobs:
   acceptance:
     runs-on: ubuntu-24.04
@@ -62,8 +62,10 @@ jobs:
           test -n "$GODOT_MONO"
           chmod +x "$GODOT_MONO"
           python tools/R19F/cloud_runtime_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/runtime-scene"
+          python -B -m unittest discover -s .github/scripts -p test_godot_ci_import.py -v
           "$GODOT_MONO" --headless --editor --import --path "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/godot-base-import.log" 2>&1
-          "$GODOT_MONO" --headless --editor --import --path "$RUNNER_TEMP/baseline" > "$RUNNER_TEMP/godot-c1-import.log" 2>&1
+          # Serialize only the flaky historical import; keep all generated atlases.
+          python .github/scripts/godot_ci_import.py --godot "$GODOT_MONO" --project "$RUNNER_TEMP/baseline" --log "$RUNNER_TEMP/godot-c1-import.log"
           python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/f31-scene"
           python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --terminal-root --out "$RUNNER_TEMP/f32-scene"
           python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --wait-helper --out "$RUNNER_TEMP/f33-scene"
