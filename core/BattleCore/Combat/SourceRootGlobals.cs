@@ -46,9 +46,21 @@ public sealed partial class SourceObjectPlan
     private readonly Dictionary<int,SourceRootScope> _scopes=new();
     private readonly Dictionary<int,GlobalSite[]> _sites=new();
     private int _identityOpponentConsumers;
+    private int _entryIdentityConsumers;
+    private readonly Func<string,string,bool>?[] _entryIdentityMatchers=new Func<string,string,bool>?[2];
     private readonly Func<string,string,bool>?[] _identityMatchers=new Func<string,string,bool>?[2];
     private void ValidateRootIdentityProviders(){
+        // The bounded source 5900 P2 selector has exactly one eligible peer only
+        // in this fresh ordinary two-actor native host. Never use Enemy as a
+        // general replacement for P2 outside this entry pass.
+        if(_entryIdentityConsumers!=0 && Enumerable.Range(0,2).Any(seat=>
+            _scopes.GetValueOrDefault(seat) is not {RoundEntry:not null,Identity:not null}))
+            throw new ArgumentException("Native entry identity needs both native root entry providers.");
         for(int seat=0;seat<2;seat++){
+            if((_entryIdentityConsumers&(1<<seat))!=0){
+                int boundSeat=seat;
+                _entryIdentityMatchers[seat]=(selector,literal)=>EntryIdentityMatches(boundSeat,selector,literal);
+            }
             if((_identityOpponentConsumers&(1<<seat))!=0 && _scopes.GetValueOrDefault(1-seat)?.Identity is null)
                 throw new ArgumentException("Source enemy identity predicate needs both bound root providers.");
             if(_scopes.GetValueOrDefault(seat)?.Identity is not null){
@@ -67,6 +79,31 @@ public sealed partial class SourceObjectPlan
         var target=_scopes.GetValueOrDefault(actor)?.Identity??throw new InvalidOperationException("Missing bound source root identity.");
         return target.Matches(selector,literal);
     }
+    private bool EntryIdentityMatches(int seat,string selector,string literal){
+        if(selector=="p2.name"){
+            var actual=_scopes[1-seat].Identity!; // validated actual opposite native root
+            return string.Equals(actual.Name,literal,StringComparison.OrdinalIgnoreCase);
+        }
+        return IdentityMatches(seat,selector,literal);
+    }
+    private void ValidateEntryIdentity(SourceRootScope scope,SourceControllerProgram program,JsonElement condition){
+        program.ValidateGlobalGuard(condition,entryIdentity:true);
+        bool found=false;
+        void Visit(JsonElement n){
+            string? kind=n.GetProperty("kind").GetString();
+            if(kind=="identityeq"){found=true;return;}
+            if(kind=="rootvar"){
+                int slot=int.Parse(n.GetProperty("args")[0].GetProperty("value").GetString()!,
+                    System.Globalization.CultureInfo.InvariantCulture);
+                if(scope.NativeIntegers?.Slots.Contains(slot)!=true)
+                    throw new ArgumentException("Native entry identity condition reads an unowned integer.");
+            }
+            foreach(var a in n.GetProperty("args").EnumerateArray())Visit(a);
+        }
+        Visit(condition);
+        if(!found || scope.Identity is null)throw new ArgumentException("Native entry VarSet needs its proved identity predicate and provider.");
+        _entryIdentityConsumers|=1<<scope.Seat;
+    }
     internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int InitialScans,int?[]? EntryAir=null,FighterState[]? EntryRoots=null)
     {
         internal int Scans {get;private set;}=InitialScans;
@@ -78,6 +115,10 @@ public sealed partial class SourceObjectPlan
     {
         if(_scopes.Count==0)return null;
         var prior=state.SourceObjects;
+        if(_entryIdentityConsumers!=0 && state.Fighters.Any(f=>f.PendingNativeRoundAir.HasValue) &&
+            (state.Frame!=0 || state.Fighters.Any(f=>!f.PendingNativeRoundAir.HasValue) || prior?.Instances.Count!=0 ||
+             state.Round.IsFinished || state.RoundOutro.IsActive))
+            throw new ArgumentException("Native entry P2 identity requires the fresh two-root selection host.");
         var banks=CopyBanks(prior);
         var yes=new HashSet<SourceObjectSpawnRule>();int scans=0;
         var program=_defs.First().Value.Program;
@@ -110,7 +151,8 @@ public sealed partial class SourceObjectPlan
             }
         }
         // Every admitted early route requires ctrl, which the real reset clears.
-        // All operands here are own-seat and cross-seat/P2 dependencies are not admitted.
+        // Early identity is immutable and only the proved fresh two-root domain admits P2.
+        // Cross-seat mutable banks and arbitrary actor selectors are not admitted.
         int?[]? entryAir=null;FighterState[]? entryRoots=HasNativeEntryLife?state.Fighters.ToArray():null;
         for(int seat=0;seat<2;seat++)if(state.Fighter(seat).PendingNativeRoundAir.HasValue){
             var entry=NativeEntry(seat)??throw new ArgumentException("Unowned native root entry.");
@@ -139,7 +181,11 @@ public sealed partial class SourceObjectPlan
                     if((seat==0?age.P1:age.P2)==0)ApplyOpeningLife(entryRoots!,seat,l.Value=="maximum");
                 }else{
                     var row=entry.Writes[instruction.Index];
-                    if(!row.FirstTeamRound || (seat==0?age.P1:age.P2)==0)
+                    int sideAge=seat==0?age.P1:age.P2;
+                    var entryRoot=(entryRoots??state.Fighters.ToArray())[seat];
+                    if((!row.FirstTeamRound || sideAge==0) &&
+                        (row.IdentityCondition is not {} condition || program.GlobalValue(condition,state,seat,_=>throw new InvalidOperationException("No live object counts in native entry identity."),
+                            banks[seat],roundsExisted:sideAge,identityMatch:_entryIdentityMatchers[seat],entryLife:entryRoot.Health)!=0))
                         foreach(var k in row.Keys())WriteBank(banks[seat],k,row.Operand,false);
                 }
                 index++;

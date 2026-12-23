@@ -125,8 +125,9 @@ public static class SourceObjectPlanLoader
                     if(root.TryGetProperty("nativeRoundEntry",out var e)){
                         Fields(e,"firstAnimation","target","writes","animationSteps","lifeSteps","effectSteps");
                         entry=new(Int(e,"firstAnimation"),Int(e,"target"),Items(e,"writes").Select(w=>{
-                            Fields(w,"first","last","operand","floating","firstTeamRound");
-                            return new SourceEntryWrite(Int(w,"first"),Int(w,"last"),Int(w,"operand"),w.GetProperty("floating").GetBoolean(),w.GetProperty("firstTeamRound").GetBoolean());
+                            Fields(w,"first","last","operand","floating","firstTeamRound","identityCondition");
+                            return new SourceEntryWrite(Int(w,"first"),Int(w,"last"),Int(w,"operand"),w.GetProperty("floating").GetBoolean(),w.GetProperty("firstTeamRound").GetBoolean()){
+                                IdentityCondition=w.TryGetProperty("identityCondition",out var identityGuard)?identityGuard:null};
                         }),e.TryGetProperty("animationSteps",out _)?Items(e,"animationSteps").Select(r=>{
                             Fields(r,"beforeWrite","slot","equals","animation","lifeEquals","aliveEquals");
                             return new SourceEntryAnimation(Int(r,"beforeWrite"),Int(r,"slot"),Int(r,"equals"),Int(r,"animation")) {

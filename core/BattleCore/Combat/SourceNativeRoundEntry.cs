@@ -1,9 +1,12 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Combat;
 
-/// <summary>One own-actor bounded VarRangeSet in the selected positive state. Not the native pre-state bank reset.</summary>
+/// <summary>One own-actor bounded VarRangeSet or a proved identity-guarded literal VarSet in the selected positive state. Not the native pre-state bank reset.</summary>
 public sealed record SourceEntryWrite(int First,int Last,int Operand,bool Floating,bool FirstTeamRound)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? IdentityCondition {get;init;}
     internal IEnumerable<string> Keys(){
         if(First<0 || Last<First || Last>=60 || Floating && Math.Abs((long)Operand)>16_777_216)
             throw new ArgumentException("Unproved native root entry range.");
@@ -31,9 +34,13 @@ public sealed class SourceNativeRoundEntry
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceEntryEffect>? EffectSteps {get;}
     internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null) {
-        FirstAnimation=first;Target=target;Writes=Array.AsReadOnly(writes.Take(33).ToArray());
+        FirstAnimation=first;Target=target;Writes=Array.AsReadOnly(writes.Take(33).Select(w=>w with {IdentityCondition=w.IdentityCondition?.Clone()}).ToArray());
         if(first<0 || target is <0 or >9999999 or 5900 || Writes.Count is <1 or >32)throw new ArgumentException("Unproved native root entry.");
-        foreach(var w in Writes)_=w.Keys();
+        foreach(var w in Writes){
+            _=w.Keys();
+            if(w.IdentityCondition.HasValue && (w.Floating || w.FirstTeamRound || w.First!=w.Last))
+                throw new ArgumentException("A native identity write is a literal integer VarSet with its complete guard.");
+        }
         if(animations is not null) {
             var a=animations.Take(33).ToArray();
             if(a.Length==0 || Writes.Count+a.Length>32 || a.Any(r=>r.BeforeWrite<0 || r.BeforeWrite>Writes.Count ||

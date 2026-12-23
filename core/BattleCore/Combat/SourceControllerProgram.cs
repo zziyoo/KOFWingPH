@@ -480,7 +480,7 @@ public sealed class SourceControllerProgram
         foreach(var p in row.EnumerateObject()) if (!names.Contains(p.Name) || !seen.Add(p.Name))
             throw new ArgumentException("Unknown or duplicate source program field: "+p.Name);
     }
-    private string ValidateExpression(JsonElement root,bool global=false,bool ownedRootRead=false) {
+    private string ValidateExpression(JsonElement root,bool global=false,bool ownedRootRead=false,bool entryIdentity=false) {
         int count=0;
         void Visit(JsonElement n,int depth) {
             if (++count>256 || depth>32) throw new ArgumentException("Source expression budget exceeded.");
@@ -490,7 +490,7 @@ public sealed class SourceControllerProgram
             // Identity literals are not general source strings. Validate their
             // exact AST only inside the bounded, root-global predicate.
             if(kind=="identityeq"){
-                if(!global || args.Length!=1 || !SourceRootIdentity.ValidSelector(value))
+                if(!global || args.Length!=1 || !(SourceRootIdentity.ValidSelector(value) || entryIdentity && value=="p2.name"))
                     throw new ArgumentException("Unsupported source identity selector or context.");
                 var literal=args[0];Only(literal,"kind","value","args");
                 if(literal.GetProperty("kind").GetString()!="identityliteral" ||
@@ -511,7 +511,7 @@ public sealed class SourceControllerProgram
                 "gethitvar" => _objectProgram && !global && args.Length==0 && value is ("hittime" or "guarded" or "hitshaketime" or "isbound"),
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
-                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover" or "alive" or "palno") || global && value is ("alive" or "ishelper" or "gametime" or "roundstate" or "roundsexisted") || InitialVariables.ContainsKey(value) ||
+                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover" or "alive" or "palno") || global && (value is ("alive" or "ishelper" or "gametime" or "roundstate" or "roundsexisted") || entryIdentity && value is ("entrytime" or "entrylife")) || InitialVariables.ContainsKey(value) ||
                     Regex.IsMatch(value,@"^animelemtime\([1-9]\d*\)$",RegexOptions.CultureInvariant) &&
                     int.TryParse(value[13..^1],out int index) && index<=FrameStarts.Count),
                 "unary" => args.Length==1 && value is "!" or "+" or "-" or "~",
@@ -702,6 +702,7 @@ public sealed class SourceControllerProgram
         internal Func<string,int>? ReadParent {get;init;}
         internal Func<int,string,int>? ReadCurrentHelper {get;init;}
         internal Func<string,string,bool>? IdentityMatch {get;init;}
+        internal int? CurrentEntryLife {get;init;}
         public readonly Dictionary<string,int> Vars;
         public int? CurrentAnimation {get;set;}
         public int? CurrentNeutralAnimTime {get;set;}
@@ -759,7 +760,9 @@ public sealed class SourceControllerProgram
                 "posysign"=>new(Space!.SourceYSign()),"velysign"=>new(Space!.SourceVelocityYSign()),
                 "palno"=>new(SourcePalette??throw new InvalidOperationException("The exact opening ACT provider is unavailable.")),
                 "matchover"=>new(MatchOver?1:0),"roundstate"=>new(MatchPhase),
-                "roundsexisted"=>new(RoundsExisted??throw new InvalidOperationException("Missing authoritative team-side RoundsExisted.")),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new((HitReceiver?.Combat?.Health??_fighter.Health)>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
+                "roundsexisted"=>new(RoundsExisted??throw new InvalidOperationException("Missing authoritative team-side RoundsExisted.")),
+                "entrytime"=>new(CurrentEntryLife.HasValue?0:throw new InvalidOperationException("Missing native entry state clock.")),
+                "entrylife"=>new(CurrentEntryLife??throw new InvalidOperationException("Missing native entry life.")),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new((HitReceiver?.Combat?.Health??_fighter.Health)>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),
                 "time"=>new(_tick),"animtime"=>new(CurrentNeutralAnimTime??_program.AnimationTime(_tick)),"anim"=>new(CurrentAnimation??_program.Animation),"stateno"=>new(_program.State),
                 "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
                 "movehit"=>new(Contact(true)),"moveguarded"=>new(Contact(false)),"movecontact"=>new(Math.Max(Contact(true),Contact(false))),
@@ -856,13 +859,26 @@ public sealed class SourceControllerProgram
     }
     // Global controller guards reuse the same checked AST; action-local time, variables,
     // random, and side-effecting assignments cannot be smuggled into this context.
-    internal void ValidateGlobalGuard(JsonElement e,bool liveRootHold=false,bool teamPreIntro=false,bool ownedRootRead=false)
+    internal void ValidateGlobalGuard(JsonElement e,bool liveRootHold=false,bool teamPreIntro=false,bool ownedRootRead=false,bool entryIdentity=false)
     {
-        if(ValidateExpression(e,global:true,ownedRootRead:ownedRootRead)!="int")throw new ArgumentException("Global guard must be numeric.");
+        if(ValidateExpression(e,global:true,ownedRootRead:ownedRootRead,entryIdentity:entryIdentity)!="int")throw new ArgumentException("Global guard must be numeric.");
         Check(e);
         void Check(JsonElement n) {
             var kind=n.GetProperty("kind").GetString(); var op=n.GetProperty("value").GetString();
             if(kind=="identityeq")return; // validated exact local literal above
+            // Native-entry identity is a separate numeric condition domain.
+            // No live objects, arithmetic, dynamic commands or peer banks are licensed.
+            if(entryIdentity){
+                bool admitted=kind switch {
+                    "number"=>true,"rootvar"=>op=="var",
+                    "symbol"=>op is "entrytime" or "entrylife" or "roundsexisted",
+                    "group"=>op is "&&" or "||","unary"=>op=="!",
+                    "binary"=>op is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||",
+                    _=>false};
+                if(!admitted)throw new ArgumentException("Unsupported native entry identity condition: "+kind+"/"+op);
+                foreach(var a in n.GetProperty("args").EnumerateArray())Check(a);
+                return;
+            }
             bool ok=kind switch {
                 "rootheld" or "rootedge" or "rootclockedge"=>liveRootHold,
                 "number" or "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod" or "bounded"=>true,
@@ -879,10 +895,10 @@ public sealed class SourceControllerProgram
         return GlobalValue(e,state,seat,count,null)!=0;
     }
     internal int GlobalValue(JsonElement e,BattleState state,int seat,Func<int,int> count,IReadOnlyDictionary<string,int>? bank,InputBits? held=null,int matchPhase=2,int? roundsExisted=null,
-        Func<string,string,bool>? identityMatch=null)
+        Func<string,string,bool>? identityMatch=null,int? entryLife=null)
     {
         var ctx=new ProgramContext(this,state.Fighter(seat),state.Fighter(1-seat),state.Frame,
-            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,MatchPhase=matchPhase,RoundsExisted=roundsExisted,IdentityMatch=identityMatch,EffectOwner=new(seat,state.Fighter(seat).Id)};
+            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,MatchPhase=matchPhase,RoundsExisted=roundsExisted,IdentityMatch=identityMatch,CurrentEntryLife=entryLife,EffectOwner=new(seat,state.Fighter(seat).Id)};
         return ctx.Eval(e).Integer;
     }
     private int ElementClock(int tick)=>_animationLength is int length && tick>=length
