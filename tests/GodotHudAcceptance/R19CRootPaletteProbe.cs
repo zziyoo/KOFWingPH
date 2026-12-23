@@ -42,7 +42,7 @@ public partial class R19CRootPaletteProbe:Node {
     private void Run(){
         var args=OS.GetCmdlineUserArgs();
         bool independent=args.Length==3&&args[2]=="independent-helper";
-        bool openingHost=args.Length==3&&(args[2]=="native-opening"||args[2]=="native-opening-state");
+        bool openingHost=args.Length==3&&(args[2]=="native-opening"||args[2]=="native-opening-state"||args[2]=="native-opening-exit");
         bool native=args.Length==3&&(args[2]=="native-entry"||openingHost);
         bool authored=args.Length==3&&(args[2]=="authored"||independent||native);
         Check(args.Length==2||authored,"two original packages required");
@@ -122,12 +122,17 @@ public partial class R19CRootPaletteProbe:Node {
         int colorSamples=0,effectSamples=0,coloredEffects=0,restores=0;
         int openingTicks=openingHost?5:0;
         int[] openingStates=packs.Select(p=>JsonNode.Parse(p.Doc.Json)!["nativeRoundEntry"]!["target"]!.GetValue<int>()).ToArray();
+        int?[] openingExits=packs.Select(p=>JsonNode.Parse(p.Doc.Json)!["nativeRoundEntry"]!["openingExitTick"]?.GetValue<int>()).ToArray();
+
 
         if(openingHost)match.BeginNativeSourceOpening(3,2);
         void Draw(){
             var state=BattleCheckpoint.Read(BattleCheckpoint.Write(match.CurrentBattleState!));restores++;
             for(int i=0;i<2;i++){
                 var pack=packs[i];var f=state.Fighter(i);pack.Actual.Apply(f,state.Frame);
+                if(openingHost && state.Frame<=openingTicks+1)
+                    Check(pack.Actual.SpriteSource!.VisibleWorldRect.HasValue,"missing actual opening or first-live AIR sprite");
+
                 var fx=f.SourceLocalPaletteFx;
                 Check(pack.Material.GetShaderParameter("source_palfx").AsBool()==(fx is not null),"native root color projection mismatch");
                 if(fx is not null){
@@ -158,13 +163,19 @@ public partial class R19CRootPaletteProbe:Node {
             var state=match.CurrentBattleState!;
             if(openingHost && i<openingTicks){
                 Check(state.RoundTimerRemainingFrames==60&&state.SourceOpening?.NativeRootExecution==true&&
-                    Enumerable.Range(0,2).All(seat=>state.Fighter(seat).SourceNeutral?.State==openingStates[seat]&&
-                        state.Fighter(seat).SourceNeutral!.Ticks==i+1&&state.Fighter(seat).MoveId is null),
+                    Enumerable.Range(0,2).All(seat=>{
+                        bool transferred=openingExits[seat] is int exit&&exit<=i;
+                        int entry=transferred?openingExits[seat]!.Value:0;
+                        return state.Fighter(seat).SourceNeutral?.State==(transferred?0:openingStates[seat])&&
+                            state.Fighter(seat).SourceNeutral!.EntryFrame==entry&&state.Fighter(seat).SourceNeutral!.Ticks==i+1-entry&&
+                            state.Fighter(seat).MoveId is null;
+                    }),
                     "actual native opening cursor or clock differs");
             }else if(openingHost&&i==openingTicks){
                 for(int seat=0;seat<2;seat++){
                     var cursor=state.Fighter(seat).SourceNeutral!;
-                    Check(cursor.State==0&&cursor.EntryFrame==(openingStates[seat]==0?0:openingTicks),
+                    int entry=openingExits[seat] is int at&&at<openingTicks?at:openingStates[seat]==0?0:openingTicks;
+                    Check(cursor.State==0&&cursor.EntryFrame==entry,
                         "FIGHT did not enter the actual distinct source State 0 or restarted an existing one");
                 }
             }
@@ -177,6 +188,6 @@ public partial class R19CRootPaletteProbe:Node {
         Check(colorSamples==4&&effectSamples==3&&coloredEffects==2&&restores==61+openingTicks,"incomplete native root color and independent screen effect matrix");
         Check(match.CurrentBattleState!.Fighters.All(f=>f.SourceLocalPaletteFx is null),"GameTime palette repeated at second native round");
         layer.Clear();
-        GD.Print($"R19C_ROOT_PALETTE_PASS nativeRootColors={colorSamples} independentOpeningEffects={effectSamples} coloredOwnerEffects={coloredEffects} restored={restores} secondRoundGameTime={60+openingTicks} openingTicks={openingTicks} authoredOpeningStates={openingStates[0]},{openingStates[1]} screenPixelsVerified=false");
+        GD.Print($"R19C_ROOT_PALETTE_PASS nativeRootColors={colorSamples} independentOpeningEffects={effectSamples} coloredOwnerEffects={coloredEffects} restored={restores} secondRoundGameTime={60+openingTicks} openingTicks={openingTicks} authoredOpeningStates={openingStates[0]},{openingStates[1]} authoredExitTicks={string.Join(",",openingExits.Select(t=>t?.ToString()??"-"))} screenPixelsVerified=false");
     }
 }

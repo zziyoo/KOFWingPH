@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -153,6 +153,8 @@ def _scope(domain):
             type(domain['nativeOpeningState']) is not int or not 0<domain['nativeOpeningState']<=9_999_999 or
             domain['nativeOpeningState']==5900):
         raise ValueError('separate native opening state requires an explicit bounded distinct authored state and host')
+    if 'nativeOpeningExit' in domain and (domain['nativeOpeningExit'] is not True or 'nativeOpeningState' not in domain):
+        raise ValueError('authored opening exit requires its separate linked native state and explicit opt-in')
     if 'rootFloatSlots' in domain:
         slots=domain['rootFloatSlots']
         if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=60 or
@@ -817,6 +819,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 'localSemantics':[n] if generated else [],'locallyGenerated':[n] if generated else [],
                 'intraArchiveDependencyClosed':linked and generated,'requiresOpeningHost':True,
                 'dependencyClosed':False,'finalLinked':False,'coreVerified':False,'windowsVerified':False}
+            if generated and 'openingExitTick' in local:
+                report['nativeOpeningStateCoverage']['authoredExitTick']=local['openingExitTick']
     from .native_round_host import round_host_audit
     round_host=round_host_audit(original_ir,air)
     if round_host:report['nativeRoundHostEvidence']=round_host

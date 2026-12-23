@@ -18,6 +18,15 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int P2NativeOpeningState {get;init;}
     internal bool DistinctNativeState=>P1NativeOpeningState!=0 || P2NativeOpeningState!=0;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? P1NativeExitTick {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? P2NativeExitTick {get;init;}
+    internal bool HasAuthoredEarlyExit=>P1NativeExitTick.HasValue || P2NativeExitTick.HasValue;
+    internal int? NativeExitForSeat(int seat)=>seat switch {0=>P1NativeExitTick,1=>P2NativeExitTick,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
+    internal (int State,int Entry) ExpectedNativeCursor(int seat,int frame)=>
+        NativeExitForSeat(seat) is int tick && frame>tick?(0,tick):(NativeStateForSeat(seat),0);
+
     internal int NativeStateForSeat(int seat)=>seat switch {0=>P1NativeOpeningState,1=>P2NativeOpeningState,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
 
     internal int TotalTicks=>PreIntroTicks+IntroTicks;
@@ -29,7 +38,9 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
            TotalTicks<1 || RoundNumber is <1 or >15 || P1RoundsExisted!=RoundNumber-1 || P2RoundsExisted!=RoundNumber-1 ||
            (RoundNumber==1||NativeRootExecution) && PreIntroTicks==0 || NativeRootExecution && OrderedRetirement ||
            !NativeRootExecution && DistinctNativeState || P1NativeOpeningState is <0 or >9_999_999 or 5900 ||
-           P2NativeOpeningState is <0 or >9_999_999 or 5900)
+           P2NativeOpeningState is <0 or >9_999_999 or 5900 ||
+           HasAuthoredEarlyExit && !NativeRootExecution || P1NativeExitTick.HasValue && P1NativeOpeningState==0 ||
+           P2NativeExitTick.HasValue && P2NativeOpeningState==0 || P1NativeExitTick is <0 or >3600 || P2NativeExitTick is <0 or >3600)
             throw new ArgumentException("Invalid bounded source opening host header.");
     }
     internal void Validate(BattleState state)
@@ -52,8 +63,9 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
             state.SourceTargets is not null || state.SourceTargetedBy is not null || state.SourceTargetRoundSerial.HasValue || state.SourceTargetSelection.HasValue ||
             state.Fighters.Select((f,seat)=>f.PositionY!=FixedPoint.Zero || f.MaxModeRemainingFrames!=0 ||
                 (state.Frame==0 ? !f.PendingNativeRoundAir.HasValue || f.SourceNeutral is not null :
-                    f.PendingNativeRoundAir.HasValue || f.SourceNeutral is not {EntryFrame:0} neutral ||
-                    neutral.State!=NativeStateForSeat(seat) || neutral.Ticks!=state.Frame)).Any(invalid=>invalid)))
+                    f.PendingNativeRoundAir.HasValue || f.SourceNeutral is not {} neutral ||
+                    (neutral.State,neutral.EntryFrame)!=ExpectedNativeCursor(seat,state.Frame) ||
+                    neutral.Ticks!=state.Frame-neutral.EntryFrame)).Any(invalid=>invalid)))
             throw new ArgumentException("Native opening requires its actual immobile authored cursor and no other live domain.");
     }
 }

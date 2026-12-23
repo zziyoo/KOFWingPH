@@ -1,5 +1,7 @@
 """Use one actual finite, stationary source-neutral program before FIGHT."""
-from .source_objects import expect,ObjectGap
+import re
+from .expressions import Expr
+from .source_objects import expect,ObjectGap,cond
 from .root_neutral import lower,air_data
 from .whole_registry import SourceGap
 
@@ -8,9 +10,23 @@ def prove(link,domain,states,actions,policy,object_states):
     expect(link.round_entry is not None and link.round_entry.get('openingHost') is True and
            link.round_entry['target']==n and len(rows)==1 and n not in object_states,
            anchor,'nativeOpeningState','distinct opening program needs its exact native source entry and sole root ownership')
-    row=rows[0]
+    row=rows[0];body=row;exit_row=None;exit_tick=None
+    if domain.get('nativeOpeningExit') is True:
+        expect(bool(row['controllers']),row,'nativeOpeningExit','missing actual terminating opening controller')
+        exit_row=row['controllers'][-1];fields=dict(exit_row['entries']);test=cond(exit_row)
+        expect(exit_row['type']=='changestate' and len(fields)==len(exit_row['entries'])==4 and
+               set(fields)=={'type','trigger1','value','ctrl'} and fields['value']=='0' and fields['ctrl']=='0' and
+               test.kind=='binary' and test.value=='=' and len(test.args)==2 and test.args[0]==Expr('symbol','time') and
+               test.args[1].kind=='number' and re.fullmatch(r'0|[1-9][0-9]{0,3}',test.args[1].value) is not None and
+               int(test.args[1].value)<=3600,exit_row,'nativeOpeningExit',
+               'requires a final actual Time=literal ChangeState 0 with ctrl=0 and no extra controller fields')
+        exit_tick=int(test.args[1].value)
+        # All prior authored rows continue to execute through the existing
+        # neutral controller lowerer. Only the exact final transfer is a host
+        # transition; no later row or reordered controller is silently ignored.
+        body={**row,'controllers':row['controllers'][:-1]}
     try:
-        program,needed,excluded,standing,birth,clock=lower(row,actions,policy,
+        program,needed,excluded,standing,birth,clock=lower(body,actions,policy,
             link.original.get('sourceInfo',{}),link.original['otherSections'],link)
         # No special presentation side effect can be certified by this
         # particular stationary intro-body projection. Root-false destruction
@@ -24,6 +40,10 @@ def prove(link,domain,states,actions,policy,object_states):
         at=next((c for c in row['controllers'] if (c['file'],c['line'])==(error.gap['file'],error.gap['line'])),row)
         raise ObjectGap(at,error.gap['field'],error.gap['reason']) from error
     link.round_entry['openingNeutral']={**program,'animations':list(animations.values())}
+    if exit_row is not None:
+        link.round_entry['openingExitTick']=exit_tick
+        link.edge('authored-opening-transfer',f'state:{n}','state:0',exit_row,'value','pre-FIGHT/source-order')
+
     link.edge('opens-native-opening','state:5900',f'state:{n}',row,phase='authored-native-ctrl-zero-entry')
     host=link.node('native-fight-boundary','authoritative-native-control-boundary',row,
         reference='Ikemen GO 5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0 system.go:3312-3359')

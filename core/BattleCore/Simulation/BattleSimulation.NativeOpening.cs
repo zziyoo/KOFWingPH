@@ -27,7 +27,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Native opening requires both opted-in authored opening roots in their authoritative fresh match.");
         state=InitializeNativeRootRound(state);
         var timeline=new SourceOpeningTimeline(preIntro,intro,_sourceMatch.RoundNumber,ages.P1,ages.P2){NativeRootExecution=true,
-            P1NativeOpeningState=_sourceObjects!.NativeEntry(0)!.Target,P2NativeOpeningState=_sourceObjects.NativeEntry(1)!.Target};
+            P1NativeOpeningState=_sourceObjects!.NativeEntry(0)!.Target,P2NativeOpeningState=_sourceObjects.NativeEntry(1)!.Target,
+            P1NativeExitTick=_sourceObjects.NativeEntry(0)!.OpeningExitTick,P2NativeExitTick=_sourceObjects.NativeEntry(1)!.OpeningExitTick};
         timeline.Validate(state);
         _sourceObjects!.ValidateStart(state.SourceObjects);
         _nativeOpeningSchedule=timeline;
@@ -39,21 +40,27 @@ public sealed partial class BattleSimulation
         if(!SupportsNativeOpening || _nativeOpeningSchedule!=timeline || _sourceMatch.TeamRoundAges is not {} ages ||
             timeline.RoundNumber!=_sourceMatch.RoundNumber || timeline.P1RoundsExisted!=ages.P1 ||
             timeline.P2RoundsExisted!=ages.P2 ||
-            Enumerable.Range(0,2).Any(seat=>timeline.NativeStateForSeat(seat)!=_sourceObjects!.NativeEntry(seat)!.Target))
+            Enumerable.Range(0,2).Any(seat=>timeline.NativeStateForSeat(seat)!=_sourceObjects!.NativeEntry(seat)!.Target ||
+                timeline.NativeExitForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitTick))
             throw new ArgumentException("Native opening cursor does not belong to its authoritative schedule.");
         timeline.Validate(state);
         _sourceObjects!.ValidateStart(state.SourceObjects);
         if(state.Frame<=timeline.TotalTicks){
             foreach(int seat in Enumerable.Range(0,2)){
-                var f=state.Fighter(seat);var neutral=NativeOpeningProgram(seat);
+                var f=state.Fighter(seat);var neutral=NativeOpeningProgram(seat,f.SourceNeutral?.State);
                 if(!neutral.AdmitsMotion(f))throw new ArgumentException("Native opening needs stationary root motion.");
                 if(f.SourceNeutral is {} progress)neutral.Validate(progress);
             }
         }
     }
 
-    private SourceRootNeutralProgram NativeOpeningProgram(int seat)=>
-        _sourceObjects!.NativeEntry(seat)!.OpeningNeutral??_roster.Fighter(seat).SourceNeutral!;
+    private SourceRootNeutralProgram NativeOpeningProgram(int seat,int? currentState)
+    {
+        var entry=_sourceObjects!.NativeEntry(seat)!;int actual=currentState??entry.Target;
+        return actual==0?_roster.Fighter(seat).SourceNeutral!:
+            actual==entry.Target&&entry.OpeningNeutral is {} intro?intro:
+                throw new ArgumentException("Unowned current native opening state.");
+    }
 
     // Native System.stepRoundState grants ctrl before actionRun. Only roots
     // still in a different state receive a fresh State 0 entry; its implicit
@@ -61,10 +68,10 @@ public sealed partial class BattleSimulation
     private BattleState EnterPlayableNativeStanding(BattleState state,SourceOpeningTimeline timeline,out SourceRootNeutralState?[]? freshSeeds)
     {
         freshSeeds=null;
-        if(state.Frame!=timeline.TotalTicks || !timeline.DistinctNativeState)return state;
+        if(state.Frame!=timeline.TotalTicks || state.Fighters.All(f=>f.SourceNeutral?.State==0))return state;
         var roots=state.Fighters.ToArray();freshSeeds=new SourceRootNeutralState?[2];
         for(int seat=0;seat<2;seat++){
-            if(timeline.NativeStateForSeat(seat)==0)continue;
+            if(roots[seat].SourceNeutral?.State==0)continue;
             var prior=roots[seat].SourceNeutral!;
             var neutral=_roster.Fighter(seat).SourceNeutral!;
             // A fresh state entry is an intra-step fact, not a committed
@@ -88,10 +95,16 @@ public sealed partial class BattleSimulation
             throw new NotSupportedException("Active object births during native opening are not yet proved.");
         var roots=global.EntryRoots??state.Fighters.ToArray();
         for(int seat=0;seat<2;seat++){
-            var before=state.Fighter(seat);var definition=_roster.Fighter(seat);var neutral=NativeOpeningProgram(seat);
+            var before=state.Fighter(seat);var definition=_roster.Fighter(seat);var neutral=NativeOpeningProgram(seat,before.SourceNeutral?.State);
             var cursor=before.SourceNeutral??neutral.SeedAfterEntryAnimation(state.Frame,
                 global.EntryAir?[seat]??before.PendingNativeRoundAir??throw new ArgumentException("Missing native entry animation."));
-            var stepped=neutral.Step(cursor,global.View.RootVariables?[seat]);
+            var bank=global.View.RootVariables?[seat];
+            if(cursor.State!=0 && plan.NativeEntry(seat)!.OpeningExitTick==cursor.Ticks){
+                var prepared=neutral.PrepareFinite(cursor,bank);
+                neutral=definition.SourceNeutral!;
+                cursor=neutral.SeedAfterNativeOpeningTransfer(state.Frame,prepared);
+            }
+            var stepped=neutral.Step(cursor,bank);
             var recognized=before.RecognitionState.Advance(input.ForPlayer(seat),before.Facing,state.Frame,seat,definition.Commands,
                 useCommandPriority:definition.UseCommandPriority,globalPaused:true,actionBufferFrames:_roster.ActionBufferFramesFor(seat),
                 actionInputLocked:true,airActionInputLocked:true);
