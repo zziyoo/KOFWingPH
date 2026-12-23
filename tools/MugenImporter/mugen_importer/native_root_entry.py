@@ -23,7 +23,13 @@ def prove(link,domain,states,actions,policy,air_text):
     neutral=domain['rootNeutralState']
     target=unique(neutral)
     expect(neutral!=5900 and domain.get('nativeRoundStartState') is None,s,'nativeRoundEntry','ambiguous root lifecycle owner')
-    expect([(k,v.upper()) for k,v in s['entries']]==[('type','S')],s,'nativeRoundEntry','unproved source entry header effects')
+    # resetRound explicitly selects first AIR before entering source 5900.
+    # Native StateDef anim=-1 leaves that selection (and its clock) untouched,
+    # exactly like omitting anim. Do not admit arbitrary explicit resets.
+    header=dict(s['entries'])
+    expect(len(header)==len(s['entries']) and set(header)<={'type','anim'} and
+           header.get('type','').upper()=='S' and header.get('anim','-1')=='-1',
+           s,'nativeRoundEntry','unproved source entry header effects')
     expect(1<len(s['controllers'])<=33,s,'nativeRoundEntry','requires a bounded nonempty writer prefix and static exit')
     end=s['controllers'][-1]; fields=dict(end['entries'])
     expect(end['type']=='changestate' and len(fields)==len(end['entries'])==4 and {k:v.lower() for k,v in fields.items()}=={'type':'changestate','trigger1':'1','value':str(neutral),'ctrl':'1'},end,'nativeRoundEntry','needs a final unconditional change to its authored neutral with ctrl=1')
@@ -57,7 +63,8 @@ def prove(link,domain,states,actions,policy,air_text):
     expect(first>=0 and len(actions[first])==1,s,'nativeRoundEntry','source start animation is ambiguous or unavailable')
     try:birth=standing_birth(target,policy)
     except SourceGap as err:expect(False,target,'nativeRoundEntry',str(err))
-    expect(birth['action']==first and dict(target['entries']).get('anim',str(first))==str(first),target,'nativeRoundEntry','neutral birth binding must match actual zero/least native AIR')
+    expect(birth['action']==first and dict(target['entries']).get('anim',str(first)) in (str(first),'-1'),
+           target,'nativeRoundEntry','neutral birth binding must match actual zero/least native AIR')
     ops=inspect_local_ranges({'states':[s]}) or {'products':[]}
     ops={x['controller']:x for x in ops['products']};writes=[];animation_steps=[];life_steps=[];effect_steps=[]
     from .native_entry_animation import parse as parse_animation,layouts,literal_air
