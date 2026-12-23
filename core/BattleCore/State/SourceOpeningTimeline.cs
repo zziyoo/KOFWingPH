@@ -13,6 +13,13 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
     // the live round; legacy palette pre-intro snapshots keep their old shape.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool NativeRootExecution {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int P1NativeOpeningState {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int P2NativeOpeningState {get;init;}
+    internal bool DistinctNativeState=>P1NativeOpeningState!=0 || P2NativeOpeningState!=0;
+    internal int NativeStateForSeat(int seat)=>seat switch {0=>P1NativeOpeningState,1=>P2NativeOpeningState,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
+
     internal int TotalTicks=>PreIntroTicks+IntroTicks;
     internal int PhaseAt(int frame)=>frame<PreIntroTicks?0:1;
 
@@ -20,7 +27,9 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
     {
         if(PreIntroTicks is <0 or >MaxPreIntroTicks || IntroTicks<0 || IntroTicks>(OrderedRetirement||NativeRootExecution?MaxOrderedIntroTicks:MaxIntroTicks) ||
            TotalTicks<1 || RoundNumber is <1 or >15 || P1RoundsExisted!=RoundNumber-1 || P2RoundsExisted!=RoundNumber-1 ||
-           (RoundNumber==1||NativeRootExecution) && PreIntroTicks==0 || NativeRootExecution && OrderedRetirement)
+           (RoundNumber==1||NativeRootExecution) && PreIntroTicks==0 || NativeRootExecution && OrderedRetirement ||
+           !NativeRootExecution && DistinctNativeState || P1NativeOpeningState is <0 or >9_999_999 or 5900 ||
+           P2NativeOpeningState is <0 or >9_999_999 or 5900)
             throw new ArgumentException("Invalid bounded source opening host header.");
     }
     internal void Validate(BattleState state)
@@ -41,9 +50,10 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
             throw new ArgumentException("Source pre-intro requires its authoritative bounded team opening timeline and untouched roots.");
         if(NativeRootExecution && (state.SourceObjects.Instances.Count!=0 || state.TargetAcquisitions is not null ||
             state.SourceTargets is not null || state.SourceTargetedBy is not null || state.SourceTargetRoundSerial.HasValue || state.SourceTargetSelection.HasValue ||
-            state.Fighters.Any(f=>f.PositionY!=FixedPoint.Zero || f.MaxModeRemainingFrames!=0 ||
+            state.Fighters.Select((f,seat)=>f.PositionY!=FixedPoint.Zero || f.MaxModeRemainingFrames!=0 ||
                 (state.Frame==0 ? !f.PendingNativeRoundAir.HasValue || f.SourceNeutral is not null :
-                    f.PendingNativeRoundAir.HasValue || f.SourceNeutral is not {State:0,EntryFrame:0} neutral || neutral.Ticks!=state.Frame))))
-            throw new ArgumentException("Native opening requires the actual immobile State 0 cursor and no other live domain.");
+                    f.PendingNativeRoundAir.HasValue || f.SourceNeutral is not {EntryFrame:0} neutral ||
+                    neutral.State!=NativeStateForSeat(seat) || neutral.Ticks!=state.Frame)).Any(invalid=>invalid)))
+            throw new ArgumentException("Native opening requires its actual immobile authored cursor and no other live domain.");
     }
 }

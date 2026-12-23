@@ -22,6 +22,8 @@ def prove(link,domain,states,actions,policy,air_text):
     s=unique(5900)
     neutral=domain['rootNeutralState']
     target=unique(neutral)
+    selected=domain.get('nativeOpeningState',neutral)
+    if selected!=neutral:unique(selected)
     expect(neutral!=5900 and domain.get('nativeRoundStartState') is None,s,'nativeRoundEntry','ambiguous root lifecycle owner')
     # resetRound explicitly selects first AIR before entering source 5900.
     # Native StateDef anim=-1 leaves that selection (and its clock) untouched,
@@ -38,7 +40,7 @@ def prove(link,domain,states,actions,policy,air_text):
     # boundary, not reuse the historical immediately playable ctrl=1 lane.
     expect(not opening or neutral==0,end,'nativeOpeningHost','native opening host must reach actual source State 0')
     expected_ctrl='0' if opening else '1'
-    expect(end['type']=='changestate' and len(fields)==len(end['entries'])==4 and {k:v.lower() for k,v in fields.items()}=={'type':'changestate','trigger1':'1','value':str(neutral),'ctrl':expected_ctrl},end,'nativeRoundEntry','needs a final unconditional change to its authored neutral with ctrl='+expected_ctrl)
+    expect(end['type']=='changestate' and len(fields)==len(end['entries'])==4 and {k:v.lower() for k,v in fields.items()}=={'type':'changestate','trigger1':'1','value':str(selected),'ctrl':expected_ctrl},end,'nativeRoundEntry','needs a final unconditional change to its authored neutral with ctrl='+expected_ctrl)
     for n,rows in states.items():
         if n in (-4,-3):expect(not any(r['controllers'] for r in rows),s,'nativeRoundEntry','unproved early global owner')
         for r in rows:
@@ -55,6 +57,8 @@ def prove(link,domain,states,actions,policy,air_text):
 
                 if n==-1:expect(c['type']=='changestate' and control_required(cond(c)),c,'nativeRoundEntry','earlier command or automatic entry can preempt root bootstrap')
                 if r!=s:expect(5900 not in c.get('stateDependencies',[]),c,'nativeRoundEntry','other source transfer can enter the native bootstrap')
+                if selected!=neutral and (r!=s or c!=end):
+                    expect(selected not in c.get('stateDependencies',[]),c,'nativeOpeningState','distinct opening state has another source owner or incoming transfer')
     # Do not infer the full table from just headers the generic AIR reader recognized.
     # Unknown clone/Copy Action, signed-but-unsupported keys, or duplicate headers can
     # change zero/least selection. Refuse ambiguity rather than choosing a positive fallback.
@@ -107,7 +111,7 @@ def prove(link,domain,states,actions,policy,air_text):
         writes.append(dict(first=op['first'],last=op['last'],operand=op['operand'],floating=floating,
                            firstTeamRound=op['guard']!='unconditional'))
     expect(writes,s,'nativeRoundEntry','requires an independently owned entry range')
-    result=dict(firstAnimation=first,target=neutral,writes=writes)
+    result=dict(firstAnimation=first,target=selected,writes=writes)
     if opening:result['openingHost']=True
     if animation_steps:result['animationSteps']=animation_steps
     if life_steps:

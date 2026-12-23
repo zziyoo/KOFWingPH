@@ -38,7 +38,7 @@ def declare(link, domain, rows):
                 try:slot,_,_=root_assignment(ctl,dict(ctl['entries']),domain.get('rootFloatSlots',[]))
                 except ObjectGap:continue # regular controller gate reports this
                 used.add(slot);root_writes.add(slot)
-    for root in rows.get(domain['rootNeutralState'],[]):
+    for root in [*rows.get(domain['rootNeutralState'],[]),*rows.get(domain.get('nativeOpeningState'),[])]:
         for ctl in root['controllers']:
             for k,v in ctl['entries']:
                 if not(k.startswith('trigger') or ctl['type']=='changeanim' and k=='value'):continue

@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -149,6 +149,10 @@ def _scope(domain):
     if 'nativeOpeningHost' in domain and (domain['nativeOpeningHost'] is not True or domain.get('nativeRoundEntry') is not True or
             domain.get('rootNeutralState')!=0 or 'winnerReturnTerminal' in domain or 'rootOpeningRetirement' in domain):
         raise ValueError('native opening host requires its independently owned native entry and actual source State 0')
+    if 'nativeOpeningState' in domain and (domain.get('nativeOpeningHost') is not True or
+            type(domain['nativeOpeningState']) is not int or not 0<domain['nativeOpeningState']<=9_999_999 or
+            domain['nativeOpeningState']==5900):
+        raise ValueError('separate native opening state requires an explicit bounded distinct authored state and host')
     if 'rootFloatSlots' in domain:
         slots=domain['rootFloatSlots']
         if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=60 or
@@ -446,6 +450,11 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'],object_link)
             if object_link and object_link.round_entry:
                 neutral_air.update(op['animation'] for op in object_link.round_entry.get('animationSteps',()))
+                intro=object_link.round_entry.get('openingNeutral')
+                if intro:
+                    if neutral_clock is None:
+                        raise SourceGap(source[0],'anim','native opening-to-standing transfer requires both exact finite AIR clocks')
+                    neutral_air.update(a['animation'] for a in intro['animations'])
             air_data(source[0],actions,neutral_air,finite_clock=neutral_clock is not None)  # local proof before lowering dependent moves
         except (SourceGap,ValueError) as e:
             source_neutral=None
@@ -759,18 +768,19 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             fighter.pop('sourceNeutral',None)
             neutral_animations.clear()
         identity_pair=report.get('rootIdentityPairing')=='required-at-roster-load'
+        opening_pair=domain.get('nativeOpeningHost') is True
         report['rootNeutralCoverage']={'parsed':[neutral_state] if neutral_state in states else [],
             'localSemantics':[neutral_state] if source_neutral is not None else [],
             'locallyGenerated':[neutral_state] if source_neutral is not None else [],
-            'dependencyClosed':[neutral_state] if neutral_animations and not identity_pair else [],
-            'finalLinked':[neutral_state] if neutral_animations and not identity_pair else [],
+            'dependencyClosed':[neutral_state] if neutral_animations and not identity_pair and not opening_pair else [],
+            'finalLinked':[neutral_state] if neutral_animations and not identity_pair and not opening_pair else [],
             'coreVerified':[],'windowsVerified':[],'unreachableControllers':[x for x in neutral_excluded if x['kind']!='afterimage-time-one-default-zero-draw']}
         # A reached controller proved observationally inert is not unreachable.
         # Publish this certificate only for the fully linked source corpus.
         no_visible=[x for x in neutral_excluded if x['kind']=='afterimage-time-one-default-zero-draw']
         if no_visible and not report['gaps']:
             report['rootNeutralCoverage']['provedPresentationNoOp']=no_visible
-        if identity_pair:report['rootNeutralCoverage']['intraArchiveDependencyClosed']=[neutral_state] if neutral_animations else []
+        if identity_pair or opening_pair:report['rootNeutralCoverage']['intraArchiveDependencyClosed']=[neutral_state] if neutral_animations else []
         if neutral_standing is not None:
             report['rootNeutralCoverage']['standingPhysics']=neutral_standing
         if neutral_birth is not None:
@@ -801,6 +811,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             'dependencyClosed':linked and not identity_pair and not opening_host,'finalLinked':linked and not identity_pair and not opening_host,'coreVerified':False,'windowsVerified':False}
         if identity_pair or opening_host:report['nativePositiveEntryCoverage']['intraArchiveDependencyClosed']=linked
         if opening_host:report['nativePositiveEntryCoverage']['requiresOpeningHost']=True
+        if 'nativeOpeningState' in domain:
+            n=domain['nativeOpeningState'];generated=bool(local and local.get('openingNeutral'))
+            report['nativeOpeningStateCoverage']={'parsed':[n] if any(s['number']==n for s in original_ir['states']) else [],
+                'localSemantics':[n] if generated else [],'locallyGenerated':[n] if generated else [],
+                'intraArchiveDependencyClosed':linked and generated,'requiresOpeningHost':True,
+                'dependencyClosed':False,'finalLinked':False,'coreVerified':False,'windowsVerified':False}
     from .native_round_host import round_host_audit
     round_host=round_host_audit(original_ir,air)
     if round_host:report['nativeRoundHostEvidence']=round_host

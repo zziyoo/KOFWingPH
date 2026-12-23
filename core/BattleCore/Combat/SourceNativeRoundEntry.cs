@@ -27,6 +27,9 @@ public sealed class SourceNativeRoundEntry
     public int Target {get;}
     // Authored exit explicitly keeps ctrl=0 until the real opening host ends.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OpeningHost {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? OpeningNeutralDocument {get;}
+    internal SourceRootNeutralProgram? OpeningNeutral {get;}
+
     public IReadOnlyList<SourceEntryWrite> Writes {get;}
     // Omit this optional field from the legacy plan identity when no entry animation was authored.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -35,9 +38,12 @@ public sealed class SourceNativeRoundEntry
     public IReadOnlyList<SourceEntryLife>? LifeSteps {get;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceEntryEffect>? EffectSteps {get;}
-    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null,bool openingHost=false) {
+    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null,bool openingHost=false,JsonElement? openingNeutral=null) {
         FirstAnimation=first;Target=target;OpeningHost=openingHost;Writes=Array.AsReadOnly(writes.Take(33).Select(w=>w with {IdentityCondition=w.IdentityCondition?.Clone()}).ToArray());
-        if(first<0 || target is <0 or >9999999 or 5900 || openingHost && target!=0 || Writes.Count is <1 or >32)throw new ArgumentException("Unproved native root entry.");
+        if(first<0 || target is <0 or >9999999 or 5900 || openingNeutral.HasValue!=(openingHost && target!=0) ||
+           Writes.Count is <1 or >32)throw new ArgumentException("Unproved native root entry.");
+        OpeningNeutralDocument=openingNeutral?.Clone();
+        if(OpeningNeutralDocument is {} intro)OpeningNeutral=SourceRootNeutralProgram.Parse(intro);
         foreach(var w in Writes){
             _=w.Keys();
             if(w.IdentityCondition.HasValue && (w.Floating || w.FirstTeamRound || w.First!=w.Last))
@@ -99,11 +105,18 @@ public sealed class SourceNativeRoundEntry
         };
     }
     internal void Bind(SourceRootIntegerBank? native,SourceRootNeutralProgram? neutral) {
-        if(native is null || neutral is null || neutral.State!=Target || neutral.InitialAnimation!=FirstAnimation || !neutral.HasAnimation(FirstAnimation) ||
+        if(native is null || neutral is null || neutral.State!=(OpeningHost?0:Target) || neutral.InitialAnimation!=FirstAnimation || !neutral.HasAnimation(FirstAnimation) ||
             neutral.Automatic.Length!=0 || neutral.PrefixCopies.Length!=0 || neutral.OpeningPalette is not null ||
             Writes.SelectMany(w=>w.Keys()).Except(native.Keys,StringComparer.Ordinal).Any() ||
             AnimationSteps?.Any(r=>!native.Slots.Contains(r.Slot) || !neutral.HasAnimation(r.Animation))==true)
             throw new ArgumentException("Unbound source root entry actor, native animation, owned writes or target.");
+        if(OpeningNeutral is {} intro &&
+            (intro.State!=Target || !intro.HasFiniteSourceAirClock || !neutral.HasFiniteSourceAirClock ||
+             intro.Automatic.Length!=0 || intro.PrefixCopies.Length!=0 || intro.OpeningPalette is not null ||
+             !intro.HasAnimation(FirstAnimation) || AnimationSteps?.Any(r=>!intro.HasAnimation(r.Animation))==true ||
+             intro.RootModeSlots.Any(key=>!native.Keys.Contains(key)) || !intro.AirIsContainedIn(neutral)))
+            throw new ArgumentException("Distinct native opening state needs its own finite, shared authored AIR and root bank.");
+
     }
 }
 public sealed partial class SourceObjectPlan

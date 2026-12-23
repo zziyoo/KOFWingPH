@@ -12,21 +12,22 @@ public sealed partial class BattleSimulation
     internal bool HasNativeEntrySelection=>_sourceObjects?.HasNativeEntries==true;
 
     // The source must itself retain ctrl=0 until FIGHT. This first host only
-    // admits two stationary authored State 0 roots, not a synthetic intro
+    // admits two stationary authored opening roots, not a synthetic intro
     // lock imposed on otherwise actionable source states.
     private bool SupportsNativeOpening =>
         _sourceObjects?.RequiresNativeOpeningHost==true && !RequiresTeamOpening &&
         _training is null && !_recordTargetAcquisitions && !_targetSelection && !_manageSourceTargets &&
-        Enumerable.Range(0,2).All(seat=>_sourceObjects.NativeEntry(seat) is {OpeningHost:true,Target:0} &&
+        Enumerable.Range(0,2).All(seat=>_sourceObjects.NativeEntry(seat) is {OpeningHost:true} &&
             _roster.Fighter(seat).SourceNeutral is {State:0});
 
     internal SourceOpeningTimeline BuildNativeOpening(BattleState state,int preIntro,int intro)
     {
         if(_nativeOpeningSchedule is not null || state.Frame!=0 || state.SourceOpening is not null ||
            !SupportsNativeOpening || _sourceMatch.TeamRoundAges is not {} ages)
-            throw new ArgumentException("Native opening requires both opted-in authored State 0 roots in their authoritative fresh match.");
+            throw new ArgumentException("Native opening requires both opted-in authored opening roots in their authoritative fresh match.");
         state=InitializeNativeRootRound(state);
-        var timeline=new SourceOpeningTimeline(preIntro,intro,_sourceMatch.RoundNumber,ages.P1,ages.P2){NativeRootExecution=true};
+        var timeline=new SourceOpeningTimeline(preIntro,intro,_sourceMatch.RoundNumber,ages.P1,ages.P2){NativeRootExecution=true,
+            P1NativeOpeningState=_sourceObjects!.NativeEntry(0)!.Target,P2NativeOpeningState=_sourceObjects.NativeEntry(1)!.Target};
         timeline.Validate(state);
         _sourceObjects!.ValidateStart(state.SourceObjects);
         _nativeOpeningSchedule=timeline;
@@ -37,17 +38,42 @@ public sealed partial class BattleSimulation
     {
         if(!SupportsNativeOpening || _nativeOpeningSchedule!=timeline || _sourceMatch.TeamRoundAges is not {} ages ||
             timeline.RoundNumber!=_sourceMatch.RoundNumber || timeline.P1RoundsExisted!=ages.P1 ||
-            timeline.P2RoundsExisted!=ages.P2)
+            timeline.P2RoundsExisted!=ages.P2 ||
+            Enumerable.Range(0,2).Any(seat=>timeline.NativeStateForSeat(seat)!=_sourceObjects!.NativeEntry(seat)!.Target))
             throw new ArgumentException("Native opening cursor does not belong to its authoritative schedule.");
         timeline.Validate(state);
         _sourceObjects!.ValidateStart(state.SourceObjects);
         if(state.Frame<=timeline.TotalTicks){
             foreach(int seat in Enumerable.Range(0,2)){
-                var f=state.Fighter(seat);var neutral=_roster.Fighter(seat).SourceNeutral!;
+                var f=state.Fighter(seat);var neutral=NativeOpeningProgram(seat);
                 if(!neutral.AdmitsMotion(f))throw new ArgumentException("Native opening needs stationary root motion.");
                 if(f.SourceNeutral is {} progress)neutral.Validate(progress);
             }
         }
+    }
+
+    private SourceRootNeutralProgram NativeOpeningProgram(int seat)=>
+        _sourceObjects!.NativeEntry(seat)!.OpeningNeutral??_roster.Fighter(seat).SourceNeutral!;
+
+    // Native System.stepRoundState grants ctrl before actionRun. Only roots
+    // still in a different state receive a fresh State 0 entry; its implicit
+    // AIR continues the exact owned cursor, its explicit AIR restarts.
+    private BattleState EnterPlayableNativeStanding(BattleState state,SourceOpeningTimeline timeline,out SourceRootNeutralState?[]? freshSeeds)
+    {
+        freshSeeds=null;
+        if(state.Frame!=timeline.TotalTicks || !timeline.DistinctNativeState)return state;
+        var roots=state.Fighters.ToArray();freshSeeds=new SourceRootNeutralState?[2];
+        for(int seat=0;seat<2;seat++){
+            if(timeline.NativeStateForSeat(seat)==0)continue;
+            var prior=roots[seat].SourceNeutral!;
+            var neutral=_roster.Fighter(seat).SourceNeutral!;
+            // A fresh state entry is an intra-step fact, not a committed
+            // cursor at a frame that has not yet run. Carry it to the
+            // existing source positive-state phase after input arbitration.
+            freshSeeds[seat]=neutral.Seed(state.Frame,prior.Animation,prior.AnimationTick);
+            roots[seat]=roots[seat] with {SourceNeutral=null};
+        }
+        return WithSourceObjectDomain(state,state.SourceObjects!,state.StateVersion,roots);
     }
 
     private BattleStepResult StepNativeOpening(BattleState state,FrameInput input,SourceOpeningTimeline timeline,SourceRandomFrame? random)
@@ -62,7 +88,7 @@ public sealed partial class BattleSimulation
             throw new NotSupportedException("Active object births during native opening are not yet proved.");
         var roots=global.EntryRoots??state.Fighters.ToArray();
         for(int seat=0;seat<2;seat++){
-            var before=state.Fighter(seat);var definition=_roster.Fighter(seat);var neutral=definition.SourceNeutral!;
+            var before=state.Fighter(seat);var definition=_roster.Fighter(seat);var neutral=NativeOpeningProgram(seat);
             var cursor=before.SourceNeutral??neutral.SeedAfterEntryAnimation(state.Frame,
                 global.EntryAir?[seat]??before.PendingNativeRoundAir??throw new ArgumentException("Missing native entry animation."));
             var stepped=neutral.Step(cursor,global.View.RootVariables?[seat]);

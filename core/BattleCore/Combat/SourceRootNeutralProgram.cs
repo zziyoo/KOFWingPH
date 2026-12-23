@@ -28,6 +28,15 @@ public sealed class SourceRootNeutralProgram
     internal IReadOnlyList<string> RootModeSlots {get;}
     internal SourcePaletteBootstrap? OpeningPalette {get;}
     private bool SourceAirClock {get;}
+    internal bool HasFiniteSourceAirClock=>SourceAirClock;
+    // A separate stationary intro shares actual AIR identities/geometry with
+    // the authored State 0; a borrowed or retimed cursor cannot be admitted.
+    internal bool AirIsContainedIn(SourceRootNeutralProgram other)=>_air.All(entry=>
+        other._air.TryGetValue(entry.Key,out var a) && entry.Value.Total==a.Total &&
+        entry.Value.LoopStart==a.LoopStart && entry.Value.Held==a.Held &&
+        entry.Value.Starts.SequenceEqual(a.Starts) && entry.Value.Hurtboxes.Length==a.Hurtboxes.Length &&
+        entry.Value.Hurtboxes.Zip(a.Hurtboxes).All(pair=>pair.First.SequenceEqual(pair.Second)));
+
     internal bool RequiresRootProvider=>Automatic.Length>0 || RootModeSlots.Count>0;
     internal string AutomaticIdentity=>_fingerprint;
     public int State {get;}

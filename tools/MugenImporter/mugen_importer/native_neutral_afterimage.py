@@ -23,7 +23,9 @@ def prove(row,controller,condition,link):
             fields['time']=='1' and condition==parse_expression('time=0'),
             'only exact local AfterImage time=1 at Time=0 with all other source defaults is proved')
     require(link is not None and link.schema_version==2 and link.round_entry is not None and
-            link.round_entry['target']==row['number'] and link.native_integers is not None and
+            (link.round_entry['target']==row['number'] or row['number']==0 and
+             link.round_entry.get('openingHost') is True and bool(link.round_entry.get('openingNeutral'))) and
+            link.native_integers is not None and
             not (link.transfer_runtime or link.target_bind_runtime or link.winner is not None or
                  link.palette_bootstrap is not None or link.opening_config is not None or link.opening_retirement is not None),
             'inert default AfterImage requires its own proved ordinary native root entry and closed lifecycle')

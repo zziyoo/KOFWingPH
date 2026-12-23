@@ -243,7 +243,7 @@ public sealed class MatchSession
         _roundSession.PrimeTeamOpeningInputs(preIntro,intro,RoundInputBuffer);
     }
 
-    /// <summary>Bind a real authored ctrl=0 native State 0 opening before the
+    /// <summary>Bind a real authored ctrl=0 native stationary opening before the
     /// first committed tick. Normal scheduler/step and presentation observers
     /// then advance the opening, preserving the match round timer.</summary>
     public void BeginNativeSourceOpening(int preIntroTicks,int introTicks)

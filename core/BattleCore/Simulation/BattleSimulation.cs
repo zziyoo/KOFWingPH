@@ -433,10 +433,11 @@ public sealed partial class BattleSimulation
         }
         if(_sourceObjects?.RequiresNativeOpeningHost==true && state.SourceOpening?.NativeRootExecution!=true)
             throw new ArgumentException("Authored ctrl=0 native entry requires its retained real opening host schedule.");
+        SourceRootNeutralState?[]? nativeBoundarySeeds=null;
         if(state.SourceOpening is {NativeRootExecution:true} nativeOpening){
             RequireNativeOpeningContext(nativeOpening,state);
             if(state.Frame<nativeOpening.TotalTicks)return StepNativeOpening(state,input,nativeOpening,random);
-            state=state with {SourceOpening=null}; // normal live phases; wrapper retains the host receipt
+            state=EnterPlayableNativeStanding(state,nativeOpening,out nativeBoundarySeeds) with {SourceOpening=null}; // wrapper retains the actual host receipt
         }
         if(RequiresTeamOpening) {
             if(_training is not null || _sourceMatch.TeamRoundAges is null)
@@ -463,12 +464,12 @@ public sealed partial class BattleSimulation
         if(!_recordTargetAcquisitions) {
             if(state.TargetAcquisitions is not null)
                 throw new ArgumentException("Acquisition checkpoint requires its experimental recording mode.");
-            return FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY,_sourceObjects):null,random));
+            return FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY,_sourceObjects):null,random,nativeBoundarySeeds));
         }
         if(state.TargetAcquisitions is null && state.Frame != 0)
             throw new ArgumentException("Acquisition recording must begin with a fresh round or its complete checkpoint.");
         state.TargetAcquisitions?.Validate(state.Frame);
-        var step=FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY,_sourceObjects):null,random));
+        var step=FinishTargetEnvelope(state,StepCore(state,input,_targetSelection?new SourceTargetFrame(state,PreparedTargetRows(state),_stage.GroundY,_sourceObjects):null,random,nativeBoundarySeeds));
         var archive=(state.TargetAcquisitions??new TargetAcquisitionState([])).Append(step.TargetAcquisitions);
         archive.Validate(step.State.Frame);
         var committed=step.State with {TargetAcquisitions=archive};
@@ -476,7 +477,7 @@ public sealed partial class BattleSimulation
             step.EventAnchors,step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions);
     }
 
-    private BattleStepResult StepCore(BattleState state, FrameInput input,SourceTargetFrame? targets,SourceRandomFrame? random)
+    private BattleStepResult StepCore(BattleState state, FrameInput input,SourceTargetFrame? targets,SourceRandomFrame? random,SourceRootNeutralState?[]? nativeBoundarySeeds)
     {
         ArgumentNullException.ThrowIfNull(state);
         if ((state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) &&
@@ -1313,7 +1314,7 @@ public sealed partial class BattleSimulation
         // Source displacements must enter the same wall/push pass as native displacement.
         // Both seats' committed input, identity and elapsed time are visible before either runs.
         var actionCreations=_sourceObjects is null?null:new List<SourceActionCreation>();
-        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame,targets,!roundOutroPending,superPauseRequest?.IsActive==true,random,globalFrame?.EntryAir) : null;
+        FighterState[]? sourceTicks = _hasSourcePrograms ? AdvanceSourceTicks(state,candidates,frozenThisFrame,globalFrame?.View??state.SourceObjects,actionCreations,effectFrame,targets,!roundOutroPending,superPauseRequest?.IsActive==true,random,globalFrame?.EntryAir,nativeBoundarySeeds) : null;
 
         // ── 第 3 阶段：场地边界（D70）——双方候选统一钳制（含空中）。
         // E5 板边击退：地面受击/防御者撞墙时，把被钳制掉的位移转给当前招式的攻击方，
@@ -2017,7 +2018,7 @@ public sealed partial class BattleSimulation
         SourceVelocityX=FixedPoint.Zero,SourceVelocityY=FixedPoint.Zero,SourceVelocitySet=false
     };
 
-    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain,List<SourceActionCreation>? actionCreations,SourceExplodFrame? effects,SourceTargetFrame? targets,bool neutralEligible,bool pauseStarting,SourceRandomFrame? random,int?[]? entryAir)
+    private FighterState[] AdvanceSourceTicks(BattleState state,FighterCandidate[] candidates,bool[] frozen,SourceObjectsState? sourceDomain,List<SourceActionCreation>? actionCreations,SourceExplodFrame? effects,SourceTargetFrame? targets,bool neutralEligible,bool pauseStarting,SourceRandomFrame? random,int?[]? entryAir,SourceRootNeutralState?[]? nativeBoundarySeeds)
     {
         var views=new FighterState[candidates.Length];
         for(int i=0;i<views.Length;i++) {
@@ -2090,7 +2091,7 @@ public sealed partial class BattleSimulation
                     // not the synthetic visual standing clip. Startup/native returns
                     // outside an authored motion use the explicitly linked birth AIR.
                     var leaving=before.MoveId is string priorMove?definition.FindMoveByIdOrNull(priorMove)?.SourceProgram:null;
-                    var idle=before.SourceNeutral??(entryAir?[i] is int activeAir?rootNeutral.SeedAfterEntryAnimation(state.Frame,activeAir):rootNeutral.Seed(state.Frame,leaving?.Animation,before.MoveElapsedFrames));
+                    var idle=before.SourceNeutral??nativeBoundarySeeds?[i]??(entryAir?[i] is int activeAir?rootNeutral.SeedAfterEntryAnimation(state.Frame,activeAir):rootNeutral.Seed(state.Frame,leaving?.Animation,before.MoveElapsedFrames));
                     if(!pauseStarting) {
                         var progress=rootNeutral.Step(idle,sourceDomain?.RootVariables?[i]);
                         idle=progress.State;

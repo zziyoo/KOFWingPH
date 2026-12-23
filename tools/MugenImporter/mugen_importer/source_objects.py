@@ -641,6 +641,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             if link.phases:
                 from .object_phases import parent_intervals
                 parent_intervals(link,state_rows)
+        if domain.get('nativeOpeningState') is not None:
+            from .native_opening_neutral import prove
+            with link.checking('native-opening-state'):
+                prove(link,domain,state_rows,action_rows,policy,authored_states)
     if link.winner:
         from .winner_integer_writes import bind
         bind(link)
@@ -923,7 +927,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         if link.winner:
             with link.checking("winner-resources"):
                 winner_outro.require_sprites(link,state_rows)
-    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start and s["number"] not in winner_states and not (link.round_entry and s["number"]==5900)]
+    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start and s["number"] not in winner_states and not (link.round_entry and (s["number"]==5900 or link.round_entry.get('openingNeutral') and s["number"]==link.round_entry['target']))]
     return link
 
 
