@@ -33,6 +33,22 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
     public int P2NativeExitTarget {get;init;}
     internal bool HasPositiveSuccessor=>P1NativeExitTarget!=0||P2NativeExitTarget!=0;
     internal int NativeExitTargetForSeat(int seat)=>seat switch {0=>P1NativeExitTarget,1=>P2NativeExitTarget,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? P1NativeBranchTick {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? P2NativeBranchTick {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int P1NativeBranchCount {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int P2NativeBranchCount {get;init;}
+    internal bool HasNativeBranches=>P1NativeBranchTick.HasValue||P2NativeBranchTick.HasValue;
+    internal int? NativeBranchTickForSeat(int seat)=>seat switch {0=>P1NativeBranchTick,1=>P2NativeBranchTick,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
+    internal int NativeBranchCountForSeat(int seat)=>seat switch {0=>P1NativeBranchCount,1=>P2NativeBranchCount,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
+    private bool ValidNativeBranches(int seat){
+        var tick=NativeBranchTickForSeat(seat);int count=NativeBranchCountForSeat(seat);
+        return tick.HasValue?NativeRootExecution&&tick is >=0 and <=3600&&count is >=2 and <=16&&
+            NativeStateForSeat(seat)!=0&&!NativeExitForSeat(seat).HasValue&&!NativeAnimEndForSeat(seat)&&NativeExitTargetForSeat(seat)==0:count==0;
+    }
     internal bool HasAnimationEndExit=>P1NativeExitOnAnimEnd || P2NativeExitOnAnimEnd;
     internal bool NativeAnimEndForSeat(int seat)=>seat switch {0=>P1NativeExitOnAnimEnd,1=>P2NativeExitOnAnimEnd,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
 
@@ -47,7 +63,7 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
 
     internal void ValidateHeader()
     {
-        if(PreIntroTicks is <0 or >MaxPreIntroTicks || IntroTicks<0 || IntroTicks>(OrderedRetirement||NativeRootExecution?MaxOrderedIntroTicks:MaxIntroTicks) ||
+        if(!ValidNativeBranches(0)||!ValidNativeBranches(1)||PreIntroTicks is <0 or >MaxPreIntroTicks || IntroTicks<0 || IntroTicks>(OrderedRetirement||NativeRootExecution?MaxOrderedIntroTicks:MaxIntroTicks) ||
            TotalTicks<1 || RoundNumber is <1 or >15 || P1RoundsExisted!=RoundNumber-1 || P2RoundsExisted!=RoundNumber-1 ||
            (RoundNumber==1||NativeRootExecution) && PreIntroTicks==0 || NativeRootExecution && OrderedRetirement ||
            !NativeRootExecution && DistinctNativeState || P1NativeOpeningState is <0 or >9_999_999 or 5900 ||
@@ -66,6 +82,13 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
     {
         if(frame==0)return f.PendingNativeRoundAir.HasValue && f.SourceNeutral is null;
         if(f.PendingNativeRoundAir.HasValue || f.SourceNeutral is not {} n || n.Ticks!=frame-n.EntryFrame)return false;
+        if(NativeBranchTickForSeat(seat) is int tick){
+            if(n.NativeOpeningExitReceipt is not null)return false;
+            if(frame<=tick)return n.State==NativeStateForSeat(seat)&&n.EntryFrame==0&&n.NativeOpeningBranchReceipt is null;
+            return n.NativeOpeningBranchReceipt is {} branch&&branch.FromState==NativeStateForSeat(seat)&&branch.AtFrame==tick&&
+                branch.TargetState==n.State&&branch.Index<NativeBranchCountForSeat(seat);
+        }
+        if(n.NativeOpeningBranchReceipt is not null)return false;
         if(!NativeAnimEndForSeat(seat))return n.NativeOpeningExitReceipt is null &&
             (n.State,n.EntryFrame)==ExpectedNativeCursor(seat,frame);
         return n.State==NativeStateForSeat(seat)?n.EntryFrame==0&&n.NativeOpeningExitReceipt is null:
@@ -81,6 +104,18 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
              state.Frame>TotalTicks && NativeExitTargetForSeat(seat)!=0))
             throw new ArgumentException("Animation-end transfer receipt belongs to a different opening host.");
 
+        for(int seat=0;seat<2;seat++)if(state.Fighter(seat).SourceNeutral?.NativeOpeningBranchReceipt is {} branch){
+            if(!NativeRootExecution||NativeBranchTickForSeat(seat)!=branch.AtFrame||branch.FromState!=NativeStateForSeat(seat)||
+               branch.Index>=NativeBranchCountForSeat(seat)||state.Frame<=branch.AtFrame||state.Frame>TotalTicks)
+                throw new ArgumentException("Native opening branch receipt belongs to a different opening host.");
+            // The proved target cannot write the own root bank on transfer.
+            // At the immediate commit, verify observed reads against that
+            // exact bank before later real global writers may change it.
+            if(state.Frame==branch.AtFrame+1 &&
+                (state.SourceObjects?.RootVariables is not {} banks||
+                 branch.Bank.Any(p=>!banks[seat].TryGetValue(p.Key,out int value)||value!=p.Value)))
+                throw new ArgumentException("Native opening branch receipt differs from its committed own bank.");
+        }
         if(NativeRootExecution && state.Frame>TotalTicks){
             if(state.SourceObjects?.RootVariables is null || state.Fighters.Any(f=>f.PendingNativeRoundAir.HasValue))
                 throw new ArgumentException("Completed native opening needs its retained root provider and completed entry.");

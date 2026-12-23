@@ -10,7 +10,7 @@ def prove(link,domain,states,actions,policy,object_states):
     expect(link.round_entry is not None and link.round_entry.get('openingHost') is True and
            link.round_entry['target']==n and len(rows)==1 and n not in object_states,
            anchor,'nativeOpeningState','distinct opening program needs its exact native source entry and sole root ownership')
-    row=rows[0];body=row;exit_row=None;exit_tick=None;exit_anim_end=False;target=0;successor=None
+    row=rows[0];body=row;exit_row=None;exit_tick=None;exit_anim_end=False;target=0;successor=None;branch_rows=[];branch_owners=[];branch_sites=[];branch_tick=None
     if domain.get('nativeOpeningExit') is True:
         expect(bool(row['controllers']),row,'nativeOpeningExit','missing actual terminating opening controller')
         exit_row=row['controllers'][-1];fields=dict(exit_row['entries']);test=cond(exit_row)
@@ -39,6 +39,9 @@ def prove(link,domain,states,actions,policy,object_states):
         # neutral controller lowerer. Only the exact final transfer is a host
         # transition; no later row or reordered controller is silently ignored.
         body={**row,'controllers':row['controllers'][:-1]}
+    if domain.get('nativeOpeningBranches') is True:
+        from .native_opening_branches import prove_suffix
+        body,branch_tick,branch_rows,branch_owners,branch_sites=prove_suffix(link,row,states,object_states)
     try:
         def lower_body(source):
             program,needed,excluded,standing,birth,clock=lower(source,actions,policy,
@@ -52,15 +55,17 @@ def prove(link,domain,states,actions,policy,object_states):
         program,needed=lower_body(body)
         if domain.get('nativeOpeningOwnRandom') is True:
             expect(program.get('openingOwnRandom') is True,row,'nativeOpeningOwnRandom','explicit source-owned initial random domain has no proved VarRandom')
-        next_program=None
+        next_program=None;branch_programs=[]
         if successor is not None:
             next_program,next_air=lower_body(successor)
             needed.update(next_air)
+        for branch in branch_owners:
+            next_body,next_air=lower_body(branch);branch_programs.append(next_body);needed.update(next_air)
         needed.add(link.round_entry['firstAnimation'])
         needed.update(a['animation'] for a in link.round_entry.get('animationSteps',()))
         animations=air_data(row,actions,needed,finite_clock=True)
     except SourceGap as error:
-        owners=[row]+([successor] if successor is not None else [])
+        owners=[row]+([successor] if successor is not None else [])+branch_owners
         at=next((c for owner in owners for c in [owner,*owner['controllers']]
                  if (c['file'],c['line'])==(error.gap['file'],error.gap['line'])),row)
         raise ObjectGap(at,error.gap['field'],error.gap['reason']) from error
@@ -70,6 +75,11 @@ def prove(link,domain,states,actions,policy,object_states):
     link.round_entry['openingNeutral']={**program,'animations':list(animations.values())}
     if next_program is not None:
         link.round_entry['openingSuccessor']={**next_program,'animations':list(animations.values())}
+    if branch_programs:
+        link.round_entry['openingBranches']={'tick':branch_tick,'rows':branch_rows,
+            'states':[{**p,'animations':list(animations.values())} for p in branch_programs]}
+        for i,(site,branch) in enumerate(zip(branch_sites,branch_rows)):
+            link.edge('authored-opening-transfer',f'state:{n}',f"state:{branch['target']}",site,'value',f'pre-FIGHT/source-order/{i}')
     if exit_row is not None:
         if exit_anim_end:link.round_entry['openingExitOnAnimEnd']=True
         else:link.round_entry['openingExitTick']=exit_tick
@@ -81,9 +91,9 @@ def prove(link,domain,states,actions,policy,object_states):
     link.edge('requires-authoritative-opening',f'state:{n}',host,row,phase='FIGHT')
     link.edge('enters-authored-standing',host,'state:0',states[0][0],phase='control-restoration-before-actionRun')
 
-    for owner in [row]+([successor] if successor is not None else []):
+    for owner in [row]+([successor] if successor is not None else [])+branch_owners:
         owner_id=f"state:{owner['number']}"
-        if owner is successor:
+        if owner is not row:
             link.edge('requires-authoritative-opening',owner_id,host,owner,phase='FIGHT')
         for a in animations:
             link.edge('uses-authored-air',owner_id,link.animation(a),owner,phase='native-opening-air')

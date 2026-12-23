@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','nativeOpeningBranches','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -159,6 +159,9 @@ def _scope(domain):
         raise ValueError('native opening successor requires the explicitly authored exit domain')
     if 'nativeOpeningOwnRandom' in domain and (domain['nativeOpeningOwnRandom'] is not True or 'nativeOpeningState' not in domain):
         raise ValueError('native opening own random requires the explicitly owned distinct source state and host')
+    if 'nativeOpeningBranches' in domain and (domain['nativeOpeningBranches'] is not True or 'nativeOpeningState' not in domain or
+            'nativeOpeningExit' in domain or 'nativeOpeningSuccessor' in domain):
+        raise ValueError('ordered native opening branches require a distinct opening host with no competing single-exit domain')
     if 'rootFloatSlots' in domain:
         slots=domain['rootFloatSlots']
         if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=60 or
@@ -822,6 +825,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             ids=[n]
             if generated and local.get('openingSuccessor'):
                 ids.append(local['openingSuccessor']['state'])
+            if generated and local.get('openingBranches'):
+                ids.extend(p['state'] for p in local['openingBranches']['states'])
             report['nativeOpeningStateCoverage']={'parsed':[x for x in ids if any(s['number']==x for s in original_ir['states'])],
                 'localSemantics':ids if generated else [],'locallyGenerated':ids if generated else [],
                 'intraArchiveDependencyClosed':linked and generated,'requiresOpeningHost':True,
@@ -831,6 +836,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 report['nativeOpeningStateCoverage']['ownRandomRanges']={key:list(ends) for key,ends in sorted(object_link.native_opening_random_ranges.items())}
             if generated and local.get('openingSuccessor'):
                 report['nativeOpeningStateCoverage']['authoredExitTarget']=local['openingSuccessor']['state']
+            if generated and local.get('openingBranches'):
+                report['nativeOpeningStateCoverage']['authoredBranchTick']=local['openingBranches']['tick']
+                report['nativeOpeningStateCoverage']['orderedBranchTargets']=[b['target'] for b in local['openingBranches']['rows']]
             if generated and 'openingExitTick' in local:
                 report['nativeOpeningStateCoverage']['authoredExitTick']=local['openingExitTick']
             if generated and local.get('openingExitOnAnimEnd') is True:

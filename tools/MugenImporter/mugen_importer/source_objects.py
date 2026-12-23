@@ -933,6 +933,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         opening_states.add(5900)
         for key in ('openingNeutral','openingSuccessor'):
             if link.round_entry.get(key):opening_states.add(link.round_entry[key]['state'])
+        opening_states.update(p['state'] for p in link.round_entry.get('openingBranches',{}).get('states',()))
     link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start and s["number"] not in winner_states and s["number"] not in opening_states]
     return link
 

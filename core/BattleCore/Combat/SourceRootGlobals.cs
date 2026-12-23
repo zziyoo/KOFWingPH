@@ -227,6 +227,7 @@ public sealed partial class SourceObjectPlan
     internal bool HasNativeOpeningRandom=>_scopes.Values.Any(s=>s.RoundEntry?.OpeningNeutral?.UsesNativeOpeningRandom==true);
     // The global frame is an uncommitted transaction. Its own bank clones are
     // shared by the ordered initial state controllers; never mutate a snapshot.
+    internal void ChargeNativeOpeningBranch(GlobalFrame frame)=>frame.Charge(_controllerBudget);
     internal Dictionary<string,int>[] NativeOpeningBanks(GlobalFrame frame)=>CopyBanks(frame.View);
     internal void WriteNativeOpeningRandom(GlobalFrame frame,int seat,Dictionary<string,int> bank,string slot,int value){
         var scope=_scopes[seat];var source=scope.RoundEntry?.OpeningNeutral;

@@ -134,7 +134,7 @@ public static class SourceObjectPlanLoader
                     }
                     SourceNativeRoundEntry? entry=null;
                     if(root.TryGetProperty("nativeRoundEntry",out var e)){
-                        Fields(e,"firstAnimation","target","writes","animationSteps","lifeSteps","effectSteps","openingHost","openingNeutral","openingExitTick","openingExitOnAnimEnd","openingSuccessor");
+                        Fields(e,"firstAnimation","target","writes","animationSteps","lifeSteps","effectSteps","openingHost","openingNeutral","openingExitTick","openingExitOnAnimEnd","openingSuccessor","openingBranches");
                         if(e.TryGetProperty("openingHost",out var openingMarker) && openingMarker.ValueKind!=JsonValueKind.True)
                             throw new ArgumentException("Native opening host must be explicitly true or absent.");
                         if(e.TryGetProperty("openingExitOnAnimEnd",out var animEndMarker) && animEndMarker.ValueKind!=JsonValueKind.True)
@@ -160,7 +160,8 @@ public static class SourceObjectPlanLoader
                             e.TryGetProperty("openingNeutral",out var openingNeutral)?openingNeutral:null,
                             e.TryGetProperty("openingExitTick",out _)?Int(e,"openingExitTick"):null,
                             e.TryGetProperty("openingExitOnAnimEnd",out var animEndExit)&&animEndExit.GetBoolean(),
-                            e.TryGetProperty("openingSuccessor",out var openingSuccessor)?openingSuccessor:null);
+                            e.TryGetProperty("openingSuccessor",out var openingSuccessor)?openingSuccessor:null,
+                            e.TryGetProperty("openingBranches",out var openingBranches)?openingBranches:null);
                         entry.Bind(native,doc.Fighter.SourceNeutral);
                     }
                     SourceRootIdentity? identity=null;

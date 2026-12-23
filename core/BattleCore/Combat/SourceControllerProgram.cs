@@ -1362,6 +1362,28 @@ public sealed class SourceControllerProgram
         foreach(var node in expression.GetProperty("args").EnumerateArray())
             foreach(var descendant in NeutralNodes(node))yield return descendant;
     }
+    internal IEnumerable<string> ValidateNativeOpeningBranch(JsonElement condition,int tick){
+        bool MandatoryTime(JsonElement n){
+            if(NeutralComparison(n,"time","=",tick.ToString(CultureInfo.InvariantCulture)))return true;
+            string? kind=n.GetProperty("kind").GetString(),value=n.GetProperty("value").GetString();
+            var a=n.GetProperty("args");
+            return (kind is "binary" or "group"&&value=="&&" || kind=="group"&&a.GetArrayLength()==1)&&
+                a.EnumerateArray().Any(MandatoryTime);
+        }
+        if(!NeutralPredicate(condition,true)||!MandatoryTime(condition)||
+           NeutralNodes(condition).Any(n=>n.GetProperty("kind").GetString()=="symbol"&&n.GetProperty("value").GetString()!="time")||
+           ValidateExpression(condition)!="int")
+            throw new ArgumentException("Unproved same-Time own integer native opening branch condition.");
+        return NeutralNodes(condition).Where(n=>n.GetProperty("kind").GetString()=="rootvar")
+            .Select(n=>SourceRootIntegerBank.Key(Number(n.GetProperty("args")[0]))).Distinct(StringComparer.Ordinal);
+    }
+    internal bool EvaluateNativeOpeningBranch(JsonElement condition,int tick,IReadOnlyDictionary<string,int> bank){
+        // The very same typed expression evaluator, without RNG or external
+        // actor/animation operands in this proved branch predicate.
+        var ctx=new ProgramContext(this,default,default,tick,new(StringComparer.Ordinal),"I","S",null,0){Bank=bank};
+        return ctx.Eval(condition).Truth;
+    }
+
     internal bool NeutralReadsAirClock=>NeutralExpressions.SelectMany(NeutralNodes).Any(n=>
         n.GetProperty("kind").GetString()=="symbol" && n.GetProperty("value").GetString()=="animtime");
     internal IEnumerable<string> NeutralModeSlots=>NeutralExpressions.SelectMany(NeutralNodes).

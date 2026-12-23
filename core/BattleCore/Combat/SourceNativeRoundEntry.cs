@@ -32,6 +32,8 @@ public sealed class SourceNativeRoundEntry
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? OpeningSuccessorDocument {get;}
     internal SourceRootNeutralProgram? OpeningSuccessor {get;}
     internal int OpeningExitTarget=>OpeningSuccessor?.State??0;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? OpeningBranchesDocument {get;}
+    internal SourceNativeOpeningBranches? OpeningBranches {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? OpeningExitTick {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OpeningExitOnAnimEnd {get;}
 
@@ -45,7 +47,7 @@ public sealed class SourceNativeRoundEntry
     public IReadOnlyList<SourceEntryLife>? LifeSteps {get;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceEntryEffect>? EffectSteps {get;}
-    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null,bool openingHost=false,JsonElement? openingNeutral=null,int? openingExitTick=null,bool openingExitOnAnimEnd=false,JsonElement? openingSuccessor=null) {
+    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null,bool openingHost=false,JsonElement? openingNeutral=null,int? openingExitTick=null,bool openingExitOnAnimEnd=false,JsonElement? openingSuccessor=null,JsonElement? openingBranches=null) {
         FirstAnimation=first;Target=target;OpeningHost=openingHost;Writes=Array.AsReadOnly(writes.Take(33).Select(w=>w with {IdentityCondition=w.IdentityCondition?.Clone()}).ToArray());
         if(first<0 || target is <0 or >9999999 or 5900 || openingNeutral.HasValue!=(openingHost && target!=0) ||
            (openingExitTick.HasValue||openingExitOnAnimEnd)&&!openingNeutral.HasValue ||
@@ -59,6 +61,12 @@ public sealed class SourceNativeRoundEntry
             if(OpeningNeutral is null || (!OpeningExitTick.HasValue&&!OpeningExitOnAnimEnd) ||
                OpeningSuccessor.State is 0 or 5900 || OpeningSuccessor.State==Target)
                 throw new ArgumentException("Unproved distinct source opening successor.");
+        }
+        OpeningBranchesDocument=openingBranches?.Clone();
+        if(OpeningBranchesDocument is {} table){
+            if(OpeningNeutral is null||OpeningSuccessor is not null||OpeningExitTick.HasValue||OpeningExitOnAnimEnd)
+                throw new ArgumentException("Competing or unowned native opening branch table.");
+            OpeningBranches=new(table,OpeningNeutral);
         }
         foreach(var w in Writes){
             _=w.Keys();
@@ -137,6 +145,13 @@ public sealed class SourceNativeRoundEntry
              successor.OpeningPalette is not null || successor.RootModeSlots.Any(key=>!native.Keys.Contains(key)) ||
              !OpeningNeutral!.AirIsContainedIn(successor) || !successor.AirIsContainedIn(neutral)))
             throw new ArgumentException("Opening successor needs all inherited source AIR, its own exact clock and native root bank.");
+        if(OpeningBranches is {} branches){
+            if(branches.ReadSlots.Any(slot=>!native.Keys.Contains(slot))||
+               branches.Programs.Any(p=>!p.HasFiniteSourceAirClock||p.Automatic.Length!=0||p.PrefixCopies.Length!=0||
+                    p.OpeningPalette is not null||p.RootModeSlots.Any(slot=>!native.Keys.Contains(slot))||
+                    !OpeningNeutral!.AirIsContainedIn(p)||!p.AirIsContainedIn(neutral)))
+                throw new ArgumentException("Native opening branch needs owned integer guards and all linked independent source AIR.");
+        }
 
     }
 }

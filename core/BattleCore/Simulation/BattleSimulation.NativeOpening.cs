@@ -30,7 +30,9 @@ public sealed partial class BattleSimulation
             P1NativeOpeningState=_sourceObjects!.NativeEntry(0)!.Target,P2NativeOpeningState=_sourceObjects.NativeEntry(1)!.Target,
             P1NativeExitTick=_sourceObjects.NativeEntry(0)!.OpeningExitTick,P2NativeExitTick=_sourceObjects.NativeEntry(1)!.OpeningExitTick,
             P1NativeExitOnAnimEnd=_sourceObjects.NativeEntry(0)!.OpeningExitOnAnimEnd,P2NativeExitOnAnimEnd=_sourceObjects.NativeEntry(1)!.OpeningExitOnAnimEnd,
-            P1NativeExitTarget=_sourceObjects.NativeEntry(0)!.OpeningExitTarget,P2NativeExitTarget=_sourceObjects.NativeEntry(1)!.OpeningExitTarget};
+            P1NativeExitTarget=_sourceObjects.NativeEntry(0)!.OpeningExitTarget,P2NativeExitTarget=_sourceObjects.NativeEntry(1)!.OpeningExitTarget,
+            P1NativeBranchTick=_sourceObjects.NativeEntry(0)!.OpeningBranches?.Tick,P2NativeBranchTick=_sourceObjects.NativeEntry(1)!.OpeningBranches?.Tick,
+            P1NativeBranchCount=_sourceObjects.NativeEntry(0)!.OpeningBranches?.Count??0,P2NativeBranchCount=_sourceObjects.NativeEntry(1)!.OpeningBranches?.Count??0};
         timeline.Validate(state);
         _sourceObjects!.ValidateStart(state.SourceObjects);
         _nativeOpeningSchedule=timeline;
@@ -45,13 +47,17 @@ public sealed partial class BattleSimulation
             Enumerable.Range(0,2).Any(seat=>timeline.NativeStateForSeat(seat)!=_sourceObjects!.NativeEntry(seat)!.Target ||
                 timeline.NativeExitForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitTick ||
                 timeline.NativeAnimEndForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitOnAnimEnd ||
-                timeline.NativeExitTargetForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitTarget))
+                timeline.NativeExitTargetForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitTarget||
+                timeline.NativeBranchTickForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningBranches?.Tick||
+                timeline.NativeBranchCountForSeat(seat)!=(_sourceObjects.NativeEntry(seat)!.OpeningBranches?.Count??0)))
             throw new ArgumentException("Native opening cursor does not belong to its authoritative schedule.");
         timeline.Validate(state);
         _sourceObjects!.ValidateStart(state.SourceObjects);
         for(int seat=0;seat<2;seat++)if(state.Fighter(seat).SourceNeutral?.NativeOpeningExitReceipt is {} receipt &&
             _sourceObjects.NativeEntry(seat)!.OpeningNeutral?.IsExactAnimEnd(receipt.Animation,receipt.ControlTick)!=true)
             throw new ArgumentException("Animation-end transfer receipt does not match the actual source AIR clock.");
+        for(int seat=0;seat<2;seat++)if(state.Fighter(seat).SourceNeutral?.NativeOpeningBranchReceipt is {} branch)
+            (_sourceObjects.NativeEntry(seat)!.OpeningBranches??throw new ArgumentException("Unowned native branch receipt.")).Verify(branch);
         if(state.Frame<=timeline.TotalTicks){
             foreach(int seat in Enumerable.Range(0,2)){
                 var f=state.Fighter(seat);var neutral=NativeOpeningProgram(seat,f.SourceNeutral?.State);
@@ -67,6 +73,7 @@ public sealed partial class BattleSimulation
         return actual==0?_roster.Fighter(seat).SourceNeutral!:
             actual==entry.Target&&entry.OpeningNeutral is {} intro?intro:
             entry.OpeningSuccessor is {} target&&actual==target.State?target:
+            entry.OpeningBranches?.Program(actual)??
                 throw new ArgumentException("Unowned current native opening state.");
     }
 
@@ -112,7 +119,18 @@ public sealed partial class BattleSimulation
             Action<string,int>? writeRoot=neutral.UsesNativeOpeningRandom?
                 (slot,value)=>plan.WriteNativeOpeningRandom(global,seat,openingBanks![seat],slot,value):null;
             (SourceRootNeutralState State,bool StopVelocity) stepped;
-            if(cursor.State==entry.Target&&cursor.State!=0&&(entry.OpeningExitTick.HasValue||entry.OpeningExitOnAnimEnd)){
+            if(cursor.State==entry.Target&&entry.OpeningBranches is {} branches&&cursor.Ticks==branches.Tick){
+                var prepared=neutral.PrepareFinite(cursor,bank,random,writeRoot);
+                var receipt=branches.Choose(state.Frame,cursor.Ticks,bank,()=>plan.ChargeNativeOpeningBranch(global));
+                if(receipt.Index>=0){
+                    neutral=NativeOpeningProgram(seat,receipt.TargetState);
+                    cursor=neutral.SeedAfterNativeOpeningTransfer(state.Frame,prepared) with {NativeOpeningBranchReceipt=receipt};
+                    stepped=neutral.Step(cursor,bank);
+                }else{
+                    stepped=neutral.CommitPreparedFinite(cursor,prepared);
+                    stepped=(stepped.State with {NativeOpeningBranchReceipt=receipt},stepped.StopVelocity);
+                }
+            }else if(cursor.State==entry.Target&&cursor.State!=0&&(entry.OpeningExitTick.HasValue||entry.OpeningExitOnAnimEnd)){
                 var prepared=neutral.PrepareFinite(cursor,bank,random,writeRoot);
                 bool end=entry.OpeningExitOnAnimEnd&&neutral.IsExactAnimEnd(prepared.Animation,prepared.ControlTick);
                 if(entry.OpeningExitTick==cursor.Ticks||end){
