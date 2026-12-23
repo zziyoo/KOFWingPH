@@ -43,14 +43,15 @@ public partial class R19CRootPaletteProbe:Node {
         var args=OS.GetCmdlineUserArgs();
         bool independent=args.Length==3&&args[2]=="independent-helper";
         bool animationEnd=args.Length==3&&args[2]=="native-opening-anim-exit";
-        bool openingHost=animationEnd||args.Length==3&&(args[2]=="native-opening"||args[2]=="native-opening-state"||args[2]=="native-opening-exit");
+        bool successor=args.Length==3&&args[2]=="native-opening-successor";
+        bool openingHost=animationEnd||successor||args.Length==3&&(args[2]=="native-opening"||args[2]=="native-opening-state"||args[2]=="native-opening-exit");
         bool native=args.Length==3&&(args[2]=="native-entry"||openingHost);
         bool authored=args.Length==3&&(args[2]=="authored"||independent||native);
         Check(args.Length==2||authored,"two original packages required");
         var packs=new[]{Load(args[0],0,authored),Load(args[1],1,authored)};
         var roster=new FightRoster(packs[0].Doc.Fighter,packs[1].Doc.Fighter);
         var plan=SourceObjectPlanLoader.Load(packs[0].Doc,packs[1].Doc)!.ForRoster(roster);
-        if(native){RunNative(plan,roster,packs,openingHost,animationEnd);return;}
+        if(native){RunNative(plan,roster,packs,openingHost,animationEnd,successor);return;}
         var sim=new BattleSimulation(roster,sourceObjects:plan,sourceMatch:authored?new SourceMatchContext(1,0,0,2,5){SourceGameTimeBase=0}:null);
         var state=BattleState.CreateDefault();
         if(independent){RunIndependent(plan,sim,state,packs);return;}
@@ -116,16 +117,17 @@ public partial class R19CRootPaletteProbe:Node {
         layer.Clear();
         GD.Print($"R19C_ROOT_PALETTE_PASS independentHelpers={posesChecked} simultaneous=2,1 coloredPoseSamples={colored[0]},{colored[1]} restored={restores} retired=true screenPixelsVerified=false");
     }
-    private void RunNative(SourceObjectPlan plan,FightRoster roster,Pack[] packs,bool openingHost,bool animationEnd){
+    private void RunNative(SourceObjectPlan plan,FightRoster roster,Pack[] packs,bool openingHost,bool animationEnd,bool successor){
         var layer=new SourceObjectVisualLayer();AddChild(layer);
         var match=new MatchSession(new(roundTimeSeconds:1),(_,_)=>roster,sourceObjectsForRoster:_=>plan);
         match.StartMatch();
         int colorSamples=0,effectSamples=0,coloredEffects=0,restores=0;
-        int preIntro=animationEnd?8:3;int openingTicks=openingHost?preIntro+2:0;
+        int preIntro=animationEnd||successor?8:3;int openingTicks=openingHost?preIntro+2:0;
         int[] openingStates=packs.Select(p=>JsonNode.Parse(p.Doc.Json)!["nativeRoundEntry"]!["target"]!.GetValue<int>()).ToArray();
         int?[] openingExits=packs.Select(p=>JsonNode.Parse(p.Doc.Json)!["nativeRoundEntry"]!["openingExitTick"]?.GetValue<int>()).ToArray();
+        int[] exitTargets=packs.Select(p=>JsonNode.Parse(p.Doc.Json)!["nativeRoundEntry"]!["openingSuccessor"]?["state"]?.GetValue<int>()??0).ToArray();
         int?[] observedAnimationExits=new int?[2];
-        int? ExpectedExit(int seat)=>animationEnd?(seat==0?6:8):openingExits[seat];
+        int? ExpectedExit(int seat)=>successor?(seat==0?2:6):animationEnd?(seat==0?6:8):openingExits[seat];
 
 
 
@@ -170,13 +172,18 @@ public partial class R19CRootPaletteProbe:Node {
                     Enumerable.Range(0,2).All(seat=>{
                         bool transferred=ExpectedExit(seat) is int exit&&exit<=i;
                         int entry=transferred?ExpectedExit(seat)!.Value:0;
-                        if(animationEnd&&transferred){
+                        if((animationEnd||successor&&seat==1)&&transferred){
                             var receipt=state.Fighter(seat).SourceNeutral?.NativeOpeningExitReceipt;
                             Check(receipt?.AtFrame==entry&&receipt.ControlTick==4&&receipt.Animation==9902,
                                 "actual animation-end source receipt or post-ChangeAnim timing differs");
                             observedAnimationExits[seat]=receipt!.AtFrame;
                         }
-                        return state.Fighter(seat).SourceNeutral?.State==(transferred?0:openingStates[seat])&&
+                        if(successor&&i==entry&&transferred){
+                            var cursor=state.Fighter(seat).SourceNeutral!;
+                            Check(cursor.Animation==(seat==0?9902:9900)&&cursor.AnimationTick==0,
+                                "source successor lost the actual inherited or explicit target first draw");
+                        }
+                        return state.Fighter(seat).SourceNeutral?.State==(transferred?exitTargets[seat]:openingStates[seat])&&
                             state.Fighter(seat).SourceNeutral!.EntryFrame==entry&&state.Fighter(seat).SourceNeutral!.Ticks==i+1-entry&&
                             state.Fighter(seat).MoveId is null;
                     }),
@@ -184,7 +191,7 @@ public partial class R19CRootPaletteProbe:Node {
             }else if(openingHost&&i==openingTicks){
                 for(int seat=0;seat<2;seat++){
                     var cursor=state.Fighter(seat).SourceNeutral!;
-                    int entry=ExpectedExit(seat) is int at&&at<openingTicks?at:openingStates[seat]==0?0:openingTicks;
+                    int entry=ExpectedExit(seat) is int at&&at<openingTicks&&exitTargets[seat]==0?at:openingStates[seat]==0?0:openingTicks;
                     Check(cursor.State==0&&cursor.EntryFrame==entry,
                         "FIGHT did not enter the actual distinct source State 0 or restarted an existing one");
                 }
@@ -198,6 +205,6 @@ public partial class R19CRootPaletteProbe:Node {
         Check(colorSamples==4&&effectSamples==3&&coloredEffects==2&&restores==61+openingTicks,"incomplete native root color and independent screen effect matrix");
         Check(match.CurrentBattleState!.Fighters.All(f=>f.SourceLocalPaletteFx is null),"GameTime palette repeated at second native round");
         layer.Clear();
-        GD.Print($"R19C_ROOT_PALETTE_PASS nativeRootColors={colorSamples} independentOpeningEffects={effectSamples} coloredOwnerEffects={coloredEffects} restored={restores} secondRoundGameTime={60+openingTicks} openingTicks={openingTicks} authoredOpeningStates={openingStates[0]},{openingStates[1]} authoredExitTicks={string.Join(",",openingExits.Select(t=>t?.ToString()??"-"))} observedAnimEndTicks={string.Join(",",observedAnimationExits.Select(t=>t?.ToString()??"-"))} screenPixelsVerified=false");
+        GD.Print($"R19C_ROOT_PALETTE_PASS nativeRootColors={colorSamples} independentOpeningEffects={effectSamples} coloredOwnerEffects={coloredEffects} restored={restores} secondRoundGameTime={60+openingTicks} openingTicks={openingTicks} authoredOpeningStates={openingStates[0]},{openingStates[1]} authoredExitTicks={string.Join(",",openingExits.Select(t=>t?.ToString()??"-"))} observedAnimEndTicks={string.Join(",",observedAnimationExits.Select(t=>t?.ToString()??"-"))} authoredOpeningSuccessors={exitTargets[0]},{exitTargets[1]} screenPixelsVerified=false");
     }
 }

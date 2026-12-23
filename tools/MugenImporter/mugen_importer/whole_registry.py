@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -155,6 +155,8 @@ def _scope(domain):
         raise ValueError('separate native opening state requires an explicit bounded distinct authored state and host')
     if 'nativeOpeningExit' in domain and (domain['nativeOpeningExit'] is not True or 'nativeOpeningState' not in domain):
         raise ValueError('authored opening exit requires its separate linked native state and explicit opt-in')
+    if 'nativeOpeningSuccessor' in domain and (domain['nativeOpeningSuccessor'] is not True or domain.get('nativeOpeningExit') is not True):
+        raise ValueError('native opening successor requires the explicitly authored exit domain')
     if 'rootFloatSlots' in domain:
         slots=domain['rootFloatSlots']
         if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=60 or
@@ -815,10 +817,15 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         if opening_host:report['nativePositiveEntryCoverage']['requiresOpeningHost']=True
         if 'nativeOpeningState' in domain:
             n=domain['nativeOpeningState'];generated=bool(local and local.get('openingNeutral'))
-            report['nativeOpeningStateCoverage']={'parsed':[n] if any(s['number']==n for s in original_ir['states']) else [],
-                'localSemantics':[n] if generated else [],'locallyGenerated':[n] if generated else [],
+            ids=[n]
+            if generated and local.get('openingSuccessor'):
+                ids.append(local['openingSuccessor']['state'])
+            report['nativeOpeningStateCoverage']={'parsed':[x for x in ids if any(s['number']==x for s in original_ir['states'])],
+                'localSemantics':ids if generated else [],'locallyGenerated':ids if generated else [],
                 'intraArchiveDependencyClosed':linked and generated,'requiresOpeningHost':True,
                 'dependencyClosed':False,'finalLinked':False,'coreVerified':False,'windowsVerified':False}
+            if generated and local.get('openingSuccessor'):
+                report['nativeOpeningStateCoverage']['authoredExitTarget']=local['openingSuccessor']['state']
             if generated and 'openingExitTick' in local:
                 report['nativeOpeningStateCoverage']['authoredExitTick']=local['openingExitTick']
             if generated and local.get('openingExitOnAnimEnd') is True:

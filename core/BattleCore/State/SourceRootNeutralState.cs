@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 
 namespace NewKOF.BattleCore.State;
-// The actual pre-fight source controller transferred into State 0 at
+// The actual pre-fight source controller transferred into its owned target at
 // AnimTime=0. This is the observed old AIR, not the new standing AIR.
 public sealed record NativeOpeningAnimExitReceipt(int FromState,int AtFrame,int Animation,int ControlTick);
 
@@ -19,7 +19,7 @@ public sealed record SourceRootNeutralState(string Fingerprint,int State,int Tic
             State<0 || Ticks<0 || EntryFrame<0 || Animation<0 || AnimationTick is <0 or >3599 || AirControlTick is <0 or >3600)
             throw new ArgumentException("Invalid source root-neutral snapshot.");
         if(NativeOpeningExitReceipt is {} receipt &&
-            (State!=0 || receipt.FromState is <=0 or >9_999_999 or 5900 || receipt.AtFrame!=EntryFrame ||
+            (State==receipt.FromState || State is >9_999_999 or 5900 || receipt.FromState is <=0 or >9_999_999 or 5900 || receipt.AtFrame!=EntryFrame ||
              receipt.Animation<0 || receipt.ControlTick is <1 or >3600))
             throw new ArgumentException("Invalid source animation-end transfer receipt.");
 

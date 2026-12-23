@@ -27,12 +27,18 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
     public bool P1NativeExitOnAnimEnd {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool P2NativeExitOnAnimEnd {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int P1NativeExitTarget {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int P2NativeExitTarget {get;init;}
+    internal bool HasPositiveSuccessor=>P1NativeExitTarget!=0||P2NativeExitTarget!=0;
+    internal int NativeExitTargetForSeat(int seat)=>seat switch {0=>P1NativeExitTarget,1=>P2NativeExitTarget,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
     internal bool HasAnimationEndExit=>P1NativeExitOnAnimEnd || P2NativeExitOnAnimEnd;
     internal bool NativeAnimEndForSeat(int seat)=>seat switch {0=>P1NativeExitOnAnimEnd,1=>P2NativeExitOnAnimEnd,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
 
     internal int? NativeExitForSeat(int seat)=>seat switch {0=>P1NativeExitTick,1=>P2NativeExitTick,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
     internal (int State,int Entry) ExpectedNativeCursor(int seat,int frame)=>
-        NativeExitForSeat(seat) is int tick && frame>tick?(0,tick):(NativeStateForSeat(seat),0);
+        NativeExitForSeat(seat) is int tick && frame>tick?(NativeExitTargetForSeat(seat),tick):(NativeStateForSeat(seat),0);
 
     internal int NativeStateForSeat(int seat)=>seat switch {0=>P1NativeOpeningState,1=>P2NativeOpeningState,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
 
@@ -48,6 +54,10 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
            P2NativeOpeningState is <0 or >9_999_999 or 5900 ||
            HasAuthoredEarlyExit && !NativeRootExecution || P1NativeExitTick.HasValue && P1NativeOpeningState==0 ||
            P2NativeExitTick.HasValue && P2NativeOpeningState==0 || P1NativeExitTick is <0 or >3600 || P2NativeExitTick is <0 or >3600 ||
+           HasPositiveSuccessor&&!NativeRootExecution ||
+           P1NativeExitTarget is <0 or >9_999_999 or 5900 || P2NativeExitTarget is <0 or >9_999_999 or 5900 ||
+           P1NativeExitTarget!=0&&(P1NativeExitTarget==P1NativeOpeningState||(!P1NativeExitTick.HasValue&&!P1NativeExitOnAnimEnd)) ||
+           P2NativeExitTarget!=0&&(P2NativeExitTarget==P2NativeOpeningState||(!P2NativeExitTick.HasValue&&!P2NativeExitOnAnimEnd)) ||
            HasAnimationEndExit&&!NativeRootExecution || P1NativeExitOnAnimEnd&&(P1NativeOpeningState==0||P1NativeExitTick.HasValue) ||
            P2NativeExitOnAnimEnd&&(P2NativeOpeningState==0||P2NativeExitTick.HasValue))
             throw new ArgumentException("Invalid bounded source opening host header.");
@@ -59,14 +69,16 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
         if(!NativeAnimEndForSeat(seat))return n.NativeOpeningExitReceipt is null &&
             (n.State,n.EntryFrame)==ExpectedNativeCursor(seat,frame);
         return n.State==NativeStateForSeat(seat)?n.EntryFrame==0&&n.NativeOpeningExitReceipt is null:
-            n.State==0&&n.NativeOpeningExitReceipt is {} receipt&&receipt.AtFrame<frame;
+            n.State==NativeExitTargetForSeat(seat)&&n.NativeOpeningExitReceipt is {} receipt&&receipt.AtFrame<frame;
     }
 
     internal void Validate(BattleState state)
     {
         ValidateHeader();
         for(int seat=0;seat<2;seat++)if(state.Fighter(seat).SourceNeutral?.NativeOpeningExitReceipt is {} receipt &&
-            (!NativeRootExecution || !NativeAnimEndForSeat(seat) || receipt.FromState!=NativeStateForSeat(seat) || receipt.AtFrame>=TotalTicks))
+            (!NativeRootExecution || !NativeAnimEndForSeat(seat) || receipt.FromState!=NativeStateForSeat(seat) || receipt.AtFrame>=TotalTicks ||
+             state.Fighter(seat).SourceNeutral!.State!=NativeExitTargetForSeat(seat) ||
+             state.Frame>TotalTicks && NativeExitTargetForSeat(seat)!=0))
             throw new ArgumentException("Animation-end transfer receipt belongs to a different opening host.");
 
         if(NativeRootExecution && state.Frame>TotalTicks){

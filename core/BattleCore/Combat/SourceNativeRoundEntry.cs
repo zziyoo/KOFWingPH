@@ -29,6 +29,9 @@ public sealed class SourceNativeRoundEntry
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OpeningHost {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? OpeningNeutralDocument {get;}
     internal SourceRootNeutralProgram? OpeningNeutral {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public JsonElement? OpeningSuccessorDocument {get;}
+    internal SourceRootNeutralProgram? OpeningSuccessor {get;}
+    internal int OpeningExitTarget=>OpeningSuccessor?.State??0;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? OpeningExitTick {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OpeningExitOnAnimEnd {get;}
 
@@ -42,7 +45,7 @@ public sealed class SourceNativeRoundEntry
     public IReadOnlyList<SourceEntryLife>? LifeSteps {get;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceEntryEffect>? EffectSteps {get;}
-    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null,bool openingHost=false,JsonElement? openingNeutral=null,int? openingExitTick=null,bool openingExitOnAnimEnd=false) {
+    internal SourceNativeRoundEntry(int first,int target,IEnumerable<SourceEntryWrite> writes,IEnumerable<SourceEntryAnimation>? animations=null,IEnumerable<SourceEntryLife>? life=null,IEnumerable<SourceEntryEffect>? effects=null,bool openingHost=false,JsonElement? openingNeutral=null,int? openingExitTick=null,bool openingExitOnAnimEnd=false,JsonElement? openingSuccessor=null) {
         FirstAnimation=first;Target=target;OpeningHost=openingHost;Writes=Array.AsReadOnly(writes.Take(33).Select(w=>w with {IdentityCondition=w.IdentityCondition?.Clone()}).ToArray());
         if(first<0 || target is <0 or >9999999 or 5900 || openingNeutral.HasValue!=(openingHost && target!=0) ||
            (openingExitTick.HasValue||openingExitOnAnimEnd)&&!openingNeutral.HasValue ||
@@ -50,6 +53,13 @@ public sealed class SourceNativeRoundEntry
            Writes.Count is <1 or >32)throw new ArgumentException("Unproved native root entry.");
         OpeningNeutralDocument=openingNeutral?.Clone();OpeningExitTick=openingExitTick;OpeningExitOnAnimEnd=openingExitOnAnimEnd;
         if(OpeningNeutralDocument is {} intro)OpeningNeutral=SourceRootNeutralProgram.Parse(intro);
+        OpeningSuccessorDocument=openingSuccessor?.Clone();
+        if(OpeningSuccessorDocument is {} next){
+            OpeningSuccessor=SourceRootNeutralProgram.Parse(next);
+            if(OpeningNeutral is null || (!OpeningExitTick.HasValue&&!OpeningExitOnAnimEnd) ||
+               OpeningSuccessor.State is 0 or 5900 || OpeningSuccessor.State==Target)
+                throw new ArgumentException("Unproved distinct source opening successor.");
+        }
         foreach(var w in Writes){
             _=w.Keys();
             if(w.IdentityCondition.HasValue && (w.Floating || w.FirstTeamRound || w.First!=w.Last))
@@ -122,6 +132,11 @@ public sealed class SourceNativeRoundEntry
              !intro.HasAnimation(FirstAnimation) || AnimationSteps?.Any(r=>!intro.HasAnimation(r.Animation))==true ||
              intro.RootModeSlots.Any(key=>!native.Keys.Contains(key)) || !intro.AirIsContainedIn(neutral)))
             throw new ArgumentException("Distinct native opening state needs its own finite, shared authored AIR and root bank.");
+        if(OpeningSuccessor is {} successor &&
+            (!successor.HasFiniteSourceAirClock || successor.Automatic.Length!=0 || successor.PrefixCopies.Length!=0 ||
+             successor.OpeningPalette is not null || successor.RootModeSlots.Any(key=>!native.Keys.Contains(key)) ||
+             !OpeningNeutral!.AirIsContainedIn(successor) || !successor.AirIsContainedIn(neutral)))
+            throw new ArgumentException("Opening successor needs all inherited source AIR, its own exact clock and native root bank.");
 
     }
 }

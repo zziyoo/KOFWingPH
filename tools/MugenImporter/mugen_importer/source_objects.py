@@ -927,7 +927,12 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         if link.winner:
             with link.checking("winner-resources"):
                 winner_outro.require_sprites(link,state_rows)
-    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start and s["number"] not in winner_states and not (link.round_entry and (s["number"]==5900 or link.round_entry.get('openingNeutral') and s["number"]==link.round_entry['target']))]
+    opening_states=set()
+    if link.round_entry:
+        opening_states.add(5900)
+        for key in ('openingNeutral','openingSuccessor'):
+            if link.round_entry.get(key):opening_states.add(link.round_entry[key]['state'])
+    link.ir["states"]=[s for s in link.ir["states"] if s["number"] not in authored_states and s["number"]!=start and s["number"] not in winner_states and s["number"] not in opening_states]
     return link
 
 

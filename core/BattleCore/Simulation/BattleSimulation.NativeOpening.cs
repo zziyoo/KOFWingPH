@@ -29,7 +29,8 @@ public sealed partial class BattleSimulation
         var timeline=new SourceOpeningTimeline(preIntro,intro,_sourceMatch.RoundNumber,ages.P1,ages.P2){NativeRootExecution=true,
             P1NativeOpeningState=_sourceObjects!.NativeEntry(0)!.Target,P2NativeOpeningState=_sourceObjects.NativeEntry(1)!.Target,
             P1NativeExitTick=_sourceObjects.NativeEntry(0)!.OpeningExitTick,P2NativeExitTick=_sourceObjects.NativeEntry(1)!.OpeningExitTick,
-            P1NativeExitOnAnimEnd=_sourceObjects.NativeEntry(0)!.OpeningExitOnAnimEnd,P2NativeExitOnAnimEnd=_sourceObjects.NativeEntry(1)!.OpeningExitOnAnimEnd};
+            P1NativeExitOnAnimEnd=_sourceObjects.NativeEntry(0)!.OpeningExitOnAnimEnd,P2NativeExitOnAnimEnd=_sourceObjects.NativeEntry(1)!.OpeningExitOnAnimEnd,
+            P1NativeExitTarget=_sourceObjects.NativeEntry(0)!.OpeningExitTarget,P2NativeExitTarget=_sourceObjects.NativeEntry(1)!.OpeningExitTarget};
         timeline.Validate(state);
         _sourceObjects!.ValidateStart(state.SourceObjects);
         _nativeOpeningSchedule=timeline;
@@ -43,7 +44,8 @@ public sealed partial class BattleSimulation
             timeline.P2RoundsExisted!=ages.P2 ||
             Enumerable.Range(0,2).Any(seat=>timeline.NativeStateForSeat(seat)!=_sourceObjects!.NativeEntry(seat)!.Target ||
                 timeline.NativeExitForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitTick ||
-                timeline.NativeAnimEndForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitOnAnimEnd))
+                timeline.NativeAnimEndForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitOnAnimEnd ||
+                timeline.NativeExitTargetForSeat(seat)!=_sourceObjects.NativeEntry(seat)!.OpeningExitTarget))
             throw new ArgumentException("Native opening cursor does not belong to its authoritative schedule.");
         timeline.Validate(state);
         _sourceObjects!.ValidateStart(state.SourceObjects);
@@ -64,6 +66,7 @@ public sealed partial class BattleSimulation
         var entry=_sourceObjects!.NativeEntry(seat)!;int actual=currentState??entry.Target;
         return actual==0?_roster.Fighter(seat).SourceNeutral!:
             actual==entry.Target&&entry.OpeningNeutral is {} intro?intro:
+            entry.OpeningSuccessor is {} target&&actual==target.State?target:
                 throw new ArgumentException("Unowned current native opening state.");
     }
 
@@ -105,12 +108,12 @@ public sealed partial class BattleSimulation
                 global.EntryAir?[seat]??before.PendingNativeRoundAir??throw new ArgumentException("Missing native entry animation."));
             var bank=global.View.RootVariables?[seat];var entry=plan.NativeEntry(seat)!;
             (SourceRootNeutralState State,bool StopVelocity) stepped;
-            if(cursor.State!=0&&(entry.OpeningExitTick.HasValue||entry.OpeningExitOnAnimEnd)){
+            if(cursor.State==entry.Target&&cursor.State!=0&&(entry.OpeningExitTick.HasValue||entry.OpeningExitOnAnimEnd)){
                 var prepared=neutral.PrepareFinite(cursor,bank);
                 bool end=entry.OpeningExitOnAnimEnd&&neutral.IsExactAnimEnd(prepared.Animation,prepared.ControlTick);
                 if(entry.OpeningExitTick==cursor.Ticks||end){
                     NativeOpeningAnimExitReceipt? receipt=end?new(cursor.State,state.Frame,prepared.Animation,prepared.ControlTick):null;
-                    neutral=definition.SourceNeutral!;
+                    neutral=NativeOpeningProgram(seat,entry.OpeningExitTarget);
                     cursor=neutral.SeedAfterNativeOpeningTransfer(state.Frame,prepared,receipt);
                     stepped=neutral.Step(cursor,bank);
                 }else stepped=neutral.CommitPreparedFinite(cursor,prepared);
