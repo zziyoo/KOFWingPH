@@ -106,6 +106,80 @@ def build_ir(sources, air):
     return ir
 
 
+# The controller-name vocabulary from the pinned CNS compiler's scmap.
+# It guards suppressed bodies against known native compilation errors;
+# membership does NOT assert that a controller is implemented by NewKOF.
+_NATIVE_CNS_CONTROLLER_NAMES=frozenset("""
+afterimage afterimagetime allpalfx angleadd angledraw anglemul angleset appendtoclipboard
+assertanalogvector assertcommand assertinput assertspecial attackdist attackmulset bgpalfx
+bindtoparent bindtoroot bindtotarget camera changeanim changeanim2 changemovelist changestate
+clearclipboard ctrlset defencemulset depth depthbound destroyself dialogue displaytoclipboard
+dizzypointsadd dizzypointsset dizzyset envcolor envshake explod explodbindtime fallenvshake
+forcefeedback gamemakeanim gethitvarset gravity groundleveloffset guardbreakset guardpointsadd
+guardpointsset height helper hitadd hitby hitdef hitfalldamage hitfallset hitfallvel hitoverride
+hitvelset lifeadd lifebaraction lifeset loadfile loadstate makedust mapadd mapreset mapset
+matchrestart modifybgctrl modifybgctrl3d modifybgm modifyexplod modifyhitdef modifyplayer
+modifyprojectile modifyreflection modifyreversaldef modifyshadow modifysnd modifystagebg
+modifystagevar modifystoryboard modifytext movehitreset nothitby null offset overrideclsn palfx
+parentmapadd parentmapset parentvaradd parentvarset pause playbgm playerpush playsnd posadd
+posfreeze posset poweradd powerset printtoconsole projectile redlifeadd redlifeset remappal
+remapsprite removeexplod removestoryboard removetext reversaldef rootmapadd rootmapset
+rootvaradd rootvarset roundtimeadd roundtimeset runstate savefile savestate scoreadd screenbound
+selfstate shaderset shiftinput sndpan sprpriority statetypeset stopsnd storyboard superpause
+tagin tagout targetadd targetbind targetdizzypointsadd targetdrop targetfacing
+targetguardpointsadd targetlifeadd targetpoweradd targetredlifeadd targetscoreadd targetstate
+targetveladd targetvelset teammapadd teammapset text trans transformclsn transformsprite turn
+varadd varrandom varrangeset varset veladd velmul velset victoryquote width zoom
+""".split())
+
+
+def select_archive_positive_states(ir):
+    """Select only proved cross-file CNS nonnegative first definitions.
+
+    The input inventory remains lossless. Same-file duplicates, negative
+    states, unproved DEF scopes and syntax diagnostics retain old gates.
+    Native CNS compiles even later cross-file definitions before discarding
+    their executable bodies; this is not a certificate of native compilation.
+    """
+    info=ir.get('sourceInfo',{})
+    order=info.get('stateCompilerOrder')
+    members=info.get('stateCompilerMembers')
+    if not (info.get('definitionMember') and not info.get('coordinateScopeError') and
+            isinstance(order,list) and isinstance(members,list) and
+            len(order)==len(members) and all(isinstance(f,str) and not f.lower().endswith('.zss') for f in order) and
+            len(set(order))==len(order) and set(order)==set(members)):
+        return ir,None
+    ranks={name:i for i,name in enumerate(order)}
+    if any(state['file'] not in ranks for state in ir['states']):
+        return ir,None
+    groups=defaultdict(list)
+    for state in ir['states']:
+        if 0<=state['number']<=2147483647:groups[state['number']].append(state)
+    suppressed=set()
+    receipts=[]
+    for number,rows in sorted(groups.items()):
+        if (len(rows)<2 or len({row['file'] for row in rows})!=len(rows) or
+            any(c['condition'] is None for row in rows for c in row['controllers'])):
+            continue
+        chosen,*losers=sorted(rows,key=lambda row:ranks[row['file']])
+        # Later files are still parsed by native CNS. An unknown controller
+        # type is an error there, even though its body would never execute.
+        if any(any(axis['origin']=='unknown' for axis in row['headerAxes'].values()) or
+               any(c['type'] not in _NATIVE_CNS_CONTROLLER_NAMES or
+                   sum(k=='type' for k,_ in c['entries'])!=1 for c in row['controllers'])
+               for row in losers):
+            continue
+        def site(row):return {'file':row['file'],'line':row['line']}
+        receipts.append({'state':number,'selected':site(chosen),'suppressed':[site(row) for row in losers]})
+        suppressed.update((row['file'],row['line']) for row in losers)
+    if not receipts:return ir,None
+    states=[row for row in ir['states'] if (row['file'],row['line']) not in suppressed]
+    effective={**ir,'states':states,'stateDependencies':{
+        str(row['number']):sorted({d for c in row['controllers'] for d in c['stateDependencies']}) for row in states}}
+    return effective,{'rule':'CNS-cross-file-nonnegative-first-definition','compilerOrder':list(order),
+        'suppressedDefinitions':receipts}
+
+
 def source_sections(ir):
     """Shared lowering input; reconstruct sections from serialized IR, never reparse source."""
     rows=[*ir['commands'],*ir['otherSections']]

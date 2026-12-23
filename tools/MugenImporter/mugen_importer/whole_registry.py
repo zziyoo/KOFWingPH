@@ -14,7 +14,7 @@ from .action_profile import compile_finite_profile
 from .combat import command as compile_input
 from .combat_profile import compile_battle_profile
 from .expressions import evaluate, parse_expression, trigger_expression
-from .source_ir import build_ir
+from .source_ir import build_ir, select_archive_positive_states
 from .source_motion import compile_motion_profile
 
 
@@ -223,7 +223,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,45}',fighter_id) or not re.fullmatch(r'[a-z0-9_-]+',visual_id):
         raise ValueError('invalid isolated character identity')
     postures,terminals=_scope(domain)
-    ir=build_ir(sources,air)
+    ir,source_selection=select_archive_positive_states(build_ir(sources,air))
     from .winner_outro import markers
     from .winner_selector import sections as selector_sections
     from .winner_root import sections as root_sections
@@ -671,6 +671,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         unroutedStates=sorted(states.keys()-closed),installedInFighter=sorted(closed),gaps=gaps,
         status='incomplete' if gaps or len(closed)+bool(neutral_animations)!=len(states) else 'isolated-generated-pending-runtime-validation',
         releaseAccepted=False)
+    if source_selection:report['sourceStateSelection']=source_selection
     if ordered:
         report['characterConstants']={key:{**value,'value':frac(value['value'])} for key,value in constants.items()}
         report['routes']=[dict(kind=r['kind'],source=r['source'],target=r['target'],command=r['command'],

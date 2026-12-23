@@ -182,6 +182,22 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
         if ('coordinateScopeError' not in properties and not any(state_compiler_ref(g['field']) for g in missing) and
             len(state_members)==len(set(state_members))):
             properties['stateCompilerMembers']=state_members
+            # Native CNS Compile loads st/stN in natural numeric order,
+            # then cmd, then stcommon. Preserve source member inventory
+            # separately; neither DEF row order nor basename order is proof.
+            ranked=[]
+            for key in dependencies:
+                if not re.fullmatch(r'st[0-9]*',key):continue
+                suffix=key[2:].lstrip('0') or '0'
+                if len(suffix)>10 or int(suffix)>2147483647:break
+                ranked.append((int(suffix),key))
+            else:
+                # st and st0 (likewise st1 and st01) compare equal in
+                # SortedKeys. No deterministic precedence certificate.
+                if len(ranked)==len({rank for rank,_ in ranked}):
+                    keys=[key for _,key in sorted(ranked)]
+                    keys.extend(key for key in ('cmd','stcommon') if key in dependencies)
+                    properties['stateCompilerOrder']=[dependencies[key] for key in keys]
         cmd_fields=[v for sec in files for k,v in sec.entries if k=='cmd']
         if len(cmd_fields)==1 and dependencies.get('cmd') in inputs:
             properties['commandMember']=dependencies['cmd']
