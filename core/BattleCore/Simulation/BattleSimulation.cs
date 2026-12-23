@@ -262,6 +262,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentOutOfRangeException(nameof(winnerRoundNumber));
         _winnerRoundNumber=winnerRoundNumber;
         _sourceMatch=sourceMatch??new(winnerRoundNumber,0,0,2,Math.Max(5,winnerRoundNumber));_sourceMatch.Validate();
+        if(_sourceObjects?.RequiresNativePaletteHost==true && (_training is not null || _sourceMatch.TeamRoundAges is null))
+            throw new ArgumentException("Native palette identity/topology requires the authoritative ordinary match host.");
         _sourceObjects?.ValidateRoster(_roster);
         if(_sourceObjects?.RequiresSourceGameTime==true && !_sourceMatch.SourceGameTimeBase.HasValue)
             throw new ArgumentException("Authoritative source GameTime requires an explicit match clock origin.");

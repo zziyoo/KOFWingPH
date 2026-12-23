@@ -55,12 +55,20 @@ def creator_values(row, owner, source_info):
     if 'name' in env:expect(re.fullmatch(r'"[^"\n]{0,128}"',env['name']),row,'name','unmapped dynamic object label')
     return env
 
-def guard_ast(e,link,row,node,*,live_policy=None,identity_writer=False):
+def guard_ast(e,link,row,node,*,live_policy=None,identity_writer=False,native_palette=False):
     from . import source_global_bank as bank
     if identity_writer:
         from .source_root_identity import predicate
         identity=predicate(e,link,row,node)
         if identity is not None:return identity
+    if native_palette:
+        from .root_palette_source import topology_predicate
+        topology=topology_predicate(e)
+        if topology is not None:
+            key='source-root-topology:ordinary-two-root-match'
+            if key not in link.nodes:link.node(key,'ordinary-match-topology-provider',row)
+            link.edge('reads-root-match-topology',node,key,row,'trigger','pre-CMD/authoritative-ordinary-match')
+            return topology
     if live_policy is not None:
         from .source_objects import command_ref
         from .source_cmd_hold import resolve_live
@@ -125,7 +133,7 @@ def guard_ast(e,link,row,node,*,live_policy=None,identity_writer=False):
     if ((e.kind=='unary' and e.value=='!' and len(e.args)==1) or
         (e.kind in ('binary','group') and e.value in ('&&','||') and len(e.args)>=2) or
         (e.kind=='binary' and e.value in ('=','!=','>','>=','<','<=') and len(e.args)==2)):
-        return Expr(e.kind,e.value,tuple(guard_ast(x,link,row,node,live_policy=live_policy,identity_writer=identity_writer) for x in e.args))
+        return Expr(e.kind,e.value,tuple(guard_ast(x,link,row,node,live_policy=live_policy,identity_writer=identity_writer,native_palette=native_palette) for x in e.args))
     raise ObjectGap(row,'trigger',f'unsupported global runtime expression {e.kind}/{e.value}')
 
 def global_rule(link,owner,ctrl,target,sid,rule,node):

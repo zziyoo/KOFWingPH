@@ -24,8 +24,8 @@ def from_definition(info,properties):
     return out
 
 
-def predicate(expr,link,row,node,*,opening=False):
-    from .source_objects import expect
+def identity_subject(expr,*,opening=False):
+    """Pure exact selector recognition, usable before a source link exists."""
     if expr.kind!='binary' or expr.value not in ('=','!=') or len(expr.args)!=2:
         return None
     subject,literal=expr.args
@@ -40,6 +40,14 @@ def predicate(expr,link,row,node,*,opening=False):
     elif subject.kind=='symbol' and subject.value in ('name','authorname'):
         selector=actor+'.'+subject.value
     else:return None
+    return actor,selector,literal
+
+
+def predicate(expr,link,row,node,*,opening=False):
+    from .source_objects import expect
+    subject=identity_subject(expr,opening=opening)
+    if subject is None:return None
+    actor,selector,literal=subject
     expect(link.root_identity is not None,row,'trigger','source root identity predicates require admitted DEF identity provenance')
     # The shared AST represents some unquoted enum symbols as string too.
     # Refuse those ambiguous spellings rather than guessing a quoted value.

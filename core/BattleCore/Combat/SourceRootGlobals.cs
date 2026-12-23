@@ -55,6 +55,7 @@ public sealed partial class SourceObjectPlan
     private readonly Dictionary<int,SourceRootScope> _scopes=new();
     private readonly Dictionary<int,GlobalSite[]> _sites=new();
     internal bool RequiresSourceGameTime {get;private set;}
+    internal bool RequiresNativePaletteHost {get;private set;}
     internal bool HasRootPalette(int seat)=>_scopes.GetValueOrDefault(seat)?.PaletteWrites is not null;
     private bool HasRootPalettes=>_scopes.Values.Any(s=>s.PaletteWrites is not null);
     private void ValidateRootPaletteRoster(FightRoster roster){
@@ -136,6 +137,7 @@ public sealed partial class SourceObjectPlan
     internal GlobalFrame? BeginGlobals(BattleState state,FrameInput input,SourceTeamRoundAges? ages=null,SourceExplodFrame? effects=null,int? roundNo=null)
     {
         if(_scopes.Count==0)return null;
+        if(RequiresNativePaletteHost && ages is null)throw new ArgumentException("Native palette identity/topology needs its authoritative ordinary match host.");
         var prior=state.SourceObjects;
         if(_entryIdentityConsumers!=0 && state.Fighters.Any(f=>f.PendingNativeRoundAir.HasValue) &&
             (state.Frame!=0 || state.Fighters.Any(f=>!f.PendingNativeRoundAir.HasValue) || prior?.Instances.Count!=0 ||
@@ -156,7 +158,8 @@ public sealed partial class SourceObjectPlan
                 if(site.Write is {} w) {
                     ExecuteGlobalWrite(program,w,state,seat,Count,banks[seat],input.ForPlayer(seat));
                 }else if(site.Palette is {} palette){
-                    if(program.GlobalValue(palette.Condition,state,seat,Count,banks[seat],identityMatch:_identityMatchers[seat])!=0)
+                    if(program.GlobalValue(palette.Condition,state,seat,Count,banks[seat],identityMatch:_identityMatchers[seat],
+                        ordinaryRootTopology:ages is not null && _scopes[seat].RoundEntry is not null)!=0)
                         paletteUpdates![seat]=palette.Tint; // complete replacement, last eligible source site wins
                 } else {
                     var r=site.Spawn!;if(IsOpeningSpawn(r) || Eval(r.Condition!.Value)==0)continue;
@@ -244,7 +247,7 @@ public sealed partial class SourceObjectPlan
         };
     }
     private void ValidatePaletteGuard(SourceRootScope scope,SourceControllerProgram program,JsonElement condition){
-        ValidateScopeExpression(scope,program,condition,rootIdentityPredicate:true);
+        ValidateScopeExpression(scope,program,condition,rootIdentityPredicate:true,nativePalette:scope.RoundEntry is not null);
         void Visit(JsonElement n){
             string? kind=n.GetProperty("kind").GetString(),value=n.GetProperty("value").GetString();
             if(kind=="identityeq")return; // exact literal already validated
@@ -252,7 +255,8 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Native root palette requires the authoritative GameTime clock, not the legacy round-local alias.");
             bool supported=kind switch {
                 "number" or "rootvar"=>true,
-                "symbol"=>value is "gametime" or "sourcegametime",
+                "rootteammode"=>scope.RoundEntry is not null,
+                "symbol"=>value is "gametime" or "sourcegametime" || scope.RoundEntry is not null && value=="sourceenemycount",
                 "group"=>value is "&&" or "||","unary"=>value=="!",
                 "binary"=>value is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||",
                 _=>false};
@@ -261,8 +265,8 @@ public sealed partial class SourceObjectPlan
         }
         Visit(condition);
     }
-    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false,bool rootIdentityPredicate=false){
-        if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro,scope?.NativeIntegers?.FloatSlots?.Any(i=>i>=40)==true);
+    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false,bool rootIdentityPredicate=false,bool nativePalette=false){
+        if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro,scope?.NativeIntegers?.FloatSlots?.Any(i=>i>=40)==true,nativePalette:nativePalette);
         Walk(e);
         void Walk(JsonElement n){
             if(n.ValueKind==JsonValueKind.Array){foreach(var v in n.EnumerateArray())Walk(v);return;}
@@ -276,10 +280,17 @@ public sealed partial class SourceObjectPlan
             }
             if(n.TryGetProperty("kind",out var identityKind) && identityKind.GetString()=="identityeq"){
                 if(!global || !rootIdentityPredicate || scope?.Identity is null ||
-                    scope.RoundEntry is not null || scope.OpeningPalette is not null)
-                    throw new ArgumentException("Identity predicates require a bound ordinary root-global writer.");
+                    scope.RoundEntry is not null && !nativePalette || scope.OpeningPalette is not null)
+                    throw new ArgumentException("Identity predicates require a bound ordinary root-global writer or proved native palette owner.");
+                if(nativePalette)RequiresNativePaletteHost=true;
                 if(n.GetProperty("value").GetString()!.StartsWith("enemy.",StringComparison.Ordinal))
                     _identityOpponentConsumers|=1<<scope.Seat;
+            }
+            if(n.TryGetProperty("kind",out var topology) && (topology.GetString()=="rootteammode" ||
+               topology.GetString()=="symbol" && n.GetProperty("value").GetString()=="sourceenemycount")){
+                if(!global || !nativePalette || scope?.RoundEntry is null)
+                    throw new ArgumentException("Source root topology needs a proved native palette owner.");
+                RequiresNativePaletteHost=true;
             }
             if(global && !ownedEffectPredicate && n.TryGetProperty("kind",out var effect) && effect.GetString()=="numexplod")
                 throw new ArgumentException("Global NumExplod needs its own source-proved retained writer predicate; other writes, spawn eligibility and CMD guards are not action-local operations.");

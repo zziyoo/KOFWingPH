@@ -1,11 +1,33 @@
-"""Exact bounded ordinary root PalFX source admission; no shared object color alias."""
+"""Exact bounded root PalFX source admission; no shared object color alias."""
 import re
 from .source_objects import expect,cond,ObjectGap
 from .source_coordinates import base_mugen1
 from .source_text import source_lines
 from .global_objects import guard_ast
+from .expressions import Expr
+from .source_root_identity import identity_subject
 
 FIELDS={'type','time','add','mul','persistent','ignorehitpause'}
+
+
+def topology_predicate(e):
+    # The fixed source compiler recognizes a direct TeamMode comparison to
+    # an unquoted enum, or the bare numeric NumEnemy symbol. No aliases,
+    # generalized string values, selected actors or arbitrary call syntax.
+    if e==Expr('symbol','numenemy'):return Expr('symbol','sourceenemycount')
+    if e.kind=='binary' and e.value in ('=','!=') and len(e.args)==2:
+        left,right=e.args
+        if left==Expr('symbol','teammode') and right.kind=='symbol' and right.value in ('single','simul','turns','tag'):
+            test=Expr('rootteammode',right.value)
+            return test if e.value=='=' else Expr('unary','!', (test,))
+    return None
+
+
+def native_early_guard(e,identity):
+    if topology_predicate(e) is not None or identity and identity_subject(e) is not None:return True
+    return (e.kind in ('number','binary','unary','group') or
+        e.kind=='call' and e.value in ('var','fvar') or e==Expr('symbol','gametime')) and all(
+            native_early_guard(a,identity) for a in e.args)
 
 def prove_scope(link,domain):
     anchor=link.original['states'][0]
@@ -68,11 +90,10 @@ def lower_writers(link,normalized):
             effect=dict(time=literal(f.get('time','0'),row,'time',-1,3600),add=rgb(f,row,'add',0,-255,255),
                         mul=rgb(f,row,'mul',256,0,256))
             node=link.node(f"root-palette:{row['file']}:{row['line']}",'root-local-palette-writer',row,order=order)
-            predicate=guard_ast(cond(row),link,row,node,identity_writer=True)
+            predicate=guard_ast(cond(row),link,row,node,identity_writer=True,native_palette=link.round_entry is not None)
             def check(e):
-                if e.kind=='identityeq':
-                    expect(link.round_entry is None,row,'trigger','unproved native pre-entry identity palette predicate')
-                    return
+                if e.kind=='identityeq':return
+                if link.round_entry is not None and (e.kind=='rootteammode' or e==Expr('symbol','sourceenemycount')):return
                 allowed=(e.kind in ('number','rootvar') or e.kind=='symbol' and e.value=='sourcegametime' or
                          e.kind=='unary' and e.value=='!' or e.kind in ('group','binary') and
                          e.value in ('&&','||','=','!=','<','<=','>','>='))

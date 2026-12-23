@@ -480,7 +480,7 @@ public sealed class SourceControllerProgram
         foreach(var p in row.EnumerateObject()) if (!names.Contains(p.Name) || !seen.Add(p.Name))
             throw new ArgumentException("Unknown or duplicate source program field: "+p.Name);
     }
-    private string ValidateExpression(JsonElement root,bool global=false,bool ownedRootRead=false,bool entryIdentity=false) {
+    private string ValidateExpression(JsonElement root,bool global=false,bool ownedRootRead=false,bool entryIdentity=false,bool nativePalette=false) {
         int count=0;
         void Visit(JsonElement n,int depth) {
             if (++count>256 || depth>32) throw new ArgumentException("Source expression budget exceeded.");
@@ -509,9 +509,10 @@ public sealed class SourceControllerProgram
                 "numtarget" => !global && args.Length==1 && value=="" && Literal(args[0],out _),
                 "targetread" => !global && args.Length==2 && Literal(args[0],out _) && Nonnegative(args[1]) && value is ("stateno" or "movetype" or "statetype" or "life" or "posx" or "posy" or "ishelper"),
                 "gethitvar" => _objectProgram && !global && args.Length==0 && value is ("hittime" or "guarded" or "hitshaketime" or "isbound"),
+                "rootteammode" => global && nativePalette && args.Length==0 && value is ("single" or "simul" or "turns" or "tag"),
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
-                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover" or "alive" or "palno") || global && (value is ("alive" or "ishelper" or "gametime" or "sourcegametime" or "roundstate" or "roundsexisted") || entryIdentity && value is ("entrytime" or "entrylife")) || InitialVariables.ContainsKey(value) ||
+                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover" or "alive" or "palno") || global && (value is ("alive" or "ishelper" or "gametime" or "sourcegametime" or "roundstate" or "roundsexisted") || entryIdentity && value is ("entrytime" or "entrylife") || nativePalette && value=="sourceenemycount") || InitialVariables.ContainsKey(value) ||
                     Regex.IsMatch(value,@"^animelemtime\([1-9]\d*\)$",RegexOptions.CultureInvariant) &&
                     int.TryParse(value[13..^1],out int index) && index<=FrameStarts.Count),
                 "unary" => args.Length==1 && value is "!" or "+" or "-" or "~",
@@ -547,7 +548,7 @@ public sealed class SourceControllerProgram
         string Category(JsonElement n) {
             string kind=n.GetProperty("kind").GetString()!,op=n.GetProperty("value").GetString()!;
             if(kind=="targetread")return op is "movetype" or "statetype"?"string":"int";
-            if(kind=="identityeq")return "int";
+            if(kind is "identityeq" or "rootteammode")return "int";
             if(kind=="string")return "string";
             if(kind is "number" or "gethitvar")return "int";
             if(kind is "rootvar" or "objectvar" or "currenthelpervar" or "objectstate" or "numhelper" or "numexplod")return "int";
@@ -574,7 +575,7 @@ public sealed class SourceControllerProgram
             if(kind=="number"){long value=int.Parse(op,CultureInfo.InvariantCulture);return(value,value);}
             if(kind=="targetread")return op is "movetype" or "statetype"?(0,0):op=="life"?(0,int.MaxValue):(int.MinValue,int.MaxValue);
             if(kind=="numtarget")return(0,SourceObjectsState.MaxSupportedInstances+2);
-            if(kind=="identityeq")return(0,1);
+            if(kind is "identityeq" or "rootteammode")return(0,1);
             if(kind=="string")return(0,0);
             if(kind=="gethitvar")return(op=="hittime"?-1:0,op=="hittime"?3600:op=="hitshaketime"?60:1);
             var operands=n.GetProperty("args");
@@ -584,7 +585,7 @@ public sealed class SourceControllerProgram
             if(kind is "numhelper" or "numexplod")return(0,SourceObjectsState.MaxSupportedInstances);
             if(kind=="symbol")return op switch {
                 "time"=>(0,_totalFrames),"animtime"=>(-_totalFrames,0),"anim"=>(Animation,Animation),"stateno"=>(State,State),
-                "roundstate"=>(0,4),"p2behind" or "p2behindlegacy" or "winko" or "wintime" or "matchover"=>(0,1),"facing"=>(-1,1),"ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
+                "sourceenemycount"=>(0,1),"roundstate"=>(0,4),"p2behind" or "p2behindlegacy" or "winko" or "wintime" or "matchover"=>(0,1),"facing"=>(-1,1),"ctrl"=>(0,0),"random"=>(0,999),"movehit" or "moveguarded" or "movecontact" or "movereversed"=>(0,_totalFrames+1),
                 "hitpausetime"=>(0,AttackDefinition.MaxHitstopFrames),
                 _ when op.StartsWith("animelemtime(",StringComparison.Ordinal)=>(-_totalFrames,_totalFrames),
                 _=>(int.MinValue,int.MaxValue) };
@@ -704,6 +705,7 @@ public sealed class SourceControllerProgram
         internal Func<string,string,bool>? IdentityMatch {get;init;}
         internal int? CurrentEntryLife {get;init;}
         internal int? ExactGameTime {get;init;}
+        internal (string Mode,int EnemyCount)? RootTopology {get;init;}
         public readonly Dictionary<string,int> Vars;
         public int? CurrentAnimation {get;set;}
         public int? CurrentNeutralAnimTime {get;set;}
@@ -763,6 +765,7 @@ public sealed class SourceControllerProgram
                 "matchover"=>new(MatchOver?1:0),"roundstate"=>new(MatchPhase),
                 "roundsexisted"=>new(RoundsExisted??throw new InvalidOperationException("Missing authoritative team-side RoundsExisted.")),
                 "entrytime"=>new(CurrentEntryLife.HasValue?0:throw new InvalidOperationException("Missing native entry state clock.")),
+                "sourceenemycount"=>new((RootTopology??throw new InvalidOperationException("Missing authoritative root topology.")).EnemyCount),
                 "entrylife"=>new(CurrentEntryLife??throw new InvalidOperationException("Missing native entry life.")),"wintime"=>new(TimeWon?1:0),"winko"=>new(KnockoutWon?1:0),"alive"=>new((HitReceiver?.Combat?.Health??_fighter.Health)>0?1:0),"ishelper"=>new(_objectLogic?1:0),"gametime"=>new(_tick),"sourcegametime"=>new(ExactGameTime??throw new InvalidOperationException("Missing authoritative source GameTime host.")),
                 "time"=>new(_tick),"animtime"=>new(CurrentNeutralAnimTime??_program.AnimationTime(_tick)),"anim"=>new(CurrentAnimation??_program.Animation),"stateno"=>new(_program.State),
                 "ctrl"=>new(0),"movetype"=>new(0,MoveType),"statetype"=>new(0,StateType),
@@ -780,6 +783,7 @@ public sealed class SourceControllerProgram
             var a=n.GetProperty("args");
             if(k=="identityeq")return new((IdentityMatch??throw new InvalidOperationException("Missing bound source identity provider."))
                 (op,a[0].GetProperty("value").GetString()!)?1:0);
+            if(k=="rootteammode")return new((RootTopology??throw new InvalidOperationException("Missing authoritative root topology.")).Mode==op?1:0);
             if(k=="randomrange")return new((Random??throw new InvalidOperationException("VarRandom requires the current shared match stream.")).NextRange(Number(a[0]),Number(a[1])));
             if(k is "numtarget" or "targetread") {
                 var frame=Targets??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"source controller phase has no complete Target domain");
@@ -860,9 +864,9 @@ public sealed class SourceControllerProgram
     }
     // Global controller guards reuse the same checked AST; action-local time, variables,
     // random, and side-effecting assignments cannot be smuggled into this context.
-    internal void ValidateGlobalGuard(JsonElement e,bool liveRootHold=false,bool teamPreIntro=false,bool ownedRootRead=false,bool entryIdentity=false)
+    internal void ValidateGlobalGuard(JsonElement e,bool liveRootHold=false,bool teamPreIntro=false,bool ownedRootRead=false,bool entryIdentity=false,bool nativePalette=false)
     {
-        if(ValidateExpression(e,global:true,ownedRootRead:ownedRootRead,entryIdentity:entryIdentity)!="int")throw new ArgumentException("Global guard must be numeric.");
+        if(ValidateExpression(e,global:true,ownedRootRead:ownedRootRead,entryIdentity:entryIdentity,nativePalette:nativePalette)!="int")throw new ArgumentException("Global guard must be numeric.");
         Check(e);
         void Check(JsonElement n) {
             var kind=n.GetProperty("kind").GetString(); var op=n.GetProperty("value").GetString();
@@ -881,9 +885,10 @@ public sealed class SourceControllerProgram
                 return;
             }
             bool ok=kind switch {
+                "rootteammode"=>nativePalette,
                 "rootheld" or "rootedge" or "rootclockedge"=>liveRootHold,
                 "number" or "rootvar" or "objectvar" or "objectstate" or "numhelper" or "numexplod" or "bounded"=>true,
-                "symbol"=>op is "alive" or "ishelper" or "gametime" or "sourcegametime" or "roundstate" || teamPreIntro && op=="roundsexisted",
+                "symbol"=>op is "alive" or "ishelper" or "gametime" or "sourcegametime" or "roundstate" || teamPreIntro && op=="roundsexisted" || nativePalette && op=="sourceenemycount",
                 "group"=>true,"unary"=>op is "!" or "+" or "-",
                 "binary"=>op is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||" or "+" or "-" or "*" or "**",
                 _=>false };
@@ -896,10 +901,10 @@ public sealed class SourceControllerProgram
         return GlobalValue(e,state,seat,count,null)!=0;
     }
     internal int GlobalValue(JsonElement e,BattleState state,int seat,Func<int,int> count,IReadOnlyDictionary<string,int>? bank,InputBits? held=null,int matchPhase=2,int? roundsExisted=null,
-        Func<string,string,bool>? identityMatch=null,int? entryLife=null)
+        Func<string,string,bool>? identityMatch=null,int? entryLife=null,bool ordinaryRootTopology=false)
     {
         var ctx=new ProgramContext(this,state.Fighter(seat),state.Fighter(1-seat),state.Frame,
-            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,MatchPhase=matchPhase,RoundsExisted=roundsExisted,IdentityMatch=identityMatch,CurrentEntryLife=entryLife,ExactGameTime=state.SourceGameTimeBase is int origin?checked(origin+state.Frame):null,EffectOwner=new(seat,state.Fighter(seat).Id)};
+            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,MatchPhase=matchPhase,RoundsExisted=roundsExisted,IdentityMatch=identityMatch,CurrentEntryLife=entryLife,RootTopology=ordinaryRootTopology?("single",state.Fighters.Count-1):null,ExactGameTime=state.SourceGameTimeBase is int origin?checked(origin+state.Frame):null,EffectOwner=new(seat,state.Fighter(seat).Id)};
         return ctx.Eval(e).Integer;
     }
     private int ElementClock(int tick)=>_animationLength is int length && tick>=length
