@@ -455,10 +455,13 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     if domain.get("rootIdentityPredicates") is True:
         anchor=ir["states"][0]
         with link.checking("root-identity"):
+            native=domain.get("nativeRoundEntry") is True
             expect(link.schema_version==2 and not any(k in domain for k in (
-                "rootNeutralState","nativeRoundEntry","nativeRoundStartState","rootPaletteBootstrap",
-                "rootOpeningConfigHelper","rootOpeningRetirement","winnerReturnTerminal","targetStateRuntime")),
-                anchor,"rootIdentity","source root identity first requires the ordinary isolated two-root writer domain")
+                "nativeRoundStartState","rootPaletteBootstrap","rootOpeningConfigHelper",
+                "rootOpeningRetirement","winnerReturnTerminal","targetStateRuntime")) and
+                (native and "rootNeutralState" in domain and "rootIntegerSlots" in domain or
+                 not native and "rootNeutralState" not in domain),
+                anchor,"rootIdentity","source root identity requires its isolated ordinary root writer or proved native two-root birth domain")
             info=ir.get("sourceInfo",{})
             identity=getattr(sources,"root_identity",None)
             expect(bool(info.get("definitionMember")) and not info.get("coordinateScopeError") and

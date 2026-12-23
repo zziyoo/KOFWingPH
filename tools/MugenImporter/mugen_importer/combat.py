@@ -711,6 +711,14 @@ def apply_archive_gaps(fighter, binding, report, missing):
         if stage in report['coverage']:report['coverage'][stage]=[]
     for row in report['states']:
         row['closed']=False
+    if report.get('rootIdentityPairing')=='required-at-roster-load':
+        for k in ('intraArchiveRootClosed','intraArchiveObjectClosed'):report['coverage'][k]=[]
+        if 'rootNeutralCoverage' in report:report['rootNeutralCoverage']['intraArchiveDependencyClosed']=[]
+        if 'nativePositiveEntryCoverage' in report:report['nativePositiveEntryCoverage']['intraArchiveDependencyClosed']=False
+        for row in [*report['states'],*report.get('routes',())]:
+            row.update(closed=False,intraArchiveClosed=False)
+        for component in report.get('objectComponents',{}).get('components',()):
+            component['intraArchiveDependencyClosed']=False
     binding.update(moves={},moveSounds={},effects={})
     from .phase_coverage import record
     record(report)

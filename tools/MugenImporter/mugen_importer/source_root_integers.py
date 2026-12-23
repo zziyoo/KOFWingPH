@@ -27,6 +27,11 @@ def declare(link, domain, rows):
     from .source_global_bank import slot_ref,root_assignment
     from .native_root_entry import initial_cells
     used={k for k,_ in initial_cells(link.round_entry)};root_writes=set(used)
+    from .combat_profile import ast_document
+    for row in (link.round_entry or {}).get('writes',()):
+        if 'identityCondition' in row:
+            used.update(f"var({int(n.args[0].value)})" for n in ast_document(row['identityCondition']).walk()
+                        if n.kind=='rootvar' and n.value=='var')
     for root in rows.get(-2,[]):
         for ctl in root['controllers']:
             if ctl['type'] in ('varset','varadd'):

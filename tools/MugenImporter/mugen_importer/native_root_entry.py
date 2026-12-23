@@ -87,6 +87,9 @@ def prove(link,domain,states,actions,policy,air_text):
             expect(literal_air(raw_layout,step['animation'],actions[step['animation']][0]),c,'nativeRoundEntry',
                    'selected source AIR has unproved interpolation, blend, transform, geometry, number spelling or element')
             animation_steps.append(dict(beforeWrite=len(writes),**step)); continue
+        if c['type']=='varset' and domain.get('rootIdentityPredicates') is True:
+            from .native_entry_identity import lower as lower_identity
+            writes.append(lower_identity(c,link,domain));continue
         op=ops.get(order)
         expect(op is not None and op['cardinality']>0,c,'nativeRoundEntry','unsupported or unproved startup controller/guard/range')
         floating=op['bank']!='int';allowed=domain.get('rootFloatSlots' if floating else 'rootIntegerSlots',[])

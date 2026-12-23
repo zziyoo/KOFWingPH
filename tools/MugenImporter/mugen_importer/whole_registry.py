@@ -755,12 +755,14 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         if report['gaps']:
             fighter.pop('sourceNeutral',None)
             neutral_animations.clear()
+        identity_pair=report.get('rootIdentityPairing')=='required-at-roster-load'
         report['rootNeutralCoverage']={'parsed':[neutral_state] if neutral_state in states else [],
             'localSemantics':[neutral_state] if source_neutral is not None else [],
             'locallyGenerated':[neutral_state] if source_neutral is not None else [],
-            'dependencyClosed':[neutral_state] if neutral_animations else [],
-            'finalLinked':[neutral_state] if neutral_animations else [],
+            'dependencyClosed':[neutral_state] if neutral_animations and not identity_pair else [],
+            'finalLinked':[neutral_state] if neutral_animations and not identity_pair else [],
             'coreVerified':[],'windowsVerified':[],'unreachableControllers':neutral_excluded}
+        if identity_pair:report['rootNeutralCoverage']['intraArchiveDependencyClosed']=[neutral_state] if neutral_animations else []
         if neutral_standing is not None:
             report['rootNeutralCoverage']['standingPhysics']=neutral_standing
         if neutral_birth is not None:
@@ -784,9 +786,11 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     if domain.get('nativeRoundEntry'):
         local=object_link.round_entry if object_link else None
         linked=bool(report.get('sourceObjectPlan',{}).get('nativeRoundEntry')) and not report['gaps'] and 'sourceNeutral' in fighter
+        identity_pair=report.get('rootIdentityPairing')=='required-at-roster-load'
         report['nativePositiveEntryCoverage']={'sourceHeadCount':sum(s['number']==5900 for s in original_ir['states']),
             'wholeLocalProgram':bool(local),'controllerWrites':len(local['writes']) if local else 0,
-            'dependencyClosed':linked,'finalLinked':linked,'coreVerified':False,'windowsVerified':False}
+            'dependencyClosed':linked and not identity_pair,'finalLinked':linked and not identity_pair,'coreVerified':False,'windowsVerified':False}
+        if identity_pair:report['nativePositiveEntryCoverage']['intraArchiveDependencyClosed']=linked
     from .native_round_host import round_host_audit
     round_host=round_host_audit(original_ir,air)
     if round_host:report['nativeRoundHostEvidence']=round_host
