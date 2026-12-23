@@ -282,7 +282,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         raise ValueError('invalid isolated character identity')
     postures,terminals=_scope(domain)
     from .air import select_equivalent_air_blocks
-    air,air_selection=select_equivalent_air_blocks(air)
+    # Native round birth has a separate stronger full-table proof: it must
+    # see every authored AIR header (including equivalent duplicates).
+    # Do not let a resource-only normalization bypass that lifecycle gate.
+    air_selection=None
+    if not domain.get('nativeRoundEntry'):
+        air,air_selection=select_equivalent_air_blocks(air)
     ir,source_selection=select_archive_positive_states(build_ir(sources,air))
     from .winner_outro import markers
     from .winner_selector import sections as selector_sections
