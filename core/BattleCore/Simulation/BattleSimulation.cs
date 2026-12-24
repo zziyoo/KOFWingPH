@@ -2094,6 +2094,17 @@ public sealed partial class BattleSimulation
                     // outside an authored motion use the explicitly linked birth AIR.
                     var leaving=before.MoveId is string priorMove?definition.FindMoveByIdOrNull(priorMove)?.SourceProgram:null;
                     var idle=before.SourceNeutral??nativeBoundarySeeds?[i]??(entryAir?[i] is int activeAir?rootNeutral.SeedAfterEntryAnimation(state.Frame,activeAir):rootNeutral.Seed(state.Frame,leaving?.Animation,before.MoveElapsedFrames));
+                    if(rootNeutral.NativeStandingTurn is not null) {
+                        // Only the actual completed native opening grants this
+                        // source control path. Current admitted authored returns
+                        // have explicit ctrl=1; unknown ctrl inheritance is closed.
+                        // StepWithSourceRandom has already verified the retained
+                        // receipt and intentionally removes it inside StepCore.
+                        if(_nativeOpeningSchedule is not {NativeRootExecution:true} opening || state.Frame<opening.TotalTicks)
+                            throw new ArgumentException("Native standing Turn is missing its completed source control boundary.");
+                        if(rootNeutral.ShouldNativeStandingTurn(true,"single",sourceDomain?.RootVariables?[i],fighter,target))
+                            throw new InvalidOperationException("Ctrl=1 cannot run the admitted source Turn.");
+                    }
                     if(!pauseStarting) {
                         var progress=rootNeutral.Step(idle,sourceDomain?.RootVariables?[i]);
                         idle=progress.State;

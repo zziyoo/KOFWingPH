@@ -74,7 +74,40 @@ def standing_birth(row, policy):
     return {'action':action,'clip':clip,'origin':origin}
 
 
-def lower(row, actions, policy, info, sections=(), link=None, *, opening_own_random=False):
+def prove_native_standing_turn(condition,link):
+    """Only the final, exact no-control owned standing Turn guard is admitted.
+    Keep the authored slot/constant and allowed topology modes; no character ID,
+    root slot, missing predicate, or alternate state receives implicit semantics.
+    """
+    def flatten(e,op):
+        if e.kind=='group' and len(e.args)==1:return flatten(e.args[0],op)
+        if e.kind in ('group','binary') and e.value==op:
+            return [value for child in e.args for value in flatten(child,op)]
+        return [e]
+    required=[parse_expression('ctrl=0'),parse_expression('p2dist x<0')]
+    remaining=flatten(condition,'&&')
+    for guard in required:
+        if remaining.count(guard)!=1:raise ValueError('needs explicit no-control and live behind predicates')
+        remaining.remove(guard)
+    if len(remaining)!=2:raise ValueError('needs exactly one owned integer comparison and one explicit team-mode guard')
+    operand=next((e for e in remaining if e.kind=='binary' and e.value=='=' and slot_ref(e.args[0])),None)
+    if operand is None:raise ValueError('missing owned integer equality')
+    slot=slot_ref(operand.args[0]);literal=operand.args[1]
+    if not slot.startswith('var(') or literal.kind!='number' or not re.fullmatch(r'[0-9]{1,7}',literal.value):
+        raise ValueError('requires a bounded literal owned integer equality')
+    if not link or not link.native_integers or slot not in {f'var({n})' for n in link.native_integers['slots']} or not mode_initializer(link,slot):
+        raise ValueError('missing initialized same-seat native integer bank for '+slot)
+    remaining.remove(operand)
+    modes=[]
+    for e in flatten(remaining[0],'||'):
+        if e not in (parse_expression('TeamMode=Single'),parse_expression('TeamMode=Turns')):
+            raise ValueError('requires explicit supported Single/Turns topology guard')
+        modes.append(e.args[1].value)
+    if len(modes)!=len(set(modes)):raise ValueError('duplicate team mode guard')
+    return {'slot':int(slot[4:-1]),'equals':int(literal.value),'teamModes':sorted(modes),'requiresCtrlFalse':True},slot
+
+
+def lower(row, actions, policy, info, sections=(), link=None, *, opening_own_random=False,native_standing_turn=False):
     def fail(at, key, why):
         raise SourceGap(at,key,'source neutral: '+why)
     def number(at,key,s):
@@ -99,6 +132,7 @@ def lower(row, actions, policy, info, sections=(), link=None, *, opening_own_ran
     if head.get('anim')=='-1':birth['headerAnimation']='explicit-minus-one'
     initial=birth['action']
     program=[];ignored=[];needed={initial};slots=set();native_clock=False;random_slots=set()
+    turn=None
     for c in row['controllers']:
         kind=c['type'];f=dict(c['entries'])
         # Same trigger1 entries are conjunctions in the source parser; controller
@@ -110,6 +144,13 @@ def lower(row, actions, policy, info, sections=(), link=None, *, opening_own_ran
         common={'type','persistent','ignorehitpause'}
         if f.get('persistent','1')!='1' or f.get('ignorehitpause','0')!='0':
             fail(c,'pause','unsupported persistence or ignorehitpause')
+        if kind=='turn':
+            if (not native_standing_turn or turn is not None or row['number']!=0 or standing is None or c is not row['controllers'][-1] or
+                set(fields)-common or not link or not link.round_entry or link.round_entry.get('openingHost') is not True):
+                fail(c,'turn','requires the explicitly owned final State 0 Turn in an authoritative opening host')
+            try:turn,slot=prove_native_standing_turn(condition,link)
+            except ValueError as error:fail(c,'turn',str(error))
+            native_clock=True;slots.add(slot);continue
         if kind=='afterimage':
             from .native_neutral_afterimage import prove
             ignored.append(prove(row,c,condition,link));continue
@@ -164,7 +205,8 @@ def lower(row, actions, policy, info, sections=(), link=None, *, opening_own_ran
             slots.update(mode_slots)
         program.append(dict(kind=kind,condition=runtime_document(condition,{},predicate=True),
                             persistent=1,ignoreHitPause=False,values=operands))
-    if sum(c['kind']=='velset' for c in program)!=1 or len(program)>64:
+    if native_standing_turn and turn is None:fail(row,'turn','explicit native standing Turn domain has no proved final controller')
+    if sum(c['kind']=='velset' for c in program)!=1 or len(program)+(turn is not None)>64:
         fail(row,'velset','requires one explicit zero-velocity entry; residual source velocity is not modeled')
     if not any(c['kind']=='changeanim' for c in program) and inherit_anim:
         fail(row,'anim','no authored standing animation assignment')
@@ -175,6 +217,7 @@ def lower(row, actions, policy, info, sections=(), link=None, *, opening_own_ran
                 program=dict(format=1,state=row['number'],animation=initial,frameStarts=[0],
                              initialMoveType='I',initialStateType='S',initialVariables={},attackOwners=[],controllers=program))
     if random_slots:result['openingOwnRandom']=True
+    if turn is not None:result['nativeStandingTurn']=turn
     if standing is not None:
         result['program']['initialPhysics']='S'
         result['immobileStandFriction']=standing['friction']

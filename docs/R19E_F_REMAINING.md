@@ -18,7 +18,12 @@
 - [分支后继按实际 Time／AnimTime 返回源 State0](R19C_NATIVE_OPENING_BRANCH_RETURN.md)：每个正状态单独证明最后一个原生控制器，真正进入 State0 并在同帧运行；原始随机、两席与跨回合保留，未验证的条件仍拒绝。未重跑私有原包或 Windows，不增加真实整人物闭合数。
 - [源 State0 Turn 原生函数取证](R19C_NATIVE_STANDING_TURN_REFERENCE.md)：固定公开源码 101 项原生函数检查、4 项证据门禁；显式 Turn、自动转向、真实 ctrl 与 raw ctrl 的差异已辨明。仅证据阶段，尚无 Turn 运行时或真实角色闭合。
 - [独立对象 binary32 转向距离修正](R19C_SOURCE_BINARY32_TURN_DISTANCE.md)：真实亚像素红例确认先前投影舍入导致提前转向；不绑定对象使用权威 binary32 位置。两席和快照、原核心与新6项通过；核心5368/5468，100历史夹具失败逐项一致；不扩张至绑定坐标或根State0。
-- 下一步优先真实 State0 余下的呈现、控制权和状态切换证明（Turn、!alive→5050、动画／模式／ctrl 时序），以及 5900 到真实 190/后续开场状态的有序生命周期，而不是把原生中立适配器或独立局部产物当作整人物。然后沿共享状态图、全局控制器、对象等缺项推进；待获得授权再以同一原包和统一入口重新审计覆盖及实机。正式包、名册、用户设置、main 与草稿 PR 的合并状态保持不变，性能专项暂停。
+- [真实 State0 受限显式 Turn](R19C_NATIVE_STANDING_TURN.md)：最后一条明确无控制/本席整数/普通双席目标条件的Turn，实际开场与正状态返回同帧执行。核心5373/5473（100历史夹具失败完全一致），真实Godot双席22姿态/11恢复；不等于真实角色完整ctrl、自动转向或辅助对象变量同步。
+- [M1 原生正 ID Helper 首个存活实例](R19M_FIRST_LIVE_HELPER_SELECTOR.md)：固定参考31锚点/46原生观测与独立M收据一致；真实运行快照中按本席出生顺序读取首个活实例，保留零/未初始化/缺失/异席区别及旧唯一选择门禁。新增核心2/2，全量5375/5475（100历史夹具异常逐项一致），专项41/41。原生 -1 创建/同帧同步与推进行为仍未接入，未增加真实整人物闭合。
+- [M2a 独立 Helper 出生输入基线](R19M_NATIVE_HELPER_INPUT_BIRTH.md)：独立时钟和显式 `resetOnBirth` 使出生帧仍无输入，首次有效采样可识别出生前已按住的物理键；旧配置、旧开场选色宿主及保存格式不变。全量核心5378/5478（100历史夹具异常逐项一致），专项44/44。该选项不等同于完整 CMD、暂停期间指令缓冲或真实模式变量写入。
+- [M2b1 归一化独立单步按钮 CMD 时钟](R19M_NATIVE_BUTTON_COMMAND_CLOCK.md)：固定公开原生函数9命令×117采样＝1053逐项计时/查询观测、快照字节恢复及两份独立时钟验证；保留按键边沿、保持、释放、AND/OR及暂停缓冲标志语义。专项47/47、全核心5381/5481（100历史夹具错误完全一致），Python原生收据门禁2/2。仅通用核心时钟，不等于实际 Helper 运行调度或真实 CMD 转换。
+- [M2b2 同名独立单步按钮命令组](R19M_NATIVE_BUTTON_VARIANTS.md)：明确支持原生同名多定义的独立计时及任一变体查询，8×117＝936 原生计时/查询对照，新增核心2/2、专项133/133、全核心5383/5483（100历史夹具失败逐项一致）、Python3/3。N 真实语料审计33个定义均为单步，仍需相对方向 dollar、额外源键映射、暂停/AI及实际Helper控制器。未增加真实整人物闭合。
+- 下一步优先真实 State0 的模式变量提供者：将已验证的独立单步 CMD 时钟绑定到真实对象控制器/快照，证明多命令条件的有序有符号写入、真实 -1 创建和当前帧首活实例同步（-2、-1、正状态与 Helper 调度），以及跨 FIGHT/暂停的完整时序。须继续保留原生开场对象拒绝门禁，不能以旧正值锁存器代替真实模式选择。再推进剩余控制权、!alive→5050、资源及对象图；待获得授权再以同一原包和统一入口重新审计覆盖及实机。正式包、名册、用户设置、main 与草稿 PR 的合并状态保持不变，性能专项暂停。
 
 
 - **R19-C HitDefAttr integration** ([contract](R19C_HITDEFATTR_LITERAL.md), [72 diagnostic groups / validation](r19c/hitdefattr-dependency-groups.json)). The five parse sites now pass. This is parsing plus offline fact evaluation, not a live target-attribute provider. Same-source: 256/258 condition-parsed states, one local state program, zero dependency-closed states, 0/23 closed object graphs and zero linked or running real characters.

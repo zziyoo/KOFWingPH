@@ -22,12 +22,8 @@ internal sealed class ObjectSpaceContext(SourceObjectSpace pose, Facing facing, 
         // In the already admitted unbound equal-scale binary32 domain, the
         // actor X is authoritative. Its Q16.16 projection is for display and
         // may lie across the source epsilon even before the actual actor does.
-        if(FloatMotion is {} motion && Binding is null) {
-            uint relative=SourceFloat32.Add(SourceFloat32.FromFixed(opponentX),SourceFloat32.Negate(motion.X));
-            if(Sign<0)relative=SourceFloat32.Negate(relative);
-            // Exact binary32 encodings of native -0.0001f and -1.0f.
-            return SourceFloat32.Compare(relative,legacy?0xbf800000u:0xb8d1b717u)<=0;
-        }
+        if(FloatMotion is {} motion && Binding is null)
+            return SourceFloat32.RelativeXBehind(motion.X,SourceFloat32.FromFixed(opponentX),Sign,legacy);
         Int128 delta=((Int128)opponentX.RawValue-Pose.X.RawValue)*Sign;
         return legacy ? delta<=-FixedPoint.Scale : delta*10000<=-FixedPoint.Scale;
     }

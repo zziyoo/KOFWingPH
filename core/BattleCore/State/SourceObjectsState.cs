@@ -194,17 +194,36 @@ public sealed class SourceObjectsState
     {
         if(ownerSeat is not (0 or 1) || sourceId<0 || !SourceControllerProgram.IsSourceVariable(variable))
             throw new ArgumentException("Invalid source object lookup.");
-        var kind=FindUnique(ownerSeat,sourceId,out var own);
+        return ReadOwnedVariable(ownerSeat,sourceId,variable,requireUnique:true);
+    }
+
+    /// <summary>Explicit native Helper(positive ID) selection from this committed
+    /// population. Instance IDs are monotone creation order, and retired
+    /// instances do not appear here. A zero or unset oldest slot is never a
+    /// reason to skip to a newer actor. The existing unique-selector contract
+    /// remains unchanged; this read cannot prove a caller's execution phase.</summary>
+    public SourceObjectRead ReadFirstLiveOwned(int ownerSeat,int sourceId,string variable)
+    {
+        if(ownerSeat is not (0 or 1) || sourceId<=0 || !SourceControllerProgram.IsSourceVariable(variable))
+            throw new ArgumentException("Invalid positive native helper lookup.");
+        return ReadOwnedVariable(ownerSeat,sourceId,variable,requireUnique:false);
+    }
+    private SourceObjectRead ReadOwnedVariable(int ownerSeat,int sourceId,string variable,bool requireUnique)
+    {
+        var kind=FindOwned(ownerSeat,sourceId,requireUnique,out var own);
         if(own is null)return new(kind);
         return own.Execution.Variables.TryGetValue(variable,out int value)?new(SourceObjectReadKind.Found,value)
             :new(SourceObjectReadKind.Uninitialized);
     }
     internal SourceObjectReadKind FindUnique(int ownerSeat,int sourceId,out SourceObjectInstance? own)
+        => FindOwned(ownerSeat,sourceId,requireUnique:true,out own);
+    private SourceObjectReadKind FindOwned(int ownerSeat,int sourceId,bool requireUnique,out SourceObjectInstance? own)
     {
         own=null;bool foreign=false;
         foreach(var item in Instances) {
             if(item.SourceId!=sourceId)continue;
             if(item.OwnerSeat!=ownerSeat){foreign=true;continue;}
+            if(!requireUnique){own=item;return SourceObjectReadKind.Found;}
             if(own is not null){own=null;return SourceObjectReadKind.Ambiguous;}
             own=item;
         }

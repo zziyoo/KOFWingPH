@@ -28,28 +28,32 @@ public sealed record SourceObjectInputProfile
     public IReadOnlyList<SourceObjectInputChannel>? Channels { get; }
     internal IReadOnlyList<SourceObjectInputChannel> ActiveChannels {get;}
     internal bool Tracks(string slot)=>ActiveChannels.Any(b=>b.Slot==slot);
+    /// <summary>Start the independently clocked helper with an empty physical edge baseline.
+    /// This is not a general native CMD matcher or a new pause policy.</summary>
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ResetOnBirth { get; }
     public bool FaceOpponent { get; }
     public SourceObjectPause SampleDuring { get; }
     public SourceObjectPause AdvanceDuring { get; }
 
     public SourceObjectInputProfile(InputBits button,string slot,bool faceOpponent=false,
-        SourceObjectPause sampleDuring=SourceObjectPause.None,SourceObjectPause advanceDuring=SourceObjectPause.None)
+        SourceObjectPause sampleDuring=SourceObjectPause.None,SourceObjectPause advanceDuring=SourceObjectPause.None,bool resetOnBirth=false)
     {
         if(button is not (InputBits.LightPunch or InputBits.HeavyPunch or InputBits.LightKick or InputBits.HeavyKick) ||
             !SourceControllerProgram.IsSourceVariable(slot) || (sampleDuring & ~All)!=0 || (advanceDuring & ~All)!=0)
             throw new ArgumentException("Unsupported object button, slot or pause capability.");
-        Button=button;Slot=slot;FaceOpponent=faceOpponent;SampleDuring=sampleDuring;AdvanceDuring=advanceDuring;
+        Button=button;Slot=slot;FaceOpponent=faceOpponent;SampleDuring=sampleDuring;AdvanceDuring=advanceDuring;ResetOnBirth=resetOnBirth;
         ActiveChannels=Array.AsReadOnly(new[]{new SourceObjectInputChannel(button,slot)});
     }
 
-    public SourceObjectInputProfile(IEnumerable<SourceObjectInputChannel> channels,bool faceOpponent=false)
+    public SourceObjectInputProfile(IEnumerable<SourceObjectInputChannel> channels,bool faceOpponent=false,bool resetOnBirth=false)
     {
         var bindings=channels.Take(61).ToArray();
         if(bindings.Length is <1 or >60 || bindings.Any(b=>b is null ||
             b.Button is not (InputBits.LightPunch or InputBits.HeavyPunch or InputBits.LightKick or InputBits.HeavyKick) ||
             !SourceControllerProgram.IsSourceVariable(b.Slot)) || bindings.Select(b=>b.Slot).Distinct(StringComparer.Ordinal).Count()!=bindings.Length)
             throw new ArgumentException("Each object latch needs a distinct declared slot and a physical button.");
-        Button=bindings[0].Button;Slot=bindings[0].Slot;FaceOpponent=faceOpponent;
+        Button=bindings[0].Button;Slot=bindings[0].Slot;FaceOpponent=faceOpponent;ResetOnBirth=resetOnBirth;
         Channels=ActiveChannels=Array.AsReadOnly(bindings);
     }
 }

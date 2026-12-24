@@ -1,0 +1,3375 @@
+{
+  "reference": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "blob": "68f7f0bed4d277ee790f0c017d225ee7e3309f39",
+  "evidenceGrade": "native-function-measured",
+  "definitions": [
+    {
+      "id": "press-a",
+      "press": 1,
+      "hold": 0,
+      "release": 0,
+      "any": false,
+      "buffer": 3,
+      "hitpause": true,
+      "pauseend": true
+    },
+    {
+      "id": "hold-b",
+      "press": 0,
+      "hold": 2,
+      "release": 0,
+      "any": false,
+      "buffer": 1,
+      "hitpause": true,
+      "pauseend": true
+    },
+    {
+      "id": "release-c",
+      "press": 0,
+      "hold": 0,
+      "release": 4,
+      "any": false,
+      "buffer": 2,
+      "hitpause": true,
+      "pauseend": true
+    },
+    {
+      "id": "chord-ad",
+      "press": 9,
+      "hold": 0,
+      "release": 0,
+      "any": false,
+      "buffer": 4,
+      "hitpause": true,
+      "pauseend": true
+    },
+    {
+      "id": "edge-hold",
+      "press": 1,
+      "hold": 2,
+      "release": 0,
+      "any": false,
+      "buffer": 3,
+      "hitpause": true,
+      "pauseend": true
+    },
+    {
+      "id": "either",
+      "press": 8,
+      "hold": 0,
+      "release": 4,
+      "any": true,
+      "buffer": 2,
+      "hitpause": true,
+      "pauseend": true
+    },
+    {
+      "id": "nohitpause",
+      "press": 1,
+      "hold": 0,
+      "release": 0,
+      "any": false,
+      "buffer": 3,
+      "hitpause": false,
+      "pauseend": true
+    },
+    {
+      "id": "nopauseend",
+      "press": 1,
+      "hold": 0,
+      "release": 0,
+      "any": false,
+      "buffer": 3,
+      "hitpause": true,
+      "pauseend": false
+    },
+    {
+      "id": "nobufferflags",
+      "press": 8,
+      "hold": 0,
+      "release": 0,
+      "any": false,
+      "buffer": 3,
+      "hitpause": false,
+      "pauseend": false
+    }
+  ],
+  "samples": [
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0
+      ],
+      "active": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "held": 1,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        0,
+        1,
+        0,
+        0,
+        1,
+        3,
+        3,
+        0
+      ],
+      "active": [
+        true,
+        false,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 1,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2,
+        0
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 2,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "active": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "held": 3,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        0,
+        0,
+        3,
+        0,
+        3,
+        3,
+        0
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 3,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        0,
+        0,
+        2,
+        0,
+        2,
+        2,
+        0
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 2,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "active": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "held": 9,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        0,
+        0,
+        4,
+        0,
+        2,
+        3,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 9,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        0,
+        0,
+        3,
+        0,
+        1,
+        2,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 15,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        1,
+        0,
+        2,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        2,
+        1,
+        0,
+        2,
+        0,
+        0,
+        0
+      ],
+      "active": [
+        false,
+        false,
+        true,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "held": 4,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "active": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "held": 4,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "active": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0
+      ],
+      "active": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "held": 8,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        2,
+        0,
+        0,
+        3
+      ],
+      "active": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2
+      ],
+      "active": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "active": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "active": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "active": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "active": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "held": 7,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        4,
+        2,
+        0,
+        0,
+        4,
+        0,
+        3,
+        3,
+        0
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 15,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        4,
+        3,
+        0,
+        0,
+        4,
+        4,
+        2,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 4,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        4,
+        3,
+        0,
+        0,
+        4,
+        4,
+        2,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 14,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        4,
+        3,
+        0,
+        0,
+        4,
+        4,
+        2,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 1,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        2,
+        2,
+        0,
+        3,
+        3,
+        3,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 9,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        1,
+        0,
+        2,
+        2,
+        2,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 2,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 12,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        4,
+        0,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 11,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        4,
+        2,
+        3,
+        0,
+        4,
+        4,
+        3,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 3,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        2,
+        0,
+        3,
+        3,
+        2,
+        2,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 8,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        0,
+        1,
+        0,
+        2,
+        2,
+        1,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 2,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 13,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        0,
+        0,
+        4,
+        0,
+        2,
+        3,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 5,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        3,
+        0,
+        0,
+        4,
+        0,
+        2,
+        3,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 14,
+      "hp": true,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        3,
+        2,
+        0,
+        4,
+        0,
+        3,
+        3,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 8,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        3,
+        2,
+        4,
+        4,
+        0,
+        4,
+        2,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 15,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 7,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        0
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 12,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        0,
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 6,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2
+      ],
+      "active": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 9,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        0,
+        2,
+        4,
+        0,
+        2,
+        3,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 1,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        3,
+        0,
+        2,
+        4,
+        0,
+        2,
+        2,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 10,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        3,
+        2,
+        2,
+        4,
+        0,
+        3,
+        1,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 4,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        1,
+        3,
+        0,
+        2,
+        0,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 3,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        4,
+        2,
+        3,
+        3,
+        4,
+        3,
+        3,
+        3,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 11,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        4,
+        2,
+        3,
+        3,
+        4,
+        3,
+        3,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        2,
+        2,
+        3,
+        2,
+        2,
+        1,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 10,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        1,
+        1,
+        2,
+        2,
+        1,
+        0,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 5,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        4,
+        1,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 13,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        4,
+        1,
+        1,
+        1,
+        2,
+        4,
+        2,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 6,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        0,
+        0,
+        1,
+        3,
+        1,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        0,
+        2,
+        0,
+        0,
+        2,
+        0,
+        1,
+        1
+      ],
+      "active": [
+        true,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 7,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        1,
+        0,
+        3,
+        1,
+        3,
+        3,
+        0
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 15,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        0,
+        0,
+        2,
+        2,
+        2,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 4,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 14,
+      "hp": true,
+      "pause": true,
+      "extra": 2,
+      "timers": [
+        1,
+        3,
+        0,
+        0,
+        1,
+        4,
+        1,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 1,
+      "hp": true,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        4,
+        3,
+        3,
+        0,
+        1,
+        4,
+        3,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 9,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        2,
+        2,
+        0,
+        0,
+        3,
+        2,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 2,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        1,
+        0,
+        0,
+        2,
+        1,
+        1,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 12,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        3
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 11,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        2,
+        0,
+        3,
+        2,
+        3,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 3,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        1,
+        0,
+        2,
+        1,
+        2,
+        2,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 8,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        2,
+        1,
+        1,
+        0,
+        2,
+        3,
+        1,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 2,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        2,
+        3,
+        1,
+        0,
+        2,
+        3,
+        0,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 13,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        2,
+        0,
+        4,
+        1,
+        2,
+        3,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 5,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        0,
+        3,
+        0,
+        1,
+        2,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 14,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        2,
+        2,
+        0,
+        3,
+        0,
+        3,
+        2,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 8,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        2,
+        2,
+        3,
+        3,
+        0,
+        3,
+        2,
+        0,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 15,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        2,
+        2,
+        3,
+        2,
+        3,
+        3,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 7,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        3,
+        3,
+        2,
+        2,
+        3,
+        2,
+        2,
+        3,
+        0
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 12,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        3,
+        3,
+        2,
+        2,
+        3,
+        3,
+        1,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 6,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        2,
+        1,
+        1,
+        2,
+        2,
+        0,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 9,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        2,
+        4,
+        1,
+        2,
+        3,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 1,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        0,
+        1,
+        3,
+        0,
+        1,
+        2,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 10,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        1,
+        0,
+        2,
+        0,
+        2,
+        1,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 4,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        2
+      ],
+      "active": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 3,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        4,
+        2,
+        3,
+        1,
+        4,
+        3,
+        3,
+        3,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 11,
+      "hp": true,
+      "pause": true,
+      "extra": 2,
+      "timers": [
+        4,
+        3,
+        3,
+        1,
+        4,
+        4,
+        3,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        4,
+        3,
+        3,
+        1,
+        4,
+        4,
+        3,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 10,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        2,
+        2,
+        0,
+        3,
+        3,
+        2,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 5,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        1,
+        0,
+        2,
+        2,
+        3,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 13,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        0,
+        0,
+        0,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 6,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 0,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        1,
+        1,
+        4,
+        0,
+        0,
+        4,
+        0,
+        1,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 7,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        4,
+        2,
+        4,
+        0,
+        4,
+        4,
+        3,
+        3,
+        0
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 15,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        3,
+        0,
+        3,
+        3,
+        2,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 4,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        0,
+        2,
+        0,
+        2,
+        2,
+        1,
+        1,
+        2
+      ],
+      "active": [
+        true,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 14,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        2,
+        0,
+        0,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 1,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        4,
+        1,
+        3,
+        0,
+        1,
+        3,
+        3,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 9,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        4,
+        1,
+        3,
+        0,
+        1,
+        3,
+        3,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 2,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        4,
+        2,
+        3,
+        0,
+        1,
+        3,
+        2,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 12,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        4,
+        2,
+        3,
+        0,
+        1,
+        4,
+        1,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 11,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        2,
+        0,
+        3,
+        3,
+        3,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 3,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        1,
+        0,
+        2,
+        2,
+        2,
+        2,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 8,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        2,
+        1,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 2,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2
+      ],
+      "active": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 13,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        0,
+        0,
+        4,
+        0,
+        2,
+        3,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 5,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        3,
+        0,
+        0,
+        4,
+        0,
+        2,
+        2,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 14,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        3,
+        2,
+        0,
+        4,
+        0,
+        3,
+        1,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 8,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        3,
+        2,
+        3,
+        4,
+        0,
+        3,
+        1,
+        2,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 15,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        4,
+        2,
+        3,
+        4,
+        4,
+        3,
+        3,
+        3,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 7,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        2,
+        3,
+        3,
+        2,
+        2,
+        2,
+        0
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "held": 12,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        0,
+        1,
+        2,
+        2,
+        2,
+        1,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 6,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "held": 9,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        4,
+        1,
+        3,
+        5,
+        1,
+        3,
+        3,
+        3,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 1,
+      "hp": true,
+      "pause": false,
+      "extra": 2,
+      "timers": [
+        4,
+        1,
+        3,
+        5,
+        1,
+        3,
+        2,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 10,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        2,
+        4,
+        0,
+        2,
+        1,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 4,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        0,
+        1,
+        3,
+        0,
+        1,
+        0,
+        1,
+        2
+      ],
+      "active": [
+        true,
+        false,
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 3,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        1,
+        2,
+        2,
+        3,
+        2,
+        3,
+        3,
+        1
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 11,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 0,
+      "hp": false,
+      "pause": true,
+      "extra": 1,
+      "timers": [
+        2,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        1,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 10,
+      "hp": true,
+      "pause": true,
+      "extra": 2,
+      "timers": [
+        2,
+        3,
+        1,
+        1,
+        2,
+        4,
+        2,
+        1,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 5,
+      "hp": true,
+      "pause": false,
+      "extra": 1,
+      "timers": [
+        4,
+        3,
+        1,
+        1,
+        2,
+        4,
+        3,
+        3,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 13,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        3,
+        2,
+        0,
+        0,
+        1,
+        3,
+        2,
+        2,
+        3
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "held": 6,
+      "hp": false,
+      "pause": false,
+      "extra": 0,
+      "timers": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        2,
+        1,
+        1,
+        2
+      ],
+      "active": [
+        true,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  ]
+}

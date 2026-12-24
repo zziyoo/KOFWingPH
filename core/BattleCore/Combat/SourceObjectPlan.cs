@@ -315,6 +315,8 @@ public sealed partial class SourceObjectPlan
                 if(target.Combat is not null || target.Input is {} binding && (binding.SampleDuring!=0 || binding.AdvanceDuring!=0))
                     throw new ArgumentException("Source clock with combat/contact or legacy input pause overrides is not proven.");
             }
+            if(target.Input?.ResetOnBirth==true && !rule.PauseClock.HasValue)
+                throw new ArgumentException("A reset input baseline needs an independent native clock on every creation site.");
             if(!rule.PauseClock.HasValue && target.Programs.Any(p=>p.RequiresObjectSpace && p.Controllers.Any(c=>c.IgnoreHitPause)))
                 throw new ArgumentException("Helper spatial hitpause overrides need a proved native independent clock.");
             if(target.Program.OwnProjection is not null &&
@@ -961,10 +963,10 @@ public sealed partial class SourceObjectPlan
             }
             var generated=new SourceObjectInstance(nextId++,def.SourceId,def.Id,seat,root.Id,parent?.InstanceId,prog.State,
                 state.Frame,0,facing,initial,def.Input is null ? null :
-                    // A proven opening input helper owns a new reset native CMD buffer.
+                    // The palette host or an explicit independently clocked input profile owns a reset baseline.
                     // Birth itself never samples. A hold continuing through the first real
                     // helper sample is consequently a fresh edge for this controller only.
-                    new SourceObjectInputState(openingPalette?InputBits.None:input.ForPlayer(seat)&DirectionResolver.AttackButtons,null) {
+                    new SourceObjectInputState(openingPalette||def.Input.ResetOnBirth?InputBits.None:input.ForPlayer(seat)&DirectionResolver.AttackButtons,null) {
                         LatchFrames=def.Input.Channels is null?null:new ReadOnlyDictionary<string,int>(new Dictionary<string,int>()) },body,
                 rule.PauseClock is {} a ? new(a.PauseMoveTime,a.SuperMoveTime) : null,
                 (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null){Continuation=def.Phases,Flow=def.Machine is null?null:new(seat,0),FloatMotion=prog.SourceFloatMotion?SourceObjectFloatMotion.From(bornSpace??throw new InvalidOperationException("Unlocated source motion.")):null};

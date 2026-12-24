@@ -30,6 +30,9 @@ public sealed class SourceRootNeutralProgram
     private bool SourceAirClock {get;}
     internal bool HasFiniteSourceAirClock=>SourceAirClock;
     internal bool UsesNativeOpeningRandom {get;}
+    // Strict final-controller proof, not a general ctrl or team-mode evaluator.
+    internal sealed record StandingTurnGuard(int Slot,int EqualsValue,IReadOnlyList<string> TeamModes);
+    internal StandingTurnGuard? NativeStandingTurn {get;}
     // A separate stationary intro shares actual AIR identities/geometry with
     // the authored State 0; a borrowed or retimed cursor cannot be admitted.
     internal bool AirIsContainedIn(SourceRootNeutralProgram other)=>_air.All(entry=>
@@ -53,6 +56,7 @@ public sealed class SourceRootNeutralProgram
         bool airClock=row.TryGetProperty("sourceAirClock",out var finite);
         bool opening=row.TryGetProperty("openingPaletteProvider",out var openingProvider);
         bool random=row.TryGetProperty("openingOwnRandom",out var randomMarker);
+        bool standingTurn=row.TryGetProperty("nativeStandingTurn",out var turn);
         if(random&&(!allowNativeOpeningRandom||randomMarker.ValueKind!=JsonValueKind.True))
             throw new ArgumentException("Own random is scoped to the actual initial native opening state.");
         UsesNativeOpeningRandom=random;
@@ -63,15 +67,28 @@ public sealed class SourceRootNeutralProgram
         if(airClock)fields.Add("sourceAirClock");
         if(opening)fields.Add("openingPaletteProvider");
         if(random)fields.Add("openingOwnRandom");
+        if(standingTurn)fields.Add("nativeStandingTurn");
         Fields(row,fields.ToArray());
         OpeningPalette=opening?SourcePaletteBootstrap.Read(openingProvider):null;
         State=row.GetProperty("state").GetInt32();InitialAnimation=row.GetProperty("initialAnimation").GetInt32();
+        if(standingTurn){
+            Fields(turn,"slot","equals","teamModes","requiresCtrlFalse");
+            int slot=turn.GetProperty("slot").GetInt32(),value=turn.GetProperty("equals").GetInt32();
+            var modes=turn.GetProperty("teamModes").EnumerateArray().Take(3).Select(m=>m.GetString()).ToArray();
+            if(State!=0||slot is <0 or >=60||value is <0 or >9_999_999||turn.GetProperty("requiresCtrlFalse").ValueKind!=JsonValueKind.True||
+                modes.Length is <1 or >2||modes.Any(m=>m is not ("single" or "turns"))||!modes.SequenceEqual(modes.Distinct(StringComparer.Ordinal).OrderBy(m=>m,StringComparer.Ordinal)))
+                throw new ArgumentException("Invalid owned native standing Turn guard.");
+            NativeStandingTurn=new(slot,value,Array.AsReadOnly(modes.Select(m=>m!).ToArray()));
+        }
         PrefixCopies=prefix?SourcePrefixCopy.Read(copies):[];
         Automatic=automatic?SourceRootAutomatic.Read(entries,State):[];
         InheritAnimation=row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock=airClock && finite.ValueKind==JsonValueKind.True;
         Program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"),SourceAirClock,UsesNativeOpeningRandom);
-        RootModeSlots=Array.AsReadOnly(Program.NeutralModeSlots.Concat(Program.NeutralRandomSlots).Distinct(StringComparer.Ordinal).ToArray());
+        RootModeSlots=Array.AsReadOnly(Program.NeutralModeSlots.Concat(Program.NeutralRandomSlots)
+            .Concat(NativeStandingTurn is {} sg?new[]{SourceRootIntegerBank.Key(sg.Slot)}:Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray());
+        if(NativeStandingTurn is not null&&(!SourceAirClock||!UsesImmobileStandingPhysics||Program.Controllers.Count>=64))
+            throw new ArgumentException("Native standing Turn requires finite stationary source State 0 and a bounded final controller.");
         if(UsesNativeOpeningRandom!=Program.UsesRandom || UsesNativeOpeningRandom&&(!SourceAirClock||!Program.NeutralRandomSlots.Any()))
             throw new ArgumentException("Missing exact native opening random controller proof.");
         if(OpeningPalette is {} openingSpec && !RootModeSlots.Contains(SourceRootIntegerBank.Key(openingSpec.ModeSlot)))
@@ -118,6 +135,22 @@ public sealed class SourceRootNeutralProgram
         if(row.ValueKind!=JsonValueKind.Object || row.EnumerateObject().Count()!=keys.Length ||
             !row.EnumerateObject().Select(v=>v.Name).ToHashSet(StringComparer.Ordinal).SetEquals(keys))
             throw new ArgumentException("Invalid root-neutral fields.");
+    }
+    // A caller supplies the proven host's control phase and actual ordinary
+    // topology. This is not inferred from sprite pose or the last auto-turn.
+    internal bool ShouldNativeStandingTurn(bool effectiveCtrl,string teamMode,IReadOnlyDictionary<string,int>? bank,
+        FighterState actor,FighterState opponent)
+    {
+        if(NativeStandingTurn is not {} guard)return false;
+        if(teamMode!="single")throw new NotSupportedException("Native standing Turn requires the authoritative ordinary two-root host.");
+        if(effectiveCtrl||!guard.TeamModes.Contains(teamMode))return false;
+        if(bank is null||!bank.TryGetValue(SourceRootIntegerBank.Key(guard.Slot),out int value))
+            throw new ArgumentException("Native standing Turn requires its initialized own root integer bank.");
+        if(value!=guard.EqualsValue)return false;
+        if(actor.Health<=0||opponent.Health<=0||!AdmitsMotion(actor)||actor.PositionY!=FixedPoint.Zero||opponent.PositionY!=FixedPoint.Zero)
+            throw new NotSupportedException("Native standing Turn cannot infer a missing or unproved moving P2.");
+        return SourceFloat32.RelativeXBehind(SourceFloat32.FromFixed(actor.PositionX),SourceFloat32.FromFixed(opponent.PositionX),
+            actor.Facing==Facing.Right?1:-1);
     }
     internal bool AdmitsMotion(FighterState fighter) =>
         !UsesImmobileStandingPhysics || fighter.PositionY==FixedPoint.Zero &&

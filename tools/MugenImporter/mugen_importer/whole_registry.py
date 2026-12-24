@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','nativeOpeningBranches','nativeOpeningBranchIdentity','nativeOpeningBranchReturns','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','nativeOpeningBranches','nativeOpeningBranchIdentity','nativeOpeningBranchReturns','nativeStandingTurn','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -166,6 +166,8 @@ def _scope(domain):
         raise ValueError('native opening branch identity needs the explicitly owned ordered branch table')
     if 'nativeOpeningBranchReturns' in domain and (domain['nativeOpeningBranchReturns'] is not True or domain.get('nativeOpeningBranches') is not True):
         raise ValueError('native opening branch returns need the explicitly owned ordered branch table')
+    if 'nativeStandingTurn' in domain and (domain['nativeStandingTurn'] is not True or domain.get('nativeOpeningHost') is not True):
+        raise ValueError('native standing Turn requires an explicitly authored State 0 and authoritative opening host')
     if 'rootFloatSlots' in domain:
         slots=domain['rootFloatSlots']
         if ('rootIntegerSlots' not in domain or not isinstance(slots,list) or not 1<=len(slots)<=60 or
@@ -460,7 +462,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 raise SourceGap(routes[neutral_state][0],'entry',
                                 'source neutral explicit -1 entry routes need an ordered proof, including automatic routes')
             source_neutral,neutral_air,neutral_excluded,neutral_standing,neutral_birth,neutral_clock=lower_neutral(
-                source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'],object_link)
+                source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'],object_link,
+                native_standing_turn=domain.get('nativeStandingTurn') is True)
             if object_link and object_link.round_entry:
                 neutral_air.update(op['animation'] for op in object_link.round_entry.get('animationSteps',()))
                 intro=object_link.round_entry.get('openingNeutral')

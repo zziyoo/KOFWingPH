@@ -11,7 +11,7 @@ using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
 public partial class R19CRootPaletteProbe:Node {
-    private sealed record Pack(SourceObjectPlanDocument Doc,FighterVisual Actual,ShaderMaterial Material);
+    private sealed record Pack(SourceObjectPlanDocument Doc,FighterVisual Actual,ShaderMaterial Material,Sprite2D Sprite);
     public override void _Ready(){
         try{Run();GetTree().Quit();}catch(Exception e){GD.PushError("R19C_ROOT_PALETTE_FAIL "+e);GetTree().Quit(1);}
     }
@@ -36,14 +36,16 @@ public partial class R19CRootPaletteProbe:Node {
         var root=new Node2D();AddChild(root);var body=new ColorRect();root.AddChild(body);
         var form=new FighterVisual(root,body,AnimationSet.CreateFallback(f.FighterId),visual);
         Check(form.SpriteSource is not null,"missing authored root visual");
-        var material=root.GetChildren().OfType<Sprite2D>().Single().Material as ShaderMaterial;
-        return new(new(f,source.ToJsonString(),dir),form,material??throw new Exception("missing actual sprite material"));
+        var sprite=root.GetChildren().OfType<Sprite2D>().Single();
+        var material=sprite.Material as ShaderMaterial;
+        return new(new(f,source.ToJsonString(),dir),form,material??throw new Exception("missing actual sprite material"),sprite);
     }
     private void Run(){
         var args=OS.GetCmdlineUserArgs();
         bool independent=args.Length==3&&args[2]=="independent-helper";
         bool animationEnd=args.Length==3&&args[2]=="native-opening-anim-exit";
-        bool branchReturns=args.Length==3&&args[2]=="native-opening-branch-return";
+        bool standingTurn=args.Length==3&&args[2]=="native-standing-turn";
+        bool branchReturns=standingTurn||args.Length==3&&args[2]=="native-opening-branch-return";
         bool orderedBranches=branchReturns||args.Length==3&&(args[2]=="native-opening-branches"||args[2]=="native-opening-branch-identity");
         bool openingRandom=orderedBranches||args.Length==3&&args[2]=="native-opening-random";
         bool successor=openingRandom||args.Length==3&&args[2]=="native-opening-successor";
@@ -54,6 +56,7 @@ public partial class R19CRootPaletteProbe:Node {
         var packs=new[]{Load(args[0],0,authored),Load(args[1],1,authored)};
         var roster=new FightRoster(packs[0].Doc.Fighter,packs[1].Doc.Fighter);
         var plan=SourceObjectPlanLoader.Load(packs[0].Doc,packs[1].Doc)!.ForRoster(roster);
+        if(standingTurn){RunStandingTurn(plan,roster,packs);return;}
         if(native){RunNative(plan,roster,packs,openingHost,animationEnd,successor,openingRandom,orderedBranches,branchReturns);return;}
         var sim=new BattleSimulation(roster,sourceObjects:plan,sourceMatch:authored?new SourceMatchContext(1,0,0,2,5){SourceGameTimeBase=0}:null);
         var state=BattleState.CreateDefault();
@@ -87,6 +90,37 @@ public partial class R19CRootPaletteProbe:Node {
         int expected=authored?4:3;
         Check(active==expected && cleared==8-expected && unchanged==expected && restores==4,"incomplete actual presentation matrix");
         GD.Print($"R19C_ROOT_PALETTE_PASS active={active} cleared={cleared} repeated={unchanged} restored={restores} companionIndependent=true screenPixelsVerified=false");
+    }
+    private void RunStandingTurn(SourceObjectPlan plan,FightRoster roster,Pack[] packs){
+        var match=new MatchSession(new(roundTimeSeconds:1),(_,_)=>roster,sourceObjectsForRoster:_=>plan,sourceRandomSeed:1);
+        match.StartMatch();match.BeginNativeSourceOpening(8,2);
+        var initial=match.CurrentBattleState!;
+        var roots=initial.Fighters.Select((p,seat)=>p with {Facing=seat==0?Facing.Left:Facing.Right}).ToArray();
+        var state=new BattleState(initial.Frame,roots,initial.StateVersion,initial.Round,initial.Projectiles,initial.NextProjectileId,
+            initial.RoundTimerRemainingFrames,initial.PendingThrow,initial.ScriptedPause,initial.ThrowLock,initial.SuperPause,initial.RoundOutro,initial.SourceObjects){
+                SourceOpening=initial.SourceOpening,SourceGameTimeBase=initial.SourceGameTimeBase,SourceRandom=initial.SourceRandom,
+                TargetAcquisitions=initial.TargetAcquisitions,SourceTargets=initial.SourceTargets,SourceTargetedBy=initial.SourceTargetedBy,
+                SourceTargetRoundSerial=initial.SourceTargetRoundSerial,SourceTargetSelection=initial.SourceTargetSelection};
+        var sim=new BattleSimulation(roster,sourceObjects:plan,sourceMatch:match.CurrentSourceRound,sourceRandomSeed:997);
+        int projected=0,restores=0;
+        for(int frame=0;frame<11;frame++){
+            var prior=BattleCheckpoint.Read(BattleCheckpoint.Write(state));state=sim.Step(state,FrameInput.Empty(frame)).State;
+            Check(BattleCheckpoint.Write(state).SequenceEqual(BattleCheckpoint.Write(sim.Step(prior,FrameInput.Empty(frame)).State)),"standing Turn replay diverged");restores++;
+            for(int seat=0;seat<2;seat++){
+                var f=state.Fighter(seat);var pack=packs[seat];
+                var expected=seat==0?(frame==0?Facing.Left:Facing.Right):(frame<6?Facing.Right:Facing.Left);
+                Check(f.Facing==expected,"actual source turn occurred on the wrong logical frame");
+                pack.Actual.Apply(f,state.Frame);Check(pack.Actual.SpriteSource!.VisibleWorldRect.HasValue&&pack.Sprite.Visible&&pack.Sprite.Texture is not null,
+                    "actual linked standing/branch AIR sprite missing");
+                float x=pack.Sprite.Transform.X.X;Check(x!=0,"degenerate authored sprite transform");
+                var mirror=f with {Facing=f.Facing==Facing.Left?Facing.Right:Facing.Left};
+                pack.Actual.Apply(mirror,state.Frame);Check(Mathf.IsEqualApprox(pack.Sprite.Transform.X.X,-x),"actual sprite transform did not mirror with source facing");
+                pack.Actual.Apply(f,state.Frame);Check(Mathf.IsEqualApprox(pack.Sprite.Transform.X.X,x),"restored actual pose lost source-facing transform");
+                projected++;
+            }
+        }
+        Check(projected==22&&restores==11,"incomplete native standing-turn projection matrix");
+        GD.Print($"R19C_ROOT_PALETTE_PASS nativeStandingTurn=true branchReturnFrames=0,6 turnFrames=1,6 projected={projected} restored={restores} screenPixelsVerified=false");
     }
     private void RunIndependent(SourceObjectPlan plan,BattleSimulation sim,BattleState state,Pack[] packs){
         var layer=new SourceObjectVisualLayer();AddChild(layer);
