@@ -1,0 +1,5660 @@
+{
+  "anchorSummary": {
+    "passed": 16,
+    "total": 16
+  },
+  "anchors": [
+    {
+      "file": "input.go",
+      "name": "input.command_key_button_enum_order",
+      "ok": true
+    },
+    {
+      "file": "input.go",
+      "name": "input.button_parse_forces_dollar_star_false",
+      "ok": true
+    },
+    {
+      "file": "input.go",
+      "name": "input.local_input_merges_kb_joy_and_assists_czs",
+      "ok": true
+    },
+    {
+      "file": "input.go",
+      "name": "input.update_unpacks_buttons_6_9_10_to_c_z_s",
+      "ok": true
+    },
+    {
+      "file": "input.go",
+      "name": "input.state_ck_c_z_s_map_to_cb_zb_sb",
+      "ok": true
+    },
+    {
+      "file": "input.go",
+      "name": "input.ai_helper_non_slash_step_skipped",
+      "ok": true
+    },
+    {
+      "file": "input_sdl.go",
+      "name": "sdl.luts_case_sensitive_and_reverse_maps",
+      "ok": true
+    },
+    {
+      "file": "config.go",
+      "name": "config.sysset_and_load_order",
+      "ok": true
+    },
+    {
+      "file": "char.go",
+      "name": "char.default_keyctrl_root_true_helper_false",
+      "ok": true
+    },
+    {
+      "file": "char.go",
+      "name": "char.command_checks_keyctrl0_then_curbuftime_and_aicheat",
+      "ok": true
+    },
+    {
+      "file": "char.go",
+      "name": "char.tick_keyctrl0_creates_independent_cmd_and_buffer",
+      "ok": true
+    },
+    {
+      "file": "char.go",
+      "name": "char.command_update_helper_own_list_guard",
+      "ok": true
+    },
+    {
+      "file": "char.go",
+      "name": "char.newhelper_copies_playerNo_and_controller",
+      "ok": true
+    },
+    {
+      "file": "bytecode.go",
+      "name": "bytecode.helper_keyctrl_sets_index_m_minus_1",
+      "ok": true
+    },
+    {
+      "file": "bytecode.go",
+      "name": "bytecode.oc_command_uses_cmd_redir_and_char_command",
+      "ok": true
+    },
+    {
+      "file": "compiler.go",
+      "name": "compiler.command_literal_checked_at_compile_time",
+      "ok": true
+    }
+  ],
+  "assist": [
+    {
+      "id": "assist_off_1tick_tap",
+      "ticks": [
+        {
+          "byName": {
+            "G_C": true,
+            "G_CHC": true,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": true,
+            "G_HOLDC_PLAIN": true,
+            "G_P11": true,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": 1,
+          "curBuf": {
+            "G_C": [
+              1
+            ],
+            "G_CHC": [
+              0,
+              1
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              1
+            ],
+            "G_HOLDC_PLAIN": [
+              1
+            ],
+            "G_P11": [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -1,
+            "b": -1,
+            "c": 1,
+            "s": -1,
+            "x": -1,
+            "y": -1,
+            "z": -1
+          },
+          "sb": -1,
+          "viaOC": {
+            "G_C": true,
+            "G_CHC": true,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": true,
+            "G_HOLDC_PLAIN": true,
+            "G_P11": true,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -1
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -1,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -2,
+            "b": -2,
+            "c": -1,
+            "s": -2,
+            "x": -2,
+            "y": -2,
+            "z": -2
+          },
+          "sb": -2,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -2
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -2,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -3,
+            "b": -3,
+            "c": -2,
+            "s": -3,
+            "x": -3,
+            "y": -3,
+            "z": -3
+          },
+          "sb": -3,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -3
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -3,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -4,
+            "b": -4,
+            "c": -3,
+            "s": -4,
+            "x": -4,
+            "y": -4,
+            "z": -4
+          },
+          "sb": -4,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -4
+        }
+      ]
+    },
+    {
+      "id": "assist_on_1tick_tap",
+      "ticks": [
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -1,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -1,
+            "b": -1,
+            "c": -1,
+            "s": -1,
+            "x": -1,
+            "y": -1,
+            "z": -1
+          },
+          "sb": -1,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -1
+        },
+        {
+          "byName": {
+            "G_C": true,
+            "G_CHC": true,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": true,
+            "G_HOLDC_PLAIN": true,
+            "G_P11": true,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": 1,
+          "curBuf": {
+            "G_C": [
+              1
+            ],
+            "G_CHC": [
+              0,
+              1
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              1
+            ],
+            "G_HOLDC_PLAIN": [
+              1
+            ],
+            "G_P11": [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -2,
+            "b": -2,
+            "c": 1,
+            "s": -2,
+            "x": -2,
+            "y": -2,
+            "z": -2
+          },
+          "sb": -2,
+          "viaOC": {
+            "G_C": true,
+            "G_CHC": true,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": true,
+            "G_HOLDC_PLAIN": true,
+            "G_P11": true,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -2
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -1,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -3,
+            "b": -3,
+            "c": -1,
+            "s": -3,
+            "x": -3,
+            "y": -3,
+            "z": -3
+          },
+          "sb": -3,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -3
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -2,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -4,
+            "b": -4,
+            "c": -2,
+            "s": -4,
+            "x": -4,
+            "y": -4,
+            "z": -4
+          },
+          "sb": -4,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -4
+        }
+      ]
+    },
+    {
+      "id": "assist_on_c_then_x",
+      "ticks": [
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -1,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -1,
+            "b": -1,
+            "c": -1,
+            "s": -1,
+            "x": -1,
+            "y": -1,
+            "z": -1
+          },
+          "sb": -1,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -1
+        },
+        {
+          "byName": {
+            "G_C": true,
+            "G_CHC": true,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": true,
+            "G_HOLDC_PLAIN": true,
+            "G_P11": true,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": 1,
+          "curBuf": {
+            "G_C": [
+              1
+            ],
+            "G_CHC": [
+              0,
+              1
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              1
+            ],
+            "G_HOLDC_PLAIN": [
+              1
+            ],
+            "G_P11": [
+              0,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -2,
+            "b": 1,
+            "c": 1,
+            "s": -2,
+            "x": -2,
+            "y": -2,
+            "z": -2
+          },
+          "sb": -2,
+          "viaOC": {
+            "G_C": true,
+            "G_CHC": true,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": true,
+            "G_HOLDC_PLAIN": true,
+            "G_P11": true,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -2
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -1,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -3,
+            "b": 2,
+            "c": -1,
+            "s": -3,
+            "x": -3,
+            "y": -3,
+            "z": -3
+          },
+          "sb": -3,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -3
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -2,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -4,
+            "b": -1,
+            "c": -2,
+            "s": -4,
+            "x": -4,
+            "y": -4,
+            "z": -4
+          },
+          "sb": -4,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -4
+        }
+      ]
+    },
+    {
+      "id": "assist_paused_1tick_tap",
+      "ticks": [
+        {
+          "byName": {
+            "G_C": true,
+            "G_CHC": true,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": true,
+            "G_HOLDC_PLAIN": true,
+            "G_P11": true,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": 1,
+          "curBuf": {
+            "G_C": [
+              1
+            ],
+            "G_CHC": [
+              0,
+              1
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              1
+            ],
+            "G_HOLDC_PLAIN": [
+              1
+            ],
+            "G_P11": [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -1,
+            "b": -1,
+            "c": 1,
+            "s": -1,
+            "x": -1,
+            "y": -1,
+            "z": -1
+          },
+          "sb": -1,
+          "viaOC": {
+            "G_C": true,
+            "G_CHC": true,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": true,
+            "G_HOLDC_PLAIN": true,
+            "G_P11": true,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -1
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -1,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -2,
+            "b": -2,
+            "c": -1,
+            "s": -2,
+            "x": -2,
+            "y": -2,
+            "z": -2
+          },
+          "sb": -2,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -2
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -2,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -3,
+            "b": -3,
+            "c": -2,
+            "s": -3,
+            "x": -3,
+            "y": -3,
+            "z": -3
+          },
+          "sb": -3,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -3
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -3,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -4,
+            "b": -4,
+            "c": -3,
+            "s": -4,
+            "x": -4,
+            "y": -4,
+            "z": -4
+          },
+          "sb": -4,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -4
+        }
+      ]
+    },
+    {
+      "id": "assist_outside_match_tap",
+      "ticks": [
+        {
+          "byName": {
+            "G_C": true,
+            "G_CHC": true,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": true,
+            "G_HOLDC_PLAIN": true,
+            "G_P11": true,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": 1,
+          "curBuf": {
+            "G_C": [
+              1
+            ],
+            "G_CHC": [
+              0,
+              1
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              1
+            ],
+            "G_HOLDC_PLAIN": [
+              1
+            ],
+            "G_P11": [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -1,
+            "b": -1,
+            "c": 1,
+            "s": -1,
+            "x": -1,
+            "y": -1,
+            "z": -1
+          },
+          "sb": -1,
+          "viaOC": {
+            "G_C": true,
+            "G_CHC": true,
+            "G_CHZ": false,
+            "G_H11": true,
+            "G_HOLDC": true,
+            "G_HOLDC_PLAIN": true,
+            "G_P11": true,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -1
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -1,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -2,
+            "b": -2,
+            "c": -1,
+            "s": -2,
+            "x": -2,
+            "y": -2,
+            "z": -2
+          },
+          "sb": -2,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -2
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -2,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -3,
+            "b": -3,
+            "c": -2,
+            "s": -3,
+            "x": -3,
+            "y": -3,
+            "z": -3
+          },
+          "sb": -3,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -3
+        },
+        {
+          "byName": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "cb": -3,
+          "curBuf": {
+            "G_C": [
+              0
+            ],
+            "G_CHC": [
+              0,
+              0
+            ],
+            "G_CHZ": [
+              0,
+              0
+            ],
+            "G_H11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_HOLDC": [
+              0
+            ],
+            "G_HOLDC_PLAIN": [
+              0
+            ],
+            "G_P11": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "G_S": [
+              0
+            ],
+            "G_Y": [
+              0
+            ],
+            "G_Z": [
+              0
+            ]
+          },
+          "keyBuf": {
+            "a": -4,
+            "b": -4,
+            "c": -3,
+            "s": -4,
+            "x": -4,
+            "y": -4,
+            "z": -4
+          },
+          "sb": -4,
+          "viaOC": {
+            "G_C": false,
+            "G_CHC": false,
+            "G_CHZ": false,
+            "G_H11": false,
+            "G_HOLDC": false,
+            "G_HOLDC_PLAIN": false,
+            "G_P11": false,
+            "G_S": false,
+            "G_Y": false,
+            "G_Z": false
+          },
+          "zb": -4
+        }
+      ]
+    }
+  ],
+  "chords": {
+    "phys_a_z_s_three_chord_x_a_y": {
+      "byName": {
+        "G_C": false,
+        "G_CHC": true,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": true,
+        "G_Z": false
+      },
+      "cb": -1,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          1,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          1
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": 1,
+        "b": -1,
+        "c": -1,
+        "s": -1,
+        "x": 1,
+        "y": 1,
+        "z": -1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": true,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": true,
+        "G_Z": false
+      },
+      "zb": -1
+    },
+    "phys_c_only": {
+      "byName": {
+        "G_C": true,
+        "G_CHC": true,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": 1,
+      "curBuf": {
+        "G_C": [
+          1
+        ],
+        "G_CHC": [
+          0,
+          1
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          1
+        ],
+        "G_HOLDC_PLAIN": [
+          1
+        ],
+        "G_P11": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -1,
+        "b": -1,
+        "c": 1,
+        "s": -1,
+        "x": -1,
+        "y": -1,
+        "z": -1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": true,
+        "G_CHC": true,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -1
+    },
+    "phys_d_only": {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": true,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": true
+      },
+      "cb": -1,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          1
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          1
+        ]
+      },
+      "keyBuf": {
+        "a": -1,
+        "b": -1,
+        "c": -1,
+        "s": -1,
+        "x": -1,
+        "y": -1,
+        "z": 1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": true,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": true
+      },
+      "zb": 1
+    },
+    "phys_s_plus_x_chord_y_b": {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": true,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": true,
+        "G_Z": false
+      },
+      "cb": -1,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          1,
+          0
+        ],
+        "G_H11": [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          1
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -1,
+        "b": 1,
+        "c": -1,
+        "s": -1,
+        "x": -1,
+        "y": 1,
+        "z": -1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": true,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": true,
+        "G_Z": false
+      },
+      "zb": -1
+    }
+  },
+  "defaultConfigSource": "pinned defaultConfig.ini [Keys_P1]/[Joystick_P1]/[Keys_P2]/[Input]",
+  "evidenceGrade": "native-function-measured",
+  "gates": {
+    "ai_cheat_helper_G_Z_curbuf0": {
+      "byName": true,
+      "otherSingleName": false,
+      "viaOC": true
+    },
+    "ai_cheat_with_noaiCheat_flag": {
+      "byName": false,
+      "viaOC": false
+    },
+    "ai_controller_ai_button_slot6_c_non_slash_vs_slash": {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": 1,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          1
+        ],
+        "G_HOLDC_PLAIN": [
+          1
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -1,
+        "b": -1,
+        "c": 1,
+        "s": -1,
+        "x": -1,
+        "y": -1,
+        "z": -1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -1
+    },
+    "ai_controller_physical_c_ignored_empty_ai": {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -1,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -1,
+        "b": -1,
+        "c": -1,
+        "s": -1,
+        "x": -1,
+        "y": -1,
+        "z": -1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -1
+    },
+    "human_controller_with_cpucmd_set": {
+      "byName": false
+    },
+    "keyctrl0_cleared_after_buffer": {
+      "before": true,
+      "byNameAfter": false,
+      "curBufStillPositive": true,
+      "viaOCAfter": false
+    }
+  },
+  "holdTrace": [
+    {
+      "byName": {
+        "G_C": true,
+        "G_CHC": true,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": 1,
+      "curBuf": {
+        "G_C": [
+          1
+        ],
+        "G_CHC": [
+          0,
+          1
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          1
+        ],
+        "G_HOLDC_PLAIN": [
+          1
+        ],
+        "G_P11": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -1,
+        "b": -1,
+        "c": 1,
+        "s": -1,
+        "x": -1,
+        "y": -1,
+        "z": -1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": true,
+        "G_CHC": true,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -1
+    },
+    {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": 2,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          1
+        ],
+        "G_HOLDC_PLAIN": [
+          1
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -2,
+        "b": -2,
+        "c": 2,
+        "s": -2,
+        "x": -2,
+        "y": -2,
+        "z": -2
+      },
+      "sb": -2,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -2
+    },
+    {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": 3,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          1
+        ],
+        "G_HOLDC_PLAIN": [
+          1
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -3,
+        "b": -3,
+        "c": 3,
+        "s": -3,
+        "x": -3,
+        "y": -3,
+        "z": -3
+      },
+      "sb": -3,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -3
+    },
+    {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": 4,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          1
+        ],
+        "G_HOLDC_PLAIN": [
+          1
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -4,
+        "b": -4,
+        "c": 4,
+        "s": -4,
+        "x": -4,
+        "y": -4,
+        "z": -4
+      },
+      "sb": -4,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -4
+    },
+    {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -1,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -5,
+        "b": -5,
+        "c": -1,
+        "s": -5,
+        "x": -5,
+        "y": -5,
+        "z": -5
+      },
+      "sb": -5,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -5
+    },
+    {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -2,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -6,
+        "b": -6,
+        "c": -2,
+        "s": -6,
+        "x": -6,
+        "y": -6,
+        "z": -6
+      },
+      "sb": -6,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -6
+    },
+    {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": true,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -3,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          1
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -7,
+        "b": -7,
+        "c": -3,
+        "s": 1,
+        "x": -7,
+        "y": -7,
+        "z": -7
+      },
+      "sb": 1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": true,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -7
+    },
+    {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -4,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -8,
+        "b": -8,
+        "c": -4,
+        "s": 2,
+        "x": -8,
+        "y": -8,
+        "z": -8
+      },
+      "sb": 2,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -8
+    },
+    {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -5,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -9,
+        "b": -9,
+        "c": -5,
+        "s": 3,
+        "x": -9,
+        "y": -9,
+        "z": -9
+      },
+      "sb": 3,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -9
+    },
+    {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -6,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -10,
+        "b": -10,
+        "c": -6,
+        "s": -1,
+        "x": -10,
+        "y": -10,
+        "z": -10
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -10
+    },
+    {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -7,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -11,
+        "b": -11,
+        "c": -7,
+        "s": -2,
+        "x": -11,
+        "y": -11,
+        "z": -11
+      },
+      "sb": -2,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -11
+    }
+  ],
+  "joystickPhys": {
+    "A_button": {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -1,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": 1,
+        "b": -1,
+        "c": -1,
+        "s": -1,
+        "x": -1,
+        "y": -1,
+        "z": -1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -1
+    },
+    "RB_button": {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": true,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": true
+      },
+      "cb": -1,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          1
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          1
+        ]
+      },
+      "keyBuf": {
+        "a": -1,
+        "b": -1,
+        "c": -1,
+        "s": -1,
+        "x": -1,
+        "y": -1,
+        "z": 1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": true,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": true
+      },
+      "zb": 1
+    },
+    "RT_axis5": {
+      "byName": {
+        "G_C": true,
+        "G_CHC": true,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": 1,
+      "curBuf": {
+        "G_C": [
+          1
+        ],
+        "G_CHC": [
+          0,
+          1
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          1
+        ],
+        "G_HOLDC_PLAIN": [
+          1
+        ],
+        "G_P11": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -1,
+        "b": -1,
+        "c": 1,
+        "s": -1,
+        "x": -1,
+        "y": -1,
+        "z": -1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": true,
+        "G_CHC": true,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": true,
+        "G_HOLDC_PLAIN": true,
+        "G_P11": true,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -1
+    },
+    "RT_wrong_axis4_control": {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -1,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          0
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -1,
+        "b": -1,
+        "c": -1,
+        "s": -1,
+        "x": -1,
+        "y": -1,
+        "z": -1
+      },
+      "sb": -1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": false,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": false,
+        "G_S": false,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -1
+    },
+    "START_button": {
+      "byName": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": true,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "cb": -1,
+      "curBuf": {
+        "G_C": [
+          0
+        ],
+        "G_CHC": [
+          0,
+          0
+        ],
+        "G_CHZ": [
+          0,
+          0
+        ],
+        "G_H11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_HOLDC": [
+          0
+        ],
+        "G_HOLDC_PLAIN": [
+          0
+        ],
+        "G_P11": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "G_S": [
+          1
+        ],
+        "G_Y": [
+          0
+        ],
+        "G_Z": [
+          0
+        ]
+      },
+      "keyBuf": {
+        "a": -1,
+        "b": -1,
+        "c": -1,
+        "s": 1,
+        "x": -1,
+        "y": -1,
+        "z": -1
+      },
+      "sb": 1,
+      "viaOC": {
+        "G_C": false,
+        "G_CHC": false,
+        "G_CHZ": false,
+        "G_H11": true,
+        "G_HOLDC": false,
+        "G_HOLDC_PLAIN": false,
+        "G_P11": true,
+        "G_S": true,
+        "G_Y": false,
+        "G_Z": false
+      },
+      "zb": -1
+    }
+  },
+  "keyboardPhys": {
+    "RETURN": {
+      "pressTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": true,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -1,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            1
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -1,
+          "b": -1,
+          "c": -1,
+          "s": 1,
+          "x": -1,
+          "y": -1,
+          "z": -1
+        },
+        "sb": 1,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": true,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -1
+      },
+      "releaseNextTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -2,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -2,
+          "b": -2,
+          "c": -2,
+          "s": -1,
+          "x": -2,
+          "y": -2,
+          "z": -2
+        },
+        "sb": -1,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -2
+      }
+    },
+    "a": {
+      "pressTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -1,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -1,
+          "b": -1,
+          "c": -1,
+          "s": -1,
+          "x": 1,
+          "y": -1,
+          "z": -1
+        },
+        "sb": -1,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -1
+      },
+      "releaseNextTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -2,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -2,
+          "b": -2,
+          "c": -2,
+          "s": -2,
+          "x": -1,
+          "y": -2,
+          "z": -2
+        },
+        "sb": -2,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -2
+      }
+    },
+    "b": {
+      "pressTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -1,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -1,
+          "b": -1,
+          "c": -1,
+          "s": -1,
+          "x": -1,
+          "y": -1,
+          "z": -1
+        },
+        "sb": -1,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -1
+      },
+      "releaseNextTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -2,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -2,
+          "b": -2,
+          "c": -2,
+          "s": -2,
+          "x": -2,
+          "y": -2,
+          "z": -2
+        },
+        "sb": -2,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -2
+      }
+    },
+    "c": {
+      "pressTick": {
+        "byName": {
+          "G_C": true,
+          "G_CHC": true,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": true,
+          "G_HOLDC_PLAIN": true,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": 1,
+        "curBuf": {
+          "G_C": [
+            1
+          ],
+          "G_CHC": [
+            0,
+            1
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            1
+          ],
+          "G_HOLDC_PLAIN": [
+            1
+          ],
+          "G_P11": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -1,
+          "b": -1,
+          "c": 1,
+          "s": -1,
+          "x": -1,
+          "y": -1,
+          "z": -1
+        },
+        "sb": -1,
+        "viaOC": {
+          "G_C": true,
+          "G_CHC": true,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": true,
+          "G_HOLDC_PLAIN": true,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -1
+      },
+      "releaseNextTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -1,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -2,
+          "b": -2,
+          "c": -1,
+          "s": -2,
+          "x": -2,
+          "y": -2,
+          "z": -2
+        },
+        "sb": -2,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -2
+      }
+    },
+    "d": {
+      "pressTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": true,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": true
+        },
+        "cb": -1,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            1
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            1
+          ]
+        },
+        "keyBuf": {
+          "a": -1,
+          "b": -1,
+          "c": -1,
+          "s": -1,
+          "x": -1,
+          "y": -1,
+          "z": 1
+        },
+        "sb": -1,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": true,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": true
+        },
+        "zb": 1
+      },
+      "releaseNextTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -2,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -2,
+          "b": -2,
+          "c": -2,
+          "s": -2,
+          "x": -2,
+          "y": -2,
+          "z": -1
+        },
+        "sb": -2,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -1
+      }
+    },
+    "s": {
+      "pressTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": true,
+          "G_Z": false
+        },
+        "cb": -1,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            1
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -1,
+          "b": -1,
+          "c": -1,
+          "s": -1,
+          "x": -1,
+          "y": 1,
+          "z": -1
+        },
+        "sb": -1,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": true,
+          "G_Z": false
+        },
+        "zb": -1
+      },
+      "releaseNextTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -2,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -2,
+          "b": -2,
+          "c": -2,
+          "s": -2,
+          "x": -2,
+          "y": -1,
+          "z": -2
+        },
+        "sb": -2,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -2
+      }
+    },
+    "x": {
+      "pressTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -1,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -1,
+          "b": 1,
+          "c": -1,
+          "s": -1,
+          "x": -1,
+          "y": -1,
+          "z": -1
+        },
+        "sb": -1,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -1
+      },
+      "releaseNextTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -2,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -2,
+          "b": -1,
+          "c": -2,
+          "s": -2,
+          "x": -2,
+          "y": -2,
+          "z": -2
+        },
+        "sb": -2,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -2
+      }
+    },
+    "z": {
+      "pressTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -1,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": 1,
+          "b": -1,
+          "c": -1,
+          "s": -1,
+          "x": -1,
+          "y": -1,
+          "z": -1
+        },
+        "sb": -1,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": true,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": true,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -1
+      },
+      "releaseNextTick": {
+        "byName": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "cb": -2,
+        "curBuf": {
+          "G_C": [
+            0
+          ],
+          "G_CHC": [
+            0,
+            0
+          ],
+          "G_CHZ": [
+            0,
+            0
+          ],
+          "G_H11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_HOLDC": [
+            0
+          ],
+          "G_HOLDC_PLAIN": [
+            0
+          ],
+          "G_P11": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "G_S": [
+            0
+          ],
+          "G_Y": [
+            0
+          ],
+          "G_Z": [
+            0
+          ]
+        },
+        "keyBuf": {
+          "a": -1,
+          "b": -2,
+          "c": -2,
+          "s": -2,
+          "x": -2,
+          "y": -2,
+          "z": -2
+        },
+        "sb": -2,
+        "viaOC": {
+          "G_C": false,
+          "G_CHC": false,
+          "G_CHZ": false,
+          "G_H11": false,
+          "G_HOLDC": false,
+          "G_HOLDC_PLAIN": false,
+          "G_P11": false,
+          "G_S": false,
+          "G_Y": false,
+          "G_Z": false
+        },
+        "zb": -2
+      }
+    }
+  },
+  "lut": {
+    "buttonAssistDefaultFromConfig": 1,
+    "keyConfigP1SlotIndices": {
+      "bA": 4,
+      "bB": 5,
+      "bC": 6,
+      "bS": 10,
+      "bX": 7,
+      "bY": 8,
+      "bZ": 9
+    },
+    "p1BCSymIsPhysicalC": true,
+    "p1BSSymIsEnter": true,
+    "p1BZSymIsPhysicalD": true,
+    "socdDefaultFromConfig": 4,
+    "stringToButton": {
+      "A": 0,
+      "B": 1,
+      "LB": 9,
+      "LT": 19,
+      "RB": 10,
+      "RT": 20,
+      "START": 6,
+      "X": 2,
+      "Y": 3
+    },
+    "stringToKey": {
+      "Not used": {
+        "equalsC": false,
+        "equalsD": false,
+        "equalsEnter": false,
+        "equalsS": false,
+        "equalsZ": false,
+        "isUnknown": true,
+        "keyToString": ""
+      },
+      "RETURN": {
+        "equalsC": false,
+        "equalsD": false,
+        "equalsEnter": true,
+        "equalsS": false,
+        "equalsZ": false,
+        "isUnknown": false,
+        "keyToString": "RETURN"
+      },
+      "RSHIFT": {
+        "equalsC": false,
+        "equalsD": false,
+        "equalsEnter": false,
+        "equalsS": false,
+        "equalsZ": false,
+        "isUnknown": false,
+        "keyToString": "RSHIFT"
+      },
+      "a": {
+        "equalsC": false,
+        "equalsD": false,
+        "equalsEnter": false,
+        "equalsS": false,
+        "equalsZ": false,
+        "isUnknown": false,
+        "keyToString": "a"
+      },
+      "b": {
+        "equalsC": false,
+        "equalsD": false,
+        "equalsEnter": false,
+        "equalsS": false,
+        "equalsZ": false,
+        "isUnknown": false,
+        "keyToString": "b"
+      },
+      "c": {
+        "equalsC": true,
+        "equalsD": false,
+        "equalsEnter": false,
+        "equalsS": false,
+        "equalsZ": false,
+        "isUnknown": false,
+        "keyToString": "c"
+      },
+      "d": {
+        "equalsC": false,
+        "equalsD": true,
+        "equalsEnter": false,
+        "equalsS": false,
+        "equalsZ": false,
+        "isUnknown": false,
+        "keyToString": "d"
+      },
+      "return": {
+        "equalsC": false,
+        "equalsD": false,
+        "equalsEnter": false,
+        "equalsS": false,
+        "equalsZ": false,
+        "isUnknown": true,
+        "keyToString": ""
+      },
+      "s": {
+        "equalsC": false,
+        "equalsD": false,
+        "equalsEnter": false,
+        "equalsS": true,
+        "equalsZ": false,
+        "isUnknown": false,
+        "keyToString": "s"
+      },
+      "x": {
+        "equalsC": false,
+        "equalsD": false,
+        "equalsEnter": false,
+        "equalsS": false,
+        "equalsZ": false,
+        "isUnknown": false,
+        "keyToString": "x"
+      },
+      "y": {
+        "equalsC": false,
+        "equalsD": false,
+        "equalsEnter": false,
+        "equalsS": false,
+        "equalsZ": false,
+        "isUnknown": false,
+        "keyToString": "y"
+      },
+      "z": {
+        "equalsC": false,
+        "equalsD": false,
+        "equalsEnter": false,
+        "equalsS": false,
+        "equalsZ": true,
+        "isUnknown": false,
+        "keyToString": "z"
+      }
+    }
+  },
+  "ownership": {
+    "helperBufferDistinctFromRoot": true,
+    "helperCmd1SharesHelperBuffer": true,
+    "helperKeyctrl0AfterKeyctrlParam1": true,
+    "helperKeyctrl3Default": true,
+    "helperKeyctrlOtherFlags": [
+      false,
+      false
+    ],
+    "helperOwnCmdSliceDistinctFromRoot": true,
+    "keyctrl0HelperSharesRootSlice": true,
+    "namesCopiedFromRoot": true
+  },
+  "pinnedBlobs": {
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "common.go": "a741eab79603480e04b31b126971a21dcec71e7c",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "config.go": "a898ad1b04ae2e2fc6aa9b45d3bccded8deea882",
+    "input.go": "68f7f0bed4d277ee790f0c017d225ee7e3309f39",
+    "input_sdl.go": "1b69268879fd3f3a3d6e9518ff7e5ea3f18a23e9",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029"
+  },
+  "reference": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "slashDollarEqualsPlainSlash": true,
+  "unregisteredNameOC": false
+}

@@ -1,0 +1,2729 @@
+{
+  "archiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+  "audit": "R19O helper 30000 c/z/s CMD name groups and input topology",
+  "cmdTextEncoding": "shift_jis (verified clean full decode; utf-8 decode fails)",
+  "crossCheckWithN": {
+    "nCommandIdsVerifiedBySectionLine": [
+      "cmd_02",
+      "cmd_04",
+      "cmd_07",
+      "cmd_08",
+      "cmd_13"
+    ],
+    "parametersAndKeysMatchedN": true
+  },
+  "evidenceGrade": "archive-metadata",
+  "localBundledEngine": {
+    "allExceptInputUpdateIdentical": true,
+    "available": true,
+    "charCommandIdentical": true,
+    "charCommandUpdateIdentical": true,
+    "charTickIdentical": true,
+    "coreInputFunctionsIdenticalLFNormalized": {
+      "func (__ *InputBuffer) State(": true,
+      "func (c *Command) Step(": true,
+      "func (cl *CommandList) InputUpdate(": false,
+      "func (cl *CommandList) Step(": true,
+      "func (ib *InputBuffer) updateInputTime(": true,
+      "func (ir *InputReader) ButtonAssistCheck(": true,
+      "func (ir *InputReader) LocalInput(": true,
+      "func GetJoystickState(": true,
+      "func GetKeyboardState(": true
+    },
+    "evidenceGrade": "static-source-anchor-plus-model",
+    "helperKeyctrlSliceIdentical": true,
+    "inputUpdateDiffLinesLFNormalized": [
+      "+\tbuttons = researchInput(char, buttons)"
+    ],
+    "localButtonAssist": "1",
+    "localConfigSyssetAnchorPresent": true,
+    "localEngineDirNameOnly": "engine",
+    "localInputGoBlobSha1": "ae58f080d45ff379d560f810e150badd2be05cd0",
+    "localJoyP1EqualsPinnedDefault": true,
+    "localJoyP1Selected": {
+      "c": "RT",
+      "start": "START",
+      "z": "RB"
+    },
+    "localJoystickP2Selected": {
+      "c": "RT",
+      "start": "START",
+      "z": "RB"
+    },
+    "localKeysP1EqualsPinnedDefault": true,
+    "localKeysP2EqualsPinnedDefault": true,
+    "localKeysP2Selected": {
+      "a": "f",
+      "b": "g",
+      "c": "h",
+      "start": "RSHIFT",
+      "x": "r",
+      "y": "t",
+      "z": "y"
+    },
+    "ocCommandSliceIdentical": true,
+    "onlyInputUpdateDiffIsResearchInputHook": true,
+    "pinnedButtonAssist": "1",
+    "pinnedDefaultJoyP1": {
+      "a": "A",
+      "b": "B",
+      "c": "RT",
+      "start": "START",
+      "x": "X",
+      "y": "Y",
+      "z": "RB"
+    },
+    "pinnedDefaultKeysP1": {
+      "a": "z",
+      "b": "x",
+      "c": "c",
+      "start": "RETURN",
+      "x": "a",
+      "y": "s",
+      "z": "d"
+    },
+    "pinnedInputGoBlobSha1": "68f7f0bed4d277ee790f0c017d225ee7e3309f39",
+    "pinnedJoystickP2Selected": {
+      "c": "RT",
+      "start": "START",
+      "z": "RB"
+    },
+    "pinnedKeysP2Selected": {
+      "c": "h",
+      "start": "RSHIFT",
+      "z": "y"
+    },
+    "researchInputBehaviorSummary": "When researchCase==\"\" returns original unchanged; when researchCase!=\"\" also returns original for helpers other than helperId 7600 (and special-flagged 99999 cases), so helper 30000 always receives original input.",
+    "researchInputHookLineInCombatResearchGo": 941,
+    "researchInputHooksAnchorsVerified": true,
+    "wholeInputGoFileIdenticalLFNormalized": false
+  },
+  "modePlus1ControllerLineMatchesInCmd": [],
+  "modelProjection": {
+    "evidenceGrade": "static-source-anchor-plus-model",
+    "ruleNotes": [
+      "Two VarSet controllers in order: VarSet(-1) then VarSet(+1) then DestroySelf.",
+      "VarSet(+1) triggerall = !var(59) && !root,var(59) evaluated after VarSet(-1); helper var(59) nonzero blocks +1.",
+      "Command = \"<name>\" via OC_command + Char.command tests keyctrl[0] then curbuftime>0 across all variants of that name; AI cheat if controller<0 and !noaicheat and index==cpucmd (helperIndex!=0 bypasses multiStep/multiKey requirement).",
+      "roundState gate on -1 trigger12 is RoundState=0 or 1 only (pre-intro / intro per pinned system.go roundState())."
+    ],
+    "scenarios": [
+      {
+        "activeNameGroups": [
+          "ng_hold11",
+          "ng_press11",
+          "ng_single_c"
+        ],
+        "id": "fresh_c_press_round2_post_assist",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": -1,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [
+            "trigger3"
+          ],
+          "plusApplied": false,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger1",
+            "trigger2",
+            "trigger3"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": false,
+          "rootVar59": 0,
+          "roundState": 2
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_hold11",
+          "ng_press11",
+          "ng_single_z"
+        ],
+        "id": "fresh_z_press_round2_post_assist",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": -1,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [
+            "trigger6"
+          ],
+          "plusApplied": false,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger1",
+            "trigger2",
+            "trigger3"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": false,
+          "rootVar59": 0,
+          "roundState": 2
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_hold11",
+          "ng_press11",
+          "ng_start_named"
+        ],
+        "id": "fresh_s_start_press_round2_post_assist",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": -1,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [
+            "trigger7"
+          ],
+          "plusApplied": false,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger1",
+            "trigger2",
+            "trigger3"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": false,
+          "rootVar59": 0,
+          "roundState": 2
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_hold11"
+        ],
+        "id": "hold_c_after_press_buffer_expired_round2",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": 1,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [],
+          "plusApplied": true,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger1"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": true,
+          "rootVar59": 0,
+          "roundState": 2
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_hold11"
+        ],
+        "id": "hold_c_during_round0_or_1",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": -1,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [
+            "trigger12"
+          ],
+          "plusApplied": false,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger1"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": false,
+          "rootVar59": 0,
+          "roundState": 0
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_hold11"
+        ],
+        "id": "hold_c_when_helper_var_already_minus1",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": -1,
+          "initialHelperVar59": -1,
+          "minusMatchedBranches": [],
+          "plusApplied": false,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger1"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": false,
+          "rootVar59": 0,
+          "roundState": 2
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_hold11"
+        ],
+        "id": "hold_c_when_root_var_already_nonzero",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": 0,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [],
+          "plusApplied": false,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger1"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": false,
+          "rootVar59": -1,
+          "roundState": 2
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_single_z"
+        ],
+        "id": "press_z_alone_without_press11_group",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": 1,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [],
+          "plusApplied": true,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger3"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": true,
+          "rootVar59": 0,
+          "roundState": 2
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_press11"
+        ],
+        "id": "ai_cheat_only_press11_group_index_hit",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": 1,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [],
+          "plusApplied": true,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger2"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": true,
+          "rootVar59": 0,
+          "roundState": 2
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_hold11"
+        ],
+        "id": "ai_cheat_only_hold11_group_index_hit_round2",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": 1,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [],
+          "plusApplied": true,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger1"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": true,
+          "rootVar59": 0,
+          "roundState": 2
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_hold11",
+          "ng_press11",
+          "ng_single_z"
+        ],
+        "id": "wrong_physical_D_gives_z_not_c",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": -1,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [
+            "trigger6"
+          ],
+          "plusApplied": false,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger1",
+            "trigger2",
+            "trigger3"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": false,
+          "rootVar59": 0,
+          "roundState": 2
+        }
+      },
+      {
+        "activeNameGroups": [
+          "ng_hold11",
+          "ng_press11",
+          "ng_single_a"
+        ],
+        "id": "physical_Z_gives_a_group_not_z",
+        "result": {
+          "evidenceGrade": "static-source-anchor-plus-model",
+          "finalHelperVar59": -1,
+          "initialHelperVar59": 0,
+          "minusMatchedBranches": [
+            "trigger1"
+          ],
+          "plusApplied": false,
+          "plusBranchesMatchedIgnoringGuard": [
+            "trigger1",
+            "trigger2",
+            "trigger3"
+          ],
+          "plusGuardSatisfiedAfterMinusWrite": false,
+          "rootVar59": 0,
+          "roundState": 2
+        }
+      }
+    ]
+  },
+  "nameGroupCountTotalInCmd": 66,
+  "nameGroups": [
+    {
+      "commandExpressionRefCount": 10,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2316,
+          "memberBase": "Helper.cns",
+          "op": "=",
+          "stateNo": 99999
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "enemy,command",
+          "line": 1051,
+          "memberBase": "Terry-2-3.cns",
+          "op": "=",
+          "stateNo": -2
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2951,
+          "memberBase": "Terry-S.cns",
+          "op": "=",
+          "stateNo": 1450
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1633,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1651,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1724,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1777,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1819,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 720
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2740,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2759,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        296
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 296,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_a",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_01",
+      "nameGroupId": "ng_single_a",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": true,
+        "equalsCommandString": true,
+        "length": 1
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 12,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2294,
+          "memberBase": "Helper.cns",
+          "op": "=",
+          "stateNo": 99999
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "enemy,command",
+          "line": 1051,
+          "memberBase": "Terry-2-3.cns",
+          "op": "=",
+          "stateNo": -2
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2284,
+          "memberBase": "Terry-N.cns",
+          "op": "=",
+          "stateNo": 815
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2505,
+          "memberBase": "Terry-N.cns",
+          "op": "=",
+          "stateNo": 825
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1477,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1668,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1681,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1741,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1788,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1820,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 720
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2741,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2759,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        301
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 301,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_b",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_03",
+      "nameGroupId": "ng_single_b",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": true,
+        "equalsCommandString": true,
+        "length": 1
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 3,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": false,
+          "lhs": "enemy,command",
+          "line": 1051,
+          "memberBase": "Terry-2-3.cns",
+          "op": "=",
+          "stateNo": -2
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2742,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2759,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        306
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 306,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_c",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_04",
+      "nameGroupId": "ng_single_c",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": true,
+        "equalsCommandString": true,
+        "length": 1
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 12,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2205,
+          "memberBase": "Helper.cns",
+          "op": "=",
+          "stateNo": 99999
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2327,
+          "memberBase": "Helper.cns",
+          "op": "=",
+          "stateNo": 99999
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "enemy,command",
+          "line": 1052,
+          "memberBase": "Terry-2-3.cns",
+          "op": "=",
+          "stateNo": -2
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2951,
+          "memberBase": "Terry-S.cns",
+          "op": "=",
+          "stateNo": 1450
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1544,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1572,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1590,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1694,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1754,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1821,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 720
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2743,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2759,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        311
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 311,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_x",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_05",
+      "nameGroupId": "ng_single_x",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": true,
+        "equalsCommandString": true,
+        "length": 1
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 14,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2216,
+          "memberBase": "Helper.cns",
+          "op": "=",
+          "stateNo": 99999
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2305,
+          "memberBase": "Helper.cns",
+          "op": "=",
+          "stateNo": 99999
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "enemy,command",
+          "line": 1052,
+          "memberBase": "Terry-2-3.cns",
+          "op": "=",
+          "stateNo": -2
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2284,
+          "memberBase": "Terry-N.cns",
+          "op": "=",
+          "stateNo": 815
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2505,
+          "memberBase": "Terry-N.cns",
+          "op": "=",
+          "stateNo": 825
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1461,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1557,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1607,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1620,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1711,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1765,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1822,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 720
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2744,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2759,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        316
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 316,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_y",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_06",
+      "nameGroupId": "ng_single_y",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": true,
+        "equalsCommandString": true,
+        "length": 1
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 3,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": false,
+          "lhs": "enemy,command",
+          "line": 1052,
+          "memberBase": "Terry-2-3.cns",
+          "op": "=",
+          "stateNo": -2
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2745,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2759,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        321
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 321,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_z",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_07",
+      "nameGroupId": "ng_single_z",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": true,
+        "equalsCommandString": true,
+        "length": 1
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 4,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1662,
+          "memberBase": "Helper.cns",
+          "op": "=",
+          "stateNo": 7600
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1493,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2746,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2759,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        326
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 326,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_s",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": true,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_08",
+      "nameGroupId": "ng_start_named",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": false,
+        "equalsCommandString": false,
+        "length": 5
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 12,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2740,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2741,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2742,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2743,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2744,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2745,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2746,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2747,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2748,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2749,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2750,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2758,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 11,
+      "definitionLines": [
+        436,
+        440,
+        444,
+        448,
+        452,
+        456,
+        460,
+        464,
+        468,
+        472,
+        476
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 436,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_a",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 440,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_b",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 444,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_c",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 448,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_x",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 452,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_y",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 456,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_z",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 460,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_s",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 464,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_F",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 468,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_B",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 472,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_U",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 476,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_D",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_02",
+      "nameGroupId": "ng_press11",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": false,
+        "equalsCommandString": false,
+        "length": 2
+      },
+      "var59WriteRefsCount": 12
+    },
+    {
+      "commandExpressionRefCount": 2,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2751,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2757,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 11,
+      "definitionLines": [
+        482,
+        486,
+        490,
+        494,
+        498,
+        502,
+        506,
+        510,
+        514,
+        518,
+        522
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 482,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_a",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 486,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_b",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 490,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_c",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 494,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_x",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 498,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_y",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 502,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_z",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 506,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_s",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 510,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_F",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 514,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_B",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 518,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_U",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 522,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_D",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_13",
+      "nameGroupId": "ng_hold11",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": false,
+        "equalsCommandString": false,
+        "length": 8
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 2,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2747,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2758,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        418
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 418,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_F",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_09",
+      "nameGroupId": "ng_dollar_F",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": true,
+        "equalsCommandString": false,
+        "length": 1
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 2,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2748,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2758,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        422
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 422,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_B",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_10",
+      "nameGroupId": "ng_dollar_B",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": true,
+        "equalsCommandString": false,
+        "length": 1
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 2,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2749,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2758,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        426
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 426,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_U",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_11",
+      "nameGroupId": "ng_dollar_U",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": true,
+        "equalsCommandString": false,
+        "length": 1
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 2,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2750,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        },
+        {
+          "inHelper30000State": true,
+          "lhs": "command",
+          "line": 2758,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 30000
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        430
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 430,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_D",
+                    "dollarEffective": true,
+                    "isDirection": true,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "cmd_12",
+      "nameGroupId": "ng_dollar_D",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": true,
+        "equalsCommandString": false,
+        "length": 1
+      },
+      "var59WriteRefsCount": 2
+    },
+    {
+      "commandExpressionRefCount": 4,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1310,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2039,
+          "memberBase": "Terry.cns",
+          "op": "=",
+          "stateNo": 760
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2060,
+          "memberBase": "Terry.cns",
+          "op": "!=",
+          "stateNo": 760
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2122,
+          "memberBase": "Terry.cns",
+          "op": "!=",
+          "stateNo": 761
+        }
+      ],
+      "definitionCount": 1,
+      "definitionLines": [
+        394
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 394,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_c",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "aux_c_hold",
+      "nameGroupId": "ng_holdc_dollar_slash",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": false,
+        "equalsCommandString": false,
+        "length": 5
+      },
+      "var59WriteRefsCount": 0
+    },
+    {
+      "commandExpressionRefCount": 0,
+      "commandExpressionRefs": [],
+      "definitionCount": 1,
+      "definitionLines": [
+        409
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 409,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_z",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": true,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "aux_z_hold",
+      "nameGroupId": "ng_holdz_dollar_slash",
+      "nameShape": {
+        "ascii": true,
+        "equalsCommandLettersWithoutDollar": false,
+        "equalsCommandString": false,
+        "length": 5
+      },
+      "var59WriteRefsCount": 0
+    },
+    {
+      "commandExpressionRefCount": 4,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2250,
+          "memberBase": "Helper.cns",
+          "op": "=",
+          "stateNo": 99999
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1410,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1436,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1449,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        }
+      ],
+      "definitionCount": 2,
+      "definitionLines": [
+        251,
+        256
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 251,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_y",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  },
+                  {
+                    "ck": "CK_b",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "AND"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 256,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_z",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "aux_pair_z",
+      "nameGroupId": "ng_pair_z_chord",
+      "nameShape": {
+        "ascii": false,
+        "equalsCommandLettersWithoutDollar": false,
+        "equalsCommandString": false,
+        "length": 7
+      },
+      "var59WriteRefsCount": 0
+    },
+    {
+      "commandExpressionRefCount": 2,
+      "commandExpressionRefs": [
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 2239,
+          "memberBase": "Helper.cns",
+          "op": "=",
+          "stateNo": 99999
+        },
+        {
+          "inHelper30000State": false,
+          "lhs": "command",
+          "line": 1296,
+          "memberBase": "Terry.cmd",
+          "op": "=",
+          "stateNo": -1
+        }
+      ],
+      "definitionCount": 2,
+      "definitionLines": [
+        261,
+        266
+      ],
+      "definitions": [
+        {
+          "bufferTime": 1,
+          "sectionLine": 261,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_x",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  },
+                  {
+                    "ck": "CK_a",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  },
+                  {
+                    "ck": "CK_y",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "AND"
+              }
+            ]
+          },
+          "time": 1
+        },
+        {
+          "bufferTime": 1,
+          "sectionLine": 266,
+          "shape": {
+            "multiStep": false,
+            "stepCount": 1,
+            "steps": [
+              {
+                "keys": [
+                  {
+                    "ck": "CK_c",
+                    "dollarEffective": false,
+                    "isDirection": false,
+                    "slash": false,
+                    "starEffective": false,
+                    "tilde": false
+                  }
+                ],
+                "logic": "single"
+              }
+            ]
+          },
+          "time": 1
+        }
+      ],
+      "equalsPublicStartWord": false,
+      "isSingleLetterSName": false,
+      "labelRole": "aux_pair_c",
+      "nameGroupId": "ng_pair_c_chord",
+      "nameShape": {
+        "ascii": false,
+        "equalsCommandLettersWithoutDollar": false,
+        "equalsCommandString": false,
+        "length": 5
+      },
+      "var59WriteRefsCount": 0
+    }
+  ],
+  "remap": {
+    "sectionCount": 1,
+    "sections": [
+      {
+        "allExplicitIdentity": true,
+        "explicitKeyCount": 7,
+        "explicitLettersSorted": [
+          "a",
+          "b",
+          "c",
+          "s",
+          "x",
+          "y",
+          "z"
+        ],
+        "sectionLine": 65,
+        "undeclaredDefaultIdentityLetters": [
+          "d",
+          "m",
+          "w"
+        ]
+      }
+    ]
+  },
+  "singleLetterSCommandNameExists": false,
+  "singleLetterSQueryLiteralOccurrencesInTriggers": 0,
+  "totalCommandSections": 88,
+  "var59WriteConditions": [
+    {
+      "branchCount": 12,
+      "branches": [
+        {
+          "field": "trigger1",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_01",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_press11",
+            "ng_single_a"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger2",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_03",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_press11",
+            "ng_single_b"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger3",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_04",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_press11",
+            "ng_single_c"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger4",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_05",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_press11",
+            "ng_single_x"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger5",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_06",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_press11",
+            "ng_single_y"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger6",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_07",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_press11",
+            "ng_single_z"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger7",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_08",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_press11",
+            "ng_start_named"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger8",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_09",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_dollar_F",
+            "ng_press11"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger9",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_10",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_dollar_B",
+            "ng_press11"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger10",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_11",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_dollar_U",
+            "ng_press11"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger11",
+          "logic": "AND",
+          "nCommandRefs": [
+            "cmd_12",
+            "cmd_02"
+          ],
+          "nameGroupCount": 2,
+          "nameGroupIdsQueried": [
+            "ng_dollar_D",
+            "ng_press11"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger12",
+          "logic": "single",
+          "nCommandRefs": [
+            "cmd_13"
+          ],
+          "nameGroupCount": 1,
+          "nameGroupIdsQueried": [
+            "ng_hold11"
+          ],
+          "roundStateGate": [
+            0,
+            1
+          ]
+        }
+      ],
+      "controller": "varset",
+      "evidenceGrade": "archive-metadata",
+      "file": "Terry.cns",
+      "line": 2738,
+      "state": 30000,
+      "triggerAllGuard": null,
+      "varWrite": -1
+    },
+    {
+      "branchCount": 3,
+      "branches": [
+        {
+          "field": "trigger1",
+          "logic": "single",
+          "nCommandRefs": [
+            "cmd_13"
+          ],
+          "nameGroupCount": 1,
+          "nameGroupIdsQueried": [
+            "ng_hold11"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger2",
+          "logic": "OR",
+          "nCommandRefs": [
+            "cmd_02",
+            "cmd_09",
+            "cmd_10",
+            "cmd_11",
+            "cmd_12"
+          ],
+          "nameGroupCount": 5,
+          "nameGroupIdsQueried": [
+            "ng_dollar_B",
+            "ng_dollar_D",
+            "ng_dollar_F",
+            "ng_dollar_U",
+            "ng_press11"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger3",
+          "logic": "OR",
+          "nCommandRefs": [
+            "cmd_01",
+            "cmd_03",
+            "cmd_04",
+            "cmd_05",
+            "cmd_06",
+            "cmd_07",
+            "cmd_08"
+          ],
+          "nameGroupCount": 7,
+          "nameGroupIdsQueried": [
+            "ng_single_a",
+            "ng_single_b",
+            "ng_single_c",
+            "ng_single_x",
+            "ng_single_y",
+            "ng_single_z",
+            "ng_start_named"
+          ],
+          "roundStateGate": null
+        }
+      ],
+      "controller": "varset",
+      "evidenceGrade": "archive-metadata",
+      "file": "Terry.cns",
+      "line": 2754,
+      "state": 30000,
+      "triggerAllGuard": "((! var(59)) && (! root -> var(59)))",
+      "varWrite": 1
+    }
+  ]
+}

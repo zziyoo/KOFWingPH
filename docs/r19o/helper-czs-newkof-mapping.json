@@ -1,0 +1,650 @@
+{
+  "attackButtonsMask": 240,
+  "audit": "R19O NewKOF input configuration, runtime and importer static mapping for source c/z/s",
+  "crossSystemReachabilityModel": {
+    "derived": {
+      "AttackBitsMask": 240,
+      "StartBits": 512,
+      "TauntBits": 256,
+      "note": "KeyboardInputMap.Read maps only TryAction (FightAction) via ToBits; MenuAction keys (Enter/Confirm, F1/Pause, pad Start/Pause) are not FightAction entries and contribute no FightAction bits through KeyboardAction.",
+      "rawPhysCKeyInBattleBitsP1": 0,
+      "rawPhysEnterKeyInBattleBitsP1": 0,
+      "rawPhysZKeyInBattleBitsP1": 0
+    },
+    "evidenceGrade": "static-source-anchor-plus-model"
+  },
+  "directionResolverAnchors": {
+    "attackButtonsDefinition": {
+      "line": 46,
+      "text": "public const InputBits AttackButtons ="
+    }
+  },
+  "evidenceGrade": "repository-static-source (raw blocks) + static-source-anchor-plus-model (derived masks)",
+  "fightActions": [
+    "Up",
+    "Down",
+    "Left",
+    "Right",
+    "LightPunch",
+    "HeavyPunch",
+    "LightKick",
+    "HeavyKick",
+    "Avoid",
+    "Blowback",
+    "MaxActivate",
+    "Taunt"
+  ],
+  "fileSha256": {
+    "core/BattleCore/Authoring/MoveListBuilder.cs": "12f8762734c498c153f1ca1038cdd711f5d3af78f411ad28b7e43eef910c6453",
+    "core/BattleCore/Combat/SourceControllerProgram.cs": "d0f1c9e69fe239b40fbc1cc58bf1c2862db9d219e7605216cd72e169af03f70f",
+    "core/BattleCore/Combat/SourceNativeButtonCommands.cs": "f05d2cba6723147a2fb1d034710e1838bf612a57f9363db75e80a5d42271aef9",
+    "core/BattleCore/Combat/SourceObjectInput.cs": "e474d07de76aead939655e41cd81f2c1f56948c38a5b499e4692bb5356791df5",
+    "core/BattleCore/Combat/SourceObjectPlan.cs": "85810a26e7a2f80aded7e9436969ed6a194f2c2a3f046f29ac4b965721fb0d3d",
+    "core/BattleCore/Combat/SourceOpeningRetirement.cs": "9c248ec960f61571b5e34f16831487ae511937660d071d1e6b3d6e2c1477e8ef",
+    "core/BattleCore/Data/FighterDataLoader.cs": "84ac08c330baadf7cda14a7bdc8eee387bd7fb39a4688725a0b8ebba8afe2de2",
+    "core/BattleCore/Data/SourceObjectPlanLoader.cs": "1d115076cba60c79ece640684a6461cff0038e2112525d86a7dee892fa7f59ee",
+    "core/BattleCore/Input/DirectionResolver.cs": "6b24bdca39038a7856302422ac1f490250f922c3c67c9b5b2681071a0e6ada30",
+    "core/BattleCore/Input/FrameInput.cs": "764e544debf0740311c45a0e5843411db187393a8f6cda2abacba08e299b84cf",
+    "scripts/BattleScene.cs": "9364f52891454959f77175a19e65740d71791e1606e74d56e7088a9317802b61",
+    "scripts/Game/InputBindings.cs": "70e95946a19551620bc6fbf7ac50c78a05aabe093410c08a514b978732d7884c",
+    "scripts/KeyboardInputMap.cs": "b39a527c16a568dda46880146e54d4bd07a3057b02c5b1a76a6ba098fcfdb4b8",
+    "tools/MugenImporter/mugen_importer/action_profile.py": "cbd3d1cc4211799b5b213c4d1aa490274d3b2ddde6c91f74b1354ae7c07396a5",
+    "tools/MugenImporter/mugen_importer/combat.py": "a1515f052a9569af544ad30987999009532a211c838c7c818c27597af5d0c8ef",
+    "tools/MugenImporter/mugen_importer/object_latch.py": "8e947afface83fa1031185a181230eff402e3180827d54a1ad4eff6037e54834",
+    "tools/MugenImporter/mugen_importer/opening_retirement.py": "55aa93fc222a6646b598e49be3dc22793f5764da50c7c4c6ecd5a6c524b5f33b",
+    "tools/MugenImporter/mugen_importer/source_cmd_hold.py": "f832809146337eb8bfde7f73c3eb542a70bb0dd0a7e60d39c6e0c692a8d2442f"
+  },
+  "gamepadDefaultsP1": {
+    "Avoid": [
+      "JoyButton.LeftShoulder"
+    ],
+    "Blowback": [
+      "JoyButton.RightShoulder"
+    ],
+    "Down": [
+      "JoyButton.DpadDown"
+    ],
+    "HeavyKick": [
+      "JoyButton.Y"
+    ],
+    "HeavyPunch": [
+      "JoyButton.B"
+    ],
+    "Left": [
+      "JoyButton.DpadLeft"
+    ],
+    "LightKick": [
+      "JoyButton.X"
+    ],
+    "LightPunch": [
+      "JoyButton.A"
+    ],
+    "MaxActivate": [
+      "JoyButton.LeftStick"
+    ],
+    "Right": [
+      "JoyButton.DpadRight"
+    ],
+    "Taunt": [
+      "JoyButton.Back"
+    ],
+    "Up": [
+      "JoyButton.DpadUp"
+    ]
+  },
+  "gamepadDefaultsP2": {
+    "Avoid": [
+      "JoyButton.LeftShoulder"
+    ],
+    "Blowback": [
+      "JoyButton.RightShoulder"
+    ],
+    "Down": [
+      "JoyButton.DpadDown"
+    ],
+    "HeavyKick": [
+      "JoyButton.B"
+    ],
+    "HeavyPunch": [
+      "JoyButton.Y"
+    ],
+    "Left": [
+      "JoyButton.DpadLeft"
+    ],
+    "LightKick": [
+      "JoyButton.A"
+    ],
+    "LightPunch": [
+      "JoyButton.X"
+    ],
+    "MaxActivate": [
+      "JoyButton.RightStick"
+    ],
+    "Right": [
+      "JoyButton.DpadRight"
+    ],
+    "Taunt": [
+      "JoyButton.Back"
+    ],
+    "Up": [
+      "JoyButton.DpadUp"
+    ]
+  },
+  "gamepadStartButtonInFightPadDefaults": false,
+  "gamepadStartInMenuPad": [
+    "JoyButton.Start"
+  ],
+  "importer": {
+    "actionProfileButtonMappingSource": {
+      "line": 251,
+      "text": "policy={'buttons':profile['buttonMapping'],'fighter':{k:baseline[k] for k in common if k in baseline},'binding':binding}"
+    },
+    "combatPyHeldButtonValueError": {
+      "line": 97,
+      "text": "if held:raise ValueError('held button needs explicit held-chord mapping')"
+    },
+    "combatPyUnsupportedButtonValueError": {
+      "line": 100,
+      "text": "raise ValueError('unsupported command modifier/button: ' + part)"
+    },
+    "committedProfileButtonMappings": {
+      "tests/fixtures/combat-import/generated/real/profile.json": {
+        "x": "LightPunch",
+        "y": "HeavyPunch"
+      },
+      "tools/R19C/human-active-round-neutral.json": {
+        "s": "Taunt"
+      },
+      "tools/R19D/human-normal-attack.json": {
+        "x": "LightPunch",
+        "y": "HeavyPunch"
+      }
+    },
+    "objectLatchLadderPolicyKey": {
+      "line": 126,
+      "text": "elif policy['buttons'].get(shape) in _NATIVE_BUTTONS and raw.get('time')=='1' and raw.get('buffer.time','1')=='1':"
+    },
+    "objectLatchLatchedGuard": {
+      "line": 131,
+      "text": "expect(button is not None and held==['holdfwd'],controller,'trigger','object latch requires an exact edge and held forward')"
+    },
+    "objectLatchNativeButtons": {
+      "line": 110,
+      "text": "_NATIVE_BUTTONS={'LightPunch':'A','LightKick':'B','HeavyPunch':'C','HeavyKick':'D'}"
+    },
+    "openingRetirementCommandSRequirement": {
+      "line": 49,
+      "text": "expect(values['name']=='\"'+name+'\"' and values['command']=='s' and values['time']=='1',row,'command',"
+    },
+    "openingRetirementPressStartExpr": {
+      "line": 66,
+      "text": "return Expr(\"command\",\"pressStart\")"
+    },
+    "sourceCmdHoldLiveEdgeXYAB": {
+      "line": 30,
+      "text": "edge=live and re.fullmatch('[xyab]',dict(definition['entries']).get('command','')) is not None"
+    },
+    "sourceCmdHoldSlashXYAB": {
+      "line": 67,
+      "text": "match=re.fullmatch(r'/\\$([xyab])',d['command'])"
+    }
+  },
+  "inputBits": {
+    "Down": 2,
+    "HeavyKick": 128,
+    "HeavyPunch": 32,
+    "Left": 4,
+    "LightKick": 64,
+    "LightPunch": 16,
+    "Right": 8,
+    "Start": 512,
+    "Taunt": 256,
+    "Up": 1
+  },
+  "keyboardDefaultsP1": {
+    "Avoid": [
+      "Key.O"
+    ],
+    "Blowback": [
+      "Key.P"
+    ],
+    "Down": [
+      "Key.S"
+    ],
+    "HeavyKick": [
+      "Key.I"
+    ],
+    "HeavyPunch": [
+      "Key.K"
+    ],
+    "Left": [
+      "Key.A"
+    ],
+    "LightKick": [
+      "Key.U"
+    ],
+    "LightPunch": [
+      "Key.J"
+    ],
+    "MaxActivate": [
+      "Key.H"
+    ],
+    "Right": [
+      "Key.D"
+    ],
+    "Taunt": [
+      "Key.T"
+    ],
+    "Up": [
+      "Key.W"
+    ]
+  },
+  "keyboardDefaultsP2": {
+    "Avoid": [
+      "Key.L"
+    ],
+    "Blowback": [
+      "Key.Apostrophe"
+    ],
+    "Down": [
+      "Key.Down"
+    ],
+    "HeavyKick": [
+      "Key.Kp5",
+      "Key.Semicolon"
+    ],
+    "HeavyPunch": [
+      "Key.Kp2",
+      "Key.Period"
+    ],
+    "Left": [
+      "Key.Left"
+    ],
+    "LightKick": [
+      "Key.Kp4",
+      "Key.Slash"
+    ],
+    "LightPunch": [
+      "Key.Kp1",
+      "Key.Comma"
+    ],
+    "MaxActivate": [
+      "Key.Kp3"
+    ],
+    "Right": [
+      "Key.Right"
+    ],
+    "Taunt": [
+      "Key.Y"
+    ],
+    "Up": [
+      "Key.Up"
+    ]
+  },
+  "keyboardInputMapAnchors": {
+    "keyboardActionViaTryAction": {
+      "line": 231,
+      "text": "if (bindings.TryAction(player, key, out action))"
+    },
+    "menuHeldDirectionOnly": {
+      "line": 226,
+      "text": "return heldFromMenu ? bits & DirectionBits : bits;"
+    }
+  },
+  "keyboardPhysicalKeyProbes": {
+    "Key.A": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "Left"
+      ],
+      "p1InputBitsMask": 4,
+      "p1InputBitsNames": [
+        "Left"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.B": {
+      "isBoundToAnyFightActionDefault": false,
+      "p1FightActions": [],
+      "p1InputBitsMask": 0,
+      "p1InputBitsNames": [],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.C": {
+      "isBoundToAnyFightActionDefault": false,
+      "p1FightActions": [],
+      "p1InputBitsMask": 0,
+      "p1InputBitsNames": [],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.D": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "Right"
+      ],
+      "p1InputBitsMask": 8,
+      "p1InputBitsNames": [
+        "Right"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.Enter": {
+      "isBoundToAnyFightActionDefault": false,
+      "p1FightActions": [],
+      "p1InputBitsMask": 0,
+      "p1InputBitsNames": [],
+      "p1MenuActions": [
+        "Confirm"
+      ],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.H": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "MaxActivate"
+      ],
+      "p1InputBitsMask": 112,
+      "p1InputBitsNames": [
+        "HeavyPunch",
+        "LightKick",
+        "LightPunch"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.I": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "HeavyKick"
+      ],
+      "p1InputBitsMask": 128,
+      "p1InputBitsNames": [
+        "HeavyKick"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.J": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "LightPunch"
+      ],
+      "p1InputBitsMask": 16,
+      "p1InputBitsNames": [
+        "LightPunch"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.K": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "HeavyPunch"
+      ],
+      "p1InputBitsMask": 32,
+      "p1InputBitsNames": [
+        "HeavyPunch"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.KpEnter": {
+      "isBoundToAnyFightActionDefault": false,
+      "p1FightActions": [],
+      "p1InputBitsMask": 0,
+      "p1InputBitsNames": [],
+      "p1MenuActions": [
+        "Confirm"
+      ],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.O": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "Avoid"
+      ],
+      "p1InputBitsMask": 80,
+      "p1InputBitsNames": [
+        "LightKick",
+        "LightPunch"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.P": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "Blowback"
+      ],
+      "p1InputBitsMask": 160,
+      "p1InputBitsNames": [
+        "HeavyKick",
+        "HeavyPunch"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.S": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "Down"
+      ],
+      "p1InputBitsMask": 2,
+      "p1InputBitsNames": [
+        "Down"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.T": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "Taunt"
+      ],
+      "p1InputBitsMask": 256,
+      "p1InputBitsNames": [
+        "Taunt"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.U": {
+      "isBoundToAnyFightActionDefault": true,
+      "p1FightActions": [
+        "LightKick"
+      ],
+      "p1InputBitsMask": 64,
+      "p1InputBitsNames": [
+        "LightKick"
+      ],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.X": {
+      "isBoundToAnyFightActionDefault": false,
+      "p1FightActions": [],
+      "p1InputBitsMask": 0,
+      "p1InputBitsNames": [],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    },
+    "Key.Z": {
+      "isBoundToAnyFightActionDefault": false,
+      "p1FightActions": [],
+      "p1InputBitsMask": 0,
+      "p1InputBitsNames": [],
+      "p1MenuActions": [],
+      "p2FightActions": [],
+      "p2InputBitsMask": 0
+    }
+  },
+  "menuActions": [
+    "Confirm",
+    "Back",
+    "Pause"
+  ],
+  "menuGamepadDefaults": {
+    "Back": [
+      "JoyButton.B"
+    ],
+    "Confirm": [
+      "JoyButton.A"
+    ],
+    "Pause": [
+      "JoyButton.Start"
+    ]
+  },
+  "menuKeyboardDefaults": {
+    "Back": [
+      "Key.Escape"
+    ],
+    "Confirm": [
+      "Key.Enter",
+      "Key.KpEnter"
+    ],
+    "Pause": [
+      "Key.F1"
+    ]
+  },
+  "projectGodotInputMapSectionPresent": false,
+  "runtimeAdmission": {
+    "acceptsOpeningStartPredicate": {
+      "line": 56,
+      "text": "private bool AcceptsOpeningStart(SourceObjectInstance i) =>"
+    },
+    "controllerProgramCommandWhitelist": {
+      "line": 527,
+      "text": "\"command\" => args.Length==0 && (value is \"holdfwd\" or \"holdback\" or \"holdup\" or \"holddown\" || _objectProgram && value is \"press\" or \"pressA\""
+    },
+    "controllerProgramPressStartEval": {
+      "line": 747,
+      "text": "\"pressStart\"=>(_physicalPressed&InputBits.Start)!=0,"
+    },
+    "fighterDataLoaderButtonMask": {
+      "line": 890,
+      "text": "if (button == InputBits.None || (button & ~(DirectionResolver.AttackButtons | (allowTaunt ? InputBits.Taunt : 0))) != InputBits.None)"
+    },
+    "inputBitsStartOccurrencesInCoreAndScripts": [
+      {
+        "file": "core/BattleCore/Combat/SourceControllerProgram.cs",
+        "line": 747,
+        "text": "\"pressStart\"=>(_physicalPressed&InputBits.Start)!=0,"
+      },
+      {
+        "file": "core/BattleCore/Combat/SourceObjectPlan.cs",
+        "line": 762,
+        "text": "bool heldStart=openingPalette && AcceptsOpeningStart(item) && (raw&InputBits.Start)!=0;"
+      },
+      {
+        "file": "core/BattleCore/Combat/SourceObjectPlan.cs",
+        "line": 767,
+        "text": "if(heldStart && !clock.Value.HeldNativeStart)pressed|=InputBits.Start;"
+      }
+    ],
+    "inputBitsStartWriteLinesInCoreAndScripts": [
+      {
+        "file": "core/BattleCore/Combat/SourceObjectPlan.cs",
+        "line": 767
+      }
+    ],
+    "planLoaderButtonSwitchAtoD": {
+      "line": 185,
+      "text": "\"A\"=>InputBits.LightPunch,\"B\"=>InputBits.LightKick,"
+    },
+    "sourceNativeButtonCommandButtonsArray": {
+      "line": 63,
+      "text": "private static readonly InputBits[] Buttons=[InputBits.LightPunch,InputBits.LightKick,InputBits.HeavyPunch,InputBits.HeavyKick];"
+    },
+    "sourceNativeButtonCommandCtorMask": {
+      "line": 24,
+      "text": "union==0 || (union & ~DirectionResolver.AttackButtons)!=0 || (press&hold)!=0 || (press&release)!=0 || (hold&release)!=0 ||"
+    },
+    "sourceNativeButtonCommandNewSiteCount": 0,
+    "sourceNativeButtonCommandNewSitesInCoreOrScripts": [],
+    "sourceNativeButtonCommandSampleMask": {
+      "line": 99,
+      "text": "if((heldButtons&~DirectionResolver.AttackButtons)!=0 || extraFrames!=ordinaryExtra && !(hitpauseBuffered && extraFrames==ordinaryExtra+1))"
+    },
+    "sourceObjectInputProfileAllowedButtons": {
+      "line": 42,
+      "text": "if(button is not (InputBits.LightPunch or InputBits.HeavyPunch or InputBits.LightKick or InputBits.HeavyKick) ||"
+    },
+    "sourceObjectPlanHeldStartGate": {
+      "line": 762,
+      "text": "bool heldStart=openingPalette && AcceptsOpeningStart(item) && (raw&InputBits.Start)!=0;"
+    },
+    "sourceObjectPlanPhysicalMask": {
+      "line": 761,
+      "text": "var physical=raw & DirectionResolver.AttackButtons;"
+    },
+    "sourceObjectPlanPressedPassedAsEdge": {
+      "line": 776,
+      "text": "var updated=Tick(def,item,sampled,pressed,latched,space);"
+    },
+    "sourceObjectPlanPressedStartMerge": {
+      "line": 767,
+      "text": "if(heldStart && !clock.Value.HeldNativeStart)pressed|=InputBits.Start;"
+    },
+    "tauntDisplayedAsStartLabels": [
+      {
+        "line": 321,
+        "text": "if ((bits & InputBits.Taunt) != 0) text.Append(\"START\");"
+      },
+      {
+        "line": 2145,
+        "text": "if ((bits & InputBits.Taunt) != 0) text.Append(\"START \");"
+      }
+    ]
+  },
+  "startBitProducedByToBits": false,
+  "startInFightActions": false,
+  "toBitsExpressions": {
+    "Avoid": "InputBits.LightPunch | InputBits.LightKick",
+    "Blowback": "InputBits.HeavyPunch | InputBits.HeavyKick",
+    "Down": "InputBits.Down",
+    "HeavyKick": "InputBits.HeavyKick",
+    "HeavyPunch": "InputBits.HeavyPunch",
+    "Left": "InputBits.Left",
+    "LightKick": "InputBits.LightKick",
+    "LightPunch": "InputBits.LightPunch",
+    "MaxActivate": "InputBits.LightPunch | InputBits.LightKick | InputBits.HeavyPunch",
+    "Right": "InputBits.Right",
+    "Taunt": "InputBits.Taunt",
+    "Up": "InputBits.Up"
+  },
+  "toBitsLine": 491,
+  "toBitsNumeric": {
+    "Avoid": 80,
+    "Blowback": 160,
+    "Down": 2,
+    "HeavyKick": 128,
+    "HeavyPunch": 32,
+    "Left": 4,
+    "LightKick": 64,
+    "LightPunch": 16,
+    "MaxActivate": 112,
+    "Right": 8,
+    "Taunt": 256,
+    "Up": 1
+  }
+}
