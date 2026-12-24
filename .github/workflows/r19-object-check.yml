@@ -60,6 +60,9 @@ jobs:
           GO111MODULE=off GOPROXY=off GOTOOLCHAIN=local python -B tools/R19C_AfterImageAudit/afterimage_reference_probe.py --reference "$RUNNER_TEMP/reference" --output "$RUNNER_TEMP/native-neutral-afterimage-reference.json"
           cmp tools/R19C_AfterImageAudit/afterimage_reference_evidence.json "$RUNNER_TEMP/native-neutral-afterimage-reference.json"
           python -B -m unittest discover -s tools/R19C_AfterImageAudit -p 'test_*.py' -v > "$RUNNER_TEMP/native-neutral-afterimage-evidence.log" 2>&1
+          GO111MODULE=off GOPROXY=off GOTOOLCHAIN=local python -B tools/R19F/reference_native_standing_turn.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" > "$RUNNER_TEMP/native-standing-turn-reference.json"
+          cmp tools/R19F/native_standing_turn_reference_evidence.json "$RUNNER_TEMP/native-standing-turn-reference.json"
+          python -B -m unittest discover -s tools/R19F -p test_reference_native_standing_turn.py -v > "$RUNNER_TEMP/native-standing-turn-evidence.log" 2>&1
       - name: Exact Godot SDK build
         run: dotnet build NewKOF.csproj -c Debug -p:NewKofPaletteAcceptance=true
       - name: Actual Linux Godot headless presentation
@@ -117,6 +120,8 @@ jobs:
             ${{ runner.temp }}/root-entry-life-core.log
             ${{ runner.temp }}/native-neutral-afterimage-reference.json
             ${{ runner.temp }}/native-neutral-afterimage-evidence.log
+            ${{ runner.temp }}/native-standing-turn-reference.json
+            ${{ runner.temp }}/native-standing-turn-evidence.log
           retention-days: 14
 
   historical_import:
