@@ -1,0 +1,3342 @@
+{
+  "audit": "R19N helper30000 CMD semantics",
+  "archiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+  "evidenceGrade": "archive-metadata",
+  "def": {
+    "file": "Terry-KOF98.def",
+    "mugenVersion": "1.0",
+    "ikemenVersionDeclared": false,
+    "compatModeApplied": true,
+    "cmdRefBasename": "Terry.cmd",
+    "stateFileCount": 10
+  },
+  "cmdFile": {
+    "file": "Terry.cmd",
+    "encodingUsedForAudit": "cp932",
+    "sectionCount": 327,
+    "commandSectionCount": 88,
+    "commandSectionFilter": "sectionName starts with \"command\" (lowercased)",
+    "firstRemapOnly": true,
+    "firstDefaultsOnly": true,
+    "duplicateNameGroups": 4,
+    "duplicateDefinitionCounts": [
+      11,
+      11,
+      2,
+      2
+    ],
+    "uniqueNames": 66,
+    "allCommandDefinitions": 88,
+    "referencedUniqueNames": 13,
+    "referencedDefinitions": 33,
+    "maxDefinitionsForOneName": 11,
+    "commandSectionDuplicateKeyLines": 0
+  },
+  "remap": {
+    "sectionLine": 65,
+    "declared": {
+      "x": "x",
+      "y": "y",
+      "z": "z",
+      "a": "a",
+      "b": "b",
+      "c": "c",
+      "s": "s"
+    },
+    "effectiveButtonMap": {
+      "x": "CK_x",
+      "y": "CK_y",
+      "z": "CK_z",
+      "a": "CK_a",
+      "b": "CK_b",
+      "c": "CK_c",
+      "s": "CK_s",
+      "d": "CK_d",
+      "w": "CK_w",
+      "m": "CK_m"
+    },
+    "identityLetters": [
+      "x",
+      "y",
+      "z",
+      "a",
+      "b",
+      "c",
+      "s",
+      "d",
+      "w",
+      "m"
+    ],
+    "note": "unspecified Remap entries inherit NewCommandKeyRemap identity mapping"
+  },
+  "defaults": {
+    "sectionLine": 75,
+    "explicitFields": [
+      "command.time",
+      "command.buffer.time"
+    ],
+    "time": 15,
+    "stepTimeRaw": -1,
+    "stepTimeAfterFallback": 15,
+    "autoGreater": true,
+    "bufferTime": 1,
+    "bufferHitpause": true,
+    "bufferPauseend": true,
+    "bufferShared": true
+  },
+  "writeConditions": [
+    {
+      "varWrite": -1,
+      "file": "Terry.cns",
+      "state": 30000,
+      "line": 2738,
+      "controller": "varset",
+      "ignoreHitpause": null,
+      "triggerAllGuard": null,
+      "branches": [
+        {
+          "field": "trigger1",
+          "commandRefs": [
+            "cmd_01",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger2",
+          "commandRefs": [
+            "cmd_03",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger3",
+          "commandRefs": [
+            "cmd_04",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger4",
+          "commandRefs": [
+            "cmd_05",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger5",
+          "commandRefs": [
+            "cmd_06",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger6",
+          "commandRefs": [
+            "cmd_07",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger7",
+          "commandRefs": [
+            "cmd_08",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger8",
+          "commandRefs": [
+            "cmd_09",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger9",
+          "commandRefs": [
+            "cmd_10",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger10",
+          "commandRefs": [
+            "cmd_11",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger11",
+          "commandRefs": [
+            "cmd_12",
+            "cmd_02"
+          ],
+          "commandRefCount": 2,
+          "logic": "AND",
+          "roundStateGate": null,
+          "redactedCondition": "((command = <str>) && (command = <str>))"
+        },
+        {
+          "field": "trigger12",
+          "commandRefs": [
+            "cmd_13"
+          ],
+          "commandRefCount": 1,
+          "logic": "single",
+          "roundStateGate": [
+            0,
+            1
+          ],
+          "redactedCondition": "(((roundstate = 0) || (roundstate = 1)) && (command = <str>))"
+        }
+      ],
+      "branchCount": 12,
+      "commandOccurrences": 23,
+      "commandRefsInOrder": [
+        "cmd_01",
+        "cmd_02",
+        "cmd_03",
+        "cmd_02",
+        "cmd_04",
+        "cmd_02",
+        "cmd_05",
+        "cmd_02",
+        "cmd_06",
+        "cmd_02",
+        "cmd_07",
+        "cmd_02",
+        "cmd_08",
+        "cmd_02",
+        "cmd_09",
+        "cmd_02",
+        "cmd_10",
+        "cmd_02",
+        "cmd_11",
+        "cmd_02",
+        "cmd_12",
+        "cmd_02",
+        "cmd_13"
+      ]
+    },
+    {
+      "varWrite": 1,
+      "file": "Terry.cns",
+      "state": 30000,
+      "line": 2754,
+      "controller": "varset",
+      "ignoreHitpause": null,
+      "triggerAllGuard": "((! var(59)) && (! root -> var(59)))",
+      "branches": [
+        {
+          "field": "trigger1",
+          "commandRefs": [
+            "cmd_13"
+          ],
+          "commandRefCount": 1,
+          "logic": "single",
+          "roundStateGate": null,
+          "redactedCondition": "command = cmd_13"
+        },
+        {
+          "field": "trigger2",
+          "commandRefs": [
+            "cmd_02",
+            "cmd_09",
+            "cmd_10",
+            "cmd_11",
+            "cmd_12"
+          ],
+          "commandRefCount": 5,
+          "logic": "OR",
+          "roundStateGate": null,
+          "redactedCondition": "(((((command = <str>) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>))"
+        },
+        {
+          "field": "trigger3",
+          "commandRefs": [
+            "cmd_01",
+            "cmd_03",
+            "cmd_04",
+            "cmd_05",
+            "cmd_06",
+            "cmd_07",
+            "cmd_08"
+          ],
+          "commandRefCount": 7,
+          "logic": "OR",
+          "roundStateGate": null,
+          "redactedCondition": "(((((((command = <str>) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>))"
+        }
+      ],
+      "branchCount": 3,
+      "commandOccurrences": 13,
+      "commandRefsInOrder": [
+        "cmd_13",
+        "cmd_02",
+        "cmd_09",
+        "cmd_10",
+        "cmd_11",
+        "cmd_12",
+        "cmd_01",
+        "cmd_03",
+        "cmd_04",
+        "cmd_05",
+        "cmd_06",
+        "cmd_07",
+        "cmd_08"
+      ]
+    }
+  ],
+  "referencedCommands": [
+    {
+      "id": "cmd_01",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger1",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger3",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_01.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 296,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_a",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[4]",
+                    "bufferField": "ab",
+                    "components": [
+                      "a"
+                    ],
+                    "physicalAlias": "a"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {},
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_02",
+      "definitionCount": 11,
+      "sameNameMultiDefinition": true,
+      "writeOccurrenceCounts": {
+        "-1": 11,
+        "1": 1,
+        "total": 12
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger1",
+            "occurrences": 1
+          },
+          {
+            "branch": "trigger2",
+            "occurrences": 1
+          },
+          {
+            "branch": "trigger3",
+            "occurrences": 1
+          },
+          {
+            "branch": "trigger4",
+            "occurrences": 1
+          },
+          {
+            "branch": "trigger5",
+            "occurrences": 1
+          },
+          {
+            "branch": "trigger6",
+            "occurrences": 1
+          },
+          {
+            "branch": "trigger7",
+            "occurrences": 1
+          },
+          {
+            "branch": "trigger8",
+            "occurrences": 1
+          },
+          {
+            "branch": "trigger9",
+            "occurrences": 1
+          },
+          {
+            "branch": "trigger10",
+            "occurrences": 1
+          },
+          {
+            "branch": "trigger11",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger2",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_02.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 436,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_a",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[4]",
+                    "bufferField": "ab",
+                    "components": [
+                      "a"
+                    ],
+                    "physicalAlias": "a"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        },
+        {
+          "defRef": "cmd_02.def02",
+          "file": "Terry.cmd",
+          "sectionLine": 440,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_b",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[5]",
+                    "bufferField": "bb",
+                    "components": [
+                      "b"
+                    ],
+                    "physicalAlias": "b"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        },
+        {
+          "defRef": "cmd_02.def03",
+          "file": "Terry.cmd",
+          "sectionLine": 444,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_c",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[6]",
+                    "bufferField": "cb",
+                    "components": [
+                      "c"
+                    ],
+                    "physicalAlias": "c"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        },
+        {
+          "defRef": "cmd_02.def04",
+          "file": "Terry.cmd",
+          "sectionLine": 448,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_x",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[7]",
+                    "bufferField": "xb",
+                    "components": [
+                      "x"
+                    ],
+                    "physicalAlias": "x"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        },
+        {
+          "defRef": "cmd_02.def05",
+          "file": "Terry.cmd",
+          "sectionLine": 452,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_y",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[8]",
+                    "bufferField": "yb",
+                    "components": [
+                      "y"
+                    ],
+                    "physicalAlias": "y"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        },
+        {
+          "defRef": "cmd_02.def06",
+          "file": "Terry.cmd",
+          "sectionLine": 456,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_z",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[9]",
+                    "bufferField": "zb",
+                    "components": [
+                      "z"
+                    ],
+                    "physicalAlias": "z"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        },
+        {
+          "defRef": "cmd_02.def07",
+          "file": "Terry.cmd",
+          "sectionLine": 460,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_s",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[10]",
+                    "bufferField": "sb",
+                    "components": [
+                      "s"
+                    ],
+                    "physicalAlias": "s"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        },
+        {
+          "defRef": "cmd_02.def08",
+          "file": "Terry.cmd",
+          "sectionLine": 464,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_F",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[3]",
+                    "bufferField": "Fb",
+                    "components": [
+                      "CK_R"
+                    ],
+                    "physicalAlias": "R"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        },
+        {
+          "defRef": "cmd_02.def09",
+          "file": "Terry.cmd",
+          "sectionLine": 468,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_B",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[2]",
+                    "bufferField": "Bb",
+                    "components": [
+                      "CK_L"
+                    ],
+                    "physicalAlias": "L"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        },
+        {
+          "defRef": "cmd_02.def10",
+          "file": "Terry.cmd",
+          "sectionLine": 472,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_U",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[0]",
+                    "bufferField": "Ub",
+                    "components": [
+                      "U"
+                    ],
+                    "physicalAlias": "U"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        },
+        {
+          "defRef": "cmd_02.def11",
+          "file": "Terry.cmd",
+          "sectionLine": 476,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_D",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[1]",
+                    "bufferField": "Db",
+                    "components": [
+                      "D"
+                    ],
+                    "physicalAlias": "D"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 11,
+        "stepCountHistogram": {
+          "1": 11
+        },
+        "behaviorCounts": {
+          "press": 11
+        },
+        "keyFlagCounts": {
+          "dollar": 4
+        },
+        "allSingleStep": true,
+        "allSameDefinitionShape": false
+      }
+    },
+    {
+      "id": "cmd_03",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger2",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger3",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_03.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 301,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_b",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[5]",
+                    "bufferField": "bb",
+                    "components": [
+                      "b"
+                    ],
+                    "physicalAlias": "b"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {},
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_04",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger3",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger3",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_04.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 306,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_c",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[6]",
+                    "bufferField": "cb",
+                    "components": [
+                      "c"
+                    ],
+                    "physicalAlias": "c"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {},
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_05",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger4",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger3",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_05.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 311,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_x",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[7]",
+                    "bufferField": "xb",
+                    "components": [
+                      "x"
+                    ],
+                    "physicalAlias": "x"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {},
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_06",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger5",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger3",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_06.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 316,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_y",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[8]",
+                    "bufferField": "yb",
+                    "components": [
+                      "y"
+                    ],
+                    "physicalAlias": "y"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {},
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_07",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger6",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger3",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_07.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 321,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_z",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[9]",
+                    "bufferField": "zb",
+                    "components": [
+                      "z"
+                    ],
+                    "physicalAlias": "z"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {},
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_08",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger7",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger3",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_08.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 326,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_s",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[10]",
+                    "bufferField": "sb",
+                    "components": [
+                      "s"
+                    ],
+                    "physicalAlias": "s"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {},
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_09",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger8",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger2",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_09.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 418,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_F",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[3]",
+                    "bufferField": "Fb",
+                    "components": [
+                      "CK_R"
+                    ],
+                    "physicalAlias": "R"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {
+          "dollar": 1
+        },
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_10",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger9",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger2",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_10.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 422,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_B",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[2]",
+                    "bufferField": "Bb",
+                    "components": [
+                      "CK_L"
+                    ],
+                    "physicalAlias": "L"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {
+          "dollar": 1
+        },
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_11",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger10",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger2",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_11.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 426,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_U",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[0]",
+                    "bufferField": "Ub",
+                    "components": [
+                      "U"
+                    ],
+                    "physicalAlias": "U"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {
+          "dollar": 1
+        },
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_12",
+      "definitionCount": 1,
+      "sameNameMultiDefinition": false,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger11",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger2",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_12.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 430,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": false,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "press",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_D",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[1]",
+                    "bufferField": "Db",
+                    "components": [
+                      "D"
+                    ],
+                    "physicalAlias": "D"
+                  },
+                  "flags": {
+                    "slash": false,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "press_single_step",
+          "behaviorCounts": {
+            "press": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 1,
+        "stepCountHistogram": {
+          "1": 1
+        },
+        "behaviorCounts": {
+          "press": 1
+        },
+        "keyFlagCounts": {
+          "dollar": 1
+        },
+        "allSingleStep": true,
+        "allSameDefinitionShape": true
+      }
+    },
+    {
+      "id": "cmd_13",
+      "definitionCount": 11,
+      "sameNameMultiDefinition": true,
+      "writeOccurrenceCounts": {
+        "-1": 1,
+        "1": 1,
+        "total": 2
+      },
+      "referencedInBranches": {
+        "-1": [
+          {
+            "branch": "trigger12",
+            "occurrences": 1
+          }
+        ],
+        "1": [
+          {
+            "branch": "trigger1",
+            "occurrences": 1
+          }
+        ]
+      },
+      "definitions": [
+        {
+          "defRef": "cmd_13.def01",
+          "file": "Terry.cmd",
+          "sectionLine": 482,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_a",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[4]",
+                    "bufferField": "ab",
+                    "components": [
+                      "a"
+                    ],
+                    "physicalAlias": "a"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        },
+        {
+          "defRef": "cmd_13.def02",
+          "file": "Terry.cmd",
+          "sectionLine": 486,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_b",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[5]",
+                    "bufferField": "bb",
+                    "components": [
+                      "b"
+                    ],
+                    "physicalAlias": "b"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        },
+        {
+          "defRef": "cmd_13.def03",
+          "file": "Terry.cmd",
+          "sectionLine": 490,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_c",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[6]",
+                    "bufferField": "cb",
+                    "components": [
+                      "c"
+                    ],
+                    "physicalAlias": "c"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        },
+        {
+          "defRef": "cmd_13.def04",
+          "file": "Terry.cmd",
+          "sectionLine": 494,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_x",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[7]",
+                    "bufferField": "xb",
+                    "components": [
+                      "x"
+                    ],
+                    "physicalAlias": "x"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        },
+        {
+          "defRef": "cmd_13.def05",
+          "file": "Terry.cmd",
+          "sectionLine": 498,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_y",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[8]",
+                    "bufferField": "yb",
+                    "components": [
+                      "y"
+                    ],
+                    "physicalAlias": "y"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        },
+        {
+          "defRef": "cmd_13.def06",
+          "file": "Terry.cmd",
+          "sectionLine": 502,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_z",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[9]",
+                    "bufferField": "zb",
+                    "components": [
+                      "z"
+                    ],
+                    "physicalAlias": "z"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        },
+        {
+          "defRef": "cmd_13.def07",
+          "file": "Terry.cmd",
+          "sectionLine": 506,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_s",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[10]",
+                    "bufferField": "sb",
+                    "components": [
+                      "s"
+                    ],
+                    "physicalAlias": "s"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": false,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        },
+        {
+          "defRef": "cmd_13.def08",
+          "file": "Terry.cmd",
+          "sectionLine": 510,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_F",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[3]",
+                    "bufferField": "Fb",
+                    "components": [
+                      "CK_R"
+                    ],
+                    "physicalAlias": "R"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        },
+        {
+          "defRef": "cmd_13.def09",
+          "file": "Terry.cmd",
+          "sectionLine": 514,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_B",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[2]",
+                    "bufferField": "Bb",
+                    "components": [
+                      "CK_L"
+                    ],
+                    "physicalAlias": "L"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        },
+        {
+          "defRef": "cmd_13.def10",
+          "file": "Terry.cmd",
+          "sectionLine": 518,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_U",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[0]",
+                    "bufferField": "Ub",
+                    "components": [
+                      "U"
+                    ],
+                    "physicalAlias": "U"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        },
+        {
+          "defRef": "cmd_13.def11",
+          "file": "Terry.cmd",
+          "sectionLine": 522,
+          "parameters": {
+            "time": 1,
+            "stepTime": 1,
+            "bufferTime": 1,
+            "autoGreater": true,
+            "bufferHitpause": true,
+            "bufferPauseend": true,
+            "bufferShared": true,
+            "explicitFields": [
+              "time"
+            ]
+          },
+          "compatibility": {
+            "slashPropagatedKeys": 0,
+            "slashChanged": false,
+            "holdOnlyAfterPropagation": true,
+            "bufferForcedToOne": false,
+            "modeApplied": true
+          },
+          "stepCount": 1,
+          "steps": [
+            {
+              "index": 0,
+              "keyCount": 1,
+              "logic": "single-key",
+              "greater": false,
+              "keys": [
+                {
+                  "behavior": "hold",
+                  "modifiers": [
+                    "dollar_conflict_override"
+                  ],
+                  "chargeRequired": false,
+                  "chargeTime": 0,
+                  "mappedKey": "CK_D",
+                  "remapped": false,
+                  "mapping": {
+                    "inputSlot": "buttons[1]",
+                    "bufferField": "Db",
+                    "components": [
+                      "D"
+                    ],
+                    "physicalAlias": "D"
+                  },
+                  "flags": {
+                    "slash": true,
+                    "tilde": false,
+                    "dollar": true,
+                    "star": false
+                  }
+                }
+              ]
+            }
+          ],
+          "loopOrder": [
+            0
+          ],
+          "parseErrors": [],
+          "timingClass": "hold_single_step",
+          "behaviorCounts": {
+            "hold": 1
+          }
+        }
+      ],
+      "variantBehaviorSummary": {
+        "variantCount": 11,
+        "stepCountHistogram": {
+          "1": 11
+        },
+        "behaviorCounts": {
+          "hold": 11
+        },
+        "keyFlagCounts": {
+          "slash": 11,
+          "dollar": 4
+        },
+        "allSingleStep": true,
+        "allSameDefinitionShape": false
+      }
+    }
+  ],
+  "keyMappingReference": {
+    "source": "pinned Ikemen-GO input.go InputUpdate/updateInputTime layout",
+    "hardwareBinding": "runtime keyboard/joystick configuration; not stored in archive",
+    "keys": {
+      "CK_U": {
+        "inputSlot": "buttons[0]",
+        "bufferField": "Ub",
+        "components": [
+          "U"
+        ],
+        "physicalAlias": "U"
+      },
+      "CK_D": {
+        "inputSlot": "buttons[1]",
+        "bufferField": "Db",
+        "components": [
+          "D"
+        ],
+        "physicalAlias": "D"
+      },
+      "CK_L": {
+        "inputSlot": "buttons[2]",
+        "bufferField": "Lb",
+        "components": [
+          "L"
+        ],
+        "physicalAlias": "L"
+      },
+      "CK_R": {
+        "inputSlot": "buttons[3]",
+        "bufferField": "Rb",
+        "components": [
+          "R"
+        ],
+        "physicalAlias": "R"
+      },
+      "CK_a": {
+        "inputSlot": "buttons[4]",
+        "bufferField": "ab",
+        "components": [
+          "a"
+        ],
+        "physicalAlias": "a"
+      },
+      "CK_b": {
+        "inputSlot": "buttons[5]",
+        "bufferField": "bb",
+        "components": [
+          "b"
+        ],
+        "physicalAlias": "b"
+      },
+      "CK_c": {
+        "inputSlot": "buttons[6]",
+        "bufferField": "cb",
+        "components": [
+          "c"
+        ],
+        "physicalAlias": "c"
+      },
+      "CK_x": {
+        "inputSlot": "buttons[7]",
+        "bufferField": "xb",
+        "components": [
+          "x"
+        ],
+        "physicalAlias": "x"
+      },
+      "CK_y": {
+        "inputSlot": "buttons[8]",
+        "bufferField": "yb",
+        "components": [
+          "y"
+        ],
+        "physicalAlias": "y"
+      },
+      "CK_z": {
+        "inputSlot": "buttons[9]",
+        "bufferField": "zb",
+        "components": [
+          "z"
+        ],
+        "physicalAlias": "z"
+      },
+      "CK_s": {
+        "inputSlot": "buttons[10]",
+        "bufferField": "sb",
+        "components": [
+          "s"
+        ],
+        "physicalAlias": "s"
+      },
+      "CK_d": {
+        "inputSlot": "buttons[11]",
+        "bufferField": "db",
+        "components": [
+          "d"
+        ],
+        "physicalAlias": "d"
+      },
+      "CK_w": {
+        "inputSlot": "buttons[12]",
+        "bufferField": "wb",
+        "components": [
+          "w"
+        ],
+        "physicalAlias": "w"
+      },
+      "CK_m": {
+        "inputSlot": "buttons[13]",
+        "bufferField": "mb",
+        "components": [
+          "m"
+        ],
+        "physicalAlias": "m"
+      },
+      "CK_B": {
+        "inputSlot": "buttons[2]",
+        "bufferField": "Bb",
+        "components": [
+          "CK_L"
+        ],
+        "physicalAlias": "L"
+      },
+      "CK_F": {
+        "inputSlot": "buttons[3]",
+        "bufferField": "Fb",
+        "components": [
+          "CK_R"
+        ],
+        "physicalAlias": "R"
+      },
+      "CK_UB": {
+        "inputSlot": null,
+        "bufferField": null,
+        "components": [
+          "CK_U",
+          "CK_L"
+        ],
+        "physicalAlias": "ub",
+        "derivedFrom": [
+          "CK_U",
+          "CK_L"
+        ]
+      },
+      "CK_UF": {
+        "inputSlot": null,
+        "bufferField": null,
+        "components": [
+          "CK_U",
+          "CK_R"
+        ],
+        "physicalAlias": "uf",
+        "derivedFrom": [
+          "CK_U",
+          "CK_R"
+        ]
+      },
+      "CK_DB": {
+        "inputSlot": null,
+        "bufferField": null,
+        "components": [
+          "CK_D",
+          "CK_L"
+        ],
+        "physicalAlias": "db",
+        "derivedFrom": [
+          "CK_D",
+          "CK_L"
+        ]
+      },
+      "CK_DF": {
+        "inputSlot": null,
+        "bufferField": null,
+        "components": [
+          "CK_D",
+          "CK_R"
+        ],
+        "physicalAlias": "df",
+        "derivedFrom": [
+          "CK_D",
+          "CK_R"
+        ]
+      },
+      "CK_UL": {
+        "inputSlot": null,
+        "bufferField": null,
+        "components": [
+          "CK_U",
+          "CK_L"
+        ],
+        "physicalAlias": "ul",
+        "derivedFrom": [
+          "CK_U",
+          "CK_L"
+        ]
+      },
+      "CK_UR": {
+        "inputSlot": null,
+        "bufferField": null,
+        "components": [
+          "CK_U",
+          "CK_R"
+        ],
+        "physicalAlias": "ur",
+        "derivedFrom": [
+          "CK_U",
+          "CK_R"
+        ]
+      },
+      "CK_DL": {
+        "inputSlot": null,
+        "bufferField": null,
+        "components": [
+          "CK_D",
+          "CK_L"
+        ],
+        "physicalAlias": "dl",
+        "derivedFrom": [
+          "CK_D",
+          "CK_L"
+        ]
+      },
+      "CK_DR": {
+        "inputSlot": null,
+        "bufferField": null,
+        "components": [
+          "CK_D",
+          "CK_R"
+        ],
+        "physicalAlias": "dr",
+        "derivedFrom": [
+          "CK_D",
+          "CK_R"
+        ]
+      },
+      "CK_N": {
+        "inputSlot": null,
+        "bufferField": null,
+        "components": [],
+        "physicalAlias": "n",
+        "derivedFrom": []
+      }
+    }
+  },
+  "summary": {
+    "writeControllers": 2,
+    "commandOccurrences": {
+      "-1": 23,
+      "1": 13,
+      "total": 36
+    },
+    "uniqueReferencedNames": 13,
+    "referencedDefinitions": 33,
+    "sameNameMultiDefinitionReferencedNames": 2,
+    "sameNameDefinitionCounts": [
+      11,
+      11
+    ],
+    "stepCountHistogram": {
+      "1": 33
+    },
+    "multiStepDefinitions": 0,
+    "andSteps": 0,
+    "orSteps": 0,
+    "greaterSteps": 0,
+    "flagCounts": {
+      "slash": 11,
+      "tilde": 0,
+      "dollar": 12,
+      "star": 0,
+      "chargeRequired": 0
+    },
+    "behaviorCounts": {
+      "press": 22,
+      "hold": 11
+    },
+    "timeHistogram": {
+      "1": 33
+    },
+    "bufferTimeHistogram": {
+      "1": 33
+    },
+    "stepTimeHistogram": {
+      "1": 33
+    },
+    "bufferFlagValueCounts": {
+      "bufferHitpause=true": 33,
+      "bufferPauseend=true": 33,
+      "bufferShared=true": 33
+    },
+    "compatTransformsChangedDefinitions": 0,
+    "compatSlashPropagatedKeysMax": 0,
+    "parseErrors": 0
+  }
+}

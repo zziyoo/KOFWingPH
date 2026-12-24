@@ -1,0 +1,3201 @@
+{
+  "audit": "R19N helper30000 CMD semantics model projection",
+  "evidenceGrade": "static-source-anchor-plus-model",
+  "nativeEvidenceGrade": "native-function-measured",
+  "nativePin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "nativeAnchorTotal": 26,
+  "modelLimits": [
+    "No full engine binary or NewKOF BattleCore run.",
+    "Only helper-local State 30000 VarSet(-1) then VarSet(+1) evaluation is projected; helper creation, root sync and round reset remain in R19M evidence.",
+    "Input feeding is canonical 14 logical booleans into updateInputTime; SOCD, fbFlip, controller remap, analog input and input delay are not modeled.",
+    "Single-step definitions only; multi-step and > behavior are measured natively on synthetic patterns because archive-referenced commands contain none.",
+    "Pause projections use measured Command.Step flags plus source anchors; hitpause/pause timing from full frame scheduler is not executed."
+  ],
+  "archiveStructure": {
+    "referencedNames": 13,
+    "referencedDefinitions": 33,
+    "allSingleStep": true,
+    "sameNameMultiDefinitionRefs": [
+      "cmd_02",
+      "cmd_13"
+    ],
+    "pressDefinitions": 22,
+    "holdDefinitions": 11,
+    "dollarDefinitions": 12
+  },
+  "measuredNativeRules": {
+    "singlePressTime1Buf1": {
+      "nativeCase": "single_press_time1_buf1",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 1
+        },
+        {
+          "tick": 2,
+          "held": "a",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 3,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 4,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 1
+        }
+      ],
+      "rule": "one completeframe on press tick; curbuftime=1; drops to 0 next tick even while held"
+    },
+    "singlePressTime15Buf1": {
+      "nativeCase": "single_press_time15_buf1",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 1
+        },
+        {
+          "tick": 2,
+          "held": "a",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 3,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        }
+      ],
+      "rule": "maxtime=15 does not lengthen the buffered latch of a completed single-step command"
+    },
+    "singlePressBuf3": {
+      "nativeCase": "single_press_time1_buf3",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 3
+        },
+        {
+          "tick": 2,
+          "held": "a",
+          "completeframe": false,
+          "curbuftime": 2
+        },
+        {
+          "tick": 3,
+          "held": "a",
+          "completeframe": false,
+          "curbuftime": 1
+        },
+        {
+          "tick": 4,
+          "held": "a",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 5,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 6,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 3
+        }
+      ],
+      "rule": "curbuftime counts 3,2,1,0 on successive unpaused ticks"
+    },
+    "slashHold": {
+      "nativeCase": "slash_hold_a_buf1",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 1
+        },
+        {
+          "tick": 2,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 1
+        },
+        {
+          "tick": 3,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 1
+        },
+        {
+          "tick": 4,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 5,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 1
+        }
+      ],
+      "rule": "slash step completes on every held tick (t>0); release tick is inactive"
+    },
+    "dollarDirectionState": {
+      "nativeCase": "state_dollar_F",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "F",
+          "state": 1
+        },
+        {
+          "tick": 2,
+          "held": "F",
+          "state": 2
+        },
+        {
+          "tick": 3,
+          "held": "F,B",
+          "state": 1
+        },
+        {
+          "tick": 4,
+          "held": "F,B",
+          "state": 2
+        },
+        {
+          "tick": 5,
+          "held": "",
+          "state": 0
+        },
+        {
+          "tick": 6,
+          "held": "F",
+          "state": 1
+        }
+      ],
+      "rule": "$ direction ignores conflicts by min(abs(counters)); conflict-entry tick can return 1 without a new press of the target direction"
+    },
+    "hitpauseBuffered": {
+      "nativeCase": "hitpause_buffered_with_extra",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 2
+        },
+        {
+          "tick": 2,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 2
+        },
+        {
+          "tick": 3,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 2
+        },
+        {
+          "tick": 4,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 1
+        },
+        {
+          "tick": 5,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        }
+      ],
+      "rule": "hitpause buffer flag true: complete tick stores buftime+extratime=2; timer frozen while hpbuf, then 2->1->0"
+    },
+    "hitpauseDisabled": {
+      "nativeCase": "hitpause_buffer_disabled",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 1
+        },
+        {
+          "tick": 2,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 3,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        }
+      ],
+      "rule": "buffer.hitpause=0 discards caller hpbuf/extratime before matching/decrement"
+    },
+    "pauseendBuffered": {
+      "nativeCase": "pauseend_buffered_with_extra",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 2
+        },
+        {
+          "tick": 2,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 2
+        },
+        {
+          "tick": 3,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 1
+        },
+        {
+          "tick": 4,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        }
+      ],
+      "rule": "same freeze/+1 behavior when pausebuf arrives and buffer.pauseend is true"
+    },
+    "pauseendDisabled": {
+      "nativeCase": "pauseend_buffer_disabled",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 1
+        },
+        {
+          "tick": 2,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 3,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        }
+      ],
+      "rule": "buffer.pauseend=0 discards pausebuf/extratime"
+    },
+    "winMugenExtra": {
+      "nativeCase": "winmugen_extra_frame_plus_hitpause",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "a",
+          "completeframe": true,
+          "curbuftime": 3
+        },
+        {
+          "tick": 2,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 3
+        },
+        {
+          "tick": 3,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 2
+        },
+        {
+          "tick": 4,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 1
+        },
+        {
+          "tick": 5,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        }
+      ],
+      "rule": "extratime=2 (hitpause + WinMugen extra frame) stores buftime+2=3; archive MugenVersion 1.0 excludes winbuf"
+    },
+    "compatSlashAnd": {
+      "nativeCase": "compat_slash_and_step_buftime5",
+      "before": {
+        "autoGreater": true,
+        "bufferHitpause": true,
+        "bufferPauseend": true,
+        "bufferShared": true,
+        "loopOrder": [
+          0
+        ],
+        "maxbuftime": 5,
+        "maxsteptime": 15,
+        "maxtime": 15,
+        "stepCount": 1,
+        "steps": [
+          {
+            "greater": false,
+            "keys": [
+              {
+                "chargeTime": 0,
+                "dollar": false,
+                "key": "CK_D",
+                "slash": true,
+                "star": false,
+                "tilde": false
+              },
+              {
+                "chargeTime": 0,
+                "dollar": false,
+                "key": "CK_a",
+                "slash": false,
+                "star": false,
+                "tilde": false
+              }
+            ],
+            "orLogic": false
+          }
+        ]
+      },
+      "after": {
+        "autoGreater": true,
+        "bufferHitpause": true,
+        "bufferPauseend": true,
+        "bufferShared": true,
+        "loopOrder": [
+          0
+        ],
+        "maxbuftime": 1,
+        "maxsteptime": 15,
+        "maxtime": 15,
+        "stepCount": 1,
+        "steps": [
+          {
+            "greater": false,
+            "keys": [
+              {
+                "chargeTime": 0,
+                "dollar": false,
+                "key": "CK_D",
+                "slash": true,
+                "star": false,
+                "tilde": false
+              },
+              {
+                "chargeTime": 0,
+                "dollar": false,
+                "key": "CK_a",
+                "slash": true,
+                "star": false,
+                "tilde": false
+              }
+            ],
+            "orLogic": false
+          }
+        ]
+      },
+      "rule": "Mugen compat propagates slash to every key of a non-OR step and then forces hold-only buftime to 1"
+    },
+    "compatSlashOr": {
+      "nativeCase": "compat_slash_or_step_buftime5",
+      "after": {
+        "autoGreater": true,
+        "bufferHitpause": true,
+        "bufferPauseend": true,
+        "bufferShared": true,
+        "loopOrder": [
+          0
+        ],
+        "maxbuftime": 5,
+        "maxsteptime": 15,
+        "maxtime": 15,
+        "stepCount": 1,
+        "steps": [
+          {
+            "greater": false,
+            "keys": [
+              {
+                "chargeTime": 0,
+                "dollar": false,
+                "key": "CK_D",
+                "slash": true,
+                "star": false,
+                "tilde": false
+              },
+              {
+                "chargeTime": 0,
+                "dollar": false,
+                "key": "CK_a",
+                "slash": false,
+                "star": false,
+                "tilde": false
+              }
+            ],
+            "orLogic": true
+          }
+        ]
+      },
+      "rule": "OR step skips slash propagation; buftime remains 5"
+    },
+    "multiStepSameTick": {
+      "nativeCase": "dir_to_button_F_a_same_tick",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "F,a",
+          "completeframe": true,
+          "curbuftime": 1
+        },
+        {
+          "tick": 2,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        }
+      ],
+      "rule": "dir-to-button loop order is forward, so F and a pressed together complete in one tick"
+    },
+    "multiStepButtons": {
+      "nativeCase": "buttons_a_b_same_tick",
+      "ticks": [
+        {
+          "tick": 1,
+          "held": "a,b",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 2,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 3,
+          "held": "a",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 4,
+          "held": "b",
+          "completeframe": true,
+          "curbuftime": 1
+        }
+      ],
+      "rule": "button-to-button loop order is reverse; simultaneous a+b does not complete; sequential a then b does"
+    },
+    "windowSweeps": {
+      "F_a_time10_step10": {
+        "acceptedNeutralGaps": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "rejectedFromGap": 10,
+        "formula": "accepted neutral ticks = min(maxtime, maxsteptime) - 1"
+      },
+      "F_a_time10_step2": {
+        "acceptedNeutralGaps": [
+          0,
+          1
+        ],
+        "rejectedFromGap": 2,
+        "formula": "accepted neutral ticks = min(maxtime, maxsteptime) - 1"
+      },
+      "F_a_time2_step2": {
+        "acceptedNeutralGaps": [
+          0,
+          1
+        ],
+        "rejectedFromGap": 2,
+        "formula": "accepted neutral ticks = min(maxtime, maxsteptime) - 1"
+      },
+      "F_a_time3_step10": {
+        "acceptedNeutralGaps": [
+          0,
+          1,
+          2
+        ],
+        "rejectedFromGap": 3,
+        "formula": "accepted neutral ticks = min(maxtime, maxsteptime) - 1"
+      },
+      "F_a_time5_step5": {
+        "acceptedNeutralGaps": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "rejectedFromGap": 5,
+        "formula": "accepted neutral ticks = min(maxtime, maxsteptime) - 1"
+      }
+    },
+    "greater": {
+      "nativeCases": [
+        "greater_F_then_a_clean",
+        "greater_F_then_a_plus_b_extra"
+      ],
+      "ticksClean": [
+        {
+          "tick": 1,
+          "held": "F",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 2,
+          "held": "a",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 3,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        }
+      ],
+      "ticksExtra": [
+        {
+          "tick": 1,
+          "held": "F",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 2,
+          "held": "a,b",
+          "completeframe": false,
+          "curbuftime": 0
+        },
+        {
+          "tick": 3,
+          "held": "",
+          "completeframe": false,
+          "curbuftime": 0
+        }
+      ],
+      "rule": "native GreaterCheckFail canceled F,>a on the step-0 completion tick because the recent F press is not allowed by step 1; this archive has zero multi-step/> commands"
+    },
+    "sameNameVariants": {
+      "nativeCases": [
+        "same_name_or_variants"
+      ],
+      "ticks": [
+        {
+          "buffer": {
+            "Bb": -1,
+            "Db": -1,
+            "Fb": -1,
+            "Fp": 0,
+            "Lb": -1,
+            "Nb": 1,
+            "Rb": -1,
+            "Ub": -1,
+            "Up": 0,
+            "ab": -1,
+            "ap": 0,
+            "bb": 1,
+            "cb": -1,
+            "db": -1,
+            "mb": -1,
+            "sb": -1,
+            "wb": -1,
+            "xb": -1,
+            "yb": -1,
+            "zb": -1
+          },
+          "groupState": true,
+          "held": "b",
+          "tick": 1,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "buffer": {
+            "Bb": -2,
+            "Db": -2,
+            "Fb": -2,
+            "Fp": -1,
+            "Lb": -2,
+            "Nb": 2,
+            "Rb": -2,
+            "Ub": -2,
+            "Up": -1,
+            "ab": -2,
+            "ap": -1,
+            "bb": -1,
+            "cb": -2,
+            "db": -2,
+            "mb": -2,
+            "sb": -2,
+            "wb": -2,
+            "xb": -2,
+            "yb": -2,
+            "zb": -2
+          },
+          "groupState": false,
+          "held": "",
+          "tick": 2,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "buffer": {
+            "Bb": -3,
+            "Db": -3,
+            "Fb": -3,
+            "Fp": -2,
+            "Lb": -3,
+            "Nb": 3,
+            "Rb": -3,
+            "Ub": -3,
+            "Up": -2,
+            "ab": 1,
+            "ap": -2,
+            "bb": -2,
+            "cb": -3,
+            "db": -3,
+            "mb": -3,
+            "sb": -3,
+            "wb": -3,
+            "xb": -3,
+            "yb": -3,
+            "zb": -3
+          },
+          "groupState": true,
+          "held": "a",
+          "tick": 3,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "rule": "same-name variants form an OR at command lookup; ClearName(shared=true) clears in-progress siblings"
+    },
+    "sharedTrueFalse": {
+      "nativeCases": [
+        "shared_true_variant_cleared",
+        "shared_false_variant_kept"
+      ],
+      "sharedTrue": [
+        {
+          "buffer": {
+            "Bb": -1,
+            "Db": 1,
+            "Fb": -1,
+            "Fp": 0,
+            "Lb": -1,
+            "Nb": -1,
+            "Rb": -1,
+            "Ub": -1,
+            "Up": 0,
+            "ab": -1,
+            "ap": 0,
+            "bb": -1,
+            "cb": -1,
+            "db": -1,
+            "mb": -1,
+            "sb": -1,
+            "wb": -1,
+            "xb": -1,
+            "yb": -1,
+            "zb": -1
+          },
+          "groupState": false,
+          "held": "D",
+          "tick": 1,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [
+                0
+              ],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "buffer": {
+            "Bb": -2,
+            "Db": -1,
+            "Fb": -2,
+            "Fp": -1,
+            "Lb": -2,
+            "Nb": 1,
+            "Rb": -2,
+            "Ub": -2,
+            "Up": -1,
+            "ab": 1,
+            "ap": -1,
+            "bb": -2,
+            "cb": -2,
+            "db": -2,
+            "mb": -2,
+            "sb": -2,
+            "wb": -2,
+            "xb": -2,
+            "yb": -2,
+            "zb": -2
+          },
+          "groupState": true,
+          "held": "a",
+          "tick": 2,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "buffer": {
+            "Bb": -3,
+            "Db": -2,
+            "Fb": -3,
+            "Fp": -2,
+            "Lb": -3,
+            "Nb": 2,
+            "Rb": -3,
+            "Ub": -3,
+            "Up": -2,
+            "ab": -1,
+            "ap": 1,
+            "bb": 1,
+            "cb": -3,
+            "db": -3,
+            "mb": -3,
+            "sb": -3,
+            "wb": -3,
+            "xb": -3,
+            "yb": -3,
+            "zb": -3
+          },
+          "groupState": false,
+          "held": "b",
+          "tick": 3,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "buffer": {
+            "Bb": -4,
+            "Db": -3,
+            "Fb": -4,
+            "Fp": -3,
+            "Lb": -4,
+            "Nb": 3,
+            "Rb": -4,
+            "Ub": -4,
+            "Up": -3,
+            "ab": -2,
+            "ap": -1,
+            "bb": -1,
+            "cb": -4,
+            "db": -4,
+            "mb": -4,
+            "sb": -4,
+            "wb": -4,
+            "xb": -4,
+            "yb": -4,
+            "zb": -4
+          },
+          "groupState": false,
+          "held": "",
+          "tick": 4,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "sharedFalse": [
+        {
+          "buffer": {
+            "Bb": -1,
+            "Db": 1,
+            "Fb": -1,
+            "Fp": 0,
+            "Lb": -1,
+            "Nb": -1,
+            "Rb": -1,
+            "Ub": -1,
+            "Up": 0,
+            "ab": -1,
+            "ap": 0,
+            "bb": -1,
+            "cb": -1,
+            "db": -1,
+            "mb": -1,
+            "sb": -1,
+            "wb": -1,
+            "xb": -1,
+            "yb": -1,
+            "zb": -1
+          },
+          "groupState": false,
+          "held": "D",
+          "tick": 1,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [
+                0
+              ],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "buffer": {
+            "Bb": -2,
+            "Db": -1,
+            "Fb": -2,
+            "Fp": -1,
+            "Lb": -2,
+            "Nb": 1,
+            "Rb": -2,
+            "Ub": -2,
+            "Up": -1,
+            "ab": 1,
+            "ap": -1,
+            "bb": -2,
+            "cb": -2,
+            "db": -2,
+            "mb": -2,
+            "sb": -2,
+            "wb": -2,
+            "xb": -2,
+            "yb": -2,
+            "zb": -2
+          },
+          "groupState": true,
+          "held": "a",
+          "tick": 2,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [
+                0
+              ],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 1,
+              "stepTimers": [
+                1,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "buffer": {
+            "Bb": -3,
+            "Db": -2,
+            "Fb": -3,
+            "Fp": -2,
+            "Lb": -3,
+            "Nb": 2,
+            "Rb": -3,
+            "Ub": -3,
+            "Up": -2,
+            "ab": -1,
+            "ap": 1,
+            "bb": 1,
+            "cb": -3,
+            "db": -3,
+            "mb": -3,
+            "sb": -3,
+            "wb": -3,
+            "xb": -3,
+            "yb": -3,
+            "zb": -3
+          },
+          "groupState": true,
+          "held": "b",
+          "tick": 3,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "buffer": {
+            "Bb": -4,
+            "Db": -3,
+            "Fb": -4,
+            "Fp": -3,
+            "Lb": -4,
+            "Nb": 3,
+            "Rb": -4,
+            "Ub": -4,
+            "Up": -3,
+            "ab": -2,
+            "ap": -1,
+            "bb": -1,
+            "cb": -4,
+            "db": -4,
+            "mb": -4,
+            "sb": -4,
+            "wb": -4,
+            "xb": -4,
+            "yb": -4,
+            "zb": -4
+          },
+          "groupState": false,
+          "held": "",
+          "tick": 4,
+          "variants": [
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "rule": "completion of sibling A clears B partial progress when buffer.shared=true, preserves it when false"
+    }
+  },
+  "windowFormulaChecks": [
+    {
+      "sweep": "F_a_time10_step10",
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "observed": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "ok": true
+    },
+    {
+      "sweep": "F_a_time10_step2",
+      "expected": [
+        0,
+        1
+      ],
+      "observed": [
+        0,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "sweep": "F_a_time2_step2",
+      "expected": [
+        0,
+        1
+      ],
+      "observed": [
+        0,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "sweep": "F_a_time3_step10",
+      "expected": [
+        0,
+        1,
+        2
+      ],
+      "observed": [
+        0,
+        1,
+        2
+      ],
+      "ok": true
+    },
+    {
+      "sweep": "F_a_time5_step5",
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "observed": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "ok": true
+    }
+  ],
+  "conditionWiring": {
+    "negativeWrite": {
+      "line": 2738,
+      "gate": "OR of trigger1..trigger12; each triggerN group is AND of its lines",
+      "branches": [
+        {
+          "field": "trigger1",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_01",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger2",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_03",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger3",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_04",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger4",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_05",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger5",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_06",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger6",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_07",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger7",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_08",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger8",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_09",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger9",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_10",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger10",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_11",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger11",
+          "logic": "AND",
+          "commandRefs": [
+            "cmd_12",
+            "cmd_02"
+          ],
+          "roundStateGate": null
+        },
+        {
+          "field": "trigger12",
+          "logic": "single",
+          "commandRefs": [
+            "cmd_13"
+          ],
+          "roundStateGate": [
+            0,
+            1
+          ]
+        }
+      ],
+      "result": "sets helper-local var(59) = -1 when any branch holds"
+    },
+    "positiveWrite": {
+      "line": 2754,
+      "gate": "triggerall (!var(59) && !root,var(59)) AND OR of trigger1/trigger2/trigger3",
+      "branches": [
+        {
+          "field": "trigger1",
+          "logic": "single",
+          "commandRefs": [
+            "cmd_13"
+          ]
+        },
+        {
+          "field": "trigger2",
+          "logic": "OR",
+          "commandRefs": [
+            "cmd_02",
+            "cmd_09",
+            "cmd_10",
+            "cmd_11",
+            "cmd_12"
+          ]
+        },
+        {
+          "field": "trigger3",
+          "logic": "OR",
+          "commandRefs": [
+            "cmd_01",
+            "cmd_03",
+            "cmd_04",
+            "cmd_05",
+            "cmd_06",
+            "cmd_07",
+            "cmd_08"
+          ]
+        }
+      ],
+      "result": "sets helper-local var(59) = 1 only if negative write did not set var(59) and root var(59) is falsy"
+    },
+    "controllerOrder": [
+      "VarSet var(59)=-1",
+      "VarSet var(59)=1",
+      "DestroySelf"
+    ],
+    "observedConsequence": "Because multi-variant cmd_02 covers the same 11 key variants as the paired single-key commands, a fresh press activates both cmd_02 and its paired cmd_XX on the same tick, so branches1..11 are reachable without a roundState gate; branch12 is the only negative branch gated to roundState 0/1, while positive branch1 activates on any cmd_13 slash hold."
+  },
+  "scenarios": [
+    {
+      "id": "fresh_press_a_round0_negative_preempts_positive",
+      "description": "fresh button a press in roundState 0: C01+C02 and C13 positive branches all active; -1 VarSet runs first",
+      "initialVar59": 0,
+      "initialRootVar59": 0,
+      "warmupHeldTicks": {},
+      "ticks": [
+        {
+          "roundState": 0,
+          "var59Before": 0,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_01",
+            "cmd_02",
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            }
+          ],
+          "negativeFires": true,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 1,
+          "held": [
+            "a"
+          ]
+        },
+        {
+          "roundState": 0,
+          "var59Before": -1,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            }
+          ],
+          "negativeFires": true,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 2,
+          "held": [
+            "a"
+          ]
+        },
+        {
+          "roundState": 0,
+          "var59Before": -1,
+          "rootVar59": 0,
+          "activeCommandRefs": [],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            }
+          ],
+          "negativeFires": false,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": false,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 3,
+          "held": []
+        }
+      ],
+      "finalVar59": -1
+    },
+    {
+      "id": "fresh_press_a_round2_still_negative_via_ungated_pair",
+      "description": "fresh button a press in roundState 2: branch12 gated off, but branches1..11 carry no roundState gate and C01+C02 fire together",
+      "initialVar59": 0,
+      "initialRootVar59": 0,
+      "warmupHeldTicks": {},
+      "ticks": [
+        {
+          "roundState": 2,
+          "var59Before": 0,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_01",
+            "cmd_02",
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": true,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 1,
+          "held": [
+            "a"
+          ]
+        },
+        {
+          "roundState": 2,
+          "var59Before": -1,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": false,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 2,
+          "held": [
+            "a"
+          ]
+        },
+        {
+          "roundState": 2,
+          "var59Before": -1,
+          "rootVar59": 0,
+          "activeCommandRefs": [],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": false,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": false,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": false,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 3,
+          "held": []
+        }
+      ],
+      "finalVar59": -1
+    },
+    {
+      "id": "preheld_slash_a_round2_reaches_positive_branch1",
+      "description": "input already held before State 30000 evaluation (counter>1) with roundState 2: C13 slash branch12 blocked; +1 branch1 sees C13 while guard holds",
+      "initialVar59": 0,
+      "initialRootVar59": 0,
+      "warmupHeldTicks": {
+        "a": 2
+      },
+      "ticks": [
+        {
+          "roundState": 2,
+          "var59Before": 0,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": false,
+          "negativeVarAfter": 0,
+          "positiveGuardOk": true,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": true,
+          "var59After": 1,
+          "tick": 1,
+          "held": [
+            "a"
+          ]
+        },
+        {
+          "roundState": 2,
+          "var59Before": 1,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": false,
+          "negativeVarAfter": 1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": 1,
+          "tick": 2,
+          "held": [
+            "a"
+          ]
+        }
+      ],
+      "finalVar59": 1
+    },
+    {
+      "id": "preheld_slash_a_round0_negative_branch12",
+      "description": "same pre-held slash input in roundState 0: negative branch12 is enabled and preempts positive branch1",
+      "initialVar59": 0,
+      "initialRootVar59": 0,
+      "warmupHeldTicks": {
+        "a": 2
+      },
+      "ticks": [
+        {
+          "roundState": 0,
+          "var59Before": 0,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            }
+          ],
+          "negativeFires": true,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 1,
+          "held": [
+            "a"
+          ]
+        }
+      ],
+      "finalVar59": -1
+    },
+    {
+      "id": "preheld_slash_a_round2_root_var_truthy_blocks_positive",
+      "description": "positive guard also requires root var(59) falsy; root truthy leaves helper var 0 unwritten",
+      "initialVar59": 0,
+      "initialRootVar59": 1,
+      "warmupHeldTicks": {
+        "a": 2
+      },
+      "ticks": [
+        {
+          "roundState": 2,
+          "var59Before": 0,
+          "rootVar59": 1,
+          "activeCommandRefs": [
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": false,
+          "negativeVarAfter": 0,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": 0,
+          "tick": 1,
+          "held": [
+            "a"
+          ]
+        }
+      ],
+      "finalVar59": 0
+    },
+    {
+      "id": "dollar_F_conflict_tick_retriggers_pair_round2",
+      "description": "dollar F press then adding opposing B: state_dollar_F returns 1 again on the conflict-entry tick, activating C09 and C02 together",
+      "initialVar59": 0,
+      "initialRootVar59": 0,
+      "warmupHeldTicks": {},
+      "ticks": [
+        {
+          "roundState": 2,
+          "var59Before": 0,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_02",
+            "cmd_09",
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": true,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 1,
+          "held": [
+            "F"
+          ]
+        },
+        {
+          "roundState": 2,
+          "var59Before": -1,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": false,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 2,
+          "held": [
+            "F"
+          ]
+        },
+        {
+          "roundState": 2,
+          "var59Before": -1,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_02",
+            "cmd_09",
+            "cmd_10",
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            },
+            {
+              "field": "trigger9",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": true,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 3,
+          "held": [
+            "B",
+            "F"
+          ]
+        }
+      ],
+      "finalVar59": -1
+    },
+    {
+      "id": "dollar_F_conflict_tick_after_negative_latch_stays_negative",
+      "description": "same conflict sequence from helper var 0: tick1 press already latches -1, later ticks cannot flip to +1 because !var(59) guard fails",
+      "initialVar59": 0,
+      "initialRootVar59": 0,
+      "warmupHeldTicks": {},
+      "ticks": [
+        {
+          "roundState": 2,
+          "var59Before": 0,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_02",
+            "cmd_09",
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": true,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 1,
+          "held": [
+            "F"
+          ]
+        },
+        {
+          "roundState": 2,
+          "var59Before": -1,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger9",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": false,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 2,
+          "held": [
+            "F"
+          ]
+        },
+        {
+          "roundState": 2,
+          "var59Before": -1,
+          "rootVar59": 0,
+          "activeCommandRefs": [
+            "cmd_02",
+            "cmd_09",
+            "cmd_10",
+            "cmd_13"
+          ],
+          "negativeBranches": [
+            {
+              "field": "trigger1",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger2",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger4",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger5",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger6",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger7",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger8",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            },
+            {
+              "field": "trigger9",
+              "refsOk": true,
+              "roundStateOk": true,
+              "ok": true
+            },
+            {
+              "field": "trigger10",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger11",
+              "refsOk": false,
+              "roundStateOk": true,
+              "ok": false
+            },
+            {
+              "field": "trigger12",
+              "refsOk": true,
+              "roundStateOk": false,
+              "ok": false
+            }
+          ],
+          "negativeFires": true,
+          "negativeVarAfter": -1,
+          "positiveGuardOk": false,
+          "positiveBranches": [
+            {
+              "field": "trigger1",
+              "ok": true
+            },
+            {
+              "field": "trigger2",
+              "ok": false
+            },
+            {
+              "field": "trigger3",
+              "ok": false
+            }
+          ],
+          "positiveMatchIgnoringGuard": true,
+          "positiveFires": false,
+          "var59After": -1,
+          "tick": 3,
+          "held": [
+            "B",
+            "F"
+          ]
+        }
+      ],
+      "finalVar59": -1
+    }
+  ],
+  "crossChecks": {
+    "windowFormulaAllOk": true,
+    "allReferencedDefinitionsSingleStep": true,
+    "noReferencedReleaseOrCharge": true,
+    "referencedCompatTransformsNoOp": true
+  }
+}

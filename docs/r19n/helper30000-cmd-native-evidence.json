@@ -1,0 +1,7012 @@
+{
+  "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "evidenceGrade": "native-function-measured",
+  "pinnedBlobs": {
+    "input.go": "68f7f0bed4d277ee790f0c017d225ee7e3309f39",
+    "common.go": "a741eab79603480e04b31b126971a21dcec71e7c",
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "compiler_functions.go": "59d2e42218b59e916875348ceba8140f5f42ae17",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029"
+  },
+  "anchorChecks": [
+    {
+      "name": "input.commandlist_defaults",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.parse_and_or_mutually_exclusive",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.parse_prefix_symbols_and_charge",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.parse_directions_buttons_diagonals",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.looporder_forward_only_for_dir_to_button_chains",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.autogreater_expands_repeated_single_directions",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.compat_slash_propagates_only_and_steps",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.compat_hold_only_forces_buftime_one",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.state_press_hold_release_dollar_star_branches",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.statecharge_release_uses_previous_counter",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.step_buffer_flags_gate_extra_time",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.step_helper_ai_requires_slash_for_mugen_helpers",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.step_time_window_and_buffer_after_complete",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.step_slash_vs_press_or_release_and_charge",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.commandlist_step_clears_duplicates_by_name",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.clearname_only_shared_incomplete_siblings",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "input.add_groups_same_name_variants",
+      "file": "input.go",
+      "ok": true
+    },
+    {
+      "name": "char.command_buffer_truth_and_keyctrl_gate",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.defaults_first_remap_first",
+      "file": "compiler.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.command_sections_prefix_and_defaults",
+      "file": "compiler.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.mugen_compat_only_when_ikemenver_zero",
+      "file": "compiler.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.parse_errors_mugen_ignore_only_with_flag",
+      "file": "compiler.go",
+      "ok": true
+    },
+    {
+      "name": "char.command_update_hitpause_and_pauseend_windows",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.pause_movetime_clamped_caller_only",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "system.pause_timers_decrement_before_char_action",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "common.min_max_abs_unmodified",
+      "file": "common.go",
+      "ok": true
+    }
+  ],
+  "anchorTotal": 26,
+  "native": {
+    "compatCases": [
+      {
+        "after": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_D",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                },
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "before": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 5,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_D",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                },
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "id": "compat_slash_and_step_buftime5",
+        "logCount": 4,
+        "parseError": ""
+      },
+      {
+        "after": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 5,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_D",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                },
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": true
+            }
+          ]
+        },
+        "before": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 5,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_D",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                },
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": true
+            }
+          ]
+        },
+        "id": "compat_slash_or_step_buftime5",
+        "logCount": 0,
+        "parseError": ""
+      },
+      {
+        "after": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "before": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 5,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "id": "compat_hold_only_a_buftime5",
+        "logCount": 2,
+        "parseError": ""
+      },
+      {
+        "after": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 5,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "before": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 5,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "id": "compat_single_a_buftime5",
+        "logCount": 0,
+        "parseError": ""
+      },
+      {
+        "after": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "before": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "id": "compat_archive_slash_F_buftime1",
+        "logCount": 0,
+        "parseError": ""
+      }
+    ],
+    "grade": "native-function-measured",
+    "listCases": [
+      {
+        "id": "shared_true_variant_cleared",
+        "ticks": [
+          {
+            "buffer": {
+              "Bb": -1,
+              "Db": 1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": -1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": -1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "groupState": false,
+            "held": "D",
+            "tick": 1,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [
+                  0
+                ],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "buffer": {
+              "Bb": -2,
+              "Db": -1,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 1,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 1,
+              "ap": -1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "groupState": true,
+            "held": "a",
+            "tick": 2,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 1,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "buffer": {
+              "Bb": -3,
+              "Db": -2,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 2,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -1,
+              "ap": 1,
+              "bb": 1,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "groupState": false,
+            "held": "b",
+            "tick": 3,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "buffer": {
+              "Bb": -4,
+              "Db": -3,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 3,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -2,
+              "ap": -1,
+              "bb": -1,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "groupState": false,
+            "held": "",
+            "tick": 4,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "variantCount": 2
+      },
+      {
+        "id": "shared_false_variant_kept",
+        "ticks": [
+          {
+            "buffer": {
+              "Bb": -1,
+              "Db": 1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": -1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": -1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "groupState": false,
+            "held": "D",
+            "tick": 1,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [
+                  0
+                ],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "buffer": {
+              "Bb": -2,
+              "Db": -1,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 1,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 1,
+              "ap": -1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "groupState": true,
+            "held": "a",
+            "tick": 2,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 1,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [
+                  0
+                ],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 1,
+                "stepTimers": [
+                  1,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "buffer": {
+              "Bb": -3,
+              "Db": -2,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 2,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -1,
+              "ap": 1,
+              "bb": 1,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "groupState": true,
+            "held": "b",
+            "tick": 3,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 1,
+                "curtime": 0,
+                "stepTimers": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "buffer": {
+              "Bb": -4,
+              "Db": -3,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 3,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -2,
+              "ap": -1,
+              "bb": -1,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "groupState": false,
+            "held": "",
+            "tick": 4,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "variantCount": 2
+      },
+      {
+        "id": "same_name_or_variants",
+        "ticks": [
+          {
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": -1,
+              "ap": 0,
+              "bb": 1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "groupState": true,
+            "held": "b",
+            "tick": 1,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 1,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -2,
+              "ap": -1,
+              "bb": -1,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "groupState": false,
+            "held": "",
+            "tick": 2,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": 1,
+              "ap": -2,
+              "bb": -2,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "groupState": true,
+            "held": "a",
+            "tick": 3,
+            "variants": [
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 1,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              },
+              {
+                "completed": [],
+                "completeframe": false,
+                "curbuftime": 0,
+                "curtime": 0,
+                "stepTimers": [
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "variantCount": 2
+      }
+    ],
+    "parseCases": [
+      {
+        "error": "",
+        "id": "single_press_a",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "dollar_direction_F",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": true,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "slash_hold_a",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "slash_hold_F",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "release_a",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": true
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "charge_release_a",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 5,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": true
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "and_step_slash_propagation",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_D",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                },
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "or_step_slash_no_propagation",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_D",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                },
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": true
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "dir_to_button_same_tick",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0,
+            1
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 2,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            },
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "multi_step_buttons",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            1,
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 2,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            },
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_b",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "greater_step",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0,
+            1
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 2,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            },
+            {
+              "greater": true,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "autogreater_repeated_direction",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            2,
+            1,
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 3,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            },
+            {
+              "greater": true,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": true
+                }
+              ],
+              "orLogic": false
+            },
+            {
+              "greater": true,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "",
+        "id": "no_autogreater_repeated_direction",
+        "parsed": {
+          "autoGreater": false,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            1,
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 2,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            },
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        }
+      },
+      {
+        "error": "Cannot use both '+' and '|' in the same command step",
+        "id": "invalid_plus_and_or"
+      },
+      {
+        "error": "Empty command step found",
+        "id": "invalid_empty_second_step"
+      }
+    ],
+    "pauseCases": [
+      {
+        "id": "hitpause_buffered_with_extra",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 2,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 1,
+            "held": "a",
+            "hpbuf": true,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -1,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 2,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 1,
+            "held": "",
+            "hpbuf": true,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -2,
+              "ap": -1,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 2,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 1,
+            "held": "",
+            "hpbuf": true,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -3,
+              "ap": -2,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 4
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -5,
+              "Db": -5,
+              "Fb": -5,
+              "Fp": -4,
+              "Lb": -5,
+              "Nb": 5,
+              "Rb": -5,
+              "Ub": -5,
+              "Up": -4,
+              "ab": -4,
+              "ap": -3,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 5
+          }
+        ]
+      },
+      {
+        "id": "hitpause_buffer_disabled",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": false,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 1,
+            "held": "a",
+            "hpbuf": true,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -1,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 1,
+            "held": "",
+            "hpbuf": true,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -2,
+              "ap": -1,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          }
+        ]
+      },
+      {
+        "id": "pauseend_buffered_with_extra",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 2,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 1,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": true,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -1,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 2,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 1,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": true,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -2,
+              "ap": -1,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -3,
+              "ap": -2,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 4
+          }
+        ]
+      },
+      {
+        "id": "pauseend_buffer_disabled",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": false,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 1,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": true,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -1,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 1,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": true,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -2,
+              "ap": -1,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          }
+        ]
+      },
+      {
+        "id": "winmugen_extra_frame_plus_hitpause",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 3,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 2,
+            "held": "a",
+            "hpbuf": true,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -1,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 3,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 2,
+            "held": "",
+            "hpbuf": true,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -2,
+              "ap": -1,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 2,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -3,
+              "ap": -2,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 4
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -5,
+              "Db": -5,
+              "Fb": -5,
+              "Fp": -4,
+              "Lb": -5,
+              "Nb": 5,
+              "Rb": -5,
+              "Ub": -5,
+              "Up": -4,
+              "ab": -4,
+              "ap": -3,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 5
+          }
+        ]
+      }
+    ],
+    "singleCases": [
+      {
+        "id": "single_press_time1_buf1",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 2,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -1,
+              "ap": 2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": 1,
+              "ap": -1,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 4
+          }
+        ]
+      },
+      {
+        "id": "single_press_time15_buf1",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 15,
+          "maxtime": 15,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 2,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -1,
+              "ap": 2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          }
+        ]
+      },
+      {
+        "id": "single_press_time1_buf3",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 3,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 3,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 2,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 2,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": 3,
+              "ap": 2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": 4,
+              "ap": 3,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 4
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -5,
+              "Db": -5,
+              "Fb": -5,
+              "Fp": -4,
+              "Lb": -5,
+              "Nb": 5,
+              "Rb": -5,
+              "Ub": -5,
+              "Up": -4,
+              "ab": -1,
+              "ap": 4,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 5
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -6,
+              "Db": -6,
+              "Fb": -6,
+              "Fp": -5,
+              "Lb": -6,
+              "Nb": 6,
+              "Rb": -6,
+              "Ub": -6,
+              "Up": -5,
+              "ab": 1,
+              "ap": -1,
+              "bb": -6,
+              "cb": -6,
+              "db": -6,
+              "mb": -6,
+              "sb": -6,
+              "wb": -6,
+              "xb": -6,
+              "yb": -6,
+              "zb": -6
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 3,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 6
+          }
+        ]
+      },
+      {
+        "id": "slash_hold_a_buf1",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 2,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": 3,
+              "ap": 2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -1,
+              "ap": 3,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 4
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -5,
+              "Db": -5,
+              "Fb": -5,
+              "Fp": -4,
+              "Lb": -5,
+              "Nb": 5,
+              "Rb": -5,
+              "Ub": -5,
+              "Up": -4,
+              "ab": 1,
+              "ap": -1,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 5
+          }
+        ]
+      },
+      {
+        "id": "release_tilde_a",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": true
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 2,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -1,
+              "ap": 2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -2,
+              "ap": -1,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 4
+          }
+        ]
+      },
+      {
+        "id": "charge_release_5a_pass",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 5,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": true
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 2,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": 3,
+              "ap": 2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": 4,
+              "ap": 3,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 4
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -5,
+              "Db": -5,
+              "Fb": -5,
+              "Fp": -4,
+              "Lb": -5,
+              "Nb": 5,
+              "Rb": -5,
+              "Ub": -5,
+              "Up": -4,
+              "ab": 5,
+              "ap": 4,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 5
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -6,
+              "Db": -6,
+              "Fb": -6,
+              "Fp": -5,
+              "Lb": -6,
+              "Nb": 6,
+              "Rb": -6,
+              "Ub": -6,
+              "Up": -5,
+              "ab": -1,
+              "ap": 5,
+              "bb": -6,
+              "cb": -6,
+              "db": -6,
+              "mb": -6,
+              "sb": -6,
+              "wb": -6,
+              "xb": -6,
+              "yb": -6,
+              "zb": -6
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 6
+          }
+        ]
+      },
+      {
+        "id": "charge_release_5a_short",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 5,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": true
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 2,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": 3,
+              "ap": 2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": 4,
+              "ap": 3,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 4
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -5,
+              "Db": -5,
+              "Fb": -5,
+              "Fp": -4,
+              "Lb": -5,
+              "Nb": 5,
+              "Rb": -5,
+              "Ub": -5,
+              "Up": -4,
+              "ab": -1,
+              "ap": 4,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 5
+          }
+        ]
+      },
+      {
+        "id": "dir_to_button_F_a_same_tick",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0,
+            1
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 3,
+          "maxtime": 3,
+          "stepCount": 2,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            },
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": 1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": -1,
+              "Rb": 1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "F,a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -1,
+              "Fp": 1,
+              "Lb": -2,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -1,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          }
+        ]
+      },
+      {
+        "id": "buttons_a_b_same_tick",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            1,
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 3,
+          "maxtime": 3,
+          "stepCount": 2,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            },
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_b",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": 1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [
+                0
+              ],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a,b",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -1,
+              "ap": 1,
+              "bb": -1,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [
+                0
+              ],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 1,
+              "stepTimers": [
+                1,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": 1,
+              "ap": -1,
+              "bb": -2,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [
+                0
+              ],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -1,
+              "ap": 1,
+              "bb": 1,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "b",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 4
+          }
+        ]
+      },
+      {
+        "id": "greater_F_then_a_clean",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0,
+            1
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 3,
+          "maxtime": 3,
+          "stepCount": 2,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            },
+            {
+              "greater": true,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": 1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": -1,
+              "Rb": 1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": -1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "F",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -1,
+              "Fp": 1,
+              "Lb": -2,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 1,
+              "ap": -1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -3,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -1,
+              "ap": 1,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          }
+        ]
+      },
+      {
+        "id": "greater_F_then_a_plus_b_extra",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0,
+            1
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 3,
+          "maxtime": 3,
+          "stepCount": 2,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_F",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            },
+            {
+              "greater": true,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": 1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": -1,
+              "Rb": 1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": -1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "F",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -1,
+              "Fp": 1,
+              "Lb": -2,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 1,
+              "ap": -1,
+              "bb": 1,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a,b",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -3,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -1,
+              "ap": 1,
+              "bb": -1,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0,
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 3
+          }
+        ]
+      },
+      {
+        "id": "helper_ai_no_slash_a",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": true,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": true,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -1,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          }
+        ]
+      },
+      {
+        "id": "helper_ai_with_slash_a",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": true,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": true,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": true,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -1,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          }
+        ]
+      },
+      {
+        "id": "ai_root_no_slash_a",
+        "parsed": {
+          "autoGreater": true,
+          "bufferHitpause": true,
+          "bufferPauseend": true,
+          "bufferShared": true,
+          "loopOrder": [
+            0
+          ],
+          "maxbuftime": 1,
+          "maxsteptime": 1,
+          "maxtime": 1,
+          "stepCount": 1,
+          "steps": [
+            {
+              "greater": false,
+              "keys": [
+                {
+                  "chargeTime": 0,
+                  "dollar": false,
+                  "key": "CK_a",
+                  "slash": false,
+                  "star": false,
+                  "tilde": false
+                }
+              ],
+              "orLogic": false
+            }
+          ]
+        },
+        "ticks": [
+          {
+            "ai": true,
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": true,
+              "curbuftime": 1,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "a",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 1
+          },
+          {
+            "ai": false,
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -1,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "cmd": {
+              "completed": [],
+              "completeframe": false,
+              "curbuftime": 0,
+              "curtime": 0,
+              "stepTimers": [
+                0
+              ]
+            },
+            "extratime": 0,
+            "held": "",
+            "hpbuf": false,
+            "isHelper": false,
+            "pausebuf": false,
+            "tick": 2
+          }
+        ]
+      }
+    ],
+    "stateCases": [
+      {
+        "id": "state_press_a",
+        "key": {
+          "chargeTime": 0,
+          "dollar": false,
+          "key": "CK_a",
+          "slash": false,
+          "star": false,
+          "tilde": false
+        },
+        "ticks": [
+          {
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "held": "a",
+            "state": 1,
+            "stateCharge": 1,
+            "tick": 1
+          },
+          {
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 2,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "held": "a",
+            "state": 2,
+            "stateCharge": 2,
+            "tick": 2
+          },
+          {
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -1,
+              "ap": 2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "held": "",
+            "state": -1,
+            "stateCharge": -1,
+            "tick": 3
+          },
+          {
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -2,
+              "ap": -1,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "held": "",
+            "state": -2,
+            "stateCharge": -2,
+            "tick": 4
+          },
+          {
+            "buffer": {
+              "Bb": -5,
+              "Db": -5,
+              "Fb": -5,
+              "Fp": -4,
+              "Lb": -5,
+              "Nb": 5,
+              "Rb": -5,
+              "Ub": -5,
+              "Up": -4,
+              "ab": 1,
+              "ap": -2,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "held": "a",
+            "state": 1,
+            "stateCharge": 1,
+            "tick": 5
+          }
+        ]
+      },
+      {
+        "id": "state_slash_a",
+        "key": {
+          "chargeTime": 0,
+          "dollar": false,
+          "key": "CK_a",
+          "slash": true,
+          "star": false,
+          "tilde": false
+        },
+        "ticks": [
+          {
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "held": "a",
+            "state": 1,
+            "stateCharge": 1,
+            "tick": 1
+          },
+          {
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 2,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "held": "a",
+            "state": 2,
+            "stateCharge": 2,
+            "tick": 2
+          },
+          {
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": 3,
+              "ap": 2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "held": "a",
+            "state": 3,
+            "stateCharge": 3,
+            "tick": 3
+          },
+          {
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -1,
+              "ap": 3,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "held": "",
+            "state": -1,
+            "stateCharge": -1,
+            "tick": 4
+          },
+          {
+            "buffer": {
+              "Bb": -5,
+              "Db": -5,
+              "Fb": -5,
+              "Fp": -4,
+              "Lb": -5,
+              "Nb": 5,
+              "Rb": -5,
+              "Ub": -5,
+              "Up": -4,
+              "ab": -2,
+              "ap": -1,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "held": "",
+            "state": -2,
+            "stateCharge": -2,
+            "tick": 5
+          }
+        ]
+      },
+      {
+        "id": "state_release_a",
+        "key": {
+          "chargeTime": 0,
+          "dollar": false,
+          "key": "CK_a",
+          "slash": false,
+          "star": false,
+          "tilde": true
+        },
+        "ticks": [
+          {
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": -1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "held": "",
+            "state": 1,
+            "stateCharge": 0,
+            "tick": 1
+          },
+          {
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 1,
+              "ap": -1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "held": "a",
+            "state": 0,
+            "stateCharge": -1,
+            "tick": 2
+          },
+          {
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": 2,
+              "ap": 1,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "held": "a",
+            "state": -2,
+            "stateCharge": 1,
+            "tick": 3
+          },
+          {
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -1,
+              "ap": 2,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "held": "",
+            "state": 1,
+            "stateCharge": 2,
+            "tick": 4
+          },
+          {
+            "buffer": {
+              "Bb": -5,
+              "Db": -5,
+              "Fb": -5,
+              "Fp": -4,
+              "Lb": -5,
+              "Nb": 5,
+              "Rb": -5,
+              "Ub": -5,
+              "Up": -4,
+              "ab": 1,
+              "ap": -1,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "held": "a",
+            "state": 0,
+            "stateCharge": -1,
+            "tick": 5
+          }
+        ]
+      },
+      {
+        "id": "state_charge_release_5a",
+        "key": {
+          "chargeTime": 5,
+          "dollar": false,
+          "key": "CK_a",
+          "slash": false,
+          "star": false,
+          "tilde": true
+        },
+        "ticks": [
+          {
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": -1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": 1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "held": "a",
+            "state": 0,
+            "stateCharge": 0,
+            "tick": 1
+          },
+          {
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": -2,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": 2,
+              "Rb": -2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": 2,
+              "ap": 1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "held": "a",
+            "state": -2,
+            "stateCharge": 1,
+            "tick": 2
+          },
+          {
+            "buffer": {
+              "Bb": -3,
+              "Db": -3,
+              "Fb": -3,
+              "Fp": -2,
+              "Lb": -3,
+              "Nb": 3,
+              "Rb": -3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": 3,
+              "ap": 2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "held": "a",
+            "state": -3,
+            "stateCharge": 2,
+            "tick": 3
+          },
+          {
+            "buffer": {
+              "Bb": -4,
+              "Db": -4,
+              "Fb": -4,
+              "Fp": -3,
+              "Lb": -4,
+              "Nb": 4,
+              "Rb": -4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": 4,
+              "ap": 3,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "held": "a",
+            "state": -4,
+            "stateCharge": 3,
+            "tick": 4
+          },
+          {
+            "buffer": {
+              "Bb": -5,
+              "Db": -5,
+              "Fb": -5,
+              "Fp": -4,
+              "Lb": -5,
+              "Nb": 5,
+              "Rb": -5,
+              "Ub": -5,
+              "Up": -4,
+              "ab": 5,
+              "ap": 4,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "held": "a",
+            "state": -5,
+            "stateCharge": 4,
+            "tick": 5
+          },
+          {
+            "buffer": {
+              "Bb": -6,
+              "Db": -6,
+              "Fb": -6,
+              "Fp": -5,
+              "Lb": -6,
+              "Nb": 6,
+              "Rb": -6,
+              "Ub": -6,
+              "Up": -5,
+              "ab": -1,
+              "ap": 5,
+              "bb": -6,
+              "cb": -6,
+              "db": -6,
+              "mb": -6,
+              "sb": -6,
+              "wb": -6,
+              "xb": -6,
+              "yb": -6,
+              "zb": -6
+            },
+            "held": "",
+            "state": 1,
+            "stateCharge": 5,
+            "tick": 6
+          },
+          {
+            "buffer": {
+              "Bb": -7,
+              "Db": -7,
+              "Fb": -7,
+              "Fp": -6,
+              "Lb": -7,
+              "Nb": 7,
+              "Rb": -7,
+              "Ub": -7,
+              "Up": -6,
+              "ab": 1,
+              "ap": -1,
+              "bb": -7,
+              "cb": -7,
+              "db": -7,
+              "mb": -7,
+              "sb": -7,
+              "wb": -7,
+              "xb": -7,
+              "yb": -7,
+              "zb": -7
+            },
+            "held": "a",
+            "state": 0,
+            "stateCharge": -1,
+            "tick": 7
+          }
+        ]
+      },
+      {
+        "id": "state_dollar_F",
+        "key": {
+          "chargeTime": 0,
+          "dollar": true,
+          "key": "CK_F",
+          "slash": false,
+          "star": false,
+          "tilde": false
+        },
+        "ticks": [
+          {
+            "buffer": {
+              "Bb": -1,
+              "Db": -1,
+              "Fb": 1,
+              "Fp": 0,
+              "Lb": -1,
+              "Nb": -1,
+              "Rb": 1,
+              "Ub": -1,
+              "Up": 0,
+              "ab": -1,
+              "ap": 0,
+              "bb": -1,
+              "cb": -1,
+              "db": -1,
+              "mb": -1,
+              "sb": -1,
+              "wb": -1,
+              "xb": -1,
+              "yb": -1,
+              "zb": -1
+            },
+            "held": "F",
+            "state": 1,
+            "stateCharge": 1,
+            "tick": 1
+          },
+          {
+            "buffer": {
+              "Bb": -2,
+              "Db": -2,
+              "Fb": 2,
+              "Fp": 1,
+              "Lb": -2,
+              "Nb": -2,
+              "Rb": 2,
+              "Ub": -2,
+              "Up": -1,
+              "ab": -2,
+              "ap": -1,
+              "bb": -2,
+              "cb": -2,
+              "db": -2,
+              "mb": -2,
+              "sb": -2,
+              "wb": -2,
+              "xb": -2,
+              "yb": -2,
+              "zb": -2
+            },
+            "held": "F",
+            "state": 2,
+            "stateCharge": 2,
+            "tick": 2
+          },
+          {
+            "buffer": {
+              "Bb": 1,
+              "Db": -3,
+              "Fb": 3,
+              "Fp": 2,
+              "Lb": 1,
+              "Nb": -3,
+              "Rb": 3,
+              "Ub": -3,
+              "Up": -2,
+              "ab": -3,
+              "ap": -2,
+              "bb": -3,
+              "cb": -3,
+              "db": -3,
+              "mb": -3,
+              "sb": -3,
+              "wb": -3,
+              "xb": -3,
+              "yb": -3,
+              "zb": -3
+            },
+            "held": "F,B",
+            "state": 1,
+            "stateCharge": 3,
+            "tick": 3
+          },
+          {
+            "buffer": {
+              "Bb": 2,
+              "Db": -4,
+              "Fb": 4,
+              "Fp": 3,
+              "Lb": 2,
+              "Nb": -4,
+              "Rb": 4,
+              "Ub": -4,
+              "Up": -3,
+              "ab": -4,
+              "ap": -3,
+              "bb": -4,
+              "cb": -4,
+              "db": -4,
+              "mb": -4,
+              "sb": -4,
+              "wb": -4,
+              "xb": -4,
+              "yb": -4,
+              "zb": -4
+            },
+            "held": "F,B",
+            "state": 2,
+            "stateCharge": 4,
+            "tick": 4
+          },
+          {
+            "buffer": {
+              "Bb": -1,
+              "Db": -5,
+              "Fb": -1,
+              "Fp": 4,
+              "Lb": -1,
+              "Nb": 1,
+              "Rb": -1,
+              "Ub": -5,
+              "Up": -4,
+              "ab": -5,
+              "ap": -4,
+              "bb": -5,
+              "cb": -5,
+              "db": -5,
+              "mb": -5,
+              "sb": -5,
+              "wb": -5,
+              "xb": -5,
+              "yb": -5,
+              "zb": -5
+            },
+            "held": "",
+            "state": 0,
+            "stateCharge": -1,
+            "tick": 5
+          },
+          {
+            "buffer": {
+              "Bb": -2,
+              "Db": -6,
+              "Fb": 1,
+              "Fp": -1,
+              "Lb": -2,
+              "Nb": -1,
+              "Rb": 1,
+              "Ub": -6,
+              "Up": -5,
+              "ab": -6,
+              "ap": -5,
+              "bb": -6,
+              "cb": -6,
+              "db": -6,
+              "mb": -6,
+              "sb": -6,
+              "wb": -6,
+              "xb": -6,
+              "yb": -6,
+              "zb": -6
+            },
+            "held": "F",
+            "state": 1,
+            "stateCharge": 1,
+            "tick": 6
+          }
+        ]
+      }
+    ],
+    "windowSweeps": {
+      "F_a_time10_step10": [
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 0,
+          "secondPressTick": 2,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 1,
+          "secondPressTick": 3,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 2,
+          "secondPressTick": 4,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 3,
+          "secondPressTick": 5,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 4,
+          "secondPressTick": 6,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 5,
+          "secondPressTick": 7,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 6,
+          "secondPressTick": 8,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 7,
+          "secondPressTick": 9,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 8,
+          "secondPressTick": 10,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 9,
+          "secondPressTick": 11,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 10,
+          "secondPressTick": 12,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 11,
+          "secondPressTick": 13,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "F_a_time10_step2": [
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 0,
+          "secondPressTick": 2,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 1,
+          "secondPressTick": 3,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 2,
+          "secondPressTick": 4,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 3,
+          "secondPressTick": 5,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 4,
+          "secondPressTick": 6,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 5,
+          "secondPressTick": 7,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "F_a_time2_step2": [
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 0,
+          "secondPressTick": 2,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 1,
+          "secondPressTick": 3,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 2,
+          "secondPressTick": 4,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 3,
+          "secondPressTick": 5,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 4,
+          "secondPressTick": 6,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 5,
+          "secondPressTick": 7,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "F_a_time3_step10": [
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 0,
+          "secondPressTick": 2,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 1,
+          "secondPressTick": 3,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 2,
+          "secondPressTick": 4,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 3,
+          "secondPressTick": 5,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 4,
+          "secondPressTick": 6,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 5,
+          "secondPressTick": 7,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "F_a_time5_step5": [
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 0,
+          "secondPressTick": 2,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 1,
+          "secondPressTick": 3,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 2,
+          "secondPressTick": 4,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 3,
+          "secondPressTick": 5,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 4,
+          "secondPressTick": 6,
+          "secondTick": {
+            "completed": [],
+            "completeframe": true,
+            "curbuftime": 1,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 5,
+          "secondPressTick": 7,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 6,
+          "secondPressTick": 8,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "firstTick": {
+            "completed": [
+              0
+            ],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          },
+          "gapNeutralTicks": 7,
+          "secondPressTick": 9,
+          "secondTick": {
+            "completed": [],
+            "completeframe": false,
+            "curbuftime": 0,
+            "curtime": 0,
+            "stepTimers": [
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
