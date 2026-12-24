@@ -23,6 +23,7 @@ public sealed class SourceObjectDefinition
     public bool WinnerUntilRoundEnd { get; }
     internal bool IndependentOfAirDuration => PersistentLifetime || WinnerUntilRoundEnd;
     public SourceObjectPhases? Phases {get;}
+    internal bool NativePriorityActor => Input?.NativeCommands is not null && Program.InitialMoveType=="A";
     public bool Presentation {get;}
     internal SourceObjectMachine? Machine {get;}
     internal IReadOnlyDictionary<int,SourceObjectStateCombat>? StateCombat {get;}
@@ -375,6 +376,15 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Unproved source root palette ownership for a reachable visual, combat or Explod object.");
             foreach(var id in reachable)foreach(var p in _defs[id].Programs)ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);
         }
+        // This priority transaction intentionally admits only the isolated, local A-helper corpus.
+        // The ordered -1 creation/synchronization program and mixed object graph are separate work.
+        if(list.Any(d=>d.NativePriorityActor) &&
+            (list.Any(d=>!d.NativePriorityActor || d.PersistentLifetime) || ordered.Any(r=>r.OwnerSeat is not int seat ||
+                !_scopes.ContainsKey(seat) || r.Space is not null || r.Phase is not (SourceObjectSpawnRule.Timing.RoundStart or SourceObjectSpawnRule.Timing.GlobalTick)) ||
+             _scopes.Values.Any(scope=>scope.NativeIntegers is not null || scope.RoundEntry is not null || scope.OpeningPalette is not null || scope.PaletteWrites is not null) ||
+             _automaticPrograms.Any(p=>p is not null) || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true ||
+             winnerWaits?.Any()==true || roundExit is not null || targetStateDomains?.Any()==true || resultBankSeats?.Any()==true || commandRoutes?.Any()==true))
+            throw new ArgumentException("Unproved native A helper priority population, stage or root scope.");
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
         BindOpeningPaletteProviders();
         BindWinnerIntegerWrites(resultBankSeats??[]);
@@ -437,6 +447,10 @@ public sealed partial class SourceObjectPlan
         ValidateRootIdentityRoster(roster);
         ValidateRootPaletteRoster(roster);
         ValidateOwnedEffectSources(roster);
+        if(_defs.Values.Any(d=>d.NativePriorityActor) && new[]{roster.Player1,roster.Player2}.Any(f=>
+            f.Moves.Any(m=>m.SuperPause?.MoveTimeFrames>0)))
+            throw new ArgumentException("Native A helper priority does not yet admit a root moving during SuperPause.");
+
         for(int seat=0;seat<2;seat++)ValidateWinnerSourceCorpus(roster.Fighter(seat),seat);
         if(_defs.Values.Any(d=>d.HitOverride is not null) && new[]{roster.Player1,roster.Player2}.Any(f=>
             f.Moves.Any(m=>m.Attacks.Count>0 && (m.SourceProgram is null || m.Attacks.Any(a=>a.SourceHitAttr is null)))))
@@ -482,6 +496,8 @@ public sealed partial class SourceObjectPlan
             foreach(var g in scope.Guards)
                 if(!fighter.UseCommandPriority || fighter.FindCommandById(g.CommandId) is null || fighter.FindMoves(g.CommandId).Count!=1)
                     throw new ArgumentException("Missing or ambiguous guarded CMD route: "+g.CommandId);
+                else if(_defs.Values.Any(d=>d.NativePriorityActor) && fighter.FindMoves(g.CommandId).Any(m=>m.MaxMode is not null))
+                    throw new ArgumentException("Native A helper preview cannot gate a MAX activation.");
         }
         foreach(var rule in _routes) {
             var fighter=roster.Fighter(rule.OwnerSeat);
@@ -600,6 +616,7 @@ public sealed partial class SourceObjectPlan
             if(def.Input?.NativeCommands is {} commands) {
                 var nativeClock=item.Input?.NativeClock??throw new ArgumentException("Native helper command clock missing from checkpoint.");
                 commands.Validate(nativeClock);
+                if(item.Execution.MoveType!=current.InitialMoveType)throw new ArgumentException("Native helper authored move type differs from checkpoint.");
                 if(item.StateTicks>1 && nativeClock.Ages==0)throw new ArgumentException("An advancing helper must have sampled its native command clock.");
             }
             else if(item.Input?.NativeClock is not null)
@@ -739,6 +756,11 @@ public sealed partial class SourceObjectPlan
             if(objectState.ParentInstanceId is int parent && !alive.ContainsKey(parent))continue;
             var root=state.Fighter(objectState.OwnerSeat);
             if(next[objectState.OwnerSeat].Health<=0 && executionPhase is null)continue;
+            if(global?.PriorityActors is {} early && early.TryGetValue(objectState.InstanceId,out var committedActor)) {
+                if(committedActor is null){discarded.Add(objectState.InstanceId);continue;}
+                alive.Add(committedActor.InstanceId,survivors.Count);survivors.Add(committedActor);
+                continue; // Already sampled/executed in the priority transaction; never tick twice.
+            }
             var item=objectState;
             bool prepared=false;
             if(preparedActors is not null && preparedActors.TryGetValue(item.InstanceId,out var actor)) {
@@ -775,30 +797,8 @@ public sealed partial class SourceObjectPlan
                 var physical=raw & DirectionResolver.AttackButtons;
                 bool heldStart=openingPalette && AcceptsOpeningStart(item) && (raw&InputBits.Start)!=0;
                 if(inputProfile.NativeCommands is {} native) {
-                    // This authored mode consumes the real NewKOF relative/SOCD
-                    // output at the helper's own facing, not root recognition.
                     if(openingPalette)throw new InvalidOperationException("Native helper input not admitted in opening phase.");
-                    var relative=DirectionResolver.Resolve(raw,item.Facing);
-                    SourceNativeRelativeDirection dirs=(relative.Up?SourceNativeRelativeDirection.Up:0) |
-                        (relative.Down?SourceNativeRelativeDirection.Down:0) | (relative.Back?SourceNativeRelativeDirection.Back:0) |
-                        (relative.Forward?SourceNativeRelativeDirection.Forward:0);
-                    var stateClock=clock!.Value.NativeClock??throw new InvalidOperationException("Missing native input clock.");
-                    // Native commandUpdate still samples an existing independent
-                    // helper after its action budget expires. Only the explicit
-                    // pause-end window buffers; root hitstop is not own hitpause.
-                    // Super takes precedence, including when both pauses apply.
-                    bool max=(sourcePause&SourceObjectPause.MaxActivation)!=0;
-                    bool endBuffered=!executeAllowed && ((sourcePause&SourceObjectPause.Super)!=0?
-                        state.SuperPause.IsActive && state.SuperPause.RemainingFrames<=state.SuperPause.EndCommandBufferFrames:
-                        (sourcePause&SourceObjectPause.Scripted)!=0 && state.ScriptedPause.BufferSourceCommandsThisTick);
-                    int extra=endBuffered?1:0;
-                    // The caller supplies source logical levels explicitly. No
-                    // Taunt or four-button macro is promoted to source c/z/start.
-                    var nativeHeld=raw&native.AdmittedButtons;
-                    var nextClock=max?native.ObserveSuspended(stateClock,nativeHeld,native.UsesRelativeDirections?dirs:null):
-                        native.UsesRelativeDirections?native.SampleRelative(stateClock,nativeHeld,dirs,pauseEndBuffered:endBuffered,extraFrames:extra):
-                            native.Sample(stateClock,nativeHeld,pauseEndBuffered:endBuffered,extraFrames:extra);
-                    clock=clock.Value with {NativeClock=nextClock};
+                    clock=SampleNativeClock(native,item,raw,sourcePause,executeAllowed,state);
                 } else {
                     if(sampleAllowed) {
                         sampled=DirectionResolver.Resolve(raw,item.Facing);
@@ -974,7 +974,7 @@ public sealed partial class SourceObjectPlan
             if(nextId==int.MaxValue)throw new InvalidOperationException("Source object allocator exhausted.");
             var def=_defs[rule.TargetDefinitionId];var prog=def.Program;
             var initial=new SourceActionState(null,state.Frame,prog.InitialVariables,
-                Enumerable.Repeat(-1,prog.Controllers.Count).ToArray(),-1,"I",prog.InitialStateType);
+                Enumerable.Repeat(-1,prog.Controllers.Count).ToArray(),-1,def.NativePriorityActor?"A":"I",prog.InitialStateType);
             // A GlobalTick site is evaluated from the committed pre-CMD root. Allocation is deferred
             // for determinism, but its explicit P1 birth offset must not see the later movement or
             // post-settlement turn. Keep legacy (no space) plans' original spawn behavior.
@@ -1015,6 +1015,67 @@ public sealed partial class SourceObjectPlan
             alive.Add(generated.InstanceId,survivors.Count);survivors.Add(generated);
             if(generated.PauseClock.HasValue)newborns!.Enqueue(generated);
         }
+    }
+
+    private static SourceObjectInputState SampleNativeClock(SourceNativeButtonCommands native,SourceObjectInstance item,InputBits raw,
+        SourceObjectPause sourcePause,bool executeAllowed,BattleState state)
+    {
+        // This authored mode consumes the real NewKOF relative/SOCD
+        // output at the helper's own facing, not root recognition.
+        var relative=DirectionResolver.Resolve(raw,item.Facing);
+        SourceNativeRelativeDirection dirs=(relative.Up?SourceNativeRelativeDirection.Up:0) |
+            (relative.Down?SourceNativeRelativeDirection.Down:0) | (relative.Back?SourceNativeRelativeDirection.Back:0) |
+            (relative.Forward?SourceNativeRelativeDirection.Forward:0);
+        var clock=item.Input!.Value;
+        var stateClock=clock.NativeClock??throw new InvalidOperationException("Missing native input clock.");
+        // Native commandUpdate still samples an existing independent
+        // helper after its action budget expires. Only the explicit
+        // pause-end window buffers; root hitstop is not own hitpause.
+        // Super takes precedence, including when both pauses apply.
+        bool max=(sourcePause&SourceObjectPause.MaxActivation)!=0;
+        bool endBuffered=!executeAllowed && ((sourcePause&SourceObjectPause.Super)!=0?
+            state.SuperPause.IsActive && state.SuperPause.RemainingFrames<=state.SuperPause.EndCommandBufferFrames:
+            (sourcePause&SourceObjectPause.Scripted)!=0 && state.ScriptedPause.BufferSourceCommandsThisTick);
+        int extra=endBuffered?1:0;
+        // The caller supplies source logical levels explicitly. No
+        // Taunt or four-button macro is promoted to source c/z/start.
+        var nativeHeld=raw&native.AdmittedButtons;
+        var nextClock=max?native.ObserveSuspended(stateClock,nativeHeld,native.UsesRelativeDirections?dirs:null):
+            native.UsesRelativeDirections?native.SampleRelative(stateClock,nativeHeld,dirs,pauseEndBuffered:endBuffered,extraFrames:extra):
+                native.Sample(stateClock,nativeHeld,pauseEndBuffered:endBuffered,extraFrames:extra);
+        return clock with {NativeClock=nextClock};
+    }
+
+    // Before the root -2 pass, preview only already-live, local-only priority-5 helpers.
+    // Same-seat root A runs first (the lower native root ID); ordinary legacy moves
+    // conservatively retain late visibility when their native move-type is not authored.
+    // Cross-seat reorder is observationally irrelevant within this isolated local corpus.
+    private (SourceObjectsState? View,Dictionary<int,SourceObjectInstance?>? Actors,int Scans) PrepareNativePriority(BattleState state,FrameInput input)
+    {
+        var prior=state.SourceObjects;
+        if(prior is null || !_defs.Values.Any(d=>d.NativePriorityActor))return(prior,null,0);
+        var early=new Dictionary<int,SourceObjectInstance?>();var population=new List<SourceObjectInstance>();int scans=0;
+        foreach(var actor in prior.Instances){
+            var root=state.Fighter(actor.OwnerSeat);
+            bool idlePriority=root.MoveId is null || root.SourceAction is {MoveType:"I"} source &&
+                source.MoveId==root.MoveId && source.StartedFrame==root.MoveStartedFrame;
+            if(!_defs[actor.DefinitionId].NativePriorityActor || !idlePriority || root.Health<=0){
+                population.Add(actor);continue;
+            }
+            var def=_defs[actor.DefinitionId];var native=def.Input!.NativeCommands!;
+            if((scans+=def.Program.Controllers.Count)>_controllerBudget)throw new InvalidOperationException("Source priority controller budget exceeded.");
+            var sampled=actor with {Input=SampleNativeClock(native,actor,input.ForPlayer(actor.OwnerSeat),SourceObjectPause.None,true,state)};
+            var execution=def.Program.AdvanceObjectLogic(sampled,null,InputBits.None,def.Input,prior,
+                (_,_,_)=>throw new InvalidOperationException("Priority actor cannot write another actor."),null);
+            int age=checked(actor.StateTicks+1);
+            SourceObjectInstance? after=execution.TerminalRequested || age>=def.Program.TotalFrames?null:
+                sampled with {Execution=execution,StateTicks=age};
+            early.Add(actor.InstanceId,after);
+            if(after is not null)population.Add(after);
+        }
+        if(early.Count==0)return(prior,null,0);
+        return(new SourceObjectsState(prior.PlanFingerprint,prior.NextInstanceId,population,prior.InputModel,prior.CombatModel,
+            prior.RootVariables,prior.PauseClockModel,prior.SpaceModel,prior.MachineModel,prior.FloatMotionModel),early,scans);
     }
 
     // The active native source global chooses Super first. Check the PRE-debit balance

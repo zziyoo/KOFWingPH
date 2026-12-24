@@ -910,10 +910,10 @@ public sealed class SourceControllerProgram
         return GlobalValue(e,state,seat,count,null)!=0;
     }
     internal int GlobalValue(JsonElement e,BattleState state,int seat,Func<int,int> count,IReadOnlyDictionary<string,int>? bank,InputBits? held=null,int matchPhase=2,int? roundsExisted=null,
-        Func<string,string,bool>? identityMatch=null,int? entryLife=null,bool ordinaryRootTopology=false)
+        Func<string,string,bool>? identityMatch=null,int? entryLife=null,bool ordinaryRootTopology=false,SourceObjectsState? objectView=null)
     {
         var ctx=new ProgramContext(this,state.Fighter(seat),state.Fighter(1-seat),state.Frame,
-            new(), "I","S",state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,MatchPhase=matchPhase,RoundsExisted=roundsExisted,IdentityMatch=identityMatch,CurrentEntryLife=entryLife,RootTopology=ordinaryRootTopology?("single",state.Fighters.Count-1):null,ExactGameTime=state.SourceGameTimeBase is int origin?checked(origin+state.Frame):null,EffectOwner=new(seat,state.Fighter(seat).Id)};
+            new(), "I","S",objectView??state.SourceObjects,seat){GlobalCount=count,Bank=bank,GlobalHeld=held,MatchPhase=matchPhase,RoundsExisted=roundsExisted,IdentityMatch=identityMatch,CurrentEntryLife=entryLife,RootTopology=ordinaryRootTopology?("single",state.Fighters.Count-1):null,ExactGameTime=state.SourceGameTimeBase is int origin?checked(origin+state.Frame):null,EffectOwner=new(seat,state.Fighter(seat).Id)};
         return ctx.Eval(e).Integer;
     }
     private int ElementClock(int tick)=>_animationLength is int length && tick>=length
@@ -1165,13 +1165,27 @@ public sealed class SourceControllerProgram
 
     internal void ValidateObjectLogic(SourceObjectInputProfile? input=null,bool machine=false,SourceObjectCombatPhase? actor=null,bool hitCapable=false)
     {
-        if(State<0 || InitialMoveType!="I" && !(hitCapable && InitialMoveType=="H") &&
+        bool nativePriority=InitialMoveType=="A" && input?.NativeCommands is not null && !machine && actor is null && !hitCapable;
+        if(State<0 || InitialMoveType!="I" && !nativePriority && !(hitCapable && InitialMoveType=="H") &&
             !(machine && hitCapable && InitialMoveType=="A" && actor?.SourceHitDefController is not null) || InitialStateType is not ("S" or "C") && !(machine && InitialStateType=="A") ||
             InitialPhysics!="N" || HasMotion && !(_objectProgram && MotionControllers.Count==0 && InitialVelocitySet &&
                 (machine || InitialVelocityX==FixedPoint.Zero && InitialVelocityY==FixedPoint.Zero)) || AttackOwners.Count!=0 || _totalFrames is <1 or >3600)
             throw new ArgumentException("Unsupported neutral object header, physics, or lifetime.");
         if(input?.NativeCommands is not null && (machine || actor is not null || hitCapable))
             throw new ArgumentException("Native helper command clock currently requires a noncombat single state.");
+        if(nativePriority) {
+            if(input!.FaceOpponent || InitialStateType!="S" || InitialPhysics!="N" || HasMotion || RequiresObjectSpace ||
+                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "terminal")))
+                throw new ArgumentException("Early native A helper requires local non-contact logic and stable independent facing.");
+            void Local(JsonElement e){
+                string k=e.GetProperty("kind").GetString()!,v=e.GetProperty("value").GetString()!;
+                if(k is not ("number" or "string" or "symbol" or "binary" or "unary" or "group" or "bounded" or "call" or "helpercommand") ||
+                    k=="symbol" && v is not ("time" or "movetype" or "statetype" or "ctrl") && !InitialVariables.ContainsKey(v))
+                    throw new ArgumentException("Native A helper priority excludes nonlocal and random operands.");
+                foreach(var a in e.GetProperty("args").EnumerateArray())Local(a);
+            }
+            foreach(var c in Controllers){Local(c.Condition);foreach(var v in c.Values.Values)Local(v);}
+        }
         if(input?.FaceOpponent==true && Controllers.Any(c=>c.Kind=="assertspecial"))
             throw new ArgumentException("An explicit NoAutoTurn requires the object's independent facing model.");
         if(input is not null)foreach(var binding in input.ActiveChannels){
@@ -1501,7 +1515,7 @@ public sealed record SourceActionState
         if(StartedFrame<0 || FiredTicks.Count>128 || FiredTicks.Any(t=>t< -1 || !persistentObject && t>3600) ||
             MotionFiredTicks.Count>16 || MotionFiredTicks.Any(t=>t is < -1 or >3600) ||
             ActiveHitDef< -1 || ActiveHitDef>=FiredTicks.Count || MoveType is not ("A" or "I") && !(persistentObject && MoveType=="H") ||
-            StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I" && !(persistentObject && (MoveType=="H" || unarmedActor && MoveType=="A"))) ||
+            StateType is not ("S" or "C" or "A") || MoveId is null && (ActiveHitDef!=-1 || MoveType!="I" && !(persistentObject && MoveType=="H" || unarmedActor && MoveType=="A")) ||
             ContactEpoch<0 || ContactEpoch>3600 ||
             Variables.Count>120 || Variables.Any(p=>!SourceControllerProgram.IsExecutionVariable(p.Key) ||
                 p.Key.StartsWith("fvar(",StringComparison.Ordinal) && Math.Abs((long)p.Value)>16_777_216))

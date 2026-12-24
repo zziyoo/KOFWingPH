@@ -114,7 +114,9 @@ public sealed class SourceObjectsState
                     parent.RootFighterId!=item.RootFighterId || parent.CreatedFrame>item.CreatedFrame || parent.CreatedFrame==item.CreatedFrame && parent.PauseClock is null))
                 throw new ArgumentException("Invalid source object parent.");
             bool ownedAttacking=item.Combat is not null && item.Flow is {BorrowedCorpus:null} && item.Execution?.MoveType=="A";
-            if(item.Execution is null || (item.Execution.ActiveHitDef<0 ? item.Execution.MoveId is not null || item.Execution.MoveType!="I" && !ownedAttacking && !(item.GetHit is not null && item.Flow is not null && item.Execution.MoveType=="H") || item.Execution.EvaluatedHitDef.HasValue : item.Combat is null || item.Execution.MoveId!=item.DefinitionId || item.Execution.MoveType!="A" || !item.Execution.EvaluatedHitDef.HasValue) || (item.Flow is null ? item.Execution.StartedFrame!=item.CreatedFrame : item.Execution.StartedFrame<item.CreatedFrame) ||
+            bool nativeLogicalAttack=item.Combat is null && item.Flow is null && item.Input?.NativeClock is not null &&
+                item.PauseClock.HasValue && item.Space is null && item.Execution?.MoveType=="A";
+            if(item.Execution is null || (item.Execution.ActiveHitDef<0 ? item.Execution.MoveId is not null || item.Execution.MoveType!="I" && !ownedAttacking && !nativeLogicalAttack && !(item.GetHit is not null && item.Flow is not null && item.Execution.MoveType=="H") || item.Execution.EvaluatedHitDef.HasValue : item.Combat is null || item.Execution.MoveId!=item.DefinitionId || item.Execution.MoveType!="A" || !item.Execution.EvaluatedHitDef.HasValue) || (item.Flow is null ? item.Execution.StartedFrame!=item.CreatedFrame : item.Execution.StartedFrame<item.CreatedFrame) ||
                 item.Flow is {} flow && (!machineModel || (flow.BorrowedCorpus is null ? flow.StateOwnerSeat!=item.OwnerSeat : flow.StateOwnerSeat!=1-item.OwnerSeat || !SourceObjectDefinition.ValidId(flow.BorrowedCorpus)) || flow.CompletedTicks<item.StateTicks) ||
                 item.Execution.ContactEpoch!=0 ||
                 item.Execution.TerminalRequested || item.Execution.MotionFiredTicks.Count!=0 ||
@@ -125,7 +127,7 @@ public sealed class SourceObjectsState
                     (input.LastLatchFrame.HasValue || stamps.Count>60 || stamps.Any(stamp=>
                         !SourceControllerProgram.IsSourceVariable(stamp.Key) || stamp.Value<=item.CreatedFrame))))
                 throw new ArgumentException("Invalid source object execution state.");
-            item.Execution.Validate(persistentObject:item.Flow.HasValue,unarmedActor:ownedAttacking);
+            item.Execution.Validate(persistentObject:item.Flow.HasValue,unarmedActor:ownedAttacking||nativeLogicalAttack);
             if(item.Combat is { } body) {
                 if(!combatModel)throw new ArgumentException("Combat body needs the authored combat snapshot model.");
                 body.Validate(hitCapable:item.Flow is not null);

@@ -138,6 +138,7 @@ public sealed partial class SourceObjectPlan
     internal sealed record GlobalFrame(SourceObjectsState View,HashSet<SourceObjectSpawnRule> Accepted,int InitialScans,int?[]? EntryAir=null,FighterState[]? EntryRoots=null,
         SourcePaletteLiteral?[]? PaletteUpdates=null)
     {
+        internal IReadOnlyDictionary<int,SourceObjectInstance?>? PriorityActors {get;init;}
         internal int Scans {get;private set;}=InitialScans;
         internal void Charge(int budget){
             if(++Scans>budget)throw new InvalidOperationException("Source automatic controller budget exceeded.");
@@ -147,25 +148,25 @@ public sealed partial class SourceObjectPlan
     {
         if(_scopes.Count==0)return null;
         if(RequiresNativePaletteHost && ages is null)throw new ArgumentException("Native palette identity/topology needs its authoritative ordinary match host.");
-        var prior=state.SourceObjects;
+        var (prior,priorityActors,priorityScans)=PrepareNativePriority(state,input);
         if(_entryIdentityConsumers!=0 && state.Fighters.Any(f=>f.PendingNativeRoundAir.HasValue) &&
             (state.Frame!=0 || state.Fighters.Any(f=>!f.PendingNativeRoundAir.HasValue) || prior?.Instances.Count!=0 ||
              state.Round.IsFinished || state.RoundOutro.IsActive))
             throw new ArgumentException("Native entry P2 identity requires the fresh two-root selection host.");
         var banks=CopyBanks(prior);
-        var yes=new HashSet<SourceObjectSpawnRule>();int scans=0;
+        var yes=new HashSet<SourceObjectSpawnRule>();int scans=priorityScans;
         SourcePaletteLiteral?[]? paletteUpdates=HasRootPalettes?new SourcePaletteLiteral?[2]:null;
         var program=_defs.First().Value.Program;
         for(int seat=0;seat<2;seat++){
             if(!_sites.TryGetValue(seat,out var sites) || state.Fighter(seat).Health<=0)continue;
             var reserved=new Dictionary<int,int>();
             int Count(int id)=>(prior?.CountOwned(seat,id)??0)+(id<=0?reserved.Values.Sum():reserved.GetValueOrDefault(id));
-            int Eval(JsonElement node)=>program.GlobalValue(node,state,seat,Count,banks[seat]);
+            int Eval(JsonElement node)=>program.GlobalValue(node,state,seat,Count,banks[seat],objectView:priorityActors is not null?prior:null);
             foreach(var site in sites) {
                 if(state.Fighter(seat).HitstopRemainingFrames>0 && !(site.Write?.IgnoreHitPause??site.Palette?.IgnoreHitPause??site.Spawn!.IgnoreHitPause))continue;
                 if(++scans>_controllerBudget)throw new InvalidOperationException("Source global controller budget exceeded.");
                 if(site.Write is {} w) {
-                    ExecuteGlobalWrite(program,w,state,seat,Count,banks[seat],input.ForPlayer(seat));
+                    ExecuteGlobalWrite(program,w,state,seat,Count,banks[seat],input.ForPlayer(seat),objectView:priorityActors is not null?prior:null);
                 }else if(site.Palette is {} palette){
                     if(program.GlobalValue(palette.Condition,state,seat,Count,banks[seat],identityMatch:_identityMatchers[seat],
                         ordinaryRootTopology:ages is not null && _scopes[seat].RoundEntry is not null)!=0)
@@ -231,7 +232,7 @@ public sealed partial class SourceObjectPlan
             EmitEffects();
             if(steps is not null)(entryAir??=new int?[2])[seat]=active;
         }
-        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir,entryRoots,paletteUpdates);
+        return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir,entryRoots,paletteUpdates){PriorityActors=priorityActors};
     }
     internal bool HasNativeOpeningRandom=>_scopes.Values.Any(s=>s.RoundEntry?.OpeningNeutral?.UsesNativeOpeningRandom==true);
     // The global frame is an uncommitted transaction. Its own bank clones are
@@ -256,9 +257,9 @@ public sealed partial class SourceObjectPlan
     private static Dictionary<string,int>[] CopyBanks(SourceObjectsState? domain)=>Enumerable.Range(0,2).Select(seat=>
         domain?.RootVariables is {} banks ? new Dictionary<string,int>(banks[seat],StringComparer.Ordinal):new(StringComparer.Ordinal)).ToArray();
     private void ExecuteGlobalWrite(SourceControllerProgram program,SourceRootWrite write,BattleState state,int seat,
-        Func<int,int> count,Dictionary<string,int> bank,InputBits input,int phase=2){
-        if(program.GlobalValue(write.Condition,state,seat,count,bank,input,matchPhase:phase,identityMatch:_identityMatchers[seat])!=0)
-            WriteBank(bank,write.Slot,program.GlobalValue(write.Value,state,seat,count,bank,matchPhase:phase),write.Add);
+        Func<int,int> count,Dictionary<string,int> bank,InputBits input,int phase=2,SourceObjectsState? objectView=null){
+        if(program.GlobalValue(write.Condition,state,seat,count,bank,input,matchPhase:phase,identityMatch:_identityMatchers[seat],objectView:objectView)!=0)
+            WriteBank(bank,write.Slot,program.GlobalValue(write.Value,state,seat,count,bank,matchPhase:phase,objectView:objectView),write.Add);
     }
     private static void WriteBank(Dictionary<string,int> bank,string slot,int value,bool add){
         if(add && !bank.ContainsKey(slot))throw new InvalidOperationException("Uninitialized root Add: "+slot);
@@ -271,7 +272,7 @@ public sealed partial class SourceObjectPlan
         return id=>{
             var guard=scope.Guards.FirstOrDefault(g=>g.CommandId==id);
             if(guard is null)return true;
-            try{return program.GlobalValue(guard.Condition,state,seat,n=>committed?.CountOwned(seat,n)??0,committed?.RootVariables?[seat])!=0;}
+            try{return program.GlobalValue(guard.Condition,state,seat,n=>committed?.CountOwned(seat,n)??0,committed?.RootVariables?[seat],objectView:frame?.PriorityActors is not null?committed:null)!=0;}
             catch(SourceObjectReadException){return false;} // unknown operand rejects this candidate, never zero
         };
     }
