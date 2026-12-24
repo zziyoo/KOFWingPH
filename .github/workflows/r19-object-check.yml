@@ -67,6 +67,8 @@ jobs:
           cmp tools/R19F/helper_button_command_reference_evidence.json "$RUNNER_TEMP/helper-button-command-reference.json"
           python -B tools/R19F/reference_helper_button_commands.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --same-name-variants --out "$RUNNER_TEMP/helper-button-variant-reference.json"
           cmp tools/R19F/helper_button_variant_reference_evidence.json "$RUNNER_TEMP/helper-button-variant-reference.json"
+          python -B tools/R19F/reference_helper_dollar_directions.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/helper-dollar-direction-reference.json"
+          cmp tools/R19F/helper_dollar_direction_reference_evidence.json "$RUNNER_TEMP/helper-dollar-direction-reference.json"
       - name: Exact Godot SDK build
         run: dotnet build NewKOF.csproj -c Debug -p:NewKofPaletteAcceptance=true
       - name: Actual Linux Godot headless presentation
@@ -131,6 +133,7 @@ jobs:
             ${{ runner.temp }}/native-standing-turn-evidence.log
             ${{ runner.temp }}/helper-button-command-reference.json
             ${{ runner.temp }}/helper-button-variant-reference.json
+            ${{ runner.temp }}/helper-dollar-direction-reference.json
           retention-days: 14
 
   historical_import:
