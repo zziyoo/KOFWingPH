@@ -59,3 +59,18 @@ def prove_suffix(link,row,states,object_states,*,allow_identity=False):
                 expect(not set(owners).intersection(ctl.get('stateDependencies',())),ctl,'nativeOpeningBranches',
                        'positive opening destination has another source transfer owner')
     return {**row,'controllers':controllers[:start]},tick,branches,list(owners.values()),suffix,identity_used
+
+
+def prove_return(owner):
+    """Each chosen positive destination owns its final stopping ctrl-preserving State 0 transfer."""
+    expect(bool(owner['controllers']),owner,'nativeOpeningBranchReturns','missing actual destination return')
+    site=owner['controllers'][-1];fields=dict(site['entries']);test=cond(site)
+    eq=test.kind=='binary' and test.value=='=' and len(test.args)==2 and test.args[1].kind=='number'
+    timed=eq and test.args[0]==Expr('symbol','time') and re.fullmatch(r'0|[1-9][0-9]{0,3}',test.args[1].value) is not None and int(test.args[1].value)<=3600
+    end=eq and test.args[0]==Expr('symbol','animtime') and test.args[1]==Expr('number','0')
+    expect(site['type']=='changestate' and len(fields)==len(site['entries']) and
+           set(fields) in ({'type','trigger1','value'},{'type','trigger1','value','ctrl'}) and fields['value']=='0' and
+           fields.get('ctrl','-1') in ('-1','0') and (timed or end) and site.get('stateDependencies')==[0],
+           site,'nativeOpeningBranchReturns','destination requires a final actual Time=literal or AnimTime=0 stopping ChangeState 0 preserving ctrl=0')
+    predicate={'tick':int(test.args[1].value)} if timed else {'animationEnd':True}
+    return {**owner,'controllers':owner['controllers'][:-1]}, {'state':owner['number'],**predicate},site

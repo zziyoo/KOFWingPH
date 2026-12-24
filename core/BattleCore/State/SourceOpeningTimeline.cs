@@ -41,13 +41,19 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
     public int P1NativeBranchCount {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int P2NativeBranchCount {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool P1NativeBranchReturns {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool P2NativeBranchReturns {get;init;}
+    internal bool HasNativeBranchReturns=>P1NativeBranchReturns||P2NativeBranchReturns;
+    internal bool NativeBranchReturnsForSeat(int seat)=>seat switch {0=>P1NativeBranchReturns,1=>P2NativeBranchReturns,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
     internal bool HasNativeBranches=>P1NativeBranchTick.HasValue||P2NativeBranchTick.HasValue;
     internal int? NativeBranchTickForSeat(int seat)=>seat switch {0=>P1NativeBranchTick,1=>P2NativeBranchTick,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
     internal int NativeBranchCountForSeat(int seat)=>seat switch {0=>P1NativeBranchCount,1=>P2NativeBranchCount,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
     private bool ValidNativeBranches(int seat){
         var tick=NativeBranchTickForSeat(seat);int count=NativeBranchCountForSeat(seat);
         return tick.HasValue?NativeRootExecution&&tick is >=0 and <=3600&&count is >=2 and <=16&&
-            NativeStateForSeat(seat)!=0&&!NativeExitForSeat(seat).HasValue&&!NativeAnimEndForSeat(seat)&&NativeExitTargetForSeat(seat)==0:count==0;
+            NativeStateForSeat(seat)!=0&&!NativeExitForSeat(seat).HasValue&&!NativeAnimEndForSeat(seat)&&NativeExitTargetForSeat(seat)==0:count==0&&!NativeBranchReturnsForSeat(seat);
     }
     internal bool HasAnimationEndExit=>P1NativeExitOnAnimEnd || P2NativeExitOnAnimEnd;
     internal bool NativeAnimEndForSeat(int seat)=>seat switch {0=>P1NativeExitOnAnimEnd,1=>P2NativeExitOnAnimEnd,_=>throw new ArgumentOutOfRangeException(nameof(seat))};
@@ -86,7 +92,9 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
             if(n.NativeOpeningExitReceipt is not null)return false;
             if(frame<=tick)return n.State==NativeStateForSeat(seat)&&n.EntryFrame==0&&n.NativeOpeningBranchReceipt is null;
             return n.NativeOpeningBranchReceipt is {} branch&&branch.FromState==NativeStateForSeat(seat)&&branch.AtFrame==tick&&
-                branch.TargetState==n.State&&branch.Index<NativeBranchCountForSeat(seat);
+                branch.Index<NativeBranchCountForSeat(seat)&&
+                (branch.Return is {} terminal?NativeBranchReturnsForSeat(seat)&&n.State==0&&terminal.AtFrame<frame:
+                    branch.TargetState==n.State);
         }
         if(n.NativeOpeningBranchReceipt is not null)return false;
         if(!NativeAnimEndForSeat(seat))return n.NativeOpeningExitReceipt is null &&
@@ -106,7 +114,10 @@ public sealed record SourceOpeningTimeline(int PreIntroTicks,int IntroTicks,int 
 
         for(int seat=0;seat<2;seat++)if(state.Fighter(seat).SourceNeutral?.NativeOpeningBranchReceipt is {} branch){
             if(!NativeRootExecution||NativeBranchTickForSeat(seat)!=branch.AtFrame||branch.FromState!=NativeStateForSeat(seat)||
-               branch.Index>=NativeBranchCountForSeat(seat)||state.Frame<=branch.AtFrame||state.Frame>TotalTicks)
+               branch.Index>=NativeBranchCountForSeat(seat)||state.Frame<=branch.AtFrame||
+               (branch.Return is {} terminal?
+                    !NativeBranchReturnsForSeat(seat)||terminal.AtFrame>=TotalTicks||terminal.AtFrame>=state.Frame:
+                    state.Frame>TotalTicks))
                 throw new ArgumentException("Native opening branch receipt belongs to a different opening host.");
             // The proved target cannot write the own root bank on transfer.
             // At the immediate commit, verify observed reads against that

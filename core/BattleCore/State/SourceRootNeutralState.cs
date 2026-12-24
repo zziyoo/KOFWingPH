@@ -8,6 +8,10 @@ namespace NewKOF.BattleCore.State;
 public sealed record NativeOpeningAnimExitReceipt(int FromState,int AtFrame,int Animation,int ControlTick);
 
 
+public sealed record NativeOpeningBranchReturnReceipt(int AtFrame,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? Animation=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ControlTick=null);
+
 /// <summary>Observed own-bank branch selection at the actual authored initial clock.</summary>
 public sealed record NativeOpeningBranchReceipt {
     public int FromState {get;}
@@ -15,6 +19,7 @@ public sealed record NativeOpeningBranchReceipt {
     public int Index {get;}
     public int TargetState {get;}
     public IReadOnlyDictionary<string,int> Bank {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeOpeningBranchReturnReceipt? Return {get;init;}
     [JsonConstructor]
     public NativeOpeningBranchReceipt(int fromState,int atFrame,int index,int targetState,IReadOnlyDictionary<string,int> bank){
         if(bank is null||bank.Count>60||bank.Keys.Any(k=>!SourceControllerProgram.IsSourceVariable(k)||!k.StartsWith("var(",StringComparison.Ordinal)))
@@ -24,9 +29,15 @@ public sealed record NativeOpeningBranchReceipt {
     }
     internal void Validate(SourceRootNeutralState state){
         if(FromState is <=0 or >9_999_999 or 5900||AtFrame is <0 or >3600||Index is <-1 or >15||
-           TargetState is <=0 or >9_999_999 or 5900||state.State!=TargetState||
-           (Index<0?(TargetState!=FromState||state.EntryFrame!=0):(TargetState==FromState||state.EntryFrame!=AtFrame)))
+           TargetState is <=0 or >9_999_999 or 5900||
+           (Index<0?TargetState!=FromState:TargetState==FromState))
             throw new ArgumentException("Invalid native opening branch selection receipt.");
+        if(Return is {} terminal){
+            if(Index<0||state.State!=0||terminal.AtFrame<AtFrame||state.EntryFrame!=terminal.AtFrame||
+               terminal.Animation.HasValue!=terminal.ControlTick.HasValue||terminal.Animation is <0||terminal.ControlTick is <1 or >3600)
+                throw new ArgumentException("Invalid authored branch return receipt.");
+        }else if(state.State!=TargetState||state.EntryFrame!=(Index<0?0:AtFrame))
+            throw new ArgumentException("Invalid native opening branch owner or clock.");
     }
 }
 

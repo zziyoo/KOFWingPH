@@ -9,12 +9,16 @@ from pathlib import Path
 from root_palette_visual_acceptance import generate
 from component_acceptance import ROOT
 
-def run(godot,out,authored=False,independent=False,native=False,opening=False,distinct=False,early_exit=False,animation_exit=False,successor=False,opening_random=False,ordered_branches=False,branch_identity=False):
+def run(godot,out,authored=False,independent=False,native=False,opening=False,distinct=False,early_exit=False,animation_exit=False,successor=False,opening_random=False,ordered_branches=False,branch_identity=False,branch_return=False):
+    branch_identity=branch_identity or branch_return
     ordered_branches=ordered_branches or branch_identity
     out=out.resolve();assert not out.is_relative_to(ROOT)
     out.mkdir(parents=True,exist_ok=False)
     scene='tests/GodotHudAcceptance/R19CRootPaletteProbe'
-    if branch_identity:
+    if branch_return:
+        from native_opening_branch_return_acceptance import generate as return_generate
+        roots=[return_generate(out/case,case) for case in ('amber','cobalt')]
+    elif branch_identity:
         from native_opening_branch_identity_acceptance import generate as identity_generate
         roots=[identity_generate(out/case,case) for case in ('amber','cobalt')]
     elif ordered_branches:
@@ -71,14 +75,15 @@ def run(godot,out,authored=False,independent=False,native=False,opening=False,di
     with (out/'import.log').open('w') as log:
         subprocess.run([godot,'--headless','--editor','--import','--path',str(host)],env=env,check=True,stdout=log,stderr=subprocess.STDOUT,timeout=90)
     with (out/'probe.log').open('w') as log:
-        subprocess.run([godot,'--headless','--path',str(host),'--quit-after','60','--scene','res://'+scene+'.tscn','--',*[str(r) for r in roots],*(['native-opening-branch-identity'] if branch_identity else ['native-opening-branches'] if ordered_branches else ['native-opening-random'] if opening_random else ['native-opening-successor'] if successor else ['native-opening-anim-exit'] if animation_exit else ['native-opening-exit'] if early_exit else ['native-opening-state'] if distinct else ['native-opening'] if opening else ['native-entry'] if native else ['independent-helper'] if independent else ['authored'] if authored else [])],
+        subprocess.run([godot,'--headless','--path',str(host),'--quit-after','60','--scene','res://'+scene+'.tscn','--',*[str(r) for r in roots],*(['native-opening-branch-return'] if branch_return else ['native-opening-branch-identity'] if branch_identity else ['native-opening-branches'] if ordered_branches else ['native-opening-random'] if opening_random else ['native-opening-successor'] if successor else ['native-opening-anim-exit'] if animation_exit else ['native-opening-exit'] if early_exit else ['native-opening-state'] if distinct else ['native-opening'] if opening else ['native-entry'] if native else ['independent-helper'] if independent else ['authored'] if authored else [])],
                       env=env,check=True,stdout=log,stderr=subprocess.STDOUT,timeout=60)
     text=(out/'probe.log').read_text()
     assert 'R19C_ROOT_PALETTE_PASS' in text and not any(x.startswith(('ERROR:','SCRIPT ERROR:')) for x in text.splitlines()),text
     result={'version':version,'receipt':next(x for x in text.splitlines() if 'R19C_ROOT_PALETTE_PASS' in x),
         'sourceAuthored':authored or independent or native or opening or distinct or early_exit or animation_exit or successor or opening_random or ordered_branches,'independentHelper':independent,'nativeEntry':native or opening or distinct or early_exit or animation_exit or successor or opening_random or ordered_branches,'nativeOpeningHost':opening or distinct or early_exit or animation_exit or successor or opening_random or ordered_branches,'distinctNativeOpening':distinct or early_exit or animation_exit or successor or opening_random or ordered_branches,'authoredNativeOpeningExit':early_exit or animation_exit or successor or opening_random or ordered_branches,'animationEndNativeOpeningExit':animation_exit or successor or opening_random,'positiveNativeOpeningSuccessor':successor or opening_random or ordered_branches,'nativeOpeningOwnRandom':opening_random or ordered_branches,'orderedNativeOpeningBranches':ordered_branches,'nativeOpeningBranchIdentity':branch_identity,'screenPixelsVerified':False,'windowsVerified':False}
+    if branch_return:result['nativeOpeningBranchReturn']=True
     (out/'receipt.json').write_text(json.dumps(result,indent=2));return result
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--godot',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    modes=p.add_mutually_exclusive_group();modes.add_argument('--authored',action='store_true');modes.add_argument('--independent-helper',action='store_true');modes.add_argument('--native-entry',action='store_true');modes.add_argument('--native-opening',action='store_true');modes.add_argument('--native-opening-state',action='store_true');modes.add_argument('--native-opening-exit',action='store_true');modes.add_argument('--native-opening-anim-exit',action='store_true');modes.add_argument('--native-opening-successor',action='store_true');modes.add_argument('--native-opening-random',action='store_true');modes.add_argument('--native-opening-branches',action='store_true');modes.add_argument('--native-opening-branch-identity',action='store_true')
-    a=p.parse_args();print(run(a.godot,a.out,a.authored,a.independent_helper,a.native_entry,a.native_opening,a.native_opening_state,a.native_opening_exit,a.native_opening_anim_exit,a.native_opening_successor,a.native_opening_random,a.native_opening_branches,a.native_opening_branch_identity))
+    modes=p.add_mutually_exclusive_group();modes.add_argument('--authored',action='store_true');modes.add_argument('--independent-helper',action='store_true');modes.add_argument('--native-entry',action='store_true');modes.add_argument('--native-opening',action='store_true');modes.add_argument('--native-opening-state',action='store_true');modes.add_argument('--native-opening-exit',action='store_true');modes.add_argument('--native-opening-anim-exit',action='store_true');modes.add_argument('--native-opening-successor',action='store_true');modes.add_argument('--native-opening-random',action='store_true');modes.add_argument('--native-opening-branches',action='store_true');modes.add_argument('--native-opening-branch-identity',action='store_true');modes.add_argument('--native-opening-branch-return',action='store_true')
+    a=p.parse_args();print(run(a.godot,a.out,a.authored,a.independent_helper,a.native_entry,a.native_opening,a.native_opening_state,a.native_opening_exit,a.native_opening_anim_exit,a.native_opening_successor,a.native_opening_random,a.native_opening_branches,a.native_opening_branch_identity,a.native_opening_branch_return))

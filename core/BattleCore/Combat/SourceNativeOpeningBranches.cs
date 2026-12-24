@@ -15,15 +15,23 @@ internal sealed class SourceNativeOpeningBranches
     internal int Tick {get;}
     internal int Count=>_rows.Length;
     internal bool UsesIdentity {get;}
+    internal sealed record ReturnRule(int? Tick,bool AnimationEnd);
+    private readonly IReadOnlyDictionary<int,ReturnRule> _returns;
+    internal bool HasReturns=>_returns.Count!=0;
+    internal ReturnRule? ReturnFor(int state)=>_returns.GetValueOrDefault(state);
     internal IReadOnlyList<string> ReadSlots {get;}
     internal IEnumerable<SourceRootNeutralProgram> Programs=>_states.Values;
 
     internal SourceNativeOpeningBranches(JsonElement document,SourceRootNeutralProgram initial) {
         UsesIdentity=document.TryGetProperty("identity",out var identity);
+        bool hasReturns=document.TryGetProperty("returns",out var returnRows);
+        var fields=new List<string>{"tick","rows","states"};
         if(UsesIdentity){
-            Fields(document,"tick","rows","states","identity");
+            fields.Add("identity");
             if(identity.ValueKind!=JsonValueKind.True)throw new ArgumentException("Native opening branch identity needs explicit proof.");
-        }else Fields(document,"tick","rows","states");
+        }
+        if(hasReturns)fields.Add("returns");
+        Fields(document,fields.ToArray());
         _initial=initial;Tick=document.GetProperty("tick").GetInt32();
         if(Tick is <0 or >3600)throw new ArgumentException("Invalid native opening branch clock.");
         var states=new Dictionary<int,SourceRootNeutralProgram>();
@@ -34,6 +42,21 @@ internal sealed class SourceNativeOpeningBranches
         }
         if(states.Count<2)throw new ArgumentException("Native opening branches need at least two real state programs.");
         _states=new ReadOnlyDictionary<int,SourceRootNeutralProgram>(states);
+        var returns=new Dictionary<int,ReturnRule>();
+        if(hasReturns){
+            foreach(var r in returnRows.EnumerateArray()){
+                bool timed=r.TryGetProperty("tick",out var raw);
+                Fields(r,"state",timed?"tick":"animationEnd");
+                int state=r.GetProperty("state").GetInt32();int? tick=timed?raw.GetInt32():null;
+                if(tick is <0 or >3600||!timed&&r.GetProperty("animationEnd").ValueKind!=JsonValueKind.True||
+                   !states.ContainsKey(state)||!returns.TryAdd(state,new(tick,!timed)))
+                    throw new ArgumentException("Invalid actual branch destination return.");
+            }
+            if(!states.Keys.ToHashSet().SetEquals(returns.Keys))
+                throw new ArgumentException("Every actual branch destination must have its own proved return.");
+        }
+        _returns=new ReadOnlyDictionary<int,ReturnRule>(returns);
+
         var rows=new List<Row>();var slots=new SortedSet<string>(StringComparer.Ordinal);
         foreach(var r in document.GetProperty("rows").EnumerateArray()){
             Fields(r,"target","condition");int target=r.GetProperty("target").GetInt32();var condition=r.GetProperty("condition").Clone();
@@ -72,7 +95,7 @@ internal sealed class SourceNativeOpeningBranches
     // This is a reproducible source predicate receipt, not an authenticated
     // external history. Retain the real observed own values so the ordered
     // choice is verified rather than trusting a serialized target/index.
-    internal void Verify(NativeOpeningBranchReceipt receipt,Func<string,string,bool>? identityMatch=null){
+    internal void Verify(NativeOpeningBranchReceipt receipt,Func<string,string,bool>? identityMatch=null,int? committedFrame=null){
         if(receipt.FromState!=_initial.State||receipt.AtFrame!=Tick||!ReadSlots.SequenceEqual(receipt.Bank.Keys))
             throw new ArgumentException("Native opening branch receipt belongs to a different owned clock or bank.");
         int index;
@@ -80,6 +103,16 @@ internal sealed class SourceNativeOpeningBranches
         catch(SourceObjectReadException error){throw new ArgumentException("Native opening branch receipt has an out-of-domain integer operand.",error);}
         if(receipt.Index!=index||receipt.TargetState!=(index<0?_initial.State:_rows[index].Target))
             throw new ArgumentException("Native opening branch receipt does not match the first actual eligible site.");
+        var rule=receipt.Index>=0?ReturnFor(receipt.TargetState):null;
+        if(receipt.Return is {} terminal){
+            if(rule is null||terminal.AtFrame<receipt.AtFrame||
+               (rule.Tick is int at?
+                    terminal.AtFrame!=receipt.AtFrame+at||terminal.Animation.HasValue||terminal.ControlTick.HasValue:
+                    !rule.AnimationEnd||terminal.Animation is not int animation||terminal.ControlTick is not int raw||
+                    Program(receipt.TargetState)?.IsExactAnimEnd(animation,raw)!=true))
+                throw new ArgumentException("Native opening branch return does not match its actual destination predicate.");
+        }else if(rule?.Tick is int due&&committedFrame>receipt.AtFrame+due)
+            throw new ArgumentException("Missing actual timed branch destination return.");
     }
 
     private static void Fields(JsonElement row,params string[] fields){

@@ -56,12 +56,17 @@ def prove(link,domain,states,actions,policy,object_states):
         program,needed=lower_body(body)
         if domain.get('nativeOpeningOwnRandom') is True:
             expect(program.get('openingOwnRandom') is True,row,'nativeOpeningOwnRandom','explicit source-owned initial random domain has no proved VarRandom')
-        next_program=None;branch_programs=[]
+        next_program=None;branch_programs=[];branch_returns=[]
         if successor is not None:
             next_program,next_air=lower_body(successor)
             needed.update(next_air)
         for branch in branch_owners:
-            next_body,next_air=lower_body(branch);branch_programs.append(next_body);needed.update(next_air)
+            branch_body=branch
+            if domain.get('nativeOpeningBranchReturns') is True:
+                from .native_opening_branches import prove_return
+                branch_body,return_rule,return_site=prove_return(branch)
+                branch_returns.append((return_rule,return_site))
+            next_body,next_air=lower_body(branch_body);branch_programs.append(next_body);needed.update(next_air)
         needed.add(link.round_entry['firstAnimation'])
         needed.update(a['animation'] for a in link.round_entry.get('animationSteps',()))
         animations=air_data(row,actions,needed,finite_clock=True)
@@ -80,6 +85,10 @@ def prove(link,domain,states,actions,policy,object_states):
         link.round_entry['openingBranches']={'tick':branch_tick,'rows':branch_rows,
             'states':[{**p,'animations':list(animations.values())} for p in branch_programs]}
         if branch_identity:link.round_entry['openingBranches']['identity']=True
+        if branch_returns:
+            link.round_entry['openingBranches']['returns']=[rule for rule,_ in branch_returns]
+            for rule,site in branch_returns:
+                link.edge('authored-opening-transfer',f"state:{rule['state']}",'state:0',site,'value','pre-FIGHT/branch-return')
         for i,(site,branch) in enumerate(zip(branch_sites,branch_rows)):
             link.edge('authored-opening-transfer',f'state:{n}',f"state:{branch['target']}",site,'value',f'pre-FIGHT/source-order/{i}')
     if exit_row is not None:

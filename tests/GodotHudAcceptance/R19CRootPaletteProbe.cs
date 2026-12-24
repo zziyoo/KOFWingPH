@@ -43,7 +43,8 @@ public partial class R19CRootPaletteProbe:Node {
         var args=OS.GetCmdlineUserArgs();
         bool independent=args.Length==3&&args[2]=="independent-helper";
         bool animationEnd=args.Length==3&&args[2]=="native-opening-anim-exit";
-        bool orderedBranches=args.Length==3&&(args[2]=="native-opening-branches"||args[2]=="native-opening-branch-identity");
+        bool branchReturns=args.Length==3&&args[2]=="native-opening-branch-return";
+        bool orderedBranches=branchReturns||args.Length==3&&(args[2]=="native-opening-branches"||args[2]=="native-opening-branch-identity");
         bool openingRandom=orderedBranches||args.Length==3&&args[2]=="native-opening-random";
         bool successor=openingRandom||args.Length==3&&args[2]=="native-opening-successor";
         bool openingHost=animationEnd||successor||args.Length==3&&(args[2]=="native-opening"||args[2]=="native-opening-state"||args[2]=="native-opening-exit");
@@ -53,7 +54,7 @@ public partial class R19CRootPaletteProbe:Node {
         var packs=new[]{Load(args[0],0,authored),Load(args[1],1,authored)};
         var roster=new FightRoster(packs[0].Doc.Fighter,packs[1].Doc.Fighter);
         var plan=SourceObjectPlanLoader.Load(packs[0].Doc,packs[1].Doc)!.ForRoster(roster);
-        if(native){RunNative(plan,roster,packs,openingHost,animationEnd,successor,openingRandom,orderedBranches);return;}
+        if(native){RunNative(plan,roster,packs,openingHost,animationEnd,successor,openingRandom,orderedBranches,branchReturns);return;}
         var sim=new BattleSimulation(roster,sourceObjects:plan,sourceMatch:authored?new SourceMatchContext(1,0,0,2,5){SourceGameTimeBase=0}:null);
         var state=BattleState.CreateDefault();
         if(independent){RunIndependent(plan,sim,state,packs);return;}
@@ -119,7 +120,7 @@ public partial class R19CRootPaletteProbe:Node {
         layer.Clear();
         GD.Print($"R19C_ROOT_PALETTE_PASS independentHelpers={posesChecked} simultaneous=2,1 coloredPoseSamples={colored[0]},{colored[1]} restored={restores} retired=true screenPixelsVerified=false");
     }
-    private void RunNative(SourceObjectPlan plan,FightRoster roster,Pack[] packs,bool openingHost,bool animationEnd,bool successor,bool openingRandom,bool orderedBranches){
+    private void RunNative(SourceObjectPlan plan,FightRoster roster,Pack[] packs,bool openingHost,bool animationEnd,bool successor,bool openingRandom,bool orderedBranches,bool branchReturns){
         var layer=new SourceObjectVisualLayer();AddChild(layer);
         var match=new MatchSession(new(roundTimeSeconds:1),(_,_)=>roster,sourceObjectsForRoster:_=>plan,sourceRandomSeed:openingRandom?1:null);
         match.StartMatch();
@@ -133,7 +134,7 @@ public partial class R19CRootPaletteProbe:Node {
             // high; both high conditions overlap and first source site wins.
             exitTargets=[1751,1747];
         }
-        int?[] observedAnimationExits=new int?[2];int?[] observedBranches=new int?[2];
+        int?[] observedAnimationExits=new int?[2];int?[] observedBranches=new int?[2];int?[] observedBranchReturns=new int?[2];
         int? ExpectedExit(int seat)=>orderedBranches?(seat==0?0:1):successor?(seat==0?2:6):animationEnd?(seat==0?6:8):openingExits[seat];
 
 
@@ -179,6 +180,7 @@ public partial class R19CRootPaletteProbe:Node {
                     "actual opening random cursor drew again or diverged");
                 Check(state.SourceObjects!.RootVariables![0]["var(17)"]==0&&state.SourceObjects.RootVariables[1]["var(17)"]==2,
                     "actual opening own root bank lost a draw");
+                if(i==0&&branchReturns)Check(state.SourceObjects!.RootVariables![0]["var(31)"]==0,"first-team-round 5900 must clear the earlier -2 mode write before State 0");
                 if(i==0)Check(state.Fighter(0).SourceNeutral!.Animation==(orderedBranches?9901:9902)&&state.Fighter(1).SourceNeutral!.Animation==9900,
                     "actual opening sprite AIR did not read the immediately preceding own draw");
             }
@@ -198,13 +200,29 @@ public partial class R19CRootPaletteProbe:Node {
                             Check(receipt?.AtFrame==entry&&receipt.Index==(seat==0?1:0)&&receipt.TargetState==exitTargets[seat]&&
                                 receipt.Bank["var(17)"]==(seat==0?0:2),"actual ordered opening choice and own observed bank disagree");
                             observedBranches[seat]=receipt!.Index;
+                            if(branchReturns){
+                                int due=seat==0?0:6;
+                                if(i>=due){
+                                    Check(receipt.Return?.AtFrame==due,"actual branch destination did not return at its own clock");
+                                    if(seat==1){
+                                        Check(receipt.Return!.Animation==9901&&receipt.Return.ControlTick==4,
+                                            "actual branch destination animation-end receipt differs");
+                                        if(i==due)Check(state.Fighter(seat).SourceNeutral!.Animation==9901&&
+                                            state.Fighter(seat).SourceNeutral!.AnimationTick==2,"source standing did not inherit and draw the exact returned AIR");
+                                    }else Check(receipt.Return!.Animation is null&&receipt.Return.ControlTick is null,
+                                        "time-based actual return fabricated an animation-end receipt");
+                                    observedBranchReturns[seat]=due;
+                                }else Check(receipt.Return is null,"actual branch returned before its source predicate");
+                            }
                         }
                         if(successor&&i==entry&&transferred){
                             var cursor=state.Fighter(seat).SourceNeutral!;
                             Check(cursor.Animation==(seat==0?(orderedBranches?9901:9902):9900)&&cursor.AnimationTick==0,
                                 "source successor lost the actual inherited or explicit target first draw");
                         }
-                        return state.Fighter(seat).SourceNeutral?.State==(transferred?exitTargets[seat]:openingStates[seat])&&
+                        int expected=transferred?exitTargets[seat]:openingStates[seat];
+                        if(branchReturns&&observedBranchReturns[seat] is int returned){entry=returned;expected=0;}
+                        return state.Fighter(seat).SourceNeutral?.State==expected&&
                             state.Fighter(seat).SourceNeutral!.EntryFrame==entry&&state.Fighter(seat).SourceNeutral!.Ticks==i+1-entry&&
                             state.Fighter(seat).MoveId is null;
                     }),
@@ -212,7 +230,7 @@ public partial class R19CRootPaletteProbe:Node {
             }else if(openingHost&&i==openingTicks){
                 for(int seat=0;seat<2;seat++){
                     var cursor=state.Fighter(seat).SourceNeutral!;
-                    int entry=ExpectedExit(seat) is int at&&at<openingTicks&&exitTargets[seat]==0?at:openingStates[seat]==0?0:openingTicks;
+                    int entry=branchReturns?observedBranchReturns[seat]!.Value:ExpectedExit(seat) is int at&&at<openingTicks&&exitTargets[seat]==0?at:openingStates[seat]==0?0:openingTicks;
                     Check(cursor.State==0&&cursor.EntryFrame==entry,
                         "FIGHT did not enter the actual distinct source State 0 or restarted an existing one");
                 }
@@ -232,6 +250,7 @@ public partial class R19CRootPaletteProbe:Node {
         Check(colorSamples==4&&effectSamples==3&&coloredEffects==2&&restores==61+openingTicks,"incomplete native root color and independent screen effect matrix");
         Check(match.CurrentBattleState!.Fighters.All(f=>f.SourceLocalPaletteFx is null),"GameTime palette repeated at second native round");
         layer.Clear();
-        GD.Print($"R19C_ROOT_PALETTE_PASS nativeRootColors={colorSamples} independentOpeningEffects={effectSamples} coloredOwnerEffects={coloredEffects} restored={restores} secondRoundGameTime={60+openingTicks} openingTicks={openingTicks} authoredOpeningStates={openingStates[0]},{openingStates[1]} authoredExitTicks={string.Join(",",openingExits.Select(t=>t?.ToString()??"-"))} observedAnimEndTicks={string.Join(",",observedAnimationExits.Select(t=>t?.ToString()??"-"))} authoredOpeningSuccessors={exitTargets[0]},{exitTargets[1]} openingRandomDraws={match.CurrentBattleState!.SourceRandom?.Draws??0} observedBranches={string.Join(",",observedBranches.Select(t=>t?.ToString()??"-"))} screenPixelsVerified=false");
+        string returnEvidence=branchReturns?$" observedBranchReturns={string.Join(",",observedBranchReturns.Select(v=>v?.ToString()??"-"))}":"";
+        GD.Print($"R19C_ROOT_PALETTE_PASS nativeRootColors={colorSamples} independentOpeningEffects={effectSamples} coloredOwnerEffects={coloredEffects} restored={restores} secondRoundGameTime={60+openingTicks} openingTicks={openingTicks} authoredOpeningStates={openingStates[0]},{openingStates[1]} authoredExitTicks={string.Join(",",openingExits.Select(t=>t?.ToString()??"-"))} observedAnimEndTicks={string.Join(",",observedAnimationExits.Select(t=>t?.ToString()??"-"))} authoredOpeningSuccessors={exitTargets[0]},{exitTargets[1]} openingRandomDraws={match.CurrentBattleState!.SourceRandom?.Draws??0}{returnEvidence} observedBranches={string.Join(",",observedBranches.Select(t=>t?.ToString()??"-"))} screenPixelsVerified=false");
     }
 }
