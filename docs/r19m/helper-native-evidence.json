@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 1,
+  "tool": "R19M_Helper30000Audit",
+  "referencePin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "evidenceGrades": {
+    "nativeCases": "native-function-measured",
+    "fullFrameTiming": "static-source-anchor-plus-model",
+    "fullEngineRun": "not-executed"
+  },
+  "pinnedBlobs": {
+    "char.go": {
+      "blobSha1": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+      "bytes": 426726
+    },
+    "bytecode.go": {
+      "blobSha1": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+      "bytes": 466665
+    },
+    "compiler.go": {
+      "blobSha1": "d83faf938e32869c1da03ee37be7405e14140a58",
+      "bytes": 236060
+    },
+    "compiler_functions.go": {
+      "blobSha1": "59d2e42218b59e916875348ceba8140f5f42ae17",
+      "bytes": 213781
+    },
+    "system.go": {
+      "blobSha1": "3d1adce48d8ad64babb590fe865af41966612029",
+      "bytes": 191353
+    }
+  },
+  "anchorChecks": [
+    {
+      "name": "char.numhelper_own_slots_active_id_filter",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.helper_trigger_creation_order_skips_destroy_other_seat",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.ishelper_own_id_index_and_destroy_filter",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.newhelper_lowest_free_slot_append_limit_teamside",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.update_run_order_helper_attack_priority_and_id_tiebreak",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.action_order_and_dynamic_helper_append",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.action_prepare_and_finish_loops",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.action_run_minus1_before_current_and_pause_skip",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.command_requires_keyctrl0_and_non_nil_cmd",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.tick_lazily_allocates_helper_cmd_by_keyctrl0",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.helper_run_allocates_then_keyctrl_param_index",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "char.helper_init_changes_state_and_prepares_action",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.init_helper_default_keyctrl_only_4",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.action_prepare_pausebool_from_super_and_pause_movetime",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.action_prepare_decrements_active_movetime",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.action_prepare_requires_minus3",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.pause_only_sets_caller_pause_time",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "char.set_pause_time_clamps_caller_movetime_only",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.set_superpause_time_clamps_caller_movetime_only",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.command_update_pause_act_and_helper_keys",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.destroyself_marks_and_stops_current_state",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "char.destroyself_sets_csf_destroy_helper_only",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.char_list_update_removes_destroyed_on_tickframe",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "system.reset_round_destroys_nonpreserve_helpers_and_clears_vars",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.clear_player_assets_destroys_helpers_unless_preserve",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "char.intpersist_default_maxint32",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.var_range_set_defaults_zero_to_59",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.varrangeset_reads_optional_first_last",
+      "file": "compiler_functions.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.modify_player_teamside_targets_single_char_only",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "system.load_initial_teamside_from_player_slot_not_helper",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.action_step_round_and_char_action",
+      "file": "system.go",
+      "ok": true
+    }
+  ],
+  "anchorPassed": 31,
+  "anchorTotal": 31,
+  "nativeCases": {
+    "caseIds": [
+      "helper_trigger_after_A_destroy_first_id",
+      "helper_trigger_after_A_destroy_second_nil",
+      "helper_trigger_any_id_first",
+      "helper_trigger_first_id",
+      "helper_trigger_missing_nil",
+      "helper_trigger_negative_index_nil",
+      "helper_trigger_second_id",
+      "helper_trigger_specific_30100",
+      "helper_trigger_third_is_nil",
+      "ishelper_after_A_destroy_index0_A_false",
+      "ishelper_after_A_destroy_index0_B_true",
+      "ishelper_id_only_true_even_destroyed",
+      "ishelper_index0_live_A",
+      "ishelper_index1_live_A_false",
+      "ishelper_index1_live_B",
+      "ishelper_root_any",
+      "ishelper_specific_destroyed_A_false",
+      "newhelper_appended_creation_last",
+      "newhelper_appended_slot",
+      "newhelper_appended_slot_count",
+      "newhelper_children_last",
+      "newhelper_controller_copied",
+      "newhelper_creation_order_last_is_new",
+      "newhelper_helperid_zero_before_param",
+      "newhelper_helpermax_creation_count",
+      "newhelper_helpermax_refused_nil",
+      "newhelper_helpermax_slot_count",
+      "newhelper_keyctrl_default",
+      "newhelper_life_copied",
+      "newhelper_localcoord_copied",
+      "newhelper_new_id",
+      "newhelper_parent_copied",
+      "newhelper_prepare_called",
+      "newhelper_reused_pointer_is_slot1",
+      "newhelper_reused_slot",
+      "newhelper_slot_count_unchanged",
+      "newhelper_teamside_copied",
+      "newhelper_var_reset_by_init",
+      "numhelper_0_live_count",
+      "numhelper_30000_live_count",
+      "numhelper_after_A_destroy_count",
+      "numhelper_missing",
+      "numhelper_undefined_is_undefined",
+      "run_order_flags_cleared",
+      "run_order_helperA_before_idle_root",
+      "run_order_priority_table"
+    ],
+    "results": {
+      "helper_trigger_after_A_destroy_first_id": 12,
+      "helper_trigger_after_A_destroy_second_nil": true,
+      "helper_trigger_any_id_first": 11,
+      "helper_trigger_first_id": 11,
+      "helper_trigger_missing_nil": true,
+      "helper_trigger_negative_index_nil": true,
+      "helper_trigger_second_id": 12,
+      "helper_trigger_specific_30100": 13,
+      "helper_trigger_third_is_nil": true,
+      "ishelper_after_A_destroy_index0_A_false": true,
+      "ishelper_after_A_destroy_index0_B_true": true,
+      "ishelper_id_only_true_even_destroyed": true,
+      "ishelper_index0_live_A": true,
+      "ishelper_index1_live_A_false": false,
+      "ishelper_index1_live_B": true,
+      "ishelper_root_any": false,
+      "ishelper_specific_destroyed_A_false": false,
+      "newhelper_appended_creation_last": true,
+      "newhelper_appended_slot": 2,
+      "newhelper_appended_slot_count": 3,
+      "newhelper_children_last": true,
+      "newhelper_controller_copied": 0,
+      "newhelper_creation_order_last_is_new": true,
+      "newhelper_helperid_zero_before_param": 0,
+      "newhelper_helpermax_creation_count": 2,
+      "newhelper_helpermax_refused_nil": true,
+      "newhelper_helpermax_slot_count": 2,
+      "newhelper_keyctrl_default": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "newhelper_life_copied": 777,
+      "newhelper_localcoord_copied": 240,
+      "newhelper_new_id": 101,
+      "newhelper_parent_copied": 1,
+      "newhelper_prepare_called": 1,
+      "newhelper_reused_pointer_is_slot1": true,
+      "newhelper_reused_slot": 1,
+      "newhelper_slot_count_unchanged": 4,
+      "newhelper_teamside_copied": 1,
+      "newhelper_var_reset_by_init": 0,
+      "numhelper_0_live_count": 3,
+      "numhelper_30000_live_count": 2,
+      "numhelper_after_A_destroy_count": 1,
+      "numhelper_missing": 0,
+      "numhelper_undefined_is_undefined": true,
+      "run_order_flags_cleared": true,
+      "run_order_helperA_before_idle_root": [
+        2,
+        1
+      ],
+      "run_order_priority_table": [
+        5,
+        2,
+        3,
+        1,
+        4,
+        6
+      ]
+    }
+  },
+  "notes": [
+    "Native cases execute unmodified pinned Go function bodies with minimal synthetic receiver/world stubs; full Char.init/actionRun are not executed.",
+    "Full frame ordering, pause gate and corpus wiring are static-source-anchor model projections documented in the audit doc.",
+    "No original archive is read by this probe."
+  ]
+}

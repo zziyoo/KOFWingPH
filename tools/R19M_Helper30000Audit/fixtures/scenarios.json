@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "fixture": "m_fixture",
+  "note": "Original synthetic scenarios. minus1/plus1 mean a qualifying synthetic command branch is active for the helper on that tick; the birth tick still cannot use Command because helper.cmd is nil until tick().",
+  "scenarios": [
+    {
+      "id": "baseline_minus1_root_idle",
+      "description": "Idle root, helper first on ticks >=2, -1 write and same-tick root sync; helper retires next tick; -1 blocks respawn.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "ticks": [
+        {"minus1": true, "plus1": false},
+        {"minus1": true, "plus1": false},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "baseline_plus1_root_idle",
+      "description": "Idle root, +1 write on tick 2 syncs same tick; helper retires tick 3; +1 blocks respawn and remains readable by State 0.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "ticks": [
+        {"minus1": false, "plus1": true},
+        {"minus1": false, "plus1": true},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "plus1_root_attacking_sync_delayed",
+      "description": "Root attacking (move_type A, lower id) runs before helper; helper +1 write on tick 2 syncs on tick 3.",
+      "root": {"move_type": "A", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "ticks": [
+        {"minus1": false, "plus1": true},
+        {"minus1": false, "plus1": true},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "creation_tick_command_ignored",
+      "description": "A command held only on the creation tick cannot write because helper.cmd is nil until the end-of-frame tick().",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "ticks": [
+        {"minus1": true, "plus1": true},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "missing_helper_root_zero",
+      "description": "No helper (creation disabled) and root var 0: lookups are empty, sync writes nothing, State 0 sees 0.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": false,
+      "ticks": [
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "missing_helper_root_plus1_stale",
+      "description": "No helper but root already 1: !var(59) blocks creation; missing helper sync is falsy; State 0 still sees stale 1.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 1,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "ticks": [
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "two_helpers_oldest_zero_blocks_newer",
+      "description": "Seed helpers A (oldest, var 0) and B (newer, var 1): root sync reads only A and fails truthy gate; B never propagates.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "seed_helpers": [
+        {"var59": 0, "teamside": 1},
+        {"var59": 1, "teamside": 1}
+      ],
+      "ticks": [
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "two_helpers_oldest_plus1_destroys_both",
+      "description": "Seed helpers A (oldest, var 1) and B (var 0): root sync reads A -> 1 on tick 1; tick 2 both helpers see root 1 and retire.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "seed_helpers": [
+        {"var59": 1, "teamside": 1},
+        {"var59": 0, "teamside": 1}
+      ],
+      "ticks": [
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "side_teamside_facing_change_link_survives",
+      "description": "Helper is born with teamside 0; root changes teamside to 1 and swaps facing/position on tick 2. PlayerNo link still syncs helper +1.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 0,
+      "creation_enabled": true,
+      "ticks": [
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": true, "root_teamside": 1, "root_facing_swapped": true},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "pause_root_frozen_helper_writes_sync_after",
+      "description": "Pause freezes root State -1/State 0; helper with MaxInt pauseMovetime keeps running and writes +1 on tick 2. Sync waits until pause ends on tick 4.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "ticks": [
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": true, "pause": "pause"},
+        {"minus1": false, "plus1": false, "pause": "pause"},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "superpause_root_frozen_helper_writes_sync_after",
+      "description": "Same as pause: SuperPause freezes root (superMovetime 0) while helper superMovetime MaxInt keeps running.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "ticks": [
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": true, "pause": "superpause"},
+        {"minus1": false, "plus1": false, "pause": "superpause"},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "hitpause_sync_runs_creation_skipped",
+      "description": "Root hitpause skips creation controller (no ignorehitpause) but allows sync controller (ignorehitpause=1); State 0 body is skipped that tick.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "ticks": [
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": true, "hitpause": true},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    },
+    {
+      "id": "pause_blocks_creation_until_resume",
+      "description": "Root paused on tick 1 cannot run State -1 creation; helper is born on tick 2 after resume; first command write is tick 3.",
+      "root": {"move_type": "I", "runfirst": false, "controller": 0},
+      "initial_root_var59": 0,
+      "initial_root_teamside": 1,
+      "creation_enabled": true,
+      "ticks": [
+        {"minus1": false, "plus1": true, "pause": "pause"},
+        {"minus1": false, "plus1": true},
+        {"minus1": false, "plus1": true},
+        {"minus1": false, "plus1": false},
+        {"minus1": false, "plus1": false}
+      ]
+    }
+  ]
+}

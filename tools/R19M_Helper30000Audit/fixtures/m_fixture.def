@@ -1,0 +1,8 @@
+; R19M original minimal fixture (authored for this audit; no archive content).
+[Info]
+name = "M Minimal Helper Fixture"
+author = "R19M"
+
+[Files]
+cmd = m_fixture.cmd
+cns = m_fixture.cns

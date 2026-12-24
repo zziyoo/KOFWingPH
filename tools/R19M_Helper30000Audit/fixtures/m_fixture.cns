@@ -1,0 +1,36 @@
+; R19M original minimal fixture for helper ID 30000 lifecycle.
+[Statedef 0]
+type = S
+physics = S
+
+[State 0, Idle]
+type = Null
+trigger1 = 1
+
+[Statedef 30000]
+movetype = A
+ctrl = 0
+anim = 0
+
+[State 30000, Reject Non Helper]
+type = SelfState
+trigger1 = !IsHelper
+value = 0
+
+[State 30000, Arm Disable Flag]
+type = VarSet
+trigger1 = Command = "M_off_a" && Command = "M_off_b"
+trigger2 = Command = "M_off_quick"
+var(59) = -1
+
+[State 30000, Arm Enable Flag]
+type = VarSet
+triggerall = !var(59) && !root, var(59)
+trigger1 = Command = "M_on"
+trigger2 = Command = "M_on_alt1" || Command = "M_on_alt2"
+var(59) = 1
+
+[State 30000, Retire After Root Flag]
+type = DestroySelf
+triggerall = IsHelper
+trigger1 = root, var(59)

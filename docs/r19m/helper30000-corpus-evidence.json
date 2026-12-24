@@ -1,0 +1,1090 @@
+{
+  "schemaVersion": 1,
+  "tool": "R19M_Helper30000Audit",
+  "purpose": "Read-only desensitized corpus audit of helper 30000 creation, var(59) writes and root State -1 sync",
+  "referencePin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "archive": {
+    "sha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+    "allowedArchiveOnly": true,
+    "emitsStringLiterals": false,
+    "emitsSourceExcerpts": false,
+    "emitsAssets": false
+  },
+  "definition": {
+    "resolved": true,
+    "stateFiles": [
+      {
+        "key": "st",
+        "resolved": true
+      },
+      {
+        "key": "st1",
+        "resolved": true
+      },
+      {
+        "key": "st2",
+        "resolved": true
+      },
+      {
+        "key": "st3",
+        "resolved": true
+      },
+      {
+        "key": "st4",
+        "resolved": true
+      },
+      {
+        "key": "st5",
+        "resolved": true
+      },
+      {
+        "key": "st6",
+        "resolved": true
+      },
+      {
+        "key": "st7",
+        "resolved": true
+      },
+      {
+        "key": "cmd",
+        "resolved": true
+      },
+      {
+        "key": "stcommon",
+        "resolved": true
+      }
+    ],
+    "stateFileRoles": {
+      "st": "Terry.cns",
+      "st1": "Terry-N.cns",
+      "st2": "Terry-S.cns",
+      "st3": "Terry-H.cns",
+      "st4": "Terry-2-3.cns",
+      "st5": "Helper.cns",
+      "st6": "Config.cns",
+      "st7": "Member.cns",
+      "cmd": "Terry.cmd",
+      "stcommon": "common_kof.cns"
+    }
+  },
+  "summary": {
+    "controllers": 2824,
+    "helperControllers": 51,
+    "helper30000CreationSites": 1,
+    "state30000DefinitionSites": 1,
+    "var59WriteSites": 3,
+    "var59ReadOccurrences": 341,
+    "var59ReadFieldSites": 340,
+    "predicateCallSites": {
+      "helper(30000)": {
+        "occurrences": 2,
+        "controllerSites": 1
+      },
+      "ishelper": {
+        "occurrences": 20,
+        "controllerSites": 17
+      },
+      "ishelper(30000)": {
+        "occurrences": 1,
+        "controllerSites": 1
+      },
+      "ishelper-bare": {
+        "occurrences": 131,
+        "controllerSites": 131
+      },
+      "numhelper(30000)": {
+        "occurrences": 2,
+        "controllerSites": 2
+      }
+    },
+    "parseErrors": 0
+  },
+  "creation": {
+    "sites": [
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 1843,
+        "controller": "helper",
+        "fields": {
+          "type": "Helper",
+          "helpertype": "Normal",
+          "stateno": "30000",
+          "id": "30000",
+          "pos": "9999,9999",
+          "keyctrl": "1",
+          "pausemovetime": "2147483647",
+          "supermovetime": "2147483647",
+          "name": "<redacted>"
+        },
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "(! numhelper(30000)) && (! var(59))",
+              "exprCount": 2,
+              "commandMentions": 0,
+              "stringLiteralCount": 0,
+              "symbols": []
+            }
+          ],
+          "branchCount": 1,
+          "condition": "((! numhelper(30000)) && (! var(59)))",
+          "parseErrors": []
+        }
+      }
+    ],
+    "stateMinus1ControllersBeforeCreation": 86,
+    "syncAfterCreationSameState": true
+  },
+  "stateDefinitions": {
+    "minus1": [
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 589,
+        "headerKeys": [],
+        "fields": {},
+        "controllerCount": 236
+      }
+    ],
+    "zero": [
+      {
+        "state": 0,
+        "file": "common_kof.cns",
+        "line": 30,
+        "headerKeys": [
+          "physics",
+          "sprpriority",
+          "type"
+        ],
+        "fields": {
+          "type": "S",
+          "physics": "S"
+        },
+        "controllerCount": 6
+      }
+    ],
+    "target": [
+      {
+        "state": 30000,
+        "file": "Terry.cns",
+        "line": 2712,
+        "headerKeys": [
+          "anim",
+          "ctrl",
+          "movetype"
+        ],
+        "fields": {
+          "movetype": "A",
+          "ctrl": "0",
+          "anim": "0"
+        },
+        "controllerCount": 7
+      }
+    ],
+    "roundIntro5900": [
+      {
+        "state": 5900,
+        "file": "common_kof.cns",
+        "line": 3977,
+        "headerKeys": [
+          "type"
+        ],
+        "fields": {
+          "type": "S"
+        },
+        "controllerCount": 8
+      }
+    ]
+  },
+  "state30000": {
+    "controllersInOrder": [
+      {
+        "line": 2717,
+        "file": "Terry.cns",
+        "controller": "selfstate",
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "(! ishelper)",
+              "exprCount": 1,
+              "commandMentions": 0,
+              "stringLiteralCount": 0,
+              "symbols": [
+                "ishelper"
+              ]
+            }
+          ],
+          "branchCount": 1,
+          "condition": "((! ishelper))",
+          "parseErrors": []
+        },
+        "fieldsRedacted": {
+          "value": "0"
+        }
+      },
+      {
+        "line": 2722,
+        "file": "Terry.cns",
+        "controller": "assertspecial",
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "1",
+              "exprCount": 1,
+              "commandMentions": 0,
+              "stringLiteralCount": 0,
+              "symbols": []
+            }
+          ],
+          "branchCount": 1,
+          "condition": "(1)",
+          "parseErrors": []
+        },
+        "fieldsRedacted": {
+          "flag": "Invisible"
+        }
+      },
+      {
+        "line": 2727,
+        "file": "Terry.cns",
+        "controller": "hitby",
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "1",
+              "exprCount": 1,
+              "commandMentions": 0,
+              "stringLiteralCount": 0,
+              "symbols": []
+            }
+          ],
+          "branchCount": 1,
+          "condition": "(1)",
+          "parseErrors": []
+        },
+        "fieldsRedacted": {
+          "value": "",
+          "value2": "<redacted>"
+        }
+      },
+      {
+        "line": 2733,
+        "file": "Terry.cns",
+        "controller": "attackdist",
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "1",
+              "exprCount": 1,
+              "commandMentions": 0,
+              "stringLiteralCount": 0,
+              "symbols": []
+            }
+          ],
+          "branchCount": 1,
+          "condition": "(1)",
+          "parseErrors": []
+        },
+        "fieldsRedacted": {
+          "value": "0"
+        }
+      },
+      {
+        "line": 2738,
+        "file": "Terry.cns",
+        "controller": "varset",
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger2",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger3",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger4",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger5",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger6",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger7",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger8",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger9",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger10",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger11",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger12",
+              "expr": "(((roundstate = 0) || (roundstate = 1)) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 1,
+              "stringLiteralCount": 1,
+              "symbols": [
+                "command",
+                "roundstate"
+              ]
+            }
+          ],
+          "branchCount": 12,
+          "condition": "(((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || ((((roundstate = 0) || (roundstate = 1)) && (command = <str>)))",
+          "parseErrors": []
+        },
+        "fieldsRedacted": {
+          "var(59)": "-1"
+        }
+      },
+      {
+        "line": 2754,
+        "file": "Terry.cns",
+        "controller": "varset",
+        "triggerSummary": {
+          "triggerAll": "((! var(59)) && (! root -> var(59)))",
+          "triggerAllExprCount": 1,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "(command = <str>)",
+              "exprCount": 1,
+              "commandMentions": 1,
+              "stringLiteralCount": 1,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger2",
+              "expr": "(((((command = <str>) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 5,
+              "stringLiteralCount": 5,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger3",
+              "expr": "(((((((command = <str>) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 7,
+              "stringLiteralCount": 7,
+              "symbols": [
+                "command"
+              ]
+            }
+          ],
+          "branchCount": 3,
+          "condition": "(((! var(59)) && (! root -> var(59)))) && ((command = <str>) || (((((command = <str>) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (((((((command = <str>) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)))",
+          "parseErrors": []
+        },
+        "fieldsRedacted": {
+          "var(59)": "1"
+        }
+      },
+      {
+        "line": 2762,
+        "file": "Terry.cns",
+        "controller": "destroyself",
+        "triggerSummary": {
+          "triggerAll": "ishelper",
+          "triggerAllExprCount": 1,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "root -> var(59)",
+              "exprCount": 1,
+              "commandMentions": 0,
+              "stringLiteralCount": 0,
+              "symbols": [
+                "root"
+              ]
+            }
+          ],
+          "branchCount": 1,
+          "condition": "(ishelper) && (root -> var(59))",
+          "parseErrors": []
+        },
+        "fieldsRedacted": {}
+      }
+    ],
+    "entryFields": {
+      "movetype": "A",
+      "ctrl": "0",
+      "anim": "0"
+    }
+  },
+  "var59": {
+    "writes": [
+      {
+        "state": 30000,
+        "file": "Terry.cns",
+        "line": 2738,
+        "controller": "varset",
+        "kind": "helper_local_literal",
+        "literal": -1,
+        "rhsSummary": "(- 1)",
+        "rhsRedirectReads": [],
+        "ignorehitpause": null,
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger2",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger3",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger4",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger5",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger6",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger7",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger8",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger9",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger10",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger11",
+              "expr": "((command = <str>) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 2,
+              "stringLiteralCount": 2,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger12",
+              "expr": "(((roundstate = 0) || (roundstate = 1)) && (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 1,
+              "stringLiteralCount": 1,
+              "symbols": [
+                "command",
+                "roundstate"
+              ]
+            }
+          ],
+          "branchCount": 12,
+          "condition": "(((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || (((command = <str>) && (command = <str>))) || ((((roundstate = 0) || (roundstate = 1)) && (command = <str>)))",
+          "parseErrors": []
+        },
+        "var59ReadsInController": []
+      },
+      {
+        "state": 30000,
+        "file": "Terry.cns",
+        "line": 2754,
+        "controller": "varset",
+        "kind": "helper_local_literal",
+        "literal": 1,
+        "rhsSummary": "1",
+        "rhsRedirectReads": [],
+        "ignorehitpause": null,
+        "triggerSummary": {
+          "triggerAll": "((! var(59)) && (! root -> var(59)))",
+          "triggerAllExprCount": 1,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "(command = <str>)",
+              "exprCount": 1,
+              "commandMentions": 1,
+              "stringLiteralCount": 1,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger2",
+              "expr": "(((((command = <str>) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 5,
+              "stringLiteralCount": 5,
+              "symbols": [
+                "command"
+              ]
+            },
+            {
+              "field": "trigger3",
+              "expr": "(((((((command = <str>) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>))",
+              "exprCount": 1,
+              "commandMentions": 7,
+              "stringLiteralCount": 7,
+              "symbols": [
+                "command"
+              ]
+            }
+          ],
+          "branchCount": 3,
+          "condition": "(((! var(59)) && (! root -> var(59)))) && ((command = <str>) || (((((command = <str>) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (((((((command = <str>) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)) || (command = <str>)))",
+          "parseErrors": []
+        },
+        "var59ReadsInController": [
+          {
+            "field": "triggerall",
+            "scope": null
+          },
+          {
+            "field": "triggerall",
+            "scope": "root"
+          }
+        ]
+      },
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 1950,
+        "controller": "varset",
+        "kind": "root_sync_from_helper",
+        "literal": null,
+        "rhsSummary": "helper(30000) -> var(59)",
+        "rhsRedirectReads": [
+          {
+            "fn": "var",
+            "slot": 59,
+            "scope": "helper(30000)"
+          }
+        ],
+        "ignorehitpause": "1",
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "(! ishelper) && numhelper(30000) && helper(30000) -> var(59)",
+              "exprCount": 3,
+              "commandMentions": 0,
+              "stringLiteralCount": 0,
+              "symbols": [
+                "ishelper"
+              ]
+            }
+          ],
+          "branchCount": 1,
+          "condition": "((! ishelper) && numhelper(30000) && helper(30000) -> var(59))",
+          "parseErrors": []
+        },
+        "var59ReadsInController": [
+          {
+            "field": "trigger1",
+            "scope": "helper(30000)"
+          },
+          {
+            "field": "var(59)",
+            "scope": "helper(30000)"
+          }
+        ]
+      }
+    ],
+    "reads": {
+      "occurrences": 341,
+      "fieldSites": 340,
+      "scopeCounts": {
+        "helper(30000)": 2,
+        "local": 305,
+        "root": 34
+      },
+      "states": [
+        -3,
+        -2,
+        -1,
+        0,
+        19,
+        20,
+        40,
+        99,
+        100,
+        120,
+        130,
+        131,
+        132,
+        140,
+        150,
+        151,
+        152,
+        153,
+        160,
+        720,
+        760,
+        761,
+        1450,
+        1550,
+        1551,
+        1560,
+        1561,
+        30000,
+        30100,
+        40000
+      ],
+      "stateCount": 30,
+      "byStateScope": [
+        {
+          "state": -3,
+          "scope": "local",
+          "count": 6
+        },
+        {
+          "state": -2,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": -1,
+          "scope": "helper(30000)",
+          "count": 2
+        },
+        {
+          "state": -1,
+          "scope": "local",
+          "count": 218
+        },
+        {
+          "state": 0,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 19,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 20,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 40,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 99,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 100,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 120,
+          "scope": "local",
+          "count": 8
+        },
+        {
+          "state": 130,
+          "scope": "local",
+          "count": 6
+        },
+        {
+          "state": 131,
+          "scope": "local",
+          "count": 6
+        },
+        {
+          "state": 132,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 140,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 150,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 151,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 152,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 153,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 160,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 720,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 760,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 761,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 1450,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 1550,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 1551,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 1560,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 1561,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 30000,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 30000,
+          "scope": "root",
+          "count": 2
+        },
+        {
+          "state": 30100,
+          "scope": "root",
+          "count": 2
+        },
+        {
+          "state": 40000,
+          "scope": "root",
+          "count": 30
+        }
+      ]
+    },
+    "guardsInStateMinus1": [
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 1922,
+        "controller": "changestate",
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "ishelper(30000) && (stateno != 30000)",
+              "exprCount": 2,
+              "commandMentions": 0,
+              "stringLiteralCount": 0,
+              "symbols": [
+                "stateno"
+              ]
+            }
+          ],
+          "branchCount": 1,
+          "condition": "(ishelper(30000) && (stateno != 30000))",
+          "parseErrors": []
+        }
+      }
+    ]
+  },
+  "roundLifecycle": {
+    "defHasIntPersistIndex": false,
+    "effectiveIntPersistIndex": "MaxInt32 (engine default; resetRound clears var slots below it)",
+    "state5900VarRangeSets": [
+      {
+        "state": 5900,
+        "file": "common_kof.cns",
+        "line": 4000,
+        "controller": "varrangeset",
+        "first": null,
+        "last": null,
+        "value": 0,
+        "fvalue": null,
+        "effectiveRange": [
+          0,
+          59
+        ],
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "(roundsexisted = 0)",
+              "exprCount": 1,
+              "commandMentions": 0,
+              "stringLiteralCount": 0,
+              "symbols": [
+                "roundsexisted"
+              ]
+            }
+          ],
+          "branchCount": 1,
+          "condition": "((roundsexisted = 0))",
+          "parseErrors": []
+        }
+      },
+      {
+        "state": 5900,
+        "file": "common_kof.cns",
+        "line": 4005,
+        "controller": "varrangeset",
+        "first": null,
+        "last": null,
+        "value": null,
+        "fvalue": 0,
+        "effectiveRange": [
+          0,
+          59
+        ],
+        "triggerSummary": {
+          "triggerAll": null,
+          "triggerAllExprCount": 0,
+          "branches": [
+            {
+              "field": "trigger1",
+              "expr": "(roundsexisted = 0)",
+              "exprCount": 1,
+              "commandMentions": 0,
+              "stringLiteralCount": 0,
+              "symbols": [
+                "roundsexisted"
+              ]
+            }
+          ],
+          "branchCount": 1,
+          "condition": "((roundsexisted = 0))",
+          "parseErrors": []
+        }
+      }
+    ],
+    "helper30000ControllerFields": {
+      "pausemovetime": 2147483647,
+      "supermovetime": 2147483647
+    }
+  },
+  "evidenceGrade": "static-source-metadata",
+  "limitations": [
+    "Corpus metadata only; no engine run over the original archive.",
+    "Command literal names are counted and redacted, never emitted.",
+    "Reachability of individual command branches is not evaluated here."
+  ]
+}

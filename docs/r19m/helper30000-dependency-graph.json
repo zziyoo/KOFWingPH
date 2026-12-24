@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 1,
+  "tool": "R19M_Helper30000Audit",
+  "source": "desensitized metadata from authorized archive; no command names or source excerpts",
+  "referencePin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "nodes": [
+    {
+      "id": "root_state_minus1_clock",
+      "kind": "scheduler",
+      "label": "Root State -1 per-tick execution (non-paused, keyctrl[0])",
+      "evidence": "native-anchor+metadata"
+    },
+    {
+      "id": "helper_30000_birth",
+      "kind": "creation",
+      "label": "Helper ID 30000 birth controller (State -1)",
+      "state": -1,
+      "line": 1843,
+      "evidence": "metadata+fixed-source-derived"
+    },
+    {
+      "id": "numhelper_30000",
+      "kind": "predicate",
+      "label": "NumHelper(30000): live slot count for own playerNo (skips CSF_destroy)",
+      "callSites": {
+        "occurrences": 2,
+        "controllerSites": 2
+      },
+      "evidence": "native-function-measured"
+    },
+    {
+      "id": "helper_lookup_30000",
+      "kind": "predicate",
+      "label": "Helper(30000): oldest live creationOrder match for own playerNo",
+      "callSites": {
+        "occurrences": 2,
+        "controllerSites": 1
+      },
+      "evidence": "native-function-measured"
+    },
+    {
+      "id": "helper_slot_pool",
+      "kind": "runtime",
+      "label": "Per-player helper slot pool (reuse lowest helperIndex<0; append else; HelperMax)",
+      "evidence": "native-function-measured"
+    },
+    {
+      "id": "helper_30000_state",
+      "kind": "state",
+      "label": "Helper State 30000 (movetype A, ctrl 0)",
+      "evidence": "metadata"
+    },
+    {
+      "id": "command_buffer_helper",
+      "kind": "input",
+      "label": "Helper own command buffer (keyctrl=1; allocated lazily in tick; empty on birth tick)",
+      "evidence": "fixed-source-derived"
+    },
+    {
+      "id": "helper_var59",
+      "kind": "variable",
+      "label": "Helper-local var(59)",
+      "writes": 3,
+      "evidence": "metadata"
+    },
+    {
+      "id": "root_var59",
+      "kind": "variable",
+      "label": "Root-local var(59)",
+      "reads": 341,
+      "evidence": "metadata"
+    },
+    {
+      "id": "root_sync_minus1",
+      "kind": "controller",
+      "label": "Root State -1 VarSet sync (ignorehitpause=1)",
+      "line": 1950,
+      "evidence": "metadata+fixed-source-derived"
+    },
+    {
+      "id": "destroy_self",
+      "kind": "lifecycle",
+      "label": "Helper DestroySelf when root,var(59) truthy",
+      "evidence": "fixed-source-derived"
+    },
+    {
+      "id": "helper_state_minus1_guard",
+      "kind": "controller",
+      "label": "State -1 guards redirect helper back to State 30000",
+      "sites": 1,
+      "evidence": "metadata"
+    },
+    {
+      "id": "root_state0_turn",
+      "kind": "consumer",
+      "label": "Root State 0 Turn and root AI gates consuming var(59)",
+      "readScopes": {
+        "helper(30000)": 2,
+        "local": 305,
+        "root": 34
+      },
+      "evidence": "metadata"
+    },
+    {
+      "id": "round_reset",
+      "kind": "lifecycle",
+      "label": "Round reset: destroy non-preserve helpers; clear root var below intPersistIndex",
+      "defHasIntPersistIndex": false,
+      "state5900Resets": 2,
+      "evidence": "metadata+fixed-source-derived"
+    },
+    {
+      "id": "teamside_playerNo",
+      "kind": "relationship",
+      "label": "PlayerNo (link key) vs TeamSide (birth copy only)",
+      "evidence": "fixed-source-derived"
+    },
+    {
+      "id": "pause_gate",
+      "kind": "scheduler",
+      "label": "Pause/SuperPause per-char pauseBool; helper MaxInt movetime persists",
+      "evidence": "fixed-source-derived"
+    }
+  ],
+  "edges": [
+    {
+      "from": "root_state_minus1_clock",
+      "to": "helper_30000_birth",
+      "relation": "executes"
+    },
+    {
+      "from": "numhelper_30000",
+      "to": "helper_30000_birth",
+      "relation": "gates",
+      "negated": true,
+      "group": "trigger1 (AND)"
+    },
+    {
+      "from": "root_var59",
+      "to": "helper_30000_birth",
+      "relation": "gates",
+      "negated": true,
+      "group": "trigger1 (AND)"
+    },
+    {
+      "from": "helper_30000_birth",
+      "to": "helper_slot_pool",
+      "relation": "allocates"
+    },
+    {
+      "from": "helper_slot_pool",
+      "to": "helper_30000_state",
+      "relation": "initializes",
+      "state": 30000
+    },
+    {
+      "from": "helper_30000_birth",
+      "to": "command_buffer_helper",
+      "relation": "keyctrl=1 opts into own cmd buffer",
+      "lazy": true
+    },
+    {
+      "from": "command_buffer_helper",
+      "to": "helper_30000_state",
+      "relation": "gates Command triggers"
+    },
+    {
+      "from": "command_buffer_helper",
+      "to": "helper_var59",
+      "relation": "writes",
+      "value": -1,
+      "branches": 12
+    },
+    {
+      "from": "helper_var59",
+      "to": "helper_var59",
+      "relation": "gates",
+      "value": 1,
+      "note": "!var(59) triggerall guard on +1 write"
+    },
+    {
+      "from": "root_var59",
+      "to": "helper_var59",
+      "relation": "gates",
+      "value": 1,
+      "negated": true,
+      "note": "!root,var(59) triggerall guard on +1 write"
+    },
+    {
+      "from": "command_buffer_helper",
+      "to": "helper_var59",
+      "relation": "writes",
+      "value": 1,
+      "branches": 3
+    },
+    {
+      "from": "root_state_minus1_clock",
+      "to": "root_sync_minus1",
+      "relation": "executes"
+    },
+    {
+      "from": "root_sync_minus1",
+      "to": "root_var59",
+      "relation": "writes"
+    },
+    {
+      "from": "root_var59",
+      "to": "root_sync_minus1",
+      "relation": "gates",
+      "negated": true,
+      "note": "!IsHelper (root only)"
+    },
+    {
+      "from": "numhelper_30000",
+      "to": "root_sync_minus1",
+      "relation": "gates"
+    },
+    {
+      "from": "helper_lookup_30000",
+      "to": "root_sync_minus1",
+      "relation": "selects"
+    },
+    {
+      "from": "helper_var59",
+      "to": "root_sync_minus1",
+      "relation": "reads",
+      "via": "helper(30000),var(59); truthy gate"
+    },
+    {
+      "from": "helper_lookup_30000",
+      "to": "helper_var59",
+      "relation": "reads_first_oldest_live"
+    },
+    {
+      "from": "helper_slot_pool",
+      "to": "numhelper_30000",
+      "relation": "counts"
+    },
+    {
+      "from": "helper_slot_pool",
+      "to": "helper_lookup_30000",
+      "relation": "orders"
+    },
+    {
+      "from": "teamside_playerNo",
+      "to": "helper_lookup_30000",
+      "relation": "scopes_by_playerNo_not_teamside"
+    },
+    {
+      "from": "root_var59",
+      "to": "root_state0_turn",
+      "relation": "read"
+    },
+    {
+      "from": "root_var59",
+      "to": "destroy_self",
+      "relation": "gates",
+      "note": "root,var(59) truthy"
+    },
+    {
+      "from": "helper_30000_state",
+      "to": "destroy_self",
+      "relation": "executes_in_order"
+    },
+    {
+      "from": "destroy_self",
+      "to": "helper_lookup_30000",
+      "relation": "excludes",
+      "via": "CSF_destroy"
+    },
+    {
+      "from": "destroy_self",
+      "to": "numhelper_30000",
+      "relation": "excludes",
+      "via": "CSF_destroy"
+    },
+    {
+      "from": "destroy_self",
+      "to": "helper_slot_pool",
+      "relation": "frees_slot_next_update"
+    },
+    {
+      "from": "helper_state_minus1_guard",
+      "to": "helper_30000_state",
+      "relation": "redirects_states_back"
+    },
+    {
+      "from": "helper_30000_state",
+      "to": "helper_state_minus1_guard",
+      "relation": "enables_guard_via_ishelper(30000)"
+    },
+    {
+      "from": "round_reset",
+      "to": "root_var59",
+      "relation": "clears",
+      "note": "varRangeSet(0,intPersistIndex-1,0)"
+    },
+    {
+      "from": "round_reset",
+      "to": "helper_slot_pool",
+      "relation": "destroys_non_preserve"
+    },
+    {
+      "from": "round_reset",
+      "to": "helper_var59",
+      "relation": "clears_on_new_helper_init",
+      "note": "fresh map via init()"
+    },
+    {
+      "from": "pause_gate",
+      "to": "root_state_minus1_clock",
+      "relation": "skips_when_root_pauseBool"
+    },
+    {
+      "from": "pause_gate",
+      "to": "helper_30000_state",
+      "relation": "does_not_pause_helper_maxint_movetime"
+    },
+    {
+      "from": "teamside_playerNo",
+      "to": "helper_slot_pool",
+      "relation": "copies_teamside_at_birth"
+    },
+    {
+      "from": "teamside_playerNo",
+      "to": "root_var59",
+      "relation": "no_edge_from_teamside_or_facing"
+    }
+  ],
+  "nonEdges": [
+    {
+      "between": [
+        "teamside_or_facing",
+        "root_var59"
+      ],
+      "effect": "none: sync/lookup keyed by playerNo, helper State 30000 has no teamside/facing trigger"
+    },
+    {
+      "between": [
+        "teamside_or_facing",
+        "helper_lookup_30000"
+      ],
+      "effect": "none: helperTrigger filters playerNo, not teamSide"
+    },
+    {
+      "between": [
+        "helper_var59",
+        "root_var59"
+      ],
+      "effect": "indirect only: no automatic sharing; copy occurs solely in root State -1 controller"
+    },
+    {
+      "between": [
+        "root_var59",
+        "helper_var59"
+      ],
+      "effect": "indirect destroy gate only; no value copy into helper"
+    }
+  ],
+  "graphLegend": {
+    "gates": "truthiness / numeric requirement for execution or write",
+    "writes": "assignment destination",
+    "reads": "value read",
+    "selects": "target resolution",
+    "excludes": "skipped from query",
+    "evidence": "metadata = archive-derived; fixed-source-derived = static anchor/model; native-function-measured = extracted pinned Go function executed"
+  }
+}

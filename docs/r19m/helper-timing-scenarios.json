@@ -1,0 +1,1961 @@
+{
+  "schemaVersion": 1,
+  "tool": "R19M_Helper30000Audit",
+  "model": "helper30000-timing-v1",
+  "referencePin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "evidenceGrade": "static-source-anchor-plus-model",
+  "scope": "Explicit model projection of pinned source scheduling; not a full engine or BattleCore run.",
+  "assumptions": [
+    "Root current state in State 0 is idle (move_type I) unless scenario overrides root.move_type.",
+    "Helper State 30000 has move_type A and therefore priority 5; root idle priority is 4.",
+    "Root creation controller and sync controller appear in this order in the audited State -1.",
+    "A new helper is appended to runOrder and processed later in the same tick; its cmd is nil until tick() at end of tick.",
+    "minus1/plus1 scenario flags stand for a qualifying synthetic command branch; real command names are not embedded.",
+    "Pause/SuperPause fields model global trap active at actionPrepare: root pauseMovetime/superMovetime = 0, helper MaxInt > 0."
+  ],
+  "fixtureChecks": [
+    {
+      "name": "def_declares_original_fixture",
+      "ok": true
+    },
+    {
+      "name": "cmd_creates_helper_30000",
+      "ok": true
+    },
+    {
+      "name": "cmd_creation_gates_numhelper_and_root_var59",
+      "ok": true
+    },
+    {
+      "name": "cmd_root_sync_has_ignorehitpause",
+      "ok": true
+    },
+    {
+      "name": "cmd_keeps_helper_state_guard",
+      "ok": true
+    },
+    {
+      "name": "cns_state_30000_movetype_A_ctrl_0",
+      "ok": true
+    },
+    {
+      "name": "cns_writes_minus1_and_plus1",
+      "ok": true
+    },
+    {
+      "name": "cns_plus1_guarded_by_local_and_root_zero",
+      "ok": true
+    },
+    {
+      "name": "cns_destroyself_on_root_flag",
+      "ok": true
+    },
+    {
+      "name": "fixture_uses_only_synthetic_ascii_commands",
+      "ok": true
+    }
+  ],
+  "fixtureChecksPassed": 10,
+  "fixtureChecksTotal": 10,
+  "scenarios": [
+    {
+      "id": "baseline_minus1_root_idle",
+      "description": "Idle root, helper first on ticks >=2, -1 write and same-tick root sync; helper retires next tick; -1 blocks respawn.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_created",
+              "helper": 100,
+              "slot": 1,
+              "teamside_copied": 1,
+              "birth_tick": 1
+            },
+            {
+              "event": "helper_command_ignored_cmd_nil",
+              "helper": 100
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_write_var59",
+              "helper": 100,
+              "from": 0,
+              "to": -1
+            },
+            {
+              "event": "root_sync_write",
+              "from": 0,
+              "to": -1,
+              "source_helper": 100
+            }
+          ],
+          "root_var59": -1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": -1,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": -1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_destroy_self",
+              "helper": 100,
+              "root_var59": -1
+            }
+          ],
+          "root_var59": -1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": -1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": -1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": true,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "cleanup_destroyed_slot",
+              "helper": 100,
+              "slot": 1
+            }
+          ],
+          "root_var59": -1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": -1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        }
+      ],
+      "finalRootVar59": -1,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 0
+    },
+    {
+      "id": "baseline_plus1_root_idle",
+      "description": "Idle root, +1 write on tick 2 syncs same tick; helper retires tick 3; +1 blocks respawn and remains readable by State 0.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_created",
+              "helper": 100,
+              "slot": 1,
+              "teamside_copied": 1,
+              "birth_tick": 1
+            },
+            {
+              "event": "helper_command_ignored_cmd_nil",
+              "helper": 100
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_write_var59",
+              "helper": 100,
+              "from": 0,
+              "to": 1
+            },
+            {
+              "event": "root_sync_write",
+              "from": 0,
+              "to": 1,
+              "source_helper": 100
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_destroy_self",
+              "helper": 100,
+              "root_var59": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": true,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "cleanup_destroyed_slot",
+              "helper": 100,
+              "slot": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        }
+      ],
+      "finalRootVar59": 1,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 0
+    },
+    {
+      "id": "plus1_root_attacking_sync_delayed",
+      "description": "Root attacking (move_type A, lower id) runs before helper; helper +1 write on tick 2 syncs on tick 3.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_created",
+              "helper": 100,
+              "slot": 1,
+              "teamside_copied": 1,
+              "birth_tick": 1
+            },
+            {
+              "event": "helper_command_ignored_cmd_nil",
+              "helper": 100
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root",
+            "h100"
+          ],
+          "events": [
+            {
+              "event": "helper_write_var59",
+              "helper": 100,
+              "from": 0,
+              "to": 1
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root",
+            "h100"
+          ],
+          "events": [
+            {
+              "event": "root_sync_write",
+              "from": 0,
+              "to": 1,
+              "source_helper": 100
+            },
+            {
+              "event": "helper_destroy_self",
+              "helper": 100,
+              "root_var59": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": true,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "cleanup_destroyed_slot",
+              "helper": 100,
+              "slot": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        }
+      ],
+      "finalRootVar59": 1,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 0
+    },
+    {
+      "id": "creation_tick_command_ignored",
+      "description": "A command held only on the creation tick cannot write because helper.cmd is nil until the end-of-frame tick().",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_created",
+              "helper": 100,
+              "slot": 1,
+              "teamside_copied": 1,
+              "birth_tick": 1
+            },
+            {
+              "event": "helper_command_ignored_cmd_nil",
+              "helper": 100
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        }
+      ],
+      "finalRootVar59": 0,
+      "finalActiveHelperCount": 1,
+      "finalPendingDestroyCount": 0
+    },
+    {
+      "id": "missing_helper_root_zero",
+      "description": "No helper (creation disabled) and root var 0: lookups are empty, sync writes nothing, State 0 sees 0.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        }
+      ],
+      "finalRootVar59": 0,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 0
+    },
+    {
+      "id": "missing_helper_root_plus1_stale",
+      "description": "No helper but root already 1: !var(59) blocks creation; missing helper sync is falsy; State 0 still sees stale 1.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        }
+      ],
+      "finalRootVar59": 1,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 0
+    },
+    {
+      "id": "two_helpers_oldest_zero_blocks_newer",
+      "description": "Seed helpers A (oldest, var 0) and B (newer, var 1): root sync reads only A and fails truthy gate; B never propagates.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "h101",
+            "root"
+          ],
+          "events": [],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100,
+            101
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 0,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            },
+            {
+              "id": 101,
+              "slot": 2,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 0,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "h101",
+            "root"
+          ],
+          "events": [],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100,
+            101
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 0,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            },
+            {
+              "id": 101,
+              "slot": 2,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 0,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "h101",
+            "root"
+          ],
+          "events": [],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100,
+            101
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 0,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            },
+            {
+              "id": 101,
+              "slot": 2,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 0,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        }
+      ],
+      "finalRootVar59": 0,
+      "finalActiveHelperCount": 2,
+      "finalPendingDestroyCount": 0
+    },
+    {
+      "id": "two_helpers_oldest_plus1_destroys_both",
+      "description": "Seed helpers A (oldest, var 1) and B (var 0): root sync reads A -> 1 on tick 1; tick 2 both helpers see root 1 and retire.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "h101",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "root_sync_write",
+              "from": 0,
+              "to": 1,
+              "source_helper": 100
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [
+            100,
+            101
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 0,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            },
+            {
+              "id": 101,
+              "slot": 2,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 0,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "h101",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_destroy_self",
+              "helper": 100,
+              "root_var59": 1
+            },
+            {
+              "event": "helper_destroy_self",
+              "helper": 101,
+              "root_var59": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 0,
+              "cmd_ready": true,
+              "destroyed": true,
+              "cleaned": false
+            },
+            {
+              "id": 101,
+              "slot": 2,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 0,
+              "cmd_ready": true,
+              "destroyed": true,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "cleanup_destroyed_slot",
+              "helper": 100,
+              "slot": 1
+            },
+            {
+              "event": "cleanup_destroyed_slot",
+              "helper": 101,
+              "slot": 2
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        }
+      ],
+      "finalRootVar59": 1,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 0
+    },
+    {
+      "id": "side_teamside_facing_change_link_survives",
+      "description": "Helper is born with teamside 0; root changes teamside to 1 and swaps facing/position on tick 2. PlayerNo link still syncs helper +1.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_created",
+              "helper": 100,
+              "slot": 1,
+              "teamside_copied": 0,
+              "birth_tick": 1
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 0,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 0,
+              "teamside_at_birth": 0,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "root_teamside_changed",
+              "from": 0,
+              "to": 1
+            },
+            {
+              "event": "root_position_facing_swapped",
+              "facing": -1,
+              "pos_x": 50
+            },
+            {
+              "event": "helper_write_var59",
+              "helper": 100,
+              "from": 0,
+              "to": 1
+            },
+            {
+              "event": "root_sync_write",
+              "from": 0,
+              "to": 1,
+              "source_helper": 100
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": -1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 0,
+              "teamside_at_birth": 0,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_destroy_self",
+              "helper": 100,
+              "root_var59": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": -1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 0,
+              "teamside_at_birth": 0,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": true,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "cleanup_destroyed_slot",
+              "helper": 100,
+              "slot": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": -1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        }
+      ],
+      "finalRootVar59": 1,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 0
+    },
+    {
+      "id": "pause_root_frozen_helper_writes_sync_after",
+      "description": "Pause freezes root State -1/State 0; helper with MaxInt pauseMovetime keeps running and writes +1 on tick 2. Sync waits until pause ends on tick 4.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_created",
+              "helper": 100,
+              "slot": 1,
+              "teamside_copied": 1,
+              "birth_tick": 1
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "pause": "pause",
+          "root_hitpause": false,
+          "root_paused": true,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_write_var59",
+              "helper": 100,
+              "from": 0,
+              "to": 1
+            },
+            {
+              "event": "root_paused_skip_state_minus1_and_state0"
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": null,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "pause",
+          "root_hitpause": false,
+          "root_paused": true,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "root_paused_skip_state_minus1_and_state0"
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": null,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "root_sync_write",
+              "from": 0,
+              "to": 1,
+              "source_helper": 100
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 5,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_destroy_self",
+              "helper": 100,
+              "root_var59": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": true,
+              "cleaned": false
+            }
+          ]
+        }
+      ],
+      "finalRootVar59": 1,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 1
+    },
+    {
+      "id": "superpause_root_frozen_helper_writes_sync_after",
+      "description": "Same as pause: SuperPause freezes root (superMovetime 0) while helper superMovetime MaxInt keeps running.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_created",
+              "helper": 100,
+              "slot": 1,
+              "teamside_copied": 1,
+              "birth_tick": 1
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "pause": "superpause",
+          "root_hitpause": false,
+          "root_paused": true,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_write_var59",
+              "helper": 100,
+              "from": 0,
+              "to": 1
+            },
+            {
+              "event": "root_paused_skip_state_minus1_and_state0"
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": null,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "superpause",
+          "root_hitpause": false,
+          "root_paused": true,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "root_paused_skip_state_minus1_and_state0"
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": null,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "root_sync_write",
+              "from": 0,
+              "to": 1,
+              "source_helper": 100
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 5,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_destroy_self",
+              "helper": 100,
+              "root_var59": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": true,
+              "cleaned": false
+            }
+          ]
+        }
+      ],
+      "finalRootVar59": 1,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 1
+    },
+    {
+      "id": "hitpause_sync_runs_creation_skipped",
+      "description": "Root hitpause skips creation controller (no ignorehitpause) but allows sync controller (ignorehitpause=1); State 0 body is skipped that tick.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_created",
+              "helper": 100,
+              "slot": 1,
+              "teamside_copied": 1,
+              "birth_tick": 1
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": true,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_write_var59",
+              "helper": 100,
+              "from": 0,
+              "to": 1
+            },
+            {
+              "event": "root_sync_write",
+              "from": 0,
+              "to": 1,
+              "source_helper": 100
+            },
+            {
+              "event": "root_hitpause_state0_skipped"
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": null,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_destroy_self",
+              "helper": 100,
+              "root_var59": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 1,
+              "cmd_ready": true,
+              "destroyed": true,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "cleanup_destroyed_slot",
+              "helper": 100,
+              "slot": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        }
+      ],
+      "finalRootVar59": 1,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 0
+    },
+    {
+      "id": "pause_blocks_creation_until_resume",
+      "description": "Root paused on tick 1 cannot run State -1 creation; helper is born on tick 2 after resume; first command write is tick 3.",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "ticks": [
+        {
+          "tick": 1,
+          "pause": "pause",
+          "root_hitpause": false,
+          "root_paused": true,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "root_paused_skip_state_minus1_and_state0"
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": null,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        },
+        {
+          "tick": 2,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_created",
+              "helper": 100,
+              "slot": 1,
+              "teamside_copied": 1,
+              "birth_tick": 2
+            },
+            {
+              "event": "helper_command_ignored_cmd_nil",
+              "helper": 100
+            }
+          ],
+          "root_var59": 0,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 0,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 0,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 2,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_write_var59",
+              "helper": 100,
+              "from": 0,
+              "to": 1
+            },
+            {
+              "event": "root_sync_write",
+              "from": 0,
+              "to": 1,
+              "source_helper": 100
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [
+            100
+          ],
+          "first_helper_id": 100,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 2,
+              "cmd_ready": true,
+              "destroyed": false,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "h100",
+            "root"
+          ],
+          "events": [
+            {
+              "event": "helper_destroy_self",
+              "helper": 100,
+              "root_var59": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": [
+            {
+              "id": 100,
+              "slot": 1,
+              "var59": 1,
+              "teamside": 1,
+              "teamside_at_birth": 1,
+              "birth_tick": 2,
+              "cmd_ready": true,
+              "destroyed": true,
+              "cleaned": false
+            }
+          ]
+        },
+        {
+          "tick": 5,
+          "pause": "none",
+          "root_hitpause": false,
+          "root_paused": false,
+          "run_order": [
+            "root"
+          ],
+          "events": [
+            {
+              "event": "cleanup_destroyed_slot",
+              "helper": 100,
+              "slot": 1
+            }
+          ],
+          "root_var59": 1,
+          "root_teamside": 1,
+          "root_facing": 1,
+          "state0_observed_var59": 1,
+          "active_helper_ids": [],
+          "first_helper_id": null,
+          "helpers": []
+        }
+      ],
+      "finalRootVar59": 1,
+      "finalActiveHelperCount": 0,
+      "finalPendingDestroyCount": 0
+    }
+  ]
+}
