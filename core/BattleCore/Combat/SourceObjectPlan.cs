@@ -417,6 +417,17 @@ public sealed partial class SourceObjectPlan
              _automaticPrograms.Any(p=>p is not null) || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true ||
              winnerWaits?.Any()==true || roundExit is not null || targetStateDomains?.Any()==true || resultBankSeats?.Any()==true || commandRoutes?.Any()==true))
             throw new ArgumentException("Unproved native A helper priority population, stage or root scope.");
+        // Every admitted root read must be bound on every possible creator, not
+        // merely to a variable name in some scope. Only the single, direct,
+        // owned native sync cell is supported in the priority domain.
+        foreach(var def in list.Where(d=>d.Program.NativePriorityRootReads.Count!=0)){
+            var creators=ordered.Where(r=>r.TargetDefinitionId==def.Id).ToArray();
+            if(creators.Length==0 || creators.Any(r=>r.OwnerSeat is not int seat ||
+                !_scopes.TryGetValue(seat,out var scope) || !NativeTailBank(scope,ordered) ||
+                r.Phase!=SourceObjectSpawnRule.Timing.RootMinusOneTail || r.Sync is not {} sync ||
+                def.Program.NativePriorityRootReads.Any(slot=>slot!=sync.RootSlot)))
+                throw new ArgumentException("Native A helper root reads require the exact own native -1 sync cell on every creator.");
+        }
         _rootMinusOneTail=ordered.Where(r=>r.Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail).ToArray();
         if(HasRootMinusOneTail) {
             // No mixed creation routes or arbitrary interleaving are proved in this stage.
@@ -1177,7 +1188,8 @@ public sealed partial class SourceObjectPlan
         return clock with {NativeClock=nextClock};
     }
 
-    // Before the root -2 pass, preview only already-live, local-only priority-5 helpers.
+    // Before the root -2 pass, preview only already-live priority-5 helpers;
+    // their optional own native root cell comes from the previous committed bank.
     // Same-seat root A runs first (the lower native root ID); ordinary legacy moves
     // conservatively retain late visibility when their native move-type is not authored.
     // Cross-seat reorder is observationally irrelevant within this isolated local corpus.
@@ -1197,7 +1209,8 @@ public sealed partial class SourceObjectPlan
             if((scans+=def.Program.Controllers.Count)>_controllerBudget)throw new InvalidOperationException("Source priority controller budget exceeded.");
             var sampled=actor with {Input=SampleNativeClock(native,actor,input.ForPlayer(actor.OwnerSeat),SourceObjectPause.None,true,state)};
             var execution=def.Program.AdvanceObjectLogic(sampled,null,InputBits.None,def.Input,prior,
-                (_,_,_)=>throw new InvalidOperationException("Priority actor cannot write another actor."),null);
+                (_,_,_)=>throw new InvalidOperationException("Priority actor cannot write another actor."),null,
+                rootBank:def.Program.NativePriorityRootReads.Count==0?null:prior.RootVariables![actor.OwnerSeat]);
             int age=checked(actor.StateTicks+1);
             SourceObjectInstance? after=execution.TerminalRequested || age>=def.Program.TotalFrames?null:
                 sampled with {Execution=execution,StateTicks=age};

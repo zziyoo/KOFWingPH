@@ -110,6 +110,8 @@ public sealed class SourceControllerProgram
     private readonly bool _objectProgram;
     private readonly HashSet<string> _parentReads=new(StringComparer.Ordinal);
     internal IReadOnlyCollection<string> ParentReads=>_parentReads;
+    private readonly HashSet<string> _nativePriorityRootReads=new(StringComparer.Ordinal);
+    internal IReadOnlyCollection<string> NativePriorityRootReads=>_nativePriorityRootReads;
     internal bool RequiresObjectSpace {get;private set;}
     internal bool UsesCurrentHelperRead {get;private set;}
     internal bool UsesOpeningStart {get;private set;}
@@ -1179,6 +1181,13 @@ public sealed class SourceControllerProgram
                 throw new ArgumentException("Early native A helper requires local non-contact logic and stable independent facing.");
             void Local(JsonElement e){
                 string k=e.GetProperty("kind").GetString()!,v=e.GetProperty("value").GetString()!;
+                if(k=="rootvar" && v=="var"){
+                    // ValidateExpression already proved a literal integer cell and
+                    // bounds. The owning plan must bind every read to its sole
+                    // M2c4 root sync bank; syntax alone grants no root access.
+                    _nativePriorityRootReads.Add(SourceRootIntegerBank.Key(Number(e.GetProperty("args")[0])));
+                    return;
+                }
                 if(k is not ("number" or "string" or "symbol" or "binary" or "unary" or "group" or "bounded" or "call" or "helpercommand") ||
                     k=="symbol" && v is not ("time" or "movetype" or "statetype" or "ctrl") && !InitialVariables.ContainsKey(v))
                     throw new ArgumentException("Native A helper priority excludes nonlocal and random operands.");
