@@ -17,12 +17,20 @@ def project_stack(trace):
     if trace and not frames:raise ValueError('failure stack has no attributable project frames')
     return '\n'.join(frames)
 
+def test_environment(inherited, root, args):
+    env={**inherited,'PYTHONPATH':str(root/'tools/MugenImporter'),'PYTHONDONTWRITEBYTECODE':'1'}
+    # Compare exact project frames, not timing-dependent mixtures of tier-0
+    # and optimized JIT frames. This affects the test processes only.
+    if args[:2]==['dotnet','test']:
+        env.update(DOTNET_TieredCompilation='0', COMPlus_TieredCompilation='0')
+    return env
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--baseline',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--reuse-full-tests',action='store_true')
     a=p.parse_args();out=a.out.resolve();out.mkdir(parents=True,exist_ok=a.reuse_full_tests);baseline=a.baseline.resolve()
     def run(root,args,log,allow_failure=False):
         log.parent.mkdir(parents=True,exist_ok=True)
-        env={**os.environ,'PYTHONPATH':str(root/'tools/MugenImporter'),'PYTHONDONTWRITEBYTECODE':'1'}
+        env=test_environment(os.environ,root,args)
         with log.open('w',encoding='utf-8') as stream:
             result=subprocess.run(args,cwd=root,env=env,stdout=stream,stderr=subprocess.STDOUT)
         if result.returncode and not allow_failure:raise RuntimeError(f'failed {args}: {log}')
