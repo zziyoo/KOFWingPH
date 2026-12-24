@@ -63,6 +63,8 @@ jobs:
           GO111MODULE=off GOPROXY=off GOTOOLCHAIN=local python -B tools/R19F/reference_native_standing_turn.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" > "$RUNNER_TEMP/native-standing-turn-reference.json"
           cmp tools/R19F/native_standing_turn_reference_evidence.json "$RUNNER_TEMP/native-standing-turn-reference.json"
           python -B -m unittest discover -s tools/R19F -p test_reference_native_standing_turn.py -v > "$RUNNER_TEMP/native-standing-turn-evidence.log" 2>&1
+          python -B tools/R19F/reference_helper_button_commands.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/helper-button-command-reference.json"
+          cmp tools/R19F/helper_button_command_reference_evidence.json "$RUNNER_TEMP/helper-button-command-reference.json"
       - name: Exact Godot SDK build
         run: dotnet build NewKOF.csproj -c Debug -p:NewKofPaletteAcceptance=true
       - name: Actual Linux Godot headless presentation
@@ -125,6 +127,7 @@ jobs:
             ${{ runner.temp }}/native-neutral-afterimage-evidence.log
             ${{ runner.temp }}/native-standing-turn-reference.json
             ${{ runner.temp }}/native-standing-turn-evidence.log
+            ${{ runner.temp }}/helper-button-command-reference.json
           retention-days: 14
 
   historical_import:

@@ -21,7 +21,8 @@
 - [真实 State0 受限显式 Turn](R19C_NATIVE_STANDING_TURN.md)：最后一条明确无控制/本席整数/普通双席目标条件的Turn，实际开场与正状态返回同帧执行。核心5373/5473（100历史夹具失败完全一致），真实Godot双席22姿态/11恢复；不等于真实角色完整ctrl、自动转向或辅助对象变量同步。
 - [M1 原生正 ID Helper 首个存活实例](R19M_FIRST_LIVE_HELPER_SELECTOR.md)：固定参考31锚点/46原生观测与独立M收据一致；真实运行快照中按本席出生顺序读取首个活实例，保留零/未初始化/缺失/异席区别及旧唯一选择门禁。新增核心2/2，全量5375/5475（100历史夹具异常逐项一致），专项41/41。原生 -1 创建/同帧同步与推进行为仍未接入，未增加真实整人物闭合。
 - [M2a 独立 Helper 出生输入基线](R19M_NATIVE_HELPER_INPUT_BIRTH.md)：独立时钟和显式 `resetOnBirth` 使出生帧仍无输入，首次有效采样可识别出生前已按住的物理键；旧配置、旧开场选色宿主及保存格式不变。全量核心5378/5478（100历史夹具异常逐项一致），专项44/44。该选项不等同于完整 CMD、暂停期间指令缓冲或真实模式变量写入。
-- 下一步优先真实 State0 的模式变量提供者：证明独立 CMD 缓冲、多命令条件的有序有符号写入、真实 -1 创建和当前帧首活实例同步（-2、-1、正状态与 Helper 调度），以及跨 FIGHT/暂停的完整时序。须继续保留原生开场对象拒绝门禁，不能以旧正值锁存器代替真实模式选择。再推进剩余控制权、!alive→5050、资源及对象图；待获得授权再以同一原包和统一入口重新审计覆盖及实机。正式包、名册、用户设置、main 与草稿 PR 的合并状态保持不变，性能专项暂停。
+- [M2b1 归一化独立单步按钮 CMD 时钟](R19M_NATIVE_BUTTON_COMMAND_CLOCK.md)：固定公开原生函数9命令×117采样＝1053逐项计时/查询观测、快照字节恢复及两份独立时钟验证；保留按键边沿、保持、释放、AND/OR及暂停缓冲标志语义。专项47/47、全核心5381/5481（100历史夹具错误完全一致），Python原生收据门禁2/2。仅通用核心时钟，不等于实际 Helper 运行调度或真实 CMD 转换。
+- 下一步优先真实 State0 的模式变量提供者：将已验证的独立单步 CMD 时钟绑定到真实对象控制器/快照，证明多命令条件的有序有符号写入、真实 -1 创建和当前帧首活实例同步（-2、-1、正状态与 Helper 调度），以及跨 FIGHT/暂停的完整时序。须继续保留原生开场对象拒绝门禁，不能以旧正值锁存器代替真实模式选择。再推进剩余控制权、!alive→5050、资源及对象图；待获得授权再以同一原包和统一入口重新审计覆盖及实机。正式包、名册、用户设置、main 与草稿 PR 的合并状态保持不变，性能专项暂停。
 
 
 - **R19-C HitDefAttr integration** ([contract](R19C_HITDEFATTR_LITERAL.md), [72 diagnostic groups / validation](r19c/hitdefattr-dependency-groups.json)). The five parse sites now pass. This is parsing plus offline fact evaluation, not a live target-attribute provider. Same-source: 256/258 condition-parsed states, one local state program, zero dependency-closed states, 0/23 closed object graphs and zero linked or running real characters.
