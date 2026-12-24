@@ -19,6 +19,8 @@ class NativeStandingTurnReceiptTests(unittest.TestCase):
     def test_raw_control_and_effective_trigger_are_distinct_native_cases(self):
         self.assertEqual(4, EXPECTED.get('explicit turn without effective ctrl'))
         self.assertEqual(3, EXPECTED.get('raw ctrl before state transition'))
+        self.assertEqual(8, EXPECTED.get('unprojected actor X across epsilon'))
+        self.assertEqual(8, EXPECTED.get('legacy unprojected actor X across integer'))
     def test_mismatched_public_source_rejected_before_running_compiler(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d);(base/'char.go').write_text('package main\n')

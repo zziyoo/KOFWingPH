@@ -34,6 +34,59 @@ public sealed class R19F22SourcePrecisionTests
         Assert.Equal(2L,SourceFloat32.Project(B(1.5f/65536)).RawValue);
         Assert.Equal(-2L,SourceFloat32.Project(B(-1.5f/65536)).RawValue);
     }
+    [Theory]
+    [InlineData(0.0000995f,false)]
+    [InlineData(0.0001005f,true)]
+    [InlineData(0.999999f,true)]
+    [InlineData(1.000001f,true)]
+    public void SourceDistanceReadsAuthoritativeBinary32BeforeRoundedPresentation(float distance,bool behind)
+    {
+        foreach(var face in new[]{Facing.Right,Facing.Left}){
+            var direction=face==Facing.Right?1:-1;
+            var motion=new SourceObjectFloatMotion(B(distance*direction),0,0,0);
+            var context=new ObjectSpaceContext(motion.Project(),face,0,0,0,motion);
+            Assert.Equal(behind,context.OpponentBehind(false));
+            Assert.Equal(distance>=1f,context.OpponentBehind(true));
+        }
+    }
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ActualFloatHelperTurnUsesSourceXAcrossTheEpsilonAndRestoresSnapshot(int seat)
+    {
+        // Place the opponent at source X=0 and the helper at that exact world
+        // position. Its first tick crosses behind by less than native epsilon,
+        // even though the rounded presentation would already trigger Turn.
+        int direction=seat==0?1:-1;
+        var facing=seat==0?Facing.Right:Facing.Left;
+        var positive=new {kind="symbol",value="p2behind",args=Array.Empty<object>()};
+        var program=new {format=1,state=912,animation=0,frameStarts=new[]{0},initialMoveType="I",
+            initialStateType="S",initialPhysics="N",sourceFloatMotion=true,initialSourceVelocity=new {x=B(0.0000995f),y=0u},
+            initialVariables=new Dictionary<string,int>(),attackOwners=Array.Empty<int>(),controllers=new[]{new {
+                kind="turn",condition=positive,ignoreHitPause=false,persistent=1,values=new Dictionary<string,object>()}}};
+        var definition=new {id="edge",sourceId=912,totalFrames=20,program};
+        string config=R19F12ObjectSpaceTests.Plan([definition],new {phase="RoundStart",targetDefinitionId="edge",
+            space=new {basis="Parent",x=100,y=0}});
+        var sim=R19F12ObjectSpaceTests.Sim(config,true);
+        var roots=BattleState.CreateDefault().Fighters.ToArray();
+        roots[seat]=roots[seat] with {PositionX=-100*direction,Facing=facing};
+        roots[1-seat]=roots[1-seat] with {PositionX=0,Facing=seat==0?Facing.Left:Facing.Right};
+        var state=R19F12ObjectSpaceTests.Step(sim,new BattleState(0,roots,BattleState.CreateDefault().StateVersion));
+        SourceObjectInstance Item(BattleState s)=>s.SourceObjects!.Instances.Single(x=>x.OwnerSeat==seat&&x.SourceId==912);
+        Assert.Equal(0u,Item(state).FloatMotion!.Value.X);
+        state=R19F12ObjectSpaceTests.Step(sim,state);
+        Assert.Equal(B(0.0000995f*direction),Item(state).FloatMotion!.Value.X);
+        Assert.Equal(facing,Item(state).Facing);
+        var copy=BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+        state=R19F12ObjectSpaceTests.Step(sim,state);copy=R19F12ObjectSpaceTests.Step(sim,copy);
+        Assert.Equal(BattleCheckpoint.Write(state),BattleCheckpoint.Write(copy));
+        Assert.Equal(facing,Item(state).Facing);
+        Assert.Equal(B(0.0000995f*direction+0.0000995f*direction),Item(state).FloatMotion!.Value.X);
+        state=R19F12ObjectSpaceTests.Step(sim,state);copy=R19F12ObjectSpaceTests.Step(sim,copy);
+        Assert.Equal(BattleCheckpoint.Write(state),BattleCheckpoint.Write(copy));
+        Assert.NotEqual(facing,Item(state).Facing);
+        Assert.Equal(B(0.0000995f*direction),Item(state).FloatMotion!.Value.VelocityX);
+    }
     [Fact] public void ActualCreatedObjectsPreserveFractionalVelocityAcrossStatesLandingAndRestore()
     {
         string At(string leaf)=>Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../tests/fixtures/r19-f22",leaf));

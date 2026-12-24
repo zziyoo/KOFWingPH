@@ -17,7 +17,8 @@ EXPECTED={'ctrl flag combinations':16,'turn does not terminate':6,'world velocit
           'bound owner absent':1,'explicit target only':1,'missing controller target':1,
           'auto pose and animation':6,'auto eligibility':6,'live versus saved P2':3,
           'near-zero and no-z equal X':2,'change-state control order':6,
-          'explicit turn without effective ctrl':4,'raw ctrl before state transition':3}
+          'explicit turn without effective ctrl':4,'raw ctrl before state transition':3,
+          'unprojected actor X across epsilon':8,'legacy unprojected actor X across integer':8}
 
 def verify(rows):
     if not isinstance(rows,dict) or any(type(count) is not int for count in rows.values()) or rows!=EXPECTED:
@@ -155,6 +156,15 @@ func main(){
     q:=fresh();q.flags=SCF_ctrl|flags
     q.changeStateEx(23,0,12,-1,"")
     ck("raw ctrl before state transition",!q.ctrl() && !q.ctrlAtEntry && q.facing == -1 && q.flags==SCF_ctrl|flags && len(q.airCalls)==2 && q.airCalls[0]==5 && q.airCalls[1]==12)
+  }
+  for _,face:=range []float32{-1,1}{
+    for _,z:=range []struct{distance float32;behind bool}{{.0000995,false},{.0001005,true},{.999999,true},{1.000001,true}}{
+      self:=Char{facing:face,localscl:1};self.version.mugenver[0]=1;self.pos[0]=z.distance*face
+      peer:=Char{localscl:1};actual:=self.rdDistX(&peer,&self)
+      ck("unprojected actor X across epsilon",actual.Defined&&(actual.Value<0)==z.behind)
+      self.version.mugenver[0]=0;legacy:=self.rdDistX(&peer,&self)
+      ck("legacy unprojected actor X across integer",legacy.Defined&&(legacy.Value<0)==(z.distance>=1))
+    }
   }
   if err:=json.NewEncoder(os.Stdout).Encode(checks);err!=nil{panic(err)}
 }
