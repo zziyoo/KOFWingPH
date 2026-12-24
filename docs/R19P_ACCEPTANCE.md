@@ -13,24 +13,33 @@
 
 图集重绘前后对比见 [windows-evidence.json](r19p/windows-evidence.json) 的 `paletteRepair`；修复后审计三模式（Default / Mode 2 / RB2）绑定剪辑 0 个缺失帧、0 个空精灵、0 个可修复黑精灵、0 个投射物剪辑缺口，见 [asset-audit.json](r19p/asset-audit.json)。
 
+### 1.1 复审后工具门禁加固（不改战斗数据）
+
+- **共享图集区域/链接归属**：`fix_effect_palette.py` 先解析 SFF `linked_to` 最终归属，要求链上每一跳都属于效果组且 `same_palette=True`；并检查同一 atlas 区域的所有 manifest 属主，若共享给角色组（如 3210）或独立调色板组，整份 profile 直接拒绝，不写任何图集文件。
+- **源索引/指纹/区域核对**：修复前校验 ZIP/SFF SHA-256 与 `manifest.sources` 一致，逐项核对精灵键、首个索引、`link`、`same_palette`、源解码尺寸、图集页与区域边界；任何不匹配抛出 `AssetIntegrityError` 拒绝写入（已用原创小图集回归覆盖）。
+- **审计补漏**：`audit_terry_assets.py` 对 binding 引用但 `clips` 未定义的剪辑报告 `missing_clip`；对每个绑定精灵按最终归属选择 `act03`（效果）/ `act01`（角色）/内置调色板，逐可见像素与源解码比对，半黑、部分错色、空精灵、源键错配都会报出，不再只判断“整块全黑”。透明像素 RGB 不参与比较。
+- **跨平台换行**：`apply_asset_bindings.format_binding()` 按实际输入保留 LF/CRLF 与末尾换行；LF 检出版本与 Windows CRLF 工作区均通过字节往返与幂等测试。
+- 真实数据复核：修复工具 dry-run 仍为 `0 changes`；加固后三模式审计仍为 0 问题；小图集合成用例验证了“链接到 3210 的角色区域被拒”“索引键错配被拒”“指纹/边界不匹配被拒”“有效效果精灵按 act03 重绘”“缺失 clip + 半黑精灵被审计报告”。
+
 ## 2. Windows Vulkan 实测（修复前正式包 → 修复后候选包）
 
 修复前使用正式包 `build/windows`；修复后使用由修复源码导出的独立候选 `build/r19p-candidate/NewKOF.exe`（PCK 资源门禁 1290 条目、389 引用、7 角色全部通过；资源报告 `resource-verification.json`）。两个包的四文件 SHA-256 与大小记录在 [windows-evidence.json](r19p/windows-evidence.json) 的 `packages`。所有运行使用隔离用户目录、固定 60 Hz 逻辑步长，仅用于功能/画面验证，不作为性能成绩。
 
-共 **41 个真实输入场景**，修复前后均完成日志与截图采集：
+共 **43 个真实输入场景**，修复前后均完成日志与截图采集：
 
 - 能量波矩阵 **33**：Default / Mode 2 × P1/P2 席 × 26A/26C × 命中/防御/空挥（24）；Default / Mode 2 换边后向左 26A/26C（4）；模式 1（RB2）5 场：P1 弱命中、弱空挥、强命中、强空挥、P2 强防御。
-- 其他异常特效 **8**：Default / Mode 2 各一组 Burn Knuckle 火焰（1101）、Power Dunk 冲击（1402）、Buster Wolf 爆花/爆炸（3201/3202 + 3206/3207）；模式 1 Double Kong 特效（1701）与 Dunk Geyser 冲击（1402）/波（3021）。
+- 其他异常特效 **10**：Default / Mode 2 各一组 Burn Knuckle 火焰（1101）、Power Dunk 冲击（1402）、Buster Wolf 爆花/爆炸（3201/3202 + 3206/3207）、**MAX Buster Wolf 3250→3255**（气槽 3000，输入 236236+J+K，tick 35 爆花 3201/3202 + 3255 的 3206/3207）；模式 1 Double Kong 特效（1701）与 Dunk Geyser 冲击（1402）/波（3021）。
 - 空挥均验证投射物从 age 0 连续推进至消失：Default 弱波走到寿命上限 age 24；Mode 2/1 弱波跳到 age 70 自然出界消失、强波 age 40 自然出界消失；不出现几何回退（`fallback=False`），也不在自然出界时补播 1075（保持原合同）。
-- 逐项日志摘要（状态、投射物年龄、`endAudit`、`burstBound`、剪辑与命中血量）在 [windows-evidence.json](r19p/windows-evidence.json) 的 `windows.cases`；原始日志与全量截图保存在本地 `build/r19p/{before-final,after-final}`（不入库）。
+- 逐项日志摘要（状态、投射物年龄、`endAudit`、`burstBound`、剪辑与命中血量）在 [windows-evidence.json](r19p/windows-evidence.json) 的 `windows.cases`；原始日志与全量截图保存在本地 `build/r19p/{before-recheck,after-recheck}`（不入库）。
 
-### 修复前后发生变化的 7 项观测
+### 修复前后发生变化的 9 项观测
 
 | 场景 | 修复前正式包 | 修复后候选包 |
 |---|---|---|
 | Mode 2 P1/P2 弱波命中、防御（4 项） | `endAudit=false`（缺少 1075 消散） | `endAudit=true`，播放 Action 1075 |
 | Mode 1 P1 弱波命中（复用 Mode 2 绑定） | `endAudit=false` | `endAudit=true` |
 | Default / Mode 2 Buster Wolf 3200（2 项） | 只有 `buster_explosion`/`buster_shock`，`burstBound=false` | 增加 `buster_burst`/`buster_burst_b`（tick 35），`burstBound=true` |
+| Default / Mode 2 MAX Buster Wolf 3250→3255（2 项） | `move=TerryMaxBusterWolf3250`/`3255` 均启动并命中（目标血量 486），但 `burstBound=false` | 增加 `buster_burst`/`buster_burst_b`（tick 35），`burstBound=true`，其余爆炸/血量不变 |
 
 ### 画面前后像素证据（同逻辑帧对齐，差异像素平均 RGB）
 
@@ -45,15 +54,17 @@
 | Power Dunk 冲击（Default） | effect-dunk-default / 104 | 25300 | (0,0,0) | (237,191,127) | [dunk-default](r19p/screenshots/dunk-default-before-after.png) |
 | RB2 Double Kong 特效 | effect-rb2-kong / 64 | 8393 | (0,0,0) | (140,215,244) | [rb2-kong](r19p/screenshots/rb2-kong-before-after.png) |
 | Buster Wolf 3200 爆花 | effect-buster-default / 90 | 12354 | (77,67,68) | (253,205,112) | [buster-default](r19p/screenshots/buster-default-before-after.png) |
+| MAX Buster Wolf 爆花（Default） | effect-max-buster-default / 96 | 45763 | (61,65,72) | (253,216,139) | [max-buster-default](r19p/screenshots/max-buster-default-before-after.png) |
+| MAX Buster Wolf 爆花（Mode 2） | effect-max-buster-mode2 / 96 | 45763 | (61,65,72) | (253,216,139) | [max-buster-mode2](r19p/screenshots/max-buster-mode2-before-after.png) |
 
 Mode 2 Burn Knuckle 与 Power Dunk 同样在相同帧出现一致的蓝色火焰/橙色冲击替换（见 `windows-evidence.json` 的逐场景记录）；Mode 2 Buster Wolf 与 Default 同样由无爆花变为有爆花。换边（Default / Mode 2 × 弱/强）均为左向投射物、`left=True`、命中对手，截图像素差同样由黑/空变为橙色火焰。
 
 ## 3. 验证与可复现路径
 
 - `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release`：**4252 通过 / 0 失败 / 0 跳过**（未改 C# 与数据战斗字段）。
-- `python -m unittest discover -s tools/R19P -p "test_*.py" -v`：**6/6**（绑定字节布局、绑定点、幂等、调色板组、三模式真实素材审计）。
+- `python -m unittest discover -s tools/R19P -p "test_*.py" -v`：**13/13**（绑定字节布局含 LF/CRLF、绑定点、幂等、调色板组、合成小图集修复拒绝/有效重绘、合成审计缺失 clip/半黑检测、三模式真实素材审计）。直接在 LF 检出版本复跑为 12 通过 + 1 因缺授权本机资源跳过（与 Windows CRLF 工作区一致）。
 - 图集修复工具二次 dry-run：`0 changes`；资源审计：三模式 `totalClipIssues=0 / totalProjectileCoverageIssues=0 / totalAirActionIssues=0`，源缺失键仍为 10 键/126 帧/113 动作且 `sourceMissingBoundKeys=[]`。
-- 候选包导出后门禁 `python tools/check_windows_package.py build/r19p-candidate --source . --report ...`：通过（1290 条目 / 7 角色）。
+- 候选包导出后门禁 `python tools/check_windows_package.py build/r19p-candidate --source . --report ...`：通过（1290 条目 / 7 角色）。正式包 `build/windows` 四文件指纹复核对未变；两份 binding 的实际差异仍仅限 `effects[3200/3250] += buster_burst/buster_burst_b` 与模式 2 `clips[projectileEnd_TerryPowerWave1070]`。
 - 复现顺序（需要本机授权 `local-mugen/terry.zip`；图集与 manifest 仍不提交）：
 
 ```sh

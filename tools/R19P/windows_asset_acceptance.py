@@ -30,8 +30,9 @@ def mode_args(mode: str, seat: int) -> list[str]:
     return [f"--ui-rb2-p{seat + 1}"]
 
 
-def motion(seq: tuple[int, ...], button: str, start: int = 40) -> list[str]:
+def motion(seq: tuple[int, ...], button, start: int = 40) -> list[str]:
     """P1 quarter-circle/half-circle keys matching the audited R18F driver."""
+    buttons = (button,) if isinstance(button, str) else tuple(button)
     directions = {2: ("S",), 3: ("S", "D"), 6: ("D",)}
     args: list[str] = []
     logical = start
@@ -47,7 +48,8 @@ def motion(seq: tuple[int, ...], button: str, start: int = 40) -> list[str]:
     logical -= 1
     for name in sorted(previous):
         args.append(f"--ui-logic-key={logical + 2}:up:{name}")
-    args += key(logical, button, logical + 2, True)
+    for name in buttons:
+        args += key(logical, name, logical + 2, True)
     return args
 
 
@@ -281,6 +283,39 @@ def buster_case(suite: Acceptance, fixed: bool, mode: str):
     suite.run(f"effect-buster-{mode}", args, verify)
 
 
+def max_buster_case(suite: Acceptance, fixed: bool, mode: str):
+    shots = "50,60,70,78,82,84,86,88,90,92,94,96,100,104,108,112,120"
+    args = ["--ui-auto-start=pvp", "--ui-quit-frame=640", *EFFECT_AUDIT,
+            f"--ui-shot-logic={shots}"]
+    args += mode_args(mode, 0)
+    args += ["--power=3000"]
+    args += motion((2, 3, 6, 2, 3, 6), ("J", "K"))
+
+    def verify(text, folder):
+        moves = tokens(text, "MoveAudit")
+        actor = [row for row in moves if row.get("fighter") == "0"
+                 and row.get("move") == "TerryMaxBusterWolf3250"]
+        require(actor, "MAX Buster Wolf 3250 did not start")
+        follow = [row for row in moves if row.get("fighter") == "0"
+                  and row.get("move") == "TerryMaxBusterWolf3255"]
+        require(follow, "MAX Buster Wolf follow-up 3255 did not start")
+        effects = tokens(text, "EffectAudit")
+        clips = {row.get("clip") for row in effects
+                 if row.get("move") in ("TerryMaxBusterWolf3250", "TerryMaxBusterWolf3255")}
+        require("buster_explosion" in clips, "MAX Buster Wolf explosion effect absent")
+        burst = {"buster_burst", "buster_burst_b"} <= clips
+        if fixed:
+            require(burst, f"MAX Buster Wolf burst clips still unbound: {sorted(clips)}")
+        target = [row for row in moves if row.get("fighter") == "1"]
+        health = min(int(row["health"]) for row in target)
+        require(health < 1000, f"MAX Buster Wolf did not hit: health={health}")
+        require(list((folder / "shots").glob("*.png")), "no screenshots")
+        return {"mode": mode, "move": "TerryMaxBusterWolf3250", "clips": sorted(clips),
+                "burstBound": burst, "minimumTargetHealth": health}
+
+    suite.run(f"effect-max-buster-{mode}", args, verify)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-dir", type=Path, required=True)
@@ -316,6 +351,8 @@ def main() -> None:
             dunk_case(suite, mode)
         if selected(f"effect-buster-{mode}"):
             buster_case(suite, args.fixed, mode)
+        if selected(f"effect-max-buster-{mode}"):
+            max_buster_case(suite, args.fixed, mode)
     if selected("effect-rb2-kong"):
         rb2_kong_case(suite)
     if selected("effect-rb2-dunk"):

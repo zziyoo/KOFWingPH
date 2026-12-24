@@ -6,11 +6,13 @@ the character bank (0..14), so a legacy import through that ACT turns effect
 pixels into opaque black or black holes.  The original package's `act03.act`
 defines both banks and is the reviewed effect palette.
 
-This tool decodes every sprite in the known energy/explosion effect groups from
-the authorized original ZIP (or an extracted SFF fallback) and rewrites only the
-atlas regions whose decoded RGBA differs.  Character sprites, independent-palette
-sprites and source-black pixels (no colour in act03, e.g. group 1021 frame 0)
-are left untouched.
+This tool decodes every eligible effect sprite from the authorized original ZIP
+(or an extracted SFF fallback), verifies the manifest against the source package
+fingerprint, sprite key/index, link ownership, shared atlas regions, palette
+policy and region bounds, then rewrites only the decoded visible pixels that
+differ.  Character sprites, independent-palette sprites and source-black pixels
+(no colour in act03, e.g. group 1021 frame 0) are left untouched.  Any
+inconsistency rejects the whole profile before a single atlas byte is written.
 
 Usage:
   python tools/MvpEValidation/fix_effect_palette.py [--write]
@@ -19,9 +21,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
+import io
 import json
 import sys
 import zipfile
+from collections import defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,33 +53,103 @@ EFFECT_GROUPS = {
 }
 
 
+class AssetIntegrityError(ValueError):
+    """The manifest no longer matches the verified source package."""
+
+
+@dataclass(frozen=True)
+class Source:
+    sprites: list
+    palette: bytes
+    zip_sha256: str | None
+    sff_sha256: str
+    act_sha256: str
+
+
 def require(condition: bool, message: str) -> None:
     if not condition:
-        raise SystemExit(message)
+        raise AssetIntegrityError(message)
 
 
-def load_source():
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def load_source() -> Source:
     if ZIP.exists():
-        with zipfile.ZipFile(ZIP) as archive:
-            sff_members = [n for n in archive.namelist()
-                           if n.lower().endswith("terry.sff") and not n.endswith("/")]
-            act_members = [n for n in archive.namelist()
+        zip_bytes = ZIP.read_bytes()
+        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as archive:
+            names = archive.namelist()
+            sff_members = [n for n in names if n.lower().endswith("terry.sff") and not n.endswith("/")]
+            act_members = [n for n in names
                            if n.lower().endswith("act/act03.act") and not n.endswith("/")]
             require(len(sff_members) == 1, f"expected one Terry.sff in {ZIP}")
             require(len(act_members) == 1, f"expected one act/act03.act in {ZIP}")
-            return read_sff(archive.read(sff_members[0])), read_act(archive.read(act_members[0]))
+            sff_bytes = archive.read(sff_members[0])
+            act_bytes = archive.read(act_members[0])
+        return Source(read_sff(sff_bytes), read_act(act_bytes), sha256(zip_bytes),
+                      sha256(sff_bytes), sha256(act_bytes))
     require(SFF.exists(), f"missing authorized source ZIP or SFF: {ZIP}")
     require(ACT.exists(), f"missing effect palette: {ACT}")
-    return read_sff(SFF.read_bytes()), read_act(ACT.read_bytes())
+    sff_bytes = SFF.read_bytes()
+    act_bytes = ACT.read_bytes()
+    return Source(read_sff(sff_bytes), read_act(act_bytes), None,
+                  sha256(sff_bytes), sha256(act_bytes))
 
 
-def decode_sprite(sprites, index: int, palette: bytes | None):
-    sprite = sprites[index]
-    if sprite.linked_to is not None:
-        return decode_sprite(sprites, sprite.linked_to, palette)
-    if sprite.pcx is None:
-        return None
-    return decode_pcx(sprite.pcx, palette)
+def verify_source_identity(manifest: dict, source: Source, folder: str) -> None:
+    fingerprints = manifest.get("sources")
+    require(isinstance(fingerprints, dict), f"{folder}: manifest missing source fingerprints")
+    require(fingerprints.get("sff_sha256") == source.sff_sha256,
+            f"{folder}: SFF fingerprint does not match manifest")
+    if source.zip_sha256 is not None:
+        require(fingerprints.get("zip_sha256") == source.zip_sha256,
+                f"{folder}: ZIP fingerprint does not match manifest")
+
+
+def region_key(entry: dict, folder: str) -> tuple[int, int, int, int, int]:
+    region = entry.get("region")
+    require(isinstance(region, dict), f"{folder}: sprite missing region: {entry.get('group')},{entry.get('image')}")
+    values = tuple(region.get(k) for k in ("page", "x", "y", "w", "h"))
+    require(all(type(v) is int for v in values),
+            f"{folder}: malformed region for {entry.get('group')},{entry.get('image')}: {region}")
+    page, x, y, width, height = values
+    require(page >= 0 and x >= 0 and y >= 0 and width > 0 and height > 0,
+            f"{folder}: out-of-range region for {entry.get('group')},{entry.get('image')}: {region}")
+    return values
+
+
+def resolve_chain(sprites, index, folder: str) -> tuple[int, object, list]:
+    """Follow SFF v1 links and return (final_index, final_sprite, chain_sprites)."""
+    seen: set[int] = set()
+    chain = []
+    current = index
+    while True:
+        require(type(current) is int and 0 <= current < len(sprites),
+                f"{folder}: sprite index {current} outside source SFF")
+        require(current not in seen, f"{folder}: cyclic sprite link at {current}")
+        seen.add(current)
+        sprite = sprites[current]
+        require(sprite.group in EFFECT_GROUPS,
+                f"{folder}: sprite {index} resolves to non-effect group {sprite.group},{sprite.image}")
+        require(sprite.same_palette is True,
+                f"{folder}: sprite {index} resolves to independent-palette group {sprite.group},{sprite.image}")
+        chain.append(sprite)
+        if sprite.linked_to is None:
+            return current, sprite, chain
+        current = sprite.linked_to
+
+
+def visible_equal(left: bytes, right: bytes) -> bool:
+    if len(left) != len(right):
+        return False
+    for offset in range(0, len(left), 4):
+        left_alpha, right_alpha = left[offset + 3], right[offset + 3]
+        if left_alpha != right_alpha:
+            return False
+        if left_alpha and left[offset:offset + 3] != right[offset:offset + 3]:
+            return False
+    return True
 
 
 def has_color(rgba: bytes) -> bool:
@@ -87,52 +163,116 @@ def has_color(rgba: bytes) -> bool:
     return opaque > 0 and colored * 5 >= opaque
 
 
-def patch_profile(folder: str, sprites, palette: bytes, write: bool) -> list[str]:
+def plan_profile(folder: str, source: Source, root: Path = ROOT):
+    """Validate one profile and return (changes, pending atlas images)."""
     from PIL import Image
 
-    directory = ROOT / "data" / "characters" / folder
+    directory = root / "data" / "characters" / folder
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8-sig"))
-    entries = manifest["sprites"]
-    pages: dict[int, Image.Image] = {}
-    changes: list[str] = []
+    verify_source_identity(manifest, source, folder)
+    entries = manifest.get("sprites")
+    require(isinstance(entries, list) and entries, f"{folder}: manifest has no sprites")
+
+    source_sprites = source.sprites
+    region_owners: dict[tuple[int, int, int, int, int], list[dict]] = defaultdict(list)
     for entry in entries:
+        region_owners[region_key(entry, folder)].append(entry)
+
+    first_index: dict[tuple[int, int], int] = {}
+    for index, sprite in enumerate(source_sprites):
+        first_index.setdefault((sprite.group, sprite.image), index)
+
+    pages: dict[int, Image.Image] = {}
+    planned: dict[tuple[int, int, int, int, int], bytes] = {}
+    changes: list[str] = []
+
+    for entry in entries:
+        if entry.get("group") not in EFFECT_GROUPS or entry.get("same_palette") is not True:
+            continue
         index = entry.get("index")
-        if index is None or entry.get("same_palette") is False:
+        require(type(index) is int and 0 <= index < len(source_sprites),
+                f"{folder}: sprite {entry.get('group')},{entry.get('image')} index {index} outside source SFF")
+        sprite = source_sprites[index]
+        key = (entry["group"], entry["image"])
+        require((sprite.group, sprite.image) == key,
+                f"{folder}: source index {index} is {sprite.group},{sprite.image}, "
+                f"manifest expects {key[0]},{key[1]}")
+        require(index == first_index.get(key),
+                f"{folder}: source index {index} is not the first {key[0]},{key[1]} (expected {first_index.get(key)})")
+        require(entry.get("link") == sprite.linked_to,
+                f"{folder}: manifest link {entry.get('link')} != source link {sprite.linked_to} for {key}")
+        require(sprite.same_palette is True,
+                f"{folder}: manifest palette flag disagrees with source for {key}")
+
+        final_index, final_sprite, _ = resolve_chain(source_sprites, index, folder)
+        region = region_key(entry, folder)
+        for owner in region_owners[region]:
+            owner_key = (owner.get("group"), owner.get("image"))
+            require(owner.get("group") in EFFECT_GROUPS and owner.get("same_palette") is True,
+                    f"{folder}: shared atlas region {region} also owns non-effect sprite "
+                    f"{owner_key[0]},{owner_key[1]}")
+            owner_index = owner.get("index")
+            require(type(owner_index) is int and 0 <= owner_index < len(source_sprites),
+                    f"{folder}: shared region owner {owner_key} index {owner_index} invalid")
+            owner_sprite = source_sprites[owner_index]
+            require((owner_sprite.group, owner_sprite.image) == owner_key,
+                    f"{folder}: shared region owner {owner_key} index {owner_index} is "
+                    f"{owner_sprite.group},{owner_sprite.image}")
+            require(owner.get("link") == owner_sprite.linked_to,
+                    f"{folder}: shared region owner {owner_key} link mismatch")
+            owner_final, _, _ = resolve_chain(source_sprites, owner_index, folder)
+            require(owner_final == final_index,
+                    f"{folder}: shared atlas region {region} owners resolve to different sprites")
+        if region in planned:
             continue
-        if entry.get("group") not in EFFECT_GROUPS:
-            continue
-        region = entry["region"]
-        page = region["page"]
+
+        decoded = decode_pcx(final_sprite.pcx, source.palette) if final_sprite.pcx is not None else None
+        require(decoded is not None, f"{folder}: cannot decode source sprite {key}")
+        page, x, y, width, height = region
+        require((decoded.width, decoded.height) == (width, height),
+                f"{folder}: region size {width}x{height} != source {decoded.width}x{decoded.height} for {key}")
+        atlas_path = directory / f"atlas-{page:03d}.png"
+        require(atlas_path.is_file(), f"{folder}: missing atlas page {atlas_path.name}")
         if page not in pages:
-            pages[page] = Image.open(directory / f"atlas-{page:03d}.png").convert("RGBA")
+            pages[page] = Image.open(atlas_path).convert("RGBA")
         atlas = pages[page]
-        box = (region["x"], region["y"], region["x"] + region["w"], region["y"] + region["h"])
-        repaired = decode_sprite(sprites, index, palette)
-        if repaired is None or (repaired.width, repaired.height) != (region["w"], region["h"]):
-            continue
-        if not has_color(repaired.rgba):
+        require(x + width <= atlas.width and y + height <= atlas.height,
+                f"{folder}: region {region} outside atlas-{page:03d}.png bounds")
+        if not has_color(decoded.rgba):
             continue  # source-black pixel (no colour palette exists); keep it
-        current = atlas.crop(box)
-        if current.tobytes() == repaired.rgba:
+        current = atlas.crop((x, y, x + width, y + height)).tobytes()
+        if visible_equal(current, decoded.rgba):
             continue
-        atlas.paste(Image.frombytes("RGBA", (repaired.width, repaired.height), repaired.rgba), box[:2])
+        planned[region] = decoded.rgba
         changes.append(f"{folder}: recoloured sprite {entry['group']},{entry['image']} page {page}")
-    if write:
-        for page, image in pages.items():
-            image.save(directory / f"atlas-{page:03d}.png")
-    return changes
+
+    if not changes:
+        return changes, []
+    for (page, x, y, width, height), rgba in planned.items():
+        pages[page].paste(Image.frombytes("RGBA", (width, height), rgba), (x, y))
+    return changes, [(directory / f"atlas-{page:03d}.png", pages[page])
+                     for page in sorted({region[0] for region in planned})]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    sprites, palette = load_source()
+    source = load_source()
     changes: list[str] = []
-    for folder in PROFILES:
-        changes += patch_profile(folder, sprites, palette, args.write)
+    outputs: list[tuple[Path, object]] = []
+    try:
+        for folder in PROFILES:
+            folder_changes, pending = plan_profile(folder, source)
+            changes += folder_changes
+            outputs += pending
+    except AssetIntegrityError as error:
+        raise SystemExit(f"refusing to repair: {error}") from error
     for change in changes:
         print(change)
+    if args.write:
+        for path, image in outputs:
+            image.save(path)
     print(f"{len(changes)} changes" + ("" if args.write else " (dry run)"))
 
 

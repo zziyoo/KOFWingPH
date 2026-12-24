@@ -1,10 +1,11 @@
 """Read-only Terry asset integrity audit for the playable roster modes.
 
-Reports, per playable mode and bound visual clip: missing/blank frames, black
-sprites that still have a colour source in the authorized act03 palette
-(repairable), and source-black sprites with no colour alternative.  Also checks
-that every move/projectile/effect binding resolves to an imported action and
-lists source sprite keys that are absent from the original SFF.
+Reports, per playable mode and bound visual clip: missing referenced clips,
+missing/blank frames, missing source sprites, sprites whose atlas pixels differ
+from the correctly decoded source image (including partially black sprites),
+and source-black sprites with no colour alternative.  Also checks that every
+move/projectile/effect binding resolves to an imported action and lists source
+sprite keys that are absent from the original SFF.
 
 Usage:
   python tools/R19P/audit_terry_assets.py [--root .] [--zip local-mugen/terry.zip] --output build/r19p/asset-audit.json
@@ -15,6 +16,8 @@ import argparse
 import json
 import sys
 import zipfile
+from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,6 +26,20 @@ sys.path.insert(0, str(ROOT / "tools" / "MugenImporter"))
 from mugen_importer.air import parse_air  # noqa: E402
 from mugen_importer.pcx import decode_pcx, read_act  # noqa: E402
 from mugen_importer.sff import read_sff  # noqa: E402
+
+# Same reviewed effect palette groups as fix_effect_palette.py.
+EFFECT_GROUPS = {
+    1010, 1020, 1021, 1101, 1102, 1410, 1701,
+    3001, 3010, 3011, 3201, 3202, 3211, 3212, 7001, 7010, 7011,
+}
+
+
+@dataclass(frozen=True)
+class SourceAssets:
+    sprites: list
+    actions: list
+    palette03: bytes
+    palette01: bytes
 
 
 def read_json(path: Path):
@@ -36,21 +53,50 @@ def load_source(zip_path: Path):
         names = archive.namelist()
         sff_name = next(n for n in names if n.lower().endswith("terry.sff") and not n.endswith("/"))
         air_name = next(n for n in names if n.lower().endswith("terry.air") and not n.endswith("/"))
-        act_name = next(n for n in names if n.lower().endswith("act/act03.act") and not n.endswith("/"))
+        act03_name = next(n for n in names if n.lower().endswith("act/act03.act") and not n.endswith("/"))
+        act01_name = next((n for n in names if n.lower().endswith("act/act01.act") and not n.endswith("/")), None)
         sprites = read_sff(archive.read(sff_name))
         actions, _ = parse_air(archive.read(air_name).decode("latin1"))
-        palette = read_act(archive.read(act_name))
-    return sprites, actions, palette
+        palette03 = read_act(archive.read(act03_name))
+        palette01 = read_act(archive.read(act01_name)) if act01_name else palette03
+    return SourceAssets(sprites, actions, palette03, palette01)
 
 
-def source_sprite_rgba(sprites, index: int, palette: bytes):
-    sprite = sprites[index]
-    if sprite.linked_to is not None:
-        return source_sprite_rgba(sprites, sprite.linked_to, palette)
+def resolve_source(sprites, index: int):
+    if type(index) is not int or not 0 <= index < len(sprites):
+        return None
+    seen: set[int] = set()
+    current = index
+    while True:
+        if current in seen or not 0 <= current < len(sprites):
+            return None
+        seen.add(current)
+        sprite = sprites[current]
+        if sprite.linked_to is None:
+            return current, sprite
+        current = sprite.linked_to
+
+
+def expected_rgba(source: SourceAssets, index: int):
+    resolved = resolve_source(source.sprites, index)
+    if resolved is None:
+        return None
+    _, sprite = resolved
     if sprite.pcx is None:
         return None
-    image = decode_pcx(sprite.pcx, palette if sprite.same_palette else None)
+    palette = source.palette03 if sprite.group in EFFECT_GROUPS else source.palette01
+    try:
+        image = decode_pcx(sprite.pcx, palette if sprite.same_palette else None)
+    except ValueError:
+        return None
     return image.rgba, image.width, image.height
+
+
+def source_key_matches(source: SourceAssets, index: int, sprite: dict) -> bool:
+    if type(index) is not int or not 0 <= index < len(source.sprites):
+        return False
+    entry = source.sprites[index]
+    return (entry.group, entry.image) == (sprite.get("group"), sprite.get("image"))
 
 
 def has_color(rgba: bytes) -> bool:
@@ -62,6 +108,19 @@ def has_color(rgba: bytes) -> bool:
         if max(rgba[i], rgba[i + 1], rgba[i + 2]) > 32:
             colored += 1
     return opaque > 0 and colored * 5 >= opaque
+
+
+def visible_diff_count(left: bytes, right: bytes) -> int:
+    if len(left) != len(right):
+        return max(len(left), len(right)) // 4 or 1
+    count = 0
+    for offset in range(0, len(left), 4):
+        left_alpha, right_alpha = left[offset + 3], right[offset + 3]
+        if left_alpha != right_alpha:
+            count += 1
+        elif left_alpha and left[offset:offset + 3] != right[offset:offset + 3]:
+            count += 1
+    return count
 
 
 def playable_terry_modes(root: Path):
@@ -109,21 +168,25 @@ def audit_mode(root: Path, entry: dict, source) -> dict:
             used.add(f"projectile_{type_id}")
             if f"projectileEnd_{type_id}" in clips:
                 used.add(f"projectileEnd_{type_id}")
+    used = {name for name in used if name}
 
     from PIL import Image
     pages = {}
+    stats_cache = {}
 
     def region_stats(sprite_index: int):
-        if sprite_index is None:
-            return None
+        if sprite_index in stats_cache:
+            return stats_cache[sprite_index]
         sprite = sprites.get(sprite_index)
         if not sprite:
-            return {"missing": True}
+            stats_cache[sprite_index] = {"missing": True}
+            return stats_cache[sprite_index]
         region = sprite["region"]
         page = region["page"]
         path = visual_dir / f"atlas-{page:03d}.png"
         if not path.is_file():
-            return {"missing_atlas": path.name}
+            stats_cache[sprite_index] = {"missing_atlas": path.name}
+            return stats_cache[sprite_index]
         if page not in pages:
             pages[page] = Image.open(path).convert("RGBA")
         crop = pages[page].crop((region["x"], region["y"], region["x"] + region["w"], region["y"] + region["h"]))
@@ -136,20 +199,53 @@ def audit_mode(root: Path, entry: dict, source) -> dict:
             if max(red, green, blue) <= 32:
                 black += 1
         classification = "ok"
+        mismatch = None
+        unresolved = False
+        key_mismatch = False
         if opaque == 0:
             classification = "empty"
-        elif black == opaque:
+        if source is not None:
+            key_mismatch = not source_key_matches(source, sprite_index, sprite)
+            if key_mismatch:
+                classification = "source_key_mismatch"
+            expected = expected_rgba(source, sprite_index)
+            if expected is None:
+                unresolved = True
+                classification = "source_unresolved"
+            else:
+                expected_bytes, width, height = expected
+                if (width, height) != (region["w"], region["h"]):
+                    mismatch = max(width, height) * max(width, height)
+                    classification = "pixel_mismatch"
+                else:
+                    mismatch = visible_diff_count(crop.tobytes(), expected_bytes)
+                    if mismatch:
+                        if black == opaque and has_color(expected_bytes):
+                            classification = "black_repairable"
+                        else:
+                            classification = "pixel_mismatch"
+                    elif black == opaque:
+                        classification = "source_black"
+                    elif opaque == 0:
+                        classification = "empty"
+                    else:
+                        classification = "ok"
+        elif black == opaque and opaque:
             classification = "source_black"
-            if source is not None and sprite.get("same_palette") is not False:
-                repaired = source_sprite_rgba(source[0], sprite_index, source[2])
-                if repaired is not None and has_color(repaired[0]):
-                    classification = "black_repairable"
-            elif source is None:
-                classification = "source_black"
-        return {"opaque": opaque, "black": black, "classification": classification}
+        if opaque == 0:
+            classification = "empty"
+        if key_mismatch:
+            classification = "source_key_mismatch"
+        stats_cache[sprite_index] = {"opaque": opaque, "black": black, "classification": classification,
+                                     "mismatchPixels": mismatch, "sourceKeyMismatch": key_mismatch,
+                                     "sourceUnresolved": unresolved}
+        return stats_cache[sprite_index]
 
     clip_issues = []
     source_black_allowed = []
+    # Explicitly report binding references that point at undefined clips.
+    for clip_name in sorted(used - set(clips)):
+        clip_issues.append({"clip": clip_name, "issue": "missing_clip"})
     for clip_name in sorted(used & set(clips)):
         clip = clips[clip_name]
         action_number = clip["action"] if isinstance(clip, dict) else clip
@@ -168,22 +264,31 @@ def audit_mode(root: Path, entry: dict, source) -> dict:
                 missing_frames += 1
                 continue
             if index not in sprite_classes:
-                stats = region_stats(index)
-                sprite_classes[index] = stats
+                sprite_classes[index] = region_stats(index)
         bad = []
         for index, stats in sprite_classes.items():
             if stats is None or stats.get("missing") or stats.get("missing_atlas"):
                 bad.append({"sprite_index": index, "issue": "missing_sprite"})
-            elif stats["classification"] == "black_repairable":
-                sprite = sprites[index]
-                bad.append({"sprite_index": index, "key": f"{sprite['group']},{sprite['image']}",
-                            "issue": "black_repairable", "opaque": stats["opaque"], "black": stats["black"]})
-            elif stats["classification"] == "empty":
+                continue
+            sprite = sprites[index]
+            key = f"{sprite['group']},{sprite['image']}"
+            classification = stats["classification"]
+            if stats.get("sourceKeyMismatch"):
+                bad.append({"sprite_index": index, "key": key, "issue": "source_key_mismatch"})
+            elif classification == "black_repairable":
+                bad.append({"sprite_index": index, "key": key, "issue": "black_repairable",
+                            "opaque": stats["opaque"], "black": stats["black"],
+                            "mismatchPixels": stats["mismatchPixels"]})
+            elif classification == "pixel_mismatch":
+                bad.append({"sprite_index": index, "key": key, "issue": "pixel_mismatch",
+                            "opaque": stats["opaque"], "black": stats["black"],
+                            "mismatchPixels": stats["mismatchPixels"]})
+            elif classification == "source_unresolved":
+                bad.append({"sprite_index": index, "key": key, "issue": "source_unresolved"})
+            elif classification == "empty":
                 bad.append({"sprite_index": index, "issue": "empty_sprite"})
-            elif stats["classification"] == "source_black":
-                sprite = sprites[index]
-                source_black_allowed.append({"clip": clip_name, "action": action_number,
-                                             "key": f"{sprite['group']},{sprite['image']}"})
+            elif classification == "source_black":
+                source_black_allowed.append({"clip": clip_name, "action": action_number, "key": key})
         if missing_frames or blank_frames or bad:
             clip_issues.append({"clip": clip_name, "action": action_number,
                                 "missingFrames": missing_frames, "blankFrames": blank_frames, "sprites": bad})
@@ -220,7 +325,7 @@ def audit_mode(root: Path, entry: dict, source) -> dict:
     action_diff = None
     if source is not None:
         air_actions = {}
-        for action in source[1]:
+        for action in source.actions:
             air_actions.setdefault(action["action"], action)
         action_diff = []
         for clip_name in sorted(used & set(clips)):

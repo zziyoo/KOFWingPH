@@ -388,9 +388,9 @@
     "totalAirActionIssues": 0
   },
   "windows": {
-    "matrixCases": 41,
-    "beforeVerified": 41,
-    "afterVerified": 41,
+    "matrixCases": 43,
+    "beforeVerified": 43,
+    "afterVerified": 43,
     "changedObservations": {
       "effect-buster-default": {
         "burstBound": {
@@ -429,6 +429,46 @@
             "buster_explosion",
             "buster_shock",
             "kofxi_super_spark_normal"
+          ]
+        }
+      },
+      "effect-max-buster-default": {
+        "burstBound": {
+          "before": false,
+          "after": true
+        },
+        "clips": {
+          "before": [
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_max"
+          ],
+          "after": [
+            "buster_burst",
+            "buster_burst_b",
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_max"
+          ]
+        }
+      },
+      "effect-max-buster-mode2": {
+        "burstBound": {
+          "before": false,
+          "after": true
+        },
+        "clips": {
+          "before": [
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_max"
+          ],
+          "after": [
+            "buster_burst",
+            "buster_burst_b",
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_max"
           ]
         }
       },
@@ -624,6 +664,42 @@
           193.5,
           111.7,
           20.0
+        ]
+      },
+      {
+        "label": "max-buster-default",
+        "case": "effect-max-buster-default",
+        "logicFrame": 96,
+        "beforeScreenshot": "ui-00370-state-00096.png",
+        "afterScreenshot": "ui-00370-state-00096.png",
+        "changedPixels": 45763,
+        "beforeChangedMeanRgb": [
+          61.3,
+          64.6,
+          72.1
+        ],
+        "afterChangedMeanRgb": [
+          253.5,
+          215.6,
+          139.2
+        ]
+      },
+      {
+        "label": "max-buster-mode2",
+        "case": "effect-max-buster-mode2",
+        "logicFrame": 96,
+        "beforeScreenshot": "ui-00370-state-00096.png",
+        "afterScreenshot": "ui-00370-state-00096.png",
+        "changedPixels": 45763,
+        "beforeChangedMeanRgb": [
+          61.3,
+          64.6,
+          72.1
+        ],
+        "afterChangedMeanRgb": [
+          253.5,
+          215.6,
+          139.2
         ]
       }
     ],
@@ -877,6 +953,104 @@
           "effectSamples": 1
         },
         "changed": {}
+      },
+      {
+        "name": "effect-max-buster-default",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "move": "TerryMaxBusterWolf3250",
+          "clips": [
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_max"
+          ],
+          "burstBound": false,
+          "minimumTargetHealth": 486
+        },
+        "after": {
+          "mode": "default",
+          "move": "TerryMaxBusterWolf3250",
+          "clips": [
+            "buster_burst",
+            "buster_burst_b",
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_max"
+          ],
+          "burstBound": true,
+          "minimumTargetHealth": 486
+        },
+        "changed": {
+          "burstBound": {
+            "before": false,
+            "after": true
+          },
+          "clips": {
+            "before": [
+              "buster_explosion",
+              "buster_shock",
+              "kofxi_super_spark_max"
+            ],
+            "after": [
+              "buster_burst",
+              "buster_burst_b",
+              "buster_explosion",
+              "buster_shock",
+              "kofxi_super_spark_max"
+            ]
+          }
+        }
+      },
+      {
+        "name": "effect-max-buster-mode2",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "move": "TerryMaxBusterWolf3250",
+          "clips": [
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_max"
+          ],
+          "burstBound": false,
+          "minimumTargetHealth": 486
+        },
+        "after": {
+          "mode": "mode2",
+          "move": "TerryMaxBusterWolf3250",
+          "clips": [
+            "buster_burst",
+            "buster_burst_b",
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_max"
+          ],
+          "burstBound": true,
+          "minimumTargetHealth": 486
+        },
+        "changed": {
+          "burstBound": {
+            "before": false,
+            "after": true
+          },
+          "clips": {
+            "before": [
+              "buster_explosion",
+              "buster_shock",
+              "kofxi_super_spark_max"
+            ],
+            "after": [
+              "buster_burst",
+              "buster_burst_b",
+              "buster_explosion",
+              "buster_shock",
+              "kofxi_super_spark_max"
+            ]
+          }
+        }
       },
       {
         "name": "effect-rb2-dunk",
@@ -1986,5 +2160,20 @@
         "changed": {}
       }
     ]
+  },
+  "hardening": {
+    "repairToolRejects": [
+      "source ZIP/SFF fingerprint mismatch",
+      "source sprite index/key mismatch and duplicate-key non-first index",
+      "linked effect resolving to non-effect character group 3210",
+      "atlas region shared with any non-effect or independent-palette sprite",
+      "palette flag disagreement, region size/atlas bounds mismatch"
+    ],
+    "auditChecks": [
+      "undefined referenced clip reported as missing_clip",
+      "per-pixel visible RGBA comparison against act03 effect / act01 character source decode",
+      "half-black, partially recoloured, empty and source-key-mismatched sprites reported"
+    ],
+    "bindingFormat": "preserves input LF/CRLF newline style (tested with LF copies)"
   }
 }

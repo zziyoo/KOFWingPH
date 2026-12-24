@@ -28,7 +28,15 @@ WEAK_END_CLIP = "projectileEnd_TerryPowerWave1070"
 WEAK_END_BINDING = {"action": 1075, "clock": "phase", "loop": False}
 
 
-def format_binding(document: dict) -> bytes:
+def format_binding(document: dict, template: bytes | str | None = None) -> bytes:
+    """Serialize in the one-line-per-section layout, preserving the input newline style."""
+    if template is None:
+        newline = "\r\n"
+        trailing = "\r\n"
+    else:
+        raw = template.encode("utf-8") if isinstance(template, str) else template
+        newline = "\r\n" if b"\r\n" in raw else "\n"
+        trailing = newline if raw.endswith((b"\n", b"\r")) else ""
     lines = ["{"]
     items = list(document.items())
     for index, (key, value) in enumerate(items):
@@ -36,7 +44,7 @@ def format_binding(document: dict) -> bytes:
         lines.append("  " + json.dumps(key, ensure_ascii=False) + ": " + encoded +
                      ("," if index < len(items) - 1 else ""))
     lines.append("}")
-    return ("\r\n".join(lines) + "\r\n").encode("utf-8")
+    return (newline.join(lines) + trailing).encode("utf-8")
 
 
 def apply_bindings(profile: str, document: dict, mode: str) -> list[str]:
@@ -72,10 +80,10 @@ def main() -> None:
         path = ROOT / "data" / "characters" / profile / "binding.json"
         raw = path.read_bytes()
         document = json.loads(raw.decode("utf-8"))
-        if format_binding(document) != raw:
+        if format_binding(document, raw) != raw:
             raise SystemExit(f"{path}: input layout differs; refusing to rewrite")
         changes += apply_bindings(profile, document, profile.rsplit("-", 1)[-1])
-        outputs.append((path, format_binding(document)))
+        outputs.append((path, format_binding(document, raw)))
     for change in changes:
         print(change)
     if args.write:
