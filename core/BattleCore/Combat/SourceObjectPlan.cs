@@ -318,10 +318,10 @@ public sealed partial class SourceObjectPlan
                     throw new ArgumentException("Source clock with combat/contact or legacy input pause overrides is not proven.");
             }
             if(target.Input?.NativeCommands is not null &&
-                (rule.PauseClock is not {PauseMoveTime:-1,SuperMoveTime:-1} || rule.ParentDefinitionId is not null ||
+                (rule.PauseClock is null || rule.ParentDefinitionId is not null ||
                  rule.OwnerSeat is not int ownerSeat || rule.Phase is not (SourceObjectSpawnRule.Timing.RoundStart or SourceObjectSpawnRule.Timing.GlobalTick) ||
                  _scopes.Values.Any(scope=>scope.RoundEntry is not null || scope.OpeningPalette is not null) || HasRootPalette(ownerSeat)))
-                throw new ArgumentException("Native helper input requires direct battle-only creation and unbounded independent budgets.");
+                throw new ArgumentException("Native helper input requires direct battle-only creation and explicit independent budgets.");
             if(target.Input?.ResetOnBirth==true && !rule.PauseClock.HasValue)
                 throw new ArgumentException("A reset input baseline needs an independent native clock on every creation site.");
             if(!rule.PauseClock.HasValue && target.Programs.Any(p=>p.RequiresObjectSpace && p.Controllers.Any(c=>c.IgnoreHitPause)))
@@ -783,9 +783,18 @@ public sealed partial class SourceObjectPlan
                         (relative.Down?SourceNativeRelativeDirection.Down:0) | (relative.Back?SourceNativeRelativeDirection.Back:0) |
                         (relative.Forward?SourceNativeRelativeDirection.Forward:0);
                     var stateClock=clock!.Value.NativeClock??throw new InvalidOperationException("Missing native input clock.");
-                    var nextClock=sampleAllowed?
-                        (native.UsesRelativeDirections?native.SampleRelative(stateClock,physical,dirs):native.Sample(stateClock,physical)):
-                        native.ObserveSuspended(stateClock,physical,native.UsesRelativeDirections?dirs:null);
+                    // Native commandUpdate still samples an existing independent
+                    // helper after its action budget expires. Only the explicit
+                    // pause-end window buffers; root hitstop is not own hitpause.
+                    // Super takes precedence, including when both pauses apply.
+                    bool max=(sourcePause&SourceObjectPause.MaxActivation)!=0;
+                    bool endBuffered=!executeAllowed && ((sourcePause&SourceObjectPause.Super)!=0?
+                        state.SuperPause.IsActive && state.SuperPause.RemainingFrames<=state.SuperPause.EndCommandBufferFrames:
+                        (sourcePause&SourceObjectPause.Scripted)!=0 && state.ScriptedPause.BufferSourceCommandsThisTick);
+                    int extra=endBuffered?1:0;
+                    var nextClock=max?native.ObserveSuspended(stateClock,physical,native.UsesRelativeDirections?dirs:null):
+                        native.UsesRelativeDirections?native.SampleRelative(stateClock,physical,dirs,pauseEndBuffered:endBuffered,extraFrames:extra):
+                            native.Sample(stateClock,physical,pauseEndBuffered:endBuffered,extraFrames:extra);
                     clock=clock.Value with {NativeClock=nextClock};
                 } else {
                     if(sampleAllowed) {

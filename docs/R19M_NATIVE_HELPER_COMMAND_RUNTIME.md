@@ -4,6 +4,8 @@ Base `3c514f8fda54b89e71cc7365047c6b5e6c8ffde3`. This is an actual
 BattleSimulation path for an explicitly authored isolated **neutral
 noncombat helper**, not the source mode-helper's completed opening chain.
 
+> Subsequent [M2b5](R19M_NATIVE_HELPER_FINITE_PAUSE.md) expands the finite budget gate below; this document preserves M2b4 historical acceptance.
+
 ## Authoring and gate
 
 Sidecar v2 `input.nativeCommands` is a separate variant, not the old

@@ -134,11 +134,77 @@ public sealed class R19MNativeHelperCommandRuntimeTests
         Assert.Equal(0,Var(s,0));Assert.Equal(0,(int)Clock(s,0)["Ages"]!);
         s=Tick(sim,s,InputBits.LightPunch);Assert.Equal(-1,Var(s,0));Assert.Equal(1,Var(s,0,1));
     }
+    static BattleState PausedWindow(BattleState s,int superRemaining,int superEnd,bool script=false,bool scriptEnd=false)=>
+        new(s.Frame,s.Fighters,s.StateVersion,scriptedPause:script?new ScriptedPauseState(1,0,true){BufferSourceCommandsThisTick=scriptEnd}:default,
+            superPause:superRemaining>0?new SuperPauseState(0,superRemaining,0){EndCommandBufferFrames=superEnd}:default,sourceObjects:s.SourceObjects);
+    static int Timer(BattleState s,int seat,int index=0)=>(int)Clock(s,seat)["Remaining"]![index]!;
+
+    [Fact]
+    public void ExhaustedFiniteHelperSamplesOutsideAndInsideExactSuperEndWindowThenResumes()
+    {
+        var id=Fighter().FighterId;var sim=Sim(Plan(id,0),Plan(id,0));
+        var s=Tick(sim,BattleState.CreateDefault());int tick=Obj(s,0).StateTicks;
+        s=Tick(sim,PausedWindow(s,3,1),InputBits.LightPunch);Assert.Equal(tick,Obj(s,0).StateTicks);
+        Assert.Equal(1,Timer(s,0));Assert.Equal(0,Var(s,0));
+        s=Tick(sim,PausedWindow(s,2,1));Assert.Equal(0,Timer(s,0));
+        s=Tick(sim,PausedWindow(s,1,1),InputBits.LightPunch);Assert.Equal(2,Timer(s,0));Assert.Equal(0,Var(s,0));
+        var restored=BattleCheckpoint.Read(BattleCheckpoint.Write(s));
+        s=Tick(sim,s,InputBits.LightPunch);restored=Tick(Sim(Plan(id,0),Plan(id,0)),restored,InputBits.LightPunch);
+        Assert.Equal(BattleCheckpoint.Write(s),BattleCheckpoint.Write(restored));
+        Assert.Equal(1,Timer(s,0));Assert.Equal(-1,Var(s,0));Assert.Equal(tick+1,Obj(s,0).StateTicks);
+    }
+
+    [Fact]
+    public void FiniteMaxIntCreditIsSpentOnlyByActualPauseAndEndCreditNeedsExhaustion()
+    {
+        var id=Fighter().FighterId;var sim=Sim(Plan(id,1),Plan(id,int.MaxValue));
+        var s=Tick(sim,BattleState.CreateDefault());
+        s=Tick(sim,PausedWindow(s,3,3),0,InputBits.LightPunch);
+        Assert.Equal(0,Obj(s,0).PauseClock!.Value.SuperRemaining);
+        Assert.Equal(int.MaxValue-1,Obj(s,1).PauseClock!.Value.SuperRemaining);
+        Assert.Equal(1,Timer(s,1));Assert.Equal(-1,Var(s,1)); // acting actor has no pause-end extra
+        s=Tick(sim,PausedWindow(s,2,2),InputBits.LightKick);
+        Assert.Equal(2,Timer(s,0,2));Assert.Equal(0,Var(s,0));Assert.Equal(int.MaxValue-2,Obj(s,1).PauseClock!.Value.SuperRemaining);
+        s=Tick(sim,PausedWindow(s,1,1),InputBits.LightKick);
+        Assert.Equal(2,Timer(s,0,2));Assert.Equal(0,Var(s,0));
+        s=Tick(sim,s,InputBits.LightKick);Assert.Equal(1,Timer(s,0,2));Assert.Equal(1,Var(s,0));
+    }
+
+    [Fact]
+    public void ScriptedEndCreditIsExplicitAndSuperPauseTakesPrecedenceInOverlap()
+    {
+        var id=Fighter().FighterId;var sim=Sim(Plan(id,0),Plan(id,0));var s=Tick(sim,BattleState.CreateDefault());
+        s=Tick(sim,PausedWindow(s,0,0,script:true,scriptEnd:false),InputBits.LightPunch);
+        Assert.Equal(1,Timer(s,0));Assert.Equal(0,Var(s,0));
+        s=Tick(sim,PausedWindow(s,0,0,script:true,scriptEnd:false));Assert.Equal(0,Timer(s,0));
+        s=Tick(sim,PausedWindow(s,3,1,script:true,scriptEnd:true),InputBits.LightPunch);
+        Assert.Equal(1,Timer(s,0));Assert.Equal(0,Var(s,0));
+        s=Tick(sim,PausedWindow(s,0,0,script:true,scriptEnd:true)); // release, no command
+        // Existing buffer can be frozen in the explicit end window; first normal tick decrements.
+        s=Tick(sim,PausedWindow(s,0,0,script:true,scriptEnd:true),InputBits.LightPunch);
+        Assert.Equal(2,Timer(s,0));Assert.Equal(0,Var(s,0));
+        s=Tick(sim,s,InputBits.LightPunch);Assert.Equal(1,Timer(s,0));Assert.Equal(-1,Var(s,0));
+    }
+
+    [Fact]
+    public void PauseEndCreditRespectsIndividualVariantFlagsRatherThanGrantingWholeGroup()
+    {
+        var id=Fighter().FighterId;var json=JsonNode.Parse(Plan(id,0))!;
+        json["definitions"]![0]!["input"]!["nativeCommands"]![0]!["bufferPauseEnd"]=false;
+        var sim=Sim(json.ToJsonString(),Plan(id,0));var s=Tick(sim,BattleState.CreateDefault());
+        s=Tick(sim,PausedWindow(s,1,1),InputBits.LightPunch);
+        Assert.Equal(1,Timer(s,0,0));Assert.Equal(2,Timer(s,0,3));Assert.Equal(0,Var(s,0));
+        s=Tick(sim,s,InputBits.LightPunch);Assert.Equal(0,Timer(s,0,0));Assert.Equal(1,Timer(s,0,3));
+        Assert.Equal(1,Var(s,0)); // only the pause-end-admitted positive variant survives thaw
+    }
+
     [Fact]
     public void UnprovedCreditsUnknownNamesLegacyMixAndForgedSnapshotsFailClosed()
     {
         var id=Fighter().FighterId;
-        Assert.ThrowsAny<ArgumentException>(()=>Sim(Plan(id,int.MaxValue)));
+        var missingBudget=JsonNode.Parse(Plan(id))!;
+        missingBudget["spawnRules"]![0]!.AsObject().Remove("pauseClock");
+        Assert.ThrowsAny<ArgumentException>(()=>Sim(missingBudget.ToJsonString()));
         Assert.ThrowsAny<ArgumentException>(()=>Sim(Plan(id,command:"missing")));
         Assert.ThrowsAny<ArgumentException>(()=>Sim(Plan(id,legacy:true)));
         foreach(var mutate in new Action<JsonNode>[]{
