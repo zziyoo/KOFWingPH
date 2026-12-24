@@ -6,7 +6,7 @@ from pathlib import Path
 PIN='5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0'
 BLOB='68f7f0bed4d277ee790f0c017d225ee7e3309f39'
 
-def build(source):
+def build(source, same_name_variants=False):
     raw=source.read_bytes()
     if hashlib.sha1(f'blob {len(raw)}\0'.encode()+raw).hexdigest()!=BLOB:
         raise ValueError('fixed reference input.go blob mismatch')
@@ -22,6 +22,7 @@ def build(source):
         cut('func (c *Command) Clear(bufreset bool) {','// Command List refers to'),
         cut('type CommandList struct {','// Compiles a command string'),
         cut('func (cl *CommandList) ClearName(name string) {','// Used when compiling commands'),
+        cut('func (cl *CommandList) Add(c Command) {','// Used for command trigger'),
         cut('func (cl *CommandList) At(i int) []Command {','// Copy command lists'),
     ]
     stub=r'''package main
@@ -60,13 +61,21 @@ func main(){
  enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if err:=enc.Encode(out);err!=nil{panic(err)}
 }
 '''
+    if same_name_variants:
+        # Native Add groups by name, preserving variant order. Query every variant's
+        # exact timer and the native union; the fixture is deliberately interleaved.
+        old=harness[harness.index(' defs:='):harness.index(' cl:=')]
+        harness=harness.replace(old, ' defs:=[]Def{{"edge",1,0,0,false,3,true,true},{"hold",0,2,0,false,1,true,true},{"edge",4,0,0,false,1,true,true},{"other",8,0,0,false,2,true,true},{"hold",0,8,0,false,2,true,true},{"edge",0,0,2,false,2,false,true},{"hold",1,0,0,false,4,true,false},{"edge",3,0,0,false,3,true,true}}\n')
+        harness=harness.replace('cl.Names[d.ID]=len(cl.Commands);cl.Commands=append(cl.Commands,[]Command{*c})','cl.Add(*c)')
+        harness=harness.replace('for _,d:=range defs{s.Timers=append(s.Timers,cl.Get(d.ID)[0].curbuftime);s.Active=append(s.Active,cl.GetState(d.ID))}',
+            'indices:=map[string]int{};for _,d:=range defs{i:=indices[d.ID];indices[d.ID]++;s.Timers=append(s.Timers,cl.Get(d.ID)[i].curbuftime);s.Active=append(s.Active,cl.GetState(d.ID))}')
     return stub+'\n'.join(sections)+harness
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',required=True,type=Path);p.add_argument('--go',default='go');p.add_argument('--out',required=True,type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',required=True,type=Path);p.add_argument('--go',default='go');p.add_argument('--out',required=True,type=Path);p.add_argument('--same-name-variants',action='store_true');a=p.parse_args()
     source=a.source/'input.go' if a.source.is_dir() else a.source
     with tempfile.TemporaryDirectory(prefix='native-helper-buttons-') as tmp:
-        probe=Path(tmp)/'main.go';probe.write_text(build(source),encoding='utf-8')
+        probe=Path(tmp)/'main.go';probe.write_text(build(source,a.same_name_variants),encoding='utf-8')
         env={**os.environ,'GO111MODULE':'off','GOPROXY':'off','GOTOOLCHAIN':'local'}
         data=subprocess.check_output([a.go,'run',str(probe)],env=env,timeout=90)
     receipt=json.loads(data);assert receipt['reference']==PIN and receipt['blob']==BLOB and len(receipt['samples'])==117

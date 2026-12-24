@@ -18,3 +18,19 @@ class ReferenceHelperButtonTests(unittest.TestCase):
         self.assertEqual([0,0,2,0,0,2,0,0,0],rows[0]['timers'])
         self.assertTrue(any(row['hp'] and row['pause'] for row in rows))
         self.assertTrue(any(row['extra']==2 for row in rows))
+
+    def test_native_variant_receipt_queries_any_buffered_definition_not_last_definition(self):
+        p=Path(__file__).with_name('helper_button_variant_reference_evidence.json')
+        data=json.loads(p.read_bytes())
+        self.assertEqual((PIN,BLOB,'native-function-measured'),(data['reference'],data['blob'],data['evidenceGrade']))
+        definitions=data['definitions'];rows=data['samples']
+        names=[d['id'] for d in definitions]
+        self.assertEqual((8,117),(len(names),len(rows)))
+        self.assertEqual({'edge':4,'hold':3,'other':1},{n:names.count(n) for n in set(names)})
+        mixed=0
+        for row in rows:
+            self.assertEqual(8,len(row['timers']))
+            expected=[any(t>0 for n,t in zip(names,row['timers']) if n==name) for name in names]
+            self.assertEqual(expected,row['active'])
+            mixed+=any(a and t==0 for a,t in zip(expected,row['timers']))
+        self.assertGreater(mixed,0)

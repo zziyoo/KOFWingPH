@@ -5,7 +5,7 @@ using System.Text;
 namespace NewKOF.BattleCore.Combat;
 
 /// <summary>A normalized, single-step native command. No direction, charge,
-/// sequence, overlapping predicates, duplicate name variants or AI admission.</summary>
+/// sequence, overlapping predicates or AI admission. Same-name variants are an explicit profile capability.</summary>
 public sealed record SourceNativeButtonCommand
 {
     public string Id { get; }
@@ -59,16 +59,22 @@ public sealed class SourceNativeButtonCommands
 {
     public IReadOnlyList<SourceNativeButtonCommand> Definitions { get; }
     public string Fingerprint { get; }
-    private readonly Dictionary<string,int> _index;
+    private readonly Dictionary<string,int[]> _index;
     private static readonly InputBits[] Buttons=[InputBits.LightPunch,InputBits.LightKick,InputBits.HeavyPunch,InputBits.HeavyKick];
-    public SourceNativeButtonCommands(IEnumerable<SourceNativeButtonCommand> definitions)
+    public SourceNativeButtonCommands(IEnumerable<SourceNativeButtonCommand> definitions):this(definitions,false) {}
+
+    public SourceNativeButtonCommands(IEnumerable<SourceNativeButtonCommand> definitions,bool allowSameNameVariants)
     {
         var rows=definitions.Take(65).ToArray();
-        if(rows.Length is <1 or >64 || rows.Any(d=>d is null) || rows.Select(d=>d.Id).Distinct(StringComparer.Ordinal).Count()!=rows.Length)
+        if(rows.Length is <1 or >64 || rows.Any(d=>d is null) || !allowSameNameVariants && rows.Select(d=>d.Id).Distinct(StringComparer.Ordinal).Count()!=rows.Length)
             throw new ArgumentException("Native button command names must have a single normalized definition.");
-        Definitions=Array.AsReadOnly(rows);_index=rows.Select((r,i)=>(r.Id,i)).ToDictionary(p=>p.Id,p=>p.i,StringComparer.Ordinal);
+        Definitions=Array.AsReadOnly(rows);
+        _index=rows.Select((r,i)=>(r.Id,i)).GroupBy(p=>p.Id,StringComparer.Ordinal)
+            .ToDictionary(g=>g.Key,g=>g.Select(p=>p.i).ToArray(),StringComparer.Ordinal);
         // Order and every normalized command field affect the state layout.
         string canonical=string.Join("\n",rows.Select(d=>FormattableString.Invariant($"{d.Id}|{(ushort)d.Press}|{(ushort)d.Hold}|{(ushort)d.Release}|{(d.Any?1:0)}|{d.BufferFrames}|{(d.BufferHitPause?1:0)}|{(d.BufferPauseEnd?1:0)}")));
+        // Explicit admission is bound into the fingerprint; all original unique-name profiles remain byte-identical.
+        if(allowSameNameVariants)canonical="same-name-single-step-v1\n"+canonical;
         Fingerprint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
     public SourceNativeButtonCommandState Empty()=>new(Fingerprint,0,new int[Definitions.Count]);
@@ -80,8 +86,10 @@ public sealed class SourceNativeButtonCommands
     }
     public bool IsActive(SourceNativeButtonCommandState state,string id)
     {
-        Validate(state);if(!_index.TryGetValue(id,out int i))throw new ArgumentException("Unknown native button command: "+id);
-        return state.Remaining[i]>0;
+        Validate(state);if(!_index.TryGetValue(id,out var indices))throw new ArgumentException("Unknown native button command: "+id);
+        // Native GetState tests every variant. ClearName(false) preserves completed
+        // buffers; there is no multi-step partial progress in this restricted clock.
+        return indices.Any(i=>state.Remaining[i]>0);
     }
     public SourceNativeButtonCommandState Sample(SourceNativeButtonCommandState state,InputBits heldButtons,
         bool hitpauseBuffered=false,bool pauseEndBuffered=false,int extraFrames=0)
