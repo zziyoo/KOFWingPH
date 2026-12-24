@@ -1,6 +1,7 @@
 """Regression tests for the R19-P Terry asset repair helpers."""
 from __future__ import annotations
 
+import hashlib
 import json
 import struct
 import sys
@@ -188,6 +189,59 @@ class SyntheticPaletteRepairTests(unittest.TestCase):
             self.assertEqual(1, len(pending))
             self.assertEqual((255, 0, 0, 255), pending[0][1].load()[0, 0])
 
+    def test_dark_source_pixels_are_repaired_not_skipped(self):
+        sprites = [sprite(1010, 0, [1, 1, 1, 1])]
+        manifest = self.manifest([entry(0, 1010, 0, REGION)])
+        dark = palette_bytes(i1=(8, 9, 10))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_profile(root, "terry98-mvp-d-default", manifest,
+                          Image.new("RGBA", (2, 2), (0, 0, 0, 255)))
+            source = source_assets(sprites, dark)
+            changes, pending = palette.plan_profile("terry98-mvp-d-default", source, root=root)
+            self.assertEqual(1, len(changes))
+            self.assertEqual((8, 9, 10, 255), pending[0][1].load()[0, 0])
+
+    def test_partially_overlapping_region_is_rejected(self):
+        sprites = [sprite(3210, 0, [1, 1, 1, 1]), sprite(1010, 0, [1, 1, 1, 1])]
+        manifest = self.manifest([
+            entry(0, 3210, 0, {"page": 0, "x": 0, "y": 0, "w": 2, "h": 2}),
+            entry(1, 1010, 0, {"page": 0, "x": 1, "y": 1, "w": 2, "h": 2}),
+        ])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_profile(root, "terry98-mvp-d-default", manifest,
+                          Image.new("RGBA", (4, 4), (0, 0, 255, 255)))
+            source = source_assets(sprites, PAL03_RED)
+            with self.assertRaises(palette.AssetIntegrityError):
+                palette.plan_profile("terry98-mvp-d-default", source, root=root)
+
+    def test_unpacked_fallback_requires_trusted_act03_hash(self):
+        pcx = shared_pcx([1, 1, 1, 1])
+        sff = bytearray(512 + 32 + len(pcx))
+        sff[:12] = b"ElecbyteSpr\0"
+        sff[15] = 1
+        struct.pack_into("<IIII", sff, 16, 1, 1, 512, 32)
+        struct.pack_into("<IIhhHHHB", sff, 512, 0, len(pcx), 0, 0, 1010, 0, 0, 1)
+        sff[544:] = pcx
+        act = bytes(768)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "terry.sff").write_bytes(bytes(sff))
+            (root / "act03.act").write_bytes(act)
+            missing_zip = root / "missing.zip"
+            with self.assertRaises(palette.AssetIntegrityError):
+                palette.load_source(zip_path=missing_zip, sff_path=root / "terry.sff",
+                                    act_path=root / "act03.act", trusted_act_sha256=None)
+            with self.assertRaises(palette.AssetIntegrityError):
+                palette.load_source(zip_path=missing_zip, sff_path=root / "terry.sff",
+                                    act_path=root / "act03.act", trusted_act_sha256="0" * 64)
+            source = palette.load_source(zip_path=missing_zip, sff_path=root / "terry.sff",
+                                         act_path=root / "act03.act",
+                                         trusted_act_sha256=hashlib.sha256(act).hexdigest())
+            self.assertIsNone(source.zip_sha256)
+            self.assertEqual(hashlib.sha256(act).hexdigest(), source.act_sha256)
+
 
 class SyntheticAuditTests(unittest.TestCase):
     def test_missing_effect_clip_and_half_black_sprite_are_reported(self):
@@ -229,6 +283,49 @@ class SyntheticAuditTests(unittest.TestCase):
                              for sprite in row.get("sprites", [])]
             self.assertTrue(any(row.get("issue") == "pixel_mismatch" and row.get("mismatchPixels") == 2
                                 for row in sprite_issues), sprite_issues)
+
+    def test_frame_sprite_key_mismatch_and_non_first_index_are_reported(self):
+        binding = {
+            "clips": {"good": {"action": 1020, "clock": "phase", "loop": False}},
+            "moves": {}, "moveTimelines": {}, "hitReactions": {}, "states": {}, "fallback": None,
+            "effects": {"TerrySynthetic": [{"clip": "good", "hidden": False, "duration": 1, "layer": 1,
+                                            "offsetX": 0, "offsetY": 0, "tick": 0}]},
+        }
+
+        def run_case(entries, frame_index, issue_name):
+            actions = [{"action": 1020, "frames": [
+                {"group": 1010, "image": 0, "x": 0, "y": 0, "time": 1, "flip": ""}]}]
+            source = audit.SourceAssets(
+                [sprite(1010, 0, [1, 1, 1, 1]), sprite(1010, 0 if issue_name == "frame_sprite_not_first_index" else 1,
+                                                        [1, 1, 1, 1])],
+                actions, PAL03_RED, PAL01_BLUE)
+            manifest = {
+                "sources": {"zip_sha256": "zip", "sff_sha256": "sff"},
+                "sprites": entries,
+                "actions": [{"action": 1020, "loop_start": None, "frames": [
+                    {"group": 1010, "image": 0, "x": 0, "y": 0, "time": 1, "flip": "",
+                     "sprite_index": frame_index}]}],
+            }
+            atlas = Image.new("RGBA", (4, 2), (255, 0, 0, 255))
+            with tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                directory = root / "data" / "characters" / "terry98-mvp-d-default"
+                write_profile(root, "terry98-mvp-d-default", manifest, atlas)
+                (directory / "binding.json").write_text(json.dumps(binding), encoding="utf-8")
+                fighter_path = root / "data" / "characters" / "fighter.json"
+                fighter_path.write_text(json.dumps({"moves": []}), encoding="utf-8")
+                info = {"fighterId": "terry-synthetic", "mode": "Default",
+                        "visualId": "terry98-mvp-d-default", "fighter": fighter_path}
+                result = audit.audit_mode(root, info, source)
+                issues = [issue for row in result["clipIssues"] for issue in row.get("frameIssues", [])]
+                self.assertTrue(any(issue["issue"] == issue_name for issue in issues), issues)
+
+        run_case([entry(0, 1010, 0, {"page": 0, "x": 0, "y": 0, "w": 2, "h": 2}),
+                  entry(1, 1010, 1, {"page": 0, "x": 2, "y": 0, "w": 2, "h": 2})],
+                 1, "frame_sprite_key_mismatch")
+        run_case([entry(0, 1010, 0, {"page": 0, "x": 0, "y": 0, "w": 2, "h": 2}),
+                  entry(1, 1010, 0, {"page": 0, "x": 2, "y": 0, "w": 2, "h": 2})],
+                 1, "frame_sprite_not_first_index")
 
 
 class LocalAssetAuditTests(unittest.TestCase):

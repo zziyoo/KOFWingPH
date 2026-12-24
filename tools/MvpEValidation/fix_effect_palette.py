@@ -75,26 +75,35 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def load_source() -> Source:
-    if ZIP.exists():
-        zip_bytes = ZIP.read_bytes()
+def load_source(zip_path=None, sff_path=None, act_path=None,
+                trusted_act_sha256: str | None = None) -> Source:
+    zip_path = Path(zip_path) if zip_path is not None else ZIP
+    if zip_path.exists():
+        zip_bytes = zip_path.read_bytes()
         with zipfile.ZipFile(io.BytesIO(zip_bytes)) as archive:
             names = archive.namelist()
             sff_members = [n for n in names if n.lower().endswith("terry.sff") and not n.endswith("/")]
             act_members = [n for n in names
                            if n.lower().endswith("act/act03.act") and not n.endswith("/")]
-            require(len(sff_members) == 1, f"expected one Terry.sff in {ZIP}")
-            require(len(act_members) == 1, f"expected one act/act03.act in {ZIP}")
+            require(len(sff_members) == 1, f"expected one Terry.sff in {zip_path}")
+            require(len(act_members) == 1, f"expected one act/act03.act in {zip_path}")
             sff_bytes = archive.read(sff_members[0])
             act_bytes = archive.read(act_members[0])
         return Source(read_sff(sff_bytes), read_act(act_bytes), sha256(zip_bytes),
                       sha256(sff_bytes), sha256(act_bytes))
-    require(SFF.exists(), f"missing authorized source ZIP or SFF: {ZIP}")
-    require(ACT.exists(), f"missing effect palette: {ACT}")
-    sff_bytes = SFF.read_bytes()
-    act_bytes = ACT.read_bytes()
+    sff_path = Path(sff_path) if sff_path is not None else SFF
+    act_path = Path(act_path) if act_path is not None else ACT
+    require(sff_path.exists(), f"missing authorized source ZIP or SFF: {zip_path}")
+    require(act_path.exists(), f"missing effect palette: {act_path}")
+    sff_bytes = sff_path.read_bytes()
+    act_bytes = act_path.read_bytes()
+    computed_act = sha256(act_bytes)
+    require(trusted_act_sha256 is not None,
+            "unpacked SFF fallback requires a trusted --act03-sha256 fingerprint; refusing")
+    require(trusted_act_sha256.strip().lower() == computed_act,
+            f"fallback act03 hash {computed_act} does not match trusted fingerprint")
     return Source(read_sff(sff_bytes), read_act(act_bytes), None,
-                  sha256(sff_bytes), sha256(act_bytes))
+                  sha256(sff_bytes), computed_act)
 
 
 def verify_source_identity(manifest: dict, source: Source, folder: str) -> None:
@@ -152,17 +161,6 @@ def visible_equal(left: bytes, right: bytes) -> bool:
     return True
 
 
-def has_color(rgba: bytes) -> bool:
-    opaque = colored = 0
-    for i in range(0, len(rgba), 4):
-        if rgba[i + 3] == 0:
-            continue
-        opaque += 1
-        if max(rgba[i], rgba[i + 1], rgba[i + 2]) > 32:
-            colored += 1
-    return opaque > 0 and colored * 5 >= opaque
-
-
 def plan_profile(folder: str, source: Source, root: Path = ROOT):
     """Validate one profile and return (changes, pending atlas images)."""
     from PIL import Image
@@ -175,8 +173,11 @@ def plan_profile(folder: str, source: Source, root: Path = ROOT):
 
     source_sprites = source.sprites
     region_owners: dict[tuple[int, int, int, int, int], list[dict]] = defaultdict(list)
+    regions_by_page: dict[int, set[tuple[int, int, int, int, int]]] = defaultdict(set)
     for entry in entries:
-        region_owners[region_key(entry, folder)].append(entry)
+        region = region_key(entry, folder)
+        region_owners[region].append(entry)
+        regions_by_page[region[0]].add(region)
 
     first_index: dict[tuple[int, int], int] = {}
     for index, sprite in enumerate(source_sprites):
@@ -206,6 +207,15 @@ def plan_profile(folder: str, source: Source, root: Path = ROOT):
 
         final_index, final_sprite, _ = resolve_chain(source_sprites, index, folder)
         region = region_key(entry, folder)
+        _, x, y, width, height = region
+        for other in sorted(regions_by_page[region[0]]):
+            if other == region:
+                continue
+            _, other_x, other_y, other_width, other_height = other
+            if x < other_x + other_width and other_x < x + width and \
+                    y < other_y + other_height and other_y < y + height:
+                raise AssetIntegrityError(
+                    f"{folder}: atlas region {region} overlaps {other} without a valid link; refusing to patch")
         for owner in region_owners[region]:
             owner_key = (owner.get("group"), owner.get("image"))
             require(owner.get("group") in EFFECT_GROUPS and owner.get("same_palette") is True,
@@ -238,8 +248,6 @@ def plan_profile(folder: str, source: Source, root: Path = ROOT):
         atlas = pages[page]
         require(x + width <= atlas.width and y + height <= atlas.height,
                 f"{folder}: region {region} outside atlas-{page:03d}.png bounds")
-        if not has_color(decoded.rgba):
-            continue  # source-black pixel (no colour palette exists); keep it
         current = atlas.crop((x, y, x + width, y + height)).tobytes()
         if visible_equal(current, decoded.rgba):
             continue
@@ -257,11 +265,13 @@ def plan_profile(folder: str, source: Source, root: Path = ROOT):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--act03-sha256", default=None,
+                        help="trusted SHA-256 for act03.act when using the unpacked SFF fallback")
     args = parser.parse_args()
-    source = load_source()
     changes: list[str] = []
     outputs: list[tuple[Path, object]] = []
     try:
+        source = load_source(trusted_act_sha256=args.act03_sha256)
         for folder in PROFILES:
             folder_changes, pending = plan_profile(folder, source)
             changes += folder_changes

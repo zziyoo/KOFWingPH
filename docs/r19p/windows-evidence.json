@@ -32,22 +32,22 @@
       }
     },
     "after": {
-      "label": "build/r19p-candidate (fixed source)",
+      "label": "build/r19p-candidate (fixed source, rebuilt after pixelwise 7011 repair)",
       "files": {
         "NewKOF.exe": {
           "sha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
           "bytes": 109386752
         },
         "NewKOF.pck": {
-          "sha256": "a0702bbc36747022ee7f3cde78ebcb2349a1686970e4a39408ca6ff1e315ae1b",
-          "bytes": 168537712
+          "sha256": "5cc9024176e4d8d577c292070c3d3328ac42939fb0574b0a1eae047231ecb1fb",
+          "bytes": 168538992
         },
         "data_NewKOF_windows_x86_64/NewKOF.dll": {
-          "sha256": "f115b770a22123e15a2b9791d1791a97b7b713fa35564208c26eb951bacfe62c",
+          "sha256": "d4b783b669fecab4f43667efa9e8481ad6af1e67fa927c4a6ad4d2e669e87add",
           "bytes": 557056
         },
         "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": {
-          "sha256": "670f5f32718a087414afa413c84d93c2fd8634e03a61993a095e4195bbff2c9b",
+          "sha256": "7b14580148de6232a1458500408a07fb73f7995a1c6212a6bb2ab1e41d54ba10",
           "bytes": 1034240
         }
       },
@@ -60,8 +60,8 @@
       "terry98-mvp-d-default",
       "terry98-mvp-d-mode2"
     ],
-    "changedSpriteRegionsPerProfile": 100,
-    "totalSpriteRegionsRecoloured": 200,
+    "changedSpriteRegionsPerProfile": 102,
+    "totalSpriteRegionsRecoloured": 204,
     "groups": [
       {
         "group": 1010,
@@ -105,7 +105,7 @@
       },
       {
         "group": 7011,
-        "spriteRegionsPerProfile": 9
+        "spriteRegionsPerProfile": 11
       }
     ],
     "sourceBlackRetained": [
@@ -118,11 +118,10 @@
       {
         "group": 7011,
         "images": [
-          8,
           14,
           15
         ],
-        "reason": "no colour exists for these source pixels in act03; total 16 sprites, 13 recoloured"
+        "reason": "source pixels are all opaque black; 7011,1 and 7011,8 contain legitimate dark/minority-colour pixels and were restored pixelwise"
       }
     ]
   },
@@ -2167,12 +2166,15 @@
       "source sprite index/key mismatch and duplicate-key non-first index",
       "linked effect resolving to non-effect character group 3210",
       "atlas region shared with any non-effect or independent-palette sprite",
-      "palette flag disagreement, region size/atlas bounds mismatch"
+      "any partial rectangle overlap on the same atlas page without a valid link",
+      "palette flag disagreement, region size/atlas bounds mismatch",
+      "unpacked SFF fallback without a matching trusted act03 SHA-256"
     ],
     "auditChecks": [
       "undefined referenced clip reported as missing_clip",
       "per-pixel visible RGBA comparison against act03 effect / act01 character source decode",
-      "half-black, partially recoloured, empty and source-key-mismatched sprites reported"
+      "half-black, partially recoloured, dark-only, empty and source-key-mismatched sprites reported",
+      "every frame sprite_index must resolve to its declared group/image and first definition index"
     ],
     "bindingFormat": "preserves input LF/CRLF newline style (tested with LF copies)"
   }

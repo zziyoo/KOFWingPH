@@ -147,6 +147,9 @@ def audit_mode(root: Path, entry: dict, source) -> dict:
     for action in manifest["actions"]:
         actions.setdefault(action["action"], action)  # runtime uses first occurrence
     sprites = {sprite["index"]: sprite for sprite in manifest["sprites"]}
+    first_sprite_index = {}
+    for sprite in manifest["sprites"]:
+        first_sprite_index.setdefault((sprite.get("group"), sprite.get("image")), sprite.get("index"))
     clips = binding["clips"]
     used = set()
     for move_id, stages in binding.get("moves", {}).items():
@@ -255,7 +258,8 @@ def audit_mode(root: Path, entry: dict, source) -> dict:
             continue
         missing_frames = blank_frames = 0
         sprite_classes = {}
-        for frame in action["frames"]:
+        frame_issues = []
+        for frame_number, frame in enumerate(action["frames"]):
             if frame["group"] < 0 or frame["image"] < 0:
                 blank_frames += 1
                 continue
@@ -263,6 +267,24 @@ def audit_mode(root: Path, entry: dict, source) -> dict:
             if index is None:
                 missing_frames += 1
                 continue
+            declared = (frame["group"], frame["image"])
+            frame_sprite = sprites.get(index)
+            if frame_sprite is not None:
+                actual = (frame_sprite.get("group"), frame_sprite.get("image"))
+                if actual != declared:
+                    frame_issues.append({
+                        "frame": frame_number, "issue": "frame_sprite_key_mismatch",
+                        "sprite_index": index,
+                        "declared": f"{declared[0]},{declared[1]}",
+                        "actual": f"{actual[0]},{actual[1]}",
+                    })
+                first_index = first_sprite_index.get(declared)
+                if first_index is not None and index != first_index:
+                    frame_issues.append({
+                        "frame": frame_number, "issue": "frame_sprite_not_first_index",
+                        "sprite_index": index, "firstIndex": first_index,
+                        "key": f"{declared[0]},{declared[1]}",
+                    })
             if index not in sprite_classes:
                 sprite_classes[index] = region_stats(index)
         bad = []
@@ -289,9 +311,12 @@ def audit_mode(root: Path, entry: dict, source) -> dict:
                 bad.append({"sprite_index": index, "issue": "empty_sprite"})
             elif classification == "source_black":
                 source_black_allowed.append({"clip": clip_name, "action": action_number, "key": key})
-        if missing_frames or blank_frames or bad:
-            clip_issues.append({"clip": clip_name, "action": action_number,
-                                "missingFrames": missing_frames, "blankFrames": blank_frames, "sprites": bad})
+        if missing_frames or blank_frames or bad or frame_issues:
+            issue = {"clip": clip_name, "action": action_number,
+                     "missingFrames": missing_frames, "blankFrames": blank_frames, "sprites": bad}
+            if frame_issues:
+                issue["frameIssues"] = frame_issues
+            clip_issues.append(issue)
 
     projectile_coverage = []
     for move in fighter["moves"]:
