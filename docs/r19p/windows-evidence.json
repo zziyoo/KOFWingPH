@@ -1,0 +1,1990 @@
+{
+  "source": {
+    "zipSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+    "manifestSources": {
+      "zip_sha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+      "sff_sha256": "a2a66b821b626ad38ef6fb9c7dc872aecc8568d376d0e370a8cbc2a91a4ee9e7",
+      "air_sha256": "252646cc2940f776e94df0b7b7fd3772e098d75fda6e9b781135eaa36e0fd851",
+      "act_sha256": "b32ec9c9803c0ec7236b027540bf53e2214d7af6ec74be24fa6219244cce4c3d",
+      "def_sha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+    }
+  },
+  "packages": {
+    "before": {
+      "label": "build/windows (formal main ee001ba)",
+      "files": {
+        "NewKOF.exe": {
+          "sha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+          "bytes": 109386752
+        },
+        "NewKOF.pck": {
+          "sha256": "24d613e784f73c0b1eea7cdf443dbfbc02e43633cde1e895386c91ce45bbd1c2",
+          "bytes": 170277016
+        },
+        "data_NewKOF_windows_x86_64/NewKOF.dll": {
+          "sha256": "d440358cec1e394a8ba2a0fcee9abff63dcb26022913ce1c6ebdd0f9acc2c378",
+          "bytes": 557056
+        },
+        "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": {
+          "sha256": "55523c53268877d62de5f625e719893fb22151d1d9343640aef00b26d70538bc",
+          "bytes": 1034240
+        }
+      }
+    },
+    "after": {
+      "label": "build/r19p-candidate (fixed source)",
+      "files": {
+        "NewKOF.exe": {
+          "sha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+          "bytes": 109386752
+        },
+        "NewKOF.pck": {
+          "sha256": "a0702bbc36747022ee7f3cde78ebcb2349a1686970e4a39408ca6ff1e315ae1b",
+          "bytes": 168537712
+        },
+        "data_NewKOF_windows_x86_64/NewKOF.dll": {
+          "sha256": "f115b770a22123e15a2b9791d1791a97b7b713fa35564208c26eb951bacfe62c",
+          "bytes": 557056
+        },
+        "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": {
+          "sha256": "670f5f32718a087414afa413c84d93c2fd8634e03a61993a095e4195bbff2c9b",
+          "bytes": 1034240
+        }
+      },
+      "pckEntries": 1290,
+      "resourceReferences": 389
+    }
+  },
+  "paletteRepair": {
+    "profiles": [
+      "terry98-mvp-d-default",
+      "terry98-mvp-d-mode2"
+    ],
+    "changedSpriteRegionsPerProfile": 100,
+    "totalSpriteRegionsRecoloured": 200,
+    "groups": [
+      {
+        "group": 1010,
+        "spriteRegionsPerProfile": 12
+      },
+      {
+        "group": 1020,
+        "spriteRegionsPerProfile": 6
+      },
+      {
+        "group": 1021,
+        "spriteRegionsPerProfile": 7
+      },
+      {
+        "group": 1101,
+        "spriteRegionsPerProfile": 6
+      },
+      {
+        "group": 1102,
+        "spriteRegionsPerProfile": 6
+      },
+      {
+        "group": 1410,
+        "spriteRegionsPerProfile": 12
+      },
+      {
+        "group": 1701,
+        "spriteRegionsPerProfile": 13
+      },
+      {
+        "group": 3001,
+        "spriteRegionsPerProfile": 4
+      },
+      {
+        "group": 7001,
+        "spriteRegionsPerProfile": 13
+      },
+      {
+        "group": 7010,
+        "spriteRegionsPerProfile": 12
+      },
+      {
+        "group": 7011,
+        "spriteRegionsPerProfile": 9
+      }
+    ],
+    "sourceBlackRetained": [
+      {
+        "group": 1021,
+        "image": 0,
+        "clip": "action 1075 frame 0",
+        "reason": "palette index 94 is black in every source ACT; bound clip keeps frame 0 source-black"
+      },
+      {
+        "group": 7011,
+        "images": [
+          8,
+          14,
+          15
+        ],
+        "reason": "no colour exists for these source pixels in act03; total 16 sprites, 13 recoloured"
+      }
+    ]
+  },
+  "assetAudit": {
+    "sourceZipAvailable": true,
+    "modes": [
+      {
+        "fighterId": "TerryStrongRisingTackle",
+        "mode": "Default",
+        "visualId": "terry98-mvp-d-default",
+        "moves": 54,
+        "usedClips": 108,
+        "definedClips": 162,
+        "clipIssues": [],
+        "projectileCoverageIssues": [],
+        "sourceBlackAllowed": [],
+        "sourceMissingKeys": 10,
+        "sourceMissingFrames": 126,
+        "sourceMissingBoundKeys": [],
+        "sourceMissingKeySummary": [
+          {
+            "key": "198,0",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,1",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,2",
+            "frames": 2,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,3",
+            "frames": 5,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,4",
+            "frames": 5,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "8210,30",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "8220,99",
+            "frames": 5,
+            "actions": 5,
+            "boundActions": []
+          },
+          {
+            "key": "8240,99",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "8300,99",
+            "frames": 104,
+            "actions": 104,
+            "boundActions": []
+          },
+          {
+            "key": "9999,0",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          }
+        ],
+        "airActionIssues": []
+      },
+      {
+        "fighterId": "TerryStrongRisingTackleMode2",
+        "mode": "Mode 2",
+        "visualId": "terry98-mvp-d-mode2",
+        "moves": 56,
+        "usedClips": 125,
+        "definedClips": 192,
+        "clipIssues": [],
+        "projectileCoverageIssues": [],
+        "sourceBlackAllowed": [
+          {
+            "clip": "projectileEnd_TerryPowerWave1070",
+            "action": 1075,
+            "key": "1021,0"
+          },
+          {
+            "clip": "projectileEnd_TerryStrongPowerWave1070",
+            "action": 1075,
+            "key": "1021,0"
+          }
+        ],
+        "sourceMissingKeys": 10,
+        "sourceMissingFrames": 126,
+        "sourceMissingBoundKeys": [],
+        "sourceMissingKeySummary": [
+          {
+            "key": "198,0",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,1",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,2",
+            "frames": 2,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,3",
+            "frames": 5,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,4",
+            "frames": 5,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "8210,30",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "8220,99",
+            "frames": 5,
+            "actions": 5,
+            "boundActions": []
+          },
+          {
+            "key": "8240,99",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "8300,99",
+            "frames": 104,
+            "actions": 104,
+            "boundActions": []
+          },
+          {
+            "key": "9999,0",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          }
+        ],
+        "airActionIssues": []
+      },
+      {
+        "fighterId": "TerryStrongRisingTackleMode1",
+        "mode": "RB2",
+        "visualId": "terry98-mvp-d-mode2",
+        "moves": 53,
+        "usedClips": 125,
+        "definedClips": 192,
+        "clipIssues": [],
+        "projectileCoverageIssues": [],
+        "sourceBlackAllowed": [
+          {
+            "clip": "projectileEnd_TerryPowerWave1070",
+            "action": 1075,
+            "key": "1021,0"
+          },
+          {
+            "clip": "projectileEnd_TerryStrongPowerWave1070",
+            "action": 1075,
+            "key": "1021,0"
+          }
+        ],
+        "sourceMissingKeys": 10,
+        "sourceMissingFrames": 126,
+        "sourceMissingBoundKeys": [],
+        "sourceMissingKeySummary": [
+          {
+            "key": "198,0",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,1",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,2",
+            "frames": 2,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,3",
+            "frames": 5,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "198,4",
+            "frames": 5,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "8210,30",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "8220,99",
+            "frames": 5,
+            "actions": 5,
+            "boundActions": []
+          },
+          {
+            "key": "8240,99",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          },
+          {
+            "key": "8300,99",
+            "frames": 104,
+            "actions": 104,
+            "boundActions": []
+          },
+          {
+            "key": "9999,0",
+            "frames": 1,
+            "actions": 1,
+            "boundActions": []
+          }
+        ],
+        "airActionIssues": []
+      }
+    ],
+    "totalClipIssues": 0,
+    "totalProjectileCoverageIssues": 0,
+    "totalAirActionIssues": 0
+  },
+  "windows": {
+    "matrixCases": 41,
+    "beforeVerified": 41,
+    "afterVerified": 41,
+    "changedObservations": {
+      "effect-buster-default": {
+        "burstBound": {
+          "before": false,
+          "after": true
+        },
+        "clips": {
+          "before": [
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_normal"
+          ],
+          "after": [
+            "buster_burst",
+            "buster_burst_b",
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_normal"
+          ]
+        }
+      },
+      "effect-buster-mode2": {
+        "burstBound": {
+          "before": false,
+          "after": true
+        },
+        "clips": {
+          "before": [
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_normal"
+          ],
+          "after": [
+            "buster_burst",
+            "buster_burst_b",
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_normal"
+          ]
+        }
+      },
+      "wave-mode1-p1-weak-hit": {
+        "endAudit": {
+          "before": false,
+          "after": true
+        }
+      },
+      "wave-mode2-p1-weak-guard": {
+        "endAudit": {
+          "before": false,
+          "after": true
+        }
+      },
+      "wave-mode2-p1-weak-hit": {
+        "endAudit": {
+          "before": false,
+          "after": true
+        }
+      },
+      "wave-mode2-p2-weak-guard": {
+        "endAudit": {
+          "before": false,
+          "after": true
+        }
+      },
+      "wave-mode2-p2-weak-hit": {
+        "endAudit": {
+          "before": false,
+          "after": true
+        }
+      }
+    },
+    "screenshotVisualComparisons": [
+      {
+        "label": "wave-default-weak-hit",
+        "case": "wave-default-p1-weak-hit",
+        "logicFrame": 80,
+        "beforeScreenshot": "ui-00354-state-00080.png",
+        "afterScreenshot": "ui-00354-state-00080.png",
+        "changedPixels": 20941,
+        "beforeChangedMeanRgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "afterChangedMeanRgb": [
+          239.3,
+          179.8,
+          105.4
+        ]
+      },
+      {
+        "label": "wave-default-strong-hit",
+        "case": "wave-default-p1-strong-hit",
+        "logicFrame": 78,
+        "beforeScreenshot": "ui-00352-state-00078.png",
+        "afterScreenshot": "ui-00352-state-00078.png",
+        "changedPixels": 14464,
+        "beforeChangedMeanRgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "afterChangedMeanRgb": [
+          236.8,
+          168.6,
+          91.8
+        ]
+      },
+      {
+        "label": "wave-mode2-weak-hit",
+        "case": "wave-mode2-p1-weak-hit",
+        "logicFrame": 80,
+        "beforeScreenshot": "ui-00354-state-00080.png",
+        "afterScreenshot": "ui-00354-state-00080.png",
+        "changedPixels": 13919,
+        "beforeChangedMeanRgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "afterChangedMeanRgb": [
+          229.4,
+          164.8,
+          79.8
+        ]
+      },
+      {
+        "label": "wave-mode2-strong-guard",
+        "case": "wave-mode2-p1-strong-guard",
+        "logicFrame": 80,
+        "beforeScreenshot": "ui-00354-state-00080.png",
+        "afterScreenshot": "ui-00354-state-00080.png",
+        "changedPixels": 15847,
+        "beforeChangedMeanRgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "afterChangedMeanRgb": [
+          225.4,
+          156.2,
+          69.1
+        ]
+      },
+      {
+        "label": "burn-default",
+        "case": "effect-burn-default",
+        "logicFrame": 78,
+        "beforeScreenshot": "ui-00352-state-00078.png",
+        "afterScreenshot": "ui-00352-state-00078.png",
+        "changedPixels": 6197,
+        "beforeChangedMeanRgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "afterChangedMeanRgb": [
+          148.2,
+          214.3,
+          242.7
+        ]
+      },
+      {
+        "label": "dunk-default",
+        "case": "effect-dunk-default",
+        "logicFrame": 104,
+        "beforeScreenshot": "ui-00378-state-00104.png",
+        "afterScreenshot": "ui-00378-state-00104.png",
+        "changedPixels": 25300,
+        "beforeChangedMeanRgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "afterChangedMeanRgb": [
+          237.2,
+          190.5,
+          126.6
+        ]
+      },
+      {
+        "label": "rb2-kong",
+        "case": "effect-rb2-kong",
+        "logicFrame": 64,
+        "beforeScreenshot": "ui-00338-state-00064.png",
+        "afterScreenshot": "ui-00338-state-00064.png",
+        "changedPixels": 8393,
+        "beforeChangedMeanRgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "afterChangedMeanRgb": [
+          140.1,
+          214.9,
+          243.5
+        ]
+      },
+      {
+        "label": "buster-default",
+        "case": "effect-buster-default",
+        "logicFrame": 90,
+        "beforeScreenshot": "ui-00364-state-00090.png",
+        "afterScreenshot": "ui-00364-state-00090.png",
+        "changedPixels": 12354,
+        "beforeChangedMeanRgb": [
+          76.8,
+          66.9,
+          67.6
+        ],
+        "afterChangedMeanRgb": [
+          253.1,
+          204.7,
+          111.6
+        ]
+      },
+      {
+        "label": "wave-mode2-weak-end",
+        "case": "wave-mode2-p1-weak-hit",
+        "logicFrame": 90,
+        "beforeScreenshot": "ui-00364-state-00090.png",
+        "afterScreenshot": "ui-00364-state-00090.png",
+        "changedPixels": 11974,
+        "beforeChangedMeanRgb": [
+          35.0,
+          38.5,
+          43.6
+        ],
+        "afterChangedMeanRgb": [
+          193.5,
+          111.7,
+          20.0
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "name": "cross-default-strong",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "strong": true,
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "leftFacingSamples": 30,
+          "crossed": true
+        },
+        "after": {
+          "mode": "default",
+          "strong": true,
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "leftFacingSamples": 30,
+          "crossed": true
+        },
+        "changed": {}
+      },
+      {
+        "name": "cross-default-weak",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "strong": false,
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "leftFacingSamples": 30,
+          "crossed": true
+        },
+        "after": {
+          "mode": "default",
+          "strong": false,
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "leftFacingSamples": 30,
+          "crossed": true
+        },
+        "changed": {}
+      },
+      {
+        "name": "cross-mode2-strong",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "strong": true,
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "leftFacingSamples": 1,
+          "crossed": true
+        },
+        "after": {
+          "mode": "mode2",
+          "strong": true,
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "leftFacingSamples": 1,
+          "crossed": true
+        },
+        "changed": {}
+      },
+      {
+        "name": "cross-mode2-weak",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "strong": false,
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "leftFacingSamples": 1,
+          "crossed": true
+        },
+        "after": {
+          "mode": "mode2",
+          "strong": false,
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "leftFacingSamples": 1,
+          "crossed": true
+        },
+        "changed": {}
+      },
+      {
+        "name": "effect-burn-default",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "effectClip": "r18bBurnFlame",
+          "effectSamples": 1
+        },
+        "after": {
+          "mode": "default",
+          "effectClip": "r18bBurnFlame",
+          "effectSamples": 1
+        },
+        "changed": {}
+      },
+      {
+        "name": "effect-burn-mode2",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "effectClip": "r18bBurnFlame",
+          "effectSamples": 1
+        },
+        "after": {
+          "mode": "mode2",
+          "effectClip": "r18bBurnFlame",
+          "effectSamples": 1
+        },
+        "changed": {}
+      },
+      {
+        "name": "effect-buster-default",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "move": "TerryPowerBusterWolf3200",
+          "clips": [
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_normal"
+          ],
+          "burstBound": false
+        },
+        "after": {
+          "mode": "default",
+          "move": "TerryPowerBusterWolf3200",
+          "clips": [
+            "buster_burst",
+            "buster_burst_b",
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_normal"
+          ],
+          "burstBound": true
+        },
+        "changed": {
+          "burstBound": {
+            "before": false,
+            "after": true
+          },
+          "clips": {
+            "before": [
+              "buster_explosion",
+              "buster_shock",
+              "kofxi_super_spark_normal"
+            ],
+            "after": [
+              "buster_burst",
+              "buster_burst_b",
+              "buster_explosion",
+              "buster_shock",
+              "kofxi_super_spark_normal"
+            ]
+          }
+        }
+      },
+      {
+        "name": "effect-buster-mode2",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "move": "TerryPowerBusterWolf3200",
+          "clips": [
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_normal"
+          ],
+          "burstBound": false
+        },
+        "after": {
+          "mode": "mode2",
+          "move": "TerryPowerBusterWolf3200",
+          "clips": [
+            "buster_burst",
+            "buster_burst_b",
+            "buster_explosion",
+            "buster_shock",
+            "kofxi_super_spark_normal"
+          ],
+          "burstBound": true
+        },
+        "changed": {
+          "burstBound": {
+            "before": false,
+            "after": true
+          },
+          "clips": {
+            "before": [
+              "buster_explosion",
+              "buster_shock",
+              "kofxi_super_spark_normal"
+            ],
+            "after": [
+              "buster_burst",
+              "buster_burst_b",
+              "buster_explosion",
+              "buster_shock",
+              "kofxi_super_spark_normal"
+            ]
+          }
+        }
+      },
+      {
+        "name": "effect-dunk-default",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "move": "TerryPowerDunk1400",
+          "effectClip": "dunk_impact_effect",
+          "effectSamples": 1
+        },
+        "after": {
+          "mode": "default",
+          "move": "TerryPowerDunk1400",
+          "effectClip": "dunk_impact_effect",
+          "effectSamples": 1
+        },
+        "changed": {}
+      },
+      {
+        "name": "effect-dunk-mode2",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "move": "TerryPowerDunk1450",
+          "effectClip": "dunk_impact_effect",
+          "effectSamples": 1
+        },
+        "after": {
+          "mode": "mode2",
+          "move": "TerryPowerDunk1450",
+          "effectClip": "dunk_impact_effect",
+          "effectSamples": 1
+        },
+        "changed": {}
+      },
+      {
+        "name": "effect-rb2-dunk",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode1",
+          "move": "TerryDunkGeyser3300",
+          "effectClip": "rb2-effect-1402",
+          "effectSamples": 1,
+          "waveSamples": 21
+        },
+        "after": {
+          "mode": "mode1",
+          "move": "TerryDunkGeyser3300",
+          "effectClip": "rb2-effect-1402",
+          "effectSamples": 1,
+          "waveSamples": 21
+        },
+        "changed": {}
+      },
+      {
+        "name": "effect-rb2-kong",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode1",
+          "move": "TerryDoubleKong1700",
+          "effectClip": "rb2-effect-1701",
+          "effectSamples": 1
+        },
+        "after": {
+          "mode": "mode1",
+          "move": "TerryDoubleKong1700",
+          "effectClip": "rb2-effect-1701",
+          "effectSamples": 1
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p1-strong-guard",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 0,
+          "strong": true,
+          "outcome": "guard",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 991
+        },
+        "after": {
+          "mode": "default",
+          "seat": 0,
+          "strong": true,
+          "outcome": "guard",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 991
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p1-strong-hit",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 0,
+          "strong": true,
+          "outcome": "hit",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 29,
+          "endAudit": false,
+          "minimumTargetHealth": 893
+        },
+        "after": {
+          "mode": "default",
+          "seat": 0,
+          "strong": true,
+          "outcome": "hit",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 29,
+          "endAudit": false,
+          "minimumTargetHealth": 893
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p1-strong-whiff",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 0,
+          "strong": true,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "after": {
+          "mode": "default",
+          "seat": 0,
+          "strong": true,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p1-weak-guard",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 0,
+          "strong": false,
+          "outcome": "guard",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 26,
+          "endAudit": false,
+          "minimumTargetHealth": 991
+        },
+        "after": {
+          "mode": "default",
+          "seat": 0,
+          "strong": false,
+          "outcome": "guard",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 26,
+          "endAudit": false,
+          "minimumTargetHealth": 991
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p1-weak-hit",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 0,
+          "strong": false,
+          "outcome": "hit",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 26,
+          "endAudit": false,
+          "minimumTargetHealth": 908
+        },
+        "after": {
+          "mode": "default",
+          "seat": 0,
+          "strong": false,
+          "outcome": "hit",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 26,
+          "endAudit": false,
+          "minimumTargetHealth": 908
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p1-weak-whiff",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 0,
+          "strong": false,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "after": {
+          "mode": "default",
+          "seat": 0,
+          "strong": false,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p2-strong-guard",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 1,
+          "strong": true,
+          "outcome": "guard",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 991
+        },
+        "after": {
+          "mode": "default",
+          "seat": 1,
+          "strong": true,
+          "outcome": "guard",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 991
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p2-strong-hit",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 1,
+          "strong": true,
+          "outcome": "hit",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 29,
+          "endAudit": false,
+          "minimumTargetHealth": 893
+        },
+        "after": {
+          "mode": "default",
+          "seat": 1,
+          "strong": true,
+          "outcome": "hit",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 29,
+          "endAudit": false,
+          "minimumTargetHealth": 893
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p2-strong-whiff",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 1,
+          "strong": true,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "after": {
+          "mode": "default",
+          "seat": 1,
+          "strong": true,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1010",
+          "type": "TerryStrongPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p2-weak-guard",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 1,
+          "strong": false,
+          "outcome": "guard",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 26,
+          "endAudit": false,
+          "minimumTargetHealth": 991
+        },
+        "after": {
+          "mode": "default",
+          "seat": 1,
+          "strong": false,
+          "outcome": "guard",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 26,
+          "endAudit": false,
+          "minimumTargetHealth": 991
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p2-weak-hit",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 1,
+          "strong": false,
+          "outcome": "hit",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 26,
+          "endAudit": false,
+          "minimumTargetHealth": 908
+        },
+        "after": {
+          "mode": "default",
+          "seat": 1,
+          "strong": false,
+          "outcome": "hit",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 26,
+          "endAudit": false,
+          "minimumTargetHealth": 908
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-default-p2-weak-whiff",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "default",
+          "seat": 1,
+          "strong": false,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "after": {
+          "mode": "default",
+          "seat": 1,
+          "strong": false,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1000",
+          "type": "TerryPowerWave1020",
+          "projectileAges": [
+            0,
+            24
+          ],
+          "projectileSamples": 25,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode1-p1-strong-hit",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode1",
+          "seat": 0,
+          "strong": true,
+          "outcome": "hit",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            6
+          ],
+          "projectileSamples": 7,
+          "endAudit": true,
+          "minimumTargetHealth": 901
+        },
+        "after": {
+          "mode": "mode1",
+          "seat": 0,
+          "strong": true,
+          "outcome": "hit",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            6
+          ],
+          "projectileSamples": 7,
+          "endAudit": true,
+          "minimumTargetHealth": 901
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode1-p1-strong-whiff",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode1",
+          "seat": 0,
+          "strong": true,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            40
+          ],
+          "projectileSamples": 41,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "after": {
+          "mode": "mode1",
+          "seat": 0,
+          "strong": true,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            40
+          ],
+          "projectileSamples": 41,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode1-p1-weak-hit",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode1",
+          "seat": 0,
+          "strong": false,
+          "outcome": "hit",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            11
+          ],
+          "projectileSamples": 12,
+          "endAudit": false,
+          "minimumTargetHealth": 916
+        },
+        "after": {
+          "mode": "mode1",
+          "seat": 0,
+          "strong": false,
+          "outcome": "hit",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            11
+          ],
+          "projectileSamples": 12,
+          "endAudit": true,
+          "minimumTargetHealth": 916
+        },
+        "changed": {
+          "endAudit": {
+            "before": false,
+            "after": true
+          }
+        }
+      },
+      {
+        "name": "wave-mode1-p1-weak-whiff",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode1",
+          "seat": 0,
+          "strong": false,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            70
+          ],
+          "projectileSamples": 71,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "after": {
+          "mode": "mode1",
+          "seat": 0,
+          "strong": false,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            70
+          ],
+          "projectileSamples": 71,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode1-p2-strong-guard",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode1",
+          "seat": 1,
+          "strong": true,
+          "outcome": "guard",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            15
+          ],
+          "projectileSamples": 16,
+          "endAudit": true,
+          "minimumTargetHealth": 991
+        },
+        "after": {
+          "mode": "mode1",
+          "seat": 1,
+          "strong": true,
+          "outcome": "guard",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            15
+          ],
+          "projectileSamples": 16,
+          "endAudit": true,
+          "minimumTargetHealth": 991
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode2-p1-strong-guard",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": true,
+          "outcome": "guard",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            15
+          ],
+          "projectileSamples": 16,
+          "endAudit": true,
+          "minimumTargetHealth": 991
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": true,
+          "outcome": "guard",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            15
+          ],
+          "projectileSamples": 16,
+          "endAudit": true,
+          "minimumTargetHealth": 991
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode2-p1-strong-hit",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": true,
+          "outcome": "hit",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            6
+          ],
+          "projectileSamples": 7,
+          "endAudit": true,
+          "minimumTargetHealth": 901
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": true,
+          "outcome": "hit",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            6
+          ],
+          "projectileSamples": 7,
+          "endAudit": true,
+          "minimumTargetHealth": 901
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode2-p1-strong-whiff",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": true,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            40
+          ],
+          "projectileSamples": 41,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": true,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            40
+          ],
+          "projectileSamples": 41,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode2-p1-weak-guard",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": false,
+          "outcome": "guard",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            26
+          ],
+          "projectileSamples": 27,
+          "endAudit": false,
+          "minimumTargetHealth": 991
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": false,
+          "outcome": "guard",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            26
+          ],
+          "projectileSamples": 27,
+          "endAudit": true,
+          "minimumTargetHealth": 991
+        },
+        "changed": {
+          "endAudit": {
+            "before": false,
+            "after": true
+          }
+        }
+      },
+      {
+        "name": "wave-mode2-p1-weak-hit",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": false,
+          "outcome": "hit",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            11
+          ],
+          "projectileSamples": 12,
+          "endAudit": false,
+          "minimumTargetHealth": 916
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": false,
+          "outcome": "hit",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            11
+          ],
+          "projectileSamples": 12,
+          "endAudit": true,
+          "minimumTargetHealth": 916
+        },
+        "changed": {
+          "endAudit": {
+            "before": false,
+            "after": true
+          }
+        }
+      },
+      {
+        "name": "wave-mode2-p1-weak-whiff",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": false,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            70
+          ],
+          "projectileSamples": 71,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 0,
+          "strong": false,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            70
+          ],
+          "projectileSamples": 71,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode2-p2-strong-guard",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": true,
+          "outcome": "guard",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            15
+          ],
+          "projectileSamples": 16,
+          "endAudit": true,
+          "minimumTargetHealth": 991
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": true,
+          "outcome": "guard",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            15
+          ],
+          "projectileSamples": 16,
+          "endAudit": true,
+          "minimumTargetHealth": 991
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode2-p2-strong-hit",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": true,
+          "outcome": "hit",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            6
+          ],
+          "projectileSamples": 7,
+          "endAudit": true,
+          "minimumTargetHealth": 901
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": true,
+          "outcome": "hit",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            6
+          ],
+          "projectileSamples": 7,
+          "endAudit": true,
+          "minimumTargetHealth": 901
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode2-p2-strong-whiff",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": true,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            40
+          ],
+          "projectileSamples": 41,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": true,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1060",
+          "type": "TerryStrongPowerWave1070",
+          "projectileAges": [
+            0,
+            40
+          ],
+          "projectileSamples": 41,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "changed": {}
+      },
+      {
+        "name": "wave-mode2-p2-weak-guard",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": false,
+          "outcome": "guard",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            26
+          ],
+          "projectileSamples": 27,
+          "endAudit": false,
+          "minimumTargetHealth": 991
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": false,
+          "outcome": "guard",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            26
+          ],
+          "projectileSamples": 27,
+          "endAudit": true,
+          "minimumTargetHealth": 991
+        },
+        "changed": {
+          "endAudit": {
+            "before": false,
+            "after": true
+          }
+        }
+      },
+      {
+        "name": "wave-mode2-p2-weak-hit",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": false,
+          "outcome": "hit",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            11
+          ],
+          "projectileSamples": 12,
+          "endAudit": false,
+          "minimumTargetHealth": 916
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": false,
+          "outcome": "hit",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            11
+          ],
+          "projectileSamples": 12,
+          "endAudit": true,
+          "minimumTargetHealth": 916
+        },
+        "changed": {
+          "endAudit": {
+            "before": false,
+            "after": true
+          }
+        }
+      },
+      {
+        "name": "wave-mode2-p2-weak-whiff",
+        "beforeStatus": "verified",
+        "afterStatus": "verified",
+        "before": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": false,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            70
+          ],
+          "projectileSamples": 71,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "after": {
+          "mode": "mode2",
+          "seat": 1,
+          "strong": false,
+          "outcome": "whiff",
+          "move": "TerryPowerWave1050",
+          "type": "TerryPowerWave1070",
+          "projectileAges": [
+            0,
+            70
+          ],
+          "projectileSamples": 71,
+          "endAudit": false,
+          "minimumTargetHealth": 1000
+        },
+        "changed": {}
+      }
+    ]
+  }
+}
