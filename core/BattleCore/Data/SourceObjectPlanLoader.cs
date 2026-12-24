@@ -279,8 +279,11 @@ public static class SourceObjectPlanLoader
                     if(row.TryGetProperty("input",out var binding)) {
                         bool multiple=binding.TryGetProperty("channels",out _);
                         if(multiple && version!=2)throw new ArgumentException("Multiple object input slots require sidecar v2.");
-                        if(multiple)Fields(binding,"channels","faceOpponent","sampleDuring","advanceDuring");
-                        else Fields(binding,"button","slot","faceOpponent","sampleDuring","advanceDuring");
+                        bool reset=binding.TryGetProperty("resetOnBirth",out var resetField);
+                        if(reset && version!=2)throw new ArgumentException("An explicit input birth baseline requires sidecar v2.");
+                        if(multiple)Fields(binding,"channels","faceOpponent","sampleDuring","advanceDuring","resetOnBirth");
+                        else Fields(binding,"button","slot","faceOpponent","sampleDuring","advanceDuring","resetOnBirth");
+                        bool resetOnBirth=reset && resetField.GetBoolean();
                         // Keep clock overrides out of generated sidecars; they belong to creation sites.
                         if(Int(binding,"sampleDuring")!=0 || Int(binding,"advanceDuring")!=0)
                             throw new ArgumentException("Nonzero input clock masks require a separate authored policy.");
@@ -290,8 +293,8 @@ public static class SourceObjectPlanLoader
                                 Fields(channel,"button","slot");
                                 return new SourceObjectInputChannel(Button(channel),Text(channel,"slot"));
                             });
-                            input=new(channels,face);
-                        }else input=new(Button(binding),Text(binding,"slot"),face);
+                            input=new(channels,face,resetOnBirth);
+                        }else input=new(Button(binding),Text(binding,"slot"),face,resetOnBirth:resetOnBirth);
                         static InputBits Button(JsonElement row)=>Text(row,"button") switch {
                             "A"=>InputBits.LightPunch,"B"=>InputBits.LightKick,"C"=>InputBits.HeavyPunch,"D"=>InputBits.HeavyKick,
                             var bad=>throw new ArgumentException($"Unsupported input button: {bad}.")
