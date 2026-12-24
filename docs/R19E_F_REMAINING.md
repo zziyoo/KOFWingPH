@@ -223,3 +223,5 @@ F20 当时的计划：沿 185／186／187 继续处理真实创建条件、同�
 **M2c2（隔离 -1 尾部创建）**：新增独立于 GlobalTick 的显式 `RootMinusOneTail` 事务，必须覆盖前置直接指令；真实前置选择成功即跳过、拒绝则允许到达；出生不采样，独立时钟与优先级沿用 M2c1。见 [R19M_NATIVE_MINUS_ONE_TAIL_CREATION.md](R19M_NATIVE_MINUS_ONE_TAIL_CREATION.md)。限定无战斗、无当前状态新生 Helper 读取的原创样本；原版顺序分区、创建可见性和 -1 根同步尚未闭合。
 
 **M2c3（隔离 -1 尾部根同步）**：在 M2c2 的单一创建点后新增显式受限非零 own Helper 整数复制，不提前读新生体，不因零／缺失清旧值，保留本帧事务与 hitstop 门控。见 [R19M_NATIVE_MINUS_ONE_SYNC.md](R19M_NATIVE_MINUS_ONE_SYNC.md)。真实角色初始化、完整输入资格及所有状态 -1 前置顺序仍不闭合。
+
+**M2c4（隔离 -1 根整数出生与回合重置）**：复用原生整数 bank 初始化/回合继承，仅允许单格同步目的槽和同格零值创建门控，不以 -2 循环清零假冒原生初值；真实 MatchSession 测验回合末同步、默认清零与显式持久化，参见 [R19M_NATIVE_TAIL_INTEGER_BANK.md](R19M_NATIVE_TAIL_INTEGER_BANK.md)。原包 State 5900、完整 Helper 本体控制流及真实角色闭合仍待证。

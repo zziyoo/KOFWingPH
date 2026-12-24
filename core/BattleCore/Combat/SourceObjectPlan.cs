@@ -234,6 +234,18 @@ public sealed partial class SourceObjectPlan
     private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
     private readonly Dictionary<(int Seat,int State),SourceControllerProgram> _rootEffectPrograms=new();
 
+    // In the isolated -1 host only the sync destination is a native cell.
+    // All other bank/entry/neutral policies keep their previous restrictions.
+    private static bool NativeTailBank(SourceRootScope scope,IEnumerable<SourceObjectSpawnRule> rules)
+    {
+        if(scope.NativeIntegers is not {} native || native.FloatSlots is not null || native.Slots.Count!=1 ||
+           scope.Slots.Count!=1 || scope.Writes.Count!=0 || scope.RoundEntry is not null ||
+           scope.OpeningPalette is not null || scope.PaletteWrites is not null || scope.Identity is not null)return false;
+        var sites=rules.Where(r=>r.OwnerSeat==scope.Seat).ToArray();
+        return sites.Length==1 && sites[0].Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail &&
+            sites[0].Sync is {} sync && sync.RootSlot==scope.Slots[0] && sync.RootSlot==SourceRootIntegerBank.Key(native.Slots[0]);
+    }
+
     public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
         int maxObjects=64,int controllerBudget=1024,int spawnBudget=64,
         IEnumerable<SourceObjectCommandRoute>? commandRoutes=null,IEnumerable<SourceRootScope>? rootScopes=null,
@@ -254,8 +266,9 @@ public sealed partial class SourceObjectPlan
         _defs=new ReadOnlyDictionary<string,SourceObjectDefinition>(list.ToDictionary(d=>d.Id,StringComparer.Ordinal));
         foreach(var scope in rootScopes??[]) {
             if(scope.NativeIntegers is {} native &&
-               _automaticPrograms[scope.Seat]?.RootModeSlots.Intersect(native.Slots.Select(SourceRootIntegerBank.Key)).Any()!=true)
-                throw new ArgumentException("Native source integers require a bound authored root mode consumer.");
+               _automaticPrograms[scope.Seat]?.RootModeSlots.Intersect(native.Slots.Select(SourceRootIntegerBank.Key)).Any()!=true &&
+               !(_automaticPrograms[scope.Seat] is null && NativeTailBank(scope,ordered)))
+                throw new ArgumentException("Native source integers require a bound authored root mode or isolated -1 sync consumer.");
             if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
             var p=list[0].Program;
             if(scope.RoundEntry is {} entry){
@@ -400,7 +413,7 @@ public sealed partial class SourceObjectPlan
         if(list.Any(d=>d.NativePriorityActor) &&
             (list.Any(d=>!d.NativePriorityActor || d.PersistentLifetime) || ordered.Any(r=>r.OwnerSeat is not int seat ||
                 !_scopes.ContainsKey(seat) || r.Space is not null || r.Phase is not (SourceObjectSpawnRule.Timing.RoundStart or SourceObjectSpawnRule.Timing.GlobalTick or SourceObjectSpawnRule.Timing.RootMinusOneTail)) ||
-             _scopes.Values.Any(scope=>scope.NativeIntegers is not null || scope.RoundEntry is not null || scope.OpeningPalette is not null || scope.PaletteWrites is not null) ||
+             _scopes.Values.Any(scope=>scope.NativeIntegers is not null && !NativeTailBank(scope,ordered) || scope.RoundEntry is not null || scope.OpeningPalette is not null || scope.PaletteWrites is not null) ||
              _automaticPrograms.Any(p=>p is not null) || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true ||
              winnerWaits?.Any()==true || roundExit is not null || targetStateDomains?.Any()==true || resultBankSeats?.Any()==true || commandRoutes?.Any()==true))
             throw new ArgumentException("Unproved native A helper priority population, stage or root scope.");
@@ -444,15 +457,30 @@ public sealed partial class SourceObjectPlan
                         throw new ArgumentException("Root -1 creation tail admits only its own Helper ID and integer bank operands.");
                     if(kind=="rootvar") {
                         var slot=FormattableString.Invariant($"var({int.Parse(Value(node.GetProperty("args")[0]),System.Globalization.CultureInfo.InvariantCulture)})");
-                        var provider=scope.Writes.FirstOrDefault(w=>w.Slot==slot);
-                        if(provider is null || provider.Add || !Literal(provider.Condition,1) || Kind(provider.Value)!="number")
-                            throw new ArgumentException("Root -1 tail needs a proved unconditional integer initializer: "+slot);
+                        if(scope.NativeIntegers?.Keys.Contains(slot)!=true){
+                            var provider=scope.Writes.FirstOrDefault(w=>w.Slot==slot);
+                            if(provider is null || provider.Add || !Literal(provider.Condition,1) || Kind(provider.Value)!="number")
+                                throw new ArgumentException("Root -1 tail needs a proved native cell or unconditional integer initializer: "+slot);
+                        }
                     }
                     foreach(var child in node.GetProperty("args").EnumerateArray())LocalGuard(child);
                 }
                 LocalGuard(rule.Condition!.Value);
                 if(!RequiresAbsence(rule.Condition.Value))
                     throw new ArgumentException("Root -1 tail requires a conjunctive own-helper absence predicate.");
+                if(NativeTailBank(scope,ordered)){
+                    int rootSlot=scope.NativeIntegers!.Slots[0];
+                    bool OwnCell(JsonElement n)=>Kind(n)=="rootvar" && Value(n)=="var" && Literal(n.GetProperty("args")[0],rootSlot);
+                    bool RequiresZero(JsonElement node){
+                        string kind=Kind(node),op=Value(node);var args=node.GetProperty("args");
+                        if(kind=="group" && op=="&&")return RequiresZero(args[0])||RequiresZero(args[1]);
+                        return kind=="unary" && op=="!" && OwnCell(args[0]) ||
+                            kind=="binary" && op=="=" && ((OwnCell(args[0])&&Literal(args[1],0)) ||
+                            (OwnCell(args[1])&&Literal(args[0],0)));
+                    }
+                    if(!RequiresZero(rule.Condition.Value))
+                        throw new ArgumentException("Native -1 sync bank requires the conjunctive own zero gate.");
+                }
             }
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;

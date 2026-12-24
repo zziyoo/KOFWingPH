@@ -122,12 +122,20 @@ public static class SourceObjectPlanLoader
                     });
                     SourceRootIntegerBank? native=null;
                     if(root.TryGetProperty("rootNativeIntegers",out var nativeRow)) {
-                        if(doc.Fighter.SourceNeutral is not {} neutral)
-                            throw new ArgumentException("Native source integers require an explicit source root-neutral owner.");
+                        var neutral=doc.Fighter.SourceNeutral;
+                        // A single authored -1 sync may own its native integer independently
+                        // of the root-neutral mode program. The plan validates the full narrow
+                        // domain after all rules are bound; never infer a bank from slot names.
+                        if(neutral is null && !Items(root,"spawnRules").Any(r=>Text(r,"phase")=="RootMinusOneTail" && r.TryGetProperty("sync",out _)))
+                            throw new ArgumentException("Native source integers require an explicit source root-neutral or -1 sync owner.");
                         Fields(nativeRow,"slots","persistFrom","floatSlots","floatPersistFrom");
-                        string corpus=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
-                            doc.Fighter.FighterId, root, neutral=neutral.AutomaticIdentity, moves=doc.Fighter.Moves
-                                .OrderBy(m=>m.MoveId,StringComparer.Ordinal).Select(m=>new {m.MoveId,m.CommandId,m.TotalFrames, program=m.SourceProgram?.ToJson()}) })));
+                        var moves=doc.Fighter.Moves.OrderBy(m=>m.MoveId,StringComparer.Ordinal)
+                            .Select(m=>new {m.MoveId,m.CommandId,m.TotalFrames, program=m.SourceProgram?.ToJson()});
+                        // Preserve the old native-neutral corpus digest exactly.
+                        object bankIdentity=neutral is not null
+                            ? new {doc.Fighter.FighterId,root,neutral=neutral.AutomaticIdentity,moves}
+                            : new {doc.Fighter.FighterId,root,tailCommands=doc.Fighter.Commands,doc.Fighter.UseCommandPriority,moves};
+                        string corpus=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(bankIdentity)));
                         native=new(Items(nativeRow,"slots").Select(r=>r.GetInt32()),Int(nativeRow,"persistFrom"),corpus,
                             nativeRow.TryGetProperty("floatSlots",out _)?Items(nativeRow,"floatSlots").Select(r=>r.GetInt32()):null,
                             nativeRow.TryGetProperty("floatPersistFrom",out _)?Int(nativeRow,"floatPersistFrom"):null);
