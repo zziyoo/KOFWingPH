@@ -67,6 +67,8 @@ public sealed partial class SourceObjectPlan
         if(f.SourceNeutral is not {RequiresRootProvider:true} neutral)return;
         if(!_scopes.TryGetValue(seat,out var scope))throw new ArgumentException("Source root transition or mode requires the same seat's -2 provider.");
         if(!ReferenceEquals(_automaticPrograms[seat],neutral))throw new ArgumentException("Source root provider plan identity mismatch.");
+        if(neutral.NativeStandingTurn is {} turn && (scope.RoundEntry?.OpeningHost!=true||scope.NativeIntegers?.Keys.Contains(SourceRootIntegerBank.Key(turn.Slot))!=true))
+            throw new ArgumentException("Native standing Turn requires its own authoritative opening and integer slot.");
         var ordered=neutral.Automatic;
         var initialization=scope.Writes.Where(w=>!w.Add && w.Condition.GetProperty("kind").GetString()=="number" &&
                 w.Condition.GetProperty("value").GetString()=="1").GroupBy(w=>w.Slot).ToDictionary(g=>g.Key,g=>g.Min(w=>w.Order));

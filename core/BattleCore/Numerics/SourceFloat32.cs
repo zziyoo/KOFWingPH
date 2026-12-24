@@ -67,6 +67,15 @@ public static class SourceFloat32
         uint Ordered(uint bits)=>(bits>>31)==0?bits|0x80000000:~bits;
         return Ordered(a).CompareTo(Ordered(b));
     }
+    // Fixed source rdDistX: unbound equal-scale two actors, with the exact
+    // binary32 epsilon before optional legacy truncation. No target selection.
+    internal static bool RelativeXBehind(uint sourceX,uint opponentX,int facingSign,bool legacy=false)
+    {
+        if(facingSign is not (-1 or 1))throw new ArgumentException("Invalid source facing.");
+        uint relative=Add(opponentX,Negate(sourceX));
+        if(facingSign<0)relative=Negate(relative);
+        return Compare(relative,legacy?0xbf800000u:0xb8d1b717u)<=0;
+    }
     public static void Bound(uint bits,uint maximumMagnitude)
     {
         if(!Finite(bits) || (bits&0x7fffffff)>maximumMagnitude)throw new ArgumentException("Source motion exceeds its finite domain.");

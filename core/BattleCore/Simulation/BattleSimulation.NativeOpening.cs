@@ -165,7 +165,16 @@ public sealed partial class BattleSimulation
             var recognized=before.RecognitionState.Advance(input.ForPlayer(seat),before.Facing,state.Frame,seat,definition.Commands,
                 useCommandPriority:definition.UseCommandPriority,globalPaused:true,actionBufferFrames:_roster.ActionBufferFramesFor(seat),
                 actionInputLocked:true,airActionInputLocked:true);
-            roots[seat]=roots[seat] with {PendingNativeRoundAir=null,PendingNativeRoundContext=null,SourceNeutral=stepped.State,
+            // The admitted Turn is the last controller in the actual State 0.
+            // Current pre-FIGHT native states retain ctrl=0 by their source
+            // entries, whereas FIGHT grants ctrl before ordinary actionRun.
+            // Keep this source turn separate from the input sample's old facing
+            // and the ordinary post-combat automatic facing step.
+            var actor=roots[seat];
+            if(stepped.State.State==0 && NativeOpeningProgram(seat,0).ShouldNativeStandingTurn(
+                false,"single",bank,actor,roots[1-seat]))
+                actor=actor with {Facing=actor.Facing==Facing.Right?Facing.Left:Facing.Right};
+            roots[seat]=actor with {PendingNativeRoundAir=null,PendingNativeRoundContext=null,SourceNeutral=stepped.State,
                 Recognition=recognized,SourceLocalPaletteFx=plan.HasRootPalette(seat)?
                     SourceLocalPaletteFx.Advance(before.SourceLocalPaletteFx,global.PaletteUpdates?[seat]):null};
         }

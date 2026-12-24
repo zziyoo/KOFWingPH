@@ -76,6 +76,7 @@ jobs:
           python tools/R19F/cloud_root_palette_projection.py --independent-helper --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-palette-independent-helper"
           python tools/R19F/cloud_root_palette_projection.py --native-entry --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-palette-native-entry"
           python tools/R19F/cloud_root_palette_projection.py --native-opening-branch-return --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-palette-native-opening-branch-return"
+          python tools/R19F/cloud_root_palette_projection.py --native-standing-turn --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-native-standing-turn"
           python -B -m unittest discover -s .github/scripts -p 'test_*.py' -v
           "$GODOT_MONO" --headless --editor --import --path "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/godot-base-import.log" 2>&1
           python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/f31-scene"
@@ -100,6 +101,8 @@ jobs:
             ${{ runner.temp }}/root-palette-native-entry/receipt.json
             ${{ runner.temp }}/root-palette-native-opening-branch-return/*.log
             ${{ runner.temp }}/root-palette-native-opening-branch-return/receipt.json
+            ${{ runner.temp }}/root-native-standing-turn/*.log
+            ${{ runner.temp }}/root-native-standing-turn/receipt.json
             ${{ runner.temp }}/f31-scene
             ${{ runner.temp }}/f32-scene
             ${{ runner.temp }}/f33-scene

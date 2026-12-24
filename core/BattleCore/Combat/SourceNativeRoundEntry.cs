@@ -134,6 +134,8 @@ public sealed class SourceNativeRoundEntry
             Writes.SelectMany(w=>w.Keys()).Except(native.Keys,StringComparer.Ordinal).Any() ||
             AnimationSteps?.Any(r=>!native.Slots.Contains(r.Slot) || !neutral.HasAnimation(r.Animation))==true)
             throw new ArgumentException("Unbound source root entry actor, native animation, owned writes or target.");
+        if(neutral.NativeStandingTurn is {} turn && (!OpeningHost || neutral.State!=0 || !native.Keys.Contains(SourceRootIntegerBank.Key(turn.Slot))))
+            throw new ArgumentException("Root standing Turn needs the explicit owned native opening and integer bank.");
         if(OpeningNeutral is {} intro &&
             (intro.State!=Target || !intro.HasFiniteSourceAirClock || !neutral.HasFiniteSourceAirClock ||
              intro.Automatic.Length!=0 || intro.PrefixCopies.Length!=0 || intro.OpeningPalette is not null ||
