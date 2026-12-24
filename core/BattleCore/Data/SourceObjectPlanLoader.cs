@@ -279,7 +279,8 @@ public static class SourceObjectPlanLoader
                     if(row.TryGetProperty("input",out var binding)) {
                         if(binding.TryGetProperty("nativeCommands",out _)){
                             if(version!=2)throw new ArgumentException("Native helper command input requires sidecar v2.");
-                            Fields(binding,"nativeCommands","allowSameNameVariants","faceOpponent");
+                            Fields(binding,"nativeCommands","allowSameNameVariants","faceOpponent","allowSourceExtraButtons");
+                            bool extraKeys=binding.TryGetProperty("allowSourceExtraButtons",out var extraFlag) && extraFlag.GetBoolean();
                             var rows=Items(binding,"nativeCommands").Take(65).Select(command=>{
                                 string id=Text(command,"id");
                                 int buffer=Int(command,"bufferFrames");
@@ -296,12 +297,17 @@ public static class SourceObjectPlanLoader
                                 Fields(command,"id","press","hold","release","any","bufferFrames","bufferHitPause","bufferPauseEnd");
                                 InputBits Mask(string key){
                                     int raw=Int(command,key);
-                                    if(raw is <0 or >15)throw new ArgumentException("Unknown normalized native command button mask.");
+                                    if(raw<0 || raw>(extraKeys?127:15))throw new ArgumentException("Unknown normalized native command button mask.");
                                     return ((raw&1)!=0?InputBits.LightPunch:0)|((raw&2)!=0?InputBits.LightKick:0)|
-                                        ((raw&4)!=0?InputBits.HeavyPunch:0)|((raw&8)!=0?InputBits.HeavyKick:0);
+                                        ((raw&4)!=0?InputBits.HeavyPunch:0)|((raw&8)!=0?InputBits.HeavyKick:0)|
+                                        ((raw&16)!=0?InputBits.SourceC:0)|((raw&32)!=0?InputBits.SourceZ:0)|((raw&64)!=0?InputBits.Start:0);
                                 }
-                                return new SourceNativeButtonCommand(id,Mask("press"),Mask("hold"),Mask("release"),command.GetProperty("any").GetBoolean(),buffer,hp,pe);
+                                var press=Mask("press");var hold=Mask("hold");var release=Mask("release");
+                                return new SourceNativeButtonCommand(id,press,hold,release,command.GetProperty("any").GetBoolean(),buffer,hp,pe,0,false,
+                                    ((press|hold|release)&SourceNativeButtonCommand.ExtraButtons)!=0);
                             }).ToArray();
+                            if(extraKeys && !rows.Any(row=>row.SourceExtraButtons))
+                                throw new ArgumentException("Explicit source extra button profile requires an extra-key command.");
                             input=new(new SourceNativeButtonCommands(rows,binding.GetProperty("allowSameNameVariants").GetBoolean()),binding.GetProperty("faceOpponent").GetBoolean());
                         } else {
                             bool multiple=binding.TryGetProperty("channels",out _);

@@ -229,4 +229,78 @@ public sealed class R19MNativeHelperCommandRuntimeTests
             Assert.True(error is ArgumentException or JsonException,error?.ToString());
         }
     }
+    // R19O says these are source logical levels, not physical keyboard defaults.
+    // Use numeric wire values in these regressions so the old implementation
+    // builds, reaches its fail-closed parser, and demonstrates the red.
+    const InputBits ExtraC=(InputBits)(1<<10), ExtraZ=(InputBits)(1<<11);
+    static string ExtraPlan(string fighterId,bool admit=true,int credit=-1)
+    {
+        var plan=JsonNode.Parse(Plan(fighterId,credit))!;
+        var def=plan["definitions"]![0]!;
+        var profile=def["input"]!;
+        if(admit)profile["allowSourceExtraButtons"]=true;
+        profile["nativeCommands"]=JsonSerializer.SerializeToNode(new[]{
+            new{id="source-c",press=16,hold=0,release=0,any=false,bufferFrames=1,bufferHitPause=true,bufferPauseEnd=true},
+            new{id="source-z",press=32,hold=0,release=0,any=false,bufferFrames=1,bufferHitPause=true,bufferPauseEnd=true},
+            new{id="source-start",press=64,hold=0,release=0,any=false,bufferFrames=1,bufferHitPause=true,bufferPauseEnd=true},
+            new{id="source-hold",press=0,hold=16,release=0,any=false,bufferFrames=1,bufferHitPause=true,bufferPauseEnd=true},
+            new{id="source-hold",press=0,hold=32,release=0,any=false,bufferFrames=1,bufferHitPause=true,bufferPauseEnd=true},
+            new{id="source-hold",press=0,hold=64,release=0,any=false,bufferFrames=1,bufferHitPause=true,bufferPauseEnd=true},
+        });
+        def["program"]!["initialVariables"]=JsonSerializer.SerializeToNode(Enumerable.Range(0,4).ToDictionary(i=>$"var({i})",_=>0));
+        def["program"]!["controllers"]=JsonSerializer.SerializeToNode(new[]{
+            Write("varadd","var(0)",Command("source-c"),1),
+            Write("varadd","var(1)",Command("source-z"),1),
+            Write("varadd","var(2)",Command("source-start"),1),
+            Write("varadd","var(3)",Command("source-hold"),1)
+        });
+        return plan.ToJsonString();
+    }
+
+    [Fact]
+    public void ExplicitSourceExtraLevelsAreIndependentOfFourFightButtonsTauntAndEachOther()
+    {
+        string id=Fighter().FighterId;var plan=ExtraPlan(id);var sim=Sim(plan,plan);
+        var s=Tick(sim,BattleState.CreateDefault(),ExtraC,ExtraZ);
+        Assert.Equal(0,Var(s,0));Assert.Equal(0,Var(s,1,1)); // no newborn sample
+        s=Tick(sim,s,ExtraC,ExtraZ);
+        Assert.Equal(1,Var(s,0));Assert.Equal(0,Var(s,0,1));
+        Assert.Equal(0,Var(s,1));Assert.Equal(1,Var(s,1,1));
+        Assert.Equal(0,Var(s,0,2));Assert.Equal(0,Var(s,1,2));
+        Assert.Equal(1,Var(s,0,3));Assert.Equal(1,Var(s,1,3));
+        Assert.Equal(InputBits.None,DirectionResolver.Resolve(ExtraC|ExtraZ|InputBits.Start,Facing.Right).Attacks);
+        s=Tick(sim,s,ExtraC,InputBits.Taunt|InputBits.LightPunch|InputBits.HeavyPunch|InputBits.LightKick|InputBits.HeavyKick);
+        Assert.Equal(1,Var(s,0));Assert.Equal(2,Var(s,0,3)); // held C does not emit a new press
+        Assert.Equal(0,Var(s,1,2));Assert.Equal(1,Var(s,1,3)); // four fight keys and taunt never become source extras
+        s=Tick(sim,s,InputBits.Start,ExtraC|ExtraZ);
+        Assert.Equal(1,Var(s,0,2));Assert.Equal(1,Var(s,1));Assert.Equal(2,Var(s,1,1));Assert.Equal(2,Var(s,1,3));
+        Assert.Equal(3,Var(s,0,3)); // same-name hold alternatives are unioned
+    }
+
+    [Fact]
+    public void ExtraLevelClockRejectsUnadmittedMasksAndResumesFromExactCheckpoint()
+    {
+        string id=Fighter().FighterId;
+        Assert.ThrowsAny<ArgumentException>(()=>Sim(ExtraPlan(id,false)));
+        var plan=ExtraPlan(id);var sim=Sim(plan,plan);
+        var s=Tick(sim,BattleState.CreateDefault());
+        s=Tick(sim,s,ExtraC,InputBits.Start);
+        var snapshot=BattleCheckpoint.Write(s);
+        var clock=Clock(s,0);
+        Assert.NotNull(clock["ExtraAges"]);
+        var restored=BattleCheckpoint.Read(snapshot);
+        for(int i=0;i<4;i++){
+            var l=i<2?ExtraC:ExtraZ;var r=i<1?InputBits.Start:ExtraC;
+            s=Tick(sim,s,l,r);restored=Tick(Sim(plan,plan),restored,l,r);
+            Assert.Equal(BattleCheckpoint.Write(s),BattleCheckpoint.Write(restored));
+        }
+        var wrong=JsonNode.Parse(snapshot)!;
+        wrong["SourceObjects"]!["Instances"]![0]!["Input"]!["NativeClock"]!.AsObject().Remove("ExtraAges");
+        Assert.ThrowsAny<ArgumentException>(()=>Tick(sim,BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(wrong))));
+        var legacy=Sim();var old=Tick(legacy,BattleState.CreateDefault());
+        Assert.Null(Clock(old,0)["ExtraAges"]);
+        old=Tick(legacy,old,ExtraC|ExtraZ|InputBits.Start);
+        Assert.Equal(0,Var(old,0));Assert.Null(Clock(old,0)["ExtraAges"]);
+    }
+
 }

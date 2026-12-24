@@ -792,9 +792,12 @@ public sealed partial class SourceObjectPlan
                         state.SuperPause.IsActive && state.SuperPause.RemainingFrames<=state.SuperPause.EndCommandBufferFrames:
                         (sourcePause&SourceObjectPause.Scripted)!=0 && state.ScriptedPause.BufferSourceCommandsThisTick);
                     int extra=endBuffered?1:0;
-                    var nextClock=max?native.ObserveSuspended(stateClock,physical,native.UsesRelativeDirections?dirs:null):
-                        native.UsesRelativeDirections?native.SampleRelative(stateClock,physical,dirs,pauseEndBuffered:endBuffered,extraFrames:extra):
-                            native.Sample(stateClock,physical,pauseEndBuffered:endBuffered,extraFrames:extra);
+                    // The caller supplies source logical levels explicitly. No
+                    // Taunt or four-button macro is promoted to source c/z/start.
+                    var nativeHeld=raw&native.AdmittedButtons;
+                    var nextClock=max?native.ObserveSuspended(stateClock,nativeHeld,native.UsesRelativeDirections?dirs:null):
+                        native.UsesRelativeDirections?native.SampleRelative(stateClock,nativeHeld,dirs,pauseEndBuffered:endBuffered,extraFrames:extra):
+                            native.Sample(stateClock,nativeHeld,pauseEndBuffered:endBuffered,extraFrames:extra);
                     clock=clock.Value with {NativeClock=nextClock};
                 } else {
                     if(sampleAllowed) {
