@@ -402,11 +402,16 @@ public static class SourceObjectPlanLoader
                             rules.Add(SourceObjectSpawnRule.OnGlobalTick(seat,target,r.GetProperty("condition"),r.GetProperty("ignoreHitPause").GetBoolean(),r.TryGetProperty("order",out var order)?order.GetInt32():null));
                             break;
                         case "RootMinusOneTail" when version==2:
-                            SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order","earlierCommandIds");
+                            SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order","earlierCommandIds","sync");
                             if(r.GetProperty("ignoreHitPause").GetBoolean())
                                 throw new ArgumentException("Native -1 creation tail must skip hitpause.");
+                            SourceRootMinusOneSync? sync=null;
+                            if(r.TryGetProperty("sync",out var syncRow)){
+                                Fields(syncRow,"order","helperSlot","rootSlot","ignoreHitPause");
+                                sync=new(Int(syncRow,"order"),Text(syncRow,"helperSlot"),Text(syncRow,"rootSlot"),syncRow.GetProperty("ignoreHitPause").GetBoolean());
+                            }
                             rules.Add(SourceObjectSpawnRule.OnRootMinusOneTail(seat,target,r.GetProperty("condition"),Int(r,"order"),
-                                Items(r,"earlierCommandIds").Select(c=>c.GetString()??throw new ArgumentException("Invalid earlier command."))));
+                                Items(r,"earlierCommandIds").Select(c=>c.GetString()??throw new ArgumentException("Invalid earlier command.")),sync));
                             break;
                         case "ParentTick":
                             SiteFields("phase","targetDefinitionId","parentDefinitionId","completedParentTicks");

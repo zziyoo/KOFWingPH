@@ -1295,8 +1295,8 @@ public sealed partial class BattleSimulation
         // A proven late -1 creator may only run after a successful earlier
         // ChangeState has been ruled out, but before the normal state body.
         if(globalFrame is not null && _sourceObjects!.HasRootMinusOneTail)
-            _sourceObjects.ReserveRootMinusOneTail(state,globalFrame,
-                seat=>frozenThisFrame[seat] || candidates[seat].MoveStartedThisFrame);
+            globalFrame=_sourceObjects.ReserveRootMinusOneTail(state,globalFrame,
+                seat=>candidates[seat].MoveStartedThisFrame,seat=>frozenThisFrame[seat]);
 
 
         for (int i = 0; i < candidates.Length; i++)

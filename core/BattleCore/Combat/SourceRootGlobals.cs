@@ -237,16 +237,34 @@ public sealed partial class SourceObjectPlan
     // Post-choice -1 tail. Every direct command is explicitly represented as earlier;
     // a successful state transition terminates the block, while a rejected choice does not.
     // A new helper is reserved here, not run until the ordinary newborn phase.
-    internal void ReserveRootMinusOneTail(BattleState state,GlobalFrame frame,Func<int,bool> preempted)
+    internal GlobalFrame ReserveRootMinusOneTail(BattleState state,GlobalFrame frame,Func<int,bool> preempted,Func<int,bool> frozen)
     {
+        Dictionary<string,int>[]? banks=null;
         foreach(var rule in _rootMinusOneTail) {
             int seat=rule.OwnerSeat!.Value;
-            if(state.Fighter(seat).Health<=0 || state.Fighter(seat).HitstopRemainingFrames>0 || preempted(seat))continue;
+            var root=state.Fighter(seat);
+            if(root.Health<=0 || preempted(seat) || state.PendingThrow is not null || state.ScriptedPause.IsActive || state.SuperPause.IsActive)continue;
+            if(!frozen(seat) && root.HitstopRemainingFrames==0) {
+                frame.Charge(_controllerBudget);
+                if(_defs[rule.TargetDefinitionId].Program.GlobalValue(rule.Condition!.Value,state,seat,
+                    id=>frame.View.CountOwned(seat,id),frame.View.RootVariables![seat],objectView:frame.View)!=0)
+                    frame.Accepted.Add(rule);
+            }
+            if(rule.Sync is not {} sync || frozen(seat) && !(root.HitstopRemainingFrames>0 && sync.IgnoreHitPause))continue;
             frame.Charge(_controllerBudget);
-            if(_defs[rule.TargetDefinitionId].Program.GlobalValue(rule.Condition!.Value,state,seat,
-                id=>frame.View.CountOwned(seat,id),frame.View.RootVariables![seat],objectView:frame.View)!=0)
-                frame.Accepted.Add(rule);
+            // The later -1 site sees the first live own helper. A reserved birth
+            // has a proved zero slot and has not executed its body; never sample it.
+            if(frame.Accepted.Contains(rule))continue;
+            var read=frame.View.ReadFirstLiveOwned(seat,_defs[rule.TargetDefinitionId].SourceId,sync.HelperSlot);
+            if(read.Kind==SourceObjectReadKind.Uninitialized)
+                throw new SourceObjectReadException(SourceHitDefFault.UninitializedSlot);
+            if(read.Kind==SourceObjectReadKind.Found && read.Value is int value && value!=0)
+                WriteBank((banks??=CopyBanks(frame.View))[seat],sync.RootSlot,value,false);
         }
+        if(banks is null)return frame;
+        var v=frame.View;
+        return frame with {View=new SourceObjectsState(v.PlanFingerprint,v.NextInstanceId,v.Instances,
+            v.InputModel,v.CombatModel,banks,v.PauseClockModel,v.SpaceModel,v.MachineModel,v.FloatMotionModel)};
     }
     internal bool HasNativeOpeningRandom=>_scopes.Values.Any(s=>s.RoundEntry?.OpeningNeutral?.UsesNativeOpeningRandom==true);
     // The global frame is an uncommitted transaction. Its own bank clones are

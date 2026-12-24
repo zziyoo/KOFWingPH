@@ -119,6 +119,9 @@ public sealed record SourceActionCreation(int Seat,string MoveId,int Site,Fighte
 
 public readonly record struct SourceSpawnSpace(int X,int Y,int FacingFactor=1);
 
+/// <summary>One later -1 controller: own first-live Helper integer, nonzero copy.</summary>
+public sealed record SourceRootMinusOneSync(int Order,string HelperSlot,string RootSlot,bool IgnoreHitPause);
+
 public readonly record struct SourceHelperAllowance(int PauseMoveTime,int SuperMoveTime);
 
 /// <summary>Typed, literal-target scheduling. A root move is observed once on committed entry;
@@ -132,6 +135,7 @@ public sealed class SourceObjectSpawnRule
     public int? OwnerSeat { get; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? Order {get;private init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<string>? EarlierCommandIds {get;private init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootMinusOneSync? Sync {get;private init;}
     public string? RootMoveId { get; }
     public string? ParentDefinitionId { get; }
     public int? CompletedParentTicks { get; }
@@ -196,14 +200,14 @@ public sealed class SourceObjectSpawnRule
     /// <summary>A single authored -1 creation site after all declared earlier direct ChangeState choices.
     /// It is never evaluated by the -2 GlobalTick pass.</summary>
     public static SourceObjectSpawnRule OnRootMinusOneTail(int seat,string target,JsonElement condition,int order,
-        IEnumerable<string> earlierCommandIds)
+        IEnumerable<string> earlierCommandIds,SourceRootMinusOneSync? sync=null)
     {
         var earlier=earlierCommandIds.Take(129).ToArray();
         if(earlier.Length is <1 or >128 || order<earlier.Length || order>9_999_999 ||
            earlier.Any(string.IsNullOrWhiteSpace) || earlier.Distinct(StringComparer.Ordinal).Count()!=earlier.Length)
             throw new ArgumentException("Invalid authored -1 creation tail order or earlier command coverage.");
         return new(Timing.RootMinusOneTail,target,seat){Condition=condition.Clone(),Order=order,
-            EarlierCommandIds=Array.AsReadOnly(earlier)};
+            EarlierCommandIds=Array.AsReadOnly(earlier),Sync=sync};
     }
     public static SourceObjectSpawnRule OnParentTick(string parent,int completedTicks,string target) =>
         new(Timing.ParentTick,target,parent:SourceObjectDefinition.ValidId(parent) ? parent :
@@ -411,6 +415,15 @@ public sealed partial class SourceObjectPlan
             foreach(var rule in _rootMinusOneTail) {
                 var scope=_scopes[rule.OwnerSeat!.Value];
                 int id=_defs[rule.TargetDefinitionId].SourceId;
+                if(rule.Sync is {} sync) {
+                    bool IntegerSlot(string slot)=>slot.StartsWith("var(",StringComparison.Ordinal) &&
+                        SourceControllerProgram.IsSourceVariable(slot);
+                    if(id<=0 || sync.Order<=rule.Order!.Value || sync.Order>9_999_999 ||
+                       !IntegerSlot(sync.HelperSlot) || !IntegerSlot(sync.RootSlot) ||
+                       !scope.Slots.Contains(sync.RootSlot) || scope.Writes.Any(w=>w.Slot==sync.RootSlot) ||
+                       !_defs[rule.TargetDefinitionId].Program.InitialVariables.TryGetValue(sync.HelperSlot,out int initial) || initial!=0)
+                        throw new ArgumentException("Unproved -1 sync order, bank ownership or Helper zero birth.");
+                }
                 static string Kind(JsonElement n)=>n.GetProperty("kind").GetString()!;
                 static string Value(JsonElement n)=>n.GetProperty("value").GetString()!;
                 static bool Literal(JsonElement n,int value)=>Kind(n)=="number" &&
