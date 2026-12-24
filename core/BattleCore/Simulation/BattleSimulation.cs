@@ -1292,6 +1292,13 @@ public sealed partial class BattleSimulation
              IsMaxActivationFreezeTick(_roster.Fighter(1), candidates[1].MoveId, candidates[1].MoveElapsedFrames)))
             return CommitMaxActivationPause(state, input, candidates,random);
 
+        // A proven late -1 creator may only run after a successful earlier
+        // ChangeState has been ruled out, but before the normal state body.
+        if(globalFrame is not null && _sourceObjects!.HasRootMinusOneTail)
+            _sourceObjects.ReserveRootMinusOneTail(state,globalFrame,
+                seat=>frozenThisFrame[seat] || candidates[seat].MoveStartedThisFrame);
+
+
         for (int i = 0; i < candidates.Length; i++)
         {
             FighterState previous = state.Fighter(i);

@@ -219,3 +219,5 @@ F20 当时的计划：沿 185／186／187 继续处理真实创建条件、同�
 **F59C3B1（隔离验收边界）**：在 F59C3A 之上，共用 -2 写者可实读当前根已提交的固定 ID 特效精确数量。仅接入“开场 OR 本根该 ID 恰有 1 个”且所有实际根动作创建点都能生成并核对的分支；另席或 helper 不能替代。见 `R19F59C3B1_OWNED_EFFECT_COUNT.md`。这还不是原包的完整 OR，屏幕左锚点、置顶、二维缩放、胜利及其他根变量提供者仍待后续验收。
 
 **M2c1（隔离原生输入 Helper 执行优先级）**：支持受限的本地逻辑 A Helper 先于 idle 根执行，根读取与指令门控使用同一帧事务；旧 I Helper 不改。详见 [R19M_NATIVE_HELPER_PRIORITY.md](R19M_NATIVE_HELPER_PRIORITY.md)。不等价于原包 State -1 全链或可运行整人物。
+
+**M2c2（隔离 -1 尾部创建）**：新增独立于 GlobalTick 的显式 `RootMinusOneTail` 事务，必须覆盖前置直接指令；真实前置选择成功即跳过、拒绝则允许到达；出生不采样，独立时钟与优先级沿用 M2c1。见 [R19M_NATIVE_MINUS_ONE_TAIL_CREATION.md](R19M_NATIVE_MINUS_ONE_TAIL_CREATION.md)。限定无战斗、无当前状态新生 Helper 读取的原创样本；原版顺序分区、创建可见性和 -1 根同步尚未闭合。

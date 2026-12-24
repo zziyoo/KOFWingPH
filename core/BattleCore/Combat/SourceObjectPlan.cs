@@ -125,12 +125,13 @@ public readonly record struct SourceHelperAllowance(int PauseMoveTime,int SuperM
 /// a parent age refers to completed object ticks in the late phase. Dynamic targets are unsupported.</summary>
 public sealed class SourceObjectSpawnRule
 {
-    public enum Timing { RoundStart, RootMoveEntry, ParentTick, GlobalTick, RootController, WinnerOutro }
+    public enum Timing { RoundStart, RootMoveEntry, ParentTick, GlobalTick, RootController, WinnerOutro, RootMinusOneTail }
     internal const int MaxWinnerFrames=120;
     public Timing Phase { get; }
     public string TargetDefinitionId { get; }
     public int? OwnerSeat { get; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? Order {get;private init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<string>? EarlierCommandIds {get;private init;}
     public string? RootMoveId { get; }
     public string? ParentDefinitionId { get; }
     public int? CompletedParentTicks { get; }
@@ -192,6 +193,18 @@ public sealed class SourceObjectSpawnRule
     }
     public static SourceObjectSpawnRule OnGlobalTick(int ownerSeat,string target,JsonElement condition,bool ignoreHitPause=false,int? order=null) =>
         new(Timing.GlobalTick,target,ownerSeat){Condition=condition.Clone(), IgnoreHitPause=ignoreHitPause,Order=order};
+    /// <summary>A single authored -1 creation site after all declared earlier direct ChangeState choices.
+    /// It is never evaluated by the -2 GlobalTick pass.</summary>
+    public static SourceObjectSpawnRule OnRootMinusOneTail(int seat,string target,JsonElement condition,int order,
+        IEnumerable<string> earlierCommandIds)
+    {
+        var earlier=earlierCommandIds.Take(129).ToArray();
+        if(earlier.Length is <1 or >128 || order<earlier.Length || order>9_999_999 ||
+           earlier.Any(string.IsNullOrWhiteSpace) || earlier.Distinct(StringComparer.Ordinal).Count()!=earlier.Length)
+            throw new ArgumentException("Invalid authored -1 creation tail order or earlier command coverage.");
+        return new(Timing.RootMinusOneTail,target,seat){Condition=condition.Clone(),Order=order,
+            EarlierCommandIds=Array.AsReadOnly(earlier)};
+    }
     public static SourceObjectSpawnRule OnParentTick(string parent,int completedTicks,string target) =>
         new(Timing.ParentTick,target,parent:SourceObjectDefinition.ValidId(parent) ? parent :
             throw new ArgumentException("A literal parent definition is required."),tick:completedTicks>0 ? completedTicks :
@@ -203,6 +216,8 @@ public sealed partial class SourceObjectPlan
 {
     private readonly IReadOnlyDictionary<string,SourceObjectDefinition> _defs;
     private readonly IReadOnlyList<SourceObjectSpawnRule> _rules;
+    private readonly SourceObjectSpawnRule[] _rootMinusOneTail;
+    internal bool HasRootMinusOneTail=>_rootMinusOneTail.Length!=0;
     private readonly int _maxObjects,_controllerBudget,_spawnBudget;
     private readonly string _fingerprint;
     private readonly SourceRootNeutralProgram?[] _automaticPrograms;
@@ -320,7 +335,7 @@ public sealed partial class SourceObjectPlan
             }
             if(target.Input?.NativeCommands is not null &&
                 (rule.PauseClock is null || rule.ParentDefinitionId is not null ||
-                 rule.OwnerSeat is not int ownerSeat || rule.Phase is not (SourceObjectSpawnRule.Timing.RoundStart or SourceObjectSpawnRule.Timing.GlobalTick) ||
+                 rule.OwnerSeat is not int ownerSeat || rule.Phase is not (SourceObjectSpawnRule.Timing.RoundStart or SourceObjectSpawnRule.Timing.GlobalTick or SourceObjectSpawnRule.Timing.RootMinusOneTail) ||
                  _scopes.Values.Any(scope=>scope.RoundEntry is not null || scope.OpeningPalette is not null) || HasRootPalette(ownerSeat)))
                 throw new ArgumentException("Native helper input requires direct battle-only creation and explicit independent budgets.");
             if(target.Input?.ResetOnBirth==true && !rule.PauseClock.HasValue)
@@ -377,14 +392,56 @@ public sealed partial class SourceObjectPlan
             foreach(var id in reachable)foreach(var p in _defs[id].Programs)ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);
         }
         // This priority transaction intentionally admits only the isolated, local A-helper corpus.
-        // The ordered -1 creation/synchronization program and mixed object graph are separate work.
+        // A separately authored tail site may create these actors; root synchronization and mixed graphs remain separate.
         if(list.Any(d=>d.NativePriorityActor) &&
             (list.Any(d=>!d.NativePriorityActor || d.PersistentLifetime) || ordered.Any(r=>r.OwnerSeat is not int seat ||
-                !_scopes.ContainsKey(seat) || r.Space is not null || r.Phase is not (SourceObjectSpawnRule.Timing.RoundStart or SourceObjectSpawnRule.Timing.GlobalTick)) ||
+                !_scopes.ContainsKey(seat) || r.Space is not null || r.Phase is not (SourceObjectSpawnRule.Timing.RoundStart or SourceObjectSpawnRule.Timing.GlobalTick or SourceObjectSpawnRule.Timing.RootMinusOneTail)) ||
              _scopes.Values.Any(scope=>scope.NativeIntegers is not null || scope.RoundEntry is not null || scope.OpeningPalette is not null || scope.PaletteWrites is not null) ||
              _automaticPrograms.Any(p=>p is not null) || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true ||
              winnerWaits?.Any()==true || roundExit is not null || targetStateDomains?.Any()==true || resultBankSeats?.Any()==true || commandRoutes?.Any()==true))
             throw new ArgumentException("Unproved native A helper priority population, stage or root scope.");
+        _rootMinusOneTail=ordered.Where(r=>r.Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail).ToArray();
+        if(HasRootMinusOneTail) {
+            // No mixed creation routes or arbitrary interleaving are proved in this stage.
+            if(ordered.Any(r=>r.Phase!=SourceObjectSpawnRule.Timing.RootMinusOneTail || r.OwnerSeat is not int seat ||
+                !_scopes.ContainsKey(seat) || r.IgnoreHitPause || r.Space is not null || r.PauseClock is null ||
+                r.PaletteOwnership is not null || !_defs[r.TargetDefinitionId].NativePriorityActor) ||
+               list.Any(d=>!d.NativePriorityActor) || ordered.GroupBy(r=>r.OwnerSeat).Any(g=>g.Count()!=1))
+                throw new ArgumentException("Unproved mixed population or creation site in -1 tail.");
+            foreach(var rule in _rootMinusOneTail) {
+                var scope=_scopes[rule.OwnerSeat!.Value];
+                int id=_defs[rule.TargetDefinitionId].SourceId;
+                static string Kind(JsonElement n)=>n.GetProperty("kind").GetString()!;
+                static string Value(JsonElement n)=>n.GetProperty("value").GetString()!;
+                static bool Literal(JsonElement n,int value)=>Kind(n)=="number" &&
+                    int.Parse(Value(n),System.Globalization.CultureInfo.InvariantCulture)==value;
+                bool OwnCount(JsonElement n)=>Kind(n)=="numhelper" && Literal(n.GetProperty("args")[0],id);
+                bool RequiresAbsence(JsonElement node) {
+                    string kind=Kind(node),op=Value(node);
+                    var args=node.GetProperty("args");
+                    if(kind=="group" && op=="&&")return RequiresAbsence(args[0])||RequiresAbsence(args[1]);
+                    return kind=="unary" && op=="!" && OwnCount(args[0]) ||
+                        kind=="binary" && op=="=" && ((OwnCount(args[0]) && Literal(args[1],0)) ||
+                                                       (OwnCount(args[1]) && Literal(args[0],0)));
+                }
+                void LocalGuard(JsonElement node) {
+                    string kind=Kind(node);
+                    if(kind is not ("number" or "binary" or "unary" or "group" or "numhelper" or "rootvar") ||
+                       kind=="rootvar" && Value(node)!="var" || kind=="numhelper" && !OwnCount(node))
+                        throw new ArgumentException("Root -1 creation tail admits only its own Helper ID and integer bank operands.");
+                    if(kind=="rootvar") {
+                        var slot=FormattableString.Invariant($"var({int.Parse(Value(node.GetProperty("args")[0]),System.Globalization.CultureInfo.InvariantCulture)})");
+                        var provider=scope.Writes.FirstOrDefault(w=>w.Slot==slot);
+                        if(provider is null || provider.Add || !Literal(provider.Condition,1) || Kind(provider.Value)!="number")
+                            throw new ArgumentException("Root -1 tail needs a proved unconditional integer initializer: "+slot);
+                    }
+                    foreach(var child in node.GetProperty("args").EnumerateArray())LocalGuard(child);
+                }
+                LocalGuard(rule.Condition!.Value);
+                if(!RequiresAbsence(rule.Condition.Value))
+                    throw new ArgumentException("Root -1 tail requires a conjunctive own-helper absence predicate.");
+            }
+        }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
         BindOpeningPaletteProviders();
         BindWinnerIntegerWrites(resultBankSeats??[]);
@@ -450,6 +507,34 @@ public sealed partial class SourceObjectPlan
         if(_defs.Values.Any(d=>d.NativePriorityActor) && new[]{roster.Player1,roster.Player2}.Any(f=>
             f.Moves.Any(m=>m.SuperPause?.MoveTimeFrames>0)))
             throw new ArgumentException("Native A helper priority does not yet admit a root moving during SuperPause.");
+
+        if(HasRootMinusOneTail) {
+            // The explicit tail follows every ordinary direct command transition.
+            // Other transition and contact/pause domains require independent ordering proof.
+            if(new[]{roster.Player1,roster.Player2}.Any(f=>f.Moves.Any(m=>m.SuperPause is not null ||
+                m.InputFollowUp is not null || m.ContactTransition is not null || m.IsFollowUp ||
+                m.StrikeCapture is not null || m.ReservedCancels.Count!=0 || m.Throws.Count!=0 ||
+                m.Attacks.Count!=0 || m.Projectiles.Count!=0)))
+                throw new ArgumentException("Root -1 creation tail excludes unproved contact, pause and follow-up paths.");
+            // Reservations are materialized after the root body. This bounded
+            // stage does not license a current-state observer of a newborn.
+            static bool ObservesDeferred(JsonElement node)=>node.ValueKind switch {
+                JsonValueKind.Array=>node.EnumerateArray().Any(ObservesDeferred),
+                JsonValueKind.Object=>
+                    node.TryGetProperty("kind",out var kind) && kind.ValueKind==JsonValueKind.String &&
+                    kind.GetString() is ("numhelper" or "objectvar" or "objectstate" or "currenthelpervar" or "helper") ||
+                    node.EnumerateObject().Any(p=>ObservesDeferred(p.Value)),
+                _=>false
+            };
+            if(new[]{roster.Player1,roster.Player2}.Any(f=>f.Moves.Any(m=>
+                m.SourceProgram is {} p && ObservesDeferred(p.Document))))
+                throw new ArgumentException("Root -1 creation tail does not yet materialize newborns for current-state readers.");
+            foreach(var rule in _rootMinusOneTail) {
+                var fighter=roster.Fighter(rule.OwnerSeat!.Value);
+                if(!rule.EarlierCommandIds!.ToHashSet(StringComparer.Ordinal).SetEquals(fighter.Commands.Select(c=>c.CommandId)))
+                    throw new ArgumentException("Root -1 tail must cover the complete earlier command corpus.");
+            }
+        }
 
         for(int seat=0;seat<2;seat++)ValidateWinnerSourceCorpus(roster.Fighter(seat),seat);
         if(_defs.Values.Any(d=>d.HitOverride is not null) && new[]{roster.Player1,roster.Player2}.Any(f=>
@@ -843,6 +928,11 @@ public sealed partial class SourceObjectPlan
         Queue<SourceObjectInstance>? newborns=_pauseClockModel?new():null;
         if(global is not null)foreach(var seat in _sites.Keys.Order())foreach(var site in _sites[seat])
             if(site.Spawn is {} r && global.Accepted.Contains(r) && next[seat].Health>0)Create(r,seat,next[seat],null);
+        // The tail is reserved only after the actual root command choice. It has
+        // no late GlobalTick fallback; birth inherits the pre-body root identity/facing.
+        if(global is not null)foreach(var rule in _rootMinusOneTail)
+            if(global.Accepted.Contains(rule) && next[rule.OwnerSeat!.Value].Health>0)
+                Create(rule,rule.OwnerSeat.Value,state.Fighter(rule.OwnerSeat.Value),null);
         foreach(var request in actionCreations??[]) {
             var rule=_rules.SingleOrDefault(r=>r.Phase==SourceObjectSpawnRule.Timing.RootController && r.OwnerSeat==request.Seat && r.RootMoveId==request.MoveId && r.ControllerSite==request.Site)
                 ??throw new InvalidOperationException("Unresolved executed source creation site.");
@@ -852,7 +942,7 @@ public sealed partial class SourceObjectPlan
             if(rule.WinnerTick==winner.Tick && rule.WinnerBranch==winner.Branch)Create(rule,winner.Seat,next[winner.Seat],null);
         }
         if(winnerFrame is null && knockoutCarry is null && executionPhase is null && (allowSpawns || _pauseClockModel))foreach(var rule in _rules) {
-            if(rule.Phase is SourceObjectSpawnRule.Timing.RootController or SourceObjectSpawnRule.Timing.WinnerOutro)continue;
+            if(rule.Phase is SourceObjectSpawnRule.Timing.RootController or SourceObjectSpawnRule.Timing.WinnerOutro or SourceObjectSpawnRule.Timing.RootMinusOneTail)continue;
             if(rule.OwnerSeat is int seat) {
                 if(!allowSpawns && !(requestedSuper && rule.PauseClock.HasValue))continue;
                 var root=next[seat];

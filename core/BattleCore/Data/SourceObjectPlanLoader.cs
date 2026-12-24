@@ -91,8 +91,8 @@ public static class SourceObjectPlanLoader
                 }
                 if(version is not (1 or 2))throw new ArgumentException("Unsupported schemaVersion.");
                 if(Text(root,"fighterId")!=doc.Fighter.FighterId)throw new ArgumentException("fighterId does not match isolated fighter.");
-                if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase") is "GlobalTick" or "RootController" or "WinnerOutro"))
-                    throw new ArgumentException("Version 2 requires an authored GlobalTick, RootController or WinnerOutro rule.");
+                if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase") is "GlobalTick" or "RootController" or "WinnerOutro" or "RootMinusOneTail"))
+                    throw new ArgumentException("Version 2 requires an authored GlobalTick, RootController, WinnerOutro or RootMinusOneTail rule.");
                 var opening=root.TryGetProperty("rootPaletteBootstrap",out var openingRow)?SourcePaletteBootstrap.Read(openingRow):null;
                 if(opening!=doc.Fighter.SourceNeutral?.OpeningPalette)
                     throw new ArgumentException("Opening palette provider differs between its fighter and source plan.");
@@ -400,6 +400,13 @@ public static class SourceObjectPlanLoader
                         case "GlobalTick" when version==2:
                             SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order");
                             rules.Add(SourceObjectSpawnRule.OnGlobalTick(seat,target,r.GetProperty("condition"),r.GetProperty("ignoreHitPause").GetBoolean(),r.TryGetProperty("order",out var order)?order.GetInt32():null));
+                            break;
+                        case "RootMinusOneTail" when version==2:
+                            SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order","earlierCommandIds");
+                            if(r.GetProperty("ignoreHitPause").GetBoolean())
+                                throw new ArgumentException("Native -1 creation tail must skip hitpause.");
+                            rules.Add(SourceObjectSpawnRule.OnRootMinusOneTail(seat,target,r.GetProperty("condition"),Int(r,"order"),
+                                Items(r,"earlierCommandIds").Select(c=>c.GetString()??throw new ArgumentException("Invalid earlier command."))));
                             break;
                         case "ParentTick":
                             SiteFields("phase","targetDefinitionId","parentDefinitionId","completedParentTicks");

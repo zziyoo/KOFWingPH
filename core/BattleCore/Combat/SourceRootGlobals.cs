@@ -234,6 +234,20 @@ public sealed partial class SourceObjectPlan
         }
         return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir,entryRoots,paletteUpdates){PriorityActors=priorityActors};
     }
+    // Post-choice -1 tail. Every direct command is explicitly represented as earlier;
+    // a successful state transition terminates the block, while a rejected choice does not.
+    // A new helper is reserved here, not run until the ordinary newborn phase.
+    internal void ReserveRootMinusOneTail(BattleState state,GlobalFrame frame,Func<int,bool> preempted)
+    {
+        foreach(var rule in _rootMinusOneTail) {
+            int seat=rule.OwnerSeat!.Value;
+            if(state.Fighter(seat).Health<=0 || state.Fighter(seat).HitstopRemainingFrames>0 || preempted(seat))continue;
+            frame.Charge(_controllerBudget);
+            if(_defs[rule.TargetDefinitionId].Program.GlobalValue(rule.Condition!.Value,state,seat,
+                id=>frame.View.CountOwned(seat,id),frame.View.RootVariables![seat],objectView:frame.View)!=0)
+                frame.Accepted.Add(rule);
+        }
+    }
     internal bool HasNativeOpeningRandom=>_scopes.Values.Any(s=>s.RoundEntry?.OpeningNeutral?.UsesNativeOpeningRandom==true);
     // The global frame is an uncommitted transaction. Its own bank clones are
     // shared by the ordered initial state controllers; never mutate a snapshot.
