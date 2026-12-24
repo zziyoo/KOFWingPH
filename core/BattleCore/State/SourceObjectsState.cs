@@ -120,6 +120,7 @@ public sealed class SourceObjectsState
                 item.Execution.TerminalRequested || item.Execution.MotionFiredTicks.Count!=0 ||
                 item.Execution.FiredTicks.Any(t=>t>=item.StateTicks) ||
                 item.Input is { } input && (!inputModel ||
+                    input.NativeClock is not null && (input.HeldButtons!=InputBits.None || input.HeldNativeStart || input.LastLatchFrame.HasValue || input.LatchFrames is not null) ||
                     (input.HeldButtons & ~DirectionResolver.AttackButtons)!=0 || input.LastLatchFrame<=item.CreatedFrame || input.LatchFrames is {} stamps &&
                     (input.LastLatchFrame.HasValue || stamps.Count>60 || stamps.Any(stamp=>
                         !SourceControllerProgram.IsSourceVariable(stamp.Key) || stamp.Value<=item.CreatedFrame))))
@@ -184,7 +185,8 @@ public sealed class SourceObjectsState
             e.Seat is not (0 or 1) || e.Group<0 || e.Number<0 || e.Channel is < -1 or > 31 || e.Controller is < 0 or >127)))
             throw new ArgumentException("Invalid committed object presentation signal.");
         foreach(var item in Instances)
-            if(item.GetHit?.AcceptedFrame>=frame || item.CreatedFrame>=frame || item.Execution.StartedFrame>=frame || (item.Flow?.CompletedTicks??item.StateTicks)>frame-item.CreatedFrame-(item.PauseClock is null?1:0) || item.Input?.LastLatchFrame>=frame || item.Input?.LatchFrames?.Values.Any(t=>t>=frame)==true ||
+            if(item.CreatedFrame==frame-1 && item.Input?.NativeClock is {Ages: not 0} ||
+                item.GetHit?.AcceptedFrame>=frame || item.CreatedFrame>=frame || item.Execution.StartedFrame>=frame || (item.Flow?.CompletedTicks??item.StateTicks)>frame-item.CreatedFrame-(item.PauseClock is null?1:0) || item.Input?.LastLatchFrame>=frame || item.Input?.LatchFrames?.Values.Any(t=>t>=frame)==true ||
                 item.Combat is { } body && (body.Tick>=frame-item.CreatedFrame-1 || body.IncomingAttackStart>=frame) ||
                 fighters[item.OwnerSeat].Id!=item.RootFighterId)
                 throw new ArgumentException("Source object snapshot is outside the root or battle frame.");

@@ -277,28 +277,56 @@ public static class SourceObjectPlanLoader
                         SourceControllerProgram.ParseObject(row.GetProperty("program"),Int(row,"totalFrames"));
                     SourceObjectInputProfile? input=null;
                     if(row.TryGetProperty("input",out var binding)) {
-                        bool multiple=binding.TryGetProperty("channels",out _);
-                        if(multiple && version!=2)throw new ArgumentException("Multiple object input slots require sidecar v2.");
-                        bool reset=binding.TryGetProperty("resetOnBirth",out var resetField);
-                        if(reset && version!=2)throw new ArgumentException("An explicit input birth baseline requires sidecar v2.");
-                        if(multiple)Fields(binding,"channels","faceOpponent","sampleDuring","advanceDuring","resetOnBirth");
-                        else Fields(binding,"button","slot","faceOpponent","sampleDuring","advanceDuring","resetOnBirth");
-                        bool resetOnBirth=reset && resetField.GetBoolean();
-                        // Keep clock overrides out of generated sidecars; they belong to creation sites.
-                        if(Int(binding,"sampleDuring")!=0 || Int(binding,"advanceDuring")!=0)
-                            throw new ArgumentException("Nonzero input clock masks require a separate authored policy.");
-                        bool face=binding.GetProperty("faceOpponent").GetBoolean();
-                        if(multiple){
-                            var channels=Items(binding,"channels").Select(channel=>{
-                                Fields(channel,"button","slot");
-                                return new SourceObjectInputChannel(Button(channel),Text(channel,"slot"));
-                            });
-                            input=new(channels,face,resetOnBirth);
-                        }else input=new(Button(binding),Text(binding,"slot"),face,resetOnBirth:resetOnBirth);
-                        static InputBits Button(JsonElement row)=>Text(row,"button") switch {
-                            "A"=>InputBits.LightPunch,"B"=>InputBits.LightKick,"C"=>InputBits.HeavyPunch,"D"=>InputBits.HeavyKick,
-                            var bad=>throw new ArgumentException($"Unsupported input button: {bad}.")
-                        };
+                        if(binding.TryGetProperty("nativeCommands",out _)){
+                            if(version!=2)throw new ArgumentException("Native helper command input requires sidecar v2.");
+                            Fields(binding,"nativeCommands","allowSameNameVariants","faceOpponent");
+                            var rows=Items(binding,"nativeCommands").Take(65).Select(command=>{
+                                string id=Text(command,"id");
+                                int buffer=Int(command,"bufferFrames");
+                                bool hp=command.GetProperty("bufferHitPause").GetBoolean(),pe=command.GetProperty("bufferPauseEnd").GetBoolean();
+                                if(command.TryGetProperty("direction",out _)){
+                                    Fields(command,"id","direction","hold","bufferFrames","bufferHitPause","bufferPauseEnd");
+                                    var direction=Text(command,"direction") switch {
+                                        "U"=>SourceNativeRelativeDirection.Up,"D"=>SourceNativeRelativeDirection.Down,
+                                        "B"=>SourceNativeRelativeDirection.Back,"F"=>SourceNativeRelativeDirection.Forward,
+                                        _=>throw new ArgumentException("Unknown native dollar-cardinal direction.")
+                                    };
+                                    return new SourceNativeButtonCommand(id,direction,command.GetProperty("hold").GetBoolean(),buffer,hp,pe);
+                                }
+                                Fields(command,"id","press","hold","release","any","bufferFrames","bufferHitPause","bufferPauseEnd");
+                                InputBits Mask(string key){
+                                    int raw=Int(command,key);
+                                    if(raw is <0 or >15)throw new ArgumentException("Unknown normalized native command button mask.");
+                                    return ((raw&1)!=0?InputBits.LightPunch:0)|((raw&2)!=0?InputBits.LightKick:0)|
+                                        ((raw&4)!=0?InputBits.HeavyPunch:0)|((raw&8)!=0?InputBits.HeavyKick:0);
+                                }
+                                return new SourceNativeButtonCommand(id,Mask("press"),Mask("hold"),Mask("release"),command.GetProperty("any").GetBoolean(),buffer,hp,pe);
+                            }).ToArray();
+                            input=new(new SourceNativeButtonCommands(rows,binding.GetProperty("allowSameNameVariants").GetBoolean()),binding.GetProperty("faceOpponent").GetBoolean());
+                        } else {
+                            bool multiple=binding.TryGetProperty("channels",out _);
+                            if(multiple && version!=2)throw new ArgumentException("Multiple object input slots require sidecar v2.");
+                            bool reset=binding.TryGetProperty("resetOnBirth",out var resetField);
+                            if(reset && version!=2)throw new ArgumentException("An explicit input birth baseline requires sidecar v2.");
+                            if(multiple)Fields(binding,"channels","faceOpponent","sampleDuring","advanceDuring","resetOnBirth");
+                            else Fields(binding,"button","slot","faceOpponent","sampleDuring","advanceDuring","resetOnBirth");
+                            bool resetOnBirth=reset && resetField.GetBoolean();
+                            // Keep clock overrides out of generated sidecars; they belong to creation sites.
+                            if(Int(binding,"sampleDuring")!=0 || Int(binding,"advanceDuring")!=0)
+                                throw new ArgumentException("Nonzero input clock masks require a separate authored policy.");
+                            bool face=binding.GetProperty("faceOpponent").GetBoolean();
+                            if(multiple){
+                                var channels=Items(binding,"channels").Select(channel=>{
+                                    Fields(channel,"button","slot");
+                                    return new SourceObjectInputChannel(Button(channel),Text(channel,"slot"));
+                                });
+                                input=new(channels,face,resetOnBirth);
+                            }else input=new(Button(binding),Text(binding,"slot"),face,resetOnBirth:resetOnBirth);
+                            static InputBits Button(JsonElement row)=>Text(row,"button") switch {
+                                "A"=>InputBits.LightPunch,"B"=>InputBits.LightKick,"C"=>InputBits.HeavyPunch,"D"=>InputBits.HeavyKick,
+                                var bad=>throw new ArgumentException($"Unsupported input button: {bad}.")
+                            };
+                        }
                     }
                     var combat=row.TryGetProperty("combat",out var body) ? ParseCombat(body,doc.SourceName) : null;
                     SourceObjectStateEntry? entry=row.TryGetProperty("headerAxes",out var axes)?new(program,Header(axes)):null;

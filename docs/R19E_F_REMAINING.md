@@ -24,7 +24,8 @@
 - [M2b1 归一化独立单步按钮 CMD 时钟](R19M_NATIVE_BUTTON_COMMAND_CLOCK.md)：固定公开原生函数9命令×117采样＝1053逐项计时/查询观测、快照字节恢复及两份独立时钟验证；保留按键边沿、保持、释放、AND/OR及暂停缓冲标志语义。专项47/47、全核心5381/5481（100历史夹具错误完全一致），Python原生收据门禁2/2。仅通用核心时钟，不等于实际 Helper 运行调度或真实 CMD 转换。
 - [M2b2 同名独立单步按钮命令组](R19M_NATIVE_BUTTON_VARIANTS.md)：明确支持原生同名多定义的独立计时及任一变体查询，8×117＝936 原生计时/查询对照，新增核心2/2、专项133/133、全核心5383/5483（100历史夹具失败逐项一致）、Python3/3。N 真实语料审计33个定义均为单步，仍需相对方向 dollar、额外源键映射、暂停/AI及实际Helper控制器。未增加真实整人物闭合。
 - [M2b3 相对方向 dollar 单步时钟](R19M_NATIVE_DOLLAR_DIRECTIONS.md)：固定原生10×136＝1360计时/查询对照及136方向年龄观测，任意方向轴变化能令持续按住的 dollar 方向产生底层边沿；快照及旧配置门禁保留。新增核心4/4、专项137/137、全核心5387/5487（100历史夹具错误逐项一致）、Python4/4。仍仅是已归一化逻辑方向时钟，下一阶段实际绑定助手，未闭合真实角色。
-- 下一步优先真实 State0 的模式变量提供者：将已验证的独立单步 CMD 时钟绑定到真实对象控制器/快照，证明多命令条件的有序有符号写入、真实 -1 创建和当前帧首活实例同步（-2、-1、正状态与 Helper 调度），以及跨 FIGHT/暂停的完整时序。须继续保留原生开场对象拒绝门禁，不能以旧正值锁存器代替真实模式选择。再推进剩余控制权、!alive→5050、资源及对象图；待获得授权再以同一原包和统一入口重新审计覆盖及实机。正式包、名册、用户设置、main 与草稿 PR 的合并状态保持不变，性能专项暂停。
+- [M2b4 真实普通战斗 Helper 指令时钟绑定](R19M_NATIVE_HELPER_COMMAND_RUNTIME.md)：原创隔离 sidecar v2 实际加载与战斗运行、独立本席指令银行、出生帧无指令、有序-1/+1写入、双席相对方向及同名组、真实MAX与源暂停、全局条件创建/退场重生、快照恢复和非法配置拒绝。专项147/147、核心新增6/6、全核心5393/5493（100历史夹具错误逐项相同）。仅有界非战斗 I 对象直接创建/真正无限预算；尚非源 -1/State0 整人物开场闭环。
+- 下一步优先真实 State0 的模式变量提供者：将已绑定的独立单步 CMD 时钟扩展到真实源模式助手的有限时钟、额外键与AI资格；推进非战斗 A 类执行优先级、真实 -1 创建和当前帧首活实例同步（-2、-1、正状态与 Helper 调度），以及跨 FIGHT/暂停的完整时序。须继续保留原生开场对象拒绝门禁，不能以旧正值锁存器代替真实模式选择。再推进剩余控制权、!alive→5050、资源及对象图；待获得授权再以同一原包和统一入口重新审计覆盖及实机。正式包、名册、用户设置、main 与草稿 PR 的合并状态保持不变，性能专项暂停。
 
 
 - **R19-C HitDefAttr integration** ([contract](R19C_HITDEFATTR_LITERAL.md), [72 diagnostic groups / validation](r19c/hitdefattr-dependency-groups.json)). The five parse sites now pass. This is parsing plus offline fact evaluation, not a live target-attribute provider. Same-source: 256/258 condition-parsed states, one local state program, zero dependency-closed states, 0/23 closed object graphs and zero linked or running real characters.

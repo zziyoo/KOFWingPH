@@ -41,6 +41,8 @@ public sealed class SourceObjectDefinition
     {
         if(!ValidId(id) || sourceId<0)throw new ArgumentException("Invalid source object definition identity.");
         ArgumentNullException.ThrowIfNull(program);
+        if(input?.NativeCommands is not null && (combat is not null || header is not null || states is not null || phases is not null || presentation || winnerUntilRoundEnd))
+            throw new ArgumentException("Native helper input currently needs a single neutral nonpresentation battle object.");
         if(winnerUntilRoundEnd && (persistentLifetime || input is not null || combat is not null || !presentation ||
             header != new SourceObjectHeader("S","I","N") || states is not null || program.HasMotion ||
             program.SourceFloatMotion || program.ObjectLoopTick is not null || program.Controllers.Count!=0 ||
@@ -315,6 +317,11 @@ public sealed partial class SourceObjectPlan
                 if(target.Combat is not null || target.Input is {} binding && (binding.SampleDuring!=0 || binding.AdvanceDuring!=0))
                     throw new ArgumentException("Source clock with combat/contact or legacy input pause overrides is not proven.");
             }
+            if(target.Input?.NativeCommands is not null &&
+                (rule.PauseClock is not {PauseMoveTime:-1,SuperMoveTime:-1} || rule.ParentDefinitionId is not null ||
+                 rule.OwnerSeat is not int ownerSeat || rule.Phase is not (SourceObjectSpawnRule.Timing.RoundStart or SourceObjectSpawnRule.Timing.GlobalTick) ||
+                 _scopes.Values.Any(scope=>scope.RoundEntry is not null || scope.OpeningPalette is not null) || HasRootPalette(ownerSeat)))
+                throw new ArgumentException("Native helper input requires direct battle-only creation and unbounded independent budgets.");
             if(target.Input?.ResetOnBirth==true && !rule.PauseClock.HasValue)
                 throw new ArgumentException("A reset input baseline needs an independent native clock on every creation site.");
             if(!rule.PauseClock.HasValue && target.Programs.Any(p=>p.RequiresObjectSpace && p.Controllers.Any(c=>c.IgnoreHitPause)))
@@ -590,6 +597,13 @@ public sealed partial class SourceObjectPlan
                 item.Execution.FiredTicks.Count!=current.Controllers.Count ||
                 !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
                 throw new ArgumentException("Object checkpoint does not match authored definition: "+item.DefinitionId);
+            if(def.Input?.NativeCommands is {} commands) {
+                var nativeClock=item.Input?.NativeClock??throw new ArgumentException("Native helper command clock missing from checkpoint.");
+                commands.Validate(nativeClock);
+                if(item.StateTicks>1 && nativeClock.Ages==0)throw new ArgumentException("An advancing helper must have sampled its native command clock.");
+            }
+            else if(item.Input?.NativeClock is not null)
+                throw new ArgumentException("Unexpected native helper command clock in legacy profile.");
             if(current.OwnProjection is {} projection &&
                item.Execution.FiredTicks[projection.Controller]!=projection.ExpectedFiring(item.StateTicks))
                 throw new ArgumentException("Object projection firing is not consistent with its own authored clock.");
@@ -760,24 +774,39 @@ public sealed partial class SourceObjectPlan
                 var raw=input.ForPlayer(item.OwnerSeat);
                 var physical=raw & DirectionResolver.AttackButtons;
                 bool heldStart=openingPalette && AcceptsOpeningStart(item) && (raw&InputBits.Start)!=0;
-                if(sampleAllowed) {
-                    sampled=DirectionResolver.Resolve(raw,item.Facing);
-                    pressed=physical & ~clock!.Value.HeldButtons;
-                    if(inputProfile.Channels is null)pressed&=inputProfile.Button;
-                    if(heldStart && !clock.Value.HeldNativeStart)pressed|=InputBits.Start;
+                if(inputProfile.NativeCommands is {} native) {
+                    // This authored mode consumes the real NewKOF relative/SOCD
+                    // output at the helper's own facing, not root recognition.
+                    if(openingPalette)throw new InvalidOperationException("Native helper input not admitted in opening phase.");
+                    var relative=DirectionResolver.Resolve(raw,item.Facing);
+                    SourceNativeRelativeDirection dirs=(relative.Up?SourceNativeRelativeDirection.Up:0) |
+                        (relative.Down?SourceNativeRelativeDirection.Down:0) | (relative.Back?SourceNativeRelativeDirection.Back:0) |
+                        (relative.Forward?SourceNativeRelativeDirection.Forward:0);
+                    var stateClock=clock!.Value.NativeClock??throw new InvalidOperationException("Missing native input clock.");
+                    var nextClock=sampleAllowed?
+                        (native.UsesRelativeDirections?native.SampleRelative(stateClock,physical,dirs):native.Sample(stateClock,physical)):
+                        native.ObserveSuspended(stateClock,physical,native.UsesRelativeDirections?dirs:null);
+                    clock=clock.Value with {NativeClock=nextClock};
+                } else {
+                    if(sampleAllowed) {
+                        sampled=DirectionResolver.Resolve(raw,item.Facing);
+                        pressed=physical & ~clock!.Value.HeldButtons;
+                        if(inputProfile.Channels is null)pressed&=inputProfile.Button;
+                        if(heldStart && !clock.Value.HeldNativeStart)pressed|=InputBits.Start;
+                    }
+                    // Observe held levels even in a suspended clock, but do not issue an edge.
+                    clock=clock!.Value with {HeldButtons=physical,HeldNativeStart=heldStart};
                 }
-                // Observe held levels even in a suspended clock, but do not issue an edge.
-                clock=clock!.Value with {HeldButtons=physical,HeldNativeStart=heldStart};
                 item=item with {Input=clock};
             }
             if(executeAllowed && !prepared) {
                 var space=Context(item);
-                var latched=inputProfile is null?null:new HashSet<string>(StringComparer.Ordinal);
+                var latched=inputProfile is null || inputProfile.NativeCommands is not null?null:new HashSet<string>(StringComparer.Ordinal);
                 var updated=Tick(def,item,sampled,pressed,latched,space);
                 if(updated is null){discarded.Add(item.InstanceId);continue;}
                 item=updated;
                 var execution=item.Execution;
-                if(inputProfile is not null)clock=clock!.Value.Commit(inputProfile,execution,latched!,state.Frame);
+                if(inputProfile is not null)clock=clock!.Value.Commit(inputProfile,execution,latched,state.Frame);
                 space?.AdvanceMotion();
                 var facing=space?.Facing??item.Facing;
                 if(inputProfile?.FaceOpponent==true && space?.Turned!=true) {
@@ -967,7 +996,8 @@ public sealed partial class SourceObjectPlan
                     // Birth itself never samples. A hold continuing through the first real
                     // helper sample is consequently a fresh edge for this controller only.
                     new SourceObjectInputState(openingPalette||def.Input.ResetOnBirth?InputBits.None:input.ForPlayer(seat)&DirectionResolver.AttackButtons,null) {
-                        LatchFrames=def.Input.Channels is null?null:new ReadOnlyDictionary<string,int>(new Dictionary<string,int>()) },body,
+                        LatchFrames=def.Input.Channels is null?null:new ReadOnlyDictionary<string,int>(new Dictionary<string,int>()),
+                        NativeClock=def.Input.NativeCommands?.Empty() },body,
                 rule.PauseClock is {} a ? new(a.PauseMoveTime,a.SuperMoveTime) : null,
                 (_pauseClockModel||_spaceModel)?_clockSites[rule]:null,body is null?bornSpace:null){Continuation=def.Phases,Flow=def.Machine is null?null:new(seat,0),FloatMotion=prog.SourceFloatMotion?SourceObjectFloatMotion.From(bornSpace??throw new InvalidOperationException("Unlocated source motion.")):null};
             alive.Add(generated.InstanceId,survivors.Count);survivors.Add(generated);

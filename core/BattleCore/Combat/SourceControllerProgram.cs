@@ -524,6 +524,7 @@ public sealed class SourceControllerProgram
                 "binary" => args.Length==2 && value is "+" or "-" or "*" or "**" or "/" or "%" or "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^" or "&" or "|" or "^",
                 "group" => args.Length==2 && value is "&&" or "||",
                 "call" => args.Length==3 && value is "ifelse" or "cond" || args.Length==1 && value=="abs",
+                "helpercommand" => _objectProgram && !global && args.Length==0 && SourceObjectDefinition.ValidId(value),
                 "command" => args.Length==0 && (value is "holdfwd" or "holdback" or "holdup" or "holddown" || _objectProgram && value is "press" or "pressA" or "pressB" or "pressC" or "pressD" or "pressStart" or "holdA" or "holdB" or "holdC" or "holdD"),
                 "rootclockedge" => global && args.Length==3 && Literal(args[0],out int span) && span is >=1 and <=7 &&
                     Literal(args[1],out int flags) && flags is >=1 and <=3 && Literal(args[2],out int gate) && gate is (0 or 1) && value is ("A" or "B" or "C" or "D"),
@@ -567,7 +568,7 @@ public sealed class SourceControllerProgram
                 if(types[0]!=types[1])throw new ArgumentException("Invalid source comparison types.");
                 return "int";
             }
-            if(kind=="command")return "int";
+            if(kind is "command" or "helpercommand")return "int";
             if(types.Any(t=>t!="int"))throw new ArgumentException("Numeric source operands required.");
             if((!_objectProgram || global) && kind=="binary" && op is "/" or "%" &&
                 (!Literal(args[1],out int divisor) || divisor is 0 or -1))
@@ -600,7 +601,7 @@ public sealed class SourceControllerProgram
             else if(kind=="group" || kind=="binary" && op is "=" or "!=" or "<" or ">" or "<=" or ">=" or "&&" or "||" or "^^")valueRange=(0,1);
             else if(kind=="unary")valueRange=op switch {"!"=>(0,1),"-"=>(-a[0].Max,-a[0].Min),"~"=>(~a[0].Max,~a[0].Min),_=>(a[0].Min,a[0].Max)};
             else if(kind=="call")valueRange=op=="abs"?(0,Math.Max(Math.Abs(a[0].Min),Math.Abs(a[0].Max))):(Math.Min(a[1].Min,a[2].Min),Math.Max(a[1].Max,a[2].Max));
-            else if(kind is "command" or "rootheld" or "rootedge" or "rootclockedge")valueRange=(0,1);
+            else if(kind is "command" or "helpercommand" or "rootheld" or "rootedge" or "rootclockedge")valueRange=(0,1);
             else {
                 long lo=a[0].Min,hi=a[0].Max,right=a[1].Min,end=a[1].Max;
                 if(op=="+")valueRange=(lo+right,hi+end);
@@ -695,6 +696,7 @@ public sealed class SourceControllerProgram
         internal SourceTargetIdentity? TargetOwner {get;init;}
         internal ObjectSpaceContext? Space {get;init;}
         internal SourceObjectInstance? HitReceiver {get;init;}
+        internal SourceNativeButtonCommands? NativeCommands {get;init;}
         public Func<int,int>? GlobalCount { get; init; }
         internal bool KnockoutWon { get; init; }
         internal bool TimeWon {get;init;}
@@ -827,6 +829,8 @@ public sealed class SourceControllerProgram
                 return new(0);
             }
             if(k=="command")return new(CommandSatisfied(op)?1:0);
+            if(k=="helpercommand")return new((NativeCommands??throw new InvalidOperationException("Missing helper command profile."))
+                .IsActive(HitReceiver?.Input?.NativeClock??throw new InvalidOperationException("Missing helper command clock."),op)?1:0);
             if(k=="numexplod")return new(Effects?.Count(EffectOwner,Number(a[0]))??_objects?.Explods?.Count(EffectOwner,Number(a[0]))??0);
             if(k=="numhelper")return new(GlobalCount?.Invoke(Number(a[0]))??_objects?.CountOwned(_seat,Number(a[0]))??0);
             if(k=="currenthelpervar") {
@@ -1166,6 +1170,8 @@ public sealed class SourceControllerProgram
             InitialPhysics!="N" || HasMotion && !(_objectProgram && MotionControllers.Count==0 && InitialVelocitySet &&
                 (machine || InitialVelocityX==FixedPoint.Zero && InitialVelocityY==FixedPoint.Zero)) || AttackOwners.Count!=0 || _totalFrames is <1 or >3600)
             throw new ArgumentException("Unsupported neutral object header, physics, or lifetime.");
+        if(input?.NativeCommands is not null && (machine || actor is not null || hitCapable))
+            throw new ArgumentException("Native helper command clock currently requires a noncombat single state.");
         if(input?.FaceOpponent==true && Controllers.Any(c=>c.Kind=="assertspecial"))
             throw new ArgumentException("An explicit NoAutoTurn requires the object's independent facing model.");
         if(input is not null)foreach(var binding in input.ActiveChannels){
@@ -1215,7 +1221,8 @@ public sealed class SourceControllerProgram
         void Check(JsonElement e)
         {
             string kind=e.GetProperty("kind").GetString()!, value=e.GetProperty("value").GetString()!;
-            if((kind=="gethitvar" || kind=="symbol" && value=="alive") && !hitCapable || kind=="assign" || kind=="command" && input is null || kind=="symbol" &&
+            if((kind=="gethitvar" || kind=="symbol" && value=="alive") && !hitCapable || kind=="assign" || kind=="command" && (input is null || input.NativeCommands is not null) ||
+                kind=="helpercommand" && input?.NativeCommands?.HasCommand(value)!=true || kind=="symbol" &&
                 value is not ("winko" or "wintime" or "roundstate" or "matchover" or "alive" or "time" or "animtime" or "anim" or "palno" or "stateno" or "statetype" or "movetype" or "ctrl" or "random") &&
                 !SpaceSymbol(value) && !InitialVariables.ContainsKey(value) && !value.StartsWith("animelemtime(",StringComparison.Ordinal))
                 throw new ArgumentException("Unresolved neutral object expression: "+value);
@@ -1241,7 +1248,7 @@ public sealed class SourceControllerProgram
         else if(instance.StateTicks==0 && InitialVelocitySet)space?.WriteVelocity(InitialVelocityX,InitialVelocityY,add:false);
         var vars=new Dictionary<string,int>(previous.Variables,StringComparer.Ordinal);
         var fired=previous.FiredTicks.ToArray();
-        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Random=random,Targets=targets,TargetOwner=targets?.Owner(instance),HitReceiver=instance,MoveType=previous.MoveType,Space=space,Bank=rootBank,ReadParent=readParent,ReadCurrentHelper=readCurrentHelper,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,SourcePalette=sourcePalette,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
+        var ctx=new ProgramContext(this,instance.StateTicks,vars,previous.StateType,sampled,physicalPressed,objects,instance.OwnerSeat){Random=random,Targets=targets,TargetOwner=targets?.Owner(instance),HitReceiver=instance,NativeCommands=input?.NativeCommands,MoveType=previous.MoveType,Space=space,Bank=rootBank,ReadParent=readParent,ReadCurrentHelper=readCurrentHelper,KnockoutWon=knockoutWon,TimeWon=timeWon,MatchOver=matchOver,MatchPhase=matchPhase,SourcePalette=sourcePalette,GlobalCount=helperCount,Effects=effects,EffectOwner=new(instance.OwnerSeat,instance.RootFighterId,instance.InstanceId)};
         int active=previous.ActiveHitDef;
         var capture=previous.EvaluatedHitDef;
         bool terminal=false;

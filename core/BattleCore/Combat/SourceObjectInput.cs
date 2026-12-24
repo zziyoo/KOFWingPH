@@ -26,6 +26,8 @@ public sealed record SourceObjectInputProfile
     public string Slot { get; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceObjectInputChannel>? Channels { get; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceNativeButtonCommands? NativeCommands {get;}
     internal IReadOnlyList<SourceObjectInputChannel> ActiveChannels {get;}
     internal bool Tracks(string slot)=>ActiveChannels.Any(b=>b.Slot==slot);
     /// <summary>Start the independently clocked helper with an empty physical edge baseline.
@@ -44,6 +46,13 @@ public sealed record SourceObjectInputProfile
             throw new ArgumentException("Unsupported object button, slot or pause capability.");
         Button=button;Slot=slot;FaceOpponent=faceOpponent;SampleDuring=sampleDuring;AdvanceDuring=advanceDuring;ResetOnBirth=resetOnBirth;
         ActiveChannels=Array.AsReadOnly(new[]{new SourceObjectInputChannel(button,slot)});
+    }
+
+    public SourceObjectInputProfile(SourceNativeButtonCommands nativeCommands,bool faceOpponent=false)
+    {
+        NativeCommands=nativeCommands??throw new ArgumentNullException(nameof(nativeCommands));
+        Button=InputBits.None;Slot=string.Empty;FaceOpponent=faceOpponent;ResetOnBirth=true;
+        ActiveChannels=Array.Empty<SourceObjectInputChannel>();
     }
 
     public SourceObjectInputProfile(IEnumerable<SourceObjectInputChannel> channels,bool faceOpponent=false,bool resetOnBirth=false)
@@ -66,12 +75,16 @@ public readonly record struct SourceObjectInputState(InputBits HeldButtons,int? 
 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool HeldNativeStart { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceNativeButtonCommandState? NativeClock { get; init; }
 
     internal int? LatchFrame(string slot)=>LatchFrames is null ? LastLatchFrame :
         LatchFrames.TryGetValue(slot,out int frame) ? frame : null;
 
-    internal SourceObjectInputState Commit(SourceObjectInputProfile profile,SourceActionState action,HashSet<string> writes,int frame)
+    internal SourceObjectInputState Commit(SourceObjectInputProfile profile,SourceActionState action,HashSet<string>? writes,int frame)
     {
+        if(profile.NativeCommands is not null)return this;
+        ArgumentNullException.ThrowIfNull(writes);
         if(profile.Channels is null){
             return this with {LastLatchFrame=action.Variables[profile.Slot]<=0 ? null :
                 writes.Contains(profile.Slot) ? frame : LastLatchFrame};

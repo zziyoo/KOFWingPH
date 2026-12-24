@@ -93,6 +93,8 @@ public sealed class SourceNativeButtonCommands
     public string Fingerprint { get; }
     private readonly Dictionary<string,int[]> _index;
     private readonly bool _usesDollarDirection;
+    internal bool UsesRelativeDirections=>_usesDollarDirection;
+    internal bool HasCommand(string id)=>_index.ContainsKey(id);
     private const SourceNativeRelativeDirection AllRelativeDirections=SourceNativeRelativeDirection.Up|SourceNativeRelativeDirection.Down|SourceNativeRelativeDirection.Back|SourceNativeRelativeDirection.Forward;
     private static readonly InputBits[] Buttons=[InputBits.LightPunch,InputBits.LightKick,InputBits.HeavyPunch,InputBits.HeavyKick];
     public SourceNativeButtonCommands(IEnumerable<SourceNativeButtonCommand> definitions):this(definitions,false) {}
@@ -115,7 +117,7 @@ public sealed class SourceNativeButtonCommands
         Fingerprint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
     public SourceNativeButtonCommandState Empty()=>new(Fingerprint,0,new int[Definitions.Count],_usesDollarDirection?(ushort)0:null);
-    private void Validate(SourceNativeButtonCommandState state)
+    internal void Validate(SourceNativeButtonCommandState state)
     {
         ArgumentNullException.ThrowIfNull(state);
         if(state.ProfileFingerprint!=Fingerprint || state.DirectionAges.HasValue!=_usesDollarDirection || state.Remaining.Count!=Definitions.Count || state.Remaining.Where((n,i)=>n>Definitions[i].BufferFrames+2).Any())
@@ -136,13 +138,19 @@ public sealed class SourceNativeButtonCommands
         SourceNativeRelativeDirection relativeDirections,bool hitpauseBuffered=false,bool pauseEndBuffered=false,int extraFrames=0)
         => SampleCore(state,heldButtons,relativeDirections,hitpauseBuffered,pauseEndBuffered,extraFrames);
 
+    // NewKOF MAX is a host freeze, not source Pause. Observe the physical
+    // edge baseline without granting matches or spending a command buffer.
+    internal SourceNativeButtonCommandState ObserveSuspended(SourceNativeButtonCommandState state,InputBits heldButtons,
+        SourceNativeRelativeDirection? directions)
+        => SampleCore(state,heldButtons,directions,false,false,0,observeOnly:true);
+
     private static int NextAge(int prior,bool held)
     {
         bool wasHeld=prior is 1 or 2;
         return held?(wasHeld?2:1):(prior==0 || wasHeld?3:4);
     }
     private SourceNativeButtonCommandState SampleCore(SourceNativeButtonCommandState state,InputBits heldButtons,
-        SourceNativeRelativeDirection? relativeDirections,bool hitpauseBuffered,bool pauseEndBuffered,int extraFrames)
+        SourceNativeRelativeDirection? relativeDirections,bool hitpauseBuffered,bool pauseEndBuffered,int extraFrames,bool observeOnly=false)
     {
         Validate(state);
         if(relativeDirections.HasValue!=_usesDollarDirection ||
@@ -175,6 +183,7 @@ public sealed class SourceNativeButtonCommands
             }
             directionAges=nextDirections;
         }
+        if(observeOnly)return new(Fingerprint,ages,state.Remaining,directionAges);
         int[] timers=new int[Definitions.Count];
         for(int i=0;i<timers.Length;i++){
             var d=Definitions[i];int remaining=state.Remaining[i];
