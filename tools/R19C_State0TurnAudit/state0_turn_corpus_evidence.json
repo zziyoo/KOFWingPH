@@ -1,0 +1,4529 @@
+{
+  "schemaVersion": 1,
+  "tool": "R19C State 0 Turn condition and mode-variable corpus audit",
+  "purpose": "Read-only derived metadata only; no source text lines, character/author names, command strings, assets or absolute local paths.",
+  "archive": {
+    "sha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+    "bytes": 4977789
+  },
+  "definition": {
+    "file": "Terry-KOF98.def",
+    "sha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+  },
+  "selectedSources": [
+    {
+      "key": "st",
+      "file": "Terry.cns",
+      "present": true
+    },
+    {
+      "key": "st1",
+      "file": "Terry-N.cns",
+      "present": true
+    },
+    {
+      "key": "st2",
+      "file": "Terry-S.cns",
+      "present": true
+    },
+    {
+      "key": "st3",
+      "file": "Terry-H.cns",
+      "present": true
+    },
+    {
+      "key": "st4",
+      "file": "Terry-2-3.cns",
+      "present": true
+    },
+    {
+      "key": "st5",
+      "file": "Helper.cns",
+      "present": true
+    },
+    {
+      "key": "st6",
+      "file": "Config.cns",
+      "present": true
+    },
+    {
+      "key": "st7",
+      "file": "Member.cns",
+      "present": true
+    },
+    {
+      "key": "cmd",
+      "file": "Terry.cmd",
+      "present": true
+    },
+    {
+      "key": "stcommon",
+      "file": "common_kof.cns",
+      "present": true
+    }
+  ],
+  "conditionEncoding": {
+    "triggerSemantics": "same trigger number = AND; different trigger numbers = OR; triggerall = AND with all",
+    "redaction": "string literals shown only for TeamMode/stateType enum contexts; all other strings are <str>"
+  },
+  "stateZero": {
+    "definitions": [
+      {
+        "file": "common_kof.cns",
+        "line": 30
+      }
+    ],
+    "file": "common_kof.cns",
+    "line": 30,
+    "headerFields": {
+      "physics": "S",
+      "sprpriority": "0",
+      "type": "S"
+    },
+    "headerAnim": "omitted",
+    "headerCtrl": "omitted",
+    "controllerCount": 6,
+    "controllerKinds": {
+      "afterimage": 1,
+      "changeanim": 1,
+      "changestate": 1,
+      "destroyself": 1,
+      "turn": 1,
+      "velset": 1
+    },
+    "controllers": [
+      {
+        "line": 35,
+        "state": 0,
+        "file": "common_kof.cns",
+        "controller": "changeanim",
+        "fields": [
+          {
+            "field": "value",
+            "value": "ifelse(var(10) = 2,1,0)"
+          }
+        ],
+        "triggerLogic": {
+          "trigger1": [
+            "(anim not-in [0..1] && (anim != 5))"
+          ],
+          "trigger2": [
+            "((anim = 5) && (animtime = 0))"
+          ]
+        },
+        "conditionSignature": "(((anim not-in [0..1] && (anim != 5))) || (((anim = 5) && (animtime = 0))))",
+        "referencedSymbols": [
+          "anim",
+          "animtime"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "1",
+          "5"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "line": 41,
+        "state": 0,
+        "file": "common_kof.cns",
+        "controller": "velset",
+        "fields": [
+          {
+            "field": "x",
+            "value": "0"
+          },
+          {
+            "field": "y",
+            "value": "0"
+          }
+        ],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)))",
+        "referencedSymbols": [
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "line": 47,
+        "state": 0,
+        "file": "common_kof.cns",
+        "controller": "changestate",
+        "fields": [
+          {
+            "field": "value",
+            "value": "5050"
+          }
+        ],
+        "triggerLogic": {
+          "trigger1": [
+            "(!alive)"
+          ]
+        },
+        "conditionSignature": "(((!alive)))",
+        "referencedSymbols": [
+          "alive"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "line": 52,
+        "state": 0,
+        "file": "common_kof.cns",
+        "controller": "destroyself",
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "ishelper"
+          ]
+        },
+        "conditionSignature": "((ishelper))",
+        "referencedSymbols": [
+          "ishelper"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "line": 56,
+        "state": 0,
+        "file": "common_kof.cns",
+        "controller": "afterimage",
+        "fields": [
+          {
+            "field": "time",
+            "value": "1"
+          }
+        ],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)))",
+        "referencedSymbols": [
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "line": 61,
+        "state": 0,
+        "file": "common_kof.cns",
+        "controller": "turn",
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "((var(59) = 1) && (ctrl = 0))",
+            "((teammode = single) || (teammode = turns))",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "((((var(59) = 1) && (ctrl = 0))) && (((teammode = single) || (teammode = turns))) && ((p2dist x < 0)))",
+        "referencedSymbols": [
+          "ctrl",
+          "p2dist x",
+          "single",
+          "teammode",
+          "turns"
+        ],
+        "referencedCalls": [
+          "var"
+        ],
+        "redirectTargets": [],
+        "varReads": [
+          {
+            "fn": "var",
+            "slot": 59,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "1",
+          "59"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      }
+    ],
+    "turn": {
+      "state": 0,
+      "file": "common_kof.cns",
+      "line": 61,
+      "fields": [],
+      "triggerLogic": {
+        "trigger1": [
+          "((var(59) = 1) && (ctrl = 0))",
+          "((teammode = single) || (teammode = turns))",
+          "(p2dist x < 0)"
+        ]
+      },
+      "conditionSignature": "((((var(59) = 1) && (ctrl = 0))) && (((teammode = single) || (teammode = turns))) && ((p2dist x < 0)))",
+      "dependencies": {
+        "ctrl": true,
+        "p2distX": true,
+        "p2distXComparisons": [
+          "< 0"
+        ],
+        "teamMode": true,
+        "teamModeValues": [
+          "single",
+          "turns"
+        ],
+        "var59": true
+      },
+      "referencedSymbols": [
+        "ctrl",
+        "p2dist x",
+        "single",
+        "teammode",
+        "turns"
+      ],
+      "referencedCalls": [
+        "var"
+      ],
+      "redirectTargets": [],
+      "varReads": [
+        {
+          "fn": "var",
+          "slot": 59,
+          "scope": null
+        }
+      ],
+      "triggerVarAssignments": [],
+      "numericLiterals": [
+        "0",
+        "1",
+        "59"
+      ],
+      "stringLiteralCount": 0,
+      "parseErrorCount": 0
+    }
+  },
+  "turnControllers": {
+    "count": 29,
+    "items": [
+      {
+        "state": 700,
+        "file": "Terry.cns",
+        "line": 1496,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(var(16) = 0)",
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((var(16) = 0)) && ((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true,
+          "var16": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [
+          "var"
+        ],
+        "redirectTargets": [],
+        "varReads": [
+          {
+            "fn": "var",
+            "slot": 16,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "16"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 710,
+        "file": "Terry.cns",
+        "line": 1653,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(var(16) = 0)",
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((var(16) = 0)) && ((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true,
+          "var16": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [
+          "var"
+        ],
+        "redirectTargets": [],
+        "varReads": [
+          {
+            "fn": "var",
+            "slot": 16,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "16"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 30,
+        "file": "Terry.cns",
+        "line": 2224,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 31,
+        "file": "Terry.cns",
+        "line": 2266,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 32,
+        "file": "Terry.cns",
+        "line": 2308,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 33,
+        "file": "Terry.cns",
+        "line": 2350,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 34,
+        "file": "Terry.cns",
+        "line": 2392,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 35,
+        "file": "Terry.cns",
+        "line": 2434,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 36,
+        "file": "Terry.cns",
+        "line": 2476,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 37,
+        "file": "Terry.cns",
+        "line": 2518,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 38,
+        "file": "Terry.cns",
+        "line": 2560,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 39,
+        "file": "Terry.cns",
+        "line": 2602,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 30100,
+        "file": "Terry.cns",
+        "line": 2825,
+        "fields": [
+          {
+            "field": "ignorehitpause",
+            "value": "1"
+          },
+          {
+            "field": "supermovetime",
+            "value": "9999"
+          },
+          {
+            "field": "pausemovetime",
+            "value": "9999"
+          }
+        ],
+        "triggerLogic": {
+          "trigger1": [
+            "((facing * ifelse(((enemynear(var(1)),pos x - pos x) >= 0),1,(-1))) < 0)"
+          ]
+        },
+        "conditionSignature": "((((facing * ifelse(((enemynear(var(1)),pos x - pos x) >= 0),1,(-1))) < 0)))",
+        "dependencies": {
+          "facing": true,
+          "posX": true,
+          "var1EnemyIndex": true
+        },
+        "referencedSymbols": [
+          "facing",
+          "pos x"
+        ],
+        "referencedCalls": [
+          "enemynear",
+          "ifelse",
+          "var"
+        ],
+        "redirectTargets": [
+          "enemynear(var(1))"
+        ],
+        "varReads": [
+          {
+            "fn": "var",
+            "slot": 1,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "1"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 30250,
+        "file": "Terry.cns",
+        "line": 2998,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(root,facing != facing)"
+          ]
+        },
+        "conditionSignature": "(((root,facing != facing)))",
+        "dependencies": {
+          "facing": true,
+          "rootRedirect": true
+        },
+        "referencedSymbols": [
+          "facing",
+          "root"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [
+          "root"
+        ],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 820,
+        "file": "Terry-N.cns",
+        "line": 2441,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "animelem = 10"
+          ]
+        },
+        "conditionSignature": "((animelem = 10))",
+        "dependencies": {},
+        "referencedSymbols": [],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "10"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 7600,
+        "file": "Helper.cns",
+        "line": 1508,
+        "fields": [
+          {
+            "field": "ignorehitpause",
+            "value": "1"
+          }
+        ],
+        "triggerLogic": {
+          "trigger1": [
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ]
+        },
+        "referencedSymbols": [
+          "p2dist x"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 99999,
+        "file": "Helper.cns",
+        "line": 1941,
+        "fields": [
+          {
+            "field": "ignorehitpause",
+            "value": "1"
+          }
+        ],
+        "triggerLogic": {
+          "trigger1": [
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ]
+        },
+        "referencedSymbols": [
+          "p2dist x"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 9900,
+        "file": "Member.cns",
+        "line": 223,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "((var(22) = 0) && (parent,teamside = 1))"
+          ]
+        },
+        "conditionSignature": "((((var(22) = 0) && (parent,teamside = 1))))",
+        "dependencies": {
+          "var22": true,
+          "parentRedirect": true
+        },
+        "referencedSymbols": [
+          "parent",
+          "teamside"
+        ],
+        "referencedCalls": [
+          "var"
+        ],
+        "redirectTargets": [
+          "parent"
+        ],
+        "varReads": [
+          {
+            "fn": "var",
+            "slot": 22,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "1",
+          "22"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 0,
+        "file": "common_kof.cns",
+        "line": 61,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "((var(59) = 1) && (ctrl = 0))",
+            "((teammode = single) || (teammode = turns))",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "((((var(59) = 1) && (ctrl = 0))) && (((teammode = single) || (teammode = turns))) && ((p2dist x < 0)))",
+        "dependencies": {
+          "ctrl": true,
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "teamMode": true,
+          "teamModeValues": [
+            "single",
+            "turns"
+          ],
+          "var59": true
+        },
+        "referencedSymbols": [
+          "ctrl",
+          "p2dist x",
+          "single",
+          "teammode",
+          "turns"
+        ],
+        "referencedCalls": [
+          "var"
+        ],
+        "redirectTargets": [],
+        "varReads": [
+          {
+            "fn": "var",
+            "slot": 59,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "1",
+          "59"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 21,
+        "file": "common_kof.cns",
+        "line": 165,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ]
+        },
+        "referencedSymbols": [
+          "p2dist x"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 22,
+        "file": "common_kof.cns",
+        "line": 206,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ]
+        },
+        "referencedSymbols": [
+          "p2dist x"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 40,
+        "file": "common_kof.cns",
+        "line": 262,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < 0)",
+            "var(16) := 1"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)) && (var(16) := 1))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true,
+          "var16": true,
+          "triggerVarAssignments": [
+            {
+              "fn": "var",
+              "slot": 16,
+              "scope": null
+            }
+          ]
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [
+          "var"
+        ],
+        "redirectTargets": [],
+        "varReads": [
+          {
+            "fn": "var",
+            "slot": 16,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [
+          {
+            "fn": "var",
+            "slot": 16,
+            "scope": null
+          }
+        ],
+        "numericLiterals": [
+          "0",
+          "1",
+          "16"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 53,
+        "file": "common_kof.cns",
+        "line": 414,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(sysvar(3) != 1)",
+            "(time = 0)",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "(((sysvar(3) != 1)) && ((time = 0)) && ((p2dist x < 0)))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true,
+          "sysvar3": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [
+          "sysvar"
+        ],
+        "redirectTargets": [],
+        "varReads": [
+          {
+            "fn": "sysvar",
+            "slot": 3,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "1",
+          "3"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 120,
+        "file": "common_kof.cns",
+        "line": 745,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "((var(59) = 1) && (ctrl = 0))",
+            "((statetype = S) || (statetype = C))",
+            "((teammode = single) || (teammode = turns))",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "((((var(59) = 1) && (ctrl = 0))) && (((statetype = S) || (statetype = C))) && (((teammode = single) || (teammode = turns))) && ((p2dist x < 0)))",
+        "dependencies": {
+          "ctrl": true,
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "teamMode": true,
+          "teamModeValues": [
+            "single",
+            "turns"
+          ],
+          "stateTypeGate": true,
+          "var59": true
+        },
+        "referencedSymbols": [
+          "ctrl",
+          "p2dist x",
+          "single",
+          "statetype",
+          "teammode",
+          "turns"
+        ],
+        "referencedCalls": [
+          "var"
+        ],
+        "redirectTargets": [],
+        "varReads": [
+          {
+            "fn": "var",
+            "slot": 59,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "1",
+          "59"
+        ],
+        "stringLiteralCount": 2,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 130,
+        "file": "common_kof.cns",
+        "line": 827,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "((var(59) = 1) && (ctrl = 0))",
+            "((statetype = S) || (statetype = C))",
+            "((teammode = single) || (teammode = turns))",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "((((var(59) = 1) && (ctrl = 0))) && (((statetype = S) || (statetype = C))) && (((teammode = single) || (teammode = turns))) && ((p2dist x < 0)))",
+        "dependencies": {
+          "ctrl": true,
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "teamMode": true,
+          "teamModeValues": [
+            "single",
+            "turns"
+          ],
+          "stateTypeGate": true,
+          "var59": true
+        },
+        "referencedSymbols": [
+          "ctrl",
+          "p2dist x",
+          "single",
+          "statetype",
+          "teammode",
+          "turns"
+        ],
+        "referencedCalls": [
+          "var"
+        ],
+        "redirectTargets": [],
+        "varReads": [
+          {
+            "fn": "var",
+            "slot": 59,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "1",
+          "59"
+        ],
+        "stringLiteralCount": 2,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 131,
+        "file": "common_kof.cns",
+        "line": 877,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "((var(59) = 1) && (ctrl = 0))",
+            "((statetype = S) || (statetype = C))",
+            "((teammode = single) || (teammode = turns))",
+            "(p2dist x < 0)"
+          ]
+        },
+        "conditionSignature": "((((var(59) = 1) && (ctrl = 0))) && (((statetype = S) || (statetype = C))) && (((teammode = single) || (teammode = turns))) && ((p2dist x < 0)))",
+        "dependencies": {
+          "ctrl": true,
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "teamMode": true,
+          "teamModeValues": [
+            "single",
+            "turns"
+          ],
+          "stateTypeGate": true,
+          "var59": true
+        },
+        "referencedSymbols": [
+          "ctrl",
+          "p2dist x",
+          "single",
+          "statetype",
+          "teammode",
+          "turns"
+        ],
+        "referencedCalls": [
+          "var"
+        ],
+        "redirectTargets": [],
+        "varReads": [
+          {
+            "fn": "var",
+            "slot": 59,
+            "scope": null
+          }
+        ],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "1",
+          "59"
+        ],
+        "stringLiteralCount": 2,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 5201,
+        "file": "common_kof.cns",
+        "line": 2347,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(vel x > 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((vel x > 0)))",
+        "dependencies": {
+          "time": true,
+          "velX": true
+        },
+        "referencedSymbols": [
+          "time",
+          "vel x"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 5210,
+        "file": "common_kof.cns",
+        "line": 2419,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)",
+            "(p2dist x < (-20))"
+          ]
+        },
+        "conditionSignature": "(((time = 0)) && ((p2dist x < (-20))))",
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [],
+          "time": true
+        },
+        "referencedSymbols": [
+          "p2dist x",
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0",
+          "20"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      },
+      {
+        "state": 5608,
+        "file": "common_kof.cns",
+        "line": 2794,
+        "fields": [],
+        "triggerLogic": {
+          "trigger1": [
+            "(time = 0)"
+          ]
+        },
+        "conditionSignature": "(((time = 0)))",
+        "dependencies": {
+          "time": true
+        },
+        "referencedSymbols": [
+          "time"
+        ],
+        "referencedCalls": [],
+        "redirectTargets": [],
+        "varReads": [],
+        "triggerVarAssignments": [],
+        "numericLiterals": [
+          "0"
+        ],
+        "stringLiteralCount": 0,
+        "parseErrorCount": 0
+      }
+    ],
+    "groups": [
+      {
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)))",
+        "states": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "files": [
+          "Terry.cns"
+        ],
+        "count": 10,
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true
+        }
+      },
+      {
+        "conditionSignature": "(((p2dist x < 0)))",
+        "states": [
+          21,
+          22,
+          7600,
+          99999
+        ],
+        "files": [
+          "Helper.cns",
+          "common_kof.cns"
+        ],
+        "count": 4,
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ]
+        }
+      },
+      {
+        "conditionSignature": "((((var(59) = 1) && (ctrl = 0))) && (((statetype = S) || (statetype = C))) && (((teammode = single) || (teammode = turns))) && ((p2dist x < 0)))",
+        "states": [
+          120,
+          130,
+          131
+        ],
+        "files": [
+          "common_kof.cns"
+        ],
+        "count": 3,
+        "dependencies": {
+          "ctrl": true,
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "teamMode": true,
+          "teamModeValues": [
+            "single",
+            "turns"
+          ],
+          "stateTypeGate": true,
+          "var59": true
+        }
+      },
+      {
+        "conditionSignature": "(((var(16) = 0)) && ((time = 0)) && ((p2dist x < 0)))",
+        "states": [
+          700,
+          710
+        ],
+        "files": [
+          "Terry.cns"
+        ],
+        "count": 2,
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true,
+          "var16": true
+        }
+      },
+      {
+        "conditionSignature": "((((facing * ifelse(((enemynear(var(1)),pos x - pos x) >= 0),1,(-1))) < 0)))",
+        "states": [
+          30100
+        ],
+        "files": [
+          "Terry.cns"
+        ],
+        "count": 1,
+        "dependencies": {
+          "facing": true,
+          "posX": true,
+          "var1EnemyIndex": true
+        }
+      },
+      {
+        "conditionSignature": "((((var(22) = 0) && (parent,teamside = 1))))",
+        "states": [
+          9900
+        ],
+        "files": [
+          "Member.cns"
+        ],
+        "count": 1,
+        "dependencies": {
+          "var22": true,
+          "parentRedirect": true
+        }
+      },
+      {
+        "conditionSignature": "((((var(59) = 1) && (ctrl = 0))) && (((teammode = single) || (teammode = turns))) && ((p2dist x < 0)))",
+        "states": [
+          0
+        ],
+        "files": [
+          "common_kof.cns"
+        ],
+        "count": 1,
+        "dependencies": {
+          "ctrl": true,
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "teamMode": true,
+          "teamModeValues": [
+            "single",
+            "turns"
+          ],
+          "var59": true
+        }
+      },
+      {
+        "conditionSignature": "(((root,facing != facing)))",
+        "states": [
+          30250
+        ],
+        "files": [
+          "Terry.cns"
+        ],
+        "count": 1,
+        "dependencies": {
+          "facing": true,
+          "rootRedirect": true
+        }
+      },
+      {
+        "conditionSignature": "(((sysvar(3) != 1)) && ((time = 0)) && ((p2dist x < 0)))",
+        "states": [
+          53
+        ],
+        "files": [
+          "common_kof.cns"
+        ],
+        "count": 1,
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true,
+          "sysvar3": true
+        }
+      },
+      {
+        "conditionSignature": "(((time = 0)) && ((p2dist x < (-20))))",
+        "states": [
+          5210
+        ],
+        "files": [
+          "common_kof.cns"
+        ],
+        "count": 1,
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [],
+          "time": true
+        }
+      },
+      {
+        "conditionSignature": "(((time = 0)) && ((p2dist x < 0)) && (var(16) := 1))",
+        "states": [
+          40
+        ],
+        "files": [
+          "common_kof.cns"
+        ],
+        "count": 1,
+        "dependencies": {
+          "p2distX": true,
+          "p2distXComparisons": [
+            "< 0"
+          ],
+          "time": true,
+          "var16": true,
+          "triggerVarAssignments": [
+            {
+              "fn": "var",
+              "slot": 16,
+              "scope": null
+            }
+          ]
+        }
+      },
+      {
+        "conditionSignature": "(((time = 0)) && ((vel x > 0)))",
+        "states": [
+          5201
+        ],
+        "files": [
+          "common_kof.cns"
+        ],
+        "count": 1,
+        "dependencies": {
+          "time": true,
+          "velX": true
+        }
+      },
+      {
+        "conditionSignature": "(((time = 0)))",
+        "states": [
+          5608
+        ],
+        "files": [
+          "common_kof.cns"
+        ],
+        "count": 1,
+        "dependencies": {
+          "time": true
+        }
+      },
+      {
+        "conditionSignature": "((animelem = 10))",
+        "states": [
+          820
+        ],
+        "files": [
+          "Terry-N.cns"
+        ],
+        "count": 1,
+        "dependencies": {}
+      }
+    ]
+  },
+  "modeVariables": {
+    "var(59)": {
+      "readOccurrences": 341,
+      "readSites": 340,
+      "readStates": [
+        -3,
+        -2,
+        -1,
+        0,
+        19,
+        20,
+        40,
+        99,
+        100,
+        120,
+        130,
+        131,
+        132,
+        140,
+        150,
+        151,
+        152,
+        153,
+        160,
+        720,
+        760,
+        761,
+        1450,
+        1550,
+        1551,
+        1560,
+        1561,
+        30000,
+        30100,
+        40000
+      ],
+      "readScopeCounts": {
+        "helper(30000)": 2,
+        "local": 305,
+        "root": 34
+      },
+      "readByStateScope": [
+        {
+          "state": -3,
+          "scope": "local",
+          "count": 6
+        },
+        {
+          "state": -2,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": -1,
+          "scope": "helper(30000)",
+          "count": 2
+        },
+        {
+          "state": -1,
+          "scope": "local",
+          "count": 218
+        },
+        {
+          "state": 0,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 19,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 20,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 40,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 99,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 100,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 120,
+          "scope": "local",
+          "count": 8
+        },
+        {
+          "state": 130,
+          "scope": "local",
+          "count": 6
+        },
+        {
+          "state": 131,
+          "scope": "local",
+          "count": 6
+        },
+        {
+          "state": 132,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 140,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 150,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 151,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 152,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 153,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 160,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 720,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 760,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 761,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 1450,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 1550,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 1551,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 1560,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 1561,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 30000,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 30000,
+          "scope": "root",
+          "count": 2
+        },
+        {
+          "state": 30100,
+          "scope": "root",
+          "count": 2
+        },
+        {
+          "state": 40000,
+          "scope": "root",
+          "count": 30
+        }
+      ],
+      "writeSites": [
+        {
+          "file": "Terry.cns",
+          "state": 30000,
+          "line": 2738,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": -1
+          },
+          "triggerKeys": {
+            "trigger1": 1,
+            "trigger10": 1,
+            "trigger11": 1,
+            "trigger12": 1,
+            "trigger2": 1,
+            "trigger3": 1,
+            "trigger4": 1,
+            "trigger5": 1,
+            "trigger6": 1,
+            "trigger7": 1,
+            "trigger8": 1,
+            "trigger9": 1
+          },
+          "referencedSymbols": [
+            "command",
+            "roundstate"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 23,
+          "numericLiterals": [
+            "0",
+            "1"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30000,
+          "line": 2754,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1,
+            "trigger2": 1,
+            "trigger3": 1,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "command",
+            "root"
+          ],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [
+            "root"
+          ],
+          "stringLiteralCount": 13,
+          "numericLiterals": [
+            "59"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cmd",
+          "state": -1,
+          "line": 1950,
+          "controller": "varset",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "helper(30000),var(59)"
+          },
+          "triggerKeys": {
+            "trigger1": 3
+          },
+          "referencedSymbols": [
+            "ishelper"
+          ],
+          "referencedCalls": [
+            "helper",
+            "numhelper",
+            "var"
+          ],
+          "redirectTargets": [
+            "helper(30000)"
+          ],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "59",
+            "30000"
+          ],
+          "triggerParseErrors": 0
+        }
+      ],
+      "writeSiteCount": 3,
+      "writeByFileState": [
+        {
+          "file": "Terry.cmd",
+          "state": -1,
+          "count": 1
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30000,
+          "count": 2
+        }
+      ],
+      "writeLiteralValues": {
+        "-1": 1,
+        "1": 1
+      }
+    },
+    "var(16)": {
+      "readOccurrences": 44,
+      "readSites": 44,
+      "readStates": [
+        -1,
+        40,
+        180,
+        700,
+        710,
+        1450,
+        1550,
+        1551,
+        1560,
+        1561,
+        9900,
+        99999
+      ],
+      "readScopeCounts": {
+        "helper(99999)": 1,
+        "local": 43
+      },
+      "readByStateScope": [
+        {
+          "state": -1,
+          "scope": "helper(99999)",
+          "count": 1
+        },
+        {
+          "state": 40,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 180,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 700,
+          "scope": "local",
+          "count": 14
+        },
+        {
+          "state": 710,
+          "scope": "local",
+          "count": 14
+        },
+        {
+          "state": 1450,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1550,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1551,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1560,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1561,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 9900,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 99999,
+          "scope": "local",
+          "count": 1
+        }
+      ],
+      "writeSites": [
+        {
+          "file": "Terry.cns",
+          "state": 180,
+          "line": 120,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 180,
+          "line": 125,
+          "controller": "varadd",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 2
+          },
+          "referencedSymbols": [
+            "wintime"
+          ],
+          "referencedCalls": [
+            "numhelper"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0",
+            "8100"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 700,
+          "line": 1480,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 700,
+          "line": 1485,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "prevstateno"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "150",
+            "152"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 710,
+          "line": 1637,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 710,
+          "line": 1642,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "prevstateno"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "150",
+            "152"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1450,
+          "line": 2942,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1450,
+          "line": 2947,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 2,
+            "trigger2": 1,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "command"
+          ],
+          "referencedCalls": [
+            "animelemtime",
+            "var"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 2,
+          "numericLiterals": [
+            "0",
+            "1",
+            "4",
+            "5",
+            "59"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1455,
+          "line": 3122,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1550,
+          "line": 3809,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1550,
+          "line": 3814,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 2,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "command"
+          ],
+          "referencedCalls": [
+            "animelemtime",
+            "var"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 1,
+          "numericLiterals": [
+            "0",
+            "1",
+            "2",
+            "10",
+            "59"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1551,
+          "line": 3946,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1551,
+          "line": 3951,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 2,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "command"
+          ],
+          "referencedCalls": [
+            "animelemtime",
+            "var"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 1,
+          "numericLiterals": [
+            "0",
+            "1",
+            "2",
+            "8",
+            "59"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1560,
+          "line": 4200,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1560,
+          "line": 4205,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 2,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "command"
+          ],
+          "referencedCalls": [
+            "animelemtime",
+            "var"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 1,
+          "numericLiterals": [
+            "0",
+            "1",
+            "2",
+            "10",
+            "59"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1561,
+          "line": 4337,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1561,
+          "line": 4342,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 2,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "command"
+          ],
+          "referencedCalls": [
+            "animelemtime",
+            "var"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 1,
+          "numericLiterals": [
+            "0",
+            "1",
+            "2",
+            "8",
+            "59"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "line": 2179,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 12
+          },
+          "triggerKeys": {
+            "trigger1": 2
+          },
+          "referencedSymbols": [
+            "command"
+          ],
+          "referencedCalls": [
+            "fvar"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 1,
+          "numericLiterals": [
+            "0",
+            "6"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "line": 2185,
+          "controller": "varadd",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "ifelse((command = <str>),(-1),(-4))"
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0",
+            "16"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Member.cns",
+          "state": 9900,
+          "line": 237,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "alive",
+            "parent",
+            "win"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [
+            "parent"
+          ],
+          "stringLiteralCount": 0,
+          "numericLiterals": [],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "common_kof.cns",
+          "state": 40,
+          "line": 257,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        }
+      ],
+      "writeSiteCount": 21,
+      "writeByFileState": [
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "count": 2
+        },
+        {
+          "file": "Member.cns",
+          "state": 9900,
+          "count": 1
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1450,
+          "count": 2
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1455,
+          "count": 1
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1550,
+          "count": 2
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1551,
+          "count": 2
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1560,
+          "count": 2
+        },
+        {
+          "file": "Terry-S.cns",
+          "state": 1561,
+          "count": 2
+        },
+        {
+          "file": "Terry.cns",
+          "state": 180,
+          "count": 2
+        },
+        {
+          "file": "Terry.cns",
+          "state": 700,
+          "count": 2
+        },
+        {
+          "file": "Terry.cns",
+          "state": 710,
+          "count": 2
+        },
+        {
+          "file": "common_kof.cns",
+          "state": 40,
+          "count": 1
+        }
+      ],
+      "writeLiteralValues": {
+        "0": 10,
+        "1": 9,
+        "12": 1
+      }
+    },
+    "var(1)": {
+      "readOccurrences": 225,
+      "readSites": 211,
+      "readStates": [
+        -1,
+        1020,
+        1070,
+        5000,
+        7500,
+        7530,
+        7540,
+        7600,
+        8101,
+        9900,
+        30100,
+        30200,
+        30250,
+        99999
+      ],
+      "readScopeCounts": {
+        "helper(30200)": 2,
+        "helper(30251)": 2,
+        "helper(40000)": 1,
+        "helper(99999)": 4,
+        "local": 216
+      },
+      "readByStateScope": [
+        {
+          "state": -1,
+          "scope": "helper(30200)",
+          "count": 2
+        },
+        {
+          "state": -1,
+          "scope": "helper(30251)",
+          "count": 2
+        },
+        {
+          "state": -1,
+          "scope": "helper(99999)",
+          "count": 4
+        },
+        {
+          "state": -1,
+          "scope": "local",
+          "count": 100
+        },
+        {
+          "state": 1020,
+          "scope": "local",
+          "count": 12
+        },
+        {
+          "state": 1070,
+          "scope": "local",
+          "count": 6
+        },
+        {
+          "state": 5000,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 7500,
+          "scope": "local",
+          "count": 22
+        },
+        {
+          "state": 7530,
+          "scope": "local",
+          "count": 48
+        },
+        {
+          "state": 7540,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 7600,
+          "scope": "helper(40000)",
+          "count": 1
+        },
+        {
+          "state": 7600,
+          "scope": "local",
+          "count": 6
+        },
+        {
+          "state": 8101,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 9900,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 30100,
+          "scope": "local",
+          "count": 11
+        },
+        {
+          "state": 30200,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 30250,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 99999,
+          "scope": "local",
+          "count": 1
+        }
+      ],
+      "writeSites": [
+        {
+          "file": "Terry.cns",
+          "state": 30100,
+          "line": 2797,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1,
+            "trigger2": 3,
+            "trigger3": 3,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "life",
+            "numenemy",
+            "pos x",
+            "root",
+            "roundstate"
+          ],
+          "referencedCalls": [
+            "abs",
+            "enemy",
+            "enemynear"
+          ],
+          "redirectTargets": [
+            "enemy(0)",
+            "enemy(1)",
+            "enemynear(0)",
+            "enemynear(1)",
+            "root"
+          ],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0",
+            "1",
+            "2"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30100,
+          "line": 2810,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1,
+            "trigger2": 3,
+            "trigger3": 2,
+            "triggerall": 2
+          },
+          "referencedSymbols": [
+            "life",
+            "numenemy",
+            "pos x",
+            "root",
+            "roundstate"
+          ],
+          "referencedCalls": [
+            "abs",
+            "enemy",
+            "enemynear"
+          ],
+          "redirectTargets": [
+            "enemy(0)",
+            "enemy(1)",
+            "enemynear(0)",
+            "enemynear(1)",
+            "root"
+          ],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0",
+            "1",
+            "2"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30200,
+          "line": 2943,
+          "controller": "varset",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "((enemynear,numhelper - numenemy) + 1)"
+          },
+          "triggerKeys": {
+            "trigger1": 2,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "enemynear",
+            "movetype",
+            "numhelper",
+            "roundstate",
+            "stateno"
+          ],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [
+            "enemynear"
+          ],
+          "stringLiteralCount": 1,
+          "numericLiterals": [
+            "0",
+            "1",
+            "120",
+            "159"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30200,
+          "line": 2950,
+          "controller": "varset",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "((enemynear,numhelper - numenemy) + 1)"
+          },
+          "triggerKeys": {
+            "trigger1": 1,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "enemynear",
+            "numhelper",
+            "roundstate"
+          ],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [
+            "enemynear"
+          ],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "1",
+            "2"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30250,
+          "line": 3016,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 2
+          },
+          "referencedSymbols": [
+            "inguarddist"
+          ],
+          "referencedCalls": [
+            "ishelper"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "30251"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30250,
+          "line": 3023,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 2
+          },
+          "referencedSymbols": [
+            "inguarddist"
+          ],
+          "referencedCalls": [
+            "ishelper"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "30251"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-2-3.cns",
+          "state": -2,
+          "line": 52,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "ishelper"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "1"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-2-3.cns",
+          "state": -2,
+          "line": 58,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1,
+            "trigger2": 1,
+            "trigger3": 1,
+            "trigger4": 1,
+            "trigger5": 1,
+            "trigger6": 1,
+            "trigger7": 1,
+            "trigger8": 1,
+            "trigger9": 1,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "ishelper",
+            "stateno"
+          ],
+          "referencedCalls": [
+            "animelemtime"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0",
+            "2",
+            "3",
+            "4",
+            "5",
+            "11",
+            "12",
+            "200",
+            "205",
+            "215",
+            "235",
+            "245",
+            "250",
+            "400",
+            "410",
+            "440"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Terry-2-3.cns",
+          "state": -2,
+          "line": 72,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 2
+          },
+          "triggerKeys": {
+            "trigger1": 1,
+            "trigger2": 1,
+            "trigger3": 1,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "ishelper",
+            "movecontact",
+            "movereversed",
+            "stateno"
+          ],
+          "referencedCalls": [
+            "animelemtime"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0",
+            "1",
+            "6",
+            "7",
+            "300",
+            "310",
+            "721"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 7500,
+          "line": 262,
+          "controller": "varset",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "root,power"
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "1"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 7530,
+          "line": 896,
+          "controller": "varset",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "root,var(40)"
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "1"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 7540,
+          "line": 1365,
+          "controller": "varset",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "root,var(40)"
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "1"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 7600,
+          "line": 1659,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1,
+            "trigger2": 1,
+            "trigger3": 1,
+            "triggerall": 1
+          },
+          "referencedSymbols": [
+            "command",
+            "roundstate"
+          ],
+          "referencedCalls": [
+            "helper",
+            "var"
+          ],
+          "redirectTargets": [
+            "helper(40000)"
+          ],
+          "stringLiteralCount": 1,
+          "numericLiterals": [
+            "1",
+            "2",
+            "60",
+            "40000"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 8101,
+          "line": 1781,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "life",
+            "lifemax",
+            "parent"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [
+            "parent"
+          ],
+          "stringLiteralCount": 0,
+          "numericLiterals": [],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "line": 2314,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 3
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "command"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 1,
+          "numericLiterals": [],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "line": 2319,
+          "controller": "varadd",
+          "rhs": {
+            "kind": "literal",
+            "value": -1
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0",
+            "1"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Config.cns",
+          "state": 40000,
+          "line": 15,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 5
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "1"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Member.cns",
+          "state": 9900,
+          "line": 26,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 4
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0",
+            "33"
+          ],
+          "triggerParseErrors": 0
+        }
+      ],
+      "writeSiteCount": 18,
+      "writeByFileState": [
+        {
+          "file": "Config.cns",
+          "state": 40000,
+          "count": 1
+        },
+        {
+          "file": "Helper.cns",
+          "state": 7500,
+          "count": 1
+        },
+        {
+          "file": "Helper.cns",
+          "state": 7530,
+          "count": 1
+        },
+        {
+          "file": "Helper.cns",
+          "state": 7540,
+          "count": 1
+        },
+        {
+          "file": "Helper.cns",
+          "state": 7600,
+          "count": 1
+        },
+        {
+          "file": "Helper.cns",
+          "state": 8101,
+          "count": 1
+        },
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "count": 2
+        },
+        {
+          "file": "Member.cns",
+          "state": 9900,
+          "count": 1
+        },
+        {
+          "file": "Terry-2-3.cns",
+          "state": -2,
+          "count": 3
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30100,
+          "count": 2
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30200,
+          "count": 2
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30250,
+          "count": 2
+        }
+      ],
+      "writeLiteralValues": {
+        "-1": 1,
+        "0": 3,
+        "1": 5,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1
+      }
+    },
+    "var(22)": {
+      "readOccurrences": 11,
+      "readSites": 11,
+      "readStates": [
+        -3,
+        -1,
+        9900,
+        30100,
+        99999
+      ],
+      "readScopeCounts": {
+        "helper((30100 + id))": 2,
+        "helper(99999)": 3,
+        "local": 6
+      },
+      "readByStateScope": [
+        {
+          "state": -3,
+          "scope": "helper((30100 + id))",
+          "count": 2
+        },
+        {
+          "state": -1,
+          "scope": "helper(99999)",
+          "count": 3
+        },
+        {
+          "state": 9900,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 30100,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 99999,
+          "scope": "local",
+          "count": 1
+        }
+      ],
+      "writeSites": [
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "line": 2053,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 12
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "command"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 1,
+          "numericLiterals": [],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "line": 2058,
+          "controller": "varadd",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "ifelse((command = <str>),(-1),(-4))"
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0",
+            "22"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Member.cns",
+          "state": 9900,
+          "line": 271,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "1"
+          ],
+          "triggerParseErrors": 0
+        }
+      ],
+      "writeSiteCount": 3,
+      "writeByFileState": [
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "count": 2
+        },
+        {
+          "file": "Member.cns",
+          "state": 9900,
+          "count": 1
+        }
+      ],
+      "writeLiteralValues": {
+        "1": 1,
+        "12": 1
+      }
+    },
+    "sysvar(3)": {
+      "readOccurrences": 5,
+      "readSites": 5,
+      "readStates": [
+        53
+      ],
+      "readScopeCounts": {
+        "local": 5
+      },
+      "readByStateScope": [
+        {
+          "state": 53,
+          "scope": "local",
+          "count": 5
+        }
+      ],
+      "writeSites": [
+        {
+          "file": "common_kof.cns",
+          "state": 52,
+          "line": 384,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 0
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "time"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "common_kof.cns",
+          "state": 52,
+          "line": 389,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "prevstateno"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "155",
+            "290",
+            "299",
+            "5040"
+          ],
+          "triggerParseErrors": 0
+        }
+      ],
+      "writeSiteCount": 2,
+      "writeByFileState": [
+        {
+          "file": "common_kof.cns",
+          "state": 52,
+          "count": 2
+        }
+      ],
+      "writeLiteralValues": {
+        "0": 1,
+        "1": 1
+      }
+    },
+    "var(10)": {
+      "readOccurrences": 175,
+      "readSites": 161,
+      "readStates": [
+        -3,
+        -2,
+        -1,
+        0,
+        180,
+        210,
+        240,
+        640,
+        650,
+        1000,
+        1010,
+        1050,
+        1060,
+        1100,
+        1110,
+        1200,
+        1210,
+        1300,
+        1310,
+        1400,
+        1401,
+        1410,
+        1411,
+        1450,
+        1451,
+        1460,
+        1461,
+        1500,
+        1510,
+        1601,
+        1611,
+        1700,
+        3000,
+        3010,
+        3020,
+        3050,
+        3060,
+        3120,
+        3160,
+        3250,
+        3255,
+        3301,
+        3351,
+        5900,
+        7600,
+        9900,
+        9901,
+        9902,
+        30100,
+        99999
+      ],
+      "readScopeCounts": {
+        "helper((30100 + id))": 2,
+        "helper(40000)": 1,
+        "helper(99999)": 2,
+        "local": 127,
+        "root": 12,
+        "s1": 17,
+        "s10": 14
+      },
+      "readByStateScope": [
+        {
+          "state": -3,
+          "scope": "helper((30100 + id))",
+          "count": 2
+        },
+        {
+          "state": -2,
+          "scope": "helper(40000)",
+          "count": 1
+        },
+        {
+          "state": -1,
+          "scope": "helper(99999)",
+          "count": 2
+        },
+        {
+          "state": -1,
+          "scope": "local",
+          "count": 89
+        },
+        {
+          "state": 0,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 180,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 210,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 240,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 640,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 650,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1000,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1010,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1050,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1060,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1100,
+          "scope": "s1",
+          "count": 1
+        },
+        {
+          "state": 1100,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1110,
+          "scope": "s1",
+          "count": 1
+        },
+        {
+          "state": 1110,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1200,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1210,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1300,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1300,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1310,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1310,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1400,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1401,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1401,
+          "scope": "s1",
+          "count": 2
+        },
+        {
+          "state": 1410,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1411,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1411,
+          "scope": "s1",
+          "count": 2
+        },
+        {
+          "state": 1450,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1451,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1451,
+          "scope": "s1",
+          "count": 2
+        },
+        {
+          "state": 1460,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 1461,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 1461,
+          "scope": "s1",
+          "count": 2
+        },
+        {
+          "state": 1500,
+          "scope": "s1",
+          "count": 1
+        },
+        {
+          "state": 1510,
+          "scope": "s1",
+          "count": 1
+        },
+        {
+          "state": 1601,
+          "scope": "s1",
+          "count": 1
+        },
+        {
+          "state": 1611,
+          "scope": "s1",
+          "count": 1
+        },
+        {
+          "state": 1700,
+          "scope": "s1",
+          "count": 1
+        },
+        {
+          "state": 3000,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 3000,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 3010,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 3010,
+          "scope": "s10",
+          "count": 1
+        },
+        {
+          "state": 3020,
+          "scope": "root",
+          "count": 2
+        },
+        {
+          "state": 3050,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 3060,
+          "scope": "root",
+          "count": 6
+        },
+        {
+          "state": 3120,
+          "scope": "root",
+          "count": 1
+        },
+        {
+          "state": 3160,
+          "scope": "root",
+          "count": 1
+        },
+        {
+          "state": 3250,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 3255,
+          "scope": "local",
+          "count": 3
+        },
+        {
+          "state": 3301,
+          "scope": "s1",
+          "count": 1
+        },
+        {
+          "state": 3351,
+          "scope": "s1",
+          "count": 1
+        },
+        {
+          "state": 5900,
+          "scope": "local",
+          "count": 1
+        },
+        {
+          "state": 7600,
+          "scope": "root",
+          "count": 2
+        },
+        {
+          "state": 9900,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 9901,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 9902,
+          "scope": "local",
+          "count": 2
+        },
+        {
+          "state": 30100,
+          "scope": "local",
+          "count": 4
+        },
+        {
+          "state": 99999,
+          "scope": "local",
+          "count": 1
+        }
+      ],
+      "writeSites": [
+        {
+          "file": "Terry.cns",
+          "state": 30200,
+          "line": 2937,
+          "controller": "varset",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "(enemynear,gethitvar(hitshaketime) + enemynear,gethitvar(hittime))"
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "roundstate"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "2"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "line": 2116,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 12
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "command"
+          ],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 1,
+          "numericLiterals": [],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "line": 2121,
+          "controller": "varadd",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "ifelse((command = <str>),(-1),(-4))"
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "0",
+            "10"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Config.cns",
+          "state": 40000,
+          "line": 47,
+          "controller": "varset",
+          "rhs": {
+            "kind": "literal",
+            "value": 1
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [],
+          "referencedCalls": [],
+          "redirectTargets": [],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "1"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Member.cns",
+          "state": 9900,
+          "line": 335,
+          "controller": "varset",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "enemy,life"
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "enemy",
+            "life"
+          ],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [
+            "enemy"
+          ],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "10"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Member.cns",
+          "state": 9901,
+          "line": 406,
+          "controller": "varset",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "enemy,life"
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "enemy",
+            "life"
+          ],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [
+            "enemy"
+          ],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "10"
+          ],
+          "triggerParseErrors": 0
+        },
+        {
+          "file": "Member.cns",
+          "state": 9902,
+          "line": 491,
+          "controller": "varset",
+          "rhs": {
+            "kind": "expression",
+            "redacted": "enemy,life"
+          },
+          "triggerKeys": {
+            "trigger1": 1
+          },
+          "referencedSymbols": [
+            "enemy",
+            "life"
+          ],
+          "referencedCalls": [
+            "var"
+          ],
+          "redirectTargets": [
+            "enemy"
+          ],
+          "stringLiteralCount": 0,
+          "numericLiterals": [
+            "10"
+          ],
+          "triggerParseErrors": 0
+        }
+      ],
+      "writeSiteCount": 7,
+      "writeByFileState": [
+        {
+          "file": "Config.cns",
+          "state": 40000,
+          "count": 1
+        },
+        {
+          "file": "Helper.cns",
+          "state": 99999,
+          "count": 2
+        },
+        {
+          "file": "Member.cns",
+          "state": 9900,
+          "count": 1
+        },
+        {
+          "file": "Member.cns",
+          "state": 9901,
+          "count": 1
+        },
+        {
+          "file": "Member.cns",
+          "state": 9902,
+          "count": 1
+        },
+        {
+          "file": "Terry.cns",
+          "state": 30200,
+          "count": 1
+        }
+      ],
+      "writeLiteralValues": {
+        "1": 1,
+        "12": 1
+      }
+    }
+  },
+  "state5900Resets": [
+    {
+      "file": "common_kof.cns",
+      "state": 5900,
+      "line": 4000,
+      "kind": "int",
+      "first": "default(0)",
+      "last": "default(59)",
+      "valueField": {
+        "field": "value",
+        "value": "0"
+      },
+      "triggerLogic": {
+        "trigger1": [
+          "(roundsexisted = 0)"
+        ]
+      },
+      "conditionSignature": "(((roundsexisted = 0)))"
+    },
+    {
+      "file": "common_kof.cns",
+      "state": 5900,
+      "line": 4005,
+      "kind": "float",
+      "first": "default(0)",
+      "last": "default(59)",
+      "valueField": {
+        "field": "fvalue",
+        "value": "0"
+      },
+      "triggerLogic": {
+        "trigger1": [
+          "(roundsexisted = 0)"
+        ]
+      },
+      "conditionSignature": "(((roundsexisted = 0)))"
+    }
+  ],
+  "teamModeControllers": {
+    "count": 34,
+    "turnControllerStates": [
+      0,
+      120,
+      130,
+      131
+    ],
+    "all": [
+      {
+        "state": 9900,
+        "file": "Member.cns",
+        "line": 227,
+        "controller": "varset"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 130,
+        "controller": "changestate"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 139,
+        "controller": "changestate"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 213,
+        "controller": "helper"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1045,
+        "controller": "varadd"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1518,
+        "controller": "lifeadd"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1540,
+        "controller": "palfx"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1757,
+        "controller": "assertspecial"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1765,
+        "controller": "posadd"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1774,
+        "controller": "changestate"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1785,
+        "controller": "assertspecial"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1793,
+        "controller": "posadd"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1802,
+        "controller": "changestate"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1860,
+        "controller": "lifeadd"
+      },
+      {
+        "state": -2,
+        "file": "Terry-2-3.cns",
+        "line": 1872,
+        "controller": "lifeadd"
+      },
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 2089,
+        "controller": "changestate"
+      },
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 2105,
+        "controller": "changestate"
+      },
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 2118,
+        "controller": "changestate"
+      },
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 2134,
+        "controller": "changestate"
+      },
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 2150,
+        "controller": "changestate"
+      },
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 2168,
+        "controller": "changestate"
+      },
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 2188,
+        "controller": "changestate"
+      },
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 2200,
+        "controller": "changestate"
+      },
+      {
+        "state": -1,
+        "file": "Terry.cmd",
+        "line": 4684,
+        "controller": "changestate"
+      },
+      {
+        "state": 181,
+        "file": "Terry.cns",
+        "line": 263,
+        "controller": "explod"
+      },
+      {
+        "state": 182,
+        "file": "Terry.cns",
+        "line": 395,
+        "controller": "explod"
+      },
+      {
+        "state": 183,
+        "file": "Terry.cns",
+        "line": 536,
+        "controller": "explod"
+      },
+      {
+        "state": 184,
+        "file": "Terry.cns",
+        "line": 658,
+        "controller": "explod"
+      },
+      {
+        "state": 0,
+        "file": "common_kof.cns",
+        "line": 61,
+        "controller": "turn"
+      },
+      {
+        "state": 120,
+        "file": "common_kof.cns",
+        "line": 745,
+        "controller": "turn"
+      },
+      {
+        "state": 130,
+        "file": "common_kof.cns",
+        "line": 827,
+        "controller": "turn"
+      },
+      {
+        "state": 131,
+        "file": "common_kof.cns",
+        "line": 877,
+        "controller": "turn"
+      },
+      {
+        "state": 5715,
+        "file": "common_kof.cns",
+        "line": 3965,
+        "controller": "selfstate"
+      },
+      {
+        "state": 5900,
+        "file": "common_kof.cns",
+        "line": 4038,
+        "controller": "changestate"
+      }
+    ]
+  },
+  "missingPublicInterfaces": [
+    {
+      "id": "trigger-expression-evaluator",
+      "need": "Evaluate translated trigger ASTs with MUGEN trigger grouping (same trigger number AND, different numbers OR, triggerall AND) for ctrl, P2Dist X, TeamMode and related predicates."
+    },
+    {
+      "id": "ctrl-query-two-levels",
+      "need": "Expose both raw SCF_ctrl (used by autoTurn gates in commandUpdate/changeStateEx) and evaluated ctrl() = SCF_ctrl && !standby && !dizzy && !guardbreak (used by ctrl trigger in Turn conditions)."
+    },
+    {
+      "id": "p2dist-x-query",
+      "need": "P2Dist X from p2 selection with facing multiply, localscl scaling, pre-1.0 truncation, epsilon-to-zero and nil P2 -> Undefined; Undefined comparison through BytecodeExp.lt integer branch (<0 false)."
+    },
+    {
+      "id": "team-mode-query",
+      "need": "Per-seat TeamMode enum and comparison semantics (sys.tmode[playerNo&1], teamside=-1 treated as TM_Single/single) with trigger value strings single/simul/turns/tag."
+    },
+    {
+      "id": "auto-turn-policy-hooks",
+      "need": "Scheduling hooks for commandUpdate autoTurn gate (raw SCF_ctrl or roundState>2, state numbers 0/11/20/52 and animTime branch), changeStateEx autoTurn gate (minus<=0, raw SCF_ctrl, roundState<=2, ikemenver zero, stateType S/C, ASF_nofacep2), and autoTurn guards (root helperIndex, ASF_noautoturn, stage.autoturn, shouldFaceP2 with p2 or p2EnemyBackup, ASF_noturntarget, zEnabled tie-break, anim 5/6, facing and vel x flip)."
+    },
+    {
+      "id": "explicit-turn-controller",
+      "need": "Turn controller with redirectid resolution and unconditional facing/vel x flip when trigger holds; no internal ctrl/stage check; executes with current-state controllers after commandUpdate autoTurn and after stateChange2."
+    },
+    {
+      "id": "round-and-state-clock-context",
+      "need": "roundState mapping (FIGHT=2, post-round>2), stepRoundState FIGHT entry (setCtrl(true), selfState(0,-1,-1,1)), c.minus lifecycle around changeStateEx, State 5900 reset entry with VarRangeSet defaults (0..59), and roundsExisted gating."
+    },
+    {
+      "id": "mode-variable-storage-and-command-sync",
+      "need": "Per-seat local var/sysvar banks plus mode variable semantics: command-driven State 30000 writes var(59) -1/1, cmd State -1 copies helper(30000),var(59), VarSet/VarAdd/trigger assignment var(16):=1, sysvar(3), var(22), var(1) enemy index, and VarRangeSet 0..59 when roundsexisted=0."
+    },
+    {
+      "id": "mode-variable-diagnostics-surface",
+      "need": "Expose read/write provenance for var(59) (mode switch), var(16) (turn lock/cooldown), var(1) (enemynear index), var(22) (member helper gate), sysvar(3) and adjacent State 0 mode variable var(10) to projection validation and battle replay."
+    }
+  ],
+  "notes": [
+    "All 29 Turn controllers are reported with redacted symbolic trigger logic; no raw archive source or command literals are stored.",
+    "State 5900 VarRangeSet default range is 0..59 with trigger roundsexisted = 0, so mode variables 0..59 are cleared during first-round 5900 ticks but persist in later rounds unless written again.",
+    "Cross-mode var(59) is written in State 30000 by commands (-1 and 1) and copied from helper(30000) by cmd State -1; it gates State 0/120/130/131 Turn and appears in 341 read occurrences across states.",
+    "var(10) is not read by any Turn trigger; it is included as the adjacent State 0 ChangeAnim mode variable."
+  ]
+}

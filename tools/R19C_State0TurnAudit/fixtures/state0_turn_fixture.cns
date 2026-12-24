@@ -1,0 +1,14 @@
+; R19C-L original synthetic State 0 Turn fixture (no archive content).
+; A minimal authored StateDef 0 carrying the same Turn gate shape:
+; local mode switch var(20)=1, evaluated ctrl=0, TeamMode single/turns,
+; P2Dist X < 0.  Slots are original choices for this fixture.
+[Statedef 0]
+type = S
+physics = S
+sprpriority = 0
+
+[State 0, Turn]
+type = Turn
+trigger1 = var(20) = 1 && ctrl = 0
+trigger1 = teammode = single || teammode = turns
+trigger1 = p2dist x < 0

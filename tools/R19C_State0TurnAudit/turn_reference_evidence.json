@@ -1,0 +1,3145 @@
+{
+  "schemaVersion": 1,
+  "task": "R19C-L State 0 Turn conditions and call timing",
+  "referenceCommit": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "referenceBlobs": {
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "compiler_functions.go": "59d2e42218b59e916875348ceba8140f5f42ae17",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029"
+  },
+  "evidenceGrades": {
+    "nativeCases": "native-function-measured",
+    "timingModel": "static-source-anchor-plus-model",
+    "fullEngineRun": "not-run"
+  },
+  "fullEngineRun": {
+    "performed": false,
+    "reason": "Complete pinned engine requires CGO + SDL2/Vulkan and a display; local environment lacks a C compiler/SDL2/Vulkan display and no prebuilt binary matches the pinned commit. No full-engine observation is claimed."
+  },
+  "sourceAnchors": [
+    {
+      "name": "char.ctrl_flag_and_status_exclusions",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.set_ctrl_sets_raw_flag",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.rd_dist_x_nil_undefined_and_facing",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.dist_x_offset_and_epsilon_zero",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.should_face_p2_backup_z_and_noturntarget",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.auto_turn_guards_anim_and_flip",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.set_facing_flips_facing_and_vel_x",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.command_update_auto_turn_before_action_prepare",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.change_state_ex_auto_turn_guard_before_anim_and_ctrl",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.change_state_ex_autoturn_precedes_state_change",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.state_change1_sets_state_no_and_time",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.action_run_minus_order_and_control_phase",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "char.rounds_existed_and_5900_range_defaults",
+      "file": "char.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.ctrl_trigger_uses_ctrl_method",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.team_mode_trigger_sides_slot_and_minus_one",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.p2dist_x_uses_p2_and_rd_dist_x",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.lt_numeric_branch_undefined_to_zero",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.turn_controller_flips_redirected_facing",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "bytecode.var_range_set_default_zero_to_59",
+      "file": "bytecode.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.trigger_same_number_and_and_numbered_or",
+      "file": "compiler.go",
+      "ok": true
+    },
+    {
+      "name": "compiler.team_mode_values",
+      "file": "compiler.go",
+      "ok": true
+    },
+    {
+      "name": "compiler_functions.turn_only_redirect_param",
+      "file": "compiler_functions.go",
+      "ok": true
+    },
+    {
+      "name": "system.round_state_fight_mapping",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.fight_entry_grants_ctrl_and_selfstates_zero",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.round_reset_enters_5900_ctrl_zero",
+      "file": "system.go",
+      "ok": true
+    },
+    {
+      "name": "system.next_round_increments_rounds_existed_before_reset",
+      "file": "system.go",
+      "ok": true
+    }
+  ],
+  "nativeCases": [
+    {
+      "evidenceGrade": "native-function-measured",
+      "function": "Char.ctrl()",
+      "id": "ctrl_trigger_truth_table",
+      "rows": [
+        {
+          "flags": {
+            "dizzy": false,
+            "guardbreak": false,
+            "scfCtrl": false,
+            "standby": false
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": false,
+            "guardbreak": false,
+            "scfCtrl": true,
+            "standby": false
+          },
+          "result": true
+        },
+        {
+          "flags": {
+            "dizzy": false,
+            "guardbreak": false,
+            "scfCtrl": false,
+            "standby": true
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": false,
+            "guardbreak": false,
+            "scfCtrl": true,
+            "standby": true
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": true,
+            "guardbreak": false,
+            "scfCtrl": false,
+            "standby": false
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": true,
+            "guardbreak": false,
+            "scfCtrl": true,
+            "standby": false
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": true,
+            "guardbreak": false,
+            "scfCtrl": false,
+            "standby": true
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": true,
+            "guardbreak": false,
+            "scfCtrl": true,
+            "standby": true
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": false,
+            "guardbreak": true,
+            "scfCtrl": false,
+            "standby": false
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": false,
+            "guardbreak": true,
+            "scfCtrl": true,
+            "standby": false
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": false,
+            "guardbreak": true,
+            "scfCtrl": false,
+            "standby": true
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": false,
+            "guardbreak": true,
+            "scfCtrl": true,
+            "standby": true
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": true,
+            "guardbreak": true,
+            "scfCtrl": false,
+            "standby": false
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": true,
+            "guardbreak": true,
+            "scfCtrl": true,
+            "standby": false
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": true,
+            "guardbreak": true,
+            "scfCtrl": false,
+            "standby": true
+          },
+          "result": false
+        },
+        {
+          "flags": {
+            "dizzy": true,
+            "guardbreak": true,
+            "scfCtrl": true,
+            "standby": true
+          },
+          "result": false
+        }
+      ]
+    },
+    {
+      "evidenceGrade": "native-function-measured",
+      "function": "Char.rdDistX(Char.p2()) + BytecodeExp.lt(BytecodeInt(0))",
+      "id": "p2dist_x_values_and_lt_zero",
+      "rows": [
+        {
+          "id": "missing_p2",
+          "isUndefined": true,
+          "kind": "undefined",
+          "ltZero": false,
+          "toF": 0,
+          "toI": 0
+        },
+        {
+          "id": "front_100",
+          "isUndefined": false,
+          "kind": "float:100",
+          "ltZero": false,
+          "toF": 100,
+          "toI": 100
+        },
+        {
+          "id": "behind_100_facing_left",
+          "isUndefined": false,
+          "kind": "float:-100",
+          "ltZero": true,
+          "toF": -100,
+          "toI": -100
+        },
+        {
+          "id": "same_x_zero",
+          "isUndefined": false,
+          "kind": "float:0",
+          "ltZero": false,
+          "toF": 0,
+          "toI": 0
+        },
+        {
+          "id": "sub_epsilon_snaps_zero",
+          "isUndefined": false,
+          "kind": "float:0",
+          "ltZero": false,
+          "toF": 0,
+          "toI": 0
+        },
+        {
+          "id": "localscl_self2",
+          "isUndefined": false,
+          "kind": "float:50",
+          "ltZero": false,
+          "toF": 50,
+          "toI": 50
+        },
+        {
+          "id": "old_version_truncates_positive",
+          "isUndefined": false,
+          "kind": "float:100",
+          "ltZero": false,
+          "toF": 100,
+          "toI": 100
+        },
+        {
+          "id": "old_version_truncates_negative",
+          "isUndefined": false,
+          "kind": "float:-100",
+          "ltZero": true,
+          "toF": -100,
+          "toI": -100
+        },
+        {
+          "id": "new_version_keeps_fraction",
+          "isUndefined": false,
+          "kind": "float:100.9",
+          "ltZero": false,
+          "toF": 100.9,
+          "toI": 100
+        }
+      ]
+    },
+    {
+      "evidenceGrade": "native-function-measured",
+      "function": "Char.shouldFaceP2()",
+      "id": "should_face_p2_matrix",
+      "rows": [
+        {
+          "id": "behind_facing_plus",
+          "result": true
+        },
+        {
+          "id": "ahead_facing_plus",
+          "result": false
+        },
+        {
+          "id": "behind_facing_minus",
+          "result": true
+        },
+        {
+          "id": "front_facing_minus",
+          "result": false
+        },
+        {
+          "id": "same_x_no_z",
+          "result": false
+        },
+        {
+          "id": "same_x_z_tiebreak_true",
+          "result": true
+        },
+        {
+          "id": "same_x_z_tiebreak_false",
+          "result": false
+        },
+        {
+          "id": "same_x_center_z_pos_tiebreak_true",
+          "result": true
+        },
+        {
+          "id": "missing_p2_no_backup",
+          "result": false
+        },
+        {
+          "id": "missing_p2_backup_behind",
+          "result": true
+        },
+        {
+          "id": "missing_p2_backup_ahead",
+          "result": false
+        },
+        {
+          "id": "p2_noturntarget_with_backup_behind",
+          "result": false
+        },
+        {
+          "id": "missing_p2_backup_noturntarget",
+          "result": false
+        }
+      ]
+    },
+    {
+      "evidenceGrade": "native-function-measured",
+      "function": "Char.autoTurn()",
+      "id": "auto_turn_guard_and_effect_matrix",
+      "rows": [
+        {
+          "animCalls": [
+            5
+          ],
+          "animNo": 5,
+          "facing": -1,
+          "id": "stand_flips_and_anim5",
+          "velX": -5
+        },
+        {
+          "animCalls": [
+            6
+          ],
+          "animNo": 6,
+          "facing": -1,
+          "id": "crouch_flips_and_anim6",
+          "velX": -5
+        },
+        {
+          "animCalls": null,
+          "animNo": 0,
+          "facing": -1,
+          "id": "air_flips_without_anim_change",
+          "velX": -5
+        },
+        {
+          "animCalls": null,
+          "animNo": 5,
+          "facing": -1,
+          "id": "anim_already_5_no_repeat_change",
+          "velX": -5
+        },
+        {
+          "animCalls": null,
+          "animNo": 0,
+          "facing": 1,
+          "id": "helper_blocked",
+          "velX": 5
+        },
+        {
+          "animCalls": null,
+          "animNo": 0,
+          "facing": 1,
+          "id": "noautoturn_flag_blocked",
+          "velX": 5
+        },
+        {
+          "animCalls": null,
+          "animNo": 0,
+          "facing": 1,
+          "id": "stage_autoturn_false_blocked",
+          "velX": 5
+        },
+        {
+          "animCalls": null,
+          "animNo": 0,
+          "facing": 1,
+          "id": "noturntarget_blocked",
+          "velX": 5
+        },
+        {
+          "animCalls": null,
+          "animNo": 0,
+          "facing": 1,
+          "id": "p2_ahead_blocked",
+          "velX": 5
+        },
+        {
+          "animCalls": [
+            5
+          ],
+          "animNo": 5,
+          "facing": -1,
+          "id": "missing_p2_backup_behind_flips",
+          "velX": -5
+        }
+      ]
+    },
+    {
+      "evidenceGrade": "native-function-measured",
+      "function": "Char.setFacing() + turn.Run()",
+      "id": "set_facing_and_turn_controller",
+      "rows": [
+        {
+          "id": "setFacing",
+          "rows": [
+            {
+              "facing": -1,
+              "id": "flip_positive_to_negative",
+              "velX": -5
+            },
+            {
+              "facing": 1,
+              "id": "flip_negative_to_positive",
+              "velX": 5
+            },
+            {
+              "facing": 1,
+              "id": "same_sign_noop",
+              "velX": 5
+            },
+            {
+              "facing": 1,
+              "id": "zero_arg_noop",
+              "velX": 5
+            }
+          ]
+        },
+        {
+          "id": "turnRun",
+          "rows": [
+            {
+              "afterFirst": {
+                "facing": -1,
+                "velX": -5
+              },
+              "afterSecond": {
+                "facing": 1,
+                "velX": 5
+              },
+              "id": "explicit_turn_twice"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "teamModeModel": {
+    "evidenceGrade": "static-source-anchor-plus-model",
+    "rows": [
+      {
+        "allowedByState0Turn": true,
+        "name": "single",
+        "value": 0
+      },
+      {
+        "allowedByState0Turn": false,
+        "name": "simul",
+        "value": 1
+      },
+      {
+        "allowedByState0Turn": true,
+        "name": "turns",
+        "value": 2
+      },
+      {
+        "allowedByState0Turn": false,
+        "name": "tag",
+        "value": 3
+      }
+    ],
+    "teamsideMinusOneTreatedAs": "single"
+  },
+  "timingCases": [
+    {
+      "id": "fight_ctrl_true_autoturn_behind",
+      "description": "FIGHT state 0, raw ctrl true, opponent behind: commandUpdate autoTurn flips before State 0 Turn gate (ctrl=1 blocks explicit Turn)",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": true,
+                "animChangedTo": 5
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "commandUpdate.autoTurn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 5,
+      "finalVelX": 0
+    },
+    {
+      "id": "fight_ctrl_false_explicit_turn",
+      "description": "FIGHT state 0, raw ctrl false, var59=1, single, opponent behind: autoTurn gate fails, explicit Turn flips once",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": true,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": -1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "actionRun.State0Turn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "fight_ctrl_false_var59_off",
+      "description": "FIGHT state 0, raw ctrl false, var59=0: autoTurn and explicit Turn both stay off",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": false,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": false,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [],
+      "finalFacing": 1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "fight_teammode_simul_blocks_explicit",
+      "description": "FIGHT state 0, raw ctrl false, var59=1, TeamMode simul: explicit Turn blocked",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": false,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": false,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [],
+      "finalFacing": 1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "fight_teammode_tag_blocks_explicit",
+      "description": "FIGHT state 0, raw ctrl false, var59=1, TeamMode tag: explicit Turn blocked",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": false,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": false,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [],
+      "finalFacing": 1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "fight_teammode_turns_allows_explicit",
+      "description": "FIGHT state 0, raw ctrl false, var59=1, TeamMode turns: explicit Turn flips",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": true,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": -1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "actionRun.State0Turn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "fight_teamside_minus1_single_fallback",
+      "description": "teamside=-1 causes TeamMode trigger to behave as single even when sys TeamMode is simul",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": true,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": -1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "actionRun.State0Turn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "fight_raw_ctrl_true_dizzy_autoturn_then_ctrl_false",
+      "description": "raw SCF_ctrl true but dizzy makes ctrl() false: autoTurn flips first on raw ctrl; State 0 Turn sees ctrl()=0 but P2Dist X is now positive",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": true,
+                "animChangedTo": 5
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": false,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "commandUpdate.autoTurn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 5,
+      "finalVelX": 0
+    },
+    {
+      "id": "fight_noturntarget_blocks_autoturn_but_explicit_fires",
+      "description": "P2 marked noturntarget blocks shouldFaceP2/autoTurn; dizzy makes ctrl() false so explicit Turn still flips",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": true,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "actionRun.State0Turn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "post_round_autoturn_without_ctrl",
+      "description": "post-round roundState=3: commandUpdate autoTurn allowed by roundState>2 even with raw ctrl false; var59=0 disables explicit Turn",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": true,
+                "animChangedTo": 5
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": false,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": false,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "commandUpdate.autoTurn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 5,
+      "finalVelX": 0
+    },
+    {
+      "id": "post_round_stage_autoturn_off_explicit_turn",
+      "description": "post-round roundState=3, stage autoturn off: autoTurn fails, explicit Turn still flips via ctrl()=0",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "stage.autoturn=false"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": true,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "stage.autoturn=false",
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "actionRun.State0Turn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "same_x_no_z_no_turn",
+      "description": "same X coordinate, z disabled: P2Dist X=0 not <0; shouldFaceP2 false; no turn",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": 0.0,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": 0.0,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [],
+      "finalFacing": 1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "same_x_z_tiebreak_enabled_ctrl_true",
+      "description": "same X, z enabled and tie-break true: autoTurn flips once; explicit Turn never (P2Dist X=0); next tick tie-break false",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": true,
+                "animChangedTo": 5
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": -0.0,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": -0.0,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": -0.0,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "commandUpdate.autoTurn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 5,
+      "finalVelX": 0
+    },
+    {
+      "id": "same_x_z_tiebreak_no_raw_ctrl",
+      "description": "same X, z tie-break would pass but raw ctrl false in FIGHT: autoTurn gate fails; explicit Turn P2Dist X=0 <0 false",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 0.0,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 0.0,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [],
+      "finalFacing": 1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "missing_p2_no_backup",
+      "description": "P2 absent with no backup: shouldFaceP2 false; explicit P2Dist X Undefined <0 false",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": "undefined",
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": "undefined",
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [],
+      "finalFacing": 1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "missing_p2_backup_behind_ctrl_true",
+      "description": "P2 absent but p2EnemyBackup behind: autoTurn flips using backup; explicit P2Dist X Undefined <0 stays false",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": true,
+                "animChangedTo": 5
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": "undefined",
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": "undefined",
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "commandUpdate.autoTurn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 5,
+      "finalVelX": 0
+    },
+    {
+      "id": "missing_p2_backup_behind_ctrl_false",
+      "description": "P2 absent, backup behind, raw ctrl false: autoTurn gate fails; explicit Turn cannot use backup and Undefined<0 false",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": "undefined",
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": 1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": "undefined",
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [],
+      "finalFacing": 1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "side_swap_explicit_turn_three_ticks",
+      "description": "side-swap: ctrl false explicit Turn flips on tick 1, then opponent is front and ticks 2-3 stay stable",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "steady_state0",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": true,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": -1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": -1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "actionRun.State0Turn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "fight_entry_from_intro_ctrl_granted",
+      "description": "round FIGHT entry: stepRoundState sets ctrl true and selfState(0,-1,-1,1); changeStateEx autoTurn skipped because minus>0; commandUpdate autoTurn flips; State 0 Turn ctrl=1 blocked",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "fight_entry",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "stepRoundState.fightEntry",
+              "beforeCtrlValue": false,
+              "setCtrlTrue": true,
+              "selfState": {
+                "stateNo": 0,
+                "anim": -1,
+                "ctrl": 1
+              },
+              "changeStateExAutoTurnGuard": {
+                "minusLeZero": false,
+                "rawCtrlTrue": true,
+                "roundStateLe2": true,
+                "ikemenVersionZero": true,
+                "oldStateTypeSC": true,
+                "noFaceP2False": true
+              },
+              "changeStateExAutoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "guard-failed"
+                ]
+              }
+            },
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": true,
+                "animChangedTo": 5
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [],
+      "flipStages": [
+        {
+          "stage": "commandUpdate.autoTurn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 5,
+      "finalVelX": 0
+    },
+    {
+      "id": "change_state_ex_ctrl0_autoturn_first",
+      "description": "ChangeState to 0 from a source S state during actionRun (minus<=0) with raw ctrl true: changeStateEx autoTurn runs before ctrl=0 is applied, so next-tick State 0 Turn sees P2 already front",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "change_state_ex",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [
+        {
+          "stage": "changeStateEx.autoTurn",
+          "before": {
+            "facing": 1,
+            "animNo": 0,
+            "ctrlValue": true
+          },
+          "guard": {
+            "minusLeZero": true,
+            "rawCtrlTrue": true,
+            "roundStateLe2": true,
+            "ikemenVersionZero": true,
+            "oldStateTypeSC": true,
+            "noFaceP2False": true
+          },
+          "autoTurn": {
+            "triggered": true,
+            "animChangedTo": 5
+          },
+          "after": {
+            "facing": -1,
+            "animNo": 5
+          }
+        },
+        {
+          "stage": "changeState1",
+          "ctrlParam": 0,
+          "ctrlValueAfter": false,
+          "stateNo": 0
+        }
+      ],
+      "flipStages": [
+        {
+          "stage": "changeStateEx.autoTurn",
+          "tick": 0
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 5,
+      "finalVelX": 0
+    },
+    {
+      "id": "change_state_ex_ikemenver_blocks_autoturn_explicit_fallback",
+      "description": "ChangeState to 0 with ikemen version set: changeStateEx autoTurn skipped; ctrl=0; next tick explicit State 0 Turn flips instead (no auto anim)",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "change_state_ex",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": true,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": -1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [
+        {
+          "stage": "changeStateEx.autoTurn",
+          "before": {
+            "facing": 1,
+            "animNo": 0,
+            "ctrlValue": true
+          },
+          "guard": {
+            "minusLeZero": true,
+            "rawCtrlTrue": true,
+            "roundStateLe2": true,
+            "ikemenVersionZero": false,
+            "oldStateTypeSC": true,
+            "noFaceP2False": true
+          },
+          "autoTurn": {
+            "triggered": false,
+            "reasons": [
+              "guard-failed"
+            ]
+          },
+          "after": {
+            "facing": 1,
+            "animNo": 0
+          }
+        },
+        {
+          "stage": "changeState1",
+          "ctrlParam": 0,
+          "ctrlValueAfter": false,
+          "stateNo": 0
+        }
+      ],
+      "flipStages": [
+        {
+          "stage": "actionRun.State0Turn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    },
+    {
+      "id": "change_state_ex_keeps_ctrl_when_omitted",
+      "description": "ChangeState to 0 with ctrl omitted (-1): changeStateEx autoTurn flips before state entry; ctrl flag stays true so explicit Turn blocked",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "change_state_ex",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 5,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": true,
+              "before": {
+                "facing": -1,
+                "animNo": 5,
+                "ctrlValue": true,
+                "rawCtrl": true
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "shouldFaceP2=false"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": false,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 5
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [
+        {
+          "stage": "changeStateEx.autoTurn",
+          "before": {
+            "facing": 1,
+            "animNo": 0,
+            "ctrlValue": true
+          },
+          "guard": {
+            "minusLeZero": true,
+            "rawCtrlTrue": true,
+            "roundStateLe2": true,
+            "ikemenVersionZero": true,
+            "oldStateTypeSC": true,
+            "noFaceP2False": true
+          },
+          "autoTurn": {
+            "triggered": true,
+            "animChangedTo": 5
+          },
+          "after": {
+            "facing": -1,
+            "animNo": 5
+          }
+        },
+        {
+          "stage": "changeState1",
+          "ctrlParam": -1,
+          "ctrlValueAfter": true,
+          "stateNo": 0
+        }
+      ],
+      "flipStages": [
+        {
+          "stage": "changeStateEx.autoTurn",
+          "tick": 0
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 5,
+      "finalVelX": 0
+    },
+    {
+      "id": "change_state_ex_nofacep2_blocks_only_autoturn",
+      "description": "ChangeState to 0 with nofacep2: changeStateEx autoTurn skipped; ctrl=0; next tick explicit Turn still flips",
+      "evidenceGrade": "static-source-anchor-plus-model",
+      "context": "change_state_ex",
+      "ticks": [
+        {
+          "tick": 1,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": 1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": 1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": -100,
+                "p2DistXLtZero": true
+              },
+              "fired": true,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        },
+        {
+          "tick": 2,
+          "facing": -1,
+          "animNo": 0,
+          "stages": [
+            {
+              "stage": "commandUpdate.autoTurn",
+              "gateAllowed": false,
+              "before": {
+                "facing": -1,
+                "animNo": 0,
+                "ctrlValue": false,
+                "rawCtrl": false
+              },
+              "autoTurn": {
+                "triggered": false,
+                "reasons": [
+                  "raw-ctrl-false-and-roundState-le-2"
+                ]
+              },
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            },
+            {
+              "stage": "actionRun.State0Turn",
+              "condition": {
+                "var59Equals1": true,
+                "ctrlEquals0": true,
+                "teamModeAllowed": true,
+                "p2DistX": 100,
+                "p2DistXLtZero": false
+              },
+              "fired": false,
+              "after": {
+                "facing": -1,
+                "animNo": 0
+              }
+            }
+          ]
+        }
+      ],
+      "changeStateEvents": [
+        {
+          "stage": "changeStateEx.autoTurn",
+          "before": {
+            "facing": 1,
+            "animNo": 0,
+            "ctrlValue": true
+          },
+          "guard": {
+            "minusLeZero": true,
+            "rawCtrlTrue": true,
+            "roundStateLe2": true,
+            "ikemenVersionZero": true,
+            "oldStateTypeSC": true,
+            "noFaceP2False": false
+          },
+          "autoTurn": {
+            "triggered": false,
+            "reasons": [
+              "guard-failed"
+            ]
+          },
+          "after": {
+            "facing": 1,
+            "animNo": 0
+          }
+        },
+        {
+          "stage": "changeState1",
+          "ctrlParam": 0,
+          "ctrlValueAfter": false,
+          "stateNo": 0
+        }
+      ],
+      "flipStages": [
+        {
+          "stage": "actionRun.State0Turn",
+          "tick": 1
+        }
+      ],
+      "finalFacing": -1,
+      "finalAnimNo": 0,
+      "finalVelX": 0
+    }
+  ],
+  "timingModelBoundary": [
+    "Model scheduling follows pinned source anchors; it is not an engine run.",
+    "Only State 0 Turn trigger is modeled for current-state controllers.",
+    "P2 selection is supplied as present/absent; p2 nearest-enemy ordering is evidenced in R19C task I.",
+    "command pausing (super/pause) and hitpause gates are not modeled."
+  ]
+}
