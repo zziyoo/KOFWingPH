@@ -316,7 +316,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     from .winner_root import sections as root_sections
     if (markers(ir) or selector_sections(ir) or root_sections(ir)) and not isinstance(domain.get("sourceObjects"),dict):
         raise ValueError("NewKOF WinnerOutro source declaration needs the v2 object domain")
-    qualify_contacts=any(c['type']=='nothitby' for st in ir['states'] for c in st['controllers'])
+    qualify_contacts=any(c['type']=='nothitby' or c['type']=='hitby' and
+                         dict(c['entries']).get('value')==dict(c['entries']).get('value2')==''
+                         for st in ir['states'] for c in st['controllers'])
     original_ir=ir
     object_link=None
     if 'sourceObjects' in domain:

@@ -152,6 +152,13 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hi
         base=base.replace(site,'[State 802, owned contact filter]\ntype=NotHitBy\ntrigger1=time=0\nvalue=C,NA\ntime=4\n'+site)
     if actor_filter:
         variants={
+            "empty-hitby":("Time<=3","","value2=\n"),
+            "empty-hitby-always":("1","","value2=\n"),
+            "empty-hitby-duration":("1","","value2=\ntime=2\n"),
+            "empty-hitby-missing":("1","",""),
+            "empty-hitby-nonempty":("1","S,NA","value2=\n"),
+            "empty-hitby-other-slot":("1","","value2=S,NA\n"),
+            "empty-hitby-ignore":("1","","value2=\nignorehitpause=1\n"),
             "refresh":("Time<=3","C,NA",""),
             "posture":("Time<=3","S",""),
             "always":("1","C,NA",""),
@@ -172,7 +179,9 @@ def generate(out,*,phase_exit=False,long_outro=False,full_combat=False,object_hi
         condition,attribute,extra=variants[actor_filter]
         site='[State 802, independent attack]'
         assert base.count(site)==1
-        base=base.replace(site,f'[State 802, controller-refreshed own negative slot]\ntype=NotHitBy\n'
+        controller_type="HitBy" if actor_filter.startswith("empty-hitby") else "NotHitBy"
+        slot_label="slot" if controller_type=="HitBy" else "negative slot"
+        base=base.replace(site,f'[State 802, controller-refreshed own {slot_label}]\ntype={controller_type}\n'
                               f'trigger1={condition}\nvalue={attribute}\n{extra}'+site)
         value={"bad-root-read":"(Root,Var(41))","bad-local-call":"Abs(Var(9))"}.get(actor_filter)
         if value:
@@ -232,7 +241,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--phase-exit',action='store_true');p.add_argument('--long-outro',action='store_true');p.add_argument('--full-combat',action='store_true')
     p.add_argument("--filter-control",action="store_true")
-    p.add_argument("--actor-filter",choices=("refresh","posture","always","bad-duration","bad-class","bad-stop","bad-root-read","bad-local-call","bad-target","bad-damage-policy","bad-retained-policy","bad-counter-policy","own-stop-live","own-stop-held","own-stop-posture","own-stop-live-posture"))
+    p.add_argument("--actor-filter",choices=("empty-hitby","empty-hitby-always","empty-hitby-duration","empty-hitby-missing","empty-hitby-nonempty","empty-hitby-other-slot","empty-hitby-ignore","refresh","posture","always","bad-duration","bad-class","bad-stop","bad-root-read","bad-local-call","bad-target","bad-damage-policy","bad-retained-policy","bad-counter-policy","own-stop-live","own-stop-held","own-stop-posture","own-stop-live-posture"))
     p.add_argument("--object-filter",action="store_true")
     p.add_argument("--object-hitdef",action="store_true")
     p.add_argument("--root-clock",action="store_true")

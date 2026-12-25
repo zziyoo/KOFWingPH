@@ -91,6 +91,8 @@ public sealed class SourceObjectDefinition
                program.Controllers.Any(c=>c.Kind is "changestate" or "selfstate"))
                 throw new ArgumentException("Own NotHitBy requires a stable single local program.");
             if(combat is null) {
+                if(filter.Mask.EmptyPositive)
+                    throw new ArgumentException("Empty HitBy requires the actual owned melee contact bridge.");
                 if(!persistentLifetime || Machine?.States.Count>1 || filter.RefreshThrough)
                     throw new ArgumentException("Own NotHitBy requires a single persistent neutral non-contact helper.");
             } else {

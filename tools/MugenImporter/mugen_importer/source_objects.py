@@ -1093,7 +1093,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                    'unsupported object AssertSpecial semantics: '+', '.join(sorted({flag_semantics(f) for f in flags})))
             parsed.append((c,kind,cond(c),None,{flag:constant(1).document() for flag in sorted(flags)}))
             continue
-        if kind=="nothitby" and actor_own_filter and (c["file"],c["line"])==actor_own_filter[0]:
+        if kind in ("hitby","nothitby") and actor_own_filter and (c["file"],c["line"])==actor_own_filter[0]:
             _,predicate,values=actor_own_filter
             parsed.append((c,kind,predicate,None,values))
             continue
@@ -1260,7 +1260,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         except ValueError as error:
             raise ObjectGap(c,"trigger",str(error)) from error
         expect(kind!="varset" or slot in initial,c,"variable","slot requires an explicit initial zero or scoped F3 edge latch")
-        values=value if kind in ("varrangeset","hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","nothitby","explod","removeexplod","bindtoroot","playsnd","targetdrop") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
+        values=value if kind in ("varrangeset","hitdef","posset","posadd","turn","velset","veladd","velmul","assertspecial","hitby","nothitby","explod","removeexplod","bindtoroot","playsnd","targetdrop") else ({slot:(value if isinstance(value,Expr) else constant(value)).document()} if slot is not None else {})
         if actor_own_filter is not None:
             from .own_hit_eligibility import verify_contact_program_row
             verify_contact_program_row(c,kind,lowered,values,initial)
@@ -1377,21 +1377,25 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
                    c,"value","combat object's start health needs one time-zero setter before attack")
             health=literal(row.get("value"),c,"value")
             expect(1<=health<=100000,c,"value","object health exceeds supported bounds")
-        elif kind=="nothitby":
-            from .own_hit_eligibility import prove as prove_own_filter,repeated_contact_clock
-            expect(own_filter is None,c,"type","only one own or legacy NotHitBy slot writer is supported")
+        elif kind in ("hitby","nothitby"):
+            from .own_hit_eligibility import prove as prove_own_filter,prove_empty_hitby,repeated_contact_clock
+            expect(own_filter is None,c,"type","only one own or legacy NotHitBy/HitBy slot writer is supported")
             if link.schema_version==2 and repeated_contact_clock(cond(c)):
                 births=[r for r in link.rules if r["targetDefinitionId"]==f"object-{sid}-{target}"]
                 expect(births and all(r["phase"] in ("RoundStart","RootMoveEntry","RootController","GlobalTick") and
                                      "parentDefinitionId" not in r and "pauseClock" not in r for r in births),c,"type",
                        "the own pre-contact slot needs a direct combat creation without an independent pause clock")
                 expect(protection is None and not link.transfer_runtime and not link.target_bind_runtime and
-                       all(row["type"] in ("null","varset","varadd","lifeset","hitdef","destroyself","nothitby") for row in obj["controllers"]),
+                       all(row["type"] in ("null","varset","varadd","lifeset","hitdef","destroyself","nothitby","hitby") for row in obj["controllers"]),
                        c,"type","the own pre-contact slot requires one pure, untransferred object controller program")
-                predicate,filter_values=prove_own_filter(link,c,target,configuration=False,creator=creator,contact_total=total)
+                if kind=="hitby":
+                    predicate,filter_values=prove_empty_hitby(link,c,target,creator=creator,contact_total=total)
+                else:
+                    predicate,filter_values=prove_own_filter(link,c,target,configuration=False,creator=creator,contact_total=total)
                 own_filter=((c["file"],c["line"]),predicate,filter_values)
                 neutral.append(c)
                 continue
+            expect(kind=="nothitby",c,"type","empty HitBy requires the bounded pre-contact owned slot")
             row=clean(c,{"value","time"})
             expect(protection is None and link.schema_version==2 and
                    link.original.get('sourceInfo',{}).get('mugenversion') in ('1.0','1.1'),
@@ -1471,10 +1475,10 @@ def lower_combat(sid,obj,creator,action_rows,commands,policy,link):
         capture.setdefault("damage",constant(literal(dict(static_hit["entries"])["damage"].split(",")[0],hit,"damage")).document())
     if capture:
         expect(header.get('movetype')=='A',obj,'movetype','dynamic object HitDef requires an explicitly attacking source state')
-        expect(all(c['type'] in ('lifeset','hitdef','varset','varadd','null','destroyself','nothitby','targetdrop') for c in obj['controllers']),
+        expect(all(c['type'] in ('lifeset','hitdef','varset','varadd','null','destroyself','nothitby','hitby','targetdrop') for c in obj['controllers']),
                hit,'type','dynamic object pre-contact pass does not admit external writes or side effects')
         neutral=[c for c in obj['controllers'] if c['type']!='lifeset' and
-                 (c['type']!='nothitby' or own_filter and (c["file"],c["line"])==own_filter[0])]
+                 (c['type'] not in ('nothitby','hitby') or own_filter and (c["file"],c["line"])==own_filter[0])]
     attacks=[]
     for box,ticks in shape_at.items():
         expect(ticks==list(range(ticks[0],ticks[-1]+1)),hit,"box",

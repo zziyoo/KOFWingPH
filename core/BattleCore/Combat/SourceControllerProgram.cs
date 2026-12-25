@@ -216,7 +216,7 @@ public sealed class SourceControllerProgram
             if(neutralProgram && kind is not ("changeanim" or "velset" or "null") && !(nativeOpeningOwnRandom&&kind=="varset"))
                 throw new ArgumentException("Unsupported root-neutral controller: "+kind);
             if (!neutralProgram && kind is not ("varrangeset" or "varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop" or "targetstate" or "targetbind"))
-                if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn" or "bindtoroot" or "nothitby"))
+                if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn" or "bindtoroot" or "nothitby" or "hitby"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
             if(kind is "targetdrop" or "targetstate" or "targetbind")UsesTargetConsumers=true;
             bool spatial=_objectProgram && kind is "posset" or "posadd" or "turn" or "velset" or "veladd" or "velmul";
@@ -289,7 +289,7 @@ public sealed class SourceControllerProgram
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
                     : kind=="hitdef" ? p.Name is "disable" or "keepstate" or "id" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip" or "invisible" or "noshadow" or "nobardisplay"
-                    : kind=="nothitby" ? _objectProgram && p.Name is "slot" or "duration" or "stateMask" or "classMask"
+                    : kind is "nothitby" or "hitby" ? _objectProgram && p.Name is "slot" or "duration" or "stateMask" or "classMask"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
                 if (!allowed || !values.TryAdd(p.Name,p.Value)) throw new ArgumentException("Unmapped source controller property.");
                 if(kind=="targetbind" && !Literal(p.Value,out _))throw new ArgumentException("TargetBind requires literal fields.");
@@ -363,16 +363,19 @@ public sealed class SourceControllerProgram
                 else
                     throw new ArgumentException("Own presentation needs one ordinary, eligible invisible/noshadow pair.");
             }
-            if(kind=="nothitby") {
+            if(kind is "nothitby" or "hitby") {
+                bool emptyPositive=kind=="hitby";
                 if(OwnHitFilter is not null || !_objectProgram || values.Count!=4 || persistent!=1 ||
                    c.GetProperty("ignoreHitPause").GetBoolean() ||
                    !TryOwnHitTime(condition,totalFrames,out int? hitTick,out bool refreshThrough) ||
                    !OwnHitOperand(values,"slot",out int slot) || slot!=0 ||
                    !OwnHitOperand(values,"duration",out int duration) || duration!=1 ||
-                   !OwnHitOperand(values,"stateMask",out int stateMask) || stateMask is <1 or >7 ||
-                   !OwnHitOperand(values,"classMask",out int classMask) || classMask is <0 or >511)
-                    throw new ArgumentException("Own NotHitBy needs the ordinary single slot zero, duration one and proved literal masks.");
-                OwnHitFilter=new(new(controllers.Count,hitTick),new(stateMask,classMask),refreshThrough);
+                   !OwnHitOperand(values,"stateMask",out int stateMask) ||
+                   !OwnHitOperand(values,"classMask",out int classMask) ||
+                   (emptyPositive ? stateMask!=0 || classMask!=0 || hitTick.HasValue&&!refreshThrough
+                                  : stateMask is <1 or >7 || classMask is <0 or >511))
+                    throw new ArgumentException("Own NotHitBy/empty HitBy needs the ordinary single slot zero, duration one and proved literal masks.");
+                OwnHitFilter=new(new(controllers.Count,hitTick),new(stateMask,classMask,emptyPositive),refreshThrough);
             }
             if(UsesAirPhysics && (kind=="terminal" || (MotionKinds.Contains(kind) && c.GetProperty("ignoreHitPause").GetBoolean())))
                 throw new ArgumentException("Air source physics exits at native landing and does not move during hitstop.");
@@ -1160,7 +1163,7 @@ public sealed class SourceControllerProgram
     internal void ValidateOwnMeleePass()
     {
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal" or "nothitby") || c.IgnoreHitPause)
+            if(c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal" or "nothitby" or "hitby") || c.IgnoreHitPause)
                 throw new ArgumentException("Own pre-contact NotHitBy requires a pure local controller pass.");
             Check(c.Condition,false);
             foreach(var value in c.Values.Values)Check(value,c.Kind=="hitdef");
@@ -1255,7 +1258,7 @@ public sealed class SourceControllerProgram
         if(actor?.SourceHitDefController is int site) {
             if(input is not null || site<0 || site>=Controllers.Count || !CapturesHitDef(site) ||
                 Controllers.Count(c=>c.Kind=="hitdef")!=1 || actor.Attacks.Count==0 ||
-                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal" or "targetdrop" or "nothitby") &&
+                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "terminal" or "targetdrop" or "nothitby" or "hitby") &&
                     !(machine && c.Kind is "changestate" or "selfstate") || c.IgnoreHitPause) ||
                 Controllers[site].Values.ContainsKey("disable") || !AtTime(Controllers[site].Condition,actor.Attacks.Min(a=>a.FirstActiveFrame)) ||
                 machine && (Controllers.Count(c=>c.Kind is "terminal" or "changestate" or "selfstate")!=1 ||
@@ -1282,7 +1285,7 @@ public sealed class SourceControllerProgram
             foreach(var a in e.GetProperty("args").EnumerateArray())ActorExpr(a,capture);
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varrangeset" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "nothitby" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") && !(nativePriority && RootOnlyEscape(c)) || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn") && !(c.Kind=="assertspecial" && c.Values.ContainsKey("nobardisplay")))
+            if(c.Kind is not ("null" or "varrangeset" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "nothitby" or "hitby" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") && !(nativePriority && RootOnlyEscape(c)) || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn") && !(c.Kind=="assertspecial" && c.Values.ContainsKey("nobardisplay")))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
             Check(c.Condition,NativeIdentity(c));
             foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString() is not ("fixed" or "float32"))Check(e);

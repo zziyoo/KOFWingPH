@@ -84,3 +84,28 @@ def prove(link,row,target,*,configuration,creator,contact_total=None):
     values={field:constant(n).document() for field,n in
             {"slot":0,"duration":1,"stateMask":state_mask,"classMask":bits}.items()}
     return predicate,values
+
+
+def prove_empty_hitby(link,row,target,*,creator,contact_total):
+    """Legacy value/value2 both empty: positive allow-set slot zero, no attributes.
+    Only use this in the existing actual-melee pre-contact bridge.
+    """
+    require_executable(link,creator,creator=True)
+    require_executable(link,row)
+    fields=clean(row,{"value","value2","time"},independent_pause=True)
+    expect(fields.get("value")=="" and fields.get("value2")=="",row,"value",
+           "empty HitBy requires explicitly empty legacy value and value2")
+    expect(fields.get("ignorehitpause","0")=="0" and fields.get("persistent","1")=="1",
+           row,"ignorehitpause","empty HitBy needs ordinary repeat eligibility without ignorehitpause")
+    expect(literal(fields.get("time","1"),row,"time")==1,row,"time","empty HitBy admits exactly one tick")
+    predicate=cond(row)
+    expect(repeated_contact_clock(predicate) and (predicate==constant(1) or
+           0<=literal(predicate.args[1].value,row,"trigger")<contact_total),
+           row,"trigger","empty HitBy needs an unconditional or literal local Time<= prefix")
+    key=f"own-hit-slot:{row['file']}:{row['line']}"
+    if key not in link.nodes:
+        link.node(key,"object-own-empty-positive-hit-slot",row,slot=0,duration=1,stateMask=0,classMask=0)
+        link.edge("contains",f"object:{target}",key,row,"value","own-eligible-prepare/source-order")
+        link.edge("qualifies-incoming-contact",f"object:{target}",key,row,"value","actual-own-controller/before-root-melee-contact")
+    return predicate,{k:constant(v).document() for k,v in
+                      {"slot":0,"duration":1,"stateMask":0,"classMask":0}.items()}
