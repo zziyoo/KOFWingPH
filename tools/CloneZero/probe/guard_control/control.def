@@ -1,0 +1,11 @@
+[Info]
+name = "Guard Control"
+displayname = "Guard Control"
+mugenversion = 1.0
+localcoord = 320,240
+
+[Files]
+cmd = control.cmd
+cns = control.cns
+st = control.cns
+anim = control.air

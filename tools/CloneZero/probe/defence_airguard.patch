@@ -1,0 +1,108 @@
+diff --git a/src/bytecode.go b/src/bytecode.go
+index ddfc9b0..cc1573b 100644
+--- a/src/bytecode.go
++++ b/src/bytecode.go
+@@ -5583,0 +5584,5 @@ func (sc assertSpecial) Run(c *Char, _ []int32) bool {
++			if flag == ASF_noairguard {
++				r19tEvent("cz_air_write", crun, map[string]any{
++					"minus": c.minus, "writer": c.playerNo + 1, "enabled": enable,
++				})
++			}
+@@ -11815,0 +11821,4 @@ func (sc defenceMulSet) Run(c *Char, _ []int32) bool {
++	r19tEvent("cz_defence_write", crun, map[string]any{
++		"minus": c.minus, "writer": c.playerNo + 1, "value": float64(val),
++		"onHit": onHit, "mulType": mulType,
++	})
+diff --git a/src/char.go b/src/char.go
+index a6e40b9..b199695 100644
+--- a/src/char.go
++++ b/src/char.go
+@@ -11940,0 +11941 @@ func (c *Char) hitResultCheck(getter *Char, proj *Projectile) (hitResult int32)
++		czPreviousDamage := getter.ghv.damage
+@@ -11970,0 +11972,10 @@ func (c *Char) hitResultCheck(getter *Char, proj *Projectile) (hitResult int32)
++		if hitResult == 1 || hitResult == 2 {
++			r19tEvent("cz_contact", getter, map[string]any{
++				"attacker": c.playerNo + 1, "attackState": c.ss.no, "result": hitResult,
++				"canGuard": canguard, "unguardable": c.asf(ASF_unguardable),
++				"guardA": hd.guardflag&int32(HF_A) != 0, "guardFlag": hd.guardflag,
++				"hitDamage": hd.hitdamage, "guardDamage": hd.guarddamage,
++				"attack": float64(attackMul[0] * (float32(c.gi().attackBase) / 100)),
++				"bounded": bnd, "kill": getter.ghv.kill, "delta": getter.ghv.damage - czPreviousDamage,
++			})
++		}
+@@ -12400,0 +12412 @@ func (c *Char) actionPrepare() {
++			czAirWasSet := c.asf(ASF_noairguard)
+@@ -12401,0 +12414,3 @@ func (c *Char) actionPrepare() {
++			if czAirWasSet {
++				r19tEvent("cz_air_reset", c, nil)
++			}
+@@ -12511,0 +12527,3 @@ func (c *Char) actionRun() {
++	if c.helperIndex == 0 {
++		r19tEvent("cz_guard_check", c, map[string]any{"inGuardState": c.inGuardState()})
++	}
+@@ -12580,0 +12599 @@ func (c *Char) actionRun() {
++				czLifeBefore := c.life
+@@ -12581,0 +12601 @@ func (c *Char) actionRun() {
++				r19tEvent("cz_life", c, map[string]any{"before": czLifeBefore, "after": c.life})
+diff --git a/src/r19t_probe.go b/src/r19t_probe.go
+index d8de72e..88f5926 100644
+--- a/src/r19t_probe.go
++++ b/src/r19t_probe.go
+@@ -227 +227,5 @@ func r19tInjectInput(c *Char, original [14]bool) [14]bool {
+-	return r19tButtonBitsForSeat(c.playerNo)
++	buttons := r19tButtonBitsForSeat(c.playerNo)
++	if c.helperIndex == 0 {
++		r19tEvent("cz_input", c, map[string]any{"buttons": r19tBitsString(buttons)})
++	}
++	return buttons
+@@ -341,0 +346,18 @@ func r19tBrief(c *Char) map[string]any {
++		"nag":      c.asf(ASF_noairguard),
++		"auto":     c.asf(ASF_autoguard),
++		"guard":    c.scf(SCF_guard),
++		"blocked":  c.ghv.guarded,
++		"fdFull":   c.finalDefense,
++		"cdFull":   float64(c.customDefense),
++		"delay":    c.defenseMulDelay,
++		"fallDef":  float64(c.fallDefenseMul),
++		"superDef": float64(c.superDefenseMul),
++		"superBuf": float64(c.superDefenseMulBuffer),
++	}
++	if len(c.cmd) > 0 && c.cmd[0].Buffer != nil {
++		m["back"] = c.cmd[0].Buffer.Bb
++	}
++	if c.helperIndex == 0 && !c.stillLoading {
++		m["baseDef"] = c.gi().defenceBase
++		m["mugenVer"] = c.gi().mugenver
++		m["ikemenVer"] = c.gi().ikemenver
+@@ -458,0 +481 @@ func r19tBeginTick() {
++			"observation": "cz-defence-airguard-v1",
+diff --git a/src/system_sdl.go b/src/system_sdl.go
+index 8eea3d3..ff285e2 100644
+--- a/src/system_sdl.go
++++ b/src/system_sdl.go
+@@ -121 +121,5 @@ func (s *System) newWindow(w, h int) (*Window, error) {
+-		windowFlags |= sdl.WINDOW_SHOWN
++		if _, hidden := sys.cmdFlags["-cz-hidden"]; hidden {
++			windowFlags |= sdl.WINDOW_HIDDEN
++		} else {
++			windowFlags |= sdl.WINDOW_SHOWN
++		}
+diff --git a/src/util_desktop.go b/src/util_desktop.go
+index 1f1547c..2cecaaf 100644
+--- a/src/util_desktop.go
++++ b/src/util_desktop.go
+@@ -20,0 +21,4 @@ func ShowInfoDialog(message, title string) {
++	if os.Getenv("R19T_SCENARIO") != "" {
++		fmt.Fprintln(os.Stderr, title, message)
++		return
++	}
+@@ -24,0 +29,4 @@ func ShowErrorDialog(message string) {
++	if os.Getenv("R19T_SCENARIO") != "" {
++		fmt.Fprintln(os.Stderr, "R19T_PROBE_ERROR", message)
++		return
++	}
+@@ -29,0 +38,4 @@ func ShowRetryDialog(message string) bool {
++	if os.Getenv("R19T_SCENARIO") != "" {
++		fmt.Fprintln(os.Stderr, "R19T_PROBE_ERROR", message)
++		return false
++	}

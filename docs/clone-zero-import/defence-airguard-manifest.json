@@ -1,0 +1,1510 @@
+{
+  "identity": {
+    "commit": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "source": {
+      "bytecode.go": "562e33bc1ba68e02f91f1c7c0fd852f950589a4931233fd709352abeae27edc7",
+      "char.go": "0d3212b260e598b76057d37a7e891a149ae3b719c1d387e69635c6a95635fff8",
+      "common.go": "1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b",
+      "compiler.go": "34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb",
+      "compiler_functions.go": "9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96",
+      "input.go": "34fb8121ca73537f303e32dc432f44840d92784b2f2a740e5ae6275ff326ffdb",
+      "system.go": "5ac6f9d26f947fbd774f9e93f28baeaedf29721cd16a3bac91c78243f633b0a4",
+      "util_desktop.go": "e5037f2ac8a224713b13e3ea97bdcee9b555d2520aab275e4deca4943aac8a4e",
+      "system_sdl.go": "3824de4010079793b5f4849cbde5b709d97c6dbcb3acee0d5ff60225c2469470",
+      "r19t_probe.go": "1811a56811e2a31f2ca642f67cc8039931fa7d3d62de3c599bc8f09433ed9d14"
+    },
+    "engine": "49440c66a9398ce278fd8a56eaf26b2e1de35c02443a091ad9cb46a1e63a70ef",
+    "control": {
+      "control.def": "89fa40c3c207ae93ba1f00c30fd5c9f99fb474d8a5ab852baa2f559f84f8c4fa",
+      "control.cmd": "595cf236834bfcdc53f01bacd5b3f99b20f0c60f0e5bf374a11503262e15e014",
+      "control.cns": "b9c405f042d5e2af9aa738e75a933579de5a23c0e8ec04f7a9bc8baa228583bf",
+      "control.air": "5ca9dcf3997d130963f3380d6fa7460df63c13114729921f28670a406c5bec92"
+    },
+    "assetless": true,
+    "character": {
+      "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+      "members": 45,
+      "rawSourceHash": "5d65c9159a4949a0aefaec5813fe9250eb135688f764278867c5bd4b16ceb1cc",
+      "scripts": {
+        "BossAI/Zero2k0_AI.txt": "8186439c45c12c5357ffeba92e8055def313c668b419e6a754a2f1d28b0aee63",
+        "Zero2k0.air": "c68cfc8dddbdd80b98b53a4d490479f7110d4c1d0039833a5896e0937fb4a369",
+        "Zero2k0.cmd": "b7e96dd3a238b38b9af3ddfe0174b894f38209e72328968339b8636a3154a0b1",
+        "Zero2k0.cns": "186ecf660db993fec52ff0a89fbc57b87f5da1c3df70cc995f9c7bcaf2509588",
+        "Zero2k0Boss.def": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490",
+        "Zero2k0_-2.cns": "e745b7133d60541d85a63aee7f093f6c12046b690342c5b90e473e1bacfae684",
+        "Zero2k0_common.cns": "6158b9322d70e5947ae367837113800fe5c2700810e2d7089250f654e59e9619",
+        "Zero2k0_Helper.cns": "1d9a290e079482c47c2e9a60fe3c6db9f3efbeaec9138aa63e9e44f75e424838",
+        "audit.def": "6ddd119c2b2b2493718ba5516f90f7c18d399f72590da66b56c36b6f1d99ec17"
+      },
+      "entry": "cz_scripts/audit.def",
+      "interface": {
+        "fight": "d20e060b8844eea8349a5722d41ac24852395b662a708b8e404eaa7b17c5beaa",
+        "fx": "7addda31bf02e4ae0395c3696592e9f52ea7cda8f1887df829331875295a4383",
+        "config": "b6ee75e859ce0ec46d7e2867134610a19ff7332fa5cf2a7649a585386e474976"
+      }
+    }
+  },
+  "cloneZeroFrames": {
+    "normal": {
+      "frames": 6692,
+      "cleared": 6692,
+      "airWrite": 6692,
+      "defenceWrite": 6692,
+      "noAirGuard": 6692,
+      "airborneGuard": 0
+    },
+    "hitShake": {
+      "frames": 445,
+      "cleared": 445,
+      "airWrite": 445,
+      "defenceWrite": 445,
+      "noAirGuard": 445,
+      "airborneGuard": 0
+    },
+    "hitPause": {
+      "frames": 160,
+      "cleared": 0,
+      "airWrite": 160,
+      "defenceWrite": 0,
+      "noAirGuard": 160,
+      "airborneGuard": 0
+    },
+    "frozen": {
+      "frames": 74,
+      "cleared": 0,
+      "airWrite": 0,
+      "defenceWrite": 0,
+      "noAirGuard": 74,
+      "airborneGuard": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "hit_205",
+      "lines": [
+        2,
+        239
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "f7e9a98cd67b52cc8e4cc3a6d71b320576b0964ba808ab9fee7829180a0ab9ce",
+      "traceSha256": "1731348b8b9bed07c5f290ded2c30af0e5e5c070a6b813a10c8868b49d3139af"
+    },
+    {
+      "name": "defense_5a_chain",
+      "lines": [
+        240,
+        473
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1050
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "b7caca7cfd36244e011ca27601d0c5a4a70391b8b0a8f6bc3fc14af985ec5a2b",
+      "traceSha256": "fa881140b9ea247d6728a180a5e2a8dcf699a99f16876b2709bc5b55d308cd46"
+    },
+    {
+      "name": "counter_5c_near",
+      "lines": [
+        474,
+        707
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1050
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "f46e10534637a214ce1d776f196379063f26123f105fc49b50ba05705454dce9",
+      "traceSha256": "a97e0eb43ba94ed6ed860ebd45dfe669714a406b953fa2d102a303b2e7aaf664"
+    },
+    {
+      "name": "counter_2c",
+      "lines": [
+        708,
+        941
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1050
+      ],
+      "powerOverrides": {},
+      "p2X": 14,
+      "stageSha256": "b3672a8db0a6943962194263bb09adbf71ebe5ed6111a4efd07744861444b231",
+      "scenarioSha256": "b3ecfbed9a153719afb596d22aea38708e885f89736aeffc7c2fb03d060266da",
+      "traceSha256": "029aa039202fcea3fd4c233b712f02228600ab60318c1a539fd53b6d5e64bb24"
+    },
+    {
+      "name": "block_215",
+      "lines": [
+        942,
+        1175
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "af0fdce0de342ad046cd24c9073f665f14235d9b7e5b488ea128cc4a10d9f03e",
+      "traceSha256": "edce425756a4bd77a8742b8f7f954efda714d4521bd0a27b027c5a88a7557e3f"
+    },
+    {
+      "name": "hit_600",
+      "lines": [
+        1176,
+        1409
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        925,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "3a4a936f5dc2294e25b81bb9f51dd757d83fa4c4f1c8e75a7c838dfc077d0337",
+      "traceSha256": "a72dc734e98f30c70d01b8aad5d6eeb4b540927495250562278fe8d6f75176b4"
+    },
+    {
+      "name": "high_jump",
+      "lines": [
+        1410,
+        1643
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": 70,
+      "stageSha256": "9c5292f9109b6017fff943f79ecc24d32fc78059129dd4f868fdf60621d6f794",
+      "scenarioSha256": "16cb880efd3ee32231e554ac1d3d10d8150e9e5b33ffdfeb50b86ddca85cff9a",
+      "traceSha256": "2ed3d34c49f57e7cbafba1559169cceecb385892d445b06718fac8ef2d52c7ad"
+    },
+    {
+      "name": "special260_ko",
+      "lines": [
+        1644,
+        1877
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        100
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "56e1a9adf0fc1daf041a834f24d4dc96f0d7cfccc37b1f5201a61d91f6a4c502",
+      "traceSha256": "b52c1f1960676d7a9bd4d569875715530d240d7480c31c9720bb880ed20cef31"
+    },
+    {
+      "name": "hit_600_back",
+      "lines": [
+        1878,
+        2111
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        925,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "5eaf7406d995d2195d602d3a75954353f2921cde86a10589b427610f1a2177aa",
+      "traceSha256": "929af4250a340e7c27ddb8d2c1158c0e0ab38c1bd897077849f472fb09dcbe55"
+    },
+    {
+      "name": "guard_cancel_pause",
+      "lines": [
+        2112,
+        2345
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        925,
+        925
+      ],
+      "powerOverrides": {
+        "2": 1000
+      },
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "33b94d5501b08e5b321f7368887a1b86ca16fdeb4798c67443c1754a27da343b",
+      "traceSha256": "ca1e1d4f3cb8e7a3843fcb7c993e6199f2d419160f9b57f26a278be97ca71901"
+    },
+    {
+      "name": "mode_superpause",
+      "lines": [
+        2346,
+        2579
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_scripts/audit.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {
+        "1": 3000
+      },
+      "p2X": 70,
+      "stageSha256": "9c5292f9109b6017fff943f79ecc24d32fc78059129dd4f868fdf60621d6f794",
+      "scenarioSha256": "8309d6aa314445adc1db5a018c5b49c5f8dd22ef7c9139dc4f65669db0c3c4e3",
+      "traceSha256": "f89f4c9905674b706ba2bfe61922c91904c6a86992c1f06dfa236b44e93ba63b"
+    },
+    {
+      "name": "air_control",
+      "lines": [
+        2580,
+        2989
+      ],
+      "rs2": 35,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_guard_control/control.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "3009e8b8a881857a9b61284decec2994f800ebab4fb6535cd2ebadc5696c1cd8",
+      "traceSha256": "823a2f1e0f5e850b093f6f3afbff66781ad921939fe48b3f4e6ee6519b475ec1"
+    },
+    {
+      "name": "air_neutral",
+      "lines": [
+        2990,
+        3223
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "78da033dabe3b2fd0eb07167a2ba7168aaca07695ede5e66ccd137bca7484b85",
+      "traceSha256": "2434260299a5b1545b6f65235fd21f4b11d6c39844e592f1f8cf24d0af007296"
+    },
+    {
+      "name": "air_back",
+      "lines": [
+        3224,
+        3457
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "c8c2bd27419ca038cd07c4b1756452f1f19affaa5e5fbe7cfab4114d0790e52a",
+      "traceSha256": "2d777a8a2a7d9bfc2ae7a3b1287edf9b00843140c6b0c5aeceb68e52975c46d3"
+    },
+    {
+      "name": "landing_guard",
+      "lines": [
+        3458,
+        3691
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "36e09013bdd6c2a2a340cd63b262ac3fad09ae41d33a46a60d90a3a0001d7152",
+      "traceSha256": "e13f421221490526d402d8463f90677ea38c1836259d9147b673c5b563610534"
+    },
+    {
+      "name": "chip_recovered",
+      "lines": [
+        3692,
+        3925
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "53b97190b57b02af07d222629621ffb56cd626e4767d2c3d688c9e6ac3626448",
+      "traceSha256": "89fffcf0335de19d6090085bad56043023e70bcc71ca7955dea29e517de26e58"
+    },
+    {
+      "name": "chip_chain",
+      "lines": [
+        3926,
+        4159
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "5acf68249a0b9c7204bd9587be044c55b9a508de9115331505907f885d057d57",
+      "traceSha256": "28524f16bcec0a20aa0d7574ab366b93822aa90a828f38630a6a41e11eb6182e"
+    },
+    {
+      "name": "round_down",
+      "lines": [
+        4160,
+        4393
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1050
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "ab9b5c191d655938123a74ec1932ead4e0327861cf8d0e224aff15cb23410be7",
+      "traceSha256": "0511aa6c37329fd0e1635198166e74a94356d04010c640922e0ae28d09c0f6db"
+    },
+    {
+      "name": "round_half",
+      "lines": [
+        4394,
+        4627
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1500
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "dc7b8c45da799ec5b70804c75182a51efc485f613bb9739d59b8310a056a0261",
+      "traceSha256": "b0ae4ca35ae26b7f09a82d98cb9de38cd0b85e798f8b808180960d9c839b8bda"
+    },
+    {
+      "name": "min_damage",
+      "lines": [
+        4628,
+        4861
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        10
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "ea96d86a90934b29e312036131930492eaaa0863966ac25bcb1ca6712c47636f",
+      "traceSha256": "22267df2e963826fbcc2f2bf480f245aedc2d2daa180615c5cbcf0993886b0ed"
+    },
+    {
+      "name": "low_light",
+      "lines": [
+        4862,
+        5095
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        10
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "ddc84e7a0717e8a9b04f9fdae0168c751a2c25d626c3f51a3026a38bb940b068",
+      "traceSha256": "d1598d1225f9d123f42ad390ed3cd391c7d802bfce331e534a9f940bf4f61305"
+    },
+    {
+      "name": "cross_1",
+      "lines": [
+        5096,
+        5329
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1050
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "2da73bfb44c60ea39858c4a808e3329c20202c666f95adb181160a33904fdfce",
+      "traceSha256": "95ceefea5db479dc9d01d588a5832e5cc4e55316e49e29c13fe0e33d00bec79b"
+    },
+    {
+      "name": "cross_2",
+      "lines": [
+        5330,
+        5563
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1050
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "6f7e6609a308d3d744fabd40a3c338b7bd3c46a4cc9abd5d80729bf6be9c2ad5",
+      "traceSha256": "fe64c0f874c9031fe1251a317be553a1d865b86ffd75017099ff79a14366e703"
+    },
+    {
+      "name": "air_control_pause",
+      "lines": [
+        5564,
+        5973
+      ],
+      "rs2": 35,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_guard_control/control.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "7e1f2e62d311e8d77f3dbd22f02d434e4b0959099e5ca31b2caf8d972fd9a8d1",
+      "traceSha256": "fe2f3a075dfa5b11cdcae67bde0caaf9236253fe8c7816c323e024c5c0b85085"
+    },
+    {
+      "name": "air_hold_pause",
+      "lines": [
+        5974,
+        6207
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "e0de35988fe461cee18f80592293810715bb68999590f0193376c636c8627877",
+      "traceSha256": "2f795c255f0b8b964b73b35773ed019b9b72ba81d03befae7f04ba2502991b77"
+    },
+    {
+      "name": "air_contact_pause",
+      "lines": [
+        6208,
+        6441
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "cffd0620fe9aa22d86beafb19fef1998058f7c2fe3ef0d07c8ca165ab398f71e",
+      "traceSha256": "b8e572884c9ab562bc6bda830a7d94e94056bd35434ba1b01b3771d881807f0f"
+    },
+    {
+      "name": "hurt_pause",
+      "lines": [
+        6442,
+        6675
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1050
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "693efa827d14586da372313b5e1c5c138b0eff3cc48e8b6433817834d22a9abb",
+      "traceSha256": "0c479ba671c98be2e3de4de994a447f468f04d3143565e4d9f98820f45d32435"
+    },
+    {
+      "name": "hurt_contact_pause",
+      "lines": [
+        6676,
+        6909
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1050
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "e52773e2645dcf11bd57c71fec0624359dc8ab6306b63a60b829ea840567e9ce",
+      "traceSha256": "64d4e4d1e54e01389c8f82be2c46053f2f0dc0f44c8091c7efca4ad307a3e8d3"
+    },
+    {
+      "name": "air_control_superpause",
+      "lines": [
+        6910,
+        7319
+      ],
+      "rs2": 35,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_guard_control/control.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "968c33fd0a945c2b89ce6c765afc3223e6b30e991d121f824869400520beaa7b",
+      "traceSha256": "8281aae62eb42de7f483cd543ae9ac52e8868a54f25a9b9d51627d4a61d0b6c1"
+    },
+    {
+      "name": "air_hold_superpause",
+      "lines": [
+        7320,
+        7553
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "0e4ce075ad8037451e40f5172d99032f2076c9cde9c3b469d217964337ff8137",
+      "traceSha256": "907e8a47ddb8e030db6e5561bf4960ce044410f0972c6e1f71667c28d647f10e"
+    },
+    {
+      "name": "air_contact_superpause",
+      "lines": [
+        7554,
+        7787
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        925
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "589652517d4d10244ca9f5863c1f5caa9b6f061852c3b5313e3de2559d04886b",
+      "traceSha256": "5a4673630b78ad28f844c356dae5540c8d4893dd15e59c3dff984f7e3b2eded7"
+    },
+    {
+      "name": "hurt_superpause",
+      "lines": [
+        7788,
+        8021
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1050
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "46053e11bac733d67ec3cf3cda88242c7919c7a3f7ac6e0686e73375d2f30734",
+      "traceSha256": "98bbabc62da544b8bf6ec78250f4cd774b922077e878e17debc1ac1272f93f2b"
+    },
+    {
+      "name": "hurt_contact_superpause",
+      "lines": [
+        8022,
+        8255
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1050
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "a55903445a828abfe4fb02fffdb69b7bac218df2d80843585e6454c061e539fb",
+      "traceSha256": "b7dbb9f1701ad2f043acc8e080a58d2688e09213cc211abbb23a1ea9741c348b"
+    },
+    {
+      "name": "edge_0",
+      "lines": [
+        8256,
+        8489
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "3435c05f2e0aa30f9392a458e4ffc940406b0131a56f8607c2ecec61126dc9fd",
+      "traceSha256": "a503d491e1a093cbe683150a3d60966d9441a2abe8d52519a4bcaa8be5dd8277"
+    },
+    {
+      "name": "edge_1",
+      "lines": [
+        8490,
+        8723
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        2
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "17a43e4676f60794e24d630f1d068f660fd8e95ca0dad1ecce0ce014ba55638c",
+      "traceSha256": "6c1feb5b6f2d97f2d25f6b329b376643355c74bfacc751324de64534355170c7"
+    },
+    {
+      "name": "edge_9",
+      "lines": [
+        8724,
+        8957
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        10
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "acb0c2ec5a1aff3ec30fe375f609143224bb49760c9756fa30f60e01af9656b6",
+      "traceSha256": "87f5c8656d3a1d4d71dfec4e16597c685dfd1faf99a4140fd3a081d9f804b8a5"
+    },
+    {
+      "name": "edge_10",
+      "lines": [
+        8958,
+        9191
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        11
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "de7b4343cf7941a23aacdd089051b6a381dc94980de29e81bedee32f739c9a20",
+      "traceSha256": "c5c8cdca88ed1e9473c8865db428ddd479b84460425c16c73029bbc2944ab708"
+    },
+    {
+      "name": "edge_110",
+      "lines": [
+        9192,
+        9425
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        111
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "3467329ded02ec2000d2ceee7b76199934c5bb4092e03f1a3a792a7a059498eb",
+      "traceSha256": "c5cf725da17b4c9f218f7f236e56e30dd317d7c291cffb9014b43d4709a57671"
+    },
+    {
+      "name": "edge_111",
+      "lines": [
+        9426,
+        9659
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        112
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "458e5b530afadfc9a6fc2ecaff9a10566cc79585f5e8f6b8f32a02de7e94cafc",
+      "traceSha256": "d87e882e6127fa6a4813d20d8660f7567517a7668890dc86480375ae1e3de525"
+    },
+    {
+      "name": "edge_221",
+      "lines": [
+        9660,
+        9893
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        222
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "858562ce2435e56f566ae75851174785d706d1aac7a54acc9949d342fc95240b",
+      "traceSha256": "949a4f8208dcca36cfa3baeeb70c16ab056b305675a67e5252b29e0e551c757c"
+    },
+    {
+      "name": "edge_222",
+      "lines": [
+        9894,
+        10127
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        223
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "6a21daace637383a7ce29e6b1c493647dedbc1d314b5de7c72171a0898a83414",
+      "traceSha256": "9dc02e071df3932a605ef91c92ff05d313121de701384dead5c0c42b791dd3fb"
+    },
+    {
+      "name": "edge_332",
+      "lines": [
+        10128,
+        10361
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        333
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "bcb21350b39a74358daa67302810644b795a43e65558f919833159d8dbd25166",
+      "traceSha256": "45a2c9e6bf87a6b85da1adae37ecd4f407f15a79b47fb2f655e22ca6392c2471"
+    },
+    {
+      "name": "edge_333",
+      "lines": [
+        10362,
+        10595
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        334
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "d735b45635445f48e4317a949652a670592f66639f839ceed338962b1ad69dac",
+      "traceSha256": "edbedeb85f0223c7a1e0daa50c3562fa635c53d0488c41bf67c3698527a81d83"
+    },
+    {
+      "name": "edge_443",
+      "lines": [
+        10596,
+        10829
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        444
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "70c326abe58cd62852ee1e1053807ea3415e6f3daea385a3b2bbbd92b270bbcc",
+      "traceSha256": "d47ab09b7935b5aa42a3bce0db479d93c20b12da2312fa6b0253ab763a21dfc2"
+    },
+    {
+      "name": "edge_444",
+      "lines": [
+        10830,
+        11063
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        445
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "23c9213dc53c5955cb4197842744ca9ef640371789b7e9f939acb85fc51c2e14",
+      "traceSha256": "a3baaa0559830ad708a799efc9ac33b2b50c306cb51607deed206a904102a034"
+    },
+    {
+      "name": "edge_554",
+      "lines": [
+        11064,
+        11297
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        555
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "0e14e936fe5ff56e82bc221938030c92c0a78623136de9c6d217040b1c49d491",
+      "traceSha256": "db0fc94a7c3afaf70d0ef47ced54f41b8413aac4ef21703783fde8ae0802de23"
+    },
+    {
+      "name": "edge_555",
+      "lines": [
+        11298,
+        11531
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        556
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "981a83a0e84a3ca39ba6a95a129fadc511b4b2eb63271b1c0abae1715a3bae32",
+      "traceSha256": "7d134405ad859d51c547eea1c95ded9efb8ff58e4640ff24bab31e41084cc789"
+    },
+    {
+      "name": "edge_665",
+      "lines": [
+        11532,
+        11765
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        666
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "2e0a64203131c3f7fc31f8a83c01d39ac98b71f137033f0de6c8725647b6f686",
+      "traceSha256": "e40d9d6382e907305955e4d48cd38c4969862ea3f74b55b077782448a823ad70"
+    },
+    {
+      "name": "edge_666",
+      "lines": [
+        11766,
+        11999
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        667
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "8f6f6cdb1d929e7c4544ab262110ac552c39612d5e27f70f212090e824858116",
+      "traceSha256": "d57d9ad5c8afa71d4d9135eaf57d1a321ffdfe602ac51ea0ebcec73697b14115"
+    },
+    {
+      "name": "edge_776",
+      "lines": [
+        12000,
+        12233
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        777
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "339f490cb6e93512eba2597b1d3e6a1fcb9d026c76c87d75ccaab7724b5ca329",
+      "traceSha256": "cb3e0616ebdbc3a6cf086ce5641bb37c757694458f57d9c3db8acc217dea92d7"
+    },
+    {
+      "name": "edge_777",
+      "lines": [
+        12234,
+        12467
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        778
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "b87a2330b515dc263cb20648158ad9bc76662dd1cc3cb7efa748159504abcf8e",
+      "traceSha256": "43b2659d8a621b7ce3b27ac0848ec63270d60ee1913b0d498bc44c29e803ac2b"
+    },
+    {
+      "name": "edge_887",
+      "lines": [
+        12468,
+        12701
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        888
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "1804f47bb10d68819b237a881e76aca68d808da9e2c17e54d774dd1b641080b9",
+      "traceSha256": "82793ba87c63fc2822989782fc9ec44c271f04d41beaab7bec52ab5c6b18eba2"
+    },
+    {
+      "name": "edge_888",
+      "lines": [
+        12702,
+        12935
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        889
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "f6df4b77107b70165cf0246520aa0d98d8e9cf02e8ed54546182eb7094d5fa67",
+      "traceSha256": "6a28288b386b64942b6eeed4e662a013869667cf998048bc58aa3a6b917b0576"
+    },
+    {
+      "name": "edge_999",
+      "lines": [
+        12936,
+        13169
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1000
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "a753c116a09b050c4d51c63ec399cf08dc5598b8eb485219946b29f688bf0f1e",
+      "traceSha256": "77fe0981fb32b2ca8640ab8804a47d91c52045ae9cdeecab3e4c3b1ce4f3505e"
+    },
+    {
+      "name": "edge_1000",
+      "lines": [
+        13170,
+        13403
+      ],
+      "rs2": 123,
+      "players": [
+        "cz_guard_control/control.def",
+        "cz_scripts/audit.def"
+      ],
+      "life": [
+        1500,
+        1001
+      ],
+      "powerOverrides": {},
+      "p2X": -30,
+      "stageSha256": "297a057c52a2cc9c6ac967bf74e4dfa3e9da3b2795286b766056520d47d91dee",
+      "scenarioSha256": "aed66c8f049036f9de8f7116b60e607e49d7fbfe6ed5a5306f47ba0317fc8039",
+      "traceSha256": "da39eafab8e5006dc24a051179556b0e12d4d79604b44dac828a5998e3c95f3a"
+    }
+  ],
+  "edges": [
+    {
+      "life": 0,
+      "frameInH": 7,
+      "writes": "-2:1",
+      "cd": 1,
+      "fd": 1,
+      "contact": null,
+      "damage": null,
+      "paid": null,
+      "staticDamage": null,
+      "agrees": true
+    },
+    {
+      "life": 1,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.24",
+      "cd": 4.1666669845581055,
+      "fd": 4.1666669845581055,
+      "contact": 14,
+      "damage": 1,
+      "paid": 1,
+      "staticDamage": 1,
+      "agrees": true
+    },
+    {
+      "life": 9,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.24",
+      "cd": 4.1666669845581055,
+      "fd": 4.1666669845581055,
+      "contact": 14,
+      "damage": 9,
+      "paid": 9,
+      "staticDamage": 9,
+      "agrees": true
+    },
+    {
+      "life": 10,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.48",
+      "cd": 2.0833334922790527,
+      "fd": 2.0833334922790527,
+      "contact": 14,
+      "damage": 10,
+      "paid": 10,
+      "staticDamage": 10,
+      "agrees": true
+    },
+    {
+      "life": 110,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.48",
+      "cd": 2.0833334922790527,
+      "fd": 2.0833334922790527,
+      "contact": 14,
+      "damage": 27,
+      "paid": 27,
+      "staticDamage": 27,
+      "agrees": true
+    },
+    {
+      "life": 111,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.52",
+      "cd": 1.9230769872665405,
+      "fd": 1.9230769872665405,
+      "contact": 14,
+      "damage": 29,
+      "paid": 29,
+      "staticDamage": 29,
+      "agrees": true
+    },
+    {
+      "life": 221,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.52",
+      "cd": 1.9230769872665405,
+      "fd": 1.9230769872665405,
+      "contact": 14,
+      "damage": 29,
+      "paid": 29,
+      "staticDamage": 29,
+      "agrees": true
+    },
+    {
+      "life": 222,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.64",
+      "cd": 1.5625,
+      "fd": 1.5625,
+      "contact": 14,
+      "damage": 36,
+      "paid": 36,
+      "staticDamage": 36,
+      "agrees": true
+    },
+    {
+      "life": 332,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.64",
+      "cd": 1.5625,
+      "fd": 1.5625,
+      "contact": 14,
+      "damage": 36,
+      "paid": 36,
+      "staticDamage": 36,
+      "agrees": true
+    },
+    {
+      "life": 333,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.68",
+      "cd": 1.470588207244873,
+      "fd": 1.470588207244873,
+      "contact": 14,
+      "damage": 38,
+      "paid": 38,
+      "staticDamage": 38,
+      "agrees": true
+    },
+    {
+      "life": 443,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.68",
+      "cd": 1.470588207244873,
+      "fd": 1.470588207244873,
+      "contact": 14,
+      "damage": 38,
+      "paid": 38,
+      "staticDamage": 38,
+      "agrees": true
+    },
+    {
+      "life": 444,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.8",
+      "cd": 1.25,
+      "fd": 1.25,
+      "contact": 14,
+      "damage": 45,
+      "paid": 45,
+      "staticDamage": 45,
+      "agrees": true
+    },
+    {
+      "life": 554,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.8",
+      "cd": 1.25,
+      "fd": 1.25,
+      "contact": 14,
+      "damage": 45,
+      "paid": 45,
+      "staticDamage": 45,
+      "agrees": true
+    },
+    {
+      "life": 555,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.84",
+      "cd": 1.1904761791229248,
+      "fd": 1.1904761791229248,
+      "contact": 14,
+      "damage": 47,
+      "paid": 47,
+      "staticDamage": 47,
+      "agrees": true
+    },
+    {
+      "life": 665,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.84",
+      "cd": 1.1904761791229248,
+      "fd": 1.1904761791229248,
+      "contact": 14,
+      "damage": 47,
+      "paid": 47,
+      "staticDamage": 47,
+      "agrees": true
+    },
+    {
+      "life": 666,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.88",
+      "cd": 1.1363636255264282,
+      "fd": 1.1363636255264282,
+      "contact": 14,
+      "damage": 49,
+      "paid": 49,
+      "staticDamage": 49,
+      "agrees": true
+    },
+    {
+      "life": 776,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.88",
+      "cd": 1.1363636255264282,
+      "fd": 1.1363636255264282,
+      "contact": 14,
+      "damage": 49,
+      "paid": 49,
+      "staticDamage": 49,
+      "agrees": true
+    },
+    {
+      "life": 777,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.92",
+      "cd": 1.08695650100708,
+      "fd": 1.08695650100708,
+      "contact": 14,
+      "damage": 52,
+      "paid": 52,
+      "staticDamage": 52,
+      "agrees": true
+    },
+    {
+      "life": 887,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.92",
+      "cd": 1.08695650100708,
+      "fd": 1.08695650100708,
+      "contact": 14,
+      "damage": 52,
+      "paid": 52,
+      "staticDamage": 52,
+      "agrees": true
+    },
+    {
+      "life": 888,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.96",
+      "cd": 1.0416667461395264,
+      "fd": 1.0416667461395264,
+      "contact": 14,
+      "damage": 54,
+      "paid": 54,
+      "staticDamage": 54,
+      "agrees": true
+    },
+    {
+      "life": 999,
+      "frameInH": 7,
+      "writes": "-2:1|-2:0.96",
+      "cd": 1.0416667461395264,
+      "fd": 1.0416667461395264,
+      "contact": 14,
+      "damage": 54,
+      "paid": 54,
+      "staticDamage": 54,
+      "agrees": true
+    },
+    {
+      "life": 1000,
+      "frameInH": 7,
+      "writes": "-2:1",
+      "cd": 1,
+      "fd": 1,
+      "contact": 14,
+      "damage": 56,
+      "paid": 56,
+      "staticDamage": 56,
+      "agrees": true
+    }
+  ],
+  "rows": 13402,
+  "csvSha256LF": "13ae7c4bd9e835ec993d619701314a141ce29e99bfada5ea4c5e41d7645411fa"
+}

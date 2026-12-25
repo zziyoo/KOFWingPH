@@ -1,0 +1,36 @@
+[Info]
+name = "Guard audit"
+mugenversion = 1.0
+
+[Camera]
+startx = 0
+starty = 0
+boundleft = -160
+boundright = 160
+boundhigh = -80
+boundlow = 0
+verticalfollow = 0.2
+floortension = 60
+tension = 50
+
+[PlayerInfo]
+p1startx = -70
+p1starty = 0
+p1facing = 1
+p2startx = -30
+p2starty = 0
+p2facing = -1
+leftbound = -1000
+rightbound = 1000
+
+[Bound]
+screenleft = 15
+screenright = 15
+
+[StageInfo]
+localcoord = 320,240
+zoffset = 220
+autoturn = 1
+resetbg = 1
+
+[BGDef]

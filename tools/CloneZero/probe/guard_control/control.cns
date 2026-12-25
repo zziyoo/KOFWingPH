@@ -1,0 +1,100 @@
+[Data]
+life = 1500
+attack = 100
+defence = 100
+
+[Statedef 5900]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 5900, ready]
+type = ChangeState
+trigger1 = 1
+value = 0
+
+[Statedef 0]
+type = S
+movetype = I
+physics = N
+ctrl = 1
+anim = 0
+
+; The same fixture in P2 is a positive control for the A bit and physical back.
+[Statedef 40]
+type = S
+movetype = I
+physics = N
+ctrl = 0
+anim = 0
+
+[State 40, launch]
+type = ChangeState
+trigger1 = Time >= 4
+value = 50
+
+[Statedef 50]
+type = A
+movetype = I
+physics = N
+ctrl = 1
+anim = 0
+
+[State 50, fixed height]
+type = PosSet
+trigger1 = 1
+y = -45
+
+[Statedef 120]
+type = U
+movetype = I
+physics = N
+anim = 0
+
+[Statedef 154]
+type = A
+movetype = H
+physics = N
+ctrl = 0
+anim = 0
+
+[Statedef 200]
+type = S
+movetype = A
+physics = N
+ctrl = 0
+anim = 200
+
+[State 200, calibration]
+type = AttackMulSet
+trigger1 = Time = 0
+value = IfElse(Command = "half", 0.5, 1)
+
+[State 200, one hit]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+hitflag = MA
+guardflag = MA
+hitonce = 1
+damage = IfElse(Command = "unit", 1, IfElse(Command = "strike", 56, 13)), 13
+pausetime = 0,4
+guard.pausetime = 0,4
+ground.type = High
+ground.hittime = 24
+ground.slidetime = 0
+ground.velocity = 0,0
+guard.ctrltime = 24
+guard.velocity = 0
+air.type = High
+air.hittime = 24
+air.velocity = 0,-2
+airguard.velocity = 0,0
+sparkno = -1
+guard.sparkno = -1
+
+[State 200, ready]
+type = ChangeState
+trigger1 = Time >= 2
+value = 0

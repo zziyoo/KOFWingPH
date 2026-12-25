@@ -1,0 +1,12 @@
+; Collision boxes only. No sprite, sound, or external character files.
+[Begin Action 0]
+Clsn2: 1
+Clsn2[0] = -12,-72,12,0
+-1,0,0,0,-1
+
+[Begin Action 200]
+Clsn1: 1
+Clsn1[0] = 0,-225,300,5
+Clsn2: 1
+Clsn2[0] = -12,-72,12,0
+-1,0,0,0,-1

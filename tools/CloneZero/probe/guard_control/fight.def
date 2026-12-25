@@ -1,0 +1,23 @@
+[Info]
+localcoord = 320,240
+
+[Files]
+[Lifebar]
+[Simul Lifebar]
+[Turns Lifebar]
+[Powerbar]
+[Face]
+[Simul Face]
+[Turns Face]
+[Name]
+[Simul Name]
+[Turns Name]
+[WinIcon]
+[Time]
+framespercount = 60
+[Combo]
+[Round]
+start.waittime = 30
+callfight.time = 1
+ctrl.time = 4
+over.time = 210
