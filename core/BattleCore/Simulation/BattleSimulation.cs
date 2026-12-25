@@ -1509,8 +1509,12 @@ public sealed partial class BattleSimulation
         targets?.Roots(nextFighters);
         var objectCombat=!roundOutroPending ? PrepareObjectCombat(state,
             state.SuperPause.IsActive || superPauseRequest?.IsActive==true,globalFrame,input,targets,random) : null;
+        // Native custom defense is sampled before collision; later contacts on this frame
+        // cannot see a hit reaction just committed by an earlier contact.
+        var hitDefense = new HitDefDefenseFrame(SampleHitDefDefense(nextFighters[0],_roster.Fighter(0)),
+            SampleHitDefDefense(nextFighters[1],_roster.Fighter(1)));
         ApplyCombatSettlement(state.Frame, nextFighters, contacts, candidates, outcomes,
-            state.PendingThrow is null && !lockActiveThisFrame && !strikeClash?objectCombat:null,frozenThisFrame);
+            state.PendingThrow is null && !lockActiveThisFrame && !strikeClash?objectCombat:null,frozenThisFrame,hitDefense);
         if(objectCombat is not null)CommitObjectReceipts(objectCombat,outcomes,nextFighters);
 
         // ── 第 6b 阶段：投技仲裁与结算（D97）——必须晚于打击结算：有效打击会中断投技。
@@ -1565,7 +1569,7 @@ public sealed partial class BattleSimulation
         //    投掷物作为独立实体仍然可以结算（不同来源互不取消），但每名目标每帧至多被
         //    一枚投掷物命中（按 ID 升序取第一枚）。
         bool throwImmune = lockActiveThisFrame || throwLock is not null;
-        ProjectileStep projectileStep = StepProjectiles(state, nextFighters, candidates,
+        ProjectileStep projectileStep = StepProjectiles(state, nextFighters, candidates, hitDefense,
             new[] { throwImmune, throwImmune }, resolveFighterContacts: !roundOutroPending);
 
         // Independent projectiles remain active. A hit to either participant cancels the unresolved grab.
@@ -2559,6 +2563,14 @@ public sealed partial class BattleSimulation
     private static bool HasHitMoveType(FighterLogicState state) =>
         state.IsHitReaction() || state is FighterLogicState.Blockstun or FighterLogicState.AirBlockstun;
 
+    private static DamageRatio? SampleHitDefDefense(FighterState target,FighterDefinition definition) =>
+        HasHitMoveType(target.LogicState) ? definition.HitDefOnHitDefenseMultiplier : null;
+
+    private readonly record struct HitDefDefenseFrame(DamageRatio? First,DamageRatio? Second)
+    {
+        public DamageRatio? For(int seat) => seat==0?First:Second;
+    }
+
     private static DamageScriptState ClearDamageMove(DamageScriptState state) =>
         state with { Pause = 0, ContactDivisor = 1, ContactPending = false };
 
@@ -2570,7 +2582,7 @@ public sealed partial class BattleSimulation
         FighterState[] fighters,
         IReadOnlyList<AttackContact> contacts,
         FighterCandidate[] candidates,
-        CombatSettlement?[] outcomes,ObjectCombatFrame? objects,bool[] frozen)
+        CombatSettlement?[] outcomes,ObjectCombatFrame? objects,bool[] frozen,HitDefDefenseFrame hitDefense)
     {
         if (contacts.Count == 0 && objects is null)
             return;
@@ -2580,14 +2592,14 @@ public sealed partial class BattleSimulation
         if(contacts.Count>0)
             for (int defender = 0; defender < fighters.Length; defender++)
                 outcomes[defender] = ResolveSettlement(defender, fighters, contacts,
-                    candidates[defender].BackHeld, candidates[defender].DownHeld);
+                    candidates[defender].BackHeld, candidates[defender].DownHeld,hitDefense.For(defender));
         // Only two actually eligible root strikes can compete. Geometric contacts, inactive
         // HitDefs and already-consumed contact groups must never confer priority protection.
         // Index is defender, not attacker: suppress the outcome targeting the higher-priority actor.
         if (outcomes[0] is { Blocked:false, HitPriority: int fromOne } &&
             outcomes[1] is { Blocked:false, HitPriority: int fromZero } && fromOne != fromZero)
             outcomes[fromZero > fromOne ? 0 : 1] = null;
-        if(objects is not null)ResolveObjectContacts(objects,fighters,candidates,outcomes,frozen);
+        if(objects is not null)ResolveObjectContacts(objects,fighters,candidates,outcomes,frozen,hitDefense);
 
         for (int defender = 0; defender < fighters.Length; defender++)
         {
@@ -3308,7 +3320,7 @@ public sealed partial class BattleSimulation
     /// 动态 HitDef 从结算前的角色快照读取所属席位的伤害变量。</para>
     /// </summary>
     private ProjectileStep StepProjectiles(BattleState before, FighterState[] fighters,
-        FighterCandidate[] candidates, bool[]? throwImmune = null, bool resolveFighterContacts = true)
+        FighterCandidate[] candidates, HitDefDefenseFrame hitDefense, bool[]? throwImmune = null, bool resolveFighterContacts = true)
     {
         IReadOnlyList<ProjectileState> incoming = before.Projectiles;
         int nextProjectileId = before.NextProjectileId;
@@ -3619,7 +3631,7 @@ public sealed partial class BattleSimulation
             alreadyHit[target] = true;
             ApplyProjectileHit(
                 fighters, projectile, definition, candidates[target].BackHeld, candidates[target].DownHeld,
-                events, span, waveInputs);
+                events, span, waveInputs,hitDefense.For(target));
             if (span is not null)
                 survivors.Add(projectile with { HasContact = true });
         }
@@ -3757,7 +3769,7 @@ public sealed partial class BattleSimulation
 
             alreadyHit[target] = true;
             ApplyProjectileHit(fighters, projectile, definition, candidates[target].BackHeld, candidates[target].DownHeld,
-                events, span, waveInputs);
+                events, span, waveInputs,hitDefense.For(target));
             survivors[i] = projectile with { HasContact = true };
         }
 
@@ -3903,7 +3915,7 @@ public sealed partial class BattleSimulation
         bool downHeld,
         List<ProjectileEvent> events,
         ProjectileHitSpan? span,
-        FighterState[]? waveInputs)
+        FighterState[]? waveInputs, DamageRatio? sourceHitDefense)
     {
         int target = 1 - projectile.OwnerFighterId;
         FighterState defender = fighters[target];
@@ -3931,7 +3943,7 @@ public sealed partial class BattleSimulation
         if (guarding)
         {
             int chip = DynamicDamageRules.ApplyEntityChip(span?.GuardDamage ?? 0, _roster.Fighter(target).DamageRules,
-                HasHitMoveType(defender.LogicState));
+                HasHitMoveType(defender.LogicState),sourceHitDefense);
             FixedPoint knockback = hit.BlockKnockback;
             FixedPoint knockbackX = direction > 0 ? knockback : -knockback;
             FixedPoint friction = knockback == FixedPoint.Zero
@@ -3976,16 +3988,17 @@ public sealed partial class BattleSimulation
             {
                 counterHit = projectile.DynamicCounterHit;
                 damage = rules.ApplyPayload(latched, _roster.Fighter(target).DamageRules,
-                    HasHitMoveType(waveInputs![target].LogicState));
+                    HasHitMoveType(waveInputs![target].LogicState),sourceHitDefense);
             }
             else
             {
                 // Legacy snapshots/tests predating the spawn-time latch.
                 counterHit = waveInputs![owner].DamageScript.CounterAge > 0;
                 damage = rules.ComputeEntity(dynamic, waveInputs![owner].DamageScript,
-                    _roster.Fighter(target).DamageRules, HasHitMoveType(waveInputs[target].LogicState));
+                    _roster.Fighter(target).DamageRules, HasHitMoveType(waveInputs[target].LogicState),sourceHitDefense);
             }
         }
+        if(span?.DynamicDamage is null)damage=DynamicDamageRules.ApplyFixedHitDefDefense(damage,sourceHitDefense);
         int healthAfter = defender.Health - damage;
         if (healthAfter < 0)
             healthAfter = 0;
@@ -4197,7 +4210,7 @@ public sealed partial class BattleSimulation
         FighterState[] fighters,
         IReadOnlyList<AttackContact> contacts,
         bool backHeld,
-        bool downHeld)
+        bool downHeld, DamageRatio? sourceHitDefense)
     {
         FighterState attackerState = fighters[1 - defender];
         if (attackerState.MoveStartedFrame < 0 || attackerState.MoveId is not { } moveId ||
@@ -4225,7 +4238,7 @@ public sealed partial class BattleSimulation
                 backHeld, downHeld, history.Groups, group, attackerDefinition.DamageRules,
                 _roster.Fighter(defender),
                 IsAttacking(defenderState, _roster.Fighter(defender)),
-                move.SourceProgram is not null?attackerState.SourceAction?.EvaluatedHitDef:null);
+                move.SourceProgram is not null?attackerState.SourceAction?.EvaluatedHitDef:null,sourceHitDefense);
             settlement = settlement with
             {
                 ForceKnockdown = attack.ForceKnockdown,
@@ -4252,7 +4265,7 @@ public sealed partial class BattleSimulation
     private static CombatSettlement ResolveAttack(AttackDefinition attack, string moveId,
         FighterState attackerState, FighterState defenderState, bool backHeld, bool downHeld, uint lifetimeGroups, uint group,
         DynamicDamageRules? attackerRules, FighterDefinition defenderDefinition, bool defenderAttacking,
-        EvaluatedSourceHitDef? evaluatedSource)
+        EvaluatedSourceHitDef? evaluatedSource, DamageRatio? sourceHitDefense)
     {
         DynamicDamageRules? defenderRules = defenderDefinition.DamageRules;
         // D79 与 D131 的传统状态资格保持不变。正式档允许在地面防御硬直中继续持后防独立接触。
@@ -4283,10 +4296,12 @@ public sealed partial class BattleSimulation
         {
             int chipDamage = evaluatedSource?.GuardDamage ?? (attack.DynamicGuardDamage is { } dynamicGuard
                 ? payload?.GuardDamage is { } rawGuard
-                    ? attackerRules!.ApplyPayload(rawGuard, defenderRules, HasHitMoveType(defenderState.LogicState))
+                    ? attackerRules!.ApplyPayload(rawGuard, defenderRules, HasHitMoveType(defenderState.LogicState),sourceHitDefense)
                     : attackerRules!.Compute(dynamicGuard, attackerState.DamageScript, defenderRules,
-                    HasHitMoveType(defenderState.LogicState))
+                    HasHitMoveType(defenderState.LogicState),sourceHitDefense)
                 : attack.GuardDamage);
+            if(evaluatedSource?.GuardDamage is not null || attack.DynamicGuardDamage is null)
+                chipDamage=DynamicDamageRules.ApplyFixedHitDefDefense(chipDamage,sourceHitDefense);
             var guardStop=attack.ResolveMeleeHitstop(blocked:true);
             return new CombatSettlement(
                 Blocked: true, Damage: chipDamage, StunFrames: attack.BlockstunFrames,
@@ -4307,11 +4322,13 @@ public sealed partial class BattleSimulation
             : payload?.Counter ?? defenderAttacking;
         int damage = evaluatedSource?.Damage ?? (attack.DynamicDamage is { } dynamic
             ? payload?.Damage is { } rawDamage
-                ? attackerRules!.ApplyPayload(rawDamage, defenderRules, HasHitMoveType(defenderState.LogicState))
-                : attackerRules!.Compute(dynamic, attackerState.DamageScript, defenderRules, HasHitMoveType(defenderState.LogicState))
+                ? attackerRules!.ApplyPayload(rawDamage, defenderRules, HasHitMoveType(defenderState.LogicState),sourceHitDefense)
+                : attackerRules!.Compute(dynamic, attackerState.DamageScript, defenderRules, HasHitMoveType(defenderState.LogicState),sourceHitDefense)
             : payload?.Damage is { } fixedPayload ? checked((int)fixedPayload)
             : lifetimeGroups != 0 && attack.DamageAfterPriorContact is { } afterContact ? afterContact
             : counterHit ? attack.CounterDamage ?? attack.Damage : attack.Damage);
+        if(evaluatedSource?.Damage is not null || attack.DynamicDamage is null)
+            damage=DynamicDamageRules.ApplyFixedHitDefDefense(damage,sourceHitDefense);
         var hitStop=attack.ResolveMeleeHitstop(blocked:false);
         return new CombatSettlement(
             Blocked: false, Damage: damage, StunFrames: attack.HitstunFrames,

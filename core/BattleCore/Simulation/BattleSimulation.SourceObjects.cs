@@ -122,7 +122,7 @@ public sealed partial class BattleSimulation
     // Incoming and outgoing decisions can both succeed on the last live tick; removals
     // cascade in the committed object lifecycle, not midway through determining hits.
     private void ResolveObjectContacts(ObjectCombatFrame view,FighterState[] fighters,FighterCandidate[] candidates,
-        CombatSettlement?[] outcomes,bool[] frozen)
+        CombatSettlement?[] outcomes,bool[] frozen,HitDefDefenseFrame hitDefense)
     {
         foreach(var item in view.Active) {
             // This paired subdomain only accepts receiver-owned, non-entry empty-collision AIR.
@@ -149,7 +149,7 @@ public sealed partial class BattleSimulation
                             MoveStartedFrame=-1,MaxModeRemainingFrames=0};
                         var settled=ResolveAttack(attack,item.DefinitionId,origin,defender,
                             candidates[target].BackHeld,candidates[target].DownHeld,0,0,null,_roster.Fighter(target),
-                            IsAttacking(defender,_roster.Fighter(target)),item.Execution.EvaluatedHitDef) with {
+                            IsAttacking(defender,_roster.Fighter(target)),item.Execution.EvaluatedHitDef,hitDefense.For(target)) with {
                                 SourceObjectId=item.InstanceId,ForceKnockdown=attack.ForceKnockdown,
                                 ContactBox=new AttackContactBox(owner,item.DefinitionId,box,SourceObjectId:item.InstanceId),
                             };

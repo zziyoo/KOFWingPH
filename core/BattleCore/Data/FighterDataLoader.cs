@@ -183,7 +183,9 @@ public static class FighterDataLoader
                 aiHints: BuildAiHints(dto.Ai, moves, sourceName),
                 sourceNeutral:dto.SourceNeutral is {} neutral
                     ? schema!=SupportedSchemaVersion?throw new ArgumentException("Root-neutral requires schema v2."):SourceRootNeutralProgram.Parse(neutral):null,
-                winnerClockCorpus:dto.WinnerClockSource is {} owned ? SourceWinnerClockCorpus.Parse(owned):null),
+                winnerClockCorpus:dto.WinnerClockSource is {} owned ? SourceWinnerClockCorpus.Parse(owned):null,
+                hitDefOnHitDefenseMultiplier:dto.HitDefOnHitDefenseMultiplier is {} defense
+                    ? DamageFraction(defense,sourceName,"hitDefOnHitDefenseMultiplier"):null),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
     }

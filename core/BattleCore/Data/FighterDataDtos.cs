@@ -91,6 +91,8 @@ public sealed class FighterDocumentDto
 
     [JsonPropertyName("damageRules")]
     public DamageRulesDto? DamageRules { get; set; }
+    [JsonPropertyName("hitDefOnHitDefenseMultiplier")]
+    public FractionDto? HitDefOnHitDefenseMultiplier { get; set; }
 
     [JsonPropertyName("ai")]
     public FighterAiDto? Ai { get; set; }

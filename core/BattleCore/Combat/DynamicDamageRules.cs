@@ -71,9 +71,9 @@ public sealed class DynamicDamageRules
     public bool CounterAirAttacks { get; }
 
     internal int Compute(DynamicAttackDamage attack, DamageScriptState script,
-        DynamicDamageRules? defenderRules, bool defenderInHitReaction)
+        DynamicDamageRules? defenderRules, bool defenderInHitReaction, DamageRatio? sourceHitDefense = null)
     {
-        return ApplyPayload(EvaluatePayload(attack, script), defenderRules, defenderInHitReaction);
+        return ApplyPayload(EvaluatePayload(attack, script), defenderRules, defenderInHitReaction, sourceHitDefense);
     }
 
     internal long EvaluatePayload(DynamicAttackDamage attack, DamageScriptState script)
@@ -84,9 +84,9 @@ public sealed class DynamicDamageRules
         return (long)((Int128)quotient * BaseScale.Numerator / BaseScale.Denominator);
     }
 
-    internal int ApplyPayload(long raw, DynamicDamageRules? defenderRules, bool defenderInHitReaction) =>
+    internal int ApplyPayload(long raw, DynamicDamageRules? defenderRules, bool defenderInHitReaction, DamageRatio? sourceHitDefense = null) =>
         raw == 0 || AttackMultiplier.Numerator == 0 ? 0
-            : RoundAppliedDamage(raw, AttackMultiplier, defenderRules, defenderInHitReaction);
+            : RoundAppliedDamage(raw, AttackMultiplier, defenderRules, defenderInHitReaction, sourceHitDefense);
 
     /// <summary>
     /// Throw damage keeps the original controller order: one floor after multiplying
@@ -108,7 +108,7 @@ public sealed class DynamicDamageRules
         raw == 0 ? 0 : RoundAppliedDamage(raw, DamageRatio.One, defenderRules, defenderInHitReaction: true);
 
     internal int ComputeEntity(DynamicAttackDamage attack, DamageScriptState owner,
-        DynamicDamageRules? defenderRules, bool defenderInHitReaction)
+        DynamicDamageRules? defenderRules, bool defenderInHitReaction, DamageRatio? sourceHitDefense = null)
     {
         int basis = owner.CounterAge > 0 ? attack.CounterBase : attack.NormalBase;
         Int128 raw = (Int128)(basis - (attack.UseVariance ? owner.Variance : 0)) * BaseScale.Numerator * AttackMultiplier.Numerator
@@ -116,20 +116,32 @@ public sealed class DynamicDamageRules
         if (raw <= 0)
             return 0;
 
-        return RoundAppliedDamage(raw, DamageRatio.One, defenderRules, defenderInHitReaction);
+        return RoundAppliedDamage(raw, DamageRatio.One, defenderRules, defenderInHitReaction, sourceHitDefense);
     }
 
-    internal static int ApplyEntityChip(int raw, DynamicDamageRules? defenderRules, bool defenderInHitReaction) =>
-        raw == 0 ? 0 : RoundAppliedDamage(raw, DamageRatio.One, defenderRules, defenderInHitReaction);
+    internal static int ApplyEntityChip(int raw, DynamicDamageRules? defenderRules, bool defenderInHitReaction, DamageRatio? sourceHitDefense = null) =>
+        raw == 0 ? 0 : RoundAppliedDamage(raw, DamageRatio.One, defenderRules, defenderInHitReaction, sourceHitDefense);
+
+    // Raw static and source-evaluated HitDef damage has not passed through the dynamic rounding path.
+    internal static int ApplyFixedHitDefDefense(int raw, DamageRatio? sourceHitDefense) =>
+        raw == 0 || sourceHitDefense is null ? raw :
+            RoundAppliedDamage(raw, DamageRatio.One, null, false, sourceHitDefense);
 
     private static int RoundAppliedDamage(Int128 raw, DamageRatio attack,
-        DynamicDamageRules? defenderRules, bool defenderInHitReaction)
+        DynamicDamageRules? defenderRules, bool defenderInHitReaction, DamageRatio? sourceHitDefense = null)
     {
         DamageRatio defense = defenderRules?.DefenseMultiplier ?? DamageRatio.One;
         DamageRatio reaction = defenderInHitReaction
             ? defenderRules?.HitstunDefenseMultiplier ?? DamageRatio.One : DamageRatio.One;
         Int128 numerator = raw * attack.Numerator * defense.Numerator * reaction.Numerator;
         Int128 denominator = (Int128)attack.Denominator * defense.Denominator * reaction.Denominator;
+        if(sourceHitDefense is {} factor)
+        {
+            // Opt-in receiver definition excludes overlapping legacy defense multipliers.
+            // Combine the factor before the sole final nearest rounding.
+            numerator *= factor.Numerator;
+            denominator *= factor.Denominator;
+        }
         return (int)Int128.Clamp((2 * numerator + denominator) / (2 * denominator), 1, int.MaxValue);
     }
 }

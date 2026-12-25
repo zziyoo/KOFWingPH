@@ -181,8 +181,13 @@ public sealed class FighterDefinition
         OriginalPushDefinition? originalPush = null,
         bool continueGroundGuardWhileHeld = false,
         bool useStandardActionBuffer = false,
-        FighterAiHints? aiHints = null, SourceRootNeutralProgram? sourceNeutral = null,SourceWinnerClockCorpus? winnerClockCorpus=null)
+        FighterAiHints? aiHints = null, SourceRootNeutralProgram? sourceNeutral = null,SourceWinnerClockCorpus? winnerClockCorpus=null,
+        DamageRatio? hitDefOnHitDefenseMultiplier=null)
     {
+        if(hitDefOnHitDefenseMultiplier is {} factor && (factor.Numerator<=0 || factor.Denominator<=0 ||
+            damageRules is {} legacy && (legacy.DefenseMultiplier!=DamageRatio.One || legacy.HitstunDefenseMultiplier!=DamageRatio.One)))
+            throw new ArgumentException("Explicit OnHit defense requires a positive ratio and unity legacy defense ratios.",nameof(hitDefOnHitDefenseMultiplier));
+        HitDefOnHitDefenseMultiplier=hitDefOnHitDefenseMultiplier;
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
         ArgumentNullException.ThrowIfNull(commands);
@@ -494,6 +499,10 @@ public sealed class FighterDefinition
     public OriginalPushDefinition? OriginalPush { get; }
     public IReadOnlyList<FixedRect>? NeutralAirHurtboxes { get; }
     public DynamicDamageRules? DamageRules { get; }
+
+    /// <summary>Opt-in constant receiver damage factor, sampled once before HitDef collision while in hit/guard reaction.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DamageRatio? HitDefOnHitDefenseMultiplier { get; }
 
     private readonly Dictionary<string, IReadOnlyList<MoveDefinition>> _movesByCommandId;
     private readonly Dictionary<string, IReadOnlyList<MoveDefinition>> _maxModeMovesByCommandId;
