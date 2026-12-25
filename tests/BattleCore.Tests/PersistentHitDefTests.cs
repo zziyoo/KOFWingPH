@@ -137,6 +137,49 @@ public sealed class PersistentHitDefTests
     }
 
     [Fact]
+    public void EntryCounterUsesPreviousStateButLaterHitDefExecutionUsesCurrentCounter()
+    {
+        var rules = new DynamicDamageRules(new DamageRatio(1000, 145), DamageRatio.One, DamageRatio.One,
+            DamageRatio.One, 0, 10, false, HitDefDamageRounding.Ceil);
+        var attack = new AttackDefinition(20, 40, 30, 30, firstActiveFrame: 2, lastActiveFrame: 3, contactGroup: 1,
+            dynamicDamage: new DynamicAttackDamage(18, 21, false, false),
+            retainedHitDef: new HitDefExecution("main", [0, 2], counterUsesPreviousState: true));
+        var move = new MoveDefinition("Strike", "Strike", 4, 4, 3, attacks: [attack]);
+        var fighter = new FighterDefinition("Fighter",
+            [new CommandDefinition("Strike", [], InputBits.HeavyPunch)], [move], damageRules: rules);
+        var longMove = new MoveDefinition("Long", "Long", 20, 2, 2,
+            attacks: [new AttackDefinition(20, 40, 30, 30, damage: 0)]);
+        var target = new FighterDefinition("Target", [new CommandDefinition("Long", [], InputBits.LightPunch)],
+            [longMove]);
+        var sim = new BattleSimulation(new FightRoster(fighter, target));
+        var state = new BattleState(0, [
+            FighterState.Create(0, 1000, 0, Facing.Right),
+            FighterState.Create(1, 1000, 250, Facing.Left) with {
+                LogicState = FighterLogicState.Startup, MoveId = "Long", MoveStartedFrame = 0,
+                MoveElapsedFrames = 0, PhaseRemainingFrames = 20 }], BattleState.CurrentStateVersion);
+
+        state = Advance(sim, state, InputBits.HeavyPunch); // move tick 0, previous state was neutral
+        Assert.False(state.Fighter(0).HitDefPayloads!.Find("main")!.Value.Counter);
+        Assert.Equal(125, state.Fighter(0).HitDefPayloads!.Find("main")!.Value.Damage);
+        state = Advance(sim, state); // move tick 1
+        Assert.Equal(125, state.Fighter(0).HitDefPayloads!.Find("main")!.Value.Damage);
+        state = Advance(sim, state); // move tick 2 re-executes HitDef with State -2 now seeing the move
+        Assert.True(state.Fighter(0).HitDefPayloads!.Find("main")!.Value.Counter);
+        Assert.Equal(145, state.Fighter(0).HitDefPayloads!.Find("main")!.Value.Damage);
+
+        state = new BattleState(state.Frame, [state.Fighter(0), state.Fighter(1) with { PositionX = 40 }],
+            state.StateVersion);
+        var events = new List<BattleEvent>();
+        for (int i = 0; i < 8; i++)
+        {
+            var step = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None));
+            state = step.State;
+            events.AddRange(step.Events);
+        }
+        Assert.Equal(145, Assert.Single(events, e => e.Type == BattleEventType.Hit).Amount);
+    }
+
+    [Fact]
     public void DefenseAndReactionRemainContactTimeInputs()
     {
         // raw=96; 0.8 attack * 0.5 defense * 0.97 hit reaction => round(37.248)=37.

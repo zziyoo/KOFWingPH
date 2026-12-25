@@ -130,7 +130,8 @@
     "varianceMaximum": 0,
     "counterGraceTicks": 10,
     "counterAirAttacks": true,
-    "hitDefRounding": "ceil"
+    "hitDefRounding": "ceil",
+    "throwRounding": "ceil"
   },
   "groundHurtboxes": {
     "standing": [
@@ -596,6 +597,13 @@
             "useContactDivisor": false,
             "useVariance": false
           },
+          "retainedHitDef": {
+            "identity": "normal205",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
+          },
           "hitstunFrames": 11,
           "blockstunFrames": 9,
           "hitstopFrames": 1,
@@ -925,6 +933,13 @@
             "counterBase": 10,
             "useContactDivisor": false,
             "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "normal200",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
           },
           "hitstunFrames": 11,
           "blockstunFrames": 9,
@@ -1260,6 +1275,13 @@
             "useContactDivisor": false,
             "useVariance": false
           },
+          "retainedHitDef": {
+            "identity": "normal215",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
+          },
           "hitstunFrames": 19,
           "blockstunFrames": 18,
           "hitstopFrames": 44,
@@ -1474,6 +1496,13 @@
             "counterBase": 21,
             "useContactDivisor": false,
             "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "normal210",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
           },
           "hitstunFrames": 19,
           "blockstunFrames": 18,
@@ -1776,6 +1805,13 @@
             "useContactDivisor": false,
             "useVariance": false
           },
+          "retainedHitDef": {
+            "identity": "normal225",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
+          },
           "hitstunFrames": 11,
           "blockstunFrames": 9,
           "hitstopFrames": 1,
@@ -2072,6 +2108,13 @@
             "counterBase": 10,
             "useContactDivisor": false,
             "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "normal220",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
           },
           "hitstunFrames": 11,
           "blockstunFrames": 9,
@@ -2373,6 +2416,13 @@
             "counterBase": 19,
             "useContactDivisor": false,
             "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "normal235",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
           },
           "hitstunFrames": 19,
           "blockstunFrames": 18,
@@ -2753,6 +2803,13 @@
             "useContactDivisor": false,
             "useVariance": false
           },
+          "retainedHitDef": {
+            "identity": "normal230",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
+          },
           "hitstunFrames": 19,
           "blockstunFrames": 18,
           "hitstopFrames": 11,
@@ -3051,6 +3108,13 @@
             "useContactDivisor": false,
             "useVariance": false
           },
+          "retainedHitDef": {
+            "identity": "normal400",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
+          },
           "hitstunFrames": 11,
           "blockstunFrames": 10,
           "hitstopFrames": 11,
@@ -3123,6 +3187,13 @@
             "counterBase": 10,
             "useContactDivisor": false,
             "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "normal400",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
           },
           "hitstunFrames": 11,
           "blockstunFrames": 10,
@@ -3403,6 +3474,13 @@
             "counterBase": 21,
             "useContactDivisor": false,
             "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "normal410",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
           },
           "hitstunFrames": 19,
           "blockstunFrames": 18,
@@ -3702,6 +3780,13 @@
             "useContactDivisor": false,
             "useVariance": false
           },
+          "retainedHitDef": {
+            "identity": "normal420",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
+          },
           "hitstunFrames": 11,
           "blockstunFrames": 10,
           "hitstopFrames": 11,
@@ -3774,6 +3859,13 @@
             "counterBase": 9,
             "useContactDivisor": false,
             "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "normal420",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
           },
           "hitstunFrames": 11,
           "blockstunFrames": 10,
@@ -4096,6 +4188,13 @@
             "useContactDivisor": false,
             "useVariance": false
           },
+          "retainedHitDef": {
+            "identity": "normal430",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
+          },
           "hitstunFrames": 19,
           "blockstunFrames": 18,
           "hitstopFrames": 11,
@@ -4168,6 +4267,13 @@
             "counterBase": 19,
             "useContactDivisor": false,
             "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "normal430",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
           },
           "hitstunFrames": 19,
           "blockstunFrames": 18,
@@ -4347,6 +4453,13 @@
             "useContactDivisor": false,
             "useVariance": false
           },
+          "retainedHitDef": {
+            "identity": "normal600",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
+          },
           "hitstunFrames": 11,
           "blockstunFrames": 10,
           "hitstopFrames": 11,
@@ -4524,6 +4637,13 @@
             "counterBase": 19,
             "useContactDivisor": false,
             "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "normal610",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
           },
           "hitstunFrames": 19,
           "blockstunFrames": 10,
@@ -4703,6 +4823,13 @@
             "useContactDivisor": false,
             "useVariance": false
           },
+          "retainedHitDef": {
+            "identity": "normal620",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
+          },
           "hitstunFrames": 11,
           "blockstunFrames": 10,
           "hitstopFrames": 11,
@@ -4881,6 +5008,13 @@
             "useContactDivisor": false,
             "useVariance": false
           },
+          "retainedHitDef": {
+            "identity": "normal630",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
+          },
           "hitstunFrames": 19,
           "blockstunFrames": 10,
           "hitstopFrames": 11,
@@ -5058,6 +5192,13 @@
             "counterBase": 19,
             "useContactDivisor": false,
             "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "normal640",
+            "ticks": [
+              0
+            ],
+            "counterUsesPreviousState": true
           },
           "hitstunFrames": 23,
           "blockstunFrames": 22,

@@ -273,6 +273,13 @@ public static class FighterDataLoader
             "ceil" => HitDefDamageRounding.Ceil,
             _ => throw Fail(source, path + ".hitDefRounding", "hitDefRounding must be \"legacy\" or \"ceil\"."),
         };
+        string? throwRoundingText = dto.ThrowRounding?.Trim().ToLowerInvariant();
+        ThrowDamageRounding throwRounding = throwRoundingText switch
+        {
+            null or "" or "legacy" => ThrowDamageRounding.Legacy,
+            "ceil" => ThrowDamageRounding.Ceil,
+            _ => throw Fail(source, path + ".throwRounding", "throwRounding must be \"legacy\" or \"ceil\"."),
+        };
         return Guard(() => new DynamicDamageRules(
             DamageFraction(dto.BaseScale, source, path + ".baseScale"),
             DamageFraction(dto.AttackMultiplier, source, path + ".attackMultiplier"),
@@ -280,7 +287,7 @@ public static class FighterDataLoader
             DamageFraction(dto.HitstunDefenseMultiplier, source, path + ".hitstunDefenseMultiplier"),
             RequiredInt(dto.VarianceMaximum, source, path + ".varianceMaximum"),
             RequiredInt(dto.CounterGraceTicks, source, path + ".counterGraceTicks"), dto.CounterAirAttacks,
-            rounding), source, path);
+            rounding, throwRounding), source, path);
     }
 
     private static DamageRatio DamageFraction(FractionDto? dto, string source, string path)
@@ -609,7 +616,7 @@ public static class FighterDataLoader
             retainedHitDef: dto.RetainedHitDef is { } execution ? new HitDefExecution(
                 RequiredString(execution.Identity, source, path + ".retainedHitDef.identity"),
                 execution.Ticks ?? throw Fail(source, path + ".retainedHitDef.ticks", "Required execution ticks missing."),
-                execution.OnlyWhileUnconfirmed) : null,
+                execution.OnlyWhileUnconfirmed, execution.CounterUsesPreviousState) : null,
             getPowerHit: dto.GetPowerHit ?? 0,
             getPowerGuard: dto.GetPowerGuard ?? 0,
             givePowerHit: dto.GivePowerHit ?? 0,

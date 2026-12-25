@@ -106,6 +106,9 @@ public sealed class CloneZeroImportTests
             Assert.False(attack.DynamicDamage!.UseVariance);
             Assert.True(attack.LastActiveFrame < move.ActiveFrames);
             Assert.True(normalDamage > 0 && counterDamage >= normalDamage);
+            Assert.NotNull(attack.RetainedHitDef);
+            Assert.Equal(new[] { 0 }, attack.RetainedHitDef!.Ticks);
+            Assert.True(attack.RetainedHitDef.CounterUsesPreviousState);
         });
         Assert.NotNull(move.HurtboxTimeline);
         Assert.Equal(move.TotalFrames, move.HurtboxTimeline!.Sum(span => span.Frames));
@@ -425,6 +428,9 @@ public sealed class CloneZeroImportTests
             Step(sim, ref state, events, InputBits.None);
         Step(sim, ref state, events, InputBits.LightKick);
         Assert.Equal("CloneZero2000Normal225", state.Fighter(0).MoveId);
+        var chainPayload = Assert.Single(state.Fighter(0).HitDefPayloads!.Payloads);
+        Assert.False(chainPayload.Counter);
+        Assert.Equal(56, chainPayload.Damage);
 
         // Whiff chain at far range: 200 -> 220 at move tick 7 (AnimElem=5).
         var (simW, stateW, eventsW) = Begin(-300, 300);
@@ -652,12 +658,15 @@ public sealed class CloneZeroImportTests
         // Source life-based DefenceMulSet (Zero2k0.cns:86-136) is constant 1 here.
         Assert.Equal((1, 1), (fighter.DamageRules!.DefenseMultiplier.Numerator,
             fighter.DamageRules.DefenseMultiplier.Denominator));
+        Assert.Equal(HitDefDamageRounding.Ceil, fighter.DamageRules.HitDefRounding);
+        Assert.Equal(ThrowDamageRounding.Ceil, fighter.DamageRules.ThrowRounding);
     }
 
     [Fact]
     public void CounterHitDynamicDamageMatchesSourceCeilFormula()
     {
-        // Source: Ceil((18+var(5))*fvar(1)*1000/145) with var(5)=3 on counter hit = 145.
+        // Native: State -2 runs before the state change, so a Time=0 HitDef entered from neutral
+        // latches var(5)=0 (normal basis) even though the opponent is already attacking.
         var fighters = new[] {
             FighterState.Create(0, 1000, -20, Facing.Right),
             FighterState.Create(1, 1000, 20, Facing.Left) with {
@@ -670,12 +679,20 @@ public sealed class CloneZeroImportTests
         var sim = new BattleSimulation(new FightRoster(Zero(), Zero()));
         var events = new List<BattleEvent>();
         Step(sim, ref state, events, InputBits.HeavyPunch);
+        var payload = Assert.Single(state.Fighter(0).HitDefPayloads!.Payloads);
+        Assert.False(payload.Counter);
+        Assert.Equal(125, payload.Damage);
+        // Next tick var(5) is active, but the retained payload keeps the entry-frame value.
+        Step(sim, ref state, events, InputBits.None);
+        Assert.True(state.Fighter(0).DamageScript.CounterAge > 0);
+        Assert.Equal(125, Assert.Single(state.Fighter(0).HitDefPayloads!.Payloads).Damage);
         int guard = 0;
         while (!events.Any(e => e.Type == BattleEventType.Hit) && guard++ < 40)
             Step(sim, ref state, events, InputBits.None);
         var hit = Assert.Single(events, e => e.Type == BattleEventType.Hit);
-        Assert.Equal(145, hit.Amount);
-        // 5A counter: basis 10 -> source Ceil(68.97)=69.
+        Assert.Equal(125, hit.Amount);
+
+        // 5A entered from neutral while the opponent attacks: native latches normal 56.
         var fightersA = new[] {
             FighterState.Create(0, 1000, -20, Facing.Right),
             FighterState.Create(1, 1000, 20, Facing.Left) with {
@@ -687,10 +704,80 @@ public sealed class CloneZeroImportTests
         var stateA = new BattleState(0, fightersA, BattleState.CurrentStateVersion);
         var eventsA = new List<BattleEvent>();
         Step(sim, ref stateA, eventsA, InputBits.LightPunch);
+        Assert.Equal(56, Assert.Single(stateA.Fighter(0).HitDefPayloads!.Payloads).Damage);
         guard = 0;
         while (!eventsA.Any(e => e.Type == BattleEventType.Hit) && guard++ < 40)
             Step(sim, ref stateA, eventsA, InputBits.None);
-        Assert.Equal(69, eventsA.Single(e => e.Type == BattleEventType.Hit).Amount);
+        Assert.Equal(56, eventsA.Single(e => e.Type == BattleEventType.Hit).Amount);
+    }
+
+    [Fact]
+    public void CounterLatchFollowsSourceEntryStateAcrossCancelAndSimultaneousStart()
+    {
+        var fighter = Zero();
+        // Simultaneous startup from neutral: both Time=0 HitDefs latch normal damage.
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        var state = new BattleState(0, new[] {
+            FighterState.Create(0, 1000, -30, Facing.Right),
+            FighterState.Create(1, 1000, 30, Facing.Left) }, BattleState.CurrentStateVersion);
+        var events = new List<BattleEvent>();
+        Step(sim, ref state, events, InputBits.HeavyPunch, InputBits.HeavyPunch);
+        Assert.All(state.Fighter(0).HitDefPayloads!.Payloads, p =>
+        {
+            Assert.False(p.Counter);
+            Assert.Equal(125, p.Damage);
+        });
+        Assert.All(state.Fighter(1).HitDefPayloads!.Payloads, p =>
+        {
+            Assert.False(p.Counter);
+            Assert.Equal(125, p.Damage);
+        });
+        for (int i = 0; i < 40; i++) Step(sim, ref state, events, InputBits.None, InputBits.None);
+        var hits = events.Where(e => e.Type == BattleEventType.Hit).ToArray();
+        Assert.Equal(2, hits.Length);
+        Assert.All(hits, hit => Assert.Equal(125, hit.Amount));
+
+        // Cancel from a prior counter state: old StateNo 200 already qualifies for var(5),
+        // so the new Time=0 HitDef latches the counter basis while the opponent is attacking.
+        var simC = new BattleSimulation(new FightRoster(fighter, fighter));
+        var stateC = new BattleState(0, new[] {
+            FighterState.Create(0, 1000, -300, Facing.Right),
+            FighterState.Create(1, 1000, 300, Facing.Left) with {
+                LogicState = FighterLogicState.Startup, MoveId = "CloneZero2000Normal410",
+                MoveStartedFrame = 0, MoveElapsedFrames = 0, PhaseRemainingFrames = 80 } },
+            BattleState.CurrentStateVersion);
+        var eventsC = new List<BattleEvent>();
+        Step(simC, ref stateC, eventsC, InputBits.LightPunch);
+        Assert.Equal("CloneZero2000Normal200", stateC.Fighter(0).MoveId);
+        Assert.Equal(56, Assert.Single(stateC.Fighter(0).HitDefPayloads!.Payloads).Damage);
+        while (stateC.Fighter(0).MoveElapsedFrames < 7)
+            Step(simC, ref stateC, eventsC, InputBits.None);
+        Assert.True(stateC.Fighter(0).DamageScript.CounterAge > 0);
+        Step(simC, ref stateC, eventsC, InputBits.LightKick);
+        Assert.Equal("CloneZero2000Normal220", stateC.Fighter(0).MoveId);
+        var cancelPayload = Assert.Single(stateC.Fighter(0).HitDefPayloads!.Payloads);
+        Assert.True(cancelPayload.Counter);
+        Assert.Equal(69, cancelPayload.Damage);
+    }
+
+    [Fact]
+    public void RetainedHitDefCounterModeFlowsThroughJsonLoaderAndAuthoring()
+    {
+        var fighter = Zero();
+        var attack = fighter.FindMoveById("CloneZero2000Normal215")!.Attacks[0];
+        Assert.Equal("normal215", attack.RetainedHitDef!.Identity);
+        Assert.Equal(new[] { 0 }, attack.RetainedHitDef.Ticks);
+        Assert.True(attack.RetainedHitDef.CounterUsesPreviousState);
+
+        string path = Path.Combine(AppContext.BaseDirectory, "data", "fighters", "r17", "CloneZero2000.json");
+        var loaded = NewKOF.BattleCore.Authoring.FighterAuthoring.Load(File.ReadAllText(path), path);
+        Assert.True(loaded.Ok, loaded.Diagnostic?.Reason);
+        var authored = loaded.View!.FindMove("CloneZero2000Normal215")!.Attacks[0].RetainedHitDef;
+        Assert.NotNull(authored);
+        Assert.Equal("normal215", authored!.Identity);
+        Assert.Equal(new[] { 0 }, authored.Ticks);
+        Assert.True(authored.CounterUsesPreviousState);
+        Assert.Equal("Ceil", loaded.View.DamageRules!.ThrowRounding);
     }
 
     [Fact]

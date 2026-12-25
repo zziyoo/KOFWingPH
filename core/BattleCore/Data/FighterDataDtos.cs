@@ -158,6 +158,10 @@ public sealed class DamageRulesDto
     /// <summary>Optional HitDef damage rounding: "legacy" (default) or "ceil".</summary>
     [JsonPropertyName("hitDefRounding")]
     public string? HitDefRounding { get; set; }
+
+    /// <summary>Optional throw TargetLifeAdd rounding: "legacy" (default) or "ceil".</summary>
+    [JsonPropertyName("throwRounding")]
+    public string? ThrowRounding { get; set; }
 }
 
 public sealed class DynamicAttackDamageDto
@@ -1442,4 +1446,6 @@ public sealed class HitDefExecutionDto
     public int[]? Ticks { get; set; }
     [JsonPropertyName("onlyWhileUnconfirmed")]
     public bool OnlyWhileUnconfirmed { get; set; }
+    [JsonPropertyName("counterUsesPreviousState")]
+    public bool CounterUsesPreviousState { get; set; }
 }

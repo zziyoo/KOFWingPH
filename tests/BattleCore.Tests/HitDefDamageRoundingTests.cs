@@ -72,18 +72,28 @@ public sealed class HitDefDamageRoundingTests
     {
         var attack = new DynamicAttackDamage(18, 21, false, false);
         DynamicDamageRules legacy = Rules(HitDefDamageRounding.Legacy);
-        DynamicDamageRules ceil = Rules(HitDefDamageRounding.Ceil);
+        DynamicDamageRules hitDefCeil = Rules(HitDefDamageRounding.Ceil);
+        DynamicDamageRules throwCeil = new(new DamageRatio(1000, 145), DamageRatio.One, DamageRatio.One,
+            DamageRatio.One, 0, 10, false, HitDefDamageRounding.Legacy, ThrowDamageRounding.Ceil);
+        DynamicDamageRules bothCeil = new(new DamageRatio(1000, 145), DamageRatio.One, DamageRatio.One,
+            DamageRatio.One, 0, 10, false, HitDefDamageRounding.Ceil, ThrowDamageRounding.Ceil);
 
         // Projectile paths keep EvaluatePayload/ApplyPayload: floor then nearest.
         Assert.Equal(124, legacy.EvaluatePayload(attack, Normal));
-        Assert.Equal(124, ceil.EvaluatePayload(attack, Normal));
-        Assert.Equal(124, ceil.ApplyPayload(124, null, false));
+        Assert.Equal(124, hitDefCeil.EvaluatePayload(attack, Normal));
+        Assert.Equal(124, bothCeil.EvaluatePayload(attack, Normal));
+        Assert.Equal(124, hitDefCeil.ApplyPayload(124, null, false));
 
-        // Legacy throws keep combined multiply-and-floor; Ceil applies the source TargetLifeAdd Ceil.
+        // Throw rounding is independent: HitDef Ceil alone must not change TargetLifeAdd rounding.
         var throwDamage = new DynamicAttackDamage(27, 27, false, false);
         Assert.Equal(186, legacy.EvaluateThrowPayload(throwDamage, Normal));
-        Assert.Equal(187, ceil.EvaluateThrowPayload(throwDamage, Normal));
-        Assert.Equal(187, ceil.ApplyThrowPayload(187, null));
+        Assert.Equal(186, hitDefCeil.EvaluateThrowPayload(throwDamage, Normal));
+        Assert.Equal(187, throwCeil.EvaluateThrowPayload(throwDamage, Normal));
+        Assert.Equal(187, bothCeil.EvaluateThrowPayload(throwDamage, Normal));
+        Assert.Equal(187, throwCeil.ApplyThrowPayload(187, null));
+        // Conversely, Throw Ceil alone must not change melee HitDef rounding.
+        Assert.Equal(124, throwCeil.EvaluateMeleePayload(attack, Normal));
+        Assert.Equal(125, bothCeil.EvaluateMeleePayload(attack, Normal));
     }
 
     [Fact]
@@ -92,6 +102,7 @@ public sealed class HitDefDamageRoundingTests
         string ceilJson = MinimalJson(", \"hitDefRounding\": \"ceil\"");
         FighterDataResult loaded = FighterDataLoader.LoadDocument(ceilJson, "fighters/ceil.json");
         Assert.Equal(HitDefDamageRounding.Ceil, loaded.Definition.DamageRules!.HitDefRounding);
+        Assert.Equal(ThrowDamageRounding.Legacy, loaded.Definition.DamageRules.ThrowRounding);
         Assert.Equal((1000, 145), (loaded.Definition.DamageRules.BaseScale.Numerator,
             loaded.Definition.DamageRules.BaseScale.Denominator));
 
@@ -99,21 +110,39 @@ public sealed class HitDefDamageRoundingTests
         Assert.True(authoring.Ok, authoring.Diagnostic?.Reason);
         AuthoringDamageRules rules = Assert.IsType<AuthoringDamageRules>(authoring.View!.DamageRules);
         Assert.Equal("Ceil", rules.HitDefRounding);
+        Assert.Equal("Legacy", rules.ThrowRounding);
         Assert.Equal(1000.0 / 145, rules.BaseScale, 6);
         Assert.Contains("\"hitDefRounding\":\"Ceil\"", authoring.View.ToJson());
 
         var row = Assert.Single(MoveListBuilder.BuildRows(new FightRoster(loaded.Definition, loaded.Definition), 0));
         Assert.Equal("Ceil", row.HitDefRounding);
+        Assert.Equal("Legacy", row.ThrowRounding);
+
+        string throwJson = MinimalJson(", \"hitDefRounding\": \"ceil\", \"throwRounding\": \"ceil\"");
+        FighterDataResult throwLoaded = FighterDataLoader.LoadDocument(throwJson, "fighters/throw-ceil.json");
+        Assert.Equal(HitDefDamageRounding.Ceil, throwLoaded.Definition.DamageRules!.HitDefRounding);
+        Assert.Equal(ThrowDamageRounding.Ceil, throwLoaded.Definition.DamageRules.ThrowRounding);
+        AuthoringLoadResult throwAuthoring = FighterAuthoring.Load(throwJson, "fighters/throw-ceil.json");
+        Assert.Equal("Ceil", throwAuthoring.View!.DamageRules!.ThrowRounding);
+        Assert.Equal("Ceil", Assert.Single(MoveListBuilder.BuildRows(
+            new FightRoster(throwLoaded.Definition, throwLoaded.Definition), 0)).ThrowRounding);
 
         string legacyJson = MinimalJson(string.Empty);
         FighterDefinition legacy = FighterDataLoader.Load(legacyJson, "fighters/legacy.json");
         Assert.Equal(HitDefDamageRounding.Legacy, legacy.DamageRules!.HitDefRounding);
+        Assert.Equal(ThrowDamageRounding.Legacy, legacy.DamageRules.ThrowRounding);
         Assert.Equal("Legacy", FighterAuthoring.Load(legacyJson).View!.DamageRules!.HitDefRounding);
+        Assert.Equal("Legacy", FighterAuthoring.Load(legacyJson).View!.DamageRules!.ThrowRounding);
 
         string badJson = MinimalJson(", \"hitDefRounding\": \"round\"");
         FighterDataException error = Assert.Throws<FighterDataException>(
             () => FighterDataLoader.LoadDocument(badJson, "fighters/bad.json"));
         Assert.Contains("hitDefRounding", error.FieldPath);
+
+        string badThrowJson = MinimalJson(", \"throwRounding\": \"nearest\"");
+        FighterDataException throwError = Assert.Throws<FighterDataException>(
+            () => FighterDataLoader.LoadDocument(badThrowJson, "fighters/bad-throw.json"));
+        Assert.Contains("throwRounding", throwError.FieldPath);
     }
 
     private static string MinimalJson(string roundingField) => $$"""

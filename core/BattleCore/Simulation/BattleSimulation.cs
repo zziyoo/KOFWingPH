@@ -1113,7 +1113,7 @@ public sealed class BattleSimulation
         }
 
         AdvanceDamageScripts(state, nextFighters);
-        AdvanceHitDefPayloads(nextFighters, frozenThisFrame);
+        AdvanceHitDefPayloads(state, nextFighters, frozenThisFrame);
         AdvanceStrikeCapture(state, nextFighters, frozenThisFrame);
 
         // ── 第 5b 阶段：已提交投技时间线（D5）——绑定位置、定时伤害、拆投与释放。
@@ -1854,7 +1854,17 @@ public sealed class BattleSimulation
         }
     }
 
-    private void AdvanceHitDefPayloads(FighterState[] fighters, bool[] frozen)
+    private DamageScriptState EntryCounterScript(BattleState state, int seat, FighterState fighter)
+    {
+        // Source State -2 runs before the pending state change: a tick-0 HitDef sees the
+        // previous state's var(5), which is zero unless the previous state was a counter state.
+        FighterState prior = state.Fighters[seat];
+        bool eligible = prior.IsInMove && prior.MoveId is { } priorMoveId &&
+            _roster.Fighter(seat).FindMoveByIdOrNull(priorMoveId)?.Attacks.Any(a => a.DynamicDamage is not null) == true;
+        return eligible ? prior.DamageScript : fighter.DamageScript with { CounterAge = 0 };
+    }
+
+    private void AdvanceHitDefPayloads(BattleState state, FighterState[] fighters, bool[] frozen)
     {
         for (int seat = 0; seat < fighters.Length; seat++)
         {
@@ -1886,12 +1896,15 @@ public sealed class BattleSimulation
                         continue;
                     var rules = _roster.Fighter(seat).DamageRules;
                     payloads.RemoveAll(p => p.Identity == execution.Identity);
+                    DamageScriptState script = attack.DynamicDamage is not null &&
+                        execution.CounterUsesPreviousState && fighter.MoveElapsedFrames == 0
+                            ? EntryCounterScript(state, seat, fighter) : fighter.DamageScript;
                     bool counter = attack.DynamicDamage is not null
-                        ? fighter.DamageScript.CounterAge > 0 : IsAttacking(target, _roster.Fighter(1-seat));
+                        ? script.CounterAge > 0 : IsAttacking(target, _roster.Fighter(1-seat));
                     payloads.Add(new HitDefPayload(execution.Identity, fighter.MoveElapsedFrames,
-                        attack.DynamicDamage is { } damage ? rules!.EvaluateMeleePayload(damage, fighter.DamageScript)
+                        attack.DynamicDamage is { } damage ? rules!.EvaluateMeleePayload(damage, script)
                             : counter ? attack.CounterDamage ?? attack.Damage : attack.Damage,
-                        attack.DynamicGuardDamage is { } guard ? rules!.EvaluateMeleePayload(guard, fighter.DamageScript) : attack.GuardDamage,
+                        attack.DynamicGuardDamage is { } guard ? rules!.EvaluateMeleePayload(guard, script) : attack.GuardDamage,
                         counter));
                 }
             }

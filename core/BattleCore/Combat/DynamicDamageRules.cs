@@ -49,12 +49,22 @@ public enum HitDefDamageRounding
     Ceil = 1,
 }
 
+/// <summary>Optional rounding position for script-authored throw TargetLifeAdd damage expressions.</summary>
+public enum ThrowDamageRounding
+{
+    /// <summary>Historical behavior: one floor after multiplying by base scale and attack multiplier.</summary>
+    Legacy = 0,
+    /// <summary>Source TargetLifeAdd rounding: ceil before defender modifiers.</summary>
+    Ceil = 1,
+}
+
 /// <summary>普通技脚本伤害的角色级参数与运算顺序。</summary>
 public sealed class DynamicDamageRules
 {
     public DynamicDamageRules(DamageRatio baseScale, DamageRatio attackMultiplier, DamageRatio defenseMultiplier,
         DamageRatio hitstunDefenseMultiplier, int varianceMaximum, int counterGraceTicks, bool counterAirAttacks = false,
-        HitDefDamageRounding hitDefRounding = HitDefDamageRounding.Legacy)
+        HitDefDamageRounding hitDefRounding = HitDefDamageRounding.Legacy,
+        ThrowDamageRounding throwRounding = ThrowDamageRounding.Legacy)
     {
         if (baseScale.Numerator == 0 || attackMultiplier.Denominator == 0 ||
             defenseMultiplier.Numerator == 0 || hitstunDefenseMultiplier.Numerator == 0)
@@ -65,6 +75,8 @@ public sealed class DynamicDamageRules
             throw new ArgumentOutOfRangeException(nameof(counterGraceTicks), "反击延续越界。");
         if (!Enum.IsDefined(hitDefRounding))
             throw new ArgumentOutOfRangeException(nameof(hitDefRounding));
+        if (!Enum.IsDefined(throwRounding))
+            throw new ArgumentOutOfRangeException(nameof(throwRounding));
         BaseScale = baseScale;
         AttackMultiplier = attackMultiplier;
         DefenseMultiplier = defenseMultiplier;
@@ -73,6 +85,7 @@ public sealed class DynamicDamageRules
         CounterGraceTicks = counterGraceTicks;
         CounterAirAttacks = counterAirAttacks;
         HitDefRounding = hitDefRounding;
+        ThrowRounding = throwRounding;
     }
 
     public DamageRatio BaseScale { get; }
@@ -83,6 +96,7 @@ public sealed class DynamicDamageRules
     public int CounterGraceTicks { get; }
     public bool CounterAirAttacks { get; }
     public HitDefDamageRounding HitDefRounding { get; }
+    public ThrowDamageRounding ThrowRounding { get; }
 
     internal int Compute(DynamicAttackDamage attack, DamageScriptState script,
         DynamicDamageRules? defenderRules, bool defenderInHitReaction)
@@ -147,8 +161,8 @@ public sealed class DynamicDamageRules
             return 0;
         Int128 numerator = (Int128)quotient * BaseScale.Numerator * AttackMultiplier.Numerator;
         Int128 denominator = (Int128)BaseScale.Denominator * AttackMultiplier.Denominator;
-        // Source throws use TargetLifeAdd value = -Ceil(...); Legacy keeps the original floor order.
-        return HitDefRounding == HitDefDamageRounding.Ceil
+        // Source throws use TargetLifeAdd value = -Ceil(...); opt-in separately from HitDef rounding.
+        return ThrowRounding == ThrowDamageRounding.Ceil
             ? (long)((numerator + denominator - 1) / denominator)
             : (long)(numerator / denominator);
     }

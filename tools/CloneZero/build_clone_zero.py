@@ -380,6 +380,10 @@ def build():
                 'damage': 0,
                 'dynamicDamage': {'normalBase': spec['base'], 'counterBase': spec['counter'],
                                   'useContactDivisor': False, 'useVariance': False},
+                # Source HitDef trigger is Time = 0; State -2 still sees the previous state on
+                # the entry tick, so var(5) is latched from that previous state.
+                'retainedHitDef': {'identity': f'normal{state_no}', 'ticks': [0],
+                                   'counterUsesPreviousState': True},
                 'hitstunFrames': spec['hitstun'],
                 'blockstunFrames': spec['blockstun'],
                 'hitstopFrames': max(max(spec['hitstop_hit']), max(spec['hitstop_block'])),
@@ -622,6 +626,7 @@ def build():
             'counterGraceTicks': 10,
             'counterAirAttacks': True,
             'hitDefRounding': 'ceil',
+            'throwRounding': 'ceil',
         },
         'groundHurtboxes': ground_hurtboxes,
         'commands': commands,

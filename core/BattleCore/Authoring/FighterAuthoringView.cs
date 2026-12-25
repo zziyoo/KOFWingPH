@@ -121,7 +121,7 @@ public sealed record FighterAuthoringView(
         rules.DefenseMultiplier.Numerator / (double)rules.DefenseMultiplier.Denominator,
         rules.HitstunDefenseMultiplier.Numerator / (double)rules.HitstunDefenseMultiplier.Denominator,
         rules.VarianceMaximum, rules.CounterGraceTicks, rules.CounterAirAttacks,
-        rules.HitDefRounding.ToString());
+        rules.HitDefRounding.ToString(), rules.ThrowRounding.ToString());
 
     private static AuthoringMovement ToMovement(MovementDefinition movement) => new(
         movement.WalkForwardSpeed.ToDouble(), movement.WalkBackwardSpeed.ToDouble(), movement.PreJumpFrames,
@@ -223,7 +223,9 @@ public sealed record FighterAuthoringView(
         attack.GroundReaction.ToString(), attack.LaunchOnAirborneOnly, attack.RejectsFallingTargets,
         attack.RejectsLyingTargets, attack.RetainsGroundGuardOnFollowup, attack.GroundGuardOnly,
         attack.ContactGroup, attack.GetPowerHit, attack.GetPowerGuard, attack.GivePowerHit, attack.GivePowerGuard,
-        ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown, attack.MaxModeImpactSpeedBonus.ToDouble(), attack.GroundLaunchSpeedY?.ToDouble());
+        ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown, attack.MaxModeImpactSpeedBonus.ToDouble(), attack.GroundLaunchSpeedY?.ToDouble(),
+        attack.RetainedHitDef is { } execution ? new AuthoringHitDefExecution(execution.Identity, execution.Ticks.ToArray(),
+            execution.OnlyWhileUnconfirmed, execution.CounterUsesPreviousState) : null);
 
     private static AuthoringLaunchReaction? ToLaunchReaction(LaunchReactionProfile? profile) => profile is null ? null : new(
         profile.ImpactFrames, profile.BounceHorizontalRetention.ToDouble(), profile.BounceVerticalVelocity.ToDouble(),
@@ -379,7 +381,11 @@ public sealed record AuthoringAttack(
     bool GroundGuardOnly, int ContactGroup, int GetPowerHit, int GetPowerGuard,
     int GivePowerHit, int GivePowerGuard, AuthoringLaunchReaction? LaunchReaction = null,
     bool UniversalFollowUp = false, bool ForceKnockdown = false, double MaxModeImpactSpeedBonus = 0,
-    double? GroundLaunchSpeedY = null);
+    double? GroundLaunchSpeedY = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringHitDefExecution? RetainedHitDef = null);
+
+public sealed record AuthoringHitDefExecution(string Identity, int[] Ticks, bool OnlyWhileUnconfirmed,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CounterUsesPreviousState = false);
 
 public sealed record AuthoringCancel(
     string TargetMoveId, int WindowFirstFrame, int WindowLastFrame, string[] Phases,
@@ -398,7 +404,8 @@ public sealed record AuthoringReservedCancel(
 
 public sealed record AuthoringDamageRules(
     double BaseScale, double AttackMultiplier, double DefenseMultiplier, double HitstunDefenseMultiplier,
-    int VarianceMaximum, int CounterGraceTicks, bool CounterAirAttacks, string HitDefRounding);
+    int VarianceMaximum, int CounterGraceTicks, bool CounterAirAttacks, string HitDefRounding,
+    string ThrowRounding = "Legacy");
 
 public sealed record AuthoringLaunchSlide(double Speed, double Retention, int StopTick, int Duration,
     bool ProtectsFlight, bool ProtectsSlide);
