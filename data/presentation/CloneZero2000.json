@@ -767,6 +767,21 @@
           "color": "#ff00ff"
         }
       ]
+    },
+    {
+      "name": "launch_Rise",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
     }
   ],
   "states": {

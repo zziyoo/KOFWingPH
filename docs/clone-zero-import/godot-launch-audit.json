@@ -1,0 +1,156 @@
+{
+  "runtime": "actual Godot 4.7.2 Mono / Vulkan Game shell (Battle.tscn managed)",
+  "inputs": [
+    "26:down:D",
+    "42:down:J",
+    "46:up:J",
+    "34:down:Up",
+    "42:up:Up"
+  ],
+  "temporaryRoster": "build/clone-zero-native/godot/roster-audit.json (derived; committed hidden=true)",
+  "p2HitHeight": 59.403076171875,
+  "p2HealthAfter260": 875,
+  "p2ClipTransitions": [
+    {
+      "logic": 11,
+      "clip": "idle",
+      "action": 0,
+      "state": "Standing",
+      "sprite": "0,0"
+    },
+    {
+      "logic": 36,
+      "clip": "pre_jump",
+      "action": 40,
+      "state": "PreJump",
+      "sprite": "40,0"
+    },
+    {
+      "logic": 41,
+      "clip": "jump",
+      "action": 41,
+      "state": "Airborne",
+      "sprite": "41,0"
+    },
+    {
+      "logic": 64,
+      "clip": "launch_Shake",
+      "action": 5030,
+      "state": "AirHitstun",
+      "sprite": "5030,10"
+    },
+    {
+      "logic": 76,
+      "clip": "launch_Lift",
+      "action": 5030,
+      "state": "AirHitstun",
+      "sprite": "5030,10"
+    },
+    {
+      "logic": 77,
+      "clip": "launch_Rise",
+      "action": 5035,
+      "state": "AirHitstun",
+      "sprite": "5030,10"
+    },
+    {
+      "logic": 80,
+      "clip": "launch_Fall",
+      "action": 5050,
+      "state": "AirHitstun",
+      "sprite": "5030,20"
+    },
+    {
+      "logic": 81,
+      "clip": "launch_Impact",
+      "action": 5100,
+      "state": "Knockdown",
+      "sprite": "5040,0"
+    },
+    {
+      "logic": 85,
+      "clip": "launch_Bounce",
+      "action": 5160,
+      "state": "AirHitstun",
+      "sprite": "5030,30"
+    },
+    {
+      "logic": 104,
+      "clip": "launch_LyingImpact",
+      "action": 5170,
+      "state": "Knockdown",
+      "sprite": "5040,10"
+    },
+    {
+      "logic": 107,
+      "clip": "launch_Lying",
+      "action": 5110,
+      "state": "Knockdown",
+      "sprite": "5040,10"
+    },
+    {
+      "logic": 134,
+      "clip": "launch_Wakeup",
+      "action": 5120,
+      "state": "Wakeup",
+      "sprite": "5120,0"
+    },
+    {
+      "logic": 161,
+      "clip": "idle",
+      "action": 0,
+      "state": "Standing",
+      "sprite": "0,0"
+    }
+  ],
+  "expectedLaunchSequence": [
+    [
+      "launch_Shake",
+      5030,
+      "AirHitstun"
+    ],
+    [
+      "launch_Lift",
+      5030,
+      "AirHitstun"
+    ],
+    [
+      "launch_Rise",
+      5035,
+      "AirHitstun"
+    ],
+    [
+      "launch_Fall",
+      5050,
+      "AirHitstun"
+    ],
+    [
+      "launch_Impact",
+      5100,
+      "Knockdown"
+    ],
+    [
+      "launch_Bounce",
+      5160,
+      "AirHitstun"
+    ],
+    [
+      "launch_LyingImpact",
+      5170,
+      "Knockdown"
+    ],
+    [
+      "launch_Lying",
+      5110,
+      "Knockdown"
+    ],
+    [
+      "launch_Wakeup",
+      5120,
+      "Wakeup"
+    ]
+  ],
+  "launchSequenceMatched": true,
+  "riseFrames": 1,
+  "notes": "Real key input schedule: P1 walks forward then 6A; P2 high-jumps and is hit airborne at ~63.25 height, exercising launch_Lift/launch_Rise(5035)/launch_Fall(5050) through wakeup."
+}

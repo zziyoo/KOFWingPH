@@ -124,8 +124,12 @@ public sealed class AttackDefinition
         bool universalFollowUp = false,
         bool forceKnockdown = false,
         FixedPoint maxModeImpactSpeedBonus = default, FixedPoint? groundLaunchSpeedY = null,
-        bool guardVelocityDefaultsToGround = false, FixedPoint? airLaunchVelocityX = null)
+        bool guardVelocityDefaultsToGround = false, FixedPoint? airLaunchVelocityX = null,
+        int sourceHitDefId = 0, bool requiresVar9Clear = false)
     {
+        if (sourceHitDefId < 0)
+            throw new ArgumentOutOfRangeException(nameof(sourceHitDefId), sourceHitDefId,
+                "Source HitDef ID cannot be negative.");
         if (halfWidth <= FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(halfWidth), halfWidth, "攻击框半宽必须为正。");
         if (halfHeight <= FixedPoint.Zero)
@@ -295,6 +299,8 @@ public sealed class AttackDefinition
         GivePowerGuard = givePowerGuard;
         UniversalFollowUp = universalFollowUp;
         ForceKnockdown = forceKnockdown;
+        SourceHitDefId = sourceHitDefId;
+        RequiresVar9Clear = requiresVar9Clear;
     }
 
     /// <summary>攻击框中心沿面向的前向偏移（世界单位；朝向镜像在查询时按权威 Facing 施加）。</summary>
@@ -310,6 +316,10 @@ public sealed class AttackDefinition
     public FixedPoint MaxModeImpactSpeedBonus { get; }
     public FixedPoint? GroundLaunchSpeedY { get; }
     public bool RespectsAirFollowupRestriction { get; }
+    /// <summary>Source HitDef ID used by NumTarget(...) variable conditions (0 = unspecified).</summary>
+    public int SourceHitDefId { get; }
+    /// <summary>Source HitDef trigger1 = !var(9): the attack is inactive while the owner latch is set.</summary>
+    public bool RequiresVar9Clear { get; }
 
     /// <summary>攻击框中心相对脚底锚点的向上偏移（世界单位）。</summary>
     public FixedPoint OffsetUp { get; }

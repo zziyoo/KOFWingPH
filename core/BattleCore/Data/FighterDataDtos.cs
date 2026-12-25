@@ -90,8 +90,43 @@ public sealed class FighterDocumentDto
     [JsonPropertyName("damageRules")]
     public DamageRulesDto? DamageRules { get; set; }
 
+    [JsonPropertyName("var9Rule")]
+    public Var9RuleDto? Var9Rule { get; set; }
+
     [JsonPropertyName("ai")]
     public FighterAiDto? Ai { get; set; }
+}
+
+/// <summary>Optional 1v1 subset of the source State -2 var(9) air-combo latch rule.</summary>
+public sealed class Var9RuleDto
+{
+    [JsonPropertyName("latchHitDefIds")]
+    public List<int>? LatchHitDefIds { get; set; }
+
+    [JsonPropertyName("excludedHitDefIds")]
+    public List<int>? ExcludedHitDefIds { get; set; }
+
+    [JsonPropertyName("resetOnTargetCanAct")]
+    public bool? ResetOnTargetCanAct { get; set; }
+
+    [JsonPropertyName("resetOnTargetLying")]
+    public bool? ResetOnTargetLying { get; set; }
+
+    [JsonPropertyName("resetOnTargetWakeupState")]
+    public bool? ResetOnTargetWakeupState { get; set; }
+
+    // Unsupported source conditions: explicit refusal instead of silent approximation.
+    [JsonPropertyName("partnerReset")]
+    public bool? PartnerReset { get; set; }
+
+    [JsonPropertyName("counterWindowReset")]
+    public bool? CounterWindowReset { get; set; }
+
+    [JsonPropertyName("setOnTargetStateNo")]
+    public List<int>? SetOnTargetStateNo { get; set; }
+
+    [JsonPropertyName("resetOnTargetStateNo")]
+    public List<int>? ResetOnTargetStateNo { get; set; }
 }
 
 /// <summary>Optional AI hints (schemaVersion 2+). Missing fields use automatic evaluation.</summary>
@@ -940,6 +975,12 @@ public sealed class AttackDto
 
     [JsonPropertyName("maxModeImpactSpeedBonus")]
     public FractionDto? MaxModeImpactSpeedBonus { get; set; }
+
+    [JsonPropertyName("sourceHitDefId")]
+    public int? SourceHitDefId { get; set; }
+
+    [JsonPropertyName("requiresVar9Clear")]
+    public bool RequiresVar9Clear { get; set; }
 
     [JsonPropertyName("launchVelocityY")]
     public FractionDto? LaunchVelocityY { get; set; }

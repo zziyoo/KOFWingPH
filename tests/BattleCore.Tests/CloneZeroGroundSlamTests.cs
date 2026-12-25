@@ -229,6 +229,7 @@ public sealed class CloneZeroGroundSlamTests
         SpriteBinding binding = SpriteBinding.Parse(File.ReadAllText(bindingPath), "clone-zero-2000");
         Assert.Equal(5030, binding.Clips["launch_Shake"].Action);
         Assert.Equal(5030, binding.Clips["launch_Lift"].Action);
+        Assert.Equal(5035, binding.Clips["launch_Rise"].Action);
         Assert.Equal(5050, binding.Clips["launch_Fall"].Action);
         Assert.Equal(5100, binding.Clips["launch_Impact"].Action);
         Assert.Equal(5160, binding.Clips["launch_Bounce"].Action);
@@ -238,6 +239,7 @@ public sealed class CloneZeroGroundSlamTests
         // Phase -> clip -> source AIR action matches the native anim id at every offset.
         Assert.Equal("launch_Shake", PhaseClip(LaunchReactionPhase.Shake));
         Assert.Equal("launch_Lift", PhaseClip(LaunchReactionPhase.Lift));
+        Assert.Equal("launch_Rise", PhaseClip(LaunchReactionPhase.Rise));
         Assert.Equal("launch_Fall", PhaseClip(LaunchReactionPhase.Fall));
         Assert.Equal("launch_Impact", PhaseClip(LaunchReactionPhase.Impact));
         Assert.Equal("launch_Bounce", PhaseClip(LaunchReactionPhase.Bounce));

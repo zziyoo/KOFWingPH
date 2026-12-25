@@ -7,6 +7,11 @@ namespace NewKOF.BattleCore.Simulation;
 /// <summary>Advances an opted-in launch reaction once on the unfrozen world clock.</summary>
 internal static class ScriptedLaunchLanding
 {
+    // Engine PositionY is positive upward. Source 5030/5035 leave at native PosY >= 10
+    // (engine <= -10); source 5050 enters 5100 at native PosY >= 25 (engine <= -25).
+    private static readonly FixedPoint GroundSlamTransitionDepth = FixedPoint.FromInt(-10);
+    private static readonly FixedPoint GroundSlamImpactDepth = FixedPoint.FromInt(-25);
+
     public static FighterState Advance(FighterState fighter, bool groundTechPressed, bool airTechPressed = false,
         int airTechHorizontalDirection = 0, bool includeDescendingTransitions = false)
     {
@@ -153,9 +158,31 @@ internal static class ScriptedLaunchLanding
                 return GroundSlamAir(fighter, reaction with { Phase = LaunchReactionPhase.Lift, Ticks = 1 },
                     fighter.VelocityY);
             case LaunchReactionPhase.Lift:
-                return GroundSlamAir(fighter, reaction with { Phase = LaunchReactionPhase.Fall, Ticks = 1 },
-                    fighter.VelocityY - fighter.HitLaunchGravity!.Value * profile.TransitionGravitySteps);
+            {
+                // Source 5030: PosY >= 10 (native) skips the 5035 transition straight to 5050.
+                FixedPoint nextVelocity = fighter.VelocityY -
+                    fighter.HitLaunchGravity!.Value * profile.TransitionGravitySteps;
+                LaunchReactionPhase nextPhase = fighter.PositionY <= GroundSlamTransitionDepth
+                    ? LaunchReactionPhase.Fall : LaunchReactionPhase.Rise;
+                return GroundSlamAir(fighter, reaction with { Phase = nextPhase, Ticks = 1 }, nextVelocity);
+            }
+            case LaunchReactionPhase.Rise:
+            {
+                // Source 5035: leave on AnimTime=0 (RiseFrames ticks) or VelY>0 && PosY>=10.
+                bool timeout = reaction.Ticks >= profile.RiseFrames;
+                bool crossedFloorThreshold = fighter.PositionY <= GroundSlamTransitionDepth;
+                if (timeout || crossedFloorThreshold)
+                    return GroundSlamAir(fighter, reaction with { Phase = LaunchReactionPhase.Fall, Ticks = 1 },
+                        fighter.VelocityY - fighter.HitLaunchGravity!.Value * profile.TransitionGravitySteps);
+                return GroundSlamAir(fighter, reaction with { Ticks = reaction.Ticks + 1 },
+                    fighter.VelocityY - fighter.HitLaunchGravity!.Value);
+            }
             case LaunchReactionPhase.Fall:
+            {
+                // Source 5050: keep falling with yaccel each tick until VelY>0 && PosY>=25 (anim 5050).
+                if (fighter.PositionY > GroundSlamImpactDepth)
+                    return GroundSlamAir(fighter, reaction with { Ticks = reaction.Ticks + 1 },
+                        fighter.VelocityY - fighter.HitLaunchGravity!.Value);
                 return fighter with
                 {
                     LogicState = FighterLogicState.Knockdown,
@@ -173,6 +200,7 @@ internal static class ScriptedLaunchLanding
                         ImpactHorizontalVelocity = fighter.VelocityX * slam.ImpactHorizontalRetention,
                     },
                 };
+            }
             case LaunchReactionPhase.Impact:
                 if (reaction.Ticks < profile.ImpactFrames)
                     return GroundSlamAtGround(fighter, reaction with { Ticks = reaction.Ticks + 1 },

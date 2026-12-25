@@ -180,7 +180,8 @@ public sealed class FighterDefinition
         bool continueGroundGuardWhileHeld = false,
         bool useStandardActionBuffer = false,
         FighterAiHints? aiHints = null,
-        IReadOnlyList<FixedRect>? directionalAirHurtboxes = null)
+        IReadOnlyList<FixedRect>? directionalAirHurtboxes = null,
+        SourceVar9Rule? var9Rule = null)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -352,6 +353,21 @@ public sealed class FighterDefinition
         Commands = Array.AsReadOnly(commandCopy);
         HasUpReleaseCharge = commandCopy.Any(c => c.ChargeDownDiagonals && c.DirectionSequence[^1] == CommandDirection.Up);
         Moves = Array.AsReadOnly(moveCopy);
+        Var9Rule = var9Rule;
+        bool anyGatedAttack = moveCopy.Any(move => move.Attacks.Any(attack => attack.RequiresVar9Clear));
+        if (var9Rule is not null)
+        {
+            if (!anyGatedAttack)
+                throw new ArgumentException("var9Rule requires at least one attack with requiresVar9Clear.", nameof(var9Rule));
+            if (moveCopy.Any(move => move.Projectiles.Count > 0))
+                throw new ArgumentException(
+                    "var9Rule currently supports 1v1 melee HitDefs only; projectile moves are unsupported.",
+                    nameof(var9Rule));
+        }
+        else if (anyGatedAttack)
+        {
+            throw new ArgumentException("requiresVar9Clear attacks require a fighter var9Rule.", nameof(var9Rule));
+        }
 
         // 运动配置（D64）：null → 默认配置；非 null 直接持有（MovementDefinition 自身构造期不可变）。
         Movement = movement ?? MovementDefinition.CreateDefault();
@@ -450,6 +466,7 @@ public sealed class FighterDefinition
 
     /// <summary>Optional AI tuning hints; null uses automatic data-derived evaluation.</summary>
     public FighterAiHints? AiHints { get; }
+    public SourceVar9Rule? Var9Rule { get; }
 
     /// <summary>该角色的专属指令表（只读，识别器按此匹配）。</summary>
     public IReadOnlyList<CommandDefinition> Commands { get; }

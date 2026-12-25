@@ -47,10 +47,11 @@ def chain265_summary_2a() -> dict:
         'guardEvents': [],
         'p1Recovered': True, 'p2Recovered': True,
         'damage': 146, 'p2InitialLife': 1500, 'minP2Life': 1354,
-        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 0, 'targetState': 0,
                     'targetStateType': 'S', 'targetMoveType': 'I'}],
-        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 0, 'targetState': 0,
                     'targetStateType': 'S', 'targetMoveType': 'I'}],
+        'traceFrames': 200,
     }
 
 
@@ -79,10 +80,11 @@ def chain265_summary_5c() -> dict:
         'guardEvents': [],
         'p1Recovered': True, 'p2Recovered': True,
         'damage': 215, 'p2InitialLife': 1500, 'minP2Life': 1285,
-        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 0, 'targetState': 0,
                     'targetStateType': 'S', 'targetMoveType': 'I'}],
-        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 0, 'targetState': 0,
                     'targetStateType': 'S', 'targetMoveType': 'I'}],
+        'traceFrames': 200,
     }
 
 
@@ -114,10 +116,11 @@ def chain265_block_summary() -> dict:
         ],
         'p1Recovered': True, 'p2Recovered': True,
         'damage': 0, 'p2InitialLife': 1500, 'minP2Life': 1500,
-        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 0, 'targetState': 0,
                     'targetStateType': 'S', 'targetMoveType': 'I'}],
-        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 0, 'targetState': 0,
                     'targetStateType': 'S', 'targetMoveType': 'I'}],
+        'traceFrames': 200,
     }
 
 
@@ -147,10 +150,11 @@ def throw_summary() -> dict:
         'guardEvents': [],
         'p1Recovered': True, 'p2Recovered': True,
         'damage': 187, 'p2InitialLife': 1500, 'minP2Life': 1313,
-        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 0, 'targetState': 0,
                     'targetStateType': 'S', 'targetMoveType': 'I'}],
-        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 0, 'targetState': 0,
                     'targetStateType': 'S', 'targetMoveType': 'I'}],
+        'traceFrames': 200,
         'throw': {
             'grabFrame': 10,
             'grab': {'p1State': 810, 'p1Time': 0, 'p2State': 820, 'p2Time': 0},
@@ -451,6 +455,78 @@ class Special260AndCounterGateTests(unittest.TestCase):
         wrong_damage['p1HitDefDamageMax'] = 56
         self.assertTrue(any('cancel entry latched HitDef' in e for e in nc.validate(c, wrong_damage)))
 
+    def test_strict_var9_gate_rejects_fake_extra_missing_out_of_range_and_wrong_fields(self):
+        # Existing observed zero timelines must reject fabricated nonzero writes on either seat.
+        c200 = case_by_name('hit_200')
+        valid200 = self._summary('hit_200')
+        self.assertEqual([], nc.validate(c200, valid200))
+        fake200 = copy.deepcopy(valid200)
+        fake200['p1Var9'].append({'f': 10, 'v9': 1, 'ownState': 200, 'targetState': 5000,
+                                  'targetStateType': 'A', 'targetMoveType': 'H'})
+        errors = nc.validate(c200, fake200)
+        self.assertTrue(any('P1 var(9) timeline' in e for e in errors), errors)
+
+        c230 = case_by_name('hit_230')
+        valid230 = self._summary('hit_230')
+        self.assertEqual([], nc.validate(c230, valid230))
+        self.assertEqual([(e['f'], e['v9']) for e in valid230['p1Var9']], [(0, 0), (15, 1), (49, 0)])
+        fake230_p2 = copy.deepcopy(valid230)
+        fake230_p2['p2Var9'].append({'f': 20, 'v9': 1, 'ownState': 200, 'targetState': 5000,
+                                     'targetStateType': 'A', 'targetMoveType': 'H'})
+        errors = nc.validate(c230, fake230_p2)
+        self.assertTrue(any('P2 var(9) timeline' in e for e in errors), errors)
+
+        extra230 = copy.deepcopy(valid230)
+        extra230['p1Var9'].append({'f': 50, 'v9': 1, 'ownState': 230, 'targetState': 232,
+                                   'targetStateType': 'A', 'targetMoveType': 'H'})
+        self.assertTrue(any('P1 var(9) timeline' in e for e in nc.validate(c230, extra230)))
+
+        missing230 = copy.deepcopy(valid230)
+        del missing230['p1Var9'][1]
+        self.assertTrue(any('P1 var(9) timeline' in e for e in nc.validate(c230, missing230)))
+
+        out_of_trace = copy.deepcopy(valid230)
+        out_of_trace['p1Var9'][2]['f'] = valid230['traceFrames']
+        errors = nc.validate(c230, out_of_trace)
+        self.assertTrue(any('outside trace range' in e for e in errors), errors)
+        self.assertTrue(any('P1 var(9) timeline' in e for e in errors), errors)
+
+        negative_frame = copy.deepcopy(valid230)
+        negative_frame['p1Var9'][0]['f'] = -1
+        errors = nc.validate(c230, negative_frame)
+        self.assertTrue(any('outside trace range' in e for e in errors), errors)
+
+        reordered = copy.deepcopy(valid230)
+        reordered['p1Var9'][1], reordered['p1Var9'][2] = reordered['p1Var9'][2], reordered['p1Var9'][1]
+        self.assertTrue(any('order/duplicate' in e for e in nc.validate(c230, reordered)))
+
+        duplicate = copy.deepcopy(valid230)
+        duplicate['p1Var9'][2]['f'] = duplicate['p1Var9'][1]['f']
+        self.assertTrue(any('order/duplicate' in e for e in nc.validate(c230, duplicate)))
+
+        wrong_state = copy.deepcopy(valid230)
+        wrong_state['p1Var9'][1]['targetState'] = 5000
+        self.assertTrue(any('P1 var(9) timeline' in e for e in nc.validate(c230, wrong_state)))
+
+        wrong_posture = copy.deepcopy(valid230)
+        wrong_posture['p1Var9'][1]['targetStateType'] = 'S'
+        errors = nc.validate(c230, wrong_posture)
+        self.assertTrue(any('StateType A / MoveType H' in e for e in errors), errors)
+        self.assertTrue(any('P1 var(9) timeline' in e for e in errors), errors)
+
+        wrong_own = copy.deepcopy(valid230)
+        wrong_own['p1Var9'][1]['ownState'] = 200
+        self.assertTrue(any('P1 var(9) timeline' in e for e in nc.validate(c230, wrong_own)))
+
+        malformed = copy.deepcopy(valid230)
+        malformed['p1Var9'][1]['v9'] = 2
+        self.assertTrue(any('value invalid' in e for e in nc.validate(c230, malformed)))
+
+        missing_timeline = copy.deepcopy(valid200)
+        missing_timeline.pop('p1Var9')
+        self.assertTrue(any('P1 var(9) frame timeline missing' in e
+                            for e in nc.validate(c200, missing_timeline)))
+
     def test_var9_timeline_gate_rejects_missing_misplaced_and_fake_latches(self):
         for name in ('special260_hit', 'special260_air_hit'):
             c = case_by_name(name)
@@ -477,7 +553,7 @@ class Special260AndCounterGateTests(unittest.TestCase):
 
             bad_origin = copy.deepcopy(valid)
             bad_origin['p1Var9'][0]['f'] = 1
-            self.assertTrue(any('frame 0 value 0' in e for e in nc.validate(c, bad_origin)))
+            self.assertTrue(any('P1 var(9) timeline' in e for e in nc.validate(c, bad_origin)))
 
             p2_fake = copy.deepcopy(valid)
             p2_fake['p2Var9'].append({'f': 149, 'v9': 1, 'ownState': 5000,
@@ -503,7 +579,7 @@ class Special260AndCounterGateTests(unittest.TestCase):
             fake['p1Var9'].append({'f': 143, 'v9': 1, 'ownState': 265,
                                    'targetState': 5000, 'targetStateType': 'S',
                                    'targetMoveType': 'H'})
-            self.assertTrue(any('!= [(0, 0)]' in e for e in nc.validate(c, fake)))
+            self.assertTrue(any('P1 var(9) timeline' in e for e in nc.validate(c, fake)))
 
 
 if __name__ == '__main__':

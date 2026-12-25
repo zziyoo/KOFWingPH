@@ -164,6 +164,7 @@ public static class FighterDataLoader
             ? BuildArray(directionalBoxes, sourceName, "directionalAirHurtboxes", BuildHurtbox) : null;
         DynamicDamageRules? damageRules = dto.DamageRules is { } rules
             ? BuildDamageRules(rules, sourceName) : null;
+        SourceVar9Rule? var9Rule = dto.Var9Rule is { } rule ? BuildVar9Rule(rule, sourceName) : null;
         OriginalPushDefinition? originalPush = dto.OriginalPush is { } push
             ? Guard(() => new OriginalPushDefinition(
                 Fraction(push.Height, sourceName, "originalPush.height"),
@@ -182,7 +183,8 @@ public static class FighterDataLoader
                 dto.HoldGroundBlockstunExitPosition, dto.ResetPauseClockOnCrouchEntry,
                 originalPush, dto.ContinueGroundGuardWhileHeld,
                 useStandardActionBuffer: schema != LegacySchemaVersion,
-                aiHints: BuildAiHints(dto.Ai, moves, sourceName), directionalAirHurtboxes: directionalAirHurtboxes),
+                aiHints: BuildAiHints(dto.Ai, moves, sourceName), directionalAirHurtboxes: directionalAirHurtboxes,
+                var9Rule: var9Rule),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
     }
@@ -630,8 +632,33 @@ public static class FighterDataLoader
             forceKnockdown: dto.ForceKnockdown,
             groundLaunchSpeedY: dto.GroundLaunchSpeedY is { } lift ? Fraction(lift, source, path + ".groundLaunchSpeedY") : null,
             maxModeImpactSpeedBonus: dto.MaxModeImpactSpeedBonus is { } bonus
-                ? Fraction(bonus, source, path + ".maxModeImpactSpeedBonus") : FixedPoint.Zero),
+                ? Fraction(bonus, source, path + ".maxModeImpactSpeedBonus") : FixedPoint.Zero,
+            sourceHitDefId: dto.SourceHitDefId ?? 0,
+            requiresVar9Clear: dto.RequiresVar9Clear),
         source, path);
+
+    private static SourceVar9Rule BuildVar9Rule(Var9RuleDto rule, string source)
+    {
+        string path = "var9Rule";
+        if (rule.PartnerReset == true)
+            throw Fail(source, path + ".partnerReset",
+                "Unsupported source condition: partner/EnemyNear(var(58)) reset is not implemented in 1v1.");
+        if (rule.CounterWindowReset == true)
+            throw Fail(source, path + ".counterWindowReset",
+                "Unsupported source condition: var(11)=[1,2] reset is not implemented.");
+        if (rule.SetOnTargetStateNo is not null)
+            throw Fail(source, path + ".setOnTargetStateNo",
+                "Unsupported source condition: P2StateNo set trigger is not implemented.");
+        if (rule.ResetOnTargetStateNo is not null)
+            throw Fail(source, path + ".resetOnTargetStateNo",
+                "Unsupported source condition: custom P2StateNo reset list is not implemented; use resetOnTargetWakeupState for 5120.");
+        return Guard(() => new SourceVar9Rule(
+            rule.LatchHitDefIds ?? throw Fail(source, path + ".latchHitDefIds", "Required latch HitDef IDs missing."),
+            rule.ExcludedHitDefIds ?? new List<int>(),
+            rule.ResetOnTargetCanAct ?? true,
+            rule.ResetOnTargetLying ?? true,
+            rule.ResetOnTargetWakeupState ?? true), source, path);
+    }
 
     private static DynamicAttackDamage? BuildDynamicDamage(DynamicAttackDamageDto? damage, string source, string path) =>
         damage is null ? null : new DynamicAttackDamage(

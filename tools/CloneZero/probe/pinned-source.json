@@ -1,0 +1,33 @@
+{
+  "upstream": {
+    "repository": "https://github.com/ikemen-engine/Ikemen-GO.git",
+    "commit": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "commitDate": "2026-10-14 21:18:59 +0000",
+    "subject": "style: fix code style issues with gofmt"
+  },
+  "pinnedSourceSha256": {
+    "bytecode.go": "919cedce3dcd2ca81bdf7da261873ecffecfe7bc2727ed5bb7024fb0d78a25b8",
+    "char.go": "57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed",
+    "common.go": "1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b",
+    "compiler.go": "34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb",
+    "compiler_functions.go": "9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96",
+    "input.go": "8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37",
+    "system.go": "cf7331b9aacde0bed8c939b2be61b70c251a6e5cbab7bd8efc7fa20451198fc1"
+  },
+  "patchedSourceSha256": {
+    "bytecode.go": "f98e86e07ea6c16f4d08f0cb9e96fd65002d45188568cfe0a55854d860890039",
+    "char.go": "84da6e61a7d00499b24245f1ba3f95679c09bb042221265046ac82820fa99463",
+    "input.go": "34fb8121ca73537f303e32dc432f44840d92784b2f2a740e5ae6275ff326ffdb",
+    "system.go": "5ac6f9d26f947fbd774f9e93f28baeaedf29721cd16a3bac91c78243f633b0a4",
+    "r19t_probe.go": "967f79319a4b5b6190b8149f6915e255440d07eb636dcdc500e7b0c940eacda9"
+  },
+  "patch": {
+    "file": "tools/CloneZero/probe/r19t_probe.patch",
+    "sha256": "129b66cdbb4de84d4abe106fef7a9f78409806742d0c5bf9cdcbcef19895f7f0",
+    "appliesTo": "src/ relative to upstream commit"
+  },
+  "probeSourceSha256": "967f79319a4b5b6190b8149f6915e255440d07eb636dcdc500e7b0c940eacda9",
+  "observedVar9Field": "r19tBrief.v9 = c.varGet(9).ToI()",
+  "runtimeEngineSha256": "64c5f0e578b9eb6bbec4d9396773c5c0111122c37b73baa9fa443f3a31929ae3",
+  "note": "Text-only instrumentation patch and pinned source hashes for reproducibility. No original game package, engine binary or private asset is stored in this repository."
+}

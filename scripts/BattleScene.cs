@@ -2376,20 +2376,28 @@ public partial class BattleScene
                 for (int seat = 0; seat < 2; seat++)
                     if (frame.StateAfter.Fighter(seat).LaunchReaction is { } launch)
                         GD.Print($"[LaunchReactionAudit] logic={frame.LogicFrame} fighter={seat} phase={launch.Phase} tick={launch.Ticks}");
+                // WaveEntityAudit is for timeline/Helper entities only. Ordinary projectiles now also
+                // latch SpawnFacing, so resolve the real definition instead of using SpawnFacing as a proxy.
                 foreach (ProjectileState entity in frame.StateAfter.Projectiles)
-                    if (entity.SpawnFacing is { } facing)
+                {
+                    if (entity.SpawnFacing is not { } facing || _activeRoster is not { } auditRoster)
+                        continue;
+                    ProjectileDefinition? auditDefinition = auditRoster.Fighter(entity.DefinitionOwner)
+                        .FindMoveById(entity.SourceMoveId)?.Projectiles.FirstOrDefault(p =>
+                            string.Equals(p.ProjectileTypeId, entity.TypeId, StringComparison.Ordinal));
+                    if (auditDefinition?.Timeline is null)
+                        continue;
+                    GD.Print($"[WaveEntityAudit] logic={frame.LogicFrame} id={entity.ProjectileId} owner={entity.OwnerFighterId} " +
+                        $"x={entity.PositionX.RawValue} y={entity.PositionY.RawValue} vx={entity.VelocityX.RawValue} " +
+                        $"vy={entity.VelocityY.RawValue} life={entity.RemainingLifetime} left={facing == Facing.Left} contact={entity.HasContact}");
+                    if (_commandAudit)
                     {
-                        GD.Print($"[WaveEntityAudit] logic={frame.LogicFrame} id={entity.ProjectileId} owner={entity.OwnerFighterId} " +
-                            $"x={entity.PositionX.RawValue} y={entity.PositionY.RawValue} vx={entity.VelocityX.RawValue} " +
-                            $"vy={entity.VelocityY.RawValue} life={entity.RemainingLifetime} left={facing == Facing.Left} contact={entity.HasContact}");
-                        if (_commandAudit)
-                        {
-                            LaunchReactionState? reaction = frame.StateBefore.Fighter(1 - entity.OwnerFighterId).LaunchReaction;
-                            bool restricted = reaction?.RestrictsAirFollowupFrom(entity.OwnerFighterId) == true;
-                            GD.Print($"[WaveRestrictionAudit] logic={frame.LogicFrame} id={entity.ProjectileId} " +
-                                $"owner={entity.OwnerFighterId} airFollowupRestricted={restricted}");
-                        }
+                        LaunchReactionState? reaction = frame.StateBefore.Fighter(1 - entity.OwnerFighterId).LaunchReaction;
+                        bool restricted = reaction?.RestrictsAirFollowupFrom(entity.OwnerFighterId) == true;
+                        GD.Print($"[WaveRestrictionAudit] logic={frame.LogicFrame} id={entity.ProjectileId} " +
+                            $"owner={entity.OwnerFighterId} airFollowupRestricted={restricted}");
                     }
+                }
             }
             if (HasArg("--visual-audit"))
             {

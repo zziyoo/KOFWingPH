@@ -12,11 +12,12 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 29;
+    public const int CurrentStateVersion = 30;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
     private const int SuperPauseStateVersion = 23;
+    private const int Var9StateVersion = 30;
     /// <summary>终局演出权威状态加入快照的版本（MVP-E5-r8）。</summary>
     public const int RoundOutroStateVersion = 24;
     /// <summary>下一个待模拟的逻辑帧号。初始为 0。</summary>
@@ -160,6 +161,8 @@ public sealed record BattleState
                     nameof(stateVersion));
             if (fighter.MaxModeRemainingFrames > 0 && stateVersion < MaxModeStateVersion)
                 throw new ArgumentException("MAX mode requires snapshot version 22.", nameof(stateVersion));
+            if (stateVersion < Var9StateVersion && (fighter.Var9Latch || fighter.LastReceivedHitDefId != 0))
+                throw new ArgumentException("var(9) latch state requires snapshot version 30.", nameof(stateVersion));
             if (stateVersion < 28 && (fighter.RecoveryProtectionRemainingFrames > 0 ||
                 fighter.LaunchReaction is { } reaction &&
                 (reaction.AirElapsedTicks != 0 || reaction.Phase == LaunchReactionPhase.AirTech)))

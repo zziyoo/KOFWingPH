@@ -1,13 +1,14 @@
-# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四/第五阶段验收
+# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四/第五/第六阶段验收
 
 - 工作树：`build/isolated/clone-zero`
-- 分支：`codex/clone-zero-import`（已推送第一阶段 `995739a`；第二/第三/第四阶段在其上提交；第五阶段为本地提交，按用户要求暂不推送）
-- 基线：第一阶段 `8923bbe`；第二阶段合并 `origin/main` 的 RB2 修复 `28363a1`；第三阶段基线 `b3e7226`；第四阶段基线 `f5d9d7a`；第五阶段基线 `8e10425`
+- 分支：`codex/clone-zero-import`（已推送第一阶段 `995739a`；第二/第三/第四阶段在其上提交；第五阶段 `4a3b920` 已推送；第六阶段基于 `4a3b920` 完成并普通推送）
+- 基线：第一阶段 `8923bbe`；第二阶段合并 `origin/main` 的 RB2 修复 `28363a1`；第三阶段基线 `b3e7226`；第四阶段基线 `f5d9d7a`；第五阶段基线 `8e10425`；第六阶段基线 `4a3b920`
 - 复用：R19Q 假零素材、绑定审计、提交 `a29be06`（未重复解包）
 - 可见性：`data/roster.json` 中 `CloneZero2000.hidden` 保持 `true`
-- 正式包：未改动；第一阶段独立候选包 `build/clone-zero-candidate-20261225` 保持原样，第三/四/五阶段未重新导出
-- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4631 通过 / 0 失败 / 0 跳过**（38 s；第四阶段 4617 + 第五阶段 `CloneZeroStage5Tests` 14 项）
-- 原生对照：`docs/clone-zero-import/native-probe.json` 共 **86** 个用例；第五阶段探针新增只读 `v9`（var(9)）并全量重跑，全部通过逐事件与 `var(9)` 时间线门禁（见第 11 节）
+- 正式包：未改动；第一阶段独立候选包 `build/clone-zero-candidate-20261225` 保持原样，第三/四/五/六阶段未重新导出
+- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4677 通过 / 0 失败 / 0 跳过**（45 s；第五阶段 4631 + 第六阶段 `CloneZeroStage6Tests` 35 项 + `CloneZeroVar9Tests` 11 项）
+- 原生对照：`docs/clone-zero-import/native-probe.json` 共 **92** 个用例；探针 `v9` 逐帧时间线、92 例严格观测契约与新增高空/墙角触界/KO/受身/空中取消门控场景全部通过门禁（`test_native_gate.py` 11 项）
+- 实际 Godot 逐帧动画验收：`docs/clone-zero-import/godot-launch-audit.json`（真实 Godot Game 壳 Vulkan + 真实逻辑帧按键；P2 被 260 命中高空目标并逐帧验证 `launch_Shake→Lift→Rise→Fall→Impact→Bounce→LyingImpact→Lying→Wakeup`）
 
 ## 1. 原包核对与绑定修复（第一阶段保留）
 
@@ -390,3 +391,73 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
   - 最小可实现子集（仍未实装、列阻塞）：针对已实装的 1v1 单目标，可新增角色级“空中命中锁存”：命中当帧不置位，次帧起在目标处于空中受击（'A'/MoveType H）时置位，目标进入倒地（'L'）/5120 或可行动/脱离受击后复位；带该门控的 HitDef 在锁存期间不得命中。它需要新增通用状态字段、命中历史与招式激活门控及配套原生行为场景验收；不能用“目标在空中即跳过”近似，否则会错拒首次对空命中（`special260_air_hit` 命中帧 var9=0 仍造成 125 伤害）和 265 地面重入（`reentry_265` var9 恒 0 双 90）。本轮不伪造该门控，保留 `CloneZeroSpecialBlockersTests` 的未建模断言。
 - 仍阻塞（第五阶段更新，未伪造、阻塞断言不是功能验收）：`!var(9)` 门控与完整 State -2 语义；`Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`（260 `6,Hit`、265 `5,Hit`）、模式变量 `var(12)/var(13)`；265 空中命中分支（正常 1v1 不可达，按源码静态推导登记）；265 命中/防御的 P2 自定义逐帧动画/位置时间线；其余 14 条必杀/超必杀/MAX 路由及共享能力阻塞项见 `BLOCKED_CAPABILITIES.md`。
 
+## 12. 第六阶段：复审反例修复、严格 `var(9)` 证据门禁与 1v1 运行时最小子集
+
+基线 `4a3b920`；工作树 `build/isolated/clone-zero`，分支 `codex/clone-zero-import`。未合并 main、未改正式包或实验分支、未上传原包/引擎二进制/私有素材；`CloneZero2000.hidden` 保持 `true`。
+
+### 12.1 复审反例修复
+
+1. **DiveSlam 弹/飞行道具符号、MAX 与完整落地**
+   - `ApplyProjectileHit` 按实际选中的 `profile`（`span?.AirLaunchReaction ?? span?.LaunchReaction ?? hit.LaunchReaction`）同时识别 `GroundSlam` 与 `DiveSlam`：两者均写向下速度 `-LaunchVelocityY`，不再只识别 GroundSlam 而把合法 DiveSlam 普通弹对空命中写成 `+20`。
+   - MAX 加成：`GroundSlam` 保持第五阶段语义（`-Impact(20)`）；**恢复旧 `Slide/DiveSlam` 的 MAX 例外**（`ResolveAttack` 与弹均不对其 launch velocity 应用 `maxModeImpactSpeedBonus`），避免误改已有行为。`ProjectileHitSpan` 对 `launchReaction`/`airLaunchReaction` 的 DiveSlam 要求 `hit.LaunchOnAirborneOnly == true`，否则构造/加载期以 `ArgumentException`/`FighterDataException` 拒绝（错误字段路径 `.projectiles[0].timeline.hitSpans[0]`）。
+   - 新增 `CloneZeroStage6Tests`：普通弹 DiveSlam 对空命中（四组合：P1/P2 两席 × 左右镜像）断言 `VelocityY=-20`、`VelocityX=3*direction`、MAX 例外不产生 `-20.5`/`3.5`、逐帧 `Validate` 直到 `Standing`（完整落地，含 `GroundCrossed`/`Bounce`）；span `LaunchReaction` 与 `AirLaunchReaction` DiveSlam 两路同样向下、落地；近战 DiveSlam 与 Slide MAX 例外回归；加载期拒绝 span DiveSlam 与 `launchOnAirborneOnly=false` 的组合。
+2. **GroundSlam 弹地配置约束与合法快照范围**
+   - `LaunchReactionProfile` 构造期调用 `LaunchGroundSlam.ValidateBounce`：按与 `AdvanceGroundSlam` 同一套离散弹地方程（`y=-StartDepth`、首帧 `vy=BounceVerticalVelocity-BounceGravity`、逐帧 `vy-=BounceGravity`、`y+=vy`）模拟到触地，要求全程 `y<0` 且不跌破 `-BounceStartDepth`，否则加载期抛 `FighterDataException`（字段 `.launchReaction`）。这拒绝了 `BounceStartDepth=2,BounceEndDepth=1`、`20/19`、`19/12`、`V=9,G=1` 等目前可加载但会在战斗中弹到 `+1.7`/越过合法快照范围的配置。
+   - `FighterState.Validate` 对 GroundSlam 快照增加阶段白名单（允许 `Rise`）与逐阶段计数上限：`Shake=0`、`Lift=1`、`Rise=1..RiseFrames`、`Fall>=1`、`Impact=1..ImpactFrames`、`LyingImpact=1..LieImpactFrames`、`Lying=1..(LieDownFrames-LieImpactFrames)`、`Wakeup=1..WakeupFrames`、`Bounce=1..bounceTickLimit`；`GroundCrossed` 仅允许在 `Bounce` 且必须恰为最后一拍；`Bounce` 仍要求 `PositionY<0`、`HitLaunchGravity=null`、不低于 `-StartDepth`，触地拍不高于 `-EndDepth`。合法标准/边界配置（`20/12`、`20/1`、`20/18`）从命中推进到恢复逐帧 `Validate` 不抛异常；非法计数/GroundCrossed 组合测试全部拒绝。
+3. **高空 GroundSlam 物理与真实 native 证据**
+   - 根因：旧 `AdvanceGroundSlam` 在 `Fall` 分支直接 `PositionY=0` 进入 Impact，导致本地高空目标 `y=160` 在 `y≈119.4,vy≈-21.1` 处瞬移落地。按源码 5030/5035/5050 与实测原生数据修正：
+     - `Lift`（5030，1 拍）之后：若当前已满足 `native PosY>=10`（engine `PositionY<=-10`）直接进 `Fall`；否则进入新 `Rise` 阶段（5035）。
+     - `Rise` 每拍 `vy -= HitLaunchGravity`；离开条件为 `Ticks>=RiseFrames`（5035 动画结束）或 `PositionY<=-10`；进入 `Fall` 的首拍额外乘 `TransitionGravitySteps`（`vy -= gravity*steps`）。
+     - `Fall`（5050）每拍 `vy -= gravity` 并继续下落，直到 `PositionY<=-25`（native `PosY>=25`）才在下一拍进入 Impact（`PositionY=0`）。
+   - 数据/绑定：CloneZero 260 `launchReaction.riseFrames` 由 1 修正为 15（AIR Action 5035 共 15 tick）；binding 新增 `launch_Rise` → action 5035；生成器同步。`CloneZeroGroundSlamTests` 绑定表与 Stage5 不变式测试同步更新。
+   - 新原生场景（92 例证据）：
+     - `special260_high_hit`（起手高度 native -160 / engine +160，7 拍 Rise + 1 拍 Fall）与 `special260_very_high_hit`（native -500，15 拍 Rise 动画超时 + 5 拍 Fall）；验证器逐帧核对 5030/5035/5050/5100/5101/5110/5120 的 y、动画 id（高空位移样本中 Fall 首拍 animation 仍为 5035，动画超时后为 5050）、状态/StateType/MoveType 与恢复帧。
+     - 引擎测试 `HighAltitudeGroundSlamContinuesFallingThroughRiseAndFall`（y=160 与 y=500）核对 native 数值：y=160 的 Rise 为 118.9/97.25/75.05/52.30/29.00/5.15/-19.25（vy -21.1..-24.4）、Fall -44.75（vy -25.5）；y=500 的 15 拍 Rise 后 Fall 为 75.85/45.40/14.40/-17.15/-49.25（vy -29.9..-32.1），总阶段行数 1+7/15+1/5+4+19+3+27+27。
+     - 真实墙角触界：`special260_corner_contact_hit`（P1=930,P2=985 宽舞台）P2 在 5101 滑行到 `x=1000` 并被墙钳制；引擎 `CornerContactGroundSlamClampsAtStageBoundAndKeepsReaction` 逐帧对齐钳制、倒地、恢复。
+     - KO：`special260_ko`（p2Life=100，260 伤害 125 实扣 100）原生 P2 序列 `5000→5030→5050→5100→5101→5110→5150`（KO 死亡倒地状态，不进 5120/0），P1 正常恢复；引擎 `GroundSlamKoFinishesRoundWithoutValidateFailure`（outro 关/开）验证 P1Win、无 Validate 异常、KO 清 `var(9)`。
+     - 受身：`special260_no_tech`（P2 在落地段持续按 a+b）原生仍走 `5000→…→5110→5120→0`，未进入 5200/5210；引擎 `GroundSlamIgnoresRecoveryInputsAndNeverEntersTech` 同样验证。
+4. **普通弹时间线专属快照标志、回合结算与 BattleScene 审计**
+   - `StepProjects` 先按 `ResolveProjectile` 得到真实定义：普通弹（`Timeline is null`）携带 `Reversed=true`、`HasContact=true`、非空 `DynamicDamagePayload` 或 `DynamicCounterHit=true` 时立即抛 `InvalidOperationException`；时间线实体仍接受这些状态。保留旧普通弹快照兼容性（`SpawnFacing=null` 仍按速度/发射者朝向移动并命中，专门测试覆盖）。
+   - 回合结算保留 `Timeline is null` 普通弹、移除时间线实体；新增 `RoundFinishKeepsOrdinaryProjectilesAndDropsTimelineEntities`（真实 Step 杀死 P2 后验证只剩普通弹）。交互反射普通弹不置 `Reversed`（`ReflectionCount/DefinitionOwner/velocity flip`）且后续 Step 继续有效；时间线实体仍接受 `Reversed/HasContact`；固定弹静止命中与防御按 `SpawnFacing` 决定方向，覆盖 P1/P2 两席与左右镜像（4 组）。
+   - `BattleScene` 的 `--scripted-pause-audit` 波形审计改为按 `_activeRoster` + `DefinitionOwner/SourceMoveId/TypeId` 解析真实定义，仅 `Timeline is not null` 才打印 `[WaveEntityAudit]`/`[WaveRestrictionAudit]`，不再把有 `SpawnFacing` 的普通弹误算为 Helper。
+5. **实际 Godot 逐帧动画验收**
+   - `tools/CloneZero/godot_launch_audit.py` 在真实 Godot 4.7.2 Mono/Vulkan 的 Game 壳中运行临时 CloneZero-only 名单（由 `data/roster.json` 派生到 build 下，提交的 `hidden=true` 不变），用 `--ui-logic-key` 注入真实按键（P1 前进后 6A；P2 高跳），解析 `[SpriteFrameAudit]` 逐帧 clip/action。结果写入 `docs/clone-zero-import/godot-launch-audit.json`：P2 在高度 ≈59.4 被 260 命中（health 875），实际逐帧 clip 顺序 `launch_Shake(5030)→launch_Lift(5030)→launch_Rise(5035)→launch_Fall(5050)→launch_Impact(5100)→launch_Bounce(5160)→launch_LyingImpact(5170)→launch_Lying(5110)→launch_Wakeup(5120)→idle`，`launch_Rise` 实际渲染 ≥1 帧（本次 1 帧，高空更高时可为多帧），`launchSequenceMatched=true`。脚本可重跑（`python tools/CloneZero/godot_launch_audit.py --godot <exe>`）。
+
+### 12.2 `var(9)` 证据门禁与探针基线
+
+- `native_compare.py` 对当前全部 **92** 例（原 86 + 6 个新场景）严格核对 **P1 与 P2 双方** `var(9)` 时间线：逐例固定观测契约 `VAR9_OBSERVED_LATCHES`（13 例锁存，其余恒 0；P2 全部恒 0），拒绝额外写入、缺失、重复/乱序帧、负帧或 ≥`traceFrames` 的越界帧、非法值、错误 ownState/目标状态/StateType/MoveType，且 `var(9)=1` 必须对应目标 StateType A + MoveType H。该门禁只声明当前 92 个既有场景的观测契约，不声称所有游戏历史都不可达。
+- `test_native_gate.py` 11 项负例通过：新增 `test_strict_var9_gate_rejects_fake_extra_missing_out_of_range_and_wrong_fields`，覆盖向 `hit_200` P1 伪造非零记录、向 `hit_230` P2 伪造非零记录、额外/缺失写入、越界帧、负帧、乱序/重复、错误状态/姿态/ownState/非法值、缺失 timeline；原 260/265 锁存负例同步更新。
+- 原创探针补丁与固定源码基线已提交（纯文本，无原包/引擎二进制/私有素材）：
+  - `tools/CloneZero/probe/r19t_probe.patch`（888 行；包含 `src/r19t_probe.go` 新增与 `bytecode.go/char.go/input.go/system.go` 插桩，含 `v9: c.varGet(9).ToI()`）；
+  - `tools/CloneZero/probe/pinned-source.json`：上游仓库 `https://github.com/ikemen-engine/Ikemen-GO.git` 提交 `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0`、7 个固定源文件 SHA-256、插桩后源文件及 `r19t_probe.go` SHA-256（`967f79319a4b…`）、补丁 SHA-256、引擎 SHA-256（`64c5f0e5…`）；
+  - `tools/CloneZero/probe/README.md`：另一台机器复现步骤；已验证在 pinned 源码上 `patch -p1` 应用后 5 个被改文件的 SHA-256 与本机探针源完全一致。
+- 探针/引擎哈希保持 `64c5f0e5…`/`967f7931…`，92 例全部缓存命中并通过门禁（0 次重跑）。
+
+### 12.3 `var(9)` 1v1 可选运行时最小子集（已实装）
+
+- 源码核对 `Zero2k0_-2.cns` L247–L285：State -2 顺序为先设置 VarSet（P2MoveType=H + MoveHit=1 +［P2Statetype=A 或目标 HitDef ID ∈ {250,255,260,430,640,1005,1106,1206,1305,2030}］且不在 16 组 NumTarget 排除名单，或 P2StateNo=1005）再复位 VarSet（`P2StateType=L`、`P2MoveType!=H`、`P2StateNo=5120` 等）；两者均 `ignorehitpause=1`，同拍同时满足时后执行的复位赢。`MoveHit` 是当前招式实例的持久命中标志（跨暂停保持，换招/失效清零）；`NumTarget(id)` 统计当前目标中 `ghv.hitid` 等于该 ID 的目标。
+- 通用可选配置 `var9Rule`（`SourceVar9Rule`）+ 攻击字段 `sourceHitDefId`/`requiresVar9Clear`：CloneZero 17 普通技、260、265 的全部 AttackDefinition 由生成器写入 `sourceHitDefId=state_no`、`requiresVar9Clear=true`，顶层写入精确 1v1 规则：`latchHitDefIds=[250,255,260,430,640,1005,1106,1206,1305,2030]`、`excludedHitDefIds=[900,950,1000-1004,1100-1105,1200-1205,1300-1304,2000-2029,2410-2417,2420-2427]`、`resetOnTargetCanAct/Lying/WakeupState=true`。
+- 明确拒绝未支持条件（不近似）：loader 对 `var9Rule.partnerReset=true`、`counterWindowReset=true`、`setOnTargetStateNo`、`resetOnTargetStateNo` 抛 `FighterDataException`（字段级路径）；要求至少一个 `requiresVar9Clear` 攻击、任一 gated 攻击必须有规则、带 `var9Rule` 的角色不得有 projectile move（当前仅支持 1v1 近战）。
+- 运行时：
+  - `FighterState` 新增强制快照字段 `Var9Latch`、`LastReceivedHitDefId`（`BattleState.CurrentStateVersion=30`，旧版本快照携带非零值抛 `ArgumentException`；`BattleState` 与其他新状态一起在 Step 中升级版本）。
+  - 每逻辑帧（含 hitstop 冻结帧，等价 `ignorehitpause=1`）在命中检测前由上一快照计算：`MoveHit = IsInMove && HitConfirmFrame >= MoveStartedFrame`；设置条件=目标 MoveType H（Hitstun/AirHitstun/Blockstun/AirBlockstun/Knockdown/Thrown）、未命中排除 ID、且 MoveHit 且（目标 StateType A（AirHitstun 且非 Bounce）或目标 LastReceivedHitDefId ∈ latchHitDefIds）；复位条件=目标非 MoveType H / 目标 StateType L（Knockdown/Wakeup/Bounce）/目标 Wakeup(5120)；复位优先。首次对空命中在命中帧 `Var9Latch` 仍为 0，下一帧才置 1；目标落地/倒地/恢复后下一拍清除。
+  - `!var(9)` 在 `FighterBoxes.GetActiveHitboxesWithIndex` 的 HitDef 激活处检查（`attack.RequiresVar9Clear && fighter.Var9Latch` → 整段 HitDef 不产生攻击框，调试框同源隐藏），不是“目标在空中/倒地”过滤。
+  - KO/回合结束帧清除双方 `Var9Latch`；新回合默认 false。
+  - 未实现/不转换条件：`EnemyNear(var(58))` 搭档复位、`var(10)/var(11)` 反击窗口复位、`P2StateNo=1005` 设置 trigger、搭档/多目标 `NumPartner`、projectile HitDef 的 var(9)，继续列为阻塞。
+- 测试 `CloneZeroVar9Tests`（11 项，全绿）：
+  - 真实按键：`RealInputAirHitCancelGateBlocksSecondHitUntilLatchClears`（真实 P2 短跳 + P1 5A 空中命中 + 5A 取消；命中帧 latch=0、次帧=1、第二段 5A 激活窗口 latch 仍 1 且无第二次命中、目标仅扣 56、最终 health 1444、落地后清除）；`ControlWithoutVar9GateLandsTheFollowUpHit`（同一 JSON 去掉 var9Rule/requires 标记作为对照，第二击真实命中并造成额外伤害）。
+  - 证据对齐：`Var9GroundedHitDoesNotLatchAndGrounded265ReentryStillHits`（2A 命中→hitstop 暂停内取消 265→265 自重入，latch 全程 0，命中 56/90/90）；`Var9GateIsCheckedAtHitDefActivationForBothSeatsAndMirrors`（4 组 P1/P2 两席×镜像：latch=true 时同一 gated 攻击零命中，latch=false 时同目标状态命中 10，证明门控在 HitDef 激活而非目标过滤）；`Var9LatchUpdatesDuringHitstopAndResetsWhenTargetCanActOrLies`（hitstop 内 latch 更新 + 目标恢复站立清除）；`Var9RoundFinishClearsLatch`（KO 回合结束清除）；`Var9SnapshotPreservesLatchAndReplayAndRejectsOldVersion`（快照保留、旧版本 29 拒绝、20 帧双实例同输入逐帧一致、整段重放确定）；`Var9LoaderRejectsUnsupportedSourceConditionsAndIncompleteOptIn`（unsupported/缺失字段/projectile 拒绝）。
+
+### 12.4 第六阶段已实现/未实现清单
+
+已实现并通过测试/原生/Godot 验收：
+
+- 复审四类反例：弹/span/AirLaunchReaction DiveSlam 符号与 MAX 例外、GroundSlam 弹地配置加载拒绝与状态不变式、高空 Rise/Fall 物理与 native/Godot 逐帧验证、普通弹非法时间线标志拒绝与回合/审计修正。
+- 静/动态 `var(9)` 证据：92 例严格双方时间线门禁 + 11 项负例 + 探针补丁/固定基线。
+- CloneZero `var(9)` 1v1 最小子集：配置/加载校验/快照字段/每帧锁存与复位/首次对空命中允许/命中后次帧锁存/落地清除/265 地面重入不误判/HitDef 激活门控/两席镜像/暂停与 KO/回放快照。
+
+仍未实现（阻塞，不伪造）：
+
+- `var(9)` 未支持条件：`EnemyNear(var(58))` 搭档复位、`var(11)=[1,2]` 复位、`P2StateNo=1005` 设置、`NumPartner` 多目标、projectile HitDef 的 var(9)、其他角色复用该规则时的非 CloneZero 源条件。
+- 260/265 其他：`Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`、模式变量 `var(12)/var(13)`、265 空中分支（仍按源码静态推导未实测）、265 命中/防御 P2 自定义逐帧动画、其他 14 条必杀/超必杀/MAX 路由以及共享能力阻塞项（详见 `BLOCKED_CAPABILITIES.md`）。
+- 真实 Godot 逐帧验收覆盖当前 260 地面/高空落地路径与 `launch_Rise`；未逐帧捕获 265 全部自定义动画或 Godot 实机高空的更高多帧 Rise（引擎/原生已覆盖 7/15 拍 Rise 曲线）。

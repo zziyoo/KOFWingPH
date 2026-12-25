@@ -1054,6 +1054,7 @@ public sealed class BattleSimulation
 
             nextFighters[i] = fighter with
             {
+                Var9Latch = ComputeVar9Latch(i, state.Fighters),
                 LogicState = candidates[i].LogicState,
                 MoveId = candidates[i].MoveId,
                 PhaseRemainingFrames = candidates[i].PhaseRemainingFrames,
@@ -1497,10 +1498,14 @@ public sealed class BattleSimulation
         int snapshotVersion = reversed.HasValue ? Math.Max(state.StateVersion, BattleState.CurrentStateVersion) : state.StateVersion;
         if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0 ||
                 f.LaunchReaction is { AirElapsedTicks: > 0 } || f.RecoveryProtectionRemainingFrames > 0 ||
-                f.RecoveryAfterHit != default) ||
+                f.RecoveryAfterHit != default || f.Var9Latch || f.LastReceivedHitDefId != 0) ||
             nextSuperPause.IsActive || nextOutro.IsActive || projectileStep.Projectiles.Any(p =>
                 p.DefinitionOwnerFighterId is not null || p.RemainingClashHits is not null || p.ReflectionCount != 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
+        if (nextRound.IsFinished || koDetected)
+            for (int i = 0; i < nextFighters.Length; i++)
+                if (nextFighters[i].Var9Latch)
+                    nextFighters[i] = nextFighters[i] with { Var9Latch = false };
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => ResolveProjectile(p).Timeline is null).ToArray()
                 : projectileStep.Projectiles,
@@ -1955,6 +1960,42 @@ public sealed class BattleSimulation
     private static bool HasHitMoveType(FighterLogicState state) =>
         state.IsHitReaction() || state is FighterLogicState.Blockstun or FighterLogicState.AirBlockstun;
 
+    // Source var(9) 1v1 subset: P2MoveType=H / P2StateType=A|L / P2StateNo=5120 mappings.
+    private static bool SourceVar9TargetMoveTypeH(FighterState target) =>
+        target.LogicState is FighterLogicState.Hitstun or FighterLogicState.AirHitstun
+            or FighterLogicState.Blockstun or FighterLogicState.AirBlockstun
+            or FighterLogicState.Knockdown or FighterLogicState.Thrown;
+
+    private static bool SourceVar9TargetStateTypeA(FighterState target) =>
+        target.LogicState == FighterLogicState.AirHitstun &&
+        target.LaunchReaction?.Phase != LaunchReactionPhase.Bounce;
+
+    private static bool SourceVar9TargetStateTypeL(FighterState target) =>
+        target.LogicState is FighterLogicState.Knockdown or FighterLogicState.Wakeup ||
+        target.LaunchReaction is { Phase: LaunchReactionPhase.Bounce };
+
+    private bool ComputeVar9Latch(int attackerSeat, IReadOnlyList<FighterState> previous)
+    {
+        SourceVar9Rule? rule = _roster.Fighter(attackerSeat).Var9Rule;
+        if (rule is null)
+            return false;
+        FighterState attacker = previous[attackerSeat];
+        FighterState defender = previous[1 - attackerSeat];
+        // MoveHit=1 (source) is the current move instance's confirmed-hit flag; it persists through
+        // hitpause and resets on state/cancel change (NormalizeConfirms).
+        bool moveHit = attacker.IsInMove && attacker.HitConfirmFrame >= attacker.MoveStartedFrame;
+        bool targetH = SourceVar9TargetMoveTypeH(defender);
+        bool latchSet = targetH && moveHit && !rule.IsExcludedHitDefId(defender.LastReceivedHitDefId) &&
+            (SourceVar9TargetStateTypeA(defender) || rule.LatchesOnHitDefId(defender.LastReceivedHitDefId));
+        bool value = attacker.Var9Latch || latchSet;
+        // Reset VarSet executes after the set VarSet in source State -2 (L247..285), so a reset
+        // condition in the same tick wins. ignorehitpause=1: evaluated every Step, including hitstop.
+        bool reset = rule.ResetOnTargetCanAct && !targetH ||
+            rule.ResetOnTargetLying && SourceVar9TargetStateTypeL(defender) ||
+            rule.ResetOnTargetWakeupState && defender.LogicState == FighterLogicState.Wakeup;
+        return value && !reset;
+    }
+
     private static DamageScriptState ClearDamageMove(DamageScriptState state) =>
         state with { Pause = 0, ContactDivisor = 1, ContactPending = false };
 
@@ -2040,6 +2081,7 @@ public sealed class BattleSimulation
                     // 被击者的攻击实例随之中断：确认帧属于旧实例，必须一并清空（D91 不变式）。
                     HitConfirmFrame = -1,
                     BlockConfirmFrame = -1,
+                    LastReceivedHitDefId = settled.SourceHitDefId,
                     ComboRecord = comboAfter,
                 };
                 outcomes[defender] = settled with { Damage = chipDamage };
@@ -2086,6 +2128,7 @@ public sealed class BattleSimulation
                     MoveElapsedFrames = 0, // 招式中断：动作时间随实例一并清除（D96）
                     HitConfirmFrame = -1,
                     BlockConfirmFrame = -1,
+                    LastReceivedHitDefId = settled.SourceHitDefId,
                     ComboRecord = comboAfter,
                 };
             }
@@ -2116,6 +2159,7 @@ public sealed class BattleSimulation
                     MoveElapsedFrames = 0, // 招式中断：动作时间随实例一并清除（D96）
                     HitConfirmFrame = -1,
                     BlockConfirmFrame = -1,
+                    LastReceivedHitDefId = settled.SourceHitDefId,
                     ComboRecord = comboAfter,
                 };
             }
@@ -2141,6 +2185,7 @@ public sealed class BattleSimulation
                     // 确认帧属于被中断的旧实例，必须一并清空（D91 不变式）。
                     HitConfirmFrame = -1,
                     BlockConfirmFrame = -1,
+                    LastReceivedHitDefId = settled.SourceHitDefId,
                     ComboRecord = comboAfter,
                 };
             }
@@ -2705,6 +2750,12 @@ public sealed class BattleSimulation
         {
             ProjectileState projectile = incoming[i];
             ProjectileDefinition incomingDefinition = ResolveProjectile(projectile);
+            if (incomingDefinition.Timeline is null &&
+                (projectile.Reversed || projectile.HasContact || projectile.DynamicDamagePayload is not null ||
+                 projectile.DynamicCounterHit))
+                throw new InvalidOperationException(
+                    $"普通投掷物 {projectile.ProjectileId} 不支持时间线专属状态" +
+                    "（Reversed/HasContact/DynamicDamagePayload/DynamicCounterHit 仅属于时间线实体）。");
             if (incomingDefinition.Interaction?.FreezeDuringSuperPause == true && before.SuperPause.IsActive)
             {
                 frozenInteractionEntities.Add(projectile.ProjectileId);
@@ -3393,12 +3444,14 @@ public sealed class BattleSimulation
             bool maxModeActive = fighters[projectile.OwnerFighterId].MaxModeActive;
             FixedPoint Impact(FixedPoint speed) =>
                 AttackDefinition.ApplyImpactBonus(speed, hit.MaxModeImpactSpeedBonus, maxModeActive);
-            FixedPoint projectileLaunchX = Impact(defenderAirborne && hit.AirLaunchVelocityX is { } airX
+            // Legacy Slide/DiveSlam keep their authored launch magnitudes (MAX exception).
+            bool legacyMaxException = profile?.Slide is not null || profile?.DiveSlam is not null;
+            FixedPoint LaunchSpeed(FixedPoint speed) => legacyMaxException ? speed : Impact(speed);
+            FixedPoint projectileLaunchX = LaunchSpeed(defenderAirborne && hit.AirLaunchVelocityX is { } airX
                 ? airX : hit.LaunchVelocityX);
-            bool groundSlamLaunch = profile?.GroundSlam is not null;
-            FixedPoint projectileLaunchY = Impact(hit.LaunchVelocityY);
-            if (groundSlamLaunch)
-                projectileLaunchY = -projectileLaunchY;
+            bool downwardSlamLaunch = profile?.GroundSlam is not null || profile?.DiveSlam is not null;
+            FixedPoint projectileLaunchY = downwardSlamLaunch
+                ? -LaunchSpeed(hit.LaunchVelocityY) : LaunchSpeed(hit.LaunchVelocityY);
             fighters[target] = defender with
             {
                 LogicState = FighterLogicState.AirHitstun,
@@ -3662,6 +3715,9 @@ public sealed class BattleSimulation
 
         FixedPoint Impact(FixedPoint speed) =>
             AttackDefinition.ApplyImpactBonus(speed, attack.MaxModeImpactSpeedBonus, attackerState.MaxModeActive);
+        // Legacy Slide/DiveSlam keep the historical MAX exception on launch velocities.
+        bool legacyLaunchMaxException = attack.LaunchReaction?.Slide is not null || attack.LaunchReaction?.DiveSlam is not null;
+        FixedPoint LaunchSpeed(FixedPoint speed) => legacyLaunchMaxException ? speed : Impact(speed);
         FixedPoint knockback = guarding ? Impact(attack.EffectiveBlockKnockback) : Impact(attack.GroundKnockback);
         FixedPoint knockbackX = direction > 0 ? knockback : -knockback;
         FixedPoint friction = knockback == FixedPoint.Zero
@@ -3688,7 +3744,8 @@ public sealed class BattleSimulation
                 LaunchVelocityX: FixedPoint.Zero, LaunchVelocityY: FixedPoint.Zero,
                 KnockdownFrames: 0, WakeupFrames: 0,
                 Hitstop: attack.ResolveMeleeHitstop(blocked: true), FollowupGuardCrouching: followupGuardCrouching,
-                AttackerPower: attack.GetPowerGuard, DefenderPower: attack.GivePowerGuard);
+                AttackerPower: attack.GetPowerGuard, DefenderPower: attack.GivePowerGuard,
+                SourceHitDefId: attack.SourceHitDefId);
         }
 
         bool airborne = defenderState.IsAirborne;
@@ -3711,14 +3768,16 @@ public sealed class BattleSimulation
             AirHit: airborne, Launch: launches,
             KnockbackX: launches ? FixedPoint.Zero : knockbackX,
             KnockbackFriction: launches ? FixedPoint.Zero : friction,
-            LaunchVelocityX: launches ? Impact(launchX) * direction : FixedPoint.Zero,
-            LaunchVelocityY: !launches ? FixedPoint.Zero : attack.LaunchReaction?.DiveSlam is not null ||
-                attack.LaunchReaction?.GroundSlam is not null ? -Impact(attack.LaunchVelocityY)
-                : attack.LaunchReaction?.Slide is not null ? Impact(attack.LaunchVelocityY)
+            LaunchVelocityX: launches ? LaunchSpeed(launchX) * direction : FixedPoint.Zero,
+            LaunchVelocityY: !launches ? FixedPoint.Zero : attack.LaunchReaction?.DiveSlam is not null
+                ? -attack.LaunchVelocityY
+                : attack.LaunchReaction?.GroundSlam is not null ? -Impact(attack.LaunchVelocityY)
+                : attack.LaunchReaction?.Slide is not null ? attack.LaunchVelocityY
                 : Impact(!airborne && attack.GroundLaunchSpeedY is { } lift ? lift : attack.LaunchVelocityY),
             KnockdownFrames: launches ? attack.KnockdownFrames : 0,
             WakeupFrames: launches ? attack.WakeupFrames : 0,
             Hitstop: attack.ResolveMeleeHitstop(blocked: false),
+            SourceHitDefId: attack.SourceHitDefId,
             GroundReaction: attack.GroundReaction,
             LaunchGravity: launches ? attack.LaunchGravity : null,
             LaunchReaction: launches ? attack.LaunchReaction : null,
@@ -4080,7 +4139,8 @@ public sealed class BattleSimulation
         int DefenderPower = 0,
         AttackContactBox? ContactBox = null,
         bool CanAutoAirTech = false,
-        bool ForceKnockdown = false);
+        bool ForceKnockdown = false,
+        int SourceHitDefId = 0);
 
     /// <summary>
     /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置

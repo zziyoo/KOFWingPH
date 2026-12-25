@@ -90,6 +90,11 @@
       "clock": "phase",
       "loop": false
     },
+    "launch_Rise": {
+      "action": 5035,
+      "clock": "phase",
+      "loop": false
+    },
     "launch_Shake": {
       "action": 5030,
       "clock": "phase",

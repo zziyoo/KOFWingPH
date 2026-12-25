@@ -63,7 +63,13 @@ public sealed class ProjectileHitSpan
     private static void ValidateSpanLaunchReaction(LaunchReactionProfile? reaction, AttackDefinition hit,
         string paramName)
     {
-        if (reaction?.GroundSlam is null)
+        if (reaction is null)
+            return;
+        if (reaction.DiveSlam is not null && !hit.LaunchOnAirborneOnly)
+            throw new ArgumentException(
+                "Dive slam reaction applies only to airborne targets; launchOnAirborneOnly is required.",
+                paramName);
+        if (reaction.GroundSlam is null)
             return;
         if (!hit.ForceKnockdown)
             throw new ArgumentException("Ground slam reaction requires a hit with forceKnockdown.", paramName);

@@ -408,6 +408,8 @@ def build():
             attack = {
                 'firstActiveFrame': seg['first'],
                 'lastActiveFrame': seg['last'],
+                'sourceHitDefId': state_no,
+                'requiresVar9Clear': True,
                 'offsetForward': frac(Fraction(str(offset_x))),
                 'offsetUp': frac(Fraction(str(offset_y))),
                 'halfWidth': frac(Fraction(str(half_w))),
@@ -568,6 +570,8 @@ def build():
             attack = {
                 'firstActiveFrame': seg['first'],
                 'lastActiveFrame': seg['last'],
+                'sourceHitDefId': state_no,
+                'requiresVar9Clear': True,
                 'offsetForward': frac(Fraction(str(offset_x))),
                 'offsetUp': frac(Fraction(str(offset_y))),
                 'halfWidth': frac(Fraction(str(half_w))),
@@ -576,7 +580,7 @@ def build():
                 'damage': 0,
                 'dynamicDamage': {'normalBase': spec['base'], 'counterBase': spec['counter'],
                                   'useContactDivisor': False, 'useVariance': False},
-                # Source HitDef trigger AnimElem=8 (!var(9) remains a documented blocker).
+                # Source HitDef trigger1 = !var(9) is enforced by the var9Rule + requiresVar9Clear gate.
                 'retainedHitDef': {'identity': f'special{state_no}', 'ticks': [startup]},
                 'hitstunFrames': spec['hitstun'],
                 'blockstunFrames': spec['blockstun'],
@@ -618,8 +622,9 @@ def build():
                     'bounceGravity': frac(Fraction(2, 5)),
                     'lieDownFrames': 30,
                     'wakeupFrames': 27,
-                    'riseFrames': 1,
+                    'riseFrames': 15,
                     'lieImpactFrames': 3,
+
                     'transitionGravitySteps': 2,
                     'startInFall': False,
                     'groundSlamBounceStartDepth': frac(slam['bounce_start']),
@@ -672,7 +677,7 @@ def build():
     # Source 260 ground slam common-state animation phases (Zero2k0_common.cns 5000/5030/5050/
     # 5100/5101/5110/5120; AIR actions below).
     for clip_name, action_no in (
-            ('launch_Shake', 5030), ('launch_Lift', 5030), ('launch_Fall', 5050),
+            ('launch_Shake', 5030), ('launch_Lift', 5030), ('launch_Rise', 5035), ('launch_Fall', 5050),
             ('launch_Impact', 5100), ('launch_Bounce', 5160), ('launch_LyingImpact', 5170),
             ('launch_Lying', 5110), ('launch_Wakeup', 5120)):
         binding['clips'].setdefault(clip_name, {'action': action_no, 'clock': 'phase', 'loop': False})
@@ -823,6 +828,26 @@ def build():
             'counterAirAttacks': True,
             'hitDefRounding': 'ceil',
             'throwRounding': 'ceil',
+        },
+        'var9Rule': {
+            # Zero2k0_-2.cns L247-L285 1v1 subset: set on MoveHit=1 with P2MoveType=H and
+            # P2StateType=A or NumTarget(HitDef ID); reset on P2MoveType!=H / StateType=L / 5120.
+            # Unsupported source conditions (partner reset, var(11), P2StateNo=1005 triggers)
+            # are deliberately not converted.
+            'latchHitDefIds': [250, 255, 260, 430, 640, 1005, 1106, 1206, 1305, 2030],
+            'excludedHitDefIds': (
+                [900, 950]
+                + list(range(1000, 1005))
+                + list(range(1100, 1106))
+                + list(range(1200, 1206))
+                + list(range(1300, 1305))
+                + list(range(2000, 2030))
+                + list(range(2410, 2418))
+                + list(range(2420, 2428))
+            ),
+            'resetOnTargetCanAct': True,
+            'resetOnTargetLying': True,
+            'resetOnTargetWakeupState': True,
         },
         'groundHurtboxes': ground_hurtboxes,
         'commands': commands,

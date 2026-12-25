@@ -81,6 +81,39 @@ public sealed record LaunchGroundSlam(
         if (LyingHorizontalRetention <= FixedPoint.Zero || LyingHorizontalRetention >= FixedPoint.One)
             throw new ArgumentOutOfRangeException(nameof(LyingHorizontalRetention));
     }
+
+    /// <summary>
+    /// Validates the deterministic tick trajectory produced by the bounce equation
+    /// (AdvanceGroundSlam Bounce step): the target must stay strictly below the floor
+    /// and must not fall below -BounceStartDepth before the GroundCrossed tick.
+    /// Returns the legal maximum Bounce snapshot Ticks (transition snapshot = 1 + steps).
+    /// </summary>
+    internal int ValidateBounce(FixedPoint bounceVelocity, FixedPoint bounceGravity)
+    {
+        FixedPoint depthFloor = FixedPoint.Zero - BounceStartDepth;
+        FixedPoint startY = FixedPoint.Zero - BounceStartDepth;
+        if (startY >= FixedPoint.Zero || startY < depthFloor)
+            throw new ArgumentOutOfRangeException(nameof(BounceStartDepth), BounceStartDepth,
+                "Ground slam bounce start depth is outside the legal below-floor range.");
+        FixedPoint y = startY;
+        FixedPoint vy = bounceVelocity - bounceGravity;
+        FixedPoint endY = FixedPoint.Zero - BounceEndDepth;
+        for (int steps = 1; steps <= 600; steps++)
+        {
+            vy = vy - bounceGravity;
+            y = y + vy;
+            if (y >= FixedPoint.Zero)
+                throw new ArgumentOutOfRangeException(nameof(BounceStartDepth), BounceStartDepth,
+                    $"Ground slam bounce trajectory rises above the floor at bounce tick {steps}.");
+            if (y < depthFloor)
+                throw new ArgumentOutOfRangeException(nameof(BounceEndDepth), BounceEndDepth,
+                    $"Ground slam bounce trajectory falls below -BounceStartDepth at bounce tick {steps}.");
+            if (vy < FixedPoint.Zero && y <= endY)
+                return steps + 1;
+        }
+        throw new ArgumentOutOfRangeException(nameof(bounceVelocity), bounceVelocity,
+            "Ground slam bounce trajectory exceeds 600 ticks without crossing the landing depth.");
+    }
 }
 
 public sealed record LaunchReactionProfile
@@ -139,6 +172,8 @@ public sealed record LaunchReactionProfile
             airTech is not null || diveSlam is not null))
             throw new ArgumentException("Ground slam replaces free fall and must not carry another special launch or tech.");
         groundSlam?.Validate();
+        if (groundSlam is not null)
+            groundSlam.ValidateBounce(bounceVerticalVelocity, bounceGravity);
         GroundSlam = groundSlam;
     }
 

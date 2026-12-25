@@ -571,7 +571,7 @@ public sealed class CloneZeroStage5Tests
         Assert.Throws<InvalidOperationException>(() =>
             (lift with
             {
-                LaunchReaction = lift.LaunchReaction!.Value with { Phase = LaunchReactionPhase.Rise },
+                LaunchReaction = lift.LaunchReaction!.Value with { Phase = LaunchReactionPhase.Tech },
             }).Validate());
 
         // Boundary states that must remain valid: impact/lying and exact bounce start/end.

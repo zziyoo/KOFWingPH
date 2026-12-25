@@ -91,7 +91,9 @@ public readonly record struct FighterState(
     bool JumpHyper = false,
     int MaxModeRemainingFrames = 0,
     FixedPoint? ProjectileFormationOriginX = null,
-    int RecoveryProtectionRemainingFrames = 0)
+    int RecoveryProtectionRemainingFrames = 0,
+    bool Var9Latch = false,
+    int LastReceivedHitDefId = 0)
 {
     /// <summary>Original Terry constants: power gauge maximum 3000 (three 1000-point bars).</summary>
     public const int MaxPower = 3000;
@@ -328,7 +330,8 @@ public readonly record struct FighterState(
                 bool groundSlamAir = LaunchReaction is
                 {
                     Profile.GroundSlam: not null,
-                    Phase: LaunchReactionPhase.Lift or LaunchReactionPhase.Fall or LaunchReactionPhase.Bounce,
+                    Phase: LaunchReactionPhase.Lift or LaunchReactionPhase.Rise
+                        or LaunchReactionPhase.Fall or LaunchReactionPhase.Bounce,
                 };
                 if (PositionY < FixedPoint.Zero && !groundSlamAir)
                     throw new InvalidOperationException(
@@ -449,6 +452,9 @@ public readonly record struct FighterState(
             throw new InvalidOperationException("Invalid player hit-recovery snapshot.");
         if (RecoveryProtectionRemainingFrames is < 0 or > 600)
             throw new InvalidOperationException("Recovery protection counter must be within 0..600.");
+        if (LastReceivedHitDefId < 0)
+            throw new InvalidOperationException(
+                $"角色 {Id} 的最近受击 HitDef ID 不能为负：{LastReceivedHitDefId}。");
         if (HitLaunchGravity is { } hitGravity && (LogicState != FighterLogicState.AirHitstun ||
             hitGravity <= FixedPoint.Zero || hitGravity > FixedPoint.FromInt(MovementDefinition.MaxGravityUnits)))
             throw new InvalidOperationException($"角色 {Id} 的受击重力 {HitLaunchGravity} 与当前状态不符。");
@@ -472,18 +478,57 @@ public readonly record struct FighterState(
         if (LaunchReaction is { } slamReaction && slamReaction.Profile.GroundSlam is { } slam)
         {
             if (slamReaction.Phase is not (LaunchReactionPhase.Shake or LaunchReactionPhase.Lift
-                or LaunchReactionPhase.Fall or LaunchReactionPhase.Impact or LaunchReactionPhase.Bounce
-                or LaunchReactionPhase.LyingImpact or LaunchReactionPhase.Lying or LaunchReactionPhase.Wakeup))
+                or LaunchReactionPhase.Rise or LaunchReactionPhase.Fall or LaunchReactionPhase.Impact
+                or LaunchReactionPhase.Bounce or LaunchReactionPhase.LyingImpact
+                or LaunchReactionPhase.Lying or LaunchReactionPhase.Wakeup))
                 throw new InvalidOperationException($"角色 {Id} 的地面砸地反应阶段非法：{slamReaction.Phase}。");
+            if (slamReaction.GroundCrossed && slamReaction.Phase != LaunchReactionPhase.Bounce)
+                throw new InvalidOperationException(
+                    $"角色 {Id} 的地面砸地仅弹地阶段可携带 GroundCrossed，收到阶段 {slamReaction.Phase}。");
             if (slamReaction.Phase is LaunchReactionPhase.Shake or LaunchReactionPhase.Lift
-                or LaunchReactionPhase.Fall)
+                or LaunchReactionPhase.Rise or LaunchReactionPhase.Fall)
             {
                 if (VelocityY >= FixedPoint.Zero)
                     throw new InvalidOperationException(
                         $"角色 {Id} 的地面砸地 {slamReaction.Phase} 必须向下运动，收到垂直速度 {VelocityY}。");
             }
-            else if (slamReaction.Phase == LaunchReactionPhase.Bounce)
+            int ticks = slamReaction.Ticks;
+            switch (slamReaction.Phase)
             {
+                case LaunchReactionPhase.Shake when ticks != 0:
+                case LaunchReactionPhase.Lift when ticks != 1:
+                case LaunchReactionPhase.Rise when ticks < 1 || ticks > slamReaction.Profile.RiseFrames:
+                    throw new InvalidOperationException(
+                        $"角色 {Id} 的地面砸地 {slamReaction.Phase} 阶段计数非法：{ticks}。");
+                case LaunchReactionPhase.Fall when ticks < 1:
+                case LaunchReactionPhase.Impact when ticks < 1 || ticks > slamReaction.Profile.ImpactFrames:
+                case LaunchReactionPhase.LyingImpact when ticks < 1 || ticks > slamReaction.Profile.LieImpactFrames:
+                case LaunchReactionPhase.Lying when ticks < 1 ||
+                    ticks > slamReaction.Profile.LieDownFrames - slamReaction.Profile.LieImpactFrames:
+                case LaunchReactionPhase.Wakeup when ticks < 1 || ticks > slamReaction.Profile.WakeupFrames:
+                    throw new InvalidOperationException(
+                        $"角色 {Id} 的地面砸地 {slamReaction.Phase} 阶段计数非法：{ticks}。");
+            }
+            if (slamReaction.Phase == LaunchReactionPhase.Bounce)
+            {
+                int bounceLimit;
+                try
+                {
+                    bounceLimit = slam.ValidateBounce(slamReaction.Profile.BounceVerticalVelocity,
+                        slamReaction.Profile.BounceGravity);
+                }
+                catch (ArgumentException ex)
+                {
+                    throw new InvalidOperationException(
+                        $"角色 {Id} 的地面砸地弹地配置无法产生合法快照：{ex.Message}", ex);
+                }
+                if (ticks < 1 || ticks > bounceLimit)
+                    throw new InvalidOperationException(
+                        $"角色 {Id} 的地面砸地弹地阶段计数 {ticks} 超出合法范围 1..{bounceLimit}。");
+                bool lastBounceTick = ticks == bounceLimit;
+                if (slamReaction.GroundCrossed != lastBounceTick)
+                    throw new InvalidOperationException(
+                        $"角色 {Id} 的地面砸地弹地 GroundCrossed={slamReaction.GroundCrossed} 与阶段计数 {ticks}/{bounceLimit} 不匹配。");
                 if (PositionY >= FixedPoint.Zero)
                     throw new InvalidOperationException(
                         $"角色 {Id} 的地面砸地弹地必须位于脚下（高度 {PositionY} 必须 < 0）。");
