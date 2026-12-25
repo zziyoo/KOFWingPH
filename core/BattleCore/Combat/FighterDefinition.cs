@@ -241,10 +241,30 @@ public sealed class FighterDefinition
                 throw new ArgumentException(
                     $"角色 {fighterId} 的指令别名 {command.CommandId} 不能指向另一个别名 {target}。",
                     nameof(commands));
-            if (command.ReserveGroundInput ||
-                command.ChargeHoldFrames > 0 || command.MatchHeldMotion || command.MatchHeldDirection)
+            // Different exact attack buttons may finish the same held/released motion.
+            // Both routes use their own recognition provenance but resolve to one move.
+            // Keep the original prohibition for reservation, charge, held direction,
+            // and aliases with a different motion recognizer contract.
+            bool matchingHeldMotion = command.MatchHeldMotion && targetCommand.MatchHeldMotion &&
+                !targetCommand.ReserveGroundInput && targetCommand.ChargeHoldFrames == 0 &&
+                !targetCommand.MatchHeldDirection &&
+                command.ExactButtons && targetCommand.ExactButtons &&
+                command.RequiredButtons != targetCommand.RequiredButtons &&
+                (command.RequiredButtons & targetCommand.RequiredButtons) == 0 &&
+                command.DirectionSequence.SequenceEqual(targetCommand.DirectionSequence) &&
+                command.MatchCompletedMotion == targetCommand.MatchCompletedMotion &&
+                command.MatchInitialCardinalRelease == targetCommand.MatchInitialCardinalRelease &&
+                command.KeyboardOverlapDirections == targetCommand.KeyboardOverlapDirections &&
+                command.MaxSequenceFrames == targetCommand.MaxSequenceFrames &&
+                command.ButtonToleranceFrames == targetCommand.ButtonToleranceFrames &&
+                command.NeutralGapFrames == targetCommand.NeutralGapFrames &&
+                command.NeutralGapEntries == targetCommand.NeutralGapEntries &&
+                command.TransitionGapFrames == targetCommand.TransitionGapFrames &&
+                command.TransitionGapEntries == targetCommand.TransitionGapEntries;
+            if (command.ReserveGroundInput || command.ChargeHoldFrames > 0 ||
+                command.MatchHeldDirection || (command.MatchHeldMotion && !matchingHeldMotion))
                 throw new ArgumentException(
-                    $"角色 {fighterId} 的指令别名 {command.CommandId} 不能配置保留指令、蓄力或按住解析。",
+                    $"角色 {fighterId} 的指令别名 {command.CommandId} 不能配置保留指令、蓄力或不同的按住解析。",
                     nameof(commands));
             commandAliases.Add(command.CommandId, target);
         }

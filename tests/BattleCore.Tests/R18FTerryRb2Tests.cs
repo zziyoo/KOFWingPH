@@ -62,6 +62,73 @@ public sealed class R18FTerryRb2Tests
         Assert.Equal(strong?"TerryCrackShoot1310":"TerryCrackShoot1300",c.Actor.MoveId);
     }
 
+    public static IEnumerable<object[]> KongInputCases() =>
+        from seat in new[]{0,1} from strong in new[]{false,true}
+        from variation in new[]{0,1,2,3,4,5} select new object[]{seat,strong,variation};
+
+    [Theory]
+    [MemberData(nameof(KongInputCases))]
+    public void DoubleKongUsesSameMotionWindowsAsOtherDragonPunches(int seat,bool strong,int variation)
+    {
+        var h=new Duel(seat);
+        var punch=strong?InputBits.HeavyPunch:InputBits.LightPunch;
+        switch(variation) {
+            case 0: h.Begin(6,2,3,punch); break;
+            case 1:
+                h.Step(h.Forward);
+                for(int i=0;i<20;i++) h.Step(h.Forward);
+                h.Step(InputBits.Down); h.Step(h.Dir(3)|punch); break;
+            case 2:
+                h.Step(h.Forward); h.Step(h.Dir(3)); h.Step(InputBits.Down);
+                h.Step(h.Dir(3)|punch); break;
+            case 3:
+                h.Step(h.Forward); h.Step(InputBits.Down); h.Step(h.Dir(3));
+                for(int i=0;i<5;i++) h.Step(h.Dir(3));
+                h.Step(h.Dir(3)|punch); break;
+            case 4:
+                h.Step(h.Forward); h.Step(InputBits.Down); h.Step(h.Dir(3));
+                h.Step(h.Forward); h.Step(h.Forward|punch); break;
+            case 5:
+                h.Step(h.Dir(3)); h.Step(InputBits.Down); h.Step(h.Dir(3)|punch); break;
+        }
+        Assert.Equal("TerryDoubleKong1700",h.Actor.MoveId);
+    }
+
+    [Theory]
+    [InlineData(0,false)] [InlineData(1,true)] [InlineData(0,true)] [InlineData(1,false)]
+    public void DoubleKongDoesNotUseIncompleteOrExpiredMotion(int seat,bool strong)
+    {
+        var punch=strong?InputBits.HeavyPunch:InputBits.LightPunch;
+        var h=new Duel(seat);
+        h.Step(InputBits.Down); h.Step(h.Dir(3)|punch);
+        Assert.NotEqual("TerryDoubleKong1700",h.Actor.MoveId);
+
+        h=new Duel(seat);
+        h.Step(h.Forward); h.Step(InputBits.Down); h.Step(h.Dir(3));
+        for(int i=0;i<16;i++)h.Step(h.Dir(3));
+        h.Step(h.Dir(3)|punch);
+        Assert.NotEqual("TerryDoubleKong1700",h.Actor.MoveId);
+
+        h=new Duel(seat);
+        h.Step(h.Forward); h.Step(InputBits.Down);
+        h.Step(h.Dir(3)|InputBits.LightPunch|InputBits.HeavyPunch);
+        Assert.NotEqual("TerryDoubleKong1700",h.Actor.MoveId);
+    }
+
+    [Fact]
+    public void DoubleKongHeldMotionAliasesShareOneMoveAndRejectMismatchedPolicies()
+    {
+        var f=Load("mode1");
+        Assert.Same(Assert.Single(f.FindMoves("TerryDoubleKong1700A")),
+            Assert.Single(f.FindMoves("TerryDoubleKong1700C")));
+
+        string path=Path.Combine(Root,"data/characters/terry98-mvp-d-mode1/mode1.fighter.json");
+        var doc=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path).TrimStart('\uFEFF'))!;
+        var alias=doc["commands"]!.AsArray().Single(c=>c!["commandId"]!.GetValue<string>()=="TerryDoubleKong1700C")!;
+        alias["maxSequenceFrames"]=15;
+        Assert.Throws<FighterDataException>(()=>FighterDataLoader.Load(doc.ToJsonString(),path));
+    }
+
     [Theory]
     [InlineData(0,29,false,false)] [InlineData(0,30,false,true)]
     [InlineData(1,30,true,true)] [InlineData(1,29,true,false)]
