@@ -455,7 +455,8 @@ public sealed class BattleSimulation
                 keepMaxActivationInputs: StillActionLocked(fighter), actionBufferFrames: actionFrames,
                 actionInputLocked: actionFrames.HasValue && StillActionLocked(fighter),
                 airActionInputLocked: actionFrames.HasValue &&
-                    (fighter.LogicState != FighterLogicState.Airborne || fighter.AirAttackUsed));
+                    (fighter.LogicState is not (FighterLogicState.Airborne or FighterLogicState.PreJump) ||
+                        fighter.AirAttackUsed));
             // 终局演出：不再消费任何已缓冲指令，只让当前动作/受击继续推进。
             if (roundOutroPending)
                 recognition = recognition.WithoutBufferedResults();

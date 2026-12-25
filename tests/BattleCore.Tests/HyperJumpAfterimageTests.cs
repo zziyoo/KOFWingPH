@@ -91,7 +91,7 @@ public sealed class HyperJumpAfterimageTests
     }
 
     [Fact]
-    public void GhostFadeLastsTwelveFramesAndCapsAtThreePerSeat()
+    public void GhostOpacitiesAre75_50_25ByRecencyAndLastTwelveFramesPerSample()
     {
         var controller = new HyperJumpAfterimageController();
         var first = controller.AddSample(0, 5, -10.25, 6, Facing.Right, JumpKind.HyperHop, "jump_hop", 3);
@@ -102,32 +102,93 @@ public sealed class HyperJumpAfterimageTests
         Assert.Equal(JumpKind.HyperHop, first.JumpKind);
         Assert.Equal("jump_hop", first.Clip);
         Assert.Equal(3, first.VisualFrame);
-        Assert.Equal(HyperJumpAfterimageController.InitialOpacity, controller.OpacityAt(0), 5);
+        Assert.Equal(0.75, controller.OpacityAt(0), 5);
 
+        // A lone ghost stays at 75% until its own 12-frame lifetime ends (no linear fade).
         controller.Advance(6d / 60d);
-        Assert.Equal(HyperJumpAfterimageController.InitialOpacity * 0.5, controller.OpacityAt(0), 5);
+        Assert.Equal(1, controller.GhostCount);
+        Assert.Equal(0.75, controller.OpacityAt(0), 5);
         controller.Advance(5d / 60d);
         Assert.Equal(1, controller.GhostCount);
-        Assert.True(controller.OpacityAt(0) > 0);
+        Assert.Equal(0.75, controller.OpacityAt(0), 5);
         controller.Advance(1d / 60d);
         Assert.Equal(0, controller.GhostCount);
 
-        for (int i = 1; i <= 5; i++)
-            controller.AddSample(0, 10 + i * 4, i, i, Facing.Left, JumpKind.SuperJump, "jump_hop", i);
+        // Indices are insertion order (oldest -> newest): newest 75%, middle 50%, oldest 25%.
+        for (int i = 1; i <= 3; i++)
+            controller.AddSample(0, 10 + i * 4, i, i, Facing.Right, JumpKind.HyperHop, "jump_hop", i);
+        Assert.Equal(new[] { 0.25, 0.50, 0.75 },
+            Enumerable.Range(0, 3).Select(i => controller.OpacityAt(i)).ToArray());
+        controller.Advance(10d / 60d);
+        Assert.Equal(new[] { 0.25, 0.50, 0.75 },
+            Enumerable.Range(0, 3).Select(i => controller.OpacityAt(i)).ToArray());
+
+        // Adding a fourth evicts only seat 0's oldest; the promoted ranks update immediately.
+        controller.AddSample(0, 26, 4, 4, Facing.Left, JumpKind.SuperJump, "jump_hop", 4);
         Assert.Equal(3, controller.GhostCount);
-        Assert.Equal(new[] { 3, 4, 5 }, Enumerable.Range(0, controller.GhostCount)
+        Assert.Equal(new[] { 2, 3, 4 }, Enumerable.Range(0, controller.GhostCount)
             .Select(i => controller.SampleAt(i).VisualFrame).ToArray());
+        Assert.Equal(new[] { 0.25, 0.50, 0.75 },
+            Enumerable.Range(0, 3).Select(i => controller.OpacityAt(i)).ToArray());
         Assert.All(Enumerable.Range(0, controller.GhostCount), i =>
             Assert.Equal(0, controller.SampleAt(i).Seat));
 
-        for (int i = 0; i < 3; i++)
-            controller.AddSample(1, 20 + i * 4, 40 + i, 5, Facing.Right, JumpKind.HyperHop, "jump_hop", i);
-        Assert.Equal(6, controller.GhostCount);
+        // Seat 1 has its own rank ladder independent of seat 0.
+        controller.AddSample(1, 20, 40, 5, Facing.Left, JumpKind.HyperHop, "jump_hop", 9);
+        Assert.Equal(4, controller.GhostCount);
+        Assert.Equal(0.75, controller.OpacityAt(3), 5);
         Assert.Equal(3, Enumerable.Range(0, controller.GhostCount).Count(i => controller.SampleAt(i).Seat == 0));
-        Assert.Equal(3, Enumerable.Range(0, controller.GhostCount).Count(i => controller.SampleAt(i).Seat == 1));
 
         controller.Advance(HyperJumpAfterimageController.LifetimeSeconds);
         Assert.Equal(0, controller.GhostCount);
+    }
+
+    [Theory]
+    [InlineData(JumpKind.HyperHop, true)]
+    [InlineData(JumpKind.SuperJump, true)]
+    [InlineData(JumpKind.HighJump, false)]
+    [InlineData(JumpKind.ShortHop, false)]
+    public void AirAttackSamplingContinuesOnlyForHyperJumps(JumpKind kind, bool keepsEmitting)
+    {
+        var controller = new HyperJumpAfterimageController();
+        FighterState air = FighterState.Create(0, 1000, 0, Facing.Right) with
+        {
+            LogicState = FighterLogicState.Airborne, PositionY = 40,
+            JumpKind = kind, VelocityX = FixedPoint.Zero,
+        };
+        Assert.True(HyperJumpAfterimageController.IsHyperJump(air) == (kind is JumpKind.HyperHop or JumpKind.SuperJump));
+        Assert.Equal(keepsEmitting, controller.ShouldSample(0, 10, air));
+        if (keepsEmitting)
+            controller.AddSample(0, 10, 0, 40, Facing.Right, kind, "jump_hop", 1);
+
+        // Pressing any punch/kick switches Airborne -> AirAttack: trail must keep sampling.
+        FighterState attack = air with
+        {
+            LogicState = FighterLogicState.AirAttack,
+            MoveId = "TerryAirBlowback650",
+            MoveStartedFrame = 12,
+            PhaseRemainingFrames = 20,
+        };
+        Assert.False(controller.ShouldSample(0, 11, attack));
+        Assert.False(controller.ShouldSample(0, 13, attack));
+        Assert.Equal(keepsEmitting, controller.ShouldSample(0, 14, attack));
+
+        if (keepsEmitting)
+        {
+            controller.AddSample(0, 14, 4, 38, Facing.Right, kind, "air_attack", 2);
+            controller.AddSample(0, 18, 8, 36, Facing.Right, kind, "air_attack", 4);
+            Assert.Equal(3, controller.GhostCount);
+            Assert.Equal(new[] { 0.25, 0.50, 0.75 },
+                Enumerable.Range(0, 3).Select(i => controller.OpacityAt(i)).ToArray());
+        }
+        else
+        {
+            Assert.Equal(0, controller.GhostCount);
+        }
+
+        // Landing or hitstop still stops emission immediately.
+        Assert.False(controller.ShouldSample(0, 22, attack with { HitstopRemainingFrames = 3 }));
+        Assert.False(controller.ShouldSample(0, 23, attack with { LogicState = FighterLogicState.Standing, PositionY = 0 }));
     }
 
     [Theory]

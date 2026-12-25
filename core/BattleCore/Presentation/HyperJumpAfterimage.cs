@@ -19,10 +19,10 @@ public readonly record struct AfterimageSample(
 /// Presentation-only timing for the hyper-jump afterimage trail.
 ///
 /// <para>Only small/large hyper jumps (<see cref="JumpKind.HyperHop"/>,
-/// <see cref="JumpKind.SuperJump"/>) in the <see cref="FighterLogicState.Airborne"/>
-/// state emit samples. Ordinary short/high jumps, attacks, hitstun and authored air
-/// motion never emit. The controller never writes battle state; it only decides when
-/// to capture a pose and how long a captured pose stays visible.</para>
+/// <see cref="JumpKind.SuperJump"/>) in the <see cref="FighterLogicState.Airborne"/> or
+/// <see cref="FighterLogicState.AirAttack"/> state emit samples. Ordinary short/high
+/// jumps and hitstun never emit. The controller never writes battle state; it only
+/// decides when to capture a pose and how long a captured pose stays visible.</para>
 /// </summary>
 public sealed class HyperJumpAfterimageController
 {
@@ -30,7 +30,9 @@ public sealed class HyperJumpAfterimageController
     public const double LifetimeSeconds = LifetimeFrames / 60d;
     public const int SpawnIntervalFrames = 4;
     public const int MaxPerSeat = 3;
-    public const float InitialOpacity = 0.45f;
+    public const float NewestOpacity = 0.75f;
+    public const float MiddleOpacity = 0.50f;
+    public const float OldestOpacity = 0.25f;
 
     private readonly List<AfterimageSample> _samples = new();
     private readonly List<double> _ageSeconds = new();
@@ -45,13 +47,22 @@ public sealed class HyperJumpAfterimageController
 
     public double OpacityAt(int index)
     {
-        double remaining = 1d - _ageSeconds[index] / LifetimeSeconds;
-        return InitialOpacity * Math.Clamp(remaining, 0d, 1d);
+        AfterimageSample target = _samples[index];
+        int newerCount = 0;
+        for (int i = 0; i < _samples.Count; i++)
+            if (i != index && _samples[i].Seat == target.Seat && _samples[i].Serial > target.Serial)
+                newerCount++;
+        return newerCount switch
+        {
+            0 => NewestOpacity,
+            1 => MiddleOpacity,
+            _ => OldestOpacity,
+        };
     }
 
     public static bool IsHyperJump(FighterState fighter) =>
         fighter.HitstopRemainingFrames == 0 &&
-        fighter.LogicState == FighterLogicState.Airborne &&
+        (fighter.LogicState == FighterLogicState.Airborne || fighter.LogicState == FighterLogicState.AirAttack) &&
         fighter.JumpKind is JumpKind.HyperHop or JumpKind.SuperJump;
 
     /// <summary>Call once per observed logic frame for a seat. True means capture this pose.</summary>

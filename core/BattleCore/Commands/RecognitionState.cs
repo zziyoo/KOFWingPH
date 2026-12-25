@@ -696,8 +696,12 @@ public sealed class RecognitionState
     }
 
     internal bool IsDelayedAction(CommandMatch match, int frame, bool air = false) =>
-        match.RecognizedFrame < frame || Presses.Any(press => press.Frame == match.ButtonFrame &&
-            (air ? press.PressedWhileAirActionLocked : press.PressedWhileActionLocked));
+        air
+            // PreJump/Airborne unlocked presses may carry into the jump; ground-locked or
+            // post-air-attack presses stay delayed and require explicit move opt-in.
+            ? Presses.Any(press => press.Frame == match.ButtonFrame && press.PressedWhileAirActionLocked)
+            : match.RecognizedFrame < frame || Presses.Any(press => press.Frame == match.ButtonFrame &&
+                press.PressedWhileActionLocked);
 
     // Once a voluntary action ends or is interrupted its earlier alternatives must not
     // leak through the ordinary queue. Keep consumed entries for parser edge deduplication.
@@ -860,7 +864,7 @@ public sealed class RecognitionState
                 : definition.BufferLifetimeFrames == 0 && definition.BufferPolicy is null &&
                   !sequence.Contains(directions[^1].Direction))
                 return false;
-            pressIndex = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0);
+            pressIndex = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0, directional: sequence.Count > 0);
             if (pressIndex < 0)
                 return false;
             // A held direction qualifies on each new edge without consuming the motion history.
@@ -946,7 +950,7 @@ public sealed class RecognitionState
         {
             if (directions[^1].Direction != sequence[0])
                 return false;
-            int heldPress = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0);
+            int heldPress = FindPressIndex(presses, definition.RequiredButtons, frame, tolerance: 0, directional: true);
             if (heldPress < 0)
                 return false;
             match = CreateMatch(definition, playerIndex, frame, directions[^1].Frame, directions,
@@ -1030,7 +1034,7 @@ public sealed class RecognitionState
             }
 
             int foundPressIndex = FindPressIndex(presses, definition.RequiredButtons, endFrame,
-                definition.ButtonToleranceFrames, exact: definition.ExactButtons);
+                definition.ButtonToleranceFrames, exact: definition.ExactButtons, directional: true);
             if (foundPressIndex < 0)
                 continue;
 
@@ -1077,7 +1081,7 @@ public sealed class RecognitionState
         // Recover a pending early press, but never reuse a button that already started another move.
         // The initiating attack cannot be reused as the new super's button.
         int button = FindPressIndex(presses, definition.RequiredButtons, end, definition.ButtonToleranceFrames,
-            exact: definition.ExactButtons, ignoreConsumed: true, rejectUsedByMove: true,
+            exact: definition.ExactButtons, ignoreConsumed: true, rejectUsedByMove: true, directional: true,
             earliest: Math.Max(edges[back].Frame, end - Wing246EarlyButtonFrames));
         if (button < 0)
             return false;
@@ -1099,7 +1103,7 @@ public sealed class RecognitionState
         pressIndex = FindPressIndex(presses, definition.RequiredButtons, frame,
             tolerance: definition.KeyboardOverlapDirections ? definition.ButtonToleranceFrames : 0,
             exact: definition.ExactButtons, ignoreConsumed: definition.KeyboardOverlapDirections,
-            rejectUsedByMove: definition.KeyboardOverlapDirections);
+            rejectUsedByMove: definition.KeyboardOverlapDirections, directional: true);
         IReadOnlyList<CommandDirection> sequence = definition.DirectionSequence;
         if (pressIndex < 0)
             return false;
@@ -1291,16 +1295,22 @@ public sealed class RecognitionState
         bool ignoreConsumed = false,
         bool rejectUsedByMove = false,
         int earliest = 0,
-        bool rejectReusedAction = false)
+        bool rejectReusedAction = false,
+        bool directional = false)
     {
         int bestIndex = -1;
         int bestDistance = int.MaxValue;
+        const InputBits cdChord = InputBits.HeavyPunch | InputBits.HeavyKick;
 
         for (int i = 0; i < presses.Count; i++)
         {
             PressRecord press = presses[i];
             if (press.Frame < earliest || (press.Consumed && !ignoreConsumed) ||
                 (rejectUsedByMove && press.UsedByMove) || (rejectReusedAction && press.PreventNewChord))
+                continue;
+            // Motion commands never let a C+D chord stand in for lone C/D (24CD != 24C, 3CD != 3C).
+            // Bare-button non-exact fallbacks (e.g. 2CD -> crouching C when CD is not reserved) keep legacy rules.
+            if (directional && (press.Bits & cdChord) == cdChord && (requiredButtons & cdChord) != cdChord)
                 continue;
             if (exact ? press.Bits != requiredButtons : (press.Bits & requiredButtons) != requiredButtons)
                 continue;
