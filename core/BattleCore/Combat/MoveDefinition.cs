@@ -208,6 +208,10 @@ public MoveDefinition(
             throw new ArgumentException("后续招式不能再声明接触分支。", nameof(contactTransition));
         if (cancelOnly && isFollowUp)
             throw new ArgumentException("Cancel-only moves must not use isFollowUp.", nameof(cancelOnly));
+        if (cancelOnly && guardCancel is not null)
+            throw new ArgumentException("Cancel-only moves must not use guardCancel.", nameof(cancelOnly));
+        if (cancelOnly && (maxMode is not null || maxModeCommandIds is { Count: > 0 }))
+            throw new ArgumentException("Cancel-only moves must not own MAX activation or MAX-only commands.", nameof(cancelOnly));
         // R9：MAX 超必杀保留 AC/BD 原始组合入口，同时在 MAX 期间复用普通超必杀的
         // 单键指令（原版 State -1 的 `command = "弱..."` + `var(40) > 0` 分支）。
         // 这些附加指令只在 MAX 生效，且不会遮蔽非 MAX 的普通版。

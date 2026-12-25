@@ -936,7 +936,7 @@ public static class FighterStateMachine
                         elapsed, lastContactMoveTick, reversed)))
             {
                 IReadOnlyList<MoveDefinition> reservedTargets = definition.FindCancelMoves(match.CommandId)
-                    .Where(move => move.GuardCancel is null).ToArray();
+                    .Where(move => move.GuardCancel is null && !move.CancelOnly).ToArray();
                 if (reservedTargets.Count == 0)
                 {
                     // 延期占位：占用输入后原动作继续运行。

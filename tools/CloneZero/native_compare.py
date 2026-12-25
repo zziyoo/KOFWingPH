@@ -243,6 +243,24 @@ def build_cases():
     cases.append(case('counter_2c', 'counter', p2_x=14, frames=300,
                       expected_state=410, expected_damage=125, p2_life=1050, inputs=[
                           press(['y'], 4, 2, seat=1), press(['down', 'y'], 5, 2)]))
+    # Cancel/re-entry and simultaneous entry/exit counter latch evidence.
+    cases.append(case('counter_cancel_5a_5b', 'counter_cancel', p2_x=55, frames=300,
+                      expected_state=220, expected_damage=69, inputs=[
+                          press(['y'], 4, 2, seat=1), press(['x'], 5, 2), press(['a'], 13, 2)]))
+    cases.append(case('counter_exit_5a_5b', 'counter_cancel', p2_x=60, frames=300,
+                      expected_state=220, expected_damage=69, inputs=[
+                          press(['x'], 0, 2, seat=1), press(['x'], 5, 2), press(['a'], 13, 2)]))
+    cases.append(case('counter_same_frame_5c', 'counter_same_frame', p1_x=-20, p2_x=20, frames=300,
+                      expected_state=215, expected_damage=125, inputs=[
+                          press(['y'], 5, 2), press(['y'], 5, 2, seat=1)]))
+    cases.append(case('counter_5c_cancel265', 'chain265_counter', p2_x=-30, frames=340,
+                      expected_state=265, expected_damage=215, inputs=[
+                          press(['down', 'y'], 4, 2, seat=1), press(['y'], 5, 2),
+                          press(['right', 'x'], 13, 2)]))
+    cases.append(case('reentry_265', 'reentry265', p1_x=-20, p2_x=10, frames=360,
+                      expected_state=265, expected_damage=236, inputs=[
+                          press(['down', 'x'], 5, 2), press(['right', 'x'], 10, 2),
+                          press(['right', 'x'], 35, 2)]))
     # Target DefenceMulSet before/after: 1050 -> 994 enters the [888,999] 0.96 bracket.
     cases.append(case('defense_5a_chain', 'defense', p2_x=-30, frames=300,
                       expected_state=205, p2_life=1050, inputs=[
@@ -273,6 +291,23 @@ def build_cases():
     cases.append(case('special260_hit', 'special260_hit', p2_x=-30, frames=300,
                       expected_state=260, expected_damage=125,
                       inputs=[press(['right', 'x'], 5, 2)]))
+    cases.append(case('special260_air_hit', 'special260_air_hit', p2_x=-30, frames=340,
+                      expected_state=260, expected_damage=125,
+                      inputs=[press(['up'], 19, 8, seat=1), press(['right', 'x'], 5, 2)]))
+    cases.append(case('special260_block', 'special260_block', p2_x=-30, frames=320,
+                      expected_state=260,
+                      inputs=[press(['right'], 20, 140, seat=1), press(['right', 'x'], 5, 2)]))
+    cases.append(case('special260_corner_right_hit', 'special260_corner_hit', p1_x=900, p2_x=960,
+                      camera_x=900, wide=True, frames=300, expected_state=260, expected_damage=125,
+                      side='right', inputs=[press(['right', 'x'], 5, 2)]))
+    cases.append(case('special260_corner_left_hit', 'special260_corner_hit', p1_x=-900, p2_x=-960,
+                      camera_x=-900, wide=True, frames=300, expected_state=260, expected_damage=125,
+                      side='left', inputs=[press(['left', 'x'], 5, 2)]))
+    cases.append(case('special260_mirror_hit', 'special260_mirror_hit', p1_x=30, p2_x=-30, frames=300,
+                      expected_state=260, expected_damage=125, inputs=[press(['left', 'x'], 5, 2)]))
+    cases.append(case('special260_mirror_block', 'special260_mirror_block', p1_x=30, p2_x=-30, frames=320,
+                      expected_state=260,
+                      inputs=[press(['left'], 20, 140, seat=1), press(['left', 'x'], 5, 2)]))
     cases.append(case('special260_whiff', 'special260_whiff', p2_x=-30, p2_y=-200, frames=300,
                       expected_state=260, inputs=[press(['right', 'x'], 5, 2)]))
     cases.append(case('special265_from_2a_hit', 'chain265', p2_x=-30, frames=320,
@@ -464,6 +499,7 @@ def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -
         'p1Runs': [], 'p2Runs': [],
         'p1StateSet': [], 'p2StateSet': [],
         'p2InitialLife': None, 'minP2Life': 1500, 'damage': 0,
+        'p1InitialLife': None, 'minP1Life': 1500, 'p1Damage': 0, 'p1LifeChanges': [],
         'p2HitFrame': None, 'p2GuardHitFrame': None, 'p1MoveEntryFrame': None,
         'p1Recovered': False, 'p2Recovered': False,
         'p1RecoveredFrame': None, 'p2RecoveredFrame': None,
@@ -495,6 +531,8 @@ def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -
         if result['p2InitialLife'] is None:
             result['p2InitialLife'] = p2['lf']
             result['minP2Life'] = p2['lf']
+            result['p1InitialLife'] = p1['lf']
+            result['minP1Life'] = p1['lf']
         if p1['st'] != last_p1:
             result['p1States'].append({
                 'f': rel, 'st': p1['st'], 'tm': p1['tm'], 'x': round(p1['x'], 2),
@@ -544,6 +582,7 @@ def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -
                 if fd is not None and (result['p2DefenseAfter'] is None or fd > result['p2DefenseAfter']):
                     result['p2DefenseAfter'] = fd
         result['minP2Life'] = min(result['minP2Life'], p2['lf'])
+        result['minP1Life'] = min(result['minP1Life'], p1['lf'])
         result['p1MaxY'] = max(result['p1MaxY'], p1['y'])
         result['p1MaxX'] = max(result['p1MaxX'], p1['x'])
         result['p1MinX'] = min(result['p1MinX'], p1['x'])
@@ -567,6 +606,17 @@ def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -
     result['traceFrames'] = len(frame_rows)
     if not frame_rows:
         return {'case': c['name'], 'error': 'no trace frames in round state 2 window'}
+    if c['kind'].startswith('special260') and c['kind'] != 'special260_whiff':
+        result['perFrame'] = [{
+            'f': row['rel'],
+            'p1st': row['p1']['st'], 'p1tm': row['p1']['tm'], 'p1x': round(row['p1']['x'], 3),
+            'p1f': row['p1'].get('f'),
+            'p2st': row['p2']['st'], 'p2tm': row['p2']['tm'], 'p2x': round(row['p2']['x'], 3),
+            'p2y': round(row['p2']['y'], 3), 'p2an': row['p2']['an'], 'p2ae': row['p2']['ae'],
+            'p2at': row['p2']['at'], 'p2sh': row['p2'].get('sh'), 'p2stt': row['p2'].get('stt'),
+            'p2mt': row['p2'].get('mt'), 'p2lf': row['p2']['lf'], 'p2f': row['p2'].get('f'),
+            'p2ctrl': row['p2']['ctrl'],
+        } for row in frame_rows if 0 <= row['rel'] <= 140]
 
     result['p1Runs'] = _state_runs(frame_rows, 'p1')
     result['p2Runs'] = _state_runs(frame_rows, 'p2')
@@ -575,12 +625,15 @@ def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -
     result['p1Recovered'] = p1_recovered
     result['p2Recovered'] = p2_recovered
     result['damage'] = (result['p2InitialLife'] or 0) - result['minP2Life']
+    result['p1Damage'] = (result['p1InitialLife'] or 0) - result['minP1Life']
 
     # Per-event life changes: sourceFrame is the frame whose actors caused the drop
     # (native trace writes the life delta on the following before-command row).
     prev_lf = None
+    prev_p1_lf = None
     for i, row in enumerate(frame_rows):
         p2 = row['p2']
+        p1 = row['p1']
         if prev_lf is not None and p2['lf'] < prev_lf:
             prev = frame_rows[i - 1]
             p1_before, p2_before = prev['p1'], prev['p2']
@@ -595,7 +648,19 @@ def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -
                 'fdBefore': p2_before.get('fd'), 'fdAfter': p2.get('fd'),
                 'v5': p1_before.get('v5'), 'cd': p2_before.get('cd'),
             })
+        if prev_p1_lf is not None and p1['lf'] < prev_p1_lf:
+            prev = frame_rows[i - 1]
+            p1_before, p2_before = prev['p1'], prev['p2']
+            result['p1LifeChanges'].append({
+                'f': row['rel'], 'sourceFrame': prev['rel'],
+                'before': prev_p1_lf, 'after': p1['lf'], 'damage': prev_p1_lf - p1['lf'],
+                'p1State': p1_before['st'], 'p1Time': p1_before['tm'],
+                'p2State': p2_before['st'], 'p2Time': p2_before['tm'],
+                'p2HitDefDamage': p2_before.get('hd') or 0,
+                'p1Var5': p1_before.get('v5'), 'p2Var5': p2_before.get('v5'),
+            })
         prev_lf = p2['lf']
+        prev_p1_lf = p1['lf']
 
     for i, row in enumerate(frame_rows):
         p2, p1 = row['p2'], row['p1']
@@ -788,7 +853,15 @@ def _validate_chain265_block(c: dict, s: dict) -> list[str]:
     return errors
 
 
-def _validate_special260_hit(c: dict, s: dict) -> list[str]:
+SPECIAL260_SLAM_Y = [20, 16.3, 13, 10.1, 7.6, 5.5, 3.8, 2.5, 1.6, 1.1, 1.0, 1.3, 2.0, 3.1, 4.6, 6.5, 8.8, 11.5, 14.6]
+SPECIAL260_GROUND_SLAM_X = 20 / 17
+
+
+def _close(a: float, b: float, tol: float = 0.06) -> bool:
+    return abs(a - b) <= tol
+
+
+def _validate_special260_reaction(c: dict, s: dict, hit_state: int, air: bool) -> list[str]:
     errors: list[str] = []
     events = s.get('lifeChanges') or []
     if len(events) != 1:
@@ -800,11 +873,15 @@ def _validate_special260_hit(c: dict, s: dict) -> list[str]:
         errors.append(f"260 hit source states {ev['p1State']}->{ev['p2State']}")
     if ev['p1Time'] != 20 or ev['p1HitDefDamage'] != 125:
         errors.append(f"260 hit time/HitDef {ev['p1Time']}/{ev['p1HitDefDamage']} != 20/125")
+    if ev['sourceFrame'] != 25 or ev['f'] != 26:
+        errors.append(f"260 hit source/life frame {ev['sourceFrame']}/{ev['f']} != 25/26")
     p1runs = s.get('p1Runs') or []
     r = _find_run(p1runs, 260, ev['sourceFrame'])
     if r is None:
         errors.append('missing P1 state 260 run at hit')
     else:
+        if r['first'] != 6:
+            errors.append(f"260 entry frame {r['first']} != 6")
         if ev['sourceFrame'] - r['first'] != 19:
             errors.append(f"260 hit delay {ev['sourceFrame'] - r['first']} != 19")
         if r['frames'] != 50:
@@ -814,11 +891,334 @@ def _validate_special260_hit(c: dict, s: dict) -> list[str]:
     p2runs = s.get('p2Runs') or []
     p2_seq = [r['st'] for r in p2runs
               if r['first'] >= ev['sourceFrame'] and (r['st'] in HIT_STATES or r['st'] == 0)]
-    expected = [5000, 5030, 5050, 5100, 5101, 5110, 5120, 0]
+    expected = [hit_state, 5030, 5050, 5100, 5101, 5110, 5120, 0]
     if p2_seq != expected:
         errors.append(f"P2 state sequence {p2_seq} != {expected}")
     if not s.get('p1Recovered') or not s.get('p2Recovered'):
         errors.append('P1/P2 did not recover to state 0')
+
+    frames = {row['f']: row for row in s.get('perFrame') or []}
+    def at(off: int) -> dict:
+        return frames.get(25 + off, {})
+    if any((25 + off) not in frames for off in range(95)):
+        errors.append('260 per-frame trace missing contiguous hit..recovery frames 25..119')
+        return errors
+    start_y = at(0).get('p2y')
+    if start_y is None:
+        return errors
+    if air:
+        if not (start_y < -5):
+            errors.append(f"air hit start height {start_y} is not airborne")
+    elif not _close(start_y, 0):
+        errors.append(f"ground hit start height {start_y} != 0")
+    for off in range(0, 12):
+        row = at(off)
+        if row.get('p2st') != hit_state:
+            errors.append(f"offset {off} state {row.get('p2st')} != {hit_state}")
+            break
+        if not _close(row.get('p2y', 1e9), start_y):
+            errors.append(f"offset {off} y {row.get('p2y')} != {start_y}")
+        if row.get('p2sh') != 11 - off:
+            errors.append(f"offset {off} shake {row.get('p2sh')} != {11 - off}")
+        if off > 0 and row.get('p2an') != 5030:
+            errors.append(f"offset {off} anim {row.get('p2an')} != 5030")
+        if off > 0 and row.get('p2stt') != 'A':
+            errors.append(f"offset {off} stateType {row.get('p2stt')} != A")
+        if off <= 10 and row.get('p1tm') != 20:
+            errors.append(f"offset {off} P1 time {row.get('p1tm')} != 20")
+    if at(11).get('p1tm') != 21:
+        errors.append(f"offset 11 P1 time {at(11).get('p1tm')} != 21")
+    if at(12).get('p2st') != 5030 or at(12).get('p2an') != 5030 or not _close(at(12).get('p2y', 1e9), start_y + 20):
+        errors.append(f"5030 frame {at(12)}")
+    if at(13).get('p2st') != 5050 or at(13).get('p2an') != 5050 or not _close(at(13).get('p2y', 1e9), start_y + 41.1):
+        errors.append(f"5050 frame {at(13)}")
+    for off in range(14, 18):
+        if at(off).get('p2st') != 5100 or at(off).get('p2an') != 5100 or not _close(at(off).get('p2y', 1e9), 0):
+            errors.append(f"5100 offset {off} {at(off)}")
+    for i, off in enumerate(range(18, 37)):
+        if at(off).get('p2st') != 5101 or at(off).get('p2an') != 5160 or not _close(at(off).get('p2y', 1e9), SPECIAL260_SLAM_Y[i]):
+            errors.append(f"5101 offset {off} y/an/state {at(off).get('p2y')}/{at(off).get('p2an')}/{at(off).get('p2st')} != {SPECIAL260_SLAM_Y[i]}/5160/5101")
+    for off in range(37, 40):
+        if at(off).get('p2st') != 5110 or at(off).get('p2an') != 5170 or not _close(at(off).get('p2y', 1e9), 0):
+            errors.append(f"5110 impact offset {off} {at(off)}")
+    for off in range(40, 67):
+        if at(off).get('p2st') != 5110 or at(off).get('p2an') != 5110 or not _close(at(off).get('p2y', 1e9), 0):
+            errors.append(f"5110 lying offset {off} {at(off)}")
+    for off in range(67, 94):
+        if at(off).get('p2st') != 5120 or at(off).get('p2an') != 5120 or not _close(at(off).get('p2y', 1e9), 0):
+            errors.append(f"5120 offset {off} {at(off)}")
+    if at(94).get('p2st') != 0 or not at(94).get('p2ctrl'):
+        errors.append(f"recovery offset 94 {at(94)}")
+    for off in range(14, 94):
+        if at(off).get('p2stt') != 'L':
+            errors.append(f"offset {off} stateType {at(off).get('p2stt')} != L")
+            break
+    if at(94).get('p2stt') != 'S':
+        errors.append(f"recovery stateType {at(94).get('p2stt')} != S")
+
+    hit_row = at(0)
+    if air:
+        # Air branch uses source air.velocity=2 (toward attacker), then push separates
+        # the overlap; 5101 slides toward the attacker by 0.75/frame after push split.
+        x0 = hit_row.get('p2x', 0)
+        if not _close(at(12).get('p2x', 0) - x0, -2.0):
+            errors.append(f"air 5030 dx {at(12).get('p2x', 0) - x0} != -2")
+        if not _close(at(13).get('p2x', 0) - at(12).get('p2x', 0), -2.0):
+            errors.append(f"air 5050 dx {at(13).get('p2x', 0) - at(12).get('p2x', 0)} != -2")
+        if not _close(at(14).get('p2x', 0) - at(13).get('p2x', 0), 2.0):
+            errors.append(f"air 5100 push dx {at(14).get('p2x', 0) - at(13).get('p2x', 0)} != 2")
+        for off in range(19, 37):
+            if not _close(at(off).get('p2x', 0) - at(off - 1).get('p2x', 0), -0.75):
+                errors.append(f"air 5101 dx offset {off} != -0.75")
+                break
+        for off in range(37, 67):
+            if at(off).get('p2x', 0) >= at(off - 1).get('p2x', 0):
+                errors.append(f"air 5110 x not sliding toward attacker at offset {off}")
+                break
+        for off in range(67, 94):
+            if not _close(at(off).get('p2x', 0), at(66).get('p2x', 0)):
+                errors.append(f"air 5120 x moved at offset {off}")
+                break
+    else:
+        sign = 1 if hit_row.get('p2x', 0) > hit_row.get('p1x', 0) else -1
+        expected_x = hit_row.get('p2x', 0)
+        for off in range(0, 12):
+            if not _close(at(off).get('p2x', 0), expected_x):
+                errors.append(f"ground x offset {off} {at(off).get('p2x')} != {expected_x:.3f}")
+                break
+        expected_x += sign * SPECIAL260_GROUND_SLAM_X
+        if not _close(at(12).get('p2x', 0), expected_x):
+            errors.append(f"ground 5030 x {at(12).get('p2x')} != {expected_x:.3f}")
+        expected_x += sign * SPECIAL260_GROUND_SLAM_X
+        if not _close(at(13).get('p2x', 0), expected_x):
+            errors.append(f"ground 5050 x {at(13).get('p2x')} != {expected_x:.3f}")
+        for off in range(14, 19):
+            if not _close(at(off).get('p2x', 0), expected_x):
+                errors.append(f"ground impact x offset {off} {at(off).get('p2x')} != {expected_x:.3f}")
+                break
+        vx = SPECIAL260_GROUND_SLAM_X * 0.75
+        for off in range(19, 37):
+            expected_x += sign * vx
+            if not _close(at(off).get('p2x', 0), expected_x):
+                errors.append(f"ground 5101 x offset {off} {at(off).get('p2x')} != {expected_x:.3f}")
+                break
+        for off in range(37, 67):
+            vx *= 0.85
+            expected_x += sign * vx
+            if not _close(at(off).get('p2x', 0), expected_x):
+                errors.append(f"ground 5110 x offset {off} {at(off).get('p2x')} != {expected_x:.3f}")
+                break
+        for off in range(67, 95):
+            if not _close(at(off).get('p2x', 0), expected_x):
+                errors.append(f"ground 5120 x offset {off} {at(off).get('p2x')} != {expected_x:.3f}")
+                break
+    return errors
+
+
+def _validate_special260_hit(c: dict, s: dict) -> list[str]:
+    return _validate_special260_reaction(c, s, hit_state=5000, air=False)
+
+
+def _validate_special260_air_hit(c: dict, s: dict) -> list[str]:
+    return _validate_special260_reaction(c, s, hit_state=5020, air=True)
+
+
+def _validate_counter_cancel(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    expected = c['expectedDamage']
+    events = s.get('lifeChanges') or []
+    if len(events) != 1:
+        errors.append(f"expected one cancel counter event, saw {len(events)}")
+    else:
+        ev = events[0]
+        if ev['damage'] != expected or ev['p1HitDefDamage'] != expected:
+            errors.append(f"cancel counter damage/HitDef {ev['damage']}/{ev['p1HitDefDamage']} != {expected}")
+        if ev['p1State'] != c['expectedState'] or ev['p1Time'] != 4:
+            errors.append(f"cancel counter source {ev['p1State']}/{ev['p1Time']} != {c['expectedState']}/4")
+        if ev['p2State'] not in HIT_STATES or ev['f'] != ev['sourceFrame'] + 1:
+            errors.append(f"cancel counter target/frame {ev}")
+        if ev.get('p1Var5') != 2:
+            errors.append(f"cancel counter var(5) at hit {ev.get('p1Var5')} != 2")
+    if s.get('p1Var5AtEntry') != 2:
+        errors.append(f"cancel entry var(5) {s.get('p1Var5AtEntry')} != 2")
+    if s.get('p1HitDefDamageMax') != expected:
+        errors.append(f"cancel entry latched HitDef {s.get('p1HitDefDamageMax')} != {expected}")
+    p1runs = s.get('p1Runs') or []
+    r0 = next((r for r in p1runs if r['st'] == 200 and r['first'] == 6), None)
+    r1 = next((r for r in p1runs if r['st'] == c['expectedState'] and r['first'] == 14), None)
+    if r0 is None or r0['frames'] != 8:
+        errors.append(f"source 200 run {r0} != first6 frames8")
+    if r1 is None or r1['frames'] != 21:
+        errors.append(f"cancel target run {r1} != first14 frames21")
+    if not s.get('p1Recovered') or not s.get('p2Recovered'):
+        errors.append('cancel counter did not recover both sides')
+    return errors
+
+
+def _validate_counter_same_frame(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    if s.get('p1Var5AtEntry') != 0:
+        errors.append(f"same-frame entry var(5) {s.get('p1Var5AtEntry')} != 0")
+    if s.get('p1HitDefDamageMax') != 125:
+        errors.append(f"same-frame latched HitDef {s.get('p1HitDefDamageMax')} != 125")
+    p2_events = s.get('lifeChanges') or []
+    if len(p2_events) != 1:
+        errors.append(f"same-frame expected one P2 damage event, saw {len(p2_events)}")
+    else:
+        ev = p2_events[0]
+        if ev['damage'] != 125 or ev['p1HitDefDamage'] != 125 or ev['p1State'] != 5000:
+            errors.append(f"same-frame P2 event {ev}")
+        if ev['sourceFrame'] != 12 or ev['f'] != 13 or ev['p2State'] not in HIT_STATES:
+            errors.append(f"same-frame P2 timing/target {ev}")
+    p1_events = s.get('p1LifeChanges') or []
+    if len(p1_events) != 1:
+        errors.append(f"same-frame expected one P1 damage event, saw {len(p1_events)}")
+    else:
+        ev = p1_events[0]
+        if ev['damage'] != 125 or ev['p2HitDefDamage'] != 125 or ev['p2State'] != 5000:
+            errors.append(f"same-frame P1 event {ev}")
+        if ev['sourceFrame'] != 12 or ev['f'] != 13:
+            errors.append(f"same-frame P1 timing {ev}")
+    if not s.get('p1Recovered') or not s.get('p2Recovered'):
+        errors.append('same-frame counter did not recover both sides')
+    return errors
+
+
+def _validate_chain265_counter(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    events = s.get('lifeChanges') or []
+    if len(events) != 2:
+        errors.append(f"expected two counter chain events, saw {len(events)}")
+        return errors
+    sources, times, damages, delays, hits = [215, 265], [7, 14], [125, 90], [6, 13], [12, 69]
+    for i, ev in enumerate(events):
+        if ev['damage'] != damages[i] or ev['p1HitDefDamage'] != damages[i]:
+            errors.append(f"counter chain[{i}] damage/HitDef {ev['damage']}/{ev['p1HitDefDamage']} != {damages[i]}")
+        if ev['p1State'] != sources[i] or ev['p1Time'] != times[i]:
+            errors.append(f"counter chain[{i}] source {ev['p1State']}/{ev['p1Time']} != {sources[i]}/{times[i]}")
+        if ev['sourceFrame'] != hits[i] or ev['f'] != hits[i] + 1 or ev['p2State'] not in HIT_STATES:
+            errors.append(f"counter chain[{i}] timing/target {ev}")
+        if ev.get('p1Var5') != [3, 0][i]:
+            errors.append(f"counter chain[{i}] var(5) {ev.get('p1Var5')} != {[3, 0][i]}")
+    if s.get('p1Var5AtEntry') != 0:
+        errors.append(f"counter chain 265 entry var(5) {s.get('p1Var5AtEntry')} != 0")
+    if s.get('p1HitDefDamageMax') != 90:
+        errors.append(f"counter chain 265 latched HitDef {s.get('p1HitDefDamageMax')} != 90")
+    p1runs = s.get('p1Runs') or []
+    r0 = _find_run(p1runs, 215, 12)
+    r1 = _find_run(p1runs, 265, 69)
+    if r0 is None or r0['first'] != 6 or r0['frames'] != 50:
+        errors.append(f"counter chain 215 run {r0} != first6 frames50")
+    if r1 is None or r1['first'] != 56 or r1['frames'] != 44:
+        errors.append(f"counter chain 265 run {r1} != first56 frames44")
+    if r0 is not None and r1 is not None and (r1['first'] - 12 != 44 or 69 - r1['first'] != 13):
+        errors.append('counter chain 265 gap/delay mismatch')
+    p2_seq = [r['st'] for r in (s.get('p2Runs') or [])
+              if r['first'] >= 12 and (r['st'] in HIT_STATES or r['st'] == 0)]
+    expected = [5010, 5011, 5010, 5011, 0]
+    if p2_seq != expected:
+        errors.append(f"counter chain P2 sequence {p2_seq} != {expected}")
+    if s['damage'] != 215 or not s.get('p1Recovered') or not s.get('p2Recovered'):
+        errors.append(f"counter chain total/recovery {s['damage']}")
+    return errors
+
+
+def _validate_reentry265(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    events = s.get('lifeChanges') or []
+    if len(events) != 3:
+        errors.append(f"expected three reentry events, saw {len(events)}")
+        return errors
+    expected_damages, expected_sources, expected_times = [56, 90, 90], [400, 265, 265], [4, 14, 14]
+    expected_frames = [9, 33, 57]
+    for i, ev in enumerate(events):
+        if ev['damage'] != expected_damages[i] or ev['p1HitDefDamage'] != expected_damages[i]:
+            errors.append(f"reentry[{i}] damage/HitDef {ev['damage']}/{ev['p1HitDefDamage']} != {expected_damages[i]}")
+        if ev['p1State'] != expected_sources[i] or ev['p1Time'] != expected_times[i]:
+            errors.append(f"reentry[{i}] source {ev['p1State']}/{ev['p1Time']} != {expected_sources[i]}/{expected_times[i]}")
+        if ev['sourceFrame'] != expected_frames[i] or ev['f'] != expected_frames[i] + 1:
+            errors.append(f"reentry[{i}] timing {ev}")
+        if ev.get('p1Var5') != 0:
+            errors.append(f"reentry[{i}] var(5) {ev.get('p1Var5')} != 0")
+        if ev['p2State'] not in HIT_STATES:
+            errors.append(f"reentry[{i}] target {ev['p2State']}")
+    if s.get('p1HitDefDamageMax') != 90:
+        errors.append(f"reentry latched HitDef {s.get('p1HitDefDamageMax')} != 90")
+    p1runs = s.get('p1Runs') or []
+    r0 = next((r for r in p1runs if r['st'] == 400 and r['first'] == 6), None)
+    r1 = next((r for r in p1runs if r['st'] == 265 and r['first'] == 20), None)
+    if r0 is None or r0['frames'] != 14:
+        errors.append(f"reentry 400 run {r0} != first6 frames14")
+    if r1 is None or r1['frames'] != 68:
+        errors.append(f"reentry 265 merged run {r1} != first20 frames68")
+    p2_seq = [r['st'] for r in (s.get('p2Runs') or [])
+              if r['first'] >= 9 and (r['st'] in HIT_STATES or r['st'] == 0)]
+    expected_seq = [5000, 5001, 0, 5000, 5001, 5000, 5001, 0]
+    if p2_seq != expected_seq:
+        errors.append(f"reentry P2 sequence {p2_seq} != {expected_seq}")
+    if s['damage'] != 236 or not s.get('p1Recovered') or not s.get('p2Recovered'):
+        errors.append(f"reentry total/recovery {s['damage']}")
+    return errors
+
+
+def _validate_special260_block(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    if s.get('lifeChanges'):
+        errors.append(f"260 block took damage: {s['lifeChanges']}")
+    if s['damage'] != 0 or s['minP2Life'] != s['p2InitialLife']:
+        errors.append(f"260 block life changed: {s['p2InitialLife']} -> {s['minP2Life']}")
+    events = s.get('guardEvents') or []
+    if len(events) != 1:
+        errors.append(f"expected one guard entry event, saw {len(events)}")
+    else:
+        ev = events[0]
+        if ev['state'] != 150 or ev['p1State'] != 260 or ev['p1Time'] != 20 or ev['p1HitDefDamage'] != 125:
+            errors.append(f"260 guard event {ev}")
+    p1runs = s.get('p1Runs') or []
+    r = _find_run(p1runs, 260, 25)
+    if r is None:
+        errors.append('missing P1 state 260 run at block')
+    else:
+        if r['first'] != 6 or r['frames'] != 50:
+            errors.append(f"260 block run {r['first']}/{r['frames']} != 6/50")
+        if not _has_run_after(p1runs, 0, r['last']):
+            errors.append('P1 did not recover to state 0 after blocked 260')
+    frames = {row['f']: row for row in s.get('perFrame') or []}
+    if any((25 + off) not in frames for off in range(28)):
+        errors.append('260 block per-frame trace missing 25..52')
+        return errors
+    def at(off: int) -> dict:
+        return frames[25 + off]
+    for off in range(0, 10):
+        row = at(off)
+        if row.get('p2st') != 150 or row.get('p2sh') != 9 - off:
+            errors.append(f"block 150 offset {off} st/sh {row.get('p2st')}/{row.get('p2sh')}")
+            break
+        if off > 0 and row.get('p2an') != 150:
+            errors.append(f"block 150 offset {off} anim {row.get('p2an')} != 150")
+            break
+    for off in range(10, 27):
+        row = at(off)
+        if row.get('p2st') != 151 or row.get('p2an') != 150:
+            errors.append(f"block 151 offset {off} {row.get('p2st')}/{row.get('p2an')}")
+            break
+    if at(27).get('p2st') != 140 or at(27).get('p2an') != 140:
+        errors.append(f"block guard exit offset 27 {at(27).get('p2st')}/{at(27).get('p2an')}")
+    for off in range(0, 28):
+        if not _close(at(off).get('p2y', 1e9), 0):
+            errors.append(f"block y offset {off} {at(off).get('p2y')} != 0")
+            break
+    for off in range(0, 11):
+        if at(off).get('p1tm') != 20:
+            errors.append(f"block P1 time offset {off} {at(off).get('p1tm')} != 20")
+            break
+    if at(11).get('p1tm') != 21:
+        errors.append(f"block P1 time offset 11 {at(11).get('p1tm')} != 21")
+    sign = 1 if at(0).get('p2x', 0) > at(0).get('p1x', 0) else -1
+    if (at(27).get('p2x', 0) - at(0).get('p2x', 0)) * sign < 30:
+        errors.append('260 block did not push defender away')
+    if not s.get('p1Recovered') or not s.get('p2Recovered'):
+        errors.append('P1/P2 did not recover to state 0 after block')
     return errors
 
 
@@ -977,6 +1377,31 @@ def validate(c: dict, s: dict) -> list[str]:
             errors.append('P2 did not recover to state 0')
     elif kind == 'special260_hit':
         errors.extend(_validate_special260_hit(c, s))
+    elif kind == 'special260_air_hit':
+        errors.extend(_validate_special260_air_hit(c, s))
+    elif kind == 'special260_block':
+        errors.extend(_validate_special260_block(c, s))
+    elif kind == 'special260_mirror_hit':
+        errors.extend(_validate_special260_hit(c, s))
+        if s['p1FacingAtMove'] != -1:
+            errors.append(f"mirror 260 P1 facing {s['p1FacingAtMove']} != -1")
+        if s['p2MinX'] >= s['stage']['p2_x']:
+            errors.append('mirror 260 did not push P2 left')
+    elif kind == 'special260_mirror_block':
+        errors.extend(_validate_special260_block(c, s))
+        if s['p1FacingAtMove'] != -1:
+            errors.append(f"mirror 260 block P1 facing {s['p1FacingAtMove']} != -1")
+        if s['p2MinX'] >= s['stage']['p2_x']:
+            errors.append('mirror 260 block did not push P2 left')
+    elif kind == 'special260_corner_hit':
+        errors.extend(_validate_special260_hit(c, s))
+        side = c.get('side')
+        if side == 'right' and s['p1FacingAtMove'] != 1:
+            errors.append(f"right corner 260 P1 facing {s['p1FacingAtMove']} != 1")
+        if side == 'left' and s['p1FacingAtMove'] != -1:
+            errors.append(f"left corner 260 P1 facing {s['p1FacingAtMove']} != -1")
+        if s['p2MaxX'] > 1000.01 or s['p2MinX'] < -1000.01:
+            errors.append(f"corner 260 left stage bounds: {s['p2MinX']}..{s['p2MaxX']}")
     elif kind == 'special260_whiff':
         errors.extend(_validate_special260_whiff(c, s))
     elif kind == 'chain265':
@@ -1018,6 +1443,14 @@ def validate(c: dict, s: dict) -> list[str]:
             errors.append(f"guard mismatch source state {events[0]['p1State']} != {expected}")
     elif kind == 'throw':
         errors.extend(_validate_throw(c, s))
+    elif kind == 'counter_cancel':
+        errors.extend(_validate_counter_cancel(c, s))
+    elif kind == 'counter_same_frame':
+        errors.extend(_validate_counter_same_frame(c, s))
+    elif kind == 'chain265_counter':
+        errors.extend(_validate_chain265_counter(c, s))
+    elif kind == 'reentry265':
+        errors.extend(_validate_reentry265(c, s))
     elif kind == 'counter':
         if not p2_hit:
             errors.append('counter did not hit')

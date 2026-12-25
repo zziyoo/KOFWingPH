@@ -180,6 +180,47 @@ public sealed class PersistentHitDefTests
     }
 
     [Fact]
+    public void EntryCounterInheritsOnlyCounterAgeNotWholePreviousDamageScript()
+    {
+        var rules = new DynamicDamageRules(new DamageRatio(1, 1), new DamageRatio(1, 1), DamageRatio.One,
+            DamageRatio.One, varianceMaximum: 10, counterGraceTicks: 10);
+        var source = new MoveDefinition("Source", "Source", 20, 1, 1,
+            attacks: [new AttackDefinition(20, 40, 30, 30, damage: 0,
+                dynamicDamage: new DynamicAttackDamage(1, 1, false, false))],
+            cancels: [new CancelDefinition("New", 0, 20,
+                MoveCancelPhases.Startup | MoveCancelPhases.Active | MoveCancelPhases.Recovery, allowWhiff: true)]);
+        var next = new MoveDefinition("New", "New", 1, 4, 3,
+            attacks: [new AttackDefinition(20, 40, 30, 30, firstActiveFrame: 0, lastActiveFrame: 0,
+                contactGroup: 1, dynamicDamage: new DynamicAttackDamage(12, 24, true, true),
+                retainedHitDef: new HitDefExecution("main", [0], counterUsesPreviousState: true))]);
+        var longMove = new MoveDefinition("Long", "Long", 20, 2, 2,
+            attacks: [new AttackDefinition(20, 40, 30, 30, damage: 0)]);
+        var fighter = new FighterDefinition("Attacker",
+            [new CommandDefinition("Source", [], InputBits.HeavyPunch),
+             new CommandDefinition("New", [], InputBits.LightPunch)], [source, next], damageRules: rules);
+        var target = new FighterDefinition("Target", [new CommandDefinition("Long", [], InputBits.LightKick)],
+            [longMove]);
+        var sim = new BattleSimulation(new FightRoster(fighter, target));
+        var state = new BattleState(5, [
+            FighterState.Create(0, 1000, 0, Facing.Right) with {
+                LogicState = FighterLogicState.Startup, MoveId = "Source", MoveStartedFrame = 0,
+                MoveElapsedFrames = 2, PhaseRemainingFrames = 18,
+                DamageScript = new DamageScriptState(1, Variance: 3, CounterAge: 5, Pause: 0,
+                    ContactDivisor: 3, ContactPending: false) },
+            FighterState.Create(1, 1000, 250, Facing.Left) with {
+                LogicState = FighterLogicState.Startup, MoveId = "Long", MoveStartedFrame = 0,
+                MoveElapsedFrames = 0, PhaseRemainingFrames = 20 }],
+            BattleState.CurrentStateVersion);
+        state = Advance(sim, state, InputBits.LightPunch);
+        Assert.Equal("New", state.Fighter(0).MoveId);
+        Assert.Equal(1, state.Fighter(0).DamageScript.ContactDivisor);
+        Assert.Equal(0, state.Fighter(0).DamageScript.Variance);
+        var payload = state.Fighter(0).HitDefPayloads!.Find("main")!.Value;
+        Assert.True(payload.Counter);
+        Assert.Equal(24, payload.Damage);
+    }
+
+    [Fact]
     public void DefenseAndReactionRemainContactTimeInputs()
     {
         // raw=96; 0.8 attack * 0.5 defense * 0.97 hit reaction => round(37.248)=37.

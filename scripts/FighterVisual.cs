@@ -146,7 +146,7 @@ public sealed class FighterVisual
                 {
                     LaunchReactionPhase.Shake or LaunchReactionPhase.Lift => 0,
                     LaunchReactionPhase.Tech or LaunchReactionPhase.AirTech => reaction.Ticks - 1,
-                    _ when reaction.Profile.StartInFall => reaction.Ticks - 1,
+                    _ when reaction.Profile.StartInFall || reaction.Profile.GroundSlam is not null => reaction.Ticks - 1,
                     _ => _sprite.LaunchReactionTick(_hitReaction.MoveId, reaction.Ticks),
                 });
         }

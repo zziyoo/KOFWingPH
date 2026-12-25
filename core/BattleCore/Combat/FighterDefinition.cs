@@ -392,6 +392,10 @@ public sealed class FighterDefinition
                 throw new ArgumentException(
                     $"角色 {fighterId} 的保留指令 {group.Key} 只能绑定一个真实招式（收到 {ordinaryVariants} 个）。",
                     nameof(moves));
+            if (ReservedGroundCommands.ContainsKey(group.Key) && variants.Any(move => move.CancelOnly))
+                throw new ArgumentException(
+                    $"角色 {fighterId} 的保留指令 {group.Key} 不能同时包含 cancelOnly 招式（保留取消无目标招式 ID，会按数组顺序误选）。",
+                    nameof(moves));
             if (variants.Any(move => move.MaximumStartBodyDistance.HasValue) && groundBodyWidths is null)
                 throw new ArgumentException($"指令 {group.Key} 的身体距离条件需要 groundBodyWidths。", nameof(moves));
             foreach (MoveAllowedStates stance in new[] { MoveAllowedStates.Standing, MoveAllowedStates.Crouching })

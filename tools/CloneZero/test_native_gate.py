@@ -329,5 +329,105 @@ class NativeGateNegativeTests(unittest.TestCase):
         self.assertFalse(nc.summary_matches_meta(summary, stale_trace))
 
 
+class Special260AndCounterGateTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        path = Path(__file__).resolve().parents[2] / 'docs' / 'clone-zero-import' / 'native-probe.json'
+        report = json.loads(path.read_text(encoding='utf-8'))
+        cls.by_name = {case['case']: case for case in report['cases']}
+
+    def _summary(self, name: str) -> dict:
+        summary = copy.deepcopy(self.by_name[name])
+        summary.pop('case', None)
+        summary.pop('kind', None)
+        return summary
+
+    def test_260_ground_reaction_requires_per_frame_state_animation_and_hitpause(self):
+        c = case_by_name('special260_hit')
+        valid = self._summary('special260_hit')
+        self.assertEqual([], nc.validate(c, valid))
+
+        missing = copy.deepcopy(valid)
+        missing.pop('perFrame', None)
+        errors = nc.validate(c, missing)
+        self.assertTrue(any('per-frame trace missing' in e for e in errors), errors)
+
+        wrong_y = copy.deepcopy(valid)
+        next(r for r in wrong_y['perFrame'] if r['f'] == 37)['p2y'] = 0
+        self.assertTrue(any('5030 frame' in e for e in nc.validate(c, wrong_y)))
+
+        wrong_state = copy.deepcopy(valid)
+        next(r for r in wrong_state['perFrame'] if r['f'] == 43)['p2st'] = 5100
+        self.assertTrue(any('5101 offset' in e for e in nc.validate(c, wrong_state)))
+
+        wrong_anim = copy.deepcopy(valid)
+        next(r for r in wrong_anim['perFrame'] if r['f'] == 65)['p2an'] = 5030
+        self.assertTrue(any('5110 lying' in e for e in nc.validate(c, wrong_anim)))
+
+        wrong_shake = copy.deepcopy(valid)
+        next(r for r in wrong_shake['perFrame'] if r['f'] == 30)['p2sh'] = 4
+        self.assertTrue(any('shake' in e for e in nc.validate(c, wrong_shake)))
+
+        wrong_p1clock = copy.deepcopy(valid)
+        next(r for r in wrong_p1clock['perFrame'] if r['f'] == 35)['p1tm'] = 21
+        self.assertTrue(any('P1 time' in e for e in nc.validate(c, wrong_p1clock)))
+
+        gap = copy.deepcopy(valid)
+        gap['perFrame'] = [r for r in gap['perFrame'] if r['f'] != 60]
+        self.assertTrue(any('missing contiguous' in e for e in nc.validate(c, gap)))
+
+        wrong_x = copy.deepcopy(valid)
+        next(r for r in wrong_x['perFrame'] if r['f'] == 44)['p2x'] += 0.5
+        self.assertTrue(any('ground 5101 x' in e for e in nc.validate(c, wrong_x)))
+
+        wrong_recovery = copy.deepcopy(valid)
+        next(r for r in wrong_recovery['perFrame'] if r['f'] == 119)['p2st'] = 5120
+        self.assertTrue(any('recovery offset 94' in e for e in nc.validate(c, wrong_recovery)))
+
+    def test_260_block_requires_double_clock_and_guard_states(self):
+        c = case_by_name('special260_block')
+        valid = self._summary('special260_block')
+        self.assertEqual([], nc.validate(c, valid))
+
+        missing_guard = copy.deepcopy(valid)
+        missing_guard['guardEvents'] = []
+        self.assertTrue(any('expected one guard entry' in e for e in nc.validate(c, missing_guard)))
+
+        damaged = copy.deepcopy(valid)
+        damaged['lifeChanges'] = [{'f': 26, 'sourceFrame': 25, 'damage': 125,
+                                   'p1State': 260, 'p1Time': 20, 'p2State': 150,
+                                   'p2Time': 0, 'p1HitDefDamage': 125}]
+        damaged['damage'] = 125
+        damaged['minP2Life'] = 1375
+        self.assertTrue(nc.validate(c, damaged))
+
+        wrong_state = copy.deepcopy(valid)
+        next(r for r in wrong_state['perFrame'] if r['f'] == 35)['p2st'] = 150
+        self.assertTrue(any('block 151' in e for e in nc.validate(c, wrong_state)))
+
+        wrong_shake = copy.deepcopy(valid)
+        next(r for r in wrong_shake['perFrame'] if r['f'] == 28)['p2sh'] = 0
+        self.assertTrue(any('block 150' in e for e in nc.validate(c, wrong_shake)))
+
+        wrong_p1clock = copy.deepcopy(valid)
+        next(r for r in wrong_p1clock['perFrame'] if r['f'] == 36)['p1tm'] = 20
+        self.assertTrue(any('block P1 time' in e for e in nc.validate(c, wrong_p1clock)))
+
+        gap = copy.deepcopy(valid)
+        gap['perFrame'] = [r for r in gap['perFrame'] if r['f'] != 40]
+        self.assertTrue(any('missing 25..52' in e for e in nc.validate(c, gap)))
+
+    def test_counter_cancel_latch_gate_rejects_unlatched_entry(self):
+        c = case_by_name('counter_cancel_5a_5b')
+        valid = self._summary('counter_cancel_5a_5b')
+        self.assertEqual([], nc.validate(c, valid))
+        unlatched = copy.deepcopy(valid)
+        unlatched['p1Var5AtEntry'] = 0
+        self.assertTrue(any('cancel entry var(5)' in e for e in nc.validate(c, unlatched)))
+        wrong_damage = copy.deepcopy(valid)
+        wrong_damage['p1HitDefDamageMax'] = 56
+        self.assertTrue(any('cancel entry latched HitDef' in e for e in nc.validate(c, wrong_damage)))
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

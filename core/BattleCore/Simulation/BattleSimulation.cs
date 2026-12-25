@@ -1858,10 +1858,12 @@ public sealed class BattleSimulation
     {
         // Source State -2 runs before the pending state change: a tick-0 HitDef sees the
         // previous state's var(5), which is zero unless the previous state was a counter state.
+        // Only the counter latch (var(5)) is inherited; variance, contact divisor and pause
+        // belong to the new instance's own DamageScript.
         FighterState prior = state.Fighters[seat];
         bool eligible = prior.IsInMove && prior.MoveId is { } priorMoveId &&
             _roster.Fighter(seat).FindMoveByIdOrNull(priorMoveId)?.Attacks.Any(a => a.DynamicDamage is not null) == true;
-        return eligible ? prior.DamageScript : fighter.DamageScript with { CounterAge = 0 };
+        return fighter.DamageScript with { CounterAge = eligible ? prior.DamageScript.CounterAge : 0 };
     }
 
     private void AdvanceHitDefPayloads(BattleState state, FighterState[] fighters, bool[] frozen)
@@ -3305,15 +3307,19 @@ public sealed class BattleSimulation
             projectile.ProjectileId, guarding);
 
         // 方向 = 投掷物自己的飞行方向（不是「远离发射者」——弹可能已经飞过发射者）。
+        // Ordinary fixed projectiles have no SpawnFacing and zero velocity; use the owner's
+        // authoritative facing so mirrored blocks push the correct way.
         int direction = projectile.SpawnFacing is { } facing
             ? (facing == Facing.Right ? 1 : -1)
-            : (projectile.VelocityX >= FixedPoint.Zero ? 1 : -1);
+            : projectile.VelocityX > FixedPoint.Zero ? 1
+            : projectile.VelocityX < FixedPoint.Zero ? -1
+            : (fighters[projectile.OwnerFighterId].Facing == Facing.Right ? 1 : -1);
 
         if (guarding)
         {
             int chip = DynamicDamageRules.ApplyEntityChip(span?.GuardDamage ?? 0, _roster.Fighter(target).DamageRules,
                 HasHitMoveType(defender.LogicState));
-            FixedPoint knockback = hit.BlockKnockback;
+            FixedPoint knockback = hit.EffectiveBlockKnockback;
             FixedPoint knockbackX = direction > 0 ? knockback : -knockback;
             FixedPoint friction = knockback == FixedPoint.Zero
                 ? FixedPoint.Zero
@@ -3674,6 +3680,7 @@ public sealed class BattleSimulation
 
         bool airborne = defenderState.IsAirborne;
         bool launches = attack.LaunchesAgainst(airborne);
+        FixedPoint launchX = airborne && attack.AirLaunchVelocityX is { } airX ? airX : attack.LaunchVelocityX;
         bool counterHit = attack.DynamicDamage is not null ? payload?.Counter ?? (attackerState.DamageScript.CounterAge > 0)
             : payload?.Counter ?? defenderAttacking;
         int damage = attack.DynamicDamage is { } dynamic
@@ -3692,8 +3699,9 @@ public sealed class BattleSimulation
             KnockbackX: launches ? FixedPoint.Zero : knockbackX,
             KnockbackFriction: launches ? FixedPoint.Zero : friction,
             LaunchVelocityX: launches ? (attack.LaunchReaction is { Slide: not null } or { DiveSlam: not null }
-                ? attack.LaunchVelocityX : Impact(attack.LaunchVelocityX)) * direction : FixedPoint.Zero,
-            LaunchVelocityY: !launches ? FixedPoint.Zero : attack.LaunchReaction?.DiveSlam is not null ? -attack.LaunchVelocityY
+                or { GroundSlam: not null } ? launchX : Impact(launchX)) * direction : FixedPoint.Zero,
+            LaunchVelocityY: !launches ? FixedPoint.Zero : attack.LaunchReaction?.DiveSlam is not null ||
+                attack.LaunchReaction?.GroundSlam is not null ? -attack.LaunchVelocityY
                 : attack.LaunchReaction?.Slide is not null ? attack.LaunchVelocityY
                 : Impact(!airborne && attack.GroundLaunchSpeedY is { } lift ? lift : attack.LaunchVelocityY),
             KnockdownFrames: launches ? attack.KnockdownFrames : 0,
@@ -4489,7 +4497,12 @@ public sealed class BattleSimulation
         // 仅双方候选都非空中时强制（有一方在空中 → 不推挤，允许越身）。
         // D94：空中状态 = Airborne | AirHitstun（击飞当帧 Y 可能为 0，不能靠高度判断）；
         // 阶段 32：脚本空中运动的最后一个 tick 位于 Y=0，仍按逻辑空中处理，不参与地面推挤。
-        if (candidates[0].LogicState.IsAirborneLike() || candidates[1].LogicState.IsAirborneLike() ||
+        // Source 5101 (ground slam rebound) is StateType=L despite its below-floor depth,
+        // so it still participates in ground push against an idle opponent.
+        static bool GroundSlamBounce(FighterCandidate c) =>
+            c.LaunchReaction is { Profile.GroundSlam: not null, Phase: LaunchReactionPhase.Bounce };
+        if ((candidates[0].LogicState.IsAirborneLike() && !GroundSlamBounce(candidates[0])) ||
+            (candidates[1].LogicState.IsAirborneLike() && !GroundSlamBounce(candidates[1])) ||
             candidates[0].AuthoredAirMotion || candidates[1].AuthoredAirMotion ||
             candidates[0].PositionY > FixedPoint.Zero || candidates[1].PositionY > FixedPoint.Zero ||
             candidates[0].LaunchReaction?.Phase == LaunchReactionPhase.Tech ||

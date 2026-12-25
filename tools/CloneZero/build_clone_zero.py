@@ -247,13 +247,21 @@ WHIFF260 = {
 # State 260/265 幻魔刻翔.  Source HitDefs execute at AnimElem=8 (ticks 19/13).
 SPECIALS = {
     260: dict(move_id='CloneZero2000Special260', display='幻魔刻翔', action=260, command='6A',
-              base=18, counter=21, height='High', hitstun=17, blockstun=17,
-              hitstop_hit=(11, 11), hitstop_block=(11, 9),
+              base=18, counter=21, height='High', hitstun=19, blockstun=18,
+              # Native trace: attacker state time advances on the hit tick, so it freezes 10
+              # subsequent frames (pausetime 11,11 / guard 11,9); defender freezes 11/9.
+              hitstop_hit=(10, 11), hitstop_block=(10, 9),
               ground=Fraction(0), block=Fraction(207, 20), friction=Fraction(17, 20),
-              guard_defaults_to_ground=False, get=285, give=20, cancel_only=False),
+              guard_defaults_to_ground=False, get=285, give=20, cancel_only=False,
+              # Zero2k0.cns L1394 ground.velocity=-1/0.85,20 / L1396 air.velocity=2,20.
+              # Positive source y is downward; AirLaunchVelocityX is signed away-from-attacker.
+              launch_x=Fraction(20, 17), air_launch_x=Fraction(-2), launch_y=Fraction(20),
+              launch_gravity=Fraction(11, 20), knockdown=30, wakeup=27, force_knockdown=True,
+              ground_slam=dict(bounce_start=20, bounce_end=12,
+                               impact_retention=Fraction(3, 4), lying_retention=Fraction(17, 20))),
     265: dict(move_id='CloneZero2000Special265', display='幻魔刻翔（取消）', action=265, command='6A',
-              base=13, counter=16, height='Mid', hitstun=17, blockstun=17,
-              hitstop_hit=(11, 11), hitstop_block=(11, 9),
+              base=13, counter=16, height='Mid', hitstun=19, blockstun=18,
+              hitstop_hit=(10, 11), hitstop_block=(10, 9),
               ground=Fraction(207, 20), block=Fraction(0), friction=Fraction(17, 20),
               guard_defaults_to_ground=True, get=186, give=20, cancel_only=True),
 }
@@ -579,7 +587,6 @@ def build():
                 },
                 'groundKnockback': frac(spec['ground']),
                 'groundKnockbackFriction': frac(spec['friction']),
-                'blockKnockback': frac(spec['block']),
                 'launchVelocityX': frac(Fraction(0)),
                 'launchVelocityY': frac(Fraction(0)),
                 'knockdownFrames': 0,
@@ -591,7 +598,35 @@ def build():
                 'givePowerGuard': spec['give'],
             }
             if spec['guard_defaults_to_ground']:
+                # Source omitted guard.velocity: leave blockKnockback absent, not explicit zero.
                 attack['guardVelocityDefaultsToGround'] = True
+            else:
+                attack['blockKnockback'] = frac(spec['block'])
+            if spec.get('ground_slam'):
+                slam = spec['ground_slam']
+                attack['launchVelocityX'] = frac(spec['launch_x'])
+                attack['airLaunchVelocityX'] = frac(spec['air_launch_x'])
+                attack['launchVelocityY'] = frac(spec['launch_y'])
+                attack['launchGravity'] = frac(spec['launch_gravity'])
+                attack['knockdownFrames'] = spec['knockdown']
+                attack['wakeupFrames'] = spec['wakeup']
+                attack['forceKnockdown'] = spec['force_knockdown']
+                attack['launchReaction'] = {
+                    'impactFrames': 4,
+                    'bounceHorizontalRetention': frac(Fraction(0)),
+                    'bounceVerticalVelocity': frac(Fraction(9, 2)),
+                    'bounceGravity': frac(Fraction(2, 5)),
+                    'lieDownFrames': 30,
+                    'wakeupFrames': 27,
+                    'riseFrames': 1,
+                    'lieImpactFrames': 3,
+                    'transitionGravitySteps': 2,
+                    'startInFall': False,
+                    'groundSlamBounceStartDepth': frac(slam['bounce_start']),
+                    'groundSlamBounceEndDepth': frac(slam['bounce_end']),
+                    'groundSlamImpactHorizontalRetention': frac(slam['impact_retention']),
+                    'groundSlamLyingHorizontalRetention': frac(slam['lying_retention']),
+                }
             attacks.append(attack)
         move['attacks'] = attacks
         starts = elem_starts(action)
@@ -634,6 +669,13 @@ def build():
     binding['clips'].setdefault('state810', {'action': 810, 'clock': 'move', 'loop': False})
     binding['clips'].setdefault('state820', {'action': 820, 'clock': 'move', 'loop': False})
     binding['clips'].setdefault('state822', {'action': 822, 'clock': 'move', 'loop': False})
+    # Source 260 ground slam common-state animation phases (Zero2k0_common.cns 5000/5030/5050/
+    # 5100/5101/5110/5120; AIR actions below).
+    for clip_name, action_no in (
+            ('launch_Shake', 5030), ('launch_Lift', 5030), ('launch_Fall', 5050),
+            ('launch_Impact', 5100), ('launch_Bounce', 5160), ('launch_LyingImpact', 5170),
+            ('launch_Lying', 5110), ('launch_Wakeup', 5120)):
+        binding['clips'].setdefault(clip_name, {'action': action_no, 'clock': 'phase', 'loop': False})
 
     # Source state 810 TargetBind elements 1..12 cover ticks 0..46 (AIR 810 timing).
     # From tick 47 state 820 AnimElem=9 applies VelSet -10,20 (Turn) for 6 ticks until it

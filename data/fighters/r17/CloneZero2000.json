@@ -5771,16 +5771,16 @@
               19
             ]
           },
-          "hitstunFrames": 17,
-          "blockstunFrames": 17,
+          "hitstunFrames": 19,
+          "blockstunFrames": 18,
           "hitstopFrames": 11,
           "hitstopByOutcome": {
             "hit": {
-              "attackerFrames": 11,
+              "attackerFrames": 10,
               "defenderFrames": 11
             },
             "block": {
-              "attackerFrames": 11,
+              "attackerFrames": 10,
               "defenderFrames": 9
             }
           },
@@ -5792,25 +5792,71 @@
             "numerator": 17,
             "denominator": 20
           },
-          "blockKnockback": {
-            "numerator": 207,
-            "denominator": 20
-          },
           "launchVelocityX": {
-            "numerator": 0,
-            "denominator": 1
+            "numerator": 20,
+            "denominator": 17
           },
           "launchVelocityY": {
-            "numerator": 0,
+            "numerator": 20,
             "denominator": 1
           },
-          "knockdownFrames": 0,
-          "wakeupFrames": 0,
+          "knockdownFrames": 30,
+          "wakeupFrames": 27,
           "contactOnEdge": true,
           "getPowerHit": 285,
           "getPowerGuard": 285,
           "givePowerHit": 20,
-          "givePowerGuard": 20
+          "givePowerGuard": 20,
+          "blockKnockback": {
+            "numerator": 207,
+            "denominator": 20
+          },
+          "airLaunchVelocityX": {
+            "numerator": -2,
+            "denominator": 1
+          },
+          "launchGravity": {
+            "numerator": 11,
+            "denominator": 20
+          },
+          "forceKnockdown": true,
+          "launchReaction": {
+            "impactFrames": 4,
+            "bounceHorizontalRetention": {
+              "numerator": 0,
+              "denominator": 1
+            },
+            "bounceVerticalVelocity": {
+              "numerator": 9,
+              "denominator": 2
+            },
+            "bounceGravity": {
+              "numerator": 2,
+              "denominator": 5
+            },
+            "lieDownFrames": 30,
+            "wakeupFrames": 27,
+            "riseFrames": 1,
+            "lieImpactFrames": 3,
+            "transitionGravitySteps": 2,
+            "startInFall": false,
+            "groundSlamBounceStartDepth": {
+              "numerator": 20,
+              "denominator": 1
+            },
+            "groundSlamBounceEndDepth": {
+              "numerator": 12,
+              "denominator": 1
+            },
+            "groundSlamImpactHorizontalRetention": {
+              "numerator": 3,
+              "denominator": 4
+            },
+            "groundSlamLyingHorizontalRetention": {
+              "numerator": 17,
+              "denominator": 20
+            }
+          }
         }
       ],
       "positionSteps": [
@@ -6068,16 +6114,16 @@
               13
             ]
           },
-          "hitstunFrames": 17,
-          "blockstunFrames": 17,
+          "hitstunFrames": 19,
+          "blockstunFrames": 18,
           "hitstopFrames": 11,
           "hitstopByOutcome": {
             "hit": {
-              "attackerFrames": 11,
+              "attackerFrames": 10,
               "defenderFrames": 11
             },
             "block": {
-              "attackerFrames": 11,
+              "attackerFrames": 10,
               "defenderFrames": 9
             }
           },
@@ -6088,10 +6134,6 @@
           "groundKnockbackFriction": {
             "numerator": 17,
             "denominator": 20
-          },
-          "blockKnockback": {
-            "numerator": 0,
-            "denominator": 1
           },
           "launchVelocityX": {
             "numerator": 0,

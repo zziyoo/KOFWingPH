@@ -932,6 +932,9 @@ public sealed class AttackDto
     [JsonPropertyName("launchVelocityX")]
     public FractionDto? LaunchVelocityX { get; set; }
 
+    [JsonPropertyName("airLaunchVelocityX")]
+    public FractionDto? AirLaunchVelocityX { get; set; }
+
     [JsonPropertyName("groundLaunchSpeedY")]
     public FractionDto? GroundLaunchSpeedY { get; set; }
 
@@ -1351,6 +1354,10 @@ public sealed class LaunchReactionDto
 {
     [JsonPropertyName("slide")] public LaunchSlideDto? Slide { get; set; }
     [JsonPropertyName("diveSlamBounceSpeedX")] public FractionDto? DiveSlamBounceSpeedX { get; set; }
+    [JsonPropertyName("groundSlamBounceStartDepth")] public FractionDto? GroundSlamBounceStartDepth { get; set; }
+    [JsonPropertyName("groundSlamBounceEndDepth")] public FractionDto? GroundSlamBounceEndDepth { get; set; }
+    [JsonPropertyName("groundSlamImpactHorizontalRetention")] public FractionDto? GroundSlamImpactHorizontalRetention { get; set; }
+    [JsonPropertyName("groundSlamLyingHorizontalRetention")] public FractionDto? GroundSlamLyingHorizontalRetention { get; set; }
     [JsonPropertyName("airTech")]
     public AirTechDto? AirTech { get; set; }
     [JsonPropertyName("liftFrames")]

@@ -58,6 +58,31 @@ public sealed record LaunchDiveSlam(FixedPoint BounceSpeedX)
     }
 }
 
+/// <summary>
+/// Opt-in source 5030/5050/5100/5101/5110/5120 ground slam reaction: the target keeps its
+/// downward hit velocity, enters the impact frames on the floor, then performs the below-floor
+/// rebound and lying slide. Values come from the authored HitDef/common-state expressions.
+/// </summary>
+public sealed record LaunchGroundSlam(
+    FixedPoint BounceStartDepth,
+    FixedPoint BounceEndDepth,
+    FixedPoint ImpactHorizontalRetention,
+    FixedPoint LyingHorizontalRetention)
+{
+    internal void Validate()
+    {
+        if (BounceStartDepth <= FixedPoint.Zero ||
+            BounceStartDepth > FixedPoint.FromInt(AttackDefinition.MaxLaunchUnits))
+            throw new ArgumentOutOfRangeException(nameof(BounceStartDepth));
+        if (BounceEndDepth <= FixedPoint.Zero || BounceEndDepth > BounceStartDepth)
+            throw new ArgumentOutOfRangeException(nameof(BounceEndDepth));
+        if (ImpactHorizontalRetention <= FixedPoint.Zero || ImpactHorizontalRetention > FixedPoint.One)
+            throw new ArgumentOutOfRangeException(nameof(ImpactHorizontalRetention));
+        if (LyingHorizontalRetention <= FixedPoint.Zero || LyingHorizontalRetention >= FixedPoint.One)
+            throw new ArgumentOutOfRangeException(nameof(LyingHorizontalRetention));
+    }
+}
+
 public sealed record LaunchReactionProfile
 {
     public LaunchReactionProfile(int impactFrames, FixedPoint bounceHorizontalRetention,
@@ -65,7 +90,8 @@ public sealed record LaunchReactionProfile
         int riseFrames, int lieImpactFrames, int transitionGravitySteps, bool startInFall = false,
         GroundTechProfile? groundTech = null, bool suppressOwnerProjectilesDuringFall = false,
         bool allowOwnerProjectilesOnCounter = false, LaunchAnimationType animationType = LaunchAnimationType.Standard,
-        int liftFrames = 1, AirTechProfile? airTech = null, LaunchSlide? slide = null, LaunchDiveSlam? diveSlam = null)
+        int liftFrames = 1, AirTechProfile? airTech = null, LaunchSlide? slide = null, LaunchDiveSlam? diveSlam = null,
+        LaunchGroundSlam? groundSlam = null)
     {
         if (impactFrames < 1 || riseFrames < 1 || lieDownFrames < 2 || wakeupFrames < 1 ||
             lieImpactFrames < 1 || lieImpactFrames >= lieDownFrames)
@@ -109,6 +135,11 @@ public sealed record LaunchReactionProfile
             throw new ArgumentException("Dive slam replaces free fall and must not carry another special launch or tech.");
         diveSlam?.Validate();
         DiveSlam = diveSlam;
+        if (groundSlam is not null && (startInFall || slide is not null || groundTech is not null ||
+            airTech is not null || diveSlam is not null))
+            throw new ArgumentException("Ground slam replaces free fall and must not carry another special launch or tech.");
+        groundSlam?.Validate();
+        GroundSlam = groundSlam;
     }
 
     public int ImpactFrames { get; }
@@ -133,4 +164,5 @@ public sealed record LaunchReactionProfile
     public AirTechProfile? AirTech { get; }
     public LaunchSlide? Slide { get; }
     public LaunchDiveSlam? DiveSlam { get; }
+    public LaunchGroundSlam? GroundSlam { get; }
 }

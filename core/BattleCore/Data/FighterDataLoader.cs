@@ -585,9 +585,12 @@ public static class FighterDataLoader
             groundKnockback: Fraction(dto.GroundKnockback, source, path + ".groundKnockback"),
             groundKnockbackFriction: Fraction(dto.GroundKnockbackFriction, source,
                 path + ".groundKnockbackFriction"),
-            blockKnockback: Fraction(dto.BlockKnockback, source, path + ".blockKnockback"),
+            blockKnockback: dto.BlockKnockback is { } blockKnockback
+                ? Fraction(blockKnockback, source, path + ".blockKnockback") : null,
             guardVelocityDefaultsToGround: dto.GuardVelocityDefaultsToGround,
             launchVelocityX: Fraction(dto.LaunchVelocityX, source, path + ".launchVelocityX"),
+            airLaunchVelocityX: dto.AirLaunchVelocityX is { } airLaunchX
+                ? Fraction(airLaunchX, source, path + ".airLaunchVelocityX") : null,
             launchVelocityY: Fraction(dto.LaunchVelocityY, source, path + ".launchVelocityY"),
             knockdownFrames: RequiredInt(dto.KnockdownFrames, source, path + ".knockdownFrames"),
             wakeupFrames: RequiredInt(dto.WakeupFrames, source, path + ".wakeupFrames"),
@@ -812,7 +815,15 @@ public static class FighterDataLoader
             dto.Slide is { } slide ? new LaunchSlide(Fraction(slide.Speed, source, path + ".slide.speed"),
                 Fraction(slide.Retention, source, path + ".slide.retention"), slide.StopTick, slide.Duration,
                 slide.ProtectsFlight, slide.ProtectsSlide) : null,
-            dto.DiveSlamBounceSpeedX is { } rebound ? new LaunchDiveSlam(Fraction(rebound, source, path + ".diveSlamBounceSpeedX")) : null),
+            dto.DiveSlamBounceSpeedX is { } rebound ? new LaunchDiveSlam(Fraction(rebound, source, path + ".diveSlamBounceSpeedX")) : null,
+            dto.GroundSlamBounceStartDepth is { } slamStart || dto.GroundSlamBounceEndDepth is not null ||
+            dto.GroundSlamImpactHorizontalRetention is not null || dto.GroundSlamLyingHorizontalRetention is not null
+                ? new LaunchGroundSlam(
+                    Fraction(dto.GroundSlamBounceStartDepth ?? throw Fail(source, path + ".groundSlamBounceStartDepth", "地面砸地弹地起始深度缺失。"), source, path + ".groundSlamBounceStartDepth"),
+                    Fraction(dto.GroundSlamBounceEndDepth ?? throw Fail(source, path + ".groundSlamBounceEndDepth", "地面砸地弹地结束深度缺失。"), source, path + ".groundSlamBounceEndDepth"),
+                    Fraction(dto.GroundSlamImpactHorizontalRetention ?? throw Fail(source, path + ".groundSlamImpactHorizontalRetention", "地面砸地冲击水平保留缺失。"), source, path + ".groundSlamImpactHorizontalRetention"),
+                    Fraction(dto.GroundSlamLyingHorizontalRetention ?? throw Fail(source, path + ".groundSlamLyingHorizontalRetention", "地面砸地躺地水平保留缺失。"), source, path + ".groundSlamLyingHorizontalRetention"))
+                : null),
         source, path);
 
     private static GroundTechProfile BuildGroundTech(GroundTechDto dto, string source, string path) => Guard(

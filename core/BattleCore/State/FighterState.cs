@@ -325,7 +325,12 @@ public readonly record struct FighterState(
             }
             else
             {
-                if (PositionY < FixedPoint.Zero)
+                bool groundSlamAir = LaunchReaction is
+                {
+                    Profile.GroundSlam: not null,
+                    Phase: LaunchReactionPhase.Lift or LaunchReactionPhase.Fall or LaunchReactionPhase.Bounce,
+                };
+                if (PositionY < FixedPoint.Zero && !groundSlamAir)
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于空中受击但高度为负：{PositionY}。");
                 // Y=0 且垂直速度为 0 是「地面受击误入空中受击」的唯一特征（D93），继续拒绝；
@@ -410,7 +415,12 @@ public readonly record struct FighterState(
             else
             {
                 if (VelocityX != FixedPoint.Zero && LaunchReaction?.Phase != LaunchReactionPhase.Tech &&
-                    LaunchReaction is not { Phase: LaunchReactionPhase.Lying, Profile.Slide: not null })
+                    LaunchReaction is not { Phase: LaunchReactionPhase.Lying, Profile.Slide: not null } &&
+                    LaunchReaction is not
+                    {
+                        Profile.GroundSlam: not null,
+                        Phase: LaunchReactionPhase.LyingImpact or LaunchReactionPhase.Lying,
+                    })
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于地面状态 {LogicState} 但携带水平速度 {VelocityX}（必须为 0）。");
                 if (KnockbackFriction != FixedPoint.Zero)
@@ -452,7 +462,10 @@ public readonly record struct FighterState(
             (reaction.Phase == LaunchReactionPhase.Shake) != (reaction.Ticks == 0) ||
             HitLaunchGravity is null && reaction.Phase is (LaunchReactionPhase.Shake or LaunchReactionPhase.Lift or
                 LaunchReactionPhase.Rise or LaunchReactionPhase.Fall) ||
-            reaction.GroundCrossed && (PositionY != FixedPoint.Zero || VelocityY >= FixedPoint.Zero ||
+            reaction.GroundCrossed && (
+                (PositionY != FixedPoint.Zero &&
+                 !(reaction.Profile.GroundSlam is not null && reaction.Phase == LaunchReactionPhase.Bounce)) ||
+                VelocityY >= FixedPoint.Zero ||
                 reaction.Phase is not (LaunchReactionPhase.Fall or LaunchReactionPhase.Rise or LaunchReactionPhase.Bounce))))
             throw new InvalidOperationException($"角色 {Id} 的击飞恢复快照与当前状态不符。");
 

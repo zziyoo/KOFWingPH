@@ -124,7 +124,7 @@ public sealed class AttackDefinition
         bool universalFollowUp = false,
         bool forceKnockdown = false,
         FixedPoint maxModeImpactSpeedBonus = default, FixedPoint? groundLaunchSpeedY = null,
-        bool guardVelocityDefaultsToGround = false)
+        bool guardVelocityDefaultsToGround = false, FixedPoint? airLaunchVelocityX = null)
     {
         if (halfWidth <= FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(halfWidth), halfWidth, "攻击框半宽必须为正。");
@@ -162,10 +162,13 @@ public sealed class AttackDefinition
         FixedPoint knockback = groundKnockback ?? FixedPoint.Zero;
         FixedPoint friction = groundKnockbackFriction ?? FixedPoint.Zero;
         FixedPoint blockPush = blockKnockback ?? FixedPoint.Zero;
-        if (guardVelocityDefaultsToGround && blockPush > FixedPoint.Zero)
+        // Source omission of guard.velocity is explicit opt-in: an authored blockKnockback
+        // (including an explicit zero) keeps its own value and must not silently default.
+        if (guardVelocityDefaultsToGround && blockKnockback.HasValue)
             throw new ArgumentException(
-                "guardVelocityDefaultsToGround requires an omitted/zero blockKnockback.",
+                "guardVelocityDefaultsToGround requires an omitted blockKnockback; use blockKnockback: 0 for an explicit zero.",
                 nameof(guardVelocityDefaultsToGround));
+        ValidateMagnitude(blockPush, nameof(blockKnockback), MaxKnockbackUnits);
         FixedPoint effectiveBlockPush = guardVelocityDefaultsToGround ? knockback : blockPush;
 
         ValidateMagnitude(knockback, nameof(groundKnockback), MaxKnockbackUnits);
@@ -239,9 +242,26 @@ public sealed class AttackDefinition
         }
         if (launchReaction?.DiveSlam is not null && !launchOnAirborneOnly)
             throw new ArgumentException("The dive slam must not be applied to grounded targets.");
+        if (launchReaction?.GroundSlam is not null)
+        {
+            if (!forceKnockdown)
+                throw new ArgumentException("Ground slam requires forceKnockdown (source fall.recover=0).",
+                    nameof(forceKnockdown));
+            if (launchOnAirborneOnly)
+                throw new ArgumentException("Ground slam applies to grounded and airborne targets.",
+                    nameof(launchOnAirborneOnly));
+            if (launchVelocityY <= FixedPoint.Zero)
+                throw new ArgumentException("Ground slam requires a downward launch magnitude.",
+                    nameof(launchVelocityY));
+        }
+        if (airLaunchVelocityX is { } airX &&
+            (airX < -FixedPoint.FromInt(MaxLaunchUnits) || airX > FixedPoint.FromInt(MaxLaunchUnits)))
+            throw new ArgumentOutOfRangeException(nameof(airLaunchVelocityX), airX,
+                $"空中击退水平速度超过每帧上限 {MaxLaunchUnits}。");
         GroundLaunchSpeedY = groundLaunchSpeedY;
         LaunchVelocityX = launchVelocityX;
         LaunchVelocityY = launchVelocityY;
+        AirLaunchVelocityX = airLaunchVelocityX;
         LaunchGravity = launchGravity;
         LaunchReaction = launchReaction;
         LaunchOnAirborneOnly = launchOnAirborneOnly;
@@ -326,6 +346,9 @@ public sealed class AttackDefinition
 
     /// <summary>击飞水平初速（≥ 0；方向 = 远离攻击者）。</summary>
     public FixedPoint LaunchVelocityX { get; }
+
+    /// <summary>Optional airborne-only horizontal launch override (signed away-from-attacker magnitude).</summary>
+    public FixedPoint? AirLaunchVelocityX { get; }
 
     /// <summary>击飞垂直初速（≥ 0）；&gt; 0 表示这一击会击飞。</summary>
     public FixedPoint LaunchVelocityY { get; }

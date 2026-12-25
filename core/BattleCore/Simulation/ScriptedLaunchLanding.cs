@@ -12,6 +12,8 @@ internal static class ScriptedLaunchLanding
     {
         LaunchReactionState reaction = fighter.LaunchReaction!.Value;
         LaunchReactionProfile profile = reaction.Profile;
+        if (profile.GroundSlam is { } groundSlam)
+            return AdvanceGroundSlam(fighter, reaction, groundSlam);
         if (profile.AirTech is { } airTech && reaction.IsInInitialFlight)
         {
             reaction = reaction with { AirElapsedTicks = checked(reaction.AirElapsedTicks + 1) };
@@ -138,6 +140,154 @@ internal static class ScriptedLaunchLanding
             default:
                 throw new InvalidOperationException($"Unsupported launch reaction phase {reaction.Phase}.");
         }
+    }
+
+    /// <summary>Source 5030→5050→5100→5101→5110→5120 ground slam trajectory (opt-in).</summary>
+    private static FighterState AdvanceGroundSlam(FighterState fighter, LaunchReactionState reaction,
+        LaunchGroundSlam slam)
+    {
+        LaunchReactionProfile profile = reaction.Profile;
+        switch (reaction.Phase)
+        {
+            case LaunchReactionPhase.Shake:
+                return GroundSlamAir(fighter, reaction with { Phase = LaunchReactionPhase.Lift, Ticks = 1 },
+                    fighter.VelocityY);
+            case LaunchReactionPhase.Lift:
+                return GroundSlamAir(fighter, reaction with { Phase = LaunchReactionPhase.Fall, Ticks = 1 },
+                    fighter.VelocityY - fighter.HitLaunchGravity!.Value * profile.TransitionGravitySteps);
+            case LaunchReactionPhase.Fall:
+                return fighter with
+                {
+                    LogicState = FighterLogicState.Knockdown,
+                    PositionX = fighter.PositionX,
+                    PositionY = FixedPoint.Zero,
+                    VelocityX = FixedPoint.Zero,
+                    VelocityY = FixedPoint.Zero,
+                    StunRemainingFrames = profile.ImpactFrames,
+                    LandingKnockdownFrames = 0,
+                    LandingWakeupFrames = 0,
+                    HitLaunchGravity = null,
+                    LaunchReaction = reaction with
+                    {
+                        Phase = LaunchReactionPhase.Impact, Ticks = 1, GroundCrossed = false,
+                        ImpactHorizontalVelocity = fighter.VelocityX * slam.ImpactHorizontalRetention,
+                    },
+                };
+            case LaunchReactionPhase.Impact:
+                if (reaction.Ticks < profile.ImpactFrames)
+                    return GroundSlamAtGround(fighter, reaction with { Ticks = reaction.Ticks + 1 },
+                        profile.ImpactFrames - reaction.Ticks);
+                return fighter with
+                {
+                    LogicState = FighterLogicState.AirHitstun,
+                    StunRemainingFrames = 0,
+                    PositionX = fighter.PositionX,
+                    PositionY = -slam.BounceStartDepth,
+                    VelocityX = FixedPoint.Zero,
+                    VelocityY = profile.BounceVerticalVelocity - profile.BounceGravity,
+                    LaunchReaction = reaction with
+                    {
+                        Phase = LaunchReactionPhase.Bounce, Ticks = 1, GroundCrossed = false,
+                    },
+                };
+            case LaunchReactionPhase.Bounce:
+                if (reaction.GroundCrossed)
+                    return GroundSlamSlide(fighter, reaction with
+                    {
+                        Phase = LaunchReactionPhase.LyingImpact, Ticks = 1, GroundCrossed = false,
+                    }, profile.LieDownFrames, slam);
+                FixedPoint vx = reaction.Ticks == 1 ? reaction.ImpactHorizontalVelocity : fighter.VelocityX;
+                FixedPoint vy = fighter.VelocityY - profile.BounceGravity;
+                FixedPoint y = fighter.PositionY + vy;
+                bool crossed = vy < FixedPoint.Zero && y <= -slam.BounceEndDepth;
+                return fighter with
+                {
+                    PositionX = fighter.PositionX + vx,
+                    PositionY = y,
+                    VelocityX = vx,
+                    VelocityY = vy,
+                    LaunchReaction = reaction with { Ticks = reaction.Ticks + 1, GroundCrossed = crossed },
+                };
+            case LaunchReactionPhase.LyingImpact:
+                if (reaction.Ticks >= profile.LieImpactFrames)
+                    return GroundSlamSlide(fighter, reaction with { Phase = LaunchReactionPhase.Lying, Ticks = 1 },
+                        profile.LieDownFrames - profile.LieImpactFrames, slam);
+                return GroundSlamSlide(fighter, reaction with { Ticks = reaction.Ticks + 1 },
+                    profile.LieDownFrames - reaction.Ticks, slam);
+            case LaunchReactionPhase.Lying:
+                if (reaction.Ticks >= profile.LieDownFrames - profile.LieImpactFrames)
+                    return fighter with
+                    {
+                        LogicState = FighterLogicState.Wakeup,
+                        PositionY = FixedPoint.Zero,
+                        VelocityX = FixedPoint.Zero,
+                        VelocityY = FixedPoint.Zero,
+                        StunRemainingFrames = profile.WakeupFrames,
+                        LandingKnockdownFrames = 0,
+                        LandingWakeupFrames = 0,
+                        HitLaunchGravity = null,
+                        LaunchReaction = reaction with
+                        {
+                            Phase = LaunchReactionPhase.Wakeup, Ticks = 1, ImpactHorizontalVelocity = FixedPoint.Zero,
+                        },
+                    };
+                return GroundSlamSlide(fighter, reaction with { Ticks = reaction.Ticks + 1 },
+                    profile.LieDownFrames - profile.LieImpactFrames - reaction.Ticks, slam);
+            case LaunchReactionPhase.Wakeup:
+                if (reaction.Ticks < profile.WakeupFrames)
+                    return GroundSlamAtGround(fighter, reaction with { Ticks = reaction.Ticks + 1 },
+                        profile.WakeupFrames - reaction.Ticks);
+                return fighter with { LogicState = FighterLogicState.Standing, StunRemainingFrames = 0, LaunchReaction = null };
+            default:
+                throw new InvalidOperationException($"Unsupported ground slam phase {reaction.Phase}.");
+        }
+    }
+
+    private static FighterState GroundSlamAir(FighterState fighter, LaunchReactionState reaction, FixedPoint velocityY) =>
+        fighter with
+        {
+            LogicState = FighterLogicState.AirHitstun,
+            PositionX = fighter.PositionX + fighter.VelocityX,
+            PositionY = fighter.PositionY + velocityY,
+            VelocityX = fighter.VelocityX,
+            VelocityY = velocityY,
+            StunRemainingFrames = 0,
+            LandingKnockdownFrames = 0,
+            LandingWakeupFrames = 0,
+            LaunchReaction = reaction with { GroundCrossed = false },
+        };
+
+    private static FighterState GroundSlamAtGround(FighterState fighter, LaunchReactionState reaction, int remaining) =>
+        fighter with
+        {
+            LogicState = reaction.LogicState,
+            PositionY = FixedPoint.Zero,
+            VelocityX = FixedPoint.Zero,
+            VelocityY = FixedPoint.Zero,
+            StunRemainingFrames = remaining,
+            LandingKnockdownFrames = 0,
+            LandingWakeupFrames = 0,
+            HitLaunchGravity = null,
+            LaunchReaction = reaction with { GroundCrossed = false },
+        };
+
+    private static FighterState GroundSlamSlide(FighterState fighter, LaunchReactionState reaction, int remaining,
+        LaunchGroundSlam slam)
+    {
+        FixedPoint vx = fighter.VelocityX * slam.LyingHorizontalRetention;
+        return fighter with
+        {
+            LogicState = FighterLogicState.Knockdown,
+            PositionX = fighter.PositionX + vx,
+            PositionY = FixedPoint.Zero,
+            VelocityX = vx,
+            VelocityY = FixedPoint.Zero,
+            StunRemainingFrames = remaining,
+            LandingKnockdownFrames = 0,
+            LandingWakeupFrames = 0,
+            HitLaunchGravity = null,
+            LaunchReaction = reaction with { GroundCrossed = false, ImpactHorizontalVelocity = FixedPoint.Zero },
+        };
     }
 
     internal static FighterState BeginGroundTech(FighterState fighter, LaunchReactionState reaction)

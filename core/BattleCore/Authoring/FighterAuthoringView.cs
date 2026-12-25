@@ -226,7 +226,7 @@ public sealed record FighterAuthoringView(
         ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown, attack.MaxModeImpactSpeedBonus.ToDouble(), attack.GroundLaunchSpeedY?.ToDouble(),
         attack.RetainedHitDef is { } execution ? new AuthoringHitDefExecution(execution.Identity, execution.Ticks.ToArray(),
             execution.OnlyWhileUnconfirmed, execution.CounterUsesPreviousState) : null,
-        attack.GuardVelocityDefaultsToGround);
+        attack.GuardVelocityDefaultsToGround, attack.AirLaunchVelocityX?.ToDouble());
 
     private static AuthoringLaunchReaction? ToLaunchReaction(LaunchReactionProfile? profile) => profile is null ? null : new(
         profile.ImpactFrames, profile.BounceHorizontalRetention.ToDouble(), profile.BounceVerticalVelocity.ToDouble(),
@@ -240,7 +240,9 @@ public sealed record FighterAuthoringView(
             air.MinimumHeight.ToDouble(), air.DurationFrames, air.ProtectionFrames, air.HorizontalSpeed.ToDouble(),
             air.UpwardSpeed.ToDouble(), air.Gravity.ToDouble(), air.DescendingOnly) : null,
         profile.Slide is { } slide ? new AuthoringLaunchSlide(slide.Speed.ToDouble(), slide.Retention.ToDouble(),
-            slide.StopTick, slide.Duration, slide.ProtectsFlight, slide.ProtectsSlide) : null, profile.DiveSlam?.BounceSpeedX.ToDouble());
+            slide.StopTick, slide.Duration, slide.ProtectsFlight, slide.ProtectsSlide) : null, profile.DiveSlam?.BounceSpeedX.ToDouble(),
+        profile.GroundSlam?.BounceStartDepth.ToDouble(), profile.GroundSlam?.BounceEndDepth.ToDouble(),
+        profile.GroundSlam?.ImpactHorizontalRetention.ToDouble(), profile.GroundSlam?.LyingHorizontalRetention.ToDouble());
 
     private static AuthoringThrow ToThrow(ThrowDefinition thr) => new(
         thr.ThrowId, thr.Range.ToDouble(), thr.FirstActiveFrame, thr.LastActiveFrame, thr.Damage,
@@ -369,7 +371,9 @@ public sealed record AuthoringLaunchReaction(int ImpactFrames, double BounceHori
     double BounceVerticalVelocity, double BounceGravity, int LieDownFrames, int WakeupFrames,
     int RiseFrames, int LieImpactFrames, int TransitionGravitySteps, bool StartInFall,
     string AnimationType, int LiftFrames, AuthoringGroundTech? GroundTech, AuthoringAirTech? AirTech,
-    AuthoringLaunchSlide? Slide = null, double? DiveSlamBounceSpeedX = null);
+    AuthoringLaunchSlide? Slide = null, double? DiveSlamBounceSpeedX = null,
+    double? GroundSlamBounceStartDepth = null, double? GroundSlamBounceEndDepth = null,
+    double? GroundSlamImpactHorizontalRetention = null, double? GroundSlamLyingHorizontalRetention = null);
 
 public sealed record AuthoringAttack(
     int Index, int FirstActiveFrame, int LastActiveFrame, string Height,
@@ -384,7 +388,8 @@ public sealed record AuthoringAttack(
     bool UniversalFollowUp = false, bool ForceKnockdown = false, double MaxModeImpactSpeedBonus = 0,
     double? GroundLaunchSpeedY = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringHitDefExecution? RetainedHitDef = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool GuardVelocityDefaultsToGround = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool GuardVelocityDefaultsToGround = false,
+    double? AirLaunchVelocityX = null);
 
 public sealed record AuthoringHitDefExecution(string Identity, int[] Ticks, bool OnlyWhileUnconfirmed,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CounterUsesPreviousState = false);

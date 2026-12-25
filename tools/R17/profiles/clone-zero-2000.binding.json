@@ -60,6 +60,46 @@
       "action": 47,
       "loop": false
     },
+    "launch_Bounce": {
+      "action": 5160,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Fall": {
+      "action": 5050,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Impact": {
+      "action": 5100,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Lift": {
+      "action": 5030,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Lying": {
+      "action": 5110,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_LyingImpact": {
+      "action": 5170,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Shake": {
+      "action": 5030,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Wakeup": {
+      "action": 5120,
+      "clock": "phase",
+      "loop": false
+    },
     "move_200": {
       "action": 200,
       "clock": "move",
