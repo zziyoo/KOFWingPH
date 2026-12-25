@@ -13,6 +13,12 @@ public readonly record struct RecoveryBufferedInput(
 
 internal static class RecoveryInputCapture
 {
+    /// <summary>A 44 recognized this frame consumes its last tap; a lone extra 4 must not pair with it.</summary>
+    internal static MovementInputState ConsumeCapturedBackDash(MovementInputState movement, RecoveryBufferedInput? pending, int frame) =>
+        pending is { Kind: RecoveryInputKind.BackDash, CompletedAt: var completed } && completed == frame
+            ? movement with { BackPressFrame = -1 }
+            : movement;
+
     internal static bool OwnsSlot(FighterLogicState state) => state is
         FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.Recovery or FighterLogicState.AirAttack
         or FighterLogicState.PreJump or FighterLogicState.Airborne or FighterLogicState.Landing

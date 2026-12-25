@@ -452,6 +452,92 @@ public class AdvancedMovementTests
         Assert.True(state.Fighter(0).PositionX < FixedPoint.FromInt(-120));
     }
 
+    public static TheoryData<string> TerryMvpProfiles => new()
+    {
+        Path.Combine("data", "characters", "terry98-mvp-d-default", "default.fighter.json"),
+        Path.Combine("data", "characters", "terry98-mvp-d-mode1", "mode1.fighter.json"),
+        Path.Combine("data", "characters", "terry98-mvp-d-mode2", "mode2.fighter.json"),
+    };
+
+    private static int CountTerryBackDashes(FighterDefinition terry, int seat, Func<int, InputBits> input, int frames = 120)
+    {
+        var sim = new BattleSimulation(new FightRoster(terry, terry));
+        BattleState state = BattleState.CreateDefault();
+        FighterLogicState previous = state.Fighter(seat).LogicState;
+        int dashes = 0;
+        for (int f = 0; f < frames; f++)
+        {
+            InputBits bits = input(f);
+            state = sim.Step(state, new FrameInput(state.Frame,
+                seat == 0 ? bits : InputBits.None, seat == 1 ? bits : InputBits.None)).State;
+            FighterLogicState current = state.Fighter(seat).LogicState;
+            if (current == FighterLogicState.BackDash && previous != FighterLogicState.BackDash)
+                dashes++;
+            previous = current;
+        }
+        Assert.Equal(FighterLogicState.Standing, state.Fighter(seat).LogicState);
+        Assert.Equal(0, state.Fighter(seat).RecoveryInput?.CompletedAt ?? 0);
+        return dashes;
+    }
+
+    [Theory]
+    [MemberData(nameof(TerryMvpProfiles))]
+    public void TerryBackDash_ThreeTapsBackDashOnce_Repeat44BackDashesAgain(string relative)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", relative));
+        FighterDefinition terry = NewKOF.BattleCore.Data.FighterDataLoader.Load(File.ReadAllText(path), path);
+
+        foreach (int seat in new[] { 0, 1 })
+        {
+            InputBits back = seat == 0 ? InputBits.Left : InputBits.Right;
+            foreach (int gap in new[] { 3, 5 })
+            {
+                // 4 -> 4 -> 4: first 44 dashes once; the lone third 4 must not pair with tap 2.
+                Assert.Equal(1, CountTerryBackDashes(terry, seat,
+                    f => f == 0 || f == gap || f == 2 * gap ? back : InputBits.None));
+
+                // 44 followed by another complete 44 (four taps total): two backdashes.
+                Assert.Equal(2, CountTerryBackDashes(terry, seat,
+                    f => f % gap == 0 && f <= 3 * gap ? back : InputBits.None));
+
+                // 44 from standing, then another fresh 44 well after landing: two backdashes.
+                Assert.Equal(2, CountTerryBackDashes(terry, seat,
+                    f => f is 0 or 60 || f == gap || f == 60 + gap ? back : InputBits.None));
+            }
+        }
+    }
+
+    [Fact]
+    public void TerryBackDash_LoneExtraBackTapDuringRecoveryDoesNotOverwriteOrDuplicateQueued44()
+    {
+        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        string path = Path.Combine(root, "data", "characters", "terry98-mvp-d-default", "default.fighter.json");
+        FighterDefinition terry = NewKOF.BattleCore.Data.FighterDataLoader.Load(File.ReadAllText(path), path);
+        var sim = new BattleSimulation(new FightRoster(terry, terry));
+        BattleState state = BattleState.CreateDefault();
+        // 5C move at f=0, then 44 at f=5 and f=8, then a lone extra 4 at f=11 during move recovery.
+        var inputByFrame = new Dictionary<int, InputBits>
+        {
+            [0] = InputBits.HeavyPunch,
+            [5] = InputBits.Left,
+            [8] = InputBits.Left,
+            [11] = InputBits.Left,
+        };
+        int dashes = 0;
+        var previous = state.Fighter(0).LogicState;
+        for (int f = 0; f < 100; f++)
+        {
+            InputBits bits = inputByFrame.GetValueOrDefault(f);
+            state = sim.Step(state, new FrameInput(state.Frame, bits, InputBits.None)).State;
+            FighterState p = state.Fighter(0);
+            if (p.LogicState == FighterLogicState.BackDash && previous != FighterLogicState.BackDash)
+                dashes++;
+            previous = p.LogicState;
+        }
+        Assert.Equal(1, dashes);
+        Assert.Equal(FighterLogicState.Standing, state.Fighter(0).LogicState);
+    }
+
     // ─────────────────────────────────────────────────────────────
     // E0-11：快速 268/248 的水平起跳意图
     // ─────────────────────────────────────────────────────────────

@@ -284,12 +284,14 @@ public sealed class BattleSimulation
                     inMaxActivationPause: IsMaxActivationScreenFrozen(_roster, state),
                     keepMaxActivationInputs: true, actionBufferFrames: actionFrames,
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue);
+                RecoveryBufferedInput? recoveryInput = roundOutroPending ? null :
+                    RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame);
                 fighters[seat] = fighter with
                 {
                     Recognition = recognition,
-                    RecoveryInput = roundOutroPending ? null :
-                        RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame),
-                    MovementInput = TrackRecoveryMovementDuringPause(fighter, actionFrames, resolved, state.Frame),
+                    RecoveryInput = recoveryInput,
+                    MovementInput = TrackRecoveryMovementDuringPause(fighter, actionFrames, resolved, state.Frame) is { } tracked
+                        ? RecoveryInputCapture.ConsumeCapturedBackDash(tracked, recoveryInput, state.Frame) : null,
                     // MAX 计时（E1）是 20 秒墙钟：脚本化全场暂停也占一个已提交逻辑帧。
                     MaxModeRemainingFrames = Math.Max(0, fighter.MaxModeRemainingFrames - 1),
                 };
@@ -329,6 +331,8 @@ public sealed class BattleSimulation
                     inSuperPause: true, keepMaxActivationInputs: true,
                     actionBufferFrames: actionFrames,
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue);
+                RecoveryBufferedInput? pausedRecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
+                    fighter, definition, actionFrames, pausedRecognition, pausedInput, state.Frame);
                 candidates[i] = new FighterCandidate
                 {
                     LogicState = fighter.LogicState,
@@ -339,8 +343,7 @@ public sealed class BattleSimulation
                     FollowUpCarryX = fighter.FollowUpCarryX,
                     FollowUpCarryTicks = fighter.FollowUpCarryTicks,
                     FollowUpCarryRetention = fighter.FollowUpCarryRetention,
-                    RecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
-                        fighter, definition, actionFrames, pausedRecognition, pausedInput, state.Frame),
+                    RecoveryInput = pausedRecoveryInput,
                     PositionX = fighter.PositionX,
                     PositionY = fighter.PositionY,
                     VelocityX = fighter.VelocityX,
@@ -370,8 +373,9 @@ public sealed class BattleSimulation
                     RecoveryAfterHit = fighter.RecoveryAfterHit,
                     ProtectWakeup = ProtectsRecovery(fighter.LaunchReaction),
                     AirAttackUsed = fighter.AirAttackUsed,
-                    MovementInput = TrackRecoveryMovementDuringPause(fighter, actionFrames, pausedInput, state.Frame)
-                        ?? MovementInputState.Initial,
+                    MovementInput = RecoveryInputCapture.ConsumeCapturedBackDash(
+                        TrackRecoveryMovementDuringPause(fighter, actionFrames, pausedInput, state.Frame) ?? MovementInputState.Initial,
+                        pausedRecoveryInput, state.Frame),
                     MovementTicks = fighter.MovementTicks,
                     JumpHyper = fighter.JumpHyper,
                     BufferedJumpHorizontal = fighter.PreJumpBufferedHorizontal,
@@ -393,6 +397,8 @@ public sealed class BattleSimulation
                     keepMaxActivationInputs: true, actionBufferFrames: actionFrames,
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue);
 
+                RecoveryBufferedInput? frozenRecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
+                    fighter, definition, actionFrames, frozenRecognition, frozenInput, state.Frame);
                 candidates[i] = new FighterCandidate
                 {
                     LogicState = fighter.LogicState,
@@ -406,8 +412,7 @@ public sealed class BattleSimulation
                     FollowUpCarryX = fighter.FollowUpCarryX,
                     FollowUpCarryTicks = fighter.FollowUpCarryTicks,
                     FollowUpCarryRetention = fighter.FollowUpCarryRetention,
-                    RecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
-                        fighter, definition, actionFrames, frozenRecognition, frozenInput, state.Frame),
+                    RecoveryInput = frozenRecoveryInput,
                     PositionX = fighter.PositionX,
                     PositionY = fighter.PositionY,
                     VelocityX = fighter.VelocityX,
@@ -438,7 +443,8 @@ public sealed class BattleSimulation
                     RecoveryAfterHit = fighter.RecoveryAfterHit,
                     ProtectWakeup = ProtectsRecovery(fighter.LaunchReaction),
                     AirAttackUsed = fighter.AirAttackUsed,
-                    MovementInput = fighter.Movement.Advance(frozenInput, state.Frame),
+                    MovementInput = RecoveryInputCapture.ConsumeCapturedBackDash(
+                        fighter.Movement.Advance(frozenInput, state.Frame), frozenRecoveryInput, state.Frame),
                     MovementTicks = fighter.MovementTicks,
                     JumpHyper = fighter.JumpHyper,
                     BufferedJumpHorizontal = fighter.PreJumpBufferedHorizontal,
@@ -466,6 +472,7 @@ public sealed class BattleSimulation
             MovementInputState movementInput = fighter.Movement.Advance(resolved, state.Frame);
             RecoveryBufferedInput? recoveryInput = roundOutroPending ? null :
                 RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame);
+            movementInput = RecoveryInputCapture.ConsumeCapturedBackDash(movementInput, recoveryInput, state.Frame);
 
             if (fighter.LaunchReaction is not null)
             {
@@ -865,6 +872,9 @@ public sealed class BattleSimulation
             int movementTicks = logic is FighterLogicState.Running or FighterLogicState.BackDash
                 ? (fighter.LogicState == logic ? checked(fighter.MovementTicks + 1) : 0)
                 : 0;
+            // Entering BackDash from 44 consumes that second tap; another 44 needs two fresh presses.
+            if (tick.State == FighterLogicState.BackDash && fighter.LogicState != FighterLogicState.BackDash)
+                movementInput = movementInput with { BackPressFrame = -1 };
 
             // MAX cost and timer activate atomically before contact. The player
             // cut-in charges on its first punishable tick so interruption cannot give a free pause.
@@ -1668,6 +1678,8 @@ public sealed class BattleSimulation
             RecoveryBufferedInput? recoveryInput = RecoveryInputCapture.Observe(
                 before, definition, actionFrames, recognition, resolved, state.Frame);
             MovementInputState? movementInput = TrackRecoveryMovementDuringPause(before, actionFrames, resolved, state.Frame);
+            if (movementInput.HasValue)
+                movementInput = RecoveryInputCapture.ConsumeCapturedBackDash(movementInput.Value, recoveryInput, state.Frame);
             if (!IsMaxActivationFreezeTick(definition, candidate.MoveId, candidate.MoveElapsedFrames))
             {
                 next[seat] = before with
