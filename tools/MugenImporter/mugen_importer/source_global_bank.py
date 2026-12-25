@@ -1,4 +1,4 @@
-"""Prove opted-in constant/range root writers and bind reads to the live seat bank."""
+"""Prove opted-in constant/range and isolated integer copy writers on the live seat bank."""
 import re
 from .expressions import Expr,parse_expression,trigger_expression,ExpressionError
 from .combat_profile import constant
@@ -49,6 +49,59 @@ def read(e,link,row,field,node,phase):
     link.edge('reads-root-variable',node,'root:'+slot,row,field,phase)
     return Expr('rootvar',e.value,(constant(int(e.args[0].value)),*(constant(n) for n in bounds)))
 
+def prove_copies(link,copies,pending,ranges):
+    """Only independent, declared integer slots with a complete narrow writer domain.
+
+    Copies are not arithmetic, default inference, or a transfer between actors.
+    Keep copy destinations out of any other writer or source interval, so a
+    later proof cannot silently change a previous root read's bound.
+    """
+    if not copies:return
+    owner_slots={f"var({n})" for n in (link.native_integers or {}).get("slots",())}
+    dests={dst for dst,_,_ in copies}
+    sources={src for _,src,_ in copies}
+    involved=dests|sources
+    external=set(link.native_opening_random_ranges)
+    if link.opening_config is not None:external.update(link.opening_config.parent_slots)
+    if link.palette_value_range is not None:external.add(link.palette_value_range[0])
+    expect(not involved & external,copies[0][2],'variable',
+           'root copy slots overlap another native provider')
+    for dst,src,row in copies:
+        expect(dst in owner_slots and src in owner_slots and src not in dests,row,'value',
+               'root copy needs distinct independently owned native integer source and destination slots')
+        expect(any(slot==src and ctl['type']=='varset' and not slot_ref(value)
+                   for ctl,_,slot,value in pending),row,'value',
+               'root copy source lacks an independent interval-proved constant VarSet')
+        expect(not any(slot==dst and not slot_ref(value)
+                       for ctl,_,slot,value in pending),row,'variable',
+               'root copy destination also has a non-copy global writer')
+    # No broadened parent or native source writes can silently enter a copied
+    # slot. Reject ambiguous/indirect assignments rather than guessing the
+    # destination or actor. The existing linker still proves all other rows.
+    for state in link.original['states']:
+        for ctl in state['controllers']:
+            if any(':=' in v for _,v in ctl['entries']):
+                raise ObjectGap(ctl,'variable','inline source write is not proved for isolated root copy')
+            kind=ctl['type']
+            if kind in ('varrandom','varrangeset'):
+                raise ObjectGap(ctl,'variable','random or range writer is not proved for isolated root copy')
+            if kind not in ('varset','varadd','parentvarset','parentvaradd'):continue
+            if state['number']==-2 and kind in ('varset','varadd'):continue
+            fields=dict(ctl['entries'])
+            # Plain, statically identified integer writes to unrelated slots
+            # cannot affect these intervals; an unknown writer is a blocker.
+            try:other,_,used=root_assignment(ctl,fields,(link.native_integers or {}).get('floatSlots',()))
+            except ObjectGap:
+                raise ObjectGap(ctl,'variable','ambiguous writer scope for isolated root copy')
+            leaves=[k for k,_ in ctl['entries'] if not re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)]
+            expect(set(leaves)<=used|{'type','ignorehitpause','persistent'} and len(leaves)==len(set(leaves)),
+                   ctl,'variable','unmapped or duplicate writer fields for isolated root copy')
+            expect(other not in involved,ctl,'variable','root copy slot has another possible writer outside State -2')
+    for dst,src,row in copies:
+        lo,hi=ranges[src]
+        old=ranges[dst]
+        ranges[dst]=(min(lo,old[0]),max(hi,old[1]))
+
 def collect(link,rows,normalized):
     native={f"var({n})":(0,0) for n in (link.native_integers or {}).get("slots",())}
     floats=(link.native_integers or {}).get("floatSlots",())
@@ -72,7 +125,7 @@ def collect(link,rows,normalized):
     expect(len(rows)==1,rows[0],'statedef','ambiguous continuous global state')
     g=rows[0]
     expect(not g['entries'],g,'statedef','unsupported global header has unmodelled effects')
-    pending=[]; ranges=dict(native); adds=[]
+    pending=[]; ranges=dict(native); adds=[]; copies=[]
     for order,row in enumerate(g['controllers']):
         link.global_order[(row['file'],row['line'])]=order
         if row['type']=='palfx' and link.root_palette_enabled:
@@ -86,6 +139,11 @@ def collect(link,rows,normalized):
             expect(env.get('persistent','1')=='1' and env.get('ignorehitpause','0') in ('0','1'),row,'pause','unsupported global writer persistence or pause')
             try:value=parse_expression(raw)
             except ExpressionError as err:raise ObjectGap(row,'value',str(err)) from err
+            ref=slot_ref(value)
+            if ref and row['type']=='varset' and slot.startswith('var(') and ref.startswith('var(') and link.native_integers:
+                copies.append((slot,ref,row))
+                pending.append((row,order,slot,value))
+                continue
             amount=explicit_value(value,row)
             if row['type']=='varset':
                 old=ranges.get(slot,(amount,amount));ranges[slot]=(min(old[0],amount),max(old[1],amount))
@@ -103,6 +161,8 @@ def collect(link,rows,normalized):
             t=tests[0];edge=int(t.args[1].value)+amount+(-1 if t.value=='<' else 1 if t.value=='>' else 0)
             lo,hi=ranges[slot];ranges[slot]=min(lo,edge),max(hi,edge)
             expect(-2**31<=ranges[slot][0]<=ranges[slot][1]<2**31,row,'value','root VarAdd overflows int32')
+    with link.checking('global-copy-range'):
+        prove_copies(link,copies,pending,ranges)
     link.root_ranges.update(ranges)
     link.global_pending=pending
     # Writers are separately declared above, allowing lexical source order to
@@ -114,6 +174,8 @@ def lower_writers(link,normalized,policy):
             node=link.node(f"global:{row['file']}:{row['line']}",'global-controller',row,order=order)
             link.node('root:'+slot,'root-variable',row,slot=slot,scope='seat/plan')
             pred=global_objects.guard_ast(cond(row),link,row,node,live_policy=policy,identity_writer=True)
+            if slot_ref(value):
+                value=read(value,link,row,'value',node,'pre-CMD/source-order')
             link.global_controllers.append(dict(order=order,kind={'varset':'VarSet','varadd':'VarAdd'}[row['type']],slot=slot,
                 condition=pred.document(),value=value.document(),ignoreHitPause=dict(row['entries']).get('ignorehitpause')=='1'))
             link.edge('contains','state:-2',node,row,phase='pre-CMD')

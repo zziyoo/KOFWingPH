@@ -1,0 +1,199 @@
+{
+  "neutral": {
+    "cases": [
+      {
+        "diff": [],
+        "id": "Terry98",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 1082,
+        "old": "compiled",
+        "oldGaps": 1082
+      },
+      {
+        "diff": [],
+        "id": "CloneZero2000",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 451,
+        "old": "compiled",
+        "oldGaps": 451
+      },
+      {
+        "diff": [],
+        "id": "Rugal2002",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 861,
+        "old": "compiled",
+        "oldGaps": 861
+      },
+      {
+        "diff": [],
+        "id": "Krizalid",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 334,
+        "old": "compiled",
+        "oldGaps": 334
+      }
+    ],
+    "newCompiler": "1358f11610b8bd0716e5d7216e05fcd4e42c49ba57703dece109948a2eca249d",
+    "newTotals": {
+      "compiledCases": 4,
+      "fullyLinkedCases": 0,
+      "releaseAcceptedCases": 0,
+      "runtimeVerifiedCases": 0,
+      "unmeasuredCases": 0
+    },
+    "oldCompiler": "baedf9da33d9c9015d46b4c88bf68012551d444e22d5877497b7976ddeaea91e",
+    "oldTotals": {
+      "compiledCases": 4,
+      "fullyLinkedCases": 0,
+      "releaseAcceptedCases": 0,
+      "runtimeVerifiedCases": 0,
+      "unmeasuredCases": 0
+    }
+  },
+  "ordered": {
+    "cases": [
+      {
+        "diff": [],
+        "id": "Terry98",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 1455,
+        "old": "compiled",
+        "oldGaps": 1455
+      },
+      {
+        "diff": [],
+        "id": "CloneZero2000",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 671,
+        "old": "compiled",
+        "oldGaps": 671
+      },
+      {
+        "diff": [],
+        "id": "KyoOrochiType",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 535,
+        "old": "compiled",
+        "oldGaps": 535
+      },
+      {
+        "diff": [],
+        "id": "Rugal2002",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 1238,
+        "old": "compiled",
+        "oldGaps": 1238
+      },
+      {
+        "diff": [
+          "status",
+          "failureStage",
+          "compileStatus",
+          "phaseCounts",
+          "gapCount",
+          "gapsByLayer",
+          "objectGraphs",
+          "closedObjectGraphs",
+          "finalLinkedObjectGraphs",
+          "wholeSourceLinked"
+        ],
+        "id": "Krizalid",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 594,
+        "old": "compile-error",
+        "oldGaps": null
+      }
+    ],
+    "newCompiler": "1358f11610b8bd0716e5d7216e05fcd4e42c49ba57703dece109948a2eca249d",
+    "newTotals": {
+      "compiledCases": 5,
+      "fullyLinkedCases": 0,
+      "releaseAcceptedCases": 0,
+      "runtimeVerifiedCases": 0,
+      "unmeasuredCases": 0
+    },
+    "oldCompiler": "baedf9da33d9c9015d46b4c88bf68012551d444e22d5877497b7976ddeaea91e",
+    "oldTotals": {
+      "compiledCases": 4,
+      "fullyLinkedCases": 0,
+      "releaseAcceptedCases": 0,
+      "runtimeVerifiedCases": 0,
+      "unmeasuredCases": 1
+    }
+  },
+  "standard": {
+    "cases": [
+      {
+        "diff": [],
+        "id": "Terry98",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 1084,
+        "old": "compiled",
+        "oldGaps": 1084
+      },
+      {
+        "diff": [],
+        "id": "CloneZero2000",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 451,
+        "old": "compiled",
+        "oldGaps": 451
+      },
+      {
+        "diff": [],
+        "id": "KyoOrochiType",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 379,
+        "old": "compiled",
+        "oldGaps": 379
+      },
+      {
+        "diff": [],
+        "id": "Rugal2002",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 861,
+        "old": "compiled",
+        "oldGaps": 861
+      },
+      {
+        "diff": [],
+        "id": "Krizalid",
+        "inputs": true,
+        "new": "compiled",
+        "newGaps": 334,
+        "old": "compiled",
+        "oldGaps": 334
+      }
+    ],
+    "newCompiler": "1358f11610b8bd0716e5d7216e05fcd4e42c49ba57703dece109948a2eca249d",
+    "newTotals": {
+      "compiledCases": 5,
+      "fullyLinkedCases": 0,
+      "releaseAcceptedCases": 0,
+      "runtimeVerifiedCases": 0,
+      "unmeasuredCases": 0
+    },
+    "oldCompiler": "baedf9da33d9c9015d46b4c88bf68012551d444e22d5877497b7976ddeaea91e",
+    "oldTotals": {
+      "compiledCases": 5,
+      "fullyLinkedCases": 0,
+      "releaseAcceptedCases": 0,
+      "runtimeVerifiedCases": 0,
+      "unmeasuredCases": 0
+    }
+  }
+}
